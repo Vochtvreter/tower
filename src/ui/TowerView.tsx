@@ -3,7 +3,7 @@ import type { FloorDef, RoomDef, TowerDef } from '../game/data';
 import { currentRoom, hero } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, setCamera, startClimb, toggleAuto } from '../store';
+import { game, setCamera, startClimb, toggleAuto, ui } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
@@ -12,8 +12,10 @@ import { css } from './css';
 const PITCH_X = 50;
 const PITCH_Y = 46;
 const ROW_H = 42;
-const TOWER_LEFT = 180;
-const TOWER_TOP = 110;
+/** The grid starts this far right of the tower's left edge (floor ruler plus gap). */
+const GRID_LEFT = 60;
+/** Height of the ground strip the tower stands on. */
+const GROUND_H = 40;
 
 function rowOf(tower: TowerDef, floor: number): number {
   // Row 0 and 1 belong to the double-height top floor.
@@ -26,9 +28,13 @@ export function roomCenter(run: Run): { x: number; y: number } {
   const room = currentRoom(run);
   const top = run.floor === tower.floors.length - 1;
   const width = (room.cols[1] - room.cols[0] + 1) * PITCH_X - 4;
+  const { towerLeft, towerZoom: zoom, stageH } = ui.layout;
+  // The tower is anchored to the ground at its bottom left and zoomed from there.
+  const gridHeight = (tower.floors.length + 1) * PITCH_Y - 4;
+  const fromTop = rowOf(tower, run.floor) * PITCH_Y + (top ? 44 : ROW_H / 2);
   return {
-    x: TOWER_LEFT + (room.cols[0] - 1) * PITCH_X + width / 2,
-    y: TOWER_TOP + rowOf(tower, run.floor) * PITCH_Y + (top ? 44 : ROW_H / 2),
+    x: towerLeft + zoom * (GRID_LEFT + (room.cols[0] - 1) * PITCH_X + width / 2),
+    y: stageH - GROUND_H - zoom * (gridHeight - fromTop),
   };
 }
 
@@ -291,7 +297,7 @@ export function TowerView() {
         <div class="soft">{progress.best > 0 ? `Best climb: floor ${progress.best}${progress.cleared ? ' · cleared' : ''}` : 'Not climbed yet'}</div>
       </div>
 
-      <div class="tower-wrap">
+      <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
         <div class="ruler" aria-hidden="true">
           {tower.floors
             .map((_, i) => i)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { beginClimb, chooseClass, enterTower, migrateSave, newSave, retreat, step, touchGate } from './game/sim';
 import type { ClassId, Game, Item, Save } from './game/types';
+import { MIN_H, MIN_W, computeLayout } from './ui/stage';
 
 const KEY = 'tower-save-v1';
 const DT = 1 / 60;
@@ -39,8 +40,8 @@ export const ui = {
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
-  /** Current scale of the 1420x800 stage on screen. */
-  scale: 1,
+  /** How the game is laid out in the current window (see ui/stage.ts). */
+  layout: computeLayout(MIN_W, MIN_H),
 };
 
 const listeners = new Set<() => void>();
@@ -165,7 +166,7 @@ export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'wo
   if (!stage) return;
   const r = el.getBoundingClientRect();
   const v = stage.getBoundingClientRect();
-  const s = ui.scale || 1;
+  const s = ui.layout.scale || 1;
   ui.tip = { ...tip, x: (r.left - v.left) / s, y: (r.top - v.top) / s, w: r.width / s, h: r.height / s } as Tip;
   // Reading a tip counts as being busy, so the gate countdown waits.
   touchGate(game);

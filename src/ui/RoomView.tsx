@@ -1,15 +1,18 @@
 import { CLASSES, SLOT_UNLOCKS, TOWERS, floorExtent, skillSlots } from '../game/data';
 import { currentRoom, hero, heroStats } from '../game/sim';
 import type { Fx } from '../game/types';
-import { game, setCamera } from '../store';
+import { game, setCamera, ui } from '../store';
+import { ROOM_H, ROOM_W } from './stage';
 import { Bar, SkillTile } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
 
 /**
- * The room is drawn as a framed 840x440 scene in the middle of the stage, with
- * its readouts around it rather than on top of it. Characters are drawn at
- * whole multiples of their pixel grid (32 units) so every pixel stays square.
+ * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
+ * stage, with its readouts around it rather than on top of it. On a bigger
+ * stage the scene is zoomed in quarter steps; the readouts keep their size
+ * and only get wider. Characters are drawn at whole multiples of their pixel
+ * grid (32 units) so every pixel stays square.
  */
 const HERO_X = 250;
 const ENEMY_X = 470;
@@ -121,159 +124,165 @@ export function RoomView() {
   else if (cleared) status = 'Room cleared';
   else if (run.roomTotal > 0) status = `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
 
+  const zoom = ui.layout.roomZoom;
+
   return (
     <div class={`room-view type-${room.type}`}>
-      <div class="room-plate">
-        <div class="pix16b shadowed">
-          Floor {run.floor + 1} · {room.name}
+      <div class="room-board" style={css({ width: ROOM_W * zoom })}>
+        <div class="room-plate">
+          <div class="pix16b shadowed">
+            Floor {run.floor + 1} · {room.name}
+          </div>
+          <div class="enemy-pips">
+            {run.roomTotal > 0 &&
+              Array.from({ length: run.roomTotal }, (_, i) => {
+                const done = i < defeated;
+                const now = !done && i === defeated && !!e;
+                const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
+                const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
+                return (
+                  <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
+                    <Sprite name={done ? 'skull' : type} size={done ? 16 : 32} />
+                  </div>
+                );
+              })}
+            <span class="soft">{status}</span>
+          </div>
         </div>
-        <div class="enemy-pips">
-          {run.roomTotal > 0 &&
-            Array.from({ length: run.roomTotal }, (_, i) => {
-              const done = i < defeated;
-              const now = !done && i === defeated && !!e;
-              const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
-              const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
-              return (
-                <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
-                  <Sprite name={done ? 'skull' : type} size={done ? 16 : 32} />
-                </div>
-              );
-            })}
-          <span class="soft">{status}</span>
-        </div>
-      </div>
 
-      <div class="room-frame">
-        <div class="scene" key={sceneKey}>
-          <div class="ceiling" />
-          <div class="floor" />
-          <div class="motes" />
-          {corridor ? (
-            <Torch left={410} top={190} />
-          ) : (
-            <>
-              {/* The boss stands taller than the torches, so they move out to the sides. */}
-              <Torch left={room.type === 'boss' ? 148 : 340} />
-              <Torch left={room.type === 'boss' ? 668 : 480} />
-              <Window left={210} />
-              <Window left={558} moon={room.type !== 'boss'} />
-              {room.type === 'boss' ? (
-                <div class="hung-bell">
-                  <div class="rope" />
-                  <Sprite name="bell" size={96} />
-                </div>
+        <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
+          <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
+            <div class="scene" key={sceneKey}>
+              <div class="ceiling" />
+              <div class="floor" />
+              <div class="motes" />
+              {corridor ? (
+                <Torch left={410} top={190} />
               ) : (
                 <>
-                  <div class="banner-rod" />
-                  <div class="banner">
-                    <Sprite name="logo" size={32} />
-                  </div>
+                  {/* The boss stands taller than the torches, so they move out to the sides. */}
+                  <Torch left={room.type === 'boss' ? 148 : 340} />
+                  <Torch left={room.type === 'boss' ? 668 : 480} />
+                  <Window left={210} />
+                  <Window left={558} moon={room.type !== 'boss'} />
+                  {room.type === 'boss' ? (
+                    <div class="hung-bell">
+                      <div class="rope" />
+                      <Sprite name="bell" size={96} />
+                    </div>
+                  ) : (
+                    <>
+                      <div class="banner-rod" />
+                      <div class="banner">
+                        <Sprite name="logo" size={32} />
+                      </div>
+                    </>
+                  )}
                 </>
               )}
-            </>
-          )}
-          <div class="pillar left" />
-          <div class="pillar right" />
-          <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
-          {hasLadder ? (
-            <>
-              <div class="hatch" />
-              <div class="room-ladder" />
-              <div class="sign">To floor {run.floor + 2}</div>
-            </>
-          ) : (
-            room.type !== 'boss' && <div class="doorway exit" />
-          )}
-          {room.type === 'treasure' && (
-            <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
-              <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={64} />
-            </div>
-          )}
+              <div class="pillar left" />
+              <div class="pillar right" />
+              <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
+              {hasLadder ? (
+                <>
+                  <div class="hatch" />
+                  <div class="room-ladder" />
+                  <div class="sign">To floor {run.floor + 2}</div>
+                </>
+              ) : (
+                room.type !== 'boss' && <div class="doorway exit" />
+              )}
+              {room.type === 'treasure' && (
+                <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
+                  <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={64} />
+                </div>
+              )}
 
-          {e && (
-            <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
-              <div class="plate" style={css({ width: e.boss ? 176 : 124 })}>
+              {e && (
+                <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
+                  <div class="plate" style={css({ width: e.boss ? 176 : 124 })}>
+                    <div class="row-between plate-text shadowed">
+                      <span>{e.name}</span>
+                      <span>{Math.max(0, Math.ceil(e.hp))}</span>
+                    </div>
+                    <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+                    {(e.stun > 0 || e.slow > 0) && <div class="plate-text shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
+                  </div>
+                  <div class="shadow" style={css({ width: enemySize * 0.8 })} />
+                  <div class={replay('lunge-l', run.enemyAttackSeq)}>
+                    <div class={replay('hit', run.enemyHurtSeq)}>
+                      <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {run.dying && (
+                <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+                  <Sprite name={run.dying.type} size={enemySizeOf(run.dying)} />
+                </div>
+              )}
+            </div>
+
+            <div class={`hero-wrap ${heroMove}`} style={timed ? { animationDuration: `${run.phaseDuration / speed}s` } : undefined}>
+              <div class="plate" style={css({ width: 124 })}>
                 <div class="row-between plate-text shadowed">
-                  <span>{e.name}</span>
-                  <span>{Math.max(0, Math.ceil(e.hp))}</span>
+                  <span>{c.name}</span>
+                  <span>{Math.ceil(run.hp)}</span>
                 </div>
-                <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
-                {(e.stun > 0 || e.slow > 0) && <div class="plate-text shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
+                <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
+                {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
               </div>
-              <div class="shadow" style={css({ width: enemySize * 0.8 })} />
-              <div class={replay('lunge-l', run.enemyAttackSeq)}>
-                <div class={replay('hit', run.enemyHurtSeq)}>
-                  <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
+              <div class="shadow" style={css({ width: 76 })} />
+              {run.bulwark && <div class="bulwark-up" />}
+              <div class={replay('lunge-r', run.heroAttackSeq)}>
+                <div class={replay('hit', run.heroHurtSeq)}>
+                  <Sprite name={c.classId} size={HERO_SIZE} class={timed ? 'step' : 'bob'} label={`${c.name} the ${CLASSES[c.classId].name}`} />
                 </div>
               </div>
+              {leveled && <div class="level-up">Level up!</div>}
             </div>
-          )}
-          {run.dying && (
-            <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
-              <Sprite name={run.dying.type} size={enemySizeOf(run.dying)} />
-            </div>
-          )}
+
+            {run.phase === 'fight' && e && run.heroAttackSeq > 0 && (
+              <Sprite name={c.classId === 'knight' ? 'slash' : 'burst'} size={72} class={`strike ${c.classId} ${replay('flash', run.heroAttackSeq)}`} />
+            )}
+            {run.fx.map((fx) => (
+              <FloatText key={fx.id} fx={fx} />
+            ))}
+            {run.phase === 'dead' && <div class="banner-text bad">Defeated</div>}
+            {run.phase === 'victory' && <div class="banner-text good">Tower cleared!</div>}
+            <div class="vignette" />
+          </div>
         </div>
 
-        <div class={`hero-wrap ${heroMove}`} style={timed ? { animationDuration: `${run.phaseDuration / speed}s` } : undefined}>
-          <div class="plate" style={css({ width: 124 })}>
-            <div class="row-between plate-text shadowed">
-              <span>{c.name}</span>
-              <span>{Math.ceil(run.hp)}</span>
-            </div>
-            <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
-            {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
-          </div>
-          <div class="shadow" style={css({ width: 76 })} />
-          {run.bulwark && <div class="bulwark-up" />}
-          <div class={replay('lunge-r', run.heroAttackSeq)}>
-            <div class={replay('hit', run.heroHurtSeq)}>
-              <Sprite name={c.classId} size={HERO_SIZE} class={timed ? 'step' : 'bob'} label={`${c.name} the ${CLASSES[c.classId].name}`} />
-            </div>
-          </div>
-          {leveled && <div class="level-up">Level up!</div>}
-        </div>
-
-        {run.phase === 'fight' && e && run.heroAttackSeq > 0 && (
-          <Sprite name={c.classId === 'knight' ? 'slash' : 'burst'} size={72} class={`strike ${c.classId} ${replay('flash', run.heroAttackSeq)}`} />
-        )}
-        {run.fx.map((fx) => (
-          <FloatText key={fx.id} fx={fx} />
-        ))}
-        {run.phase === 'dead' && <div class="banner-text bad">Defeated</div>}
-        {run.phase === 'victory' && <div class="banner-text good">Tower cleared!</div>}
-        <div class="vignette" />
-      </div>
-
-      <div class="room-hud">
-        <div class="combat-log" aria-live="off">
-          {run.log.slice(-5).map((line) => (
-            <div key={line.id} class={`log-${line.tone}`}>
-              {line.text}
-            </div>
-          ))}
-        </div>
-
-        <div class="action-bar">
-          <div class="swing">
-            <div class="auto">
-              <i />
-              <span class="pix12">Auto-battle</span>
-            </div>
-            <div class="soft">{c.classId === 'knight' ? 'Next swing' : 'Next cast'}</div>
-            <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
-          </div>
-          <div class="skill-row">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} style={css({ width: 56 })}>
-                <SkillTile id={c.skills[i]} run={run} size={56} lockedLabel={i >= slots ? `Locked until level ${SLOT_UNLOCKS[i]}` : undefined} />
+        <div class="room-hud">
+          <div class="combat-log" aria-live="off">
+            {run.log.slice(-5).map((line) => (
+              <div key={line.id} class={`log-${line.tone}`}>
+                {line.text}
               </div>
             ))}
           </div>
-        </div>
 
-        <Minimap />
+          <div class="action-bar">
+            <div class="swing">
+              <div class="auto">
+                <i />
+                <span class="pix12">Auto-battle</span>
+              </div>
+              <div class="soft">{c.classId === 'knight' ? 'Next swing' : 'Next cast'}</div>
+              <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
+            </div>
+            <div class="skill-row">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} style={css({ width: 56 })}>
+                  <SkillTile id={c.skills[i]} run={run} size={56} lockedLabel={i >= slots ? `Locked until level ${SLOT_UNLOCKS[i]}` : undefined} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Minimap />
+        </div>
       </div>
     </div>
   );
