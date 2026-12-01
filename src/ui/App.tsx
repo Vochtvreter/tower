@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game, ui, useGame } from '../store';
-import { BuildScreen } from './BuildScreen';
 import { ClassSelect } from './ClassSelect';
-import { ClimbScreen } from './ClimbScreen';
-import { TowerSelect } from './TowerSelect';
 import { css } from './css';
-
-const W = 1280;
-const H = 800;
+import { MainScreen } from './MainScreen';
+import { STAGE_H, STAGE_W } from './stage';
+import { TowerSelect } from './TowerSelect';
 
 function useScale(): number {
-  const measure = () => Math.min(window.innerWidth / W, window.innerHeight / H);
+  const measure = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
   const [scale, setScale] = useState(measure);
   useEffect(() => {
     const onResize = () => setScale(measure());
@@ -23,16 +20,15 @@ function useScale(): number {
 export function App() {
   useGame();
   const scale = useScale();
+  ui.scale = scale;
   let screen = ui.screen;
-  if (!game.save.classId) screen = 'class';
-  if (screen === 'climb' && !game.run) screen = 'towers';
+  if (!game.save.classId || !game.run) screen = 'class';
   return (
-    <div class="fit" style={css({ width: W * scale, height: H * scale })}>
+    <div class="fit" style={css({ width: STAGE_W * scale, height: STAGE_H * scale })}>
       <div class="viewport" style={css({ transform: `scale(${scale})` })}>
         {screen === 'class' && <ClassSelect />}
         {screen === 'towers' && <TowerSelect />}
-        {screen === 'climb' && <ClimbScreen />}
-        {screen === 'build' && <BuildScreen />}
+        {screen === 'main' && <MainScreen />}
       </div>
     </div>
   );

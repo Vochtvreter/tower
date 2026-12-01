@@ -12,7 +12,7 @@ describe('balance', () => {
         chooseClass(g, classId);
         const r = autoplay(g, 4 * 3600);
         const s = heroStats(hero(g));
-        console.log(`${classId} seed ${seed}: cleared=${r.cleared} minutes=${(r.seconds / 60).toFixed(1)} runs=${r.runs} level=${r.level} best=${r.best} hp=${s.maxHp} armor=${s.armor} power=${s.power} speed=${s.speed} gold=${g.save.gold}`);
+        console.log(`${classId} seed ${seed}: cleared=${r.cleared} minutes=${(r.seconds / 60).toFixed(1)} runs=${r.runs} level=${r.level} best=${r.best} hp=${s.maxHp} armor=${s.armor} power=${s.power} speed=${s.speed} crit=${s.crit} regen=${s.regen} gold=${g.save.gold}`);
         expect(r.cleared).toBe(true);
         times.push(r.seconds / 60);
       }

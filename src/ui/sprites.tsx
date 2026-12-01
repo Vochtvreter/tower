@@ -1,10 +1,13 @@
 import type { CSSProperties } from 'preact';
+import { refine } from './pixel';
+import type { Layers, Refined } from './pixel';
 
-/** Pixel art as [fill, path] layers on a square grid. */
-type Layers = [string, string][];
+/** Source pixel art as [fill, path] layers on a square grid. */
 interface Art {
   size: number;
   layers: Layers;
+  /** Effects that should stay flat: no outline or shading. */
+  flat?: boolean;
 }
 
 const SKULL = 'M1 0h6v1h-6zM0 1h8v3h-8zM1 4h6v1h-6zM2 5h4v2h-4z';
@@ -56,6 +59,7 @@ export const ART: Record<string, Art> = {
   },
   ghost: {
     size: 16,
+    flat: true,
     layers: [['#c2bedb', 'M6 0h2v1h-2zM5 1h4v1h-4zM4 2h6v2h-6zM3 3h1v3h-1zM10 3h1v3h-1zM4 4h6v3h-6zM1 7h10v1h-10zM0 8h12v3h-12zM1 11h8v1h-8zM2 12h8v2h-8zM5 14h2v1h-2zM8 14h2v1h-2zM4 15h3v1h-3zM8 15h3v1h-3zM14 1h1v9h-1zM13 7h3v1h-3z']],
   },
 
@@ -133,6 +137,8 @@ export const ART: Record<string, Art> = {
   armor: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffc94a', 'M5 2h2v7h-2zM2 4h8v1h-8z']] },
   power: { size: 12, layers: [['#eef3fa', 'M5 0h1v8h-1z'], ['#9fb0c9', 'M6 1h1v7h-1z'], ['#ffc94a', 'M3 8h6v1h-6zM5 11h2v1h-2z'], ['#8a5a3c', 'M5 9h2v2h-2z']] },
   speed: { size: 12, layers: [['#8be05c', BOLT]] },
+  crit: { size: 12, layers: [['#ffd166', 'M5 0h2v4h-2zM5 8h2v4h-2zM0 5h4v2h-4zM8 5h4v2h-4zM4 4h4v4h-4zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#fff3c4', 'M5 5h2v2h-2z']] },
+  regen: { size: 12, layers: [['#3fe0c5', 'M5 2h2v8h-2zM2 5h8v2h-8z'], ['#9ff7e6', 'M5 2h1v3h-1zM2 5h3v1h-3z']] },
 
   /* items */
   sword: { size: 12, layers: [['#eef3fa', 'M5 0h1v8h-1z'], ['#9fb0c9', 'M6 1h1v7h-1z'], ['#ffc94a', 'M3 8h6v1h-6zM5 11h2v1h-2z'], ['#8a5a3c', 'M5 9h2v2h-2z']] },
@@ -155,9 +161,21 @@ export const ART: Record<string, Art> = {
   frost: { size: 12, layers: [['#7fd4ff', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v3h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z'], ['#e6f7ff', 'M4 3h2v1h-2zM3 4h2v1h-2z']] },
   siphon: { size: 12, layers: [['#e5484d', 'M5 1h2v2h-2zM4 3h4v2h-4zM3 5h6v4h-6zM4 9h4v1h-4z'], ['#ffb3ba', 'M4 5h1v2h-1z']] },
   storm: { size: 12, layers: [['#ffe9a8', BOLT], ['#7fd4ff', 'M1 2h2v1h-2zM9 8h2v1h-2z']] },
-  slash: { size: 12, layers: [['#ffe9a8', SLASH], ['#ffffff', 'M4 4h1v2h-1zM3 6h1v2h-1z']] },
-  burst: { size: 12, layers: [['#9ff7e6', 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#ffffff', 'M4 4h4v4h-4z']] },
+  slash: { size: 12, flat: true, layers: [['#ffe9a8', SLASH], ['#ffffff', 'M4 4h1v2h-1zM3 6h1v2h-1z']] },
+  burst: { size: 12, flat: true, layers: [['#9ff7e6', 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#ffffff', 'M4 4h4v4h-4z']] },
 };
+
+const cache = new Map<string, Refined>();
+
+function refined(name: string): Refined {
+  let art = cache.get(name);
+  if (!art) {
+    const src = ART[name] ?? ART.skull;
+    art = refine(src.size, src.layers, src.flat);
+    cache.set(name, art);
+  }
+  return art;
+}
 
 interface SpriteProps {
   name: string;
@@ -167,12 +185,16 @@ interface SpriteProps {
   style?: CSSProperties;
 }
 
-/** Render a named piece of pixel art at a pixel size (use multiples of its grid). */
+/**
+ * Render a named sprite at any pixel size. The art is drawn at double its
+ * source resolution with an outline; a hairline stroke in each colour hides
+ * the seams between neighbouring cells when the game is scaled.
+ */
 export function Sprite({ name, size, class: cls, label, style }: SpriteProps) {
-  const art = ART[name] ?? ART.skull;
+  const art = refined(name);
   return (
     <svg
-      class={cls}
+      class={cls ? `sprite ${cls}` : 'sprite'}
       viewBox={`0 0 ${art.size} ${art.size}`}
       width={size}
       height={size}
@@ -182,7 +204,7 @@ export function Sprite({ name, size, class: cls, label, style }: SpriteProps) {
       aria-hidden={label ? undefined : 'true'}
     >
       {art.layers.map(([fill, d], i) => (
-        <path key={i} fill={fill} d={d} />
+        <path key={i} fill={fill} stroke={fill} stroke-width="0.14" d={d} />
       ))}
     </svg>
   );

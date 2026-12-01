@@ -1,7 +1,6 @@
 import { CLASSES, CROOKED_SPIRE, LOCKED_TOWERS, floorExtent } from '../game/data';
 import { hero } from '../game/sim';
-import { enterTower, game, go } from '../store';
-import { Hud } from './common';
+import { game, go } from '../store';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -101,59 +100,56 @@ export function TowerSelect() {
   const progress = game.save.towers.crooked;
   const count = CROOKED_SPIRE.floors.length;
   const c = hero(game);
-  const climbing = game.run && game.run.phase !== 'dead' && game.run.phase !== 'victory';
   return (
     <div class="screen towers">
-      <Hud title="Choose a tower">
-        <button type="button" class="btn small" onClick={() => go('build')}>Build</button>
-        <button type="button" class="btn small" onClick={() => go('class')}>Class</button>
-      </Hud>
       <div class="towers-body">
-        <div class="stars twinkle" />
-        <div class="moon small-moon">
-          <div style={css({ width: 32 })} /><div style={css({ width: 48 })} /><div style={css({ width: 64 })} /><div style={css({ width: 64 })} />
-          <div style={css({ width: 64 })} /><div style={css({ width: 64 })} /><div style={css({ width: 48 })} /><div style={css({ width: 32 })} />
-        </div>
-        <div class="hills wide" />
         <div class="towers-ground" />
-
-        <div class="title-block left">
-          <h1>Choose a tower</h1>
-          <div>
-            {c.name} the {CLASSES[c.classId].name}, level {c.level}. Clear a tower to open the next one.
+        <div class="towers-inner">
+          <div class="stars twinkle" />
+          <div class="moon small-moon">
+            <div style={css({ width: 32 })} /><div style={css({ width: 48 })} /><div style={css({ width: 64 })} /><div style={css({ width: 64 })} />
+            <div style={css({ width: 64 })} /><div style={css({ width: 64 })} /><div style={css({ width: 48 })} /><div style={css({ width: 32 })} />
           </div>
-        </div>
+          <div class="hills wide" />
 
-        <div class="t-row">
-          <CrookedSpire best={progress.cleared ? count : Math.max(0, progress.best)} />
-          <TwinFangs />
-          <DrownedBeacon />
-          <HangingZiggurat />
-        </div>
-
-        <div class="t-plates">
-          <div class="t-plate open">
-            <div class="eyebrow amber">Tower {CROOKED_SPIRE.numeral}</div>
-            <div class="pix16b">{CROOKED_SPIRE.name}</div>
-            <div class="row10 center">
-              <div class="bar thin grow" aria-hidden="true">
-                <div class="bar-fill" style={css({ width: `${(progress.best / count) * 100}%`, background: '#ffb84a' })} />
-              </div>
-              <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
+          <div class="title-block left">
+            <h1>Towers</h1>
+            <div>
+              {c.name} the {CLASSES[c.classId].name}, level {c.level}. Clear a tower to open the next one.
             </div>
-            <button type="button" class="btn primary" onClick={enterTower}>
-              {climbing ? 'Return to the climb' : 'Enter tower'}
-            </button>
           </div>
-          {LOCKED_TOWERS.map((t, i) => (
-            <div class="t-plate" key={t.id}>
-              <div class="eyebrow">Tower {t.numeral}</div>
-              <div class="pix16b soft">{t.name}</div>
-              <div class="muted fs15">
-                {i === 0 && progress.cleared ? 'Unlocked, but not in this build yet.' : `Locked. Clear ${t.needs} to open it.`}
+
+          <div class="t-row">
+            <CrookedSpire best={progress.cleared ? count : Math.max(0, progress.best)} />
+            <TwinFangs />
+            <DrownedBeacon />
+            <HangingZiggurat />
+          </div>
+
+          <div class="t-plates">
+            <div class="t-plate open">
+              <div class="eyebrow amber">Tower {CROOKED_SPIRE.numeral}</div>
+              <div class="pix16b">{CROOKED_SPIRE.name}</div>
+              <div class="row10 center">
+                <div class="bar thin grow" aria-hidden="true">
+                  <div class="bar-fill" style={css({ width: `${(progress.best / count) * 100}%`, background: '#ffb84a' })} />
+                </div>
+                <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
               </div>
+              <button type="button" class="btn primary" onClick={() => go('main')}>
+                Back to this tower
+              </button>
             </div>
-          ))}
+            {LOCKED_TOWERS.map((t, i) => (
+              <div class="t-plate" key={t.id}>
+                <div class="eyebrow">Tower {t.numeral}</div>
+                <div class="pix16b soft">{t.name}</div>
+                <div class="muted fs15">
+                  {i === 0 && progress.cleared ? 'Unlocked, but not in this build yet.' : `Locked. Clear ${t.needs} to open it.`}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import type { ClassId, Rarity, RoomType, Slot, StatId } from './types';
+import type { BonusStat, ClassId, Outcome, Rarity, RoomType, Slot, StatId } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Classes                                                             */
@@ -56,12 +56,26 @@ export const POINT_VALUE: Record<StatId, number> = {
 
 export const POINTS_PER_LEVEL = 3;
 
-export const STAT_INFO: Record<StatId, { name: string; hint: string; color: string }> = {
-  health: { name: 'Health', hint: 'You fall at 0', color: '#e5484d' },
-  armor: { name: 'Armor', hint: 'Blocks part of every hit', color: '#6c9bf0' },
-  power: { name: 'Power', hint: 'Damage per hit', color: '#ffb84a' },
-  speed: { name: 'Speed', hint: 'Hits per second', color: '#8be05c' },
+export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
+  health: { name: 'Health', hint: 'You fall when it reaches 0.', color: '#e5484d' },
+  armor: { name: 'Armor', hint: 'Blocks a share of every hit you take.', color: '#6c9bf0' },
+  power: { name: 'Power', hint: 'Damage each of your hits deals.', color: '#ffb84a' },
+  speed: { name: 'Speed', hint: 'How many times you hit per second.', color: '#8be05c' },
+  crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from items.', color: '#ffd166' },
+  regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from items.', color: '#3fe0c5' },
 };
+
+/** Every climber starts with a small chance to crit. */
+export const BASE_CRIT = 5;
+export const MAX_CRIT = 75;
+
+/** Format a stat value the way the UI shows it. */
+export function statText(stat: BonusStat, value: number): string {
+  if (stat === 'speed') return value.toFixed(2);
+  if (stat === 'regen') return value.toFixed(1);
+  if (stat === 'crit') return `${Math.round(value)}%`;
+  return String(Math.round(value));
+}
 
 export function xpToNext(level: number): number {
   return Math.round(30 * Math.pow(level, 1.7));
@@ -128,20 +142,39 @@ export interface ItemBase {
 }
 
 export const ITEM_BASES: Record<string, ItemBase> = {
-  sword: { id: 'sword', slot: 'weapon', classId: 'knight', names: { common: 'Iron Sword', uncommon: 'Keen Sword', rare: 'Runed Blade' }, stats: { power: [4, 1.9] } },
-  shield: { id: 'shield', slot: 'offhand', classId: 'knight', names: { common: 'Kite Shield', uncommon: 'Tower Shield', rare: "Warden's Aegis" }, stats: { armor: [5, 2.2] } },
-  mail: { id: 'mail', slot: 'armor', classId: 'knight', names: { common: 'Chainmail', uncommon: 'Scale Mail', rare: 'Plate Harness' }, stats: { armor: [4, 1.6], health: [8, 6] } },
-  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', names: { common: 'Ember Grimoire', uncommon: 'Storm Grimoire', rare: 'Starfall Grimoire' }, stats: { power: [5, 1.9] } },
-  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', names: { common: 'Ward Codex', uncommon: 'Aegis Codex', rare: 'Sealed Codex' }, stats: { health: [10, 5], armor: [2, 1] } },
-  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', names: { common: "Scribe's Robe", uncommon: 'Inked Robe', rare: "Archivist's Mantle" }, stats: { health: [12, 5], armor: [2, 1.1] } },
-  band: { id: 'band', slot: 'trinket', classId: null, names: { common: 'Quick Band', uncommon: 'Swift Band', rare: 'Stormwind Band' }, stats: { speed: [0.04, 0.012] } },
-  charm: { id: 'charm', slot: 'trinket', classId: null, names: { common: 'Heart Charm', uncommon: 'Lion Charm', rare: 'Titan Charm' }, stats: { health: [10, 6], power: [1, 0.5] } },
+  sword: { id: 'sword', slot: 'weapon', classId: 'knight', names: { common: 'Iron Sword', uncommon: 'Keen Sword', rare: 'Runed Blade', epic: 'Dawnbreaker' }, stats: { power: [4, 1.9] } },
+  shield: { id: 'shield', slot: 'offhand', classId: 'knight', names: { common: 'Kite Shield', uncommon: 'Tower Shield', rare: "Warden's Aegis", epic: 'Spirewall' }, stats: { armor: [5, 2.2] } },
+  mail: { id: 'mail', slot: 'armor', classId: 'knight', names: { common: 'Chainmail', uncommon: 'Scale Mail', rare: 'Plate Harness', epic: 'Wardenplate' }, stats: { armor: [4, 1.6], health: [8, 6] } },
+  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', names: { common: 'Ember Grimoire', uncommon: 'Storm Grimoire', rare: 'Starfall Grimoire', epic: 'Sunfire Grimoire' }, stats: { power: [5, 1.9] } },
+  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', names: { common: 'Ward Codex', uncommon: 'Aegis Codex', rare: 'Sealed Codex', epic: 'Eternal Codex' }, stats: { health: [10, 5], armor: [2, 1] } },
+  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', names: { common: "Scribe's Robe", uncommon: 'Inked Robe', rare: "Archivist's Mantle", epic: 'Starwoven Robe' }, stats: { health: [12, 5], armor: [2, 1.1] } },
+  band: { id: 'band', slot: 'trinket', classId: null, names: { common: 'Quick Band', uncommon: 'Swift Band', rare: 'Stormwind Band', epic: 'Tempest Band' }, stats: { speed: [0.04, 0.012] } },
+  charm: { id: 'charm', slot: 'trinket', classId: null, names: { common: 'Heart Charm', uncommon: 'Lion Charm', rare: 'Titan Charm', epic: 'Dragonheart Charm' }, stats: { health: [10, 6], power: [1, 0.5] } },
 };
 
-export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.25, rare: 1.6 };
-export const RARITY_COLOR: Record<Rarity, string> = { common: '#7d76a6', uncommon: '#8be05c', rare: '#6c9bf0' };
+/** Multiplier on an item's main stats. */
+export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.15, rare: 1.3, epic: 1.5 };
+/** How many bonus stats an item of this rarity rolls. */
+export const RARITY_AFFIXES: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 3 };
+export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3.6, epic: 6.5 };
+export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff' };
+export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
+
+/** Bonus stat sizes: [value at level 0, added per level], before the quality roll. */
+export const AFFIX: Record<BonusStat, [number, number]> = {
+  health: [6, 3],
+  armor: [2, 0.8],
+  power: [1, 0.55],
+  speed: [0.02, 0.005],
+  crit: [2, 0.3],
+  regen: [0.3, 0.14],
+};
+
+/** How much each stat counts toward an item's single "item power" number. */
+export const POWER_WEIGHT: Record<BonusStat, number> = { health: 0.4, armor: 2, power: 4, speed: 220, crit: 3, regen: 10 };
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
-export const BACKPACK_SIZE = 15;
+export const BACKPACK_SIZE = 18;
+export const SHOP_SIZE = 6;
 
 /* ------------------------------------------------------------------ */
 /* Enemies                                                             */
@@ -177,9 +210,9 @@ export function floorEnemyPool(floor: number): string[] {
 }
 
 export const FLOOR_HP_BASE = 24;
-export const FLOOR_HP_GROWTH = 1.33;
+export const FLOOR_HP_GROWTH = 1.37;
 export const FLOOR_POWER_BASE = 5;
-export const FLOOR_POWER_GROWTH = 1.26;
+export const FLOOR_POWER_GROWTH = 1.29;
 export const FLOOR_XP_BASE = 6;
 export const FLOOR_XP_GROWTH = 1.24;
 export const FLOOR_GOLD_BASE = 3;
@@ -254,11 +287,18 @@ export function floorExtent(floor: FloorDef): [number, number] {
 }
 
 /* Phase durations in seconds. */
-export const T_INTRO = 2.6;
+export const T_GATE = 12;
+export const T_INTRO = 1.4;
 export const T_WALK = 1.2;
 export const T_CLIMB = 1.5;
 export const T_LOOT = 1.4;
 export const T_NEXT_ENEMY = 0.7;
-export const T_DEAD = 6;
-export const T_VICTORY = 14;
+export const T_DEAD = 1.8;
+export const T_VICTORY = 3.2;
 export const ROOM_HEAL = 0.1;
+
+/** Bonus gold paid when a climb ends, for the floor reached (1-based). */
+export function climbReward(floor: number, outcome: Outcome): number {
+  const base = 10 * (floor - 1) * floor;
+  return Math.round(outcome === 'cleared' ? base * 1.5 + 300 : base);
+}

@@ -1,20 +1,35 @@
 export type ClassId = 'knight' | 'spellwright';
+/** Stats the player can put points into. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
+/** Every stat an item can grant: the four core stats plus two item-only ones. */
+export type BonusStat = StatId | 'crit' | 'regen';
 export type Slot = 'weapon' | 'offhand' | 'armor' | 'trinket';
-export type Rarity = 'common' | 'uncommon' | 'rare';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
 export type RoomType = 'gate' | 'combat' | 'corridor' | 'treasure' | 'elite' | 'boss';
-export type Phase = 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'dead' | 'victory';
+export type Phase = 'gate' | 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'dead' | 'victory';
+export type Outcome = 'fell' | 'retreated' | 'cleared';
 
 export const STAT_IDS: StatId[] = ['health', 'armor', 'power', 'speed'];
+export const BONUS_STATS: BonusStat[] = ['health', 'armor', 'power', 'speed', 'crit', 'regen'];
 export const SLOTS: Slot[] = ['weapon', 'offhand', 'armor', 'trinket'];
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
 
-/** An item instance. Its numbers are derived from base + rarity + level. */
+/** A bonus stat rolled onto an item. `roll` is its quality, 0.7 to 1. */
+export interface Affix {
+  stat: BonusStat;
+  roll: number;
+}
+
+/** An item instance. Its numbers are derived from base + rarity + level + affixes. */
 export interface Item {
   id: number;
   base: string;
   rarity: Rarity;
   level: number;
+  affixes: Affix[];
 }
+
+export type ItemStats = Partial<Record<BonusStat, number>>;
 
 export interface Character {
   classId: ClassId;
@@ -36,7 +51,7 @@ export interface TowerProgress {
 }
 
 export interface Save {
-  version: 1;
+  version: 2;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -46,6 +61,10 @@ export interface Save {
   towers: Record<string, TowerProgress>;
   speed: number;
   seed: number;
+  /** Start the next climb automatically after a short wait at the gate. */
+  autoClimb: boolean;
+  /** Items the gate shop currently offers. */
+  shop: Item[];
 }
 
 export interface Enemy {
@@ -65,7 +84,7 @@ export interface Enemy {
   gold: number;
 }
 
-export type FxKind = 'dmg' | 'big' | 'hurt' | 'block' | 'heal' | 'ward' | 'info';
+export type FxKind = 'dmg' | 'big' | 'crit' | 'hurt' | 'block' | 'heal' | 'ward' | 'gold';
 
 /** A short-lived floating number / word in the room view. */
 export interface Fx {
@@ -90,6 +109,33 @@ export interface LastHit {
   blocked: number;
 }
 
+/** Summary of the climb that just ended, shown at the gate. */
+export interface RunResult {
+  outcome: Outcome;
+  runNumber: number;
+  /** Floor reached, 1-based. */
+  floor: number;
+  roomName: string;
+  lastHit: LastHit | null;
+  time: number;
+  kills: number;
+  xp: number;
+  /** Gold picked up during the climb. */
+  gold: number;
+  /** Bonus gold paid for the floor reached. */
+  reward: number;
+  loot: Item[];
+}
+
+/** An enemy that just died, kept briefly so the room can play its death. */
+export interface Dying {
+  id: number;
+  type: string;
+  elite: boolean;
+  boss: boolean;
+  at: number;
+}
+
 export interface Run {
   towerId: string;
   /** 0-based floor index. */
@@ -108,6 +154,7 @@ export interface Run {
   cds: Record<string, number>;
   bulwark: boolean;
   enemy: Enemy | null;
+  dying: Dying | null;
   queue: Enemy[];
   roomTotal: number;
   roomIndex: number;
@@ -120,6 +167,8 @@ export interface Run {
   fx: Fx[];
   seq: number;
   lastHit: LastHit | null;
+  /** The previous climb's summary while waiting at the gate. */
+  result: RunResult | null;
   /** Counters the UI watches to replay attack / hurt animations. */
   heroAttackSeq: number;
   heroHurtSeq: number;
@@ -138,4 +187,8 @@ export interface HeroStats {
   armor: number;
   power: number;
   speed: number;
+  /** Chance in percent that a hit deals double damage. */
+  crit: number;
+  /** Health restored per second while climbing. */
+  regen: number;
 }

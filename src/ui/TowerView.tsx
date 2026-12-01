@@ -1,9 +1,10 @@
 import { TOWERS, floorExtent } from '../game/data';
 import type { FloorDef, RoomDef, TowerDef } from '../game/data';
 import { currentRoom, hero } from '../game/sim';
+import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, setCamera } from '../store';
-import { Bar } from './common';
+import { game, setCamera, startClimb, toggleAuto } from '../store';
+import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -149,7 +150,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
 function focusText(run: Run): { head: string; line: string } {
   switch (run.phase) {
     case 'intro':
-      return { head: 'At the gate', line: 'Looking up at the climb ahead' };
+      return { head: 'Setting off', line: 'Through the gate and into the tower' };
     case 'walk':
       return { head: 'Moving on', line: 'Heading to the next room' };
     case 'climb':
@@ -163,6 +164,92 @@ function focusText(run: Run): { head: string; line: string } {
     default:
       return { head: 'Now fighting', line: '' };
   }
+}
+
+function ResultBody({ r }: { r: RunResult }) {
+  const title = r.outcome === 'fell' ? 'You fell' : r.outcome === 'cleared' ? 'Tower cleared' : 'Back at the gate';
+  const line =
+    r.outcome === 'fell'
+      ? `Floor ${r.floor} · ${r.roomName}. Struck down by ${r.lastHit ? r.lastHit.enemy : 'the tower'}.`
+      : r.outcome === 'cleared'
+        ? 'The Bell Warden is silent. Every floor is yours.'
+        : `You walked back from floor ${r.floor}.`;
+  return (
+    <>
+      <span class="pix12 muted">
+        Run {r.runNumber} · {clock(r.time)}
+      </span>
+      <span class={`gate-title ${r.outcome}`}>{title}</span>
+      <span class="soft">{line}</span>
+      <div class="reward">
+        <Coin size={26} />
+        <b>+{fmt(r.reward)}</b>
+        <span>{r.reward > 0 ? `reward for reaching floor ${r.floor}` : 'Reach floor 2 to earn a climb reward'}</span>
+      </div>
+      <div class="gate-grid">
+        <div>
+          <span class="muted">Gold</span>
+          <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold)}</b>
+        </div>
+        <div>
+          <span class="muted">Experience</span>
+          <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
+        </div>
+        <div>
+          <span class="muted">Slain</span>
+          <b>{r.kills}</b>
+        </div>
+      </div>
+      {r.loot.length > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Found</span>
+          {r.loot.slice(-4).map((item) => (
+            <div style={css({ width: 40 })} key={item.id}>
+              <ItemTile item={item} where="loot" height={40} icon={28} />
+            </div>
+          ))}
+          {r.loot.length > 4 && <span class="muted fs14">+{r.loot.length - 4}</span>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Shown while the climber waits at the gate: last climb's results and the start button. */
+function GateCard() {
+  const run = game.run!;
+  const tower = TOWERS[run.towerId];
+  const r = run.result;
+  const auto = game.save.autoClimb;
+  const c = hero(game);
+  const counting = !!r && auto;
+  return (
+    <div class={`gate-card ${r ? r.outcome : 'first'}`}>
+      {r ? (
+        <ResultBody r={r} />
+      ) : (
+        <>
+          <span class="pix12 amber">At the gate</span>
+          <span class="gate-title">{tower.name}</span>
+          <span class="soft">
+            {tower.floors.length} floors and a boss at the top. {c.name} fights alone; your job is the build.
+          </span>
+          <span class="muted fs14">The shop is open now and closes while you climb.</span>
+        </>
+      )}
+      <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
+        {counting && <span class="climb-fill" style={css({ width: `${(1 - run.timer / run.phaseDuration) * 100}%` })} />}
+        <span>{r ? 'Climb again' : 'Start the climb'}</span>
+        {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
+      </button>
+      {r && (
+        <label class="auto-row">
+          <input type="checkbox" checked={auto} onChange={toggleAuto} />
+          <span>Climb again automatically</span>
+        </label>
+      )}
+    </div>
+  );
 }
 
 export function TowerView() {
@@ -201,7 +288,7 @@ export function TowerView() {
             <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
           ))}
         </div>
-        <div class="soft">Best climb: floor {progress.best}{progress.cleared ? ' · cleared' : ''}</div>
+        <div class="soft">{progress.best > 0 ? `Best climb: floor ${progress.best}${progress.cleared ? ' · cleared' : ''}` : 'Not climbed yet'}</div>
       </div>
 
       <div class="tower-wrap">
@@ -220,7 +307,7 @@ export function TowerView() {
         </div>
       </div>
 
-      <button type="button" class="focus-card" onClick={() => setCamera('room')}>
+      {run.phase === 'gate' ? <GateCard /> : <button type="button" class="focus-card" onClick={() => setCamera('room')}>
         <span class="pix12 amber">{focus.head}</span>
         <span class="pix15">
           Floor {run.floor + 1}
@@ -244,7 +331,7 @@ export function TowerView() {
           <span class="soft">{focus.line || 'Next enemy approaches'}</span>
         )}
         <span class="btn primary fake">Zoom to room</span>
-      </button>
+      </button>}
 
       <div class="legend">
         <div><i class="sw lit" />Cleared</div>

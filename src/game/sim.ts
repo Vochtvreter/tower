@@ -1,5 +1,7 @@
 import {
+  AFFIX,
   BACKPACK_SIZE,
+  BASE_CRIT,
   CLASSES,
   ENEMIES,
   FLOOR_GOLD_BASE,
@@ -11,14 +13,20 @@ import {
   FLOOR_XP_BASE,
   FLOOR_XP_GROWTH,
   ITEM_BASES,
+  MAX_CRIT,
   POINTS_PER_LEVEL,
   POINT_VALUE,
+  POWER_WEIGHT,
+  RARITY_AFFIXES,
   RARITY_MULT,
+  RARITY_VALUE,
   ROOM_HEAL,
+  SHOP_SIZE,
   SKILLS,
   TOWERS,
   T_CLIMB,
   T_DEAD,
+  T_GATE,
   T_INTRO,
   T_LOOT,
   T_NEXT_ENEMY,
@@ -26,11 +34,14 @@ import {
   T_WALK,
   blockShare,
   classSkills,
+  climbReward,
   floorEnemyPool,
   skillSlots,
   xpToNext,
 } from './data';
 import type {
+  Affix,
+  BonusStat,
   Character,
   ClassId,
   Enemy,
@@ -38,14 +49,17 @@ import type {
   Game,
   HeroStats,
   Item,
+  ItemStats,
   LogLine,
+  Outcome,
   Rarity,
   Run,
+  RunResult,
   Save,
   Slot,
   StatId,
 } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { BONUS_STATS, SLOTS, STAT_IDS } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Random numbers (deterministic from save.seed)                       */
@@ -67,17 +81,38 @@ function pick<T>(g: Game, list: T[]): T {
 /* Items                                                               */
 /* ------------------------------------------------------------------ */
 
-export function itemStats(item: Item): Partial<Record<StatId, number>> {
+function roundStat(stat: BonusStat, value: number): number {
+  if (stat === 'speed') return Math.round(value * 100) / 100;
+  if (stat === 'regen') return Math.round(value * 10) / 10;
+  return Math.round(value);
+}
+
+/** Everything an item grants: its main stats plus its rolled bonus stats. */
+export function itemStats(item: Item): ItemStats {
   const base = ITEM_BASES[item.base];
   const mult = RARITY_MULT[item.rarity];
-  const out: Partial<Record<StatId, number>> = {};
+  const raw: ItemStats = {};
   for (const stat of STAT_IDS) {
     const s = base.stats[stat];
-    if (!s) continue;
-    const v = (s[0] + s[1] * item.level) * mult;
-    out[stat] = stat === 'speed' ? Math.round(v * 100) / 100 : Math.round(v);
+    if (s) raw[stat] = (s[0] + s[1] * item.level) * mult;
+  }
+  for (const affix of item.affixes) {
+    const [flat, perLevel] = AFFIX[affix.stat];
+    raw[affix.stat] = (raw[affix.stat] ?? 0) + (flat + perLevel * item.level) * affix.roll;
+  }
+  const out: ItemStats = {};
+  for (const stat of BONUS_STATS) {
+    if (raw[stat] !== undefined) out[stat] = roundStat(stat, raw[stat]!);
   }
   return out;
+}
+
+/** One number that sums up how strong an item is, for quick comparison. */
+export function itemPower(item: Item): number {
+  const stats = itemStats(item);
+  let total = 0;
+  for (const stat of BONUS_STATS) total += (stats[stat] ?? 0) * POWER_WEIGHT[stat];
+  return Math.round(total);
 }
 
 export function itemName(item: Item): string {
@@ -93,30 +128,59 @@ export function canUse(item: Item, classId: ClassId): boolean {
   return c === null || c === classId;
 }
 
-export function sellValue(item: Item): number {
-  return Math.round((4 + 3 * item.level) * RARITY_MULT[item.rarity]);
+/** What the gate shop charges for an item. */
+export function buyPrice(item: Item): number {
+  return Math.round((12 + 5 * Math.pow(item.level, 1.6)) * RARITY_VALUE[item.rarity]);
 }
 
+export function sellValue(item: Item): number {
+  return Math.max(1, Math.round(buyPrice(item) * 0.25));
+}
+
+const UPGRADE_RARITY: Record<Rarity, number> = { common: 0.8, uncommon: 1, rare: 1.25, epic: 1.6 };
+
 export function upgradeCost(item: Item): number {
-  return Math.round(18 * Math.pow(item.level + 1, 1.7));
+  return Math.round(22 * Math.pow(item.level + 1, 1.8) * UPGRADE_RARITY[item.rarity]);
+}
+
+function rollAffixes(g: Game, rarity: Rarity): Affix[] {
+  const pool = [...BONUS_STATS];
+  const out: Affix[] = [];
+  for (let i = 0; i < RARITY_AFFIXES[rarity]; i++) {
+    const at = Math.floor(rand(g) * pool.length);
+    const stat = pool.splice(at, 1)[0];
+    out.push({ stat, roll: Math.round((0.7 + rand(g) * 0.3) * 100) / 100 });
+  }
+  return out;
 }
 
 function makeItem(g: Game, base: string, rarity: Rarity, level: number): Item {
-  return { id: g.save.nextItemId++, base, rarity, level: Math.max(1, level) };
+  return { id: g.save.nextItemId++, base, rarity, level: Math.max(1, level), affixes: rollAffixes(g, rarity) };
 }
 
-function rollItem(g: Game, floor: number, quality: 'normal' | 'good' | 'best'): Item {
+type Quality = 'normal' | 'good' | 'best' | 'shop';
+
+function rollRarity(g: Game, quality: Quality): Rarity {
+  const r = rand(g);
+  switch (quality) {
+    case 'best':
+      return r < 0.5 ? 'epic' : 'rare';
+    case 'good':
+      return r < 0.08 ? 'epic' : r < 0.35 ? 'rare' : r < 0.8 ? 'uncommon' : 'common';
+    case 'shop':
+      return r < 0.04 ? 'epic' : r < 0.18 ? 'rare' : r < 0.5 ? 'uncommon' : 'common';
+    default:
+      return r < 0.01 ? 'epic' : r < 0.07 ? 'rare' : r < 0.32 ? 'uncommon' : 'common';
+  }
+}
+
+function rollItem(g: Game, floor: number, quality: Quality): Item {
   const classId = g.save.classId ?? 'knight';
   const own = Object.values(ITEM_BASES).filter((b) => b.classId === classId || b.classId === null);
   const other = Object.values(ITEM_BASES).filter((b) => b.classId !== null && b.classId !== classId);
   const base = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
-  const r = rand(g);
-  let rarity: Rarity = 'common';
-  if (quality === 'best') rarity = 'rare';
-  else if (quality === 'good') rarity = r < 0.25 ? 'rare' : r < 0.75 ? 'uncommon' : 'common';
-  else rarity = r < 0.07 ? 'rare' : r < 0.32 ? 'uncommon' : 'common';
   const drift = rand(g) < 0.3 ? 1 : rand(g) < 0.3 ? -1 : 0;
-  return makeItem(g, base.id, rarity, floor + drift);
+  return makeItem(g, base.id, rollRarity(g, quality), floor + drift);
 }
 
 /* ------------------------------------------------------------------ */
@@ -130,6 +194,8 @@ export function heroStats(c: Character): HeroStats {
   let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
   let power = cls.base.power + cls.perLevel.power * lv + c.points.power * POINT_VALUE.power;
   let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
+  let crit = BASE_CRIT;
+  let regen = 0;
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (!item) continue;
@@ -138,12 +204,16 @@ export function heroStats(c: Character): HeroStats {
     armor += s.armor ?? 0;
     power += s.power ?? 0;
     speed += s.speed ?? 0;
+    crit += s.crit ?? 0;
+    regen += s.regen ?? 0;
   }
   return {
     maxHp: Math.round(health),
     armor: Math.round(armor),
     power: Math.round(power * 10) / 10,
     speed: Math.round(speed * 100) / 100,
+    crit: Math.min(MAX_CRIT, Math.round(crit)),
+    regen: Math.round(regen * 10) / 10,
   };
 }
 
@@ -157,7 +227,7 @@ function newCharacter(classId: ClassId, save: Save): Character {
   const equipment: Partial<Record<Slot, Item>> = {};
   for (const slot of SLOTS) {
     const base = cls.starter[slot];
-    if (base) equipment[slot] = { id: save.nextItemId++, base, rarity: 'common', level: 1 };
+    if (base) equipment[slot] = { id: save.nextItemId++, base, rarity: 'common', level: 1, affixes: [] };
   }
   return {
     classId,
@@ -172,7 +242,7 @@ function newCharacter(classId: ClassId, save: Save): Character {
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 1,
+    version: 2,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -182,10 +252,32 @@ export function newSave(seed = 12345): Save {
     towers: { crooked: { best: 0, cleared: false, lastDeath: null } },
     speed: 1,
     seed: seed >>> 0,
+    autoClimb: true,
+    shop: [],
   };
   save.chars.knight = newCharacter('knight', save);
   save.chars.spellwright = newCharacter('spellwright', save);
   return save;
+}
+
+/** Bring an older save up to the current shape. Returns null if it cannot be used. */
+export function migrateSave(raw: unknown): Save | null {
+  const save = raw as Omit<Save, 'version'> & { version: number };
+  if (!save || typeof save !== 'object') return null;
+  if (save.version !== 1 && save.version !== 2) return null;
+  if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
+  const fix = (item: Item | undefined) => {
+    if (item && !Array.isArray(item.affixes)) item.affixes = [];
+  };
+  for (const c of Object.values(save.chars)) for (const slot of SLOTS) fix(c.equipment[slot]);
+  save.backpack = Array.isArray(save.backpack) ? save.backpack : [];
+  save.backpack.forEach(fix);
+  save.shop = Array.isArray(save.shop) ? save.shop : [];
+  save.shop.forEach(fix);
+  if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
+  if (![1, 2, 4].includes(save.speed)) save.speed = 1;
+  save.version = 2;
+  return save as Save;
 }
 
 export function newGame(seed?: number): Game {
@@ -207,11 +299,21 @@ function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain') {
 
 function pushFx(run: Run, target: 'hero' | 'enemy', kind: FxKind, text: string) {
   run.fx.push({ id: run.seq++, target, kind, text, at: run.time });
-  if (run.fx.length > 12) run.fx.splice(0, run.fx.length - 12);
+  if (run.fx.length > 14) run.fx.splice(0, run.fx.length - 14);
 }
 
 export function currentRoom(run: Run) {
   return TOWERS[run.towerId].floors[run.floor].rooms[run.room];
+}
+
+/** True while the climber is out in the tower (not waiting at the gate). */
+export function climbing(run: Run | null): boolean {
+  return !!run && run.phase !== 'gate';
+}
+
+/** The shop only trades while the climber is at the gate. */
+export function shopOpen(g: Game): boolean {
+  return !!g.run && g.run.phase === 'gate';
 }
 
 function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy {
@@ -261,15 +363,15 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   }
 }
 
-function freshRun(g: Game, towerId: string): Run {
+function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
   const stats = heroStats(hero(g));
   return {
     towerId,
     floor: 0,
     room: 0,
-    phase: 'intro',
-    timer: T_INTRO,
-    phaseDuration: T_INTRO,
+    phase: 'gate',
+    timer: T_GATE,
+    phaseDuration: T_GATE,
     hp: stats.maxHp,
     ward: 0,
     swing: 0,
@@ -277,6 +379,7 @@ function freshRun(g: Game, towerId: string): Run {
     cds: {},
     bulwark: false,
     enemy: null,
+    dying: null,
     queue: [],
     roomTotal: 0,
     roomIndex: 0,
@@ -289,6 +392,7 @@ function freshRun(g: Game, towerId: string): Run {
     fx: [],
     seq: 1,
     lastHit: null,
+    result,
     heroAttackSeq: 0,
     heroHurtSeq: 0,
     enemyAttackSeq: 0,
@@ -297,14 +401,109 @@ function freshRun(g: Game, towerId: string): Run {
   };
 }
 
-/** Start a new climb from the gate. */
-export function startRun(g: Game, towerId = 'crooked') {
+/* ------------------------------------------------------------------ */
+/* The gate: shop and starting a climb                                 */
+/* ------------------------------------------------------------------ */
+
+/** Fill the shop with fresh offers the current class can use. */
+export function restockShop(g: Game) {
+  const classId = g.save.classId ?? 'knight';
+  const best = Math.max(1, g.save.towers.crooked.best);
+  const own = Object.values(ITEM_BASES).filter((b) => b.classId === classId);
+  const trinkets = Object.values(ITEM_BASES).filter((b) => b.classId === null);
+  const bases = [...own, ...trinkets];
+  const stock: Item[] = [];
+  for (let i = 0; i < SHOP_SIZE; i++) {
+    // One of each class item and each trinket first, then a wildcard.
+    const base = i < bases.length ? bases[i] : pick(g, bases);
+    const r = rand(g);
+    const drift = r < 0.25 ? -1 : r < 0.75 ? 0 : 1;
+    stock.push(makeItem(g, base.id, rollRarity(g, 'shop'), Math.max(1, best + drift)));
+  }
+  g.save.shop = stock;
+}
+
+export function rerollCost(g: Game): number {
+  return 20 + 15 * Math.max(1, g.save.towers.crooked.best);
+}
+
+export function rerollShop(g: Game): boolean {
+  const cost = rerollCost(g);
+  if (!shopOpen(g) || g.save.gold < cost) return false;
+  g.save.gold -= cost;
+  restockShop(g);
+  return true;
+}
+
+export function buyItem(g: Game, itemId: number): boolean {
+  const at = g.save.shop.findIndex((i) => i.id === itemId);
+  if (at < 0 || !shopOpen(g)) return false;
+  const item = g.save.shop[at];
+  const price = buyPrice(item);
+  if (g.save.gold < price || g.save.backpack.length >= BACKPACK_SIZE) return false;
+  g.save.gold -= price;
+  g.save.shop.splice(at, 1);
+  g.save.backpack.push(item);
+  return true;
+}
+
+/** Stand at the gate of a tower, ready to climb. */
+export function enterTower(g: Game, towerId = 'crooked') {
   if (!g.save.classId) return;
+  if (g.save.shop.length === 0) restockShop(g);
+  g.run = freshRun(g, towerId, null);
+}
+
+/** Leave the gate and start climbing. */
+export function beginClimb(g: Game) {
+  const run = g.run;
+  if (!run || run.phase !== 'gate') return;
   g.save.runCount++;
-  const progress = g.save.towers[towerId];
+  const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, 1);
-  g.run = freshRun(g, towerId);
-  pushLog(g.run, `${hero(g).name} steps through the gate.`);
+  run.hp = heroStats(hero(g)).maxHp;
+  run.result = null;
+  setPhase(run, 'intro', T_INTRO);
+  pushLog(run, `${hero(g).name} steps through the gate.`);
+}
+
+/** Give the player more time at the gate (called when they are busy shopping or building). */
+export function touchGate(g: Game) {
+  if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
+}
+
+/** End the climb, pay the floor reward and return to the gate. */
+function finishRun(g: Game, outcome: Outcome) {
+  const run = g.run;
+  if (!run) return;
+  const floor = run.floor + 1;
+  const reward = climbReward(floor, outcome);
+  g.save.gold += reward;
+  const progress = g.save.towers[run.towerId];
+  progress.best = Math.max(progress.best, floor);
+  const result: RunResult = {
+    outcome,
+    runNumber: g.save.runCount,
+    floor,
+    roomName: currentRoom(run).name,
+    lastHit: outcome === 'fell' ? run.lastHit : null,
+    time: run.time,
+    kills: run.kills,
+    xp: run.xp,
+    gold: run.gold,
+    reward,
+    loot: run.loot,
+  };
+  restockShop(g);
+  g.run = freshRun(g, run.towerId, result);
+}
+
+/** Walk back to the gate by choice. The floor reward is still paid. */
+export function retreat(g: Game): boolean {
+  const run = g.run;
+  if (!run || run.phase === 'gate' || run.phase === 'dead' || run.phase === 'victory') return false;
+  finishRun(g, 'retreated');
+  return true;
 }
 
 function setPhase(run: Run, phase: Run['phase'], duration: number) {
@@ -317,6 +516,7 @@ function enterRoom(g: Game, run: Run) {
   const room = currentRoom(run);
   const enemies = spawnRoom(g, run);
   run.swing = 0;
+  run.dying = null;
   if (enemies.length === 0) {
     roomCleared(g, run, false);
     return;
@@ -375,7 +575,6 @@ function gainXp(g: Game, run: Run, amount: number) {
     run.hp += heroStats(c).maxHp - before;
     run.leveledAt = run.time;
     pushLog(run, `Level ${c.level}! ${POINTS_PER_LEVEL} stat points to spend.`, 'good');
-    pushFx(run, 'hero', 'heal', 'Level up');
     for (const skill of classSkills(c.classId)) {
       if (skill.unlock === c.level) pushLog(run, `New skill: ${skill.name}.`, 'good');
       if (skill.unlock <= c.level && !c.skills.includes(skill.id) && c.skills.length < skillSlots(c.level)) {
@@ -393,12 +592,13 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const e = run.enemy;
   if (!e) return;
   const c = hero(g);
-  const raw = stats.power * mult * (0.9 + rand(g) * 0.2);
+  const crit = rand(g) * 100 < stats.crit;
+  const raw = stats.power * mult * (crit ? 2 : 1) * (0.9 + rand(g) * 0.2);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
-  pushFx(run, 'enemy', label ? 'big' : 'dmg', `-${dmg}`);
-  if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}.`);
+  pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
+  if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
   if (c.skills.includes('siphon')) {
     const heal = Math.max(1, Math.round(dmg * 0.07));
     run.hp = Math.min(stats.maxHp, run.hp + heal);
@@ -414,6 +614,8 @@ function enemyDies(g: Game, run: Run) {
   run.kills++;
   g.save.gold += e.gold;
   run.gold += e.gold;
+  run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
+  pushFx(run, 'enemy', 'gold', `+${e.gold}`);
   pushLog(run, `${e.name} falls. +${e.xp} XP, +${e.gold} gold.`, 'gold');
   gainXp(g, run, e.xp);
   if (e.boss) addLoot(g, run, rollItem(g, floor, 'best'));
@@ -459,13 +661,12 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.hp -= taken;
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
-  pushFx(run, 'hero', 'hurt', `-${taken}`);
+  pushFx(run, 'hero', 'hurt', `${taken}`);
   if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   if (run.hp <= 0) {
     run.hp = 0;
     const progress = g.save.towers[run.towerId];
     progress.lastDeath = { floor: run.floor, room: run.room };
-    progress.best = Math.max(progress.best, run.floor + 1);
     setPhase(run, 'dead', T_DEAD);
     pushLog(run, `${c.name} falls to ${e.name}.`, 'bad');
   }
@@ -574,8 +775,23 @@ function stepFight(g: Game, run: Run, dt: number) {
 export function step(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
-  if (run.phase !== 'dead' && run.phase !== 'victory') run.time += dt;
-  if (run.fx.length && run.time - run.fx[0].at > 1.3) run.fx = run.fx.filter((f) => run.time - f.at <= 1.3);
+
+  if (run.phase === 'gate') {
+    // Only count down once there is a finished climb to show, and auto-climb is on.
+    if (run.result && g.save.autoClimb) {
+      run.timer -= dt;
+      if (run.timer <= 0) beginClimb(g);
+    }
+    return;
+  }
+
+  if (run.phase !== 'dead' && run.phase !== 'victory') {
+    run.time += dt;
+    const stats = heroStats(hero(g));
+    if (stats.regen > 0 && run.hp > 0) run.hp = Math.min(stats.maxHp, run.hp + stats.regen * dt);
+  }
+  if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);
+  if (run.dying && run.time - run.dying.at > 0.7) run.dying = null;
 
   switch (run.phase) {
     case 'intro':
@@ -614,9 +830,12 @@ export function step(g: Game, dt: number) {
       }
       break;
     case 'dead':
+      run.timer -= dt;
+      if (run.timer <= 0) finishRun(g, 'fell');
+      break;
     case 'victory':
       run.timer -= dt;
-      if (run.timer <= 0) startRun(g, run.towerId);
+      if (run.timer <= 0) finishRun(g, 'cleared');
       break;
   }
 }
@@ -628,12 +847,12 @@ export function step(g: Game, dt: number) {
 function clampHp(g: Game) {
   if (!g.run) return;
   const max = heroStats(hero(g)).maxHp;
-  g.run.hp = Math.min(g.run.hp, max);
-  if (g.run.phase === 'intro') g.run.hp = max;
+  g.run.hp = g.run.phase === 'gate' ? max : Math.min(g.run.hp, max);
 }
 
 export function chooseClass(g: Game, classId: ClassId) {
   g.save.classId = classId;
+  g.save.shop = [];
   g.run = null;
 }
 
@@ -679,23 +898,62 @@ export function sellItem(g: Game, itemId: number): boolean {
   return true;
 }
 
-export function findItem(g: Game, itemId: number): { item: Item; equipped: boolean } | null {
+/** Backpack items that are no use to this climber: wrong class, or no stronger than what is worn. */
+export function weakerItems(g: Game): Item[] {
+  const c = hero(g);
+  return g.save.backpack.filter((item) => {
+    if (!canUse(item, c.classId)) return true;
+    const worn = c.equipment[itemSlot(item)];
+    return !!worn && itemPower(item) <= itemPower(worn);
+  });
+}
+
+/** Sell everything `weakerItems` lists. Returns the gold earned. */
+export function sellWeaker(g: Game): number {
+  let total = 0;
+  for (const item of weakerItems(g)) {
+    total += sellValue(item);
+    sellItem(g, item.id);
+  }
+  return total;
+}
+
+/** Put on the strongest usable item for every slot. Returns how many slots changed. */
+export function equipBest(g: Game): number {
+  const c = hero(g);
+  let changed = 0;
+  for (const slot of SLOTS) {
+    const worn = c.equipment[slot];
+    let best: Item | null = null;
+    for (const item of g.save.backpack) {
+      if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
+      if (!best || itemPower(item) > itemPower(best)) best = item;
+    }
+    if (best && (!worn || itemPower(best) > itemPower(worn)) && equipItem(g, best.id)) changed++;
+  }
+  return changed;
+}
+
+export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'pack' | 'shop' } | null {
   const c = hero(g);
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
-    if (item && item.id === itemId) return { item, equipped: true };
+    if (item && item.id === itemId) return { item, where: 'worn' };
   }
-  const item = g.save.backpack.find((i) => i.id === itemId);
-  return item ? { item, equipped: false } : null;
+  const packed = g.save.backpack.find((i) => i.id === itemId);
+  if (packed) return { item: packed, where: 'pack' };
+  const offered = g.save.shop.find((i) => i.id === itemId);
+  return offered ? { item: offered, where: 'shop' } : null;
 }
 
 export function upgradeItem(g: Game, itemId: number): boolean {
   const found = findItem(g, itemId);
-  if (!found) return false;
+  if (!found || found.where === 'shop') return false;
   const cost = upgradeCost(found.item);
   if (g.save.gold < cost) return false;
   g.save.gold -= cost;
   found.item.level++;
+  clampHp(g);
   return true;
 }
 

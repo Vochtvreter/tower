@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'preact/hooks';
-import { chooseClass, newSave, startRun, step } from './game/sim';
-import type { ClassId, Game, Save } from './game/types';
+import { beginClimb, chooseClass, enterTower, migrateSave, newSave, retreat, step, touchGate } from './game/sim';
+import type { ClassId, Game, Item, Save } from './game/types';
 
 const KEY = 'tower-save-v1';
-const DT = 0.05;
+const DT = 1 / 60;
 
-export type Screen = 'class' | 'towers' | 'climb' | 'build';
+export type Screen = 'main' | 'class' | 'towers';
 export type Camera = 'tower' | 'room';
+export type Tab = 'build' | 'items' | 'shop';
+
+/** A floating hint shown next to whatever the pointer is over. */
+export type Tip =
+  | { kind: 'item'; item: Item; where: 'worn' | 'pack' | 'shop' | 'loot'; x: number; y: number; w: number; h: number }
+  | { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
 
 function load(): Save | null {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const save = JSON.parse(raw) as Save;
-    if (save.version !== 1 || !save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
-    return save;
+    return raw ? migrateSave(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -25,13 +28,19 @@ function freshSave(): Save {
 }
 
 export const game: Game = { save: load() ?? freshSave(), run: null };
+if (game.save.classId) enterTower(game);
 
 export const ui = {
-  screen: (game.save.classId ? 'towers' : 'class') as Screen,
+  screen: (game.save.classId ? 'main' : 'class') as Screen,
   camera: 'tower' as Camera,
+  tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
+  tip: null as Tip | null,
+  toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
+  /** Current scale of the 1420x800 stage on screen. */
+  scale: 1,
 };
 
 const listeners = new Set<() => void>();
@@ -60,42 +69,62 @@ export function saveNow() {
   }
 }
 
-/** Run a player action, then persist and redraw. */
+/** Run a player action, then persist and redraw. Being busy also holds the gate countdown. */
 export function act(fn: () => void) {
   fn();
+  touchGate(game);
   saveNow();
+  notify();
+}
+
+let toastId = 0;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function toast(text: string, tone: 'good' | 'bad' = 'good') {
+  ui.toast = { id: ++toastId, text, tone };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    ui.toast = null;
+    notify();
+  }, 2600);
   notify();
 }
 
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    ui.tip = null;
     ui.confirmReset = false;
+  });
+}
+
+export function setTab(tab: Tab) {
+  act(() => {
+    ui.tab = tab;
+    ui.tip = null;
   });
 }
 
 export function pickClass(classId: ClassId) {
   act(() => {
-    chooseClass(game, classId);
-    ui.selectedItem = null;
-    ui.selectedSkill = null;
-    ui.screen = 'towers';
+    if (game.save.classId !== classId || !game.run) {
+      chooseClass(game, classId);
+      enterTower(game);
+      ui.selectedItem = null;
+      ui.selectedSkill = null;
+      ui.camera = 'tower';
+    }
+    ui.screen = 'main';
   });
 }
 
-export function enterTower() {
-  act(() => {
-    if (!game.run || game.run.phase === 'dead' || game.run.phase === 'victory') startRun(game);
-    ui.camera = game.run?.phase === 'intro' ? 'tower' : ui.camera;
-    ui.screen = 'climb';
-  });
+export function startClimb() {
+  act(() => beginClimb(game));
 }
 
-export function climbAgain() {
+export function doRetreat() {
   act(() => {
-    startRun(game);
-    ui.camera = 'tower';
-    ui.screen = 'climb';
+    if (retreat(game)) ui.camera = 'tower';
   });
 }
 
@@ -110,49 +139,96 @@ export function cycleSpeed() {
   });
 }
 
+export function toggleAuto() {
+  act(() => {
+    game.save.autoClimb = !game.save.autoClimb;
+  });
+}
+
 export function resetProgress() {
   game.save = freshSave();
   game.run = null;
   ui.screen = 'class';
   ui.camera = 'tower';
+  ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
+  ui.tip = null;
   ui.confirmReset = false;
   saveNow();
   notify();
+}
+
+/** Show a tip anchored to an element (coordinates are converted into stage space). */
+export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'pack' | 'shop' | 'loot' } | { kind: 'text'; title: string; body: string }) {
+  const stage = document.querySelector('.viewport');
+  if (!stage) return;
+  const r = el.getBoundingClientRect();
+  const v = stage.getBoundingClientRect();
+  const s = ui.scale || 1;
+  ui.tip = { ...tip, x: (r.left - v.left) / s, y: (r.top - v.top) / s, w: r.width / s, h: r.height / s } as Tip;
+  // Reading a tip counts as being busy, so the gate countdown waits.
+  touchGate(game);
+  notify();
+}
+
+export function hideTip() {
+  if (!ui.tip) return;
+  ui.tip = null;
+  notify();
+}
+
+/** Props that make any element show a plain text tip on hover and focus. */
+export function tipProps(title: string, body: string) {
+  const show = (e: Event) => showTip(e.currentTarget as Element, { kind: 'text', title, body });
+  return { onMouseEnter: show, onFocus: show, onMouseLeave: hideTip, onBlur: hideTip };
 }
 
 let last = performance.now();
 let acc = 0;
 let sinceSave = 0;
 
-function tick() {
+function advance() {
   const now = performance.now();
   // Cap catch-up so a long-backgrounded tab does not freeze on return.
   const elapsed = Math.min((now - last) / 1000, 600);
   last = now;
-  if (ui.screen !== 'climb' || !game.run) return;
+  if (ui.screen !== 'main' || !game.run) return;
 
   acc += elapsed * game.save.speed;
+  let changed = false;
   while (acc >= DT && game.run) {
-    const phase = game.run.phase;
-    const runs = game.save.runCount;
+    const before = game.run.phase;
     step(game, DT);
     acc -= DT;
-    if (game.save.runCount !== runs) ui.camera = 'tower';
-    else if (phase === 'intro' && game.run.phase !== 'intro') ui.camera = 'room';
+    changed = true;
+    const after = game.run.phase;
+    if (after !== before) {
+      if (after === 'gate') {
+        ui.camera = 'tower';
+        saveNow();
+      } else if (before === 'intro') ui.camera = 'room';
+    }
   }
   sinceSave += elapsed;
   if (sinceSave > 5) {
     sinceSave = 0;
     saveNow();
   }
-  notify();
+  if (changed) notify();
 }
 
 export function startLoop() {
   last = performance.now();
-  setInterval(tick, 50);
+  const frame = () => {
+    advance();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  // Animation frames stop in background tabs; this keeps the climb going there.
+  setInterval(() => {
+    if (document.hidden) advance();
+  }, 500);
   window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveNow();

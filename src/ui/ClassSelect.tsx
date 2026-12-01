@@ -1,7 +1,7 @@
 import { CLASSES, ITEM_BASES, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
-import { game, pickClass } from '../store';
+import { game, go, pickClass } from '../store';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -65,12 +65,17 @@ export function ClassSelect() {
       <div class="hall-floor" />
       <div class="title-block">
         <h1>Choose your climber</h1>
-        <div>Two ways up the tower. You can change stats, skills and items after every fall.</div>
+        <div>Two ways up the tower. Each class keeps its own level; gold and items are shared.</div>
       </div>
       <div class="class-row">
         <ClassCard classId="knight" />
         <ClassCard classId="spellwright" />
       </div>
+      {game.save.classId && game.run && (
+        <button type="button" class="btn back" onClick={() => go('main')}>
+          Back to the tower
+        </button>
+      )}
     </div>
   );
 }

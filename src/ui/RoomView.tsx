@@ -40,11 +40,11 @@ function Torch({ left, top = 230 }: { left: number; top?: number }) {
 function FloatText({ fx }: { fx: Fx }) {
   const jitter = (fx.id * 37) % 70;
   const base = fx.target === 'hero' ? 190 : 540;
-  const top = fx.kind === 'block' || fx.kind === 'ward' ? 470 : 380;
+  const top = fx.kind === 'block' || fx.kind === 'ward' ? 470 : fx.kind === 'gold' ? 500 : 380;
   const left = fx.kind === 'block' ? 60 : base + jitter;
   return (
     <div class={`float ${fx.kind}`} style={css({ left, top: top - (fx.id % 3) * 14 })}>
-      {fx.text}
+      {fx.kind === 'hurt' ? `-${fx.text}` : fx.text}
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function RoomView() {
   const cleared = run.roomTotal > 0 && remaining === 0;
 
   let heroMove = '';
-  if (run.phase === 'walk' || run.phase === 'intro') heroMove = run.phase === 'walk' ? 'walk-out' : '';
+  if (run.phase === 'walk' || run.phase === 'intro' || run.phase === 'gate') heroMove = run.phase === 'walk' ? 'walk-out' : '';
   else if (run.phase === 'climb') heroMove = 'climb-up';
   else if (run.phase === 'dead') heroMove = 'fallen';
   else heroMove = `arrive-${(run.floor + run.room) % 2 ? 'a' : 'b'}`;
@@ -101,7 +101,7 @@ export function RoomView() {
   const leveled = run.time - run.leveledAt < 2.2;
 
   let status = '';
-  if (run.phase === 'intro') status = 'The climb begins';
+  if (run.phase === 'intro' || run.phase === 'gate') status = run.phase === 'gate' ? 'Waiting at the gate' : 'Setting off';
   else if (run.phase === 'climb') status = `Climbing to floor ${run.floor + 2}`;
   else if (run.phase === 'loot') status = 'Opening the chest';
   else if (run.phase === 'walk') status = 'Moving on';
@@ -113,6 +113,7 @@ export function RoomView() {
       <div class="scene" key={sceneKey}>
         <div class="ceiling" />
         <div class="floor" />
+        <div class="motes" />
         {corridor ? (
           <Torch left={430} top={270} />
         ) : (
@@ -161,7 +162,7 @@ export function RoomView() {
                 <span>{e.name}</span>
                 <span>{Math.max(0, Math.ceil(e.hp))}</span>
               </div>
-              <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" />
+              <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
               {(e.stun > 0 || e.slow > 0) && <div class="pix12 shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
             </div>
             <div class="shadow" style={css({ width: enemySize * 0.8 })} />
@@ -172,6 +173,11 @@ export function RoomView() {
             </div>
           </div>
         )}
+        {run.dying && (
+          <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+            <Sprite name={run.dying.type} size={run.dying.boss ? 256 : run.dying.elite ? 176 : 144} />
+          </div>
+        )}
       </div>
 
       <div class={`hero-wrap ${heroMove}`} style={timed ? { animationDuration: `${run.phaseDuration / speed}s` } : undefined}>
@@ -180,7 +186,7 @@ export function RoomView() {
             <span>{c.name}</span>
             <span>{Math.ceil(run.hp)}</span>
           </div>
-          <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" />
+          <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
           {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
         </div>
         <div class="shadow" style={css({ width: 112 })} />
@@ -199,6 +205,9 @@ export function RoomView() {
       {run.fx.map((fx) => (
         <FloatText key={fx.id} fx={fx} />
       ))}
+      {run.phase === 'dead' && <div class="banner-text bad">Defeated</div>}
+      {run.phase === 'victory' && <div class="banner-text good">Tower cleared!</div>}
+      <div class="vignette" />
 
       <div class="room-plate">
         <div class="pix18 shadowed">
