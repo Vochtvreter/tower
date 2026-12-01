@@ -3,7 +3,6 @@ import { buyPrice, canUse, hero, itemName, itemPower, itemSlot, itemStats, sellV
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { game, hideTip, showTip, tipProps, ui } from '../store';
-import { STAGE_H, STAGE_W } from './stage';
 import { css } from './css';
 import { Sprite } from './sprites';
 
@@ -191,10 +190,11 @@ export function Tooltip() {
   const tip = ui.tip;
   if (!tip) return null;
   const width = 290;
+  const { width: viewW, height: viewH, panel } = ui.layout;
   // Sit to the left of things in the side panel, to the right of things on the stage.
-  const left = tip.x > STAGE_W / 2 ? Math.max(8, tip.x - width - 12) : Math.min(STAGE_W - width - 8, tip.x + tip.w + 12);
-  const below = tip.y < STAGE_H * 0.55;
-  const pos = below ? { top: Math.max(8, tip.y) } : { bottom: Math.max(8, STAGE_H - tip.y - tip.h) };
+  const left = tip.x >= viewW - panel ? Math.max(8, tip.x - width - 12) : Math.min(viewW - width - 8, tip.x + tip.w + 12);
+  const below = tip.y < viewH * 0.55;
+  const pos = below ? { top: Math.max(8, tip.y) } : { bottom: Math.max(8, viewH - tip.y - tip.h) };
 
   if (tip.kind === 'text') {
     return (

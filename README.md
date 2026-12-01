@@ -62,7 +62,12 @@ manage things.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The tower.** The view zooms from the whole tower into the room the climber
-  is in. Toggle between the two views at any time.
+  is in, shown as a framed scene with the combat log, skills and a tower map
+  around it. Toggle between the two views at any time.
+- **Window size.** The layout fills the window. A larger window is not just
+  magnified: text and buttons grow only gently, and the extra space goes to a
+  bigger stage and panel, with the room and the tower drawn at a larger zoom
+  step. Windows smaller than 1420x800 shrink the smallest layout to fit.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
@@ -85,6 +90,7 @@ when loaded. There is no offline progress yet.
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
+| `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |

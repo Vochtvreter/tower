@@ -3,29 +3,30 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
-import { STAGE_H, STAGE_W } from './stage';
+import { computeLayout } from './stage';
+import type { Layout } from './stage';
 import { TowerSelect } from './TowerSelect';
 
-function useScale(): number {
-  const measure = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
-  const [scale, setScale] = useState(measure);
+function useLayout(): Layout {
+  const measure = () => computeLayout(window.innerWidth, window.innerHeight);
+  const [layout, setLayout] = useState(measure);
   useEffect(() => {
-    const onResize = () => setScale(measure());
+    const onResize = () => setLayout(measure());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  return scale;
+  return layout;
 }
 
 export function App() {
   useGame();
-  const scale = useScale();
-  ui.scale = scale;
+  const layout = useLayout();
+  ui.layout = layout;
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
   return (
-    <div class="fit" style={css({ width: STAGE_W * scale, height: STAGE_H * scale })}>
-      <div class="viewport" style={css({ transform: `scale(${scale})` })}>
+    <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
+      <div class="viewport" style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
         {screen === 'class' && <ClassSelect />}
         {screen === 'towers' && <TowerSelect />}
         {screen === 'main' && <MainScreen />}

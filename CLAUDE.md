@@ -46,5 +46,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
   (`FOE_PARTS` in `sprites.tsx`) and a block in `foes.css`. In that file,
   wind-up rules must come after attack rules.
+- Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
+  and layout for the window (stage and panel size, room and tower zoom); do
+  not assume the stage is 900 wide. Check a change at a laptop size and at
+  1920x1080.
+- The room scene is 840x440. The climber and everything in `heroes.css`,
+  `ClassFx.tsx` and `FoeFx.tsx` are authored 1.5x larger (144px climber, floor
+  at 150 from the bottom) and drawn inside `.authored`, which shrinks them to
+  fit. Enemies (`FoeSprite`, `foes.css`) are drawn in the scene at its own
+  scale, so their motion is written in percentages of the sprite.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.
