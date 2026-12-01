@@ -48,10 +48,12 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     await page.keyboard.press('Escape');
     await page.locator('.planner').waitFor({ state: 'detached', timeout: 5000 });
   });
-  await step('the settings window opens with sound and default view', async () => {
+  await step('the settings window opens with sound, music and default view', async () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
-    await dialog.getByRole('button', { name: 'On' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('group', { name: 'Sound effects' }).getByRole('button', { name: 'On' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('group', { name: 'Music' }).getByRole('button', { name: 'Off' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('slider', { name: 'Music volume' }).waitFor({ timeout: 5000 });
     await dialog.getByRole('button', { name: 'Room' }).waitFor({ timeout: 5000 });
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: 5000 });

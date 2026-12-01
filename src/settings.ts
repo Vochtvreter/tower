@@ -10,17 +10,23 @@ export type View = 'tower' | 'room';
 export interface Settings {
   /** Play sound effects. */
   sound: boolean;
+  /** Play background music. */
+  music: boolean;
+  /** How loud the music is, from 0 to 100. */
+  musicVolume: number;
   /** The view that follows the climb when one starts. */
   defaultView: View;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, defaultView: 'room' };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room' };
 
 /** Read stored settings, falling back to the default for anything missing or odd. */
 export function readSettings(raw: unknown): Settings {
   const got = raw && typeof raw === 'object' ? (raw as Partial<Record<keyof Settings, unknown>>) : {};
   return {
     sound: typeof got.sound === 'boolean' ? got.sound : DEFAULT_SETTINGS.sound,
+    music: typeof got.music === 'boolean' ? got.music : DEFAULT_SETTINGS.music,
+    musicVolume: typeof got.musicVolume === 'number' && Number.isFinite(got.musicVolume) ? Math.round(Math.max(0, Math.min(100, got.musicVolume))) : DEFAULT_SETTINGS.musicVolume,
     defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
   };
 }

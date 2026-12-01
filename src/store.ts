@@ -4,8 +4,11 @@ import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 import type { Settings, View } from './settings';
+import { initAudio } from './audio';
+import { initMusic, setMusic, setTune } from './music';
 import { initSound, play, setSoundEnabled } from './sound';
 import { soundSnap, soundsSince } from './soundEvents';
+import { musicGain, tuneFor } from './tunes';
 import { MIN_H, MIN_W, computeLayout } from './ui/stage';
 
 const KEY = 'tower-save-v1';
@@ -173,6 +176,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
     // Let the player hear that it is back on.
     play('good');
   }
+  if (key === 'music' || key === 'musicVolume') setMusic(settings.music, settings.musicVolume);
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
@@ -313,6 +317,7 @@ function advance() {
   // Cap catch-up so a long-backgrounded tab does not freeze on return.
   const elapsed = Math.min((now - last) / 1000, 600);
   last = now;
+  setTune(tuneFor(ui.screen, game.run));
   if (ui.screen !== 'main' || !game.run) {
     heard = soundSnap(game);
     return;
@@ -349,7 +354,9 @@ function advance() {
 
 export function startLoop() {
   last = performance.now();
+  initAudio(() => settings.sound || musicGain(settings.music, settings.musicVolume) > 0);
   initSound(settings.sound);
+  initMusic(settings.music, settings.musicVolume);
   const frame = () => {
     advance();
     requestAnimationFrame(frame);

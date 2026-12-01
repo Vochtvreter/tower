@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'preact/hooks';
 import type { Settings } from '../settings';
 import { closeSettings, openSettings, setSetting, settings, tipProps, ui } from '../store';
+import { css } from './css';
 import { Sprite } from './sprites';
 
 function focusOnce(el: HTMLElement | null) {
@@ -35,10 +36,38 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
   );
 }
 
+/** A setting on a scale: what it is, a slider and its value. Greyed out while `off`. */
+function Slider({ id, title, hint, off }: { id: 'musicVolume'; title: string; hint: string; off: boolean }) {
+  const value = settings[id];
+  return (
+    <div class={`setting ${off ? 'off' : ''}`}>
+      <div class="setting-text">
+        <h2 id={`setting-${id}`}>{title}</h2>
+        <div class="muted">{hint}</div>
+      </div>
+      <div class="slider">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={value}
+          disabled={off}
+          aria-labelledby={`setting-${id}`}
+          aria-valuetext={`${value}%`}
+          style={css({ '--fill': `${value}%` })}
+          onInput={(e) => setSetting(id, Number((e.currentTarget as HTMLInputElement).value))}
+        />
+        <output>{value}%</output>
+      </div>
+    </div>
+  );
+}
+
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
   return (
-    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound effects and the view a climb starts in.'))}>
+    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound effects, music and the view a climb starts in.'))}>
       <Sprite name="cog" size={label ? 16 : 20} />
       {label && 'Settings'}
     </button>
@@ -74,6 +103,16 @@ export function SettingsWindow() {
             { value: false, label: 'Off' },
           ]}
         />
+        <Choice
+          id="music"
+          title="Music"
+          hint="A theme for the gate, one for each tower and one for its boss."
+          options={[
+            { value: true, label: 'On' },
+            { value: false, label: 'Off' },
+          ]}
+        />
+        <Slider id="musicVolume" title="Music volume" hint={settings.music ? 'How loud the music plays under the sound effects.' : 'Music is switched off.'} off={!settings.music} />
         <Choice
           id="defaultView"
           title="Default view"

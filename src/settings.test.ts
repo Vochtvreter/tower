@@ -2,22 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 
 describe('settings', () => {
-  it('start with sound on and the room as the default view', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ sound: true, defaultView: 'room' });
+  it('start with sound and music on, music at half volume and the room as the default view', () => {
+    expect(DEFAULT_SETTINGS).toEqual({ sound: true, music: true, musicVolume: 50, defaultView: 'room' });
   });
 
   it('are read back as stored, and fall back to the defaults for anything missing or odd', () => {
-    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, defaultView: 'tower' });
-    expect(readSettings({ sound: 'no', defaultView: 'attic' })).toEqual(DEFAULT_SETTINGS);
-    expect(readSettings({ sound: false })).toEqual({ sound: false, defaultView: 'room' });
+    const mine = { sound: false, music: false, musicVolume: 20, defaultView: 'tower' };
+    expect(readSettings(mine)).toEqual(mine);
+    expect(readSettings({ sound: 'no', music: 1, musicVolume: 'loud', defaultView: 'attic' })).toEqual(DEFAULT_SETTINGS);
     expect(readSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(readSettings('junk')).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('keep what an older version stored and add the music defaults to it', () => {
+    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, music: true, musicVolume: 50, defaultView: 'tower' });
+  });
+
+  it('keep the music volume a whole number from 0 to 100', () => {
+    expect(readSettings({ musicVolume: 140 }).musicVolume).toBe(100);
+    expect(readSettings({ musicVolume: -5 }).musicVolume).toBe(0);
+    expect(readSettings({ musicVolume: 32.6 }).musicVolume).toBe(33);
+    expect(readSettings({ musicVolume: NaN }).musicVolume).toBe(50);
   });
 });
 
 describe('the view that follows a climb', () => {
-  const room = { sound: true, defaultView: 'room' } as const;
-  const tower = { sound: true, defaultView: 'tower' } as const;
+  const room = { ...DEFAULT_SETTINGS, defaultView: 'room' } as const;
+  const tower = { ...DEFAULT_SETTINGS, defaultView: 'tower' } as const;
 
   it('is the default view once the climber has stepped through the gate', () => {
     expect(viewAfter('intro', 'walk', room)).toBe('room');

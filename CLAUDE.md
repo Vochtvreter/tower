@@ -82,9 +82,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   with Web Audio (no audio files). A new move or enemy needs an `Sfx`, a
   recipe and a line in `soundEvents.ts`. Nothing plays before the first click
   (browser rule), while the tab is hidden, or when sound is off in settings.
+- Music is data in `src/tunes.ts`: a chord per bar, a melody on a 16-step grid
+  and one-bar bass, arpeggio and drum patterns; `tuneFor` picks the tune from
+  the screen and the run, `src/music.ts` plays it. Nobody can hear a tune in a
+  test, so `tunes.test.ts` checks the rules instead: every melody note is in
+  the scale or the bar's chord, and beats one and three land on a chord note.
+  A new tower needs a tune and a line in `tuneFor`. Effects and music share
+  the context in `src/audio.ts`; route new audio through its buses.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A
-  new one needs a default, a line in `readSettings` and a `Choice` in
-  `src/ui/Settings.tsx`.
+  new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
+  in `src/ui/Settings.tsx`.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

@@ -104,13 +104,17 @@ manage things.
   description, worn items with their stats, and shop offers compared with what
   you wear.
 - **Settings.** The cog in the top bar (and a Settings button on the class and
-  tower screens) opens two choices, kept in the browser and untouched by a
+  tower screens) opens a few choices, kept in the browser and untouched by a
   progress reset. **Sound effects** on or off: swings, spells, each enemy's
-  attack, blows landing, chests, level-ups, the fall and the clear. They are
-  generated in the browser, so there is nothing to download, and they only
-  start after the first click, as browsers require. **Default view**, Tower or
-  Room: the view that follows a climb when it starts. The gate itself is
-  always shown on the tower.
+  attack, blows landing, chests, level-ups, the fall and the clear. **Music**
+  on or off, with a **volume** slider: a calm theme at the gate and on the
+  menus, a theme for each tower, and a faster one from the moment the climber
+  walks in on a boss; it falls silent over a fall or a clear. Sound and music
+  are both generated in the browser, so there is nothing to download, and
+  they only start after the first click, as browsers require. Music pauses
+  while the tab is in the background. **Default view**, Tower or Room: the
+  view that follows a climb when it starts. The gate itself is always shown
+  on the tower.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
@@ -136,8 +140,11 @@ when loaded. There is no offline progress yet.
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
-| `src/settings.ts` | Browser preferences (sound, default view) and which view follows a climb |
+| `src/settings.ts` | Browser preferences (sound, music, default view) and which view follows a climb |
+| `src/audio.ts` | The one audio context, shared by effects and music, woken on the first click |
 | `src/sound.ts` | Sound effects, synthesized with Web Audio: a recipe of tones and noise for each |
+| `src/tunes.ts` | The music as data: chords, melodies and patterns, and which tune fits the moment |
+| `src/music.ts` | Plays the tunes: schedules notes ahead of time and fades between tunes |
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
@@ -161,4 +168,4 @@ the bot and checks that a first clear takes a sensible amount of time.
 ## Not in the MVP
 
 Towers III and IV are shown on the tower screen but are not built.
-Other things left out on purpose: offline progress, music, a phone layout.
+Other things left out on purpose: offline progress, a phone layout.
