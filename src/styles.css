@@ -188,7 +188,13 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .block { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
 .block h2 .count { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .tab-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
-.grow-foot { margin-top: auto; }
+.grow-foot { margin-top: auto; display: flex; flex: none; }
+.grow-foot > .item-card { flex: 1; min-width: 0; }
+.grow-foot > .item-card.hint { justify-content: center; }
+.grow-foot > .item-card > .row8:last-child { margin-top: auto; }
+/* Tabs with a few fixed sections share out whatever height is left between them. */
+.tab-body.spread { justify-content: space-between; }
+.tab-body.spread > .tab-foot, .tab-body.spread > .grow-foot { margin-top: 0; }
 .points { padding: 3px 8px; background: var(--amber); color: var(--night); font-family: var(--pix); font-weight: 700; font-size: 12px; animation: blink 1.4s ease-in-out infinite; }
 
 .stat-row { display: flex; align-items: center; gap: 10px; padding: 3px 6px; background: var(--night); }
@@ -200,6 +206,14 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .pick.locked .tile { opacity: .38; }
 .pick-tag { font-size: 16px; color: var(--muted); }
 .pick.on .pick-tag { color: var(--amber); }
+.skill-list { display: flex; flex-direction: column; gap: 2px; }
+.skill-line { padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: var(--night); color: var(--muted); line-height: 1; }
+.skill-line .pix13 { color: var(--soft); }
+.skill-line.on { box-shadow: inset 3px 0 0 var(--amber); }
+.skill-line.on .pix13, .skill-line.on .fs14 { color: var(--amber); }
+.skill-line.locked { opacity: .6; }
+.skill-desc { font-size: 19px; color: var(--soft); }
+.slot-tag { width: 76px; flex: none; text-align: right; font-size: 17px; color: var(--muted); }
 .skill-detail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; min-height: 58px; }
 
 .item-card { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--night); border: 2px solid var(--line); }
@@ -213,7 +227,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .offers { display: flex; flex-direction: column; gap: 6px; }
 .offer { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; transition: background .12s ease; }
 .offer:hover { background: #1e1b3a; }
-.offer-tile { width: 52px; flex: none; }
+.offer-tile { width: 56px; flex: none; }
 .offer-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .offer-name { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .offer-name .muted { font-size: 17px; }

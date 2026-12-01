@@ -7,6 +7,8 @@
  */
 export const MIN_W = 1420;
 export const MIN_H = 800;
+/** The layout never gets taller than this; beyond it the scale grows instead. */
+export const MAX_H = 1080;
 export const HUD_H = 56;
 
 /** Natural size of the framed room scene. */
@@ -29,6 +31,8 @@ export interface Layout {
   height: number;
   /** Width of the management panel. */
   panel: number;
+  /** Height above the minimum layout, which the panel spends on showing more. */
+  extra: number;
   /** Size of the stage: the area left of the panel, below the top bar. */
   stageW: number;
   stageH: number;
@@ -52,7 +56,9 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   const fit = Math.min(windowW / MIN_W, windowH / MIN_H);
   // Small windows shrink the minimum layout to fit. Larger ones grow the scale
   // only by the square root of the extra room, and hand the rest to the layout.
-  const scale = fit <= 1 ? fit : Math.round(Math.sqrt(fit) * 20) / 20;
+  let scale = fit <= 1 ? fit : Math.round(Math.sqrt(fit) * 20) / 20;
+  // Very large screens: stop adding layout and magnify instead.
+  if (windowH / scale > MAX_H && windowW / scale > MAX_H * (MIN_W / MIN_H)) scale = Math.min(windowH / MAX_H, windowW / (MAX_H * (MIN_W / MIN_H)));
   let width = windowW / scale;
   let height = windowH / scale;
   // Extremely wide or tall windows are letterboxed rather than stretched.
@@ -69,5 +75,5 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   // The tower stands a little right of centre in the space left of the cards.
   const free = stageW - TOWER_SIDE;
   const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 40, free - 12 - TOWER_W * towerZoom));
-  return { scale, width, height, panel, stageW, stageH, roomZoom, towerZoom, towerLeft };
+  return { scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
 }
