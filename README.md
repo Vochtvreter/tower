@@ -71,10 +71,18 @@ manage things.
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
   A deeper tower has tougher enemies, better loot and a shop stocked to match.
+- **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
+  marked in gold on the floor ruler, the floor pips and the room minimap, and a
+  dashed gold line flagged "Best" runs above the highest one. The line stays
+  where it was when the climb began, so you can see yourself pass it; the log
+  and the result at the gate call out a new personal best.
 - **Window size.** The layout fills the window. A larger window is not just
   magnified: text and buttons grow only gently, and the extra space goes to a
   bigger stage and panel, with the room and the tower drawn at a larger zoom
   step. Windows smaller than 1420x800 shrink the smallest layout to fit.
+  A taller panel shows more rather than leaving a gap: every skill's
+  description, worn items with their stats, and shop offers compared with what
+  you wear.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb

@@ -404,6 +404,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
   const stats = heroStats(hero(g));
   return {
     towerId,
+    beatenBefore: floorsBeaten(g, towerId),
     floor: 0,
     room: 0,
     phase: 'gate',
@@ -492,6 +493,12 @@ export function buyItem(g: Game, itemId: number): boolean {
   return true;
 }
 
+/** How many floors of a tower have been beaten: climbed past, or the top one cleared. */
+export function floorsBeaten(g: Game, towerId: string): number {
+  const progress = g.save.towers[towerId];
+  return progress.cleared ? TOWERS[towerId].floors.length : Math.max(0, progress.best - 1);
+}
+
 /**
  * Stand at the gate of a tower, ready to climb. Defaults to the tower the
  * climber was last at. A climb in progress ends as a retreat first.
@@ -515,6 +522,7 @@ export function beginClimb(g: Game) {
   progress.best = Math.max(progress.best, 1);
   run.hp = heroStats(hero(g)).maxHp;
   run.result = null;
+  run.beatenBefore = floorsBeaten(g, run.towerId);
   setPhase(run, 'intro', T_INTRO);
   pushLog(run, `${hero(g).name} steps through the gate.`);
 }
@@ -545,6 +553,7 @@ function finishRun(g: Game, outcome: Outcome) {
     gold: run.gold,
     reward,
     loot: run.loot,
+    newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
   restockShop(g);
   g.run = freshRun(g, run.towerId, result);
@@ -906,6 +915,7 @@ export function step(g: Game, dt: number) {
         run.room = 0;
         const progress = g.save.towers[run.towerId];
         progress.best = Math.max(progress.best, run.floor + 1);
+        if (run.floor === run.beatenBefore + 1) pushLog(run, `New personal best: floor ${run.floor} beaten.`, 'gold');
         enterRoom(g, run);
       }
       break;

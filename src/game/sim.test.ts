@@ -10,6 +10,7 @@ import {
   enterTower,
   equipBest,
   equipItem,
+  floorsBeaten,
   hero,
   heroStats,
   itemPower,
@@ -152,6 +153,29 @@ describe('a climb', () => {
     expect(g.run!.result!.outcome).toBe('retreated');
     expect(g.save.gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
     expect(retreat(g)).toBe(false);
+  });
+
+  it('remembers the floors beaten on earlier climbs as the personal best', () => {
+    const g = atGate();
+    expect(floorsBeaten(g, 'crooked')).toBe(0);
+    strengthen(g);
+    beginClimb(g);
+    expect(g.run!.beatenBefore).toBe(0);
+    runUntil(g, (x) => x.run!.floor >= 2 && x.run!.phase === 'fight');
+    // Floors passed on this climb count right away, but the climb is still measured against the old record.
+    expect(floorsBeaten(g, 'crooked')).toBe(2);
+    expect(g.run!.beatenBefore).toBe(0);
+    expect(g.run!.log.some((l) => l.text === 'New personal best: floor 1 beaten.')).toBe(true);
+    retreat(g);
+    expect(g.run!.result!.newBest).toBe(true);
+    expect(g.run!.beatenBefore).toBe(2);
+
+    // Matching the record is not a new best.
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
+    retreat(g);
+    expect(g.run!.result!.newBest).toBe(false);
+    expect(g.run!.beatenBefore).toBe(2);
   });
 
   it('is deterministic for a given seed', () => {

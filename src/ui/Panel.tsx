@@ -1,4 +1,4 @@
-import { BACKPACK_SIZE, CLASSES, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, CLASSES, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
   buyItem,
@@ -32,6 +32,43 @@ import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, wornFor } from './common';
 import { css } from './css';
 import { Sprite } from './sprites';
+
+/* ------------------------------------------------------------------ */
+/* Using the height of a tall panel                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A panel taller than the minimum layout has height to spare. Each tab spends
+ * it in two ways: first on showing more (every skill's description, worn items
+ * with their stats, shop offers compared with what you wear) once there is
+ * enough for that, and then on roomier rows and tiles, up to a cap.
+ *
+ * SLACK is the height a tab leaves unused in the minimum layout, and the COST
+ * of the extra detail is how much taller it makes the tab. Both are measured
+ * from the rendered tabs, in design pixels.
+ */
+const SLACK = { build: 24, items: 60, shop: 0 };
+const SKILL_LIST_COST = 162;
+const WORN_ROWS_COST = 183;
+const SHOP_COMPARE_COST = 120;
+/** The hint under the backpack, and the tallest card a selected item can need there. */
+const ITEM_HINT_H = 91;
+const ITEM_CARD_H = 188;
+
+/** Height a tab has to spend. */
+function spareHeight(tab: Tab): number {
+  return Math.max(0, ui.layout.extra) + SLACK[tab];
+}
+
+/** An even share of `budget` for each of `count` things, at most `cap` each. */
+function share(budget: number, count: number, cap: number): number {
+  return Math.max(0, Math.min(cap, Math.floor(budget / count)));
+}
+
+/** Item art is on a 24 unit grid: draw it at 1.5x in a normal tile and 2x in a large one. */
+function iconFor(tile: number): number {
+  return tile >= 68 ? 48 : 36;
+}
 
 /* ------------------------------------------------------------------ */
 /* Always-visible header: who you are and how you are doing            */
@@ -100,7 +137,7 @@ function HeroHeader() {
 
 const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 150, speed: 2.4 };
 
-function StatRow({ stat }: { stat: StatId }) {
+function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const c = hero(game);
   const stats = heroStats(c);
   const info = STAT_INFO[stat];
@@ -109,7 +146,7 @@ function StatRow({ stat }: { stat: StatId }) {
   const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
   const hint = stat === 'armor' ? `Blocks ${Math.round(blockShare(stats.armor) * 100)}% of every hit you take.` : info.hint;
   return (
-    <div class="stat-row">
+    <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />
       <div class="stat-mid" {...tipProps(info.name, `${hint} Each point adds ${per}.`)}>
         <div class="row-between baseline">
@@ -138,8 +175,16 @@ function BuildTab() {
   const nextSlot = SLOT_UNLOCKS[slots];
   const skills = classSkills(c.classId);
   const shown = SKILLS[ui.selectedSkill ?? ''] && SKILLS[ui.selectedSkill!].classId === c.classId ? SKILLS[ui.selectedSkill!] : SKILLS[c.skills[0]] ?? skills[0];
+  // A tall panel lists every skill's description; otherwise only the selected one is described.
+  const room = spareHeight('build');
+  const listAll = room >= SKILL_LIST_COST;
+  const left = room - (listAll ? SKILL_LIST_COST : 0);
+  const rowGrow = share(listAll ? left : left * 0.6, STAT_IDS.length, listAll ? 16 : 20);
+  const rowHeight = 42 + rowGrow;
+  const tileSize = 64 + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, 28));
+  const lineGrow = listAll ? share(left - rowGrow * STAT_IDS.length, skills.length, 14) : 0;
   return (
-    <div class="tab-body">
+    <div class="tab-body spread">
       <section class="block">
         <div class="row-between">
           <h2>Stats</h2>
@@ -152,7 +197,7 @@ function BuildTab() {
           )}
         </div>
         {STAT_IDS.map((stat) => (
-          <StatRow key={stat} stat={stat} />
+          <StatRow key={stat} stat={stat} height={rowHeight} />
         ))}
       </section>
 
@@ -171,7 +216,7 @@ function BuildTab() {
               <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
                 <SkillTile
                   id={skill.id}
-                  size={64}
+                  size={tileSize}
                   selected={on}
                   onClick={() =>
                     act(() => {
@@ -182,16 +227,34 @@ function BuildTab() {
                     })
                   }
                 />
-                <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
+                {!listAll && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
               </div>
             );
           })}
         </div>
-        <div class="skill-detail">
-          <div class="pix14 amber">{shown.name}</div>
-          <div class="soft">{shown.desc}</div>
-          {shown.unlock > c.level && <div class="muted fs14">Unlocks at level {shown.unlock}.</div>}
-        </div>
+        {listAll ? (
+          <div class="skill-list">
+            {skills.map((skill) => {
+              const locked = skill.unlock > c.level;
+              const on = c.skills.includes(skill.id);
+              return (
+                <div key={skill.id} class={`skill-line ${on ? 'on' : ''} ${locked ? 'locked' : ''}`} style={css({ minHeight: 43 + lineGrow })}>
+                  <div class="row-between baseline">
+                    <span class="pix13">{skill.name}</span>
+                    <span class="fs14">{locked ? `Unlocks at level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
+                  </div>
+                  <div class="skill-desc">{skill.desc}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="skill-detail">
+            <div class="pix14 amber">{shown.name}</div>
+            <div class="soft">{shown.desc}</div>
+            {shown.unlock > c.level && <div class="muted fs14">Unlocks at level {shown.unlock}.</div>}
+          </div>
+        )}
       </section>
 
       <div class="tab-foot">
@@ -300,20 +363,59 @@ function ItemsTab() {
   const weakerGold = weaker.reduce((n, i) => n + sellValue(i), 0);
   const upgrades = game.save.backpack.filter(isUpgrade).length;
   const select = (id: number) => act(() => { ui.selectedItem = id; });
+  // A tall panel lists what you wear with its stats; otherwise worn items are bare tiles.
+  const room = spareHeight('items');
+  // First keep a slot big enough for any selected item, so picking one never makes the tab scroll.
+  const cardSlot = Math.min(ITEM_CARD_H, ITEM_HINT_H + room);
+  const afterCard = room - (cardSlot - ITEM_HINT_H);
+  const wornRows = afterCard >= WORN_ROWS_COST;
+  const left = afterCard - (wornRows ? WORN_ROWS_COST : 0);
+  const packRows = BACKPACK_SIZE / 6;
+  const packGrow = share(wornRows ? left : left * 0.8, packRows, 36);
+  const packHeight = 52 + packGrow;
+  const wornHeight = wornRows ? 52 + share(left - packGrow * packRows, SLOTS.length, 10) : 54 + share(left - packGrow * packRows, 1, 26);
   return (
-    <div class="tab-body">
+    <div class="tab-body spread">
       <section class="block">
-        <div class="grid4">
-          {SLOTS.map((slot) => {
-            const item = c.equipment[slot];
-            return (
-              <div class="slot" key={slot}>
-                <ItemTile item={item} where="worn" height={54} icon={38} selected={!!item && ui.selectedItem === item.id} onClick={item ? () => select(item.id) : undefined} />
-                <span class="slot-name">{SLOT_NAME[slot]}</span>
-              </div>
-            );
-          })}
-        </div>
+        {wornRows ? (
+          <div class="offers">
+            {SLOTS.map((slot) => {
+              const item = c.equipment[slot];
+              return (
+                <div class="offer" key={slot}>
+                  <div class="offer-tile">
+                    <ItemTile item={item} where="worn" height={wornHeight} icon={iconFor(wornHeight)} selected={!!item && ui.selectedItem === item.id} onClick={item ? () => select(item.id) : undefined} />
+                  </div>
+                  <div class="offer-mid">
+                    {item ? (
+                      <>
+                        <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
+                          {itemName(item)} <span class="muted">Lv {item.level}</span>
+                        </div>
+                        <div class="muted fs14 clip">{statSummary(item)}</div>
+                      </>
+                    ) : (
+                      <div class="muted">Nothing equipped</div>
+                    )}
+                  </div>
+                  <span class="slot-tag">{SLOT_NAME[slot]}</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="grid4">
+            {SLOTS.map((slot) => {
+              const item = c.equipment[slot];
+              return (
+                <div class="slot" key={slot}>
+                  <ItemTile item={item} where="worn" height={wornHeight} icon={iconFor(wornHeight)} selected={!!item && ui.selectedItem === item.id} onClick={item ? () => select(item.id) : undefined} />
+                  <span class="slot-name">{SLOT_NAME[slot]}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section class="block">
@@ -361,8 +463,8 @@ function ItemsTab() {
               key={item ? item.id : `e${i}`}
               item={item}
               where="pack"
-              height={52}
-              icon={36}
+              height={packHeight}
+              icon={iconFor(packHeight)}
               selected={!!item && ui.selectedItem === item.id}
               onClick={item ? () => select(item.id) : undefined}
               onDblClick={item ? () => act(() => { if (!equipItem(game, item.id)) toast('Your class cannot use that.', 'bad'); }) : undefined}
@@ -371,7 +473,7 @@ function ItemsTab() {
         </div>
       </section>
 
-      <div class="grow-foot">
+      <div class="grow-foot" style={css({ minHeight: cardSlot })}>
         {selected ? (
           <ItemDetail item={selected.item} where={selected.where as 'worn' | 'pack'} />
         ) : (
@@ -395,6 +497,14 @@ function ShopTab() {
   const reroll = rerollCost(game);
   const weaker = weakerItems(game);
   const weakerGold = weaker.reduce((n, i) => n + sellValue(i), 0);
+  // A tall panel compares every offer with what you wear; otherwise the rows only get roomier.
+  const c = hero(game);
+  const room = spareHeight('shop');
+  const compare = room >= SHOP_COMPARE_COST + 8;
+  const left = room - (compare ? SHOP_COMPARE_COST : 0);
+  const gapGrow = share(left * 0.2, SHOP_SIZE - 1, 6);
+  const offerGap = 6 + gapGrow;
+  const offerHeight = 60 + (compare ? 20 : 0) + share(left - gapGrow * (SHOP_SIZE - 1), SHOP_SIZE, 18);
   return (
     <div class="tab-body">
       <div class={`shop-banner ${open ? 'open' : 'closed'}`}>
@@ -409,13 +519,16 @@ function ShopTab() {
         )}
       </div>
 
-      <div class="offers">
+      <div class="offers" style={css({ gap: offerGap })}>
         {game.save.shop.length === 0 && <div class="muted offer-empty">Sold out. New stock arrives after your next climb, or reroll below.</div>}
         {game.save.shop.map((item) => {
           const price = buyPrice(item);
           const cant = !open ? 'The shop is closed while you climb.' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
+          const usable = canUse(item, c.classId);
+          const worn = usable ? wornFor(item) : undefined;
+          const delta = worn ? itemPower(item) - itemPower(worn) : 0;
           return (
-            <div class="offer" key={item.id}>
+            <div class="offer" key={item.id} style={css({ minHeight: offerHeight })}>
               <div class="offer-tile">
                 <ItemTile item={item} where="shop" height={52} icon={36} />
               </div>
@@ -424,6 +537,21 @@ function ShopTab() {
                   {itemName(item)} <span class="muted">Lv {item.level}</span>
                 </div>
                 <div class="muted fs14 clip">{statSummary(item)}</div>
+                {compare && (
+                  <div class="muted fs14 clip">
+                    Item power <b class="soft">{itemPower(item)}</b>
+                    {!usable ? (
+                      <span> · {c.classId === 'knight' ? 'Spellwright' : 'Knight'} only</span>
+                    ) : worn ? (
+                      <span>
+                        {' '}
+                        · {delta === 0 ? 'same as' : <><span class={`diff ${delta > 0 ? 'up' : 'down'}`}>{`${delta > 0 ? '+' : '−'}${Math.abs(delta)}`}</span> vs</>} your {itemName(worn)}
+                      </span>
+                    ) : (
+                      <span> · fills an empty slot</span>
+                    )}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
