@@ -1,0 +1,39 @@
+import type { Phase } from './game/types';
+
+/** The two ways of watching a climb: the whole tower, or the room the climber is in. */
+export type View = 'tower' | 'room';
+
+/**
+ * Preferences for this browser. They are kept apart from the save, so
+ * resetting progress does not turn the sound back on.
+ */
+export interface Settings {
+  /** Play sound effects. */
+  sound: boolean;
+  /** The view that follows the climb when one starts. */
+  defaultView: View;
+}
+
+export const DEFAULT_SETTINGS: Settings = { sound: true, defaultView: 'room' };
+
+/** Read stored settings, falling back to the default for anything missing or odd. */
+export function readSettings(raw: unknown): Settings {
+  const got = raw && typeof raw === 'object' ? (raw as Partial<Record<keyof Settings, unknown>>) : {};
+  return {
+    sound: typeof got.sound === 'boolean' ? got.sound : DEFAULT_SETTINGS.sound,
+    defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
+  };
+}
+
+/**
+ * The view to switch to when the climb moves from one phase to another, or
+ * null to leave the view alone. The gate is always shown on the tower, where
+ * the result of the last climb is; once the climber has stepped through it,
+ * the player's default view takes over.
+ */
+export function viewAfter(before: Phase, after: Phase, settings: Settings): View | null {
+  if (before === after) return null;
+  if (after === 'gate') return 'tower';
+  if (before === 'intro') return settings.defaultView;
+  return null;
+}

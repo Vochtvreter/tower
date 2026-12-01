@@ -1,0 +1,379 @@
+import type { Sfx } from './soundEvents';
+
+/*
+ * Sound effects, synthesized on the spot with the Web Audio API: no audio
+ * files to load. Each effect is a short recipe of pitched tones and filtered
+ * noise bursts, in the square-and-triangle voice of an old console.
+ *
+ * Browsers only allow sound after the player has clicked or pressed a key, so
+ * the audio context is made on the first such gesture (see `initSound`).
+ */
+
+interface ToneSpec {
+  wave?: OscillatorType;
+  /** Pitch in Hz, sliding to `to` if given. */
+  f: number;
+  to?: number;
+  dur: number;
+  vol?: number;
+  /** Seconds after the start of the effect. */
+  at?: number;
+  attack?: number;
+}
+
+interface NoiseSpec {
+  /** Filter kind and its frequency in Hz, sweeping to `to` if given. */
+  type?: BiquadFilterType;
+  f: number;
+  to?: number;
+  q?: number;
+  dur: number;
+  vol?: number;
+  at?: number;
+  attack?: number;
+}
+
+interface Voice {
+  tone(spec: ToneSpec): void;
+  noise(spec: NoiseSpec): void;
+}
+
+/** Play a run of notes of one kind, `step` seconds apart. */
+function notes(v: Voice, pitches: number[], step: number, spec: Omit<ToneSpec, 'f'>, from = 0) {
+  pitches.forEach((f, i) => v.tone({ ...spec, f, at: from + i * step }));
+}
+
+export const RECIPES: Record<Sfx, (v: Voice) => void> = {
+  /* ---- the climber's moves ---- */
+  swing: (v) => {
+    v.noise({ type: 'bandpass', f: 1800, to: 500, q: 1.2, dur: 0.11, vol: 0.34 });
+    v.tone({ wave: 'triangle', f: 220, to: 140, dur: 0.06, vol: 0.08, at: 0.05 });
+  },
+  cast: (v) => {
+    v.tone({ wave: 'square', f: 980, to: 420, dur: 0.1, vol: 0.09 });
+    v.tone({ wave: 'sine', f: 1960, to: 840, dur: 0.1, vol: 0.06 });
+  },
+  cleave: (v) => {
+    v.noise({ type: 'bandpass', f: 2400, to: 300, q: 1, dur: 0.26, vol: 0.3 });
+    v.tone({ wave: 'sawtooth', f: 330, to: 110, dur: 0.22, vol: 0.08, at: 0.05 });
+    v.tone({ wave: 'triangle', f: 880, to: 660, dur: 0.3, vol: 0.06, at: 0.12 });
+  },
+  bash: (v) => {
+    v.tone({ wave: 'square', f: 150, to: 45, dur: 0.2, vol: 0.2 });
+    v.noise({ type: 'lowpass', f: 900, to: 200, dur: 0.16, vol: 0.28 });
+    v.tone({ wave: 'triangle', f: 620, dur: 0.12, vol: 0.06, at: 0.02 });
+  },
+  bulwark: (v) => {
+    v.tone({ wave: 'triangle', f: 330, to: 660, dur: 0.22, vol: 0.12 });
+    v.tone({ wave: 'sine', f: 990, dur: 0.3, vol: 0.05, at: 0.1 });
+  },
+  block: (v) => {
+    v.noise({ type: 'highpass', f: 3000, dur: 0.05, vol: 0.15 });
+    v.tone({ wave: 'square', f: 820, dur: 0.16, vol: 0.08 });
+    v.tone({ wave: 'square', f: 1215, dur: 0.22, vol: 0.06 });
+    v.tone({ wave: 'triangle', f: 2430, to: 2200, dur: 0.3, vol: 0.04 });
+  },
+  secondwind: (v) => {
+    v.noise({ type: 'bandpass', f: 400, to: 1400, q: 1, dur: 0.5, vol: 0.1, attack: 0.2 });
+    notes(v, [392, 523, 659], 0.12, { wave: 'sine', dur: 0.3, vol: 0.09 });
+  },
+  ember: (v) => {
+    v.noise({ type: 'lowpass', f: 300, to: 1800, dur: 0.45, vol: 0.22, attack: 0.08 });
+    v.tone({ wave: 'sawtooth', f: 90, to: 180, dur: 0.4, vol: 0.07 });
+    for (const at of [0.15, 0.24, 0.33]) v.noise({ type: 'highpass', f: 4000, dur: 0.03, vol: 0.1, at });
+  },
+  ward: (v) => {
+    v.tone({ wave: 'sine', f: 523, dur: 0.6, vol: 0.09, attack: 0.05 });
+    v.tone({ wave: 'sine', f: 784, dur: 0.6, vol: 0.07, at: 0.06, attack: 0.05 });
+    v.tone({ wave: 'sine', f: 1047, dur: 0.5, vol: 0.04, at: 0.12 });
+  },
+  frost: (v) => {
+    notes(v, [2093, 2637, 1760], 0.05, { wave: 'sine', dur: 0.12, vol: 0.08 });
+    v.tone({ wave: 'sine', f: 3136, dur: 0.2, vol: 0.05, at: 0.16 });
+    v.noise({ type: 'highpass', f: 6000, dur: 0.2, vol: 0.05 });
+  },
+  storm: (v) => {
+    v.tone({ wave: 'square', f: 1400, to: 80, dur: 0.12, vol: 0.11 });
+    v.noise({ type: 'lowpass', f: 2600, to: 120, dur: 0.6, vol: 0.4 });
+    v.tone({ wave: 'sawtooth', f: 70, to: 40, dur: 0.5, vol: 0.1, at: 0.05 });
+  },
+
+  /* ---- enemy attacks ---- */
+  squelch: (v) => {
+    v.tone({ wave: 'sine', f: 240, to: 70, dur: 0.16, vol: 0.2 });
+    v.noise({ type: 'lowpass', f: 700, dur: 0.1, vol: 0.14, at: 0.05 });
+    v.tone({ wave: 'sine', f: 130, to: 260, dur: 0.07, vol: 0.08, at: 0.14 });
+  },
+  screech: (v) => {
+    v.tone({ wave: 'square', f: 1500, to: 2100, dur: 0.06, vol: 0.09 });
+    v.tone({ wave: 'square', f: 1900, to: 1300, dur: 0.08, vol: 0.09, at: 0.07 });
+  },
+  clack: (v) => {
+    v.noise({ type: 'bandpass', f: 2200, q: 3, dur: 0.03, vol: 0.4 });
+    v.noise({ type: 'bandpass', f: 1500, q: 3, dur: 0.03, vol: 0.32, at: 0.07 });
+    v.tone({ wave: 'triangle', f: 300, to: 200, dur: 0.08, vol: 0.1, at: 0.08 });
+  },
+  wisp: (v) => {
+    v.noise({ type: 'bandpass', f: 500, to: 1600, q: 2, dur: 0.28, vol: 0.14, attack: 0.05 });
+    v.tone({ wave: 'sine', f: 420, to: 700, dur: 0.25, vol: 0.08 });
+    v.tone({ wave: 'sine', f: 427, to: 715, dur: 0.25, vol: 0.06 });
+  },
+  slam: (v) => {
+    v.noise({ type: 'highpass', f: 2500, dur: 0.06, vol: 0.1 });
+    v.tone({ wave: 'sine', f: 95, to: 38, dur: 0.45, vol: 0.3 });
+    v.noise({ type: 'lowpass', f: 500, to: 80, dur: 0.4, vol: 0.3 });
+  },
+  toll: (v) => {
+    v.noise({ type: 'bandpass', f: 1200, q: 2, dur: 0.04, vol: 0.15 });
+    v.tone({ wave: 'sine', f: 196, dur: 1.4, vol: 0.16 });
+    v.tone({ wave: 'sine', f: 392, dur: 1.1, vol: 0.1 });
+    v.tone({ wave: 'sine', f: 470, dur: 0.9, vol: 0.08 });
+    v.tone({ wave: 'sine', f: 588, dur: 0.8, vol: 0.06 });
+    v.tone({ wave: 'sine', f: 823, dur: 0.5, vol: 0.04 });
+  },
+  bite: (v) => {
+    v.noise({ type: 'highpass', f: 2500, dur: 0.05, vol: 0.2 });
+    v.tone({ wave: 'square', f: 700, to: 300, dur: 0.07, vol: 0.09, at: 0.02 });
+    v.noise({ type: 'highpass', f: 2500, dur: 0.04, vol: 0.12, at: 0.06 });
+  },
+  hiss: (v) => {
+    v.noise({ type: 'highpass', f: 3500, to: 6000, dur: 0.3, vol: 0.13, attack: 0.04 });
+    v.tone({ wave: 'sawtooth', f: 200, to: 120, dur: 0.1, vol: 0.05, at: 0.18 });
+  },
+  thump: (v) => {
+    v.tone({ wave: 'sine', f: 140, to: 60, dur: 0.14, vol: 0.25 });
+    v.noise({ type: 'lowpass', f: 600, dur: 0.08, vol: 0.15 });
+  },
+
+  /* ---- blows landing ---- */
+  hit: (v) => {
+    v.tone({ wave: 'square', f: 260, to: 120, dur: 0.06, vol: 0.09 });
+    v.noise({ type: 'bandpass', f: 1400, q: 1, dur: 0.04, vol: 0.14 });
+  },
+  crit: (v) => {
+    v.tone({ wave: 'square', f: 520, to: 160, dur: 0.09, vol: 0.11 });
+    v.noise({ type: 'bandpass', f: 1800, q: 1, dur: 0.05, vol: 0.16 });
+    v.tone({ wave: 'triangle', f: 1320, to: 1760, dur: 0.12, vol: 0.1, at: 0.01 });
+  },
+  hurt: (v) => {
+    v.tone({ wave: 'triangle', f: 180, to: 70, dur: 0.14, vol: 0.22 });
+    v.noise({ type: 'lowpass', f: 800, dur: 0.07, vol: 0.16 });
+  },
+  kill: (v) => {
+    v.tone({ wave: 'square', f: 420, to: 90, dur: 0.2, vol: 0.09 });
+    // the gold it drops
+    v.tone({ wave: 'sine', f: 1568, dur: 0.08, vol: 0.07, at: 0.1 });
+    v.tone({ wave: 'sine', f: 2093, dur: 0.12, vol: 0.07, at: 0.16 });
+  },
+  bosskill: (v) => {
+    v.noise({ type: 'lowpass', f: 1200, to: 60, dur: 1.1, vol: 0.3 });
+    v.tone({ wave: 'sine', f: 110, to: 30, dur: 1, vol: 0.24 });
+    v.tone({ wave: 'sine', f: 392, to: 196, dur: 0.8, vol: 0.12, at: 0.3 });
+    notes(v, [1568, 1865, 2093], 0.1, { wave: 'sine', dur: 0.12, vol: 0.07 }, 0.7);
+  },
+
+  /* ---- the climb ---- */
+  start: (v) => {
+    v.noise({ type: 'lowpass', f: 400, dur: 0.2, vol: 0.1 });
+    notes(v, [196, 294], 0.12, { wave: 'triangle', dur: 0.16, vol: 0.12 });
+    v.tone({ wave: 'triangle', f: 392, dur: 0.3, vol: 0.12, at: 0.24 });
+  },
+  boss: (v) => {
+    v.tone({ wave: 'sawtooth', f: 73, dur: 0.9, vol: 0.12, attack: 0.1 });
+    v.tone({ wave: 'sawtooth', f: 77.8, dur: 0.9, vol: 0.09, attack: 0.1 });
+    v.tone({ wave: 'sine', f: 146, to: 138, dur: 0.8, vol: 0.1, at: 0.2 });
+  },
+  chest: (v) => {
+    v.noise({ type: 'bandpass', f: 600, to: 1200, q: 4, dur: 0.18, vol: 0.12 });
+    notes(v, [1047, 1319, 1568, 2093], 0.06, { wave: 'sine', dur: 0.15, vol: 0.07 }, 0.15);
+  },
+  loot: (v) => notes(v, [784, 1175, 1568], 0.07, { wave: 'triangle', dur: 0.14, vol: 0.09 }),
+  ladder: (v) => {
+    notes(v, [330, 392, 494, 587], 0.13, { wave: 'triangle', dur: 0.08, vol: 0.07 });
+    for (let i = 0; i < 4; i++) v.noise({ type: 'lowpass', f: 500, dur: 0.04, vol: 0.08, at: i * 0.13 });
+  },
+  levelup: (v) => {
+    notes(v, [523, 659, 784, 1047], 0.09, { wave: 'square', dur: 0.14, vol: 0.07 });
+    v.tone({ wave: 'square', f: 1047, dur: 0.4, vol: 0.05, at: 0.36 });
+    v.tone({ wave: 'square', f: 1319, dur: 0.4, vol: 0.05, at: 0.36 });
+  },
+  defeat: (v) => {
+    notes(v, [392, 349, 294, 220], 0.2, { wave: 'triangle', dur: 0.28, vol: 0.12 });
+    v.tone({ wave: 'sine', f: 110, to: 55, dur: 0.7, vol: 0.15, at: 0.8 });
+  },
+  victory: (v) => {
+    notes(v, [523, 523, 523, 659, 784], 0.13, { wave: 'square', dur: 0.12, vol: 0.07 });
+    v.tone({ wave: 'square', f: 1047, dur: 0.8, vol: 0.07, at: 0.68 });
+    v.tone({ wave: 'triangle', f: 784, dur: 0.8, vol: 0.07, at: 0.68 });
+    v.tone({ wave: 'triangle', f: 523, dur: 0.8, vol: 0.07, at: 0.68 });
+  },
+  best: (v) => notes(v, [880, 1109, 1319, 1760], 0.08, { wave: 'sine', dur: 0.2, vol: 0.07 }),
+
+  /* ---- the interface ---- */
+  click: (v) => v.tone({ wave: 'square', f: 700, dur: 0.025, vol: 0.04 }),
+  good: (v) => {
+    v.tone({ wave: 'triangle', f: 880, dur: 0.07, vol: 0.07 });
+    v.tone({ wave: 'triangle', f: 1319, dur: 0.12, vol: 0.07, at: 0.06 });
+  },
+  bad: (v) => {
+    v.tone({ wave: 'square', f: 180, dur: 0.09, vol: 0.07 });
+    v.tone({ wave: 'square', f: 150, dur: 0.12, vol: 0.07, at: 0.09 });
+  },
+};
+
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+/** One second of white noise, made once per context. The values are fixed, not random, so renders repeat. */
+function noiseBuffer(ac: BaseAudioContext): AudioBuffer {
+  let buffer = noiseBuffers.get(ac);
+  if (!buffer) {
+    buffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 22222;
+    for (let i = 0; i < data.length; i++) {
+      seed = (seed * 16807) % 2147483647;
+      data[i] = (seed / 2147483647) * 2 - 1;
+    }
+    noiseBuffers.set(ac, buffer);
+  }
+  return buffer;
+}
+
+/** How long after its marked end a part takes to fade to nothing. */
+const TAIL = 0.015;
+
+/** Fade a gain in over `attack`, let it ring down until `end`, then close it. */
+function envelope(ac: BaseAudioContext, vol: number, start: number, attack: number, end: number): GainNode {
+  const gain = ac.createGain();
+  // Shut until the part starts. A gain is wide open by default, and a part
+  // that starts a hair before its first automation point would click.
+  gain.gain.value = 0.0001;
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(vol, start + attack);
+  gain.gain.exponentialRampToValueAtTime(vol * 0.02, end);
+  gain.gain.linearRampToValueAtTime(0, end + TAIL);
+  return gain;
+}
+
+/**
+ * Schedule one effect on any audio context, starting at `t0`. `rate` above 1
+ * plays it shorter, for faster game speeds. Works on an offline context too,
+ * which is how the effects are checked without a speaker.
+ */
+export function render(name: Sfx, ac: BaseAudioContext, out: AudioNode, t0: number, rate = 1): void {
+  const voice: Voice = {
+    tone({ wave = 'square', f, to, dur, vol = 0.1, at = 0, attack = 0.004 }) {
+      const start = t0 + at / rate;
+      const end = start + dur / rate;
+      const osc = ac.createOscillator();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f, start);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, end);
+      const gain = envelope(ac, vol, start, Math.min(attack, dur / 2) / rate, end);
+      osc.connect(gain).connect(out);
+      osc.start(start);
+      osc.stop(end + TAIL + 0.005);
+    },
+    noise({ type = 'lowpass', f, to, q = 0.7, dur, vol = 0.1, at = 0, attack = 0.004 }) {
+      const start = t0 + at / rate;
+      const end = start + dur / rate;
+      const src = ac.createBufferSource();
+      src.buffer = noiseBuffer(ac);
+      src.loop = true;
+      const filter = ac.createBiquadFilter();
+      filter.type = type;
+      filter.Q.value = q;
+      filter.frequency.setValueAtTime(f, start);
+      if (to) filter.frequency.exponentialRampToValueAtTime(to, end);
+      const gain = envelope(ac, vol, start, Math.min(attack, dur / 2) / rate, end);
+      src.connect(filter).connect(gain).connect(out);
+      src.start(start);
+      src.stop(end + TAIL + 0.005);
+    },
+  };
+  RECIPES[name](voice);
+}
+
+/* ------------------------------------------------------------------ */
+/* Live playback                                                       */
+/* ------------------------------------------------------------------ */
+
+/** The same effect is not started again within this many milliseconds. */
+const MIN_GAP = 45;
+
+let enabled = true;
+let ctx: AudioContext | null = null;
+let master: AudioNode | null = null;
+const lastPlayed = new Map<Sfx, number>();
+
+const buses = new Map<number, GainNode>();
+
+/** A quieter way into the master volume, shared by every effect played at that level. */
+function quietBus(ac: AudioContext, into: AudioNode, level: number): GainNode {
+  let bus = buses.get(level);
+  if (!bus) {
+    bus = ac.createGain();
+    bus.gain.value = level;
+    bus.connect(into);
+    buses.set(level, bus);
+  }
+  return bus;
+}
+
+/** Make (or wake) the audio context. Only works from inside a click or key press. */
+function unlock() {
+  if (!enabled) return;
+  try {
+    if (!ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      ctx = new Ctor();
+      // A limiter, so a pile-up of effects at 4x speed never clips.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.ratio.value = 8;
+      const volume = ctx.createGain();
+      volume.gain.value = 0.7;
+      volume.connect(limiter).connect(ctx.destination);
+      master = volume;
+    }
+    if (ctx.state === 'suspended') void ctx.resume();
+  } catch {
+    /* no audio on this device: the game is simply silent */
+  }
+}
+
+/** Turn all sound on or off. Turning it on from a click also wakes the audio. */
+export function setSoundEnabled(on: boolean) {
+  enabled = on;
+  if (on) unlock();
+  else if (ctx && ctx.state === 'running') void ctx.suspend();
+}
+
+/** Play an effect now. `speed` is the game speed: faster games get shorter, quieter effects. */
+export function play(name: Sfx, speed = 1) {
+  if (!enabled || !ctx || !master || ctx.state !== 'running' || document.hidden) return;
+  const now = performance.now();
+  if (now - (lastPlayed.get(name) ?? -1e9) < MIN_GAP) return;
+  lastPlayed.set(name, now);
+  if (speed <= 1) {
+    render(name, ctx, master, ctx.currentTime + 0.005);
+    return;
+  }
+  render(name, ctx, quietBus(ctx, master, speed >= 4 ? 0.6 : 0.8), ctx.currentTime + 0.005, Math.sqrt(speed));
+}
+
+/** Wire sound to the page: wake the audio on the first gesture, and tick on every button press. */
+export function initSound(on: boolean) {
+  enabled = on;
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+  document.addEventListener(
+    'click',
+    (e) => {
+      const el = e.target instanceof Element ? e.target.closest('button, [role="tab"], [role="button"]') : null;
+      if (el && !(el as HTMLButtonElement).disabled) play('click');
+    },
+    true,
+  );
+}
