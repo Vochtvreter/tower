@@ -3,6 +3,7 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
+import { SettingsButton, SettingsWindow } from './Settings';
 import { computeLayout } from './stage';
 import type { Layout } from './stage';
 import { TowerSelect } from './TowerSelect';
@@ -30,6 +31,8 @@ export function App() {
         {screen === 'class' && <ClassSelect />}
         {screen === 'towers' && <TowerSelect />}
         {screen === 'main' && <MainScreen />}
+        {screen !== 'main' && <SettingsButton label />}
+        <SettingsWindow />
       </div>
     </div>
   );

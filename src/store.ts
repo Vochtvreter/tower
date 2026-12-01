@@ -2,13 +2,18 @@ import { useEffect, useState } from 'preact/hooks';
 import { beginClimb, chooseClass, enterTower, hero, migrateSave, newSave, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
+import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
+import type { Settings, View } from './settings';
+import { initSound, play, setSoundEnabled } from './sound';
+import { soundSnap, soundsSince } from './soundEvents';
 import { MIN_H, MIN_W, computeLayout } from './ui/stage';
 
 const KEY = 'tower-save-v1';
+const SETTINGS_KEY = 'tower-settings-v1';
 const DT = 1 / 60;
 
 export type Screen = 'main' | 'class' | 'towers';
-export type Camera = 'tower' | 'room';
+export type Camera = View;
 export type Tab = 'build' | 'items' | 'shop';
 
 /** A build being tried out in the planner. Items are kept by id so a sold or upgraded item stays in step. */
@@ -36,6 +41,18 @@ function freshSave(): Save {
   return newSave((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
 }
 
+function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? readSettings(JSON.parse(raw)) : { ...DEFAULT_SETTINGS };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+/** Preferences for this browser (see settings.ts). They outlive a progress reset. */
+export const settings: Settings = loadSettings();
+
 export const game: Game = { save: load() ?? freshSave(), run: null };
 if (game.save.classId) enterTower(game);
 
@@ -58,6 +75,8 @@ export const ui = {
   plannerRuns: 500,
   /** Plans set aside in the planner to compare with one another. Not saved. */
   kept: [] as Plan[],
+  /** The settings window is open. */
+  settingsOpen: false,
 };
 
 const listeners = new Set<() => void>();
@@ -98,6 +117,7 @@ let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function toast(text: string, tone: 'good' | 'bad' = 'good') {
+  play(tone);
   ui.toast = { id: ++toastId, text, tone };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -132,10 +152,40 @@ export function closePlanner() {
   });
 }
 
+export function openSettings() {
+  act(() => {
+    ui.settingsOpen = true;
+    ui.tip = null;
+  });
+}
+
+export function closeSettings() {
+  act(() => {
+    ui.settingsOpen = false;
+  });
+}
+
+/** Change one setting, and remember it for this browser. */
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+  settings[key] = value;
+  if (key === 'sound') {
+    setSoundEnabled(settings.sound);
+    // Let the player hear that it is back on.
+    play('good');
+  }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    /* storage unavailable: the setting holds until the page is closed */
+  }
+  notify();
+}
+
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
     ui.planner = null;
+    ui.settingsOpen = false;
     ui.tip = null;
     ui.confirmReset = false;
   });
@@ -255,13 +305,18 @@ export function tipProps(title: string, body: string) {
 let last = performance.now();
 let acc = 0;
 let sinceSave = 0;
+/** What the run looked like the last time sounds were worked out. */
+let heard = soundSnap(game);
 
 function advance() {
   const now = performance.now();
   // Cap catch-up so a long-backgrounded tab does not freeze on return.
   const elapsed = Math.min((now - last) / 1000, 600);
   last = now;
-  if (ui.screen !== 'main' || !game.run) return;
+  if (ui.screen !== 'main' || !game.run) {
+    heard = soundSnap(game);
+    return;
+  }
 
   acc += elapsed * game.save.speed;
   let changed = false;
@@ -272,10 +327,10 @@ function advance() {
     changed = true;
     const after = game.run.phase;
     if (after !== before) {
-      if (after === 'gate') {
-        ui.camera = 'tower';
-        saveNow();
-      } else if (before === 'intro') ui.camera = 'room';
+      // The gate is shown on the tower; once a climb is under way the player's default view follows it.
+      const view = viewAfter(before, after, settings);
+      if (view) ui.camera = view;
+      if (after === 'gate') saveNow();
       // A climb that set off by itself (auto-climb) starts from here.
       if (before === 'gate') markClimbStart();
     }
@@ -285,11 +340,16 @@ function advance() {
     sinceSave = 0;
     saveNow();
   }
+  // Sounds for what just happened, unless the tab was away and this was a long catch-up.
+  const sounds = soundsSince(heard, game);
+  heard = soundSnap(game);
+  if (settings.sound && !document.hidden && elapsed < 0.5) for (const name of sounds) play(name, game.save.speed);
   if (changed) notify();
 }
 
 export function startLoop() {
   last = performance.now();
+  initSound(settings.sound);
   const frame = () => {
     advance();
     requestAnimationFrame(frame);

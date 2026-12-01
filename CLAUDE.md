@@ -83,5 +83,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+- Sound works like the animations: the simulation knows nothing about it.
+  `src/soundEvents.ts` compares the run with how it looked a frame ago and
+  names the sounds (`Sfx`); `src/sound.ts` has a recipe for each, synthesized
+  with Web Audio (no audio files). A new move or enemy needs an `Sfx`, a
+  recipe and a line in `soundEvents.ts`. Nothing plays before the first click
+  (browser rule), while the tab is hidden, or when sound is off in settings.
+- Settings (`src/settings.ts`, the `settings` object in the store) are browser
+  preferences, stored apart from the save so a progress reset keeps them. A
+  new one needs a default, a line in `readSettings` and a `Choice` in
+  `src/ui/Settings.tsx`.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

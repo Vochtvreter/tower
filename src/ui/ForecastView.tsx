@@ -1,7 +1,9 @@
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { game, openPlanner, tipProps } from '../store';
+import { game, openPlanner, tipProps, ui } from '../store';
+import { Sprite } from './sprites';
 
 type Tone = 'up' | 'down' | '';
 
@@ -11,12 +13,24 @@ export interface Reading {
   value: string;
   /** Change against the forecast it is compared with, if any. */
   diff?: string;
+  /** Rounder spellings of the value and the change, for where room is short. */
+  short?: string;
+  shortDiff?: string;
   tone: Tone;
   hint: string;
 }
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('en-US');
+}
+
+/** A large number to three figures: 20,349 as 20.3k. */
+function compact(n: number): string {
+  const a = Math.abs(Math.round(n));
+  if (a < 10000) return fmt(a);
+  if (a < 99950) return `${(a / 1000).toFixed(1)}k`;
+  if (a < 999500) return `${Math.round(a / 1000)}k`;
+  return `${(a / 1e6).toFixed(1)}M`;
 }
 
 function minutes(seconds: number): string {
@@ -96,12 +110,12 @@ export function clearDiff(f: Forecast, than: Forecast): { diff: string; tone: To
 export function readings(f: Forecast, than?: Forecast): Reading[] {
   // Rates are shown per real minute, so they match the gold counter at the current speed.
   const speed = game.save.speed;
-  const gold = (): { diff?: string; tone: Tone } => {
+  const gold = (): { diff?: string; shortDiff?: string; tone: Tone } => {
     if (!than) return { tone: '' };
     const d = Math.round(f.goldPerMinute * speed) - Math.round(than.goldPerMinute * speed);
     if (f.goldPerMinute === than.goldPerMinute) return { diff: '=', tone: '' };
     if (d === 0 || !differs(f.goldPerMinute, than.goldPerMinute, f.goldError, than.goldError)) return SAME;
-    return { diff: signed(d, fmt(Math.abs(d))), tone: d > 0 ? 'up' : 'down' };
+    return { diff: signed(d, fmt(Math.abs(d))), shortDiff: signed(d, compact(d)), tone: d > 0 ? 'up' : 'down' };
   };
   const time = (): { diff?: string; tone: Tone } => {
     if (!than) return { tone: '' };
@@ -133,6 +147,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       id: 'gold',
       label: 'Gold/min',
       value: fmt(f.goldPerMinute * speed),
+      short: compact(f.goldPerMinute * speed),
       ...gold(),
       hint: `Gold earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${close}`,
     },
@@ -142,6 +157,61 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
 export function Diff({ r }: { r: { diff?: string; tone: string } }) {
   if (r.diff === undefined) return null;
   return <span class={`diff ${r.tone}`}>{r.diff}</span>;
+}
+
+/**
+ * The strip is a single line in a narrow panel, and a comparison adds three
+ * more figures to it. When they do not all fit, it gets denser one step at a
+ * time until they do, so the main reading is never the thing that gets cut:
+ * 1 rounder gold figures and tighter gaps, 2 no "Forecast" tag, 3 a coin and
+ * no unit words, 4 no change shown for time and gold.
+ */
+const DENSEST = 4;
+
+/** The density at which the strip's readings fit, found by measuring it; starts over whenever `key` changes. */
+function useDensity(key: string) {
+  const strip = useRef<HTMLDivElement>(null);
+  const state = useRef({ key, level: 0, settled: false });
+  if (state.current.key !== key) state.current = { key, level: 0, settled: false };
+  const [, redraw] = useState(0);
+  useLayoutEffect(() => {
+    const s = state.current;
+    if (s.settled || !strip.current) return;
+    const cut = [...strip.current.querySelectorAll('.forecast-part b')].some((b) => b.scrollWidth > b.clientWidth);
+    if (cut && s.level < DENSEST) {
+      s.level += 1;
+      redraw((n) => n + 1);
+    } else s.settled = true;
+  });
+  return { strip, level: state.current.level };
+}
+
+function ForecastStrip({ value, before, updating }: { value: Forecast; before?: Forecast; updating: boolean }) {
+  const shown = readings(value, before);
+  // Measure again when the text, the panel or the font it is set in changes.
+  const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
+  const { strip, level } = useDensity(`${shown.map((r) => `${r.value} ${r.diff ?? ''}`).join('|')}|${ui.layout.panel}|${fonts}`);
+  const compared = before ? ' The small figure is the change since you last altered your build.' : '';
+  return (
+    <div ref={strip} class={`forecast ${updating ? 'updating' : ''} ${level >= 1 ? 'dense' : ''}`} role="group" aria-label="Forecast for your next climb">
+      {level < 2 && <span class="forecast-tag">Forecast</span>}
+      {shown.map((r) => {
+        const main = r.id === 'reach';
+        return (
+          <span class={`forecast-part ${r.id}`} key={r.id} tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
+            {r.id === 'gold' && level >= 3 && <Sprite name="coin" size={14} />}
+            <b class="clip">{level >= 1 ? r.short ?? r.value : r.value}</b>
+            {r.id === 'time' && level < 3 && <span class="muted">climb</span>}
+            {r.id === 'gold' && <span class="muted">{level < 3 ? 'gold/min' : '/min'}</span>}
+            {(main || level < 4) && <Diff r={level >= 1 && r.shortDiff ? { ...r, diff: r.shortDiff } : r} />}
+          </span>
+        );
+      })}
+      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything.')}>
+        Plan
+      </button>
+    </div>
+  );
 }
 
 /** Always-visible forecast for the build as it stands, compared with the build before the last change. */
@@ -156,21 +226,5 @@ export function BuildForecastStrip() {
       </div>
     );
   }
-  const compared = before ? ' The small figure is the change since you last altered your build.' : '';
-  return (
-    <div class={`forecast ${updating ? 'updating' : ''}`} role="group" aria-label="Forecast for your next climb">
-      <span class="forecast-tag">Forecast</span>
-      {readings(value, before).map((r) => (
-        <span class={`forecast-part ${r.id}`} key={r.id} tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
-          <b class="clip">{r.value}</b>
-          {r.id === 'time' && <span class="muted">climb</span>}
-          {r.id === 'gold' && <span class="muted">gold/min</span>}
-          <Diff r={r} />
-        </span>
-      ))}
-      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything.')}>
-        Plan
-      </button>
-    </div>
-  );
+  return <ForecastStrip value={value} before={before} updating={updating} />;
 }

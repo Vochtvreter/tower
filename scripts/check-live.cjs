@@ -48,6 +48,14 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     await page.keyboard.press('Escape');
     await page.locator('.planner').waitFor({ state: 'detached', timeout: 5000 });
   });
+  await step('the settings window opens with sound and default view', async () => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await dialog.getByRole('button', { name: 'On' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('button', { name: 'Room' }).waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+  });
   await step('a climb starts and reaches a fight', async () => {
     await page.getByRole('button', { name: /Start the climb/ }).click();
     await page.locator('.enemy-wrap').first().waitFor({ timeout: 20000 });

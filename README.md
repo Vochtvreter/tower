@@ -117,6 +117,14 @@ manage things.
   A taller panel shows more rather than leaving a gap: every skill's
   description, worn items with their stats, and shop offers compared with what
   you wear.
+- **Settings.** The cog in the top bar (and a Settings button on the class and
+  tower screens) opens two choices, kept in the browser and untouched by a
+  progress reset. **Sound effects** on or off: swings, spells, each enemy's
+  attack, blows landing, chests, level-ups, the fall and the clear. They are
+  generated in the browser, so there is nothing to download, and they only
+  start after the first click, as browsers require. **Default view**, Tower or
+  Room: the view that follows a climb when it starts. The gate itself is
+  always shown on the tower.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
@@ -142,6 +150,10 @@ when loaded. There is no offline progress yet.
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
+| `src/settings.ts` | Browser preferences (sound, default view) and which view follows a climb |
+| `src/sound.ts` | Sound effects, synthesized with Web Audio: a recipe of tones and noise for each |
+| `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
+| `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/Planner.tsx` | The build planner window; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
@@ -163,4 +175,4 @@ the bot and checks that a first clear takes a sensible amount of time.
 ## Not in the MVP
 
 Towers III and IV are shown on the tower screen but are not built.
-Other things left out on purpose: offline progress, sound, a phone layout.
+Other things left out on purpose: offline progress, music, a phone layout.
