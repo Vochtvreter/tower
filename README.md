@@ -59,6 +59,9 @@ manage things.
   magnified: text and buttons grow only gently, and the extra space goes to a
   bigger stage and panel, with the room and the tower drawn at a larger zoom
   step. Windows smaller than 1420x800 shrink the smallest layout to fit.
+  A taller panel shows more rather than leaving a gap: every skill's
+  description, worn items with their stats, and shop offers compared with what
+  you wear.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb

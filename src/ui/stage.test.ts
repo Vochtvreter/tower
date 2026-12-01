@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUD_H, MIN_H, MIN_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_SIDE, TOWER_W, computeLayout } from './stage';
+import { HUD_H, MAX_H, MIN_H, MIN_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_SIDE, TOWER_W, computeLayout } from './stage';
 
 const WINDOWS: [number, number][] = [
   [900, 600],
@@ -20,7 +20,7 @@ const WINDOWS: [number, number][] = [
 describe('computeLayout', () => {
   it('is the minimum layout at its natural size', () => {
     const l = computeLayout(MIN_W, MIN_H);
-    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 120 });
+    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, extra: 0, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 120 });
   });
 
   it('shrinks the minimum layout to fit a small window', () => {
@@ -38,6 +38,14 @@ describe('computeLayout', () => {
     expect(l.stageW).toBeGreaterThan(1000);
   });
 
+  it('magnifies instead of adding more layout on very large screens', () => {
+    const l = computeLayout(3840, 2160);
+    expect(l.scale).toBe(2);
+    expect(l.height).toBe(MAX_H);
+    // A 4K screen shows the same layout as a 1920x1080 window would at that height.
+    expect(l.width).toBe(1920);
+  });
+
   it.each(WINDOWS)('fits a %i x %i window and everything fits the stage', (w, h) => {
     const l = computeLayout(w, h);
     // The game never overflows the window (allowing for rounding) ...
@@ -46,6 +54,7 @@ describe('computeLayout', () => {
     // ... and never drops below the layout it was designed for.
     expect(l.width).toBeGreaterThanOrEqual(MIN_W);
     expect(l.height).toBeGreaterThanOrEqual(MIN_H);
+    expect(l.extra).toBe(l.height - MIN_H);
     expect(l.panel + l.stageW).toBe(l.width);
     // The room scene and its readouts fit the stage.
     expect(ROOM_W * l.roomZoom).toBeLessThanOrEqual(l.stageW - 40);
