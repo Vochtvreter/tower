@@ -5,8 +5,8 @@
  */
 
 export type Layers = [string, string][];
-type Cell = string | null;
-type Grid = Cell[][];
+export type Cell = string | null;
+export type Grid = Cell[][];
 
 const OUTLINE = '#0b0a14';
 
@@ -137,4 +137,52 @@ export function refine(size: number, layers: Layers, flat = false): Refined {
   const doubled = scale2x(rasterize(size, layers));
   if (flat) return { size: size * 2, layers: toPaths(doubled, 0, 0) };
   return { size: size * 2, layers: toPaths(outline(shade(doubled)), -1, -1) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Art that is drawn at its final resolution (the Lantern-lit figures)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Read art written as rows of palette keys, one character per pixel and '.'
+ * for empty. Short rows are padded on the right, missing rows at the bottom.
+ */
+export function fromRows(size: number, rows: string[], palette: Record<string, string>): Grid {
+  const grid: Grid = Array.from({ length: size }, () => Array<Cell>(size).fill(null));
+  rows.slice(0, size).forEach((row, y) => {
+    for (let x = 0; x < row.length && x < size; x++) {
+      const key = row[x];
+      if (key !== '.' && key !== ' ') grid[y][x] = palette[key] ?? null;
+    }
+  });
+  return grid;
+}
+
+/** The colours a light paints on the edge it catches. */
+export interface Rim {
+  side: string;
+  top: string;
+}
+
+/**
+ * Rim light from the upper left. Only the outer silhouette catches it: the
+ * first filled cell of each row takes the `side` colour, the first of each
+ * column the dimmer `top` colour. Cells in a `keep` colour are left alone.
+ */
+export function rimLight(grid: Grid, rim: Rim, keep: Set<string>): Grid {
+  const firstX = grid.map((row) => row.findIndex((c) => c !== null));
+  const firstY = grid[0].map((_, x) => grid.findIndex((row) => row[x] !== null));
+  return grid.map((row, y) =>
+    row.map((cell, x) => {
+      if (cell === null || keep.has(cell)) return cell;
+      if (firstX[y] === x) return rim.side;
+      if (firstY[x] === y) return rim.top;
+      return cell;
+    }),
+  );
+}
+
+/** Path data for a grid exactly as drawn: no upscaling, shading or outline. */
+export function plainLayers(grid: Grid): Layers {
+  return toPaths(grid, 0, 0);
 }

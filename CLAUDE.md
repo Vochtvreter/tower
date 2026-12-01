@@ -39,6 +39,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
   `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
   class. Divide move durations by `--gs` so they keep up with the game speed.
+- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
+  written as rows of palette keys on a 32px grid (48px for the boss) and used
+  exactly as drawn; `pixel.ts` only adds the rim light. Draw them at whole
+  multiples of the grid (96, 128, 160px; 192px for the boss) so pixels stay
+  square. A part's pivot in `heroes.css` / `enemies.css` is its hand or
+  shoulder as a percentage of the grid, so moving a part in the art means
+  moving its `transform-origin`.
+- Monster animations: `EnemySprite` lists each monster's parts or frames;
+  `src/enemies.css` holds its stance, attack (`data-attack`), hurt
+  (`data-hurt`) and death (`.dying`). A new monster needs its sprites, a rig
+  entry and those four animations. A death must finish within 0.7s of run
+  time, which is how long the simulation keeps the body.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at

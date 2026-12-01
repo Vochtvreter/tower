@@ -6,8 +6,9 @@ import { game, setCamera, ui } from '../store';
 import { ROOM_H, ROOM_W } from './stage';
 import { ClassFx } from './ClassFx';
 import { Bar, SkillTile } from './common';
+import { EnemySprite } from './EnemySprite';
 import { HeroSprite, useReplay } from './HeroSprite';
-import { Sprite } from './sprites';
+import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 
 /**
@@ -15,7 +16,7 @@ import { css } from './css';
  * stage, with its readouts around it rather than on top of it. On a bigger
  * stage the scene is zoomed in quarter steps; the readouts keep their size
  * and only get wider. Characters are drawn at whole multiples of their pixel
- * grid (32 units) so every pixel stays square.
+ * grid (32px figures, the boss 48px) so every pixel stays square.
  *
  * The climber and the class effects are authored at 1.5x this scale (a 144px
  * climber, see heroes.css) and drawn inside `.authored`, which shrinks them
@@ -31,11 +32,6 @@ const SKILL_POSE = 0.45;
 
 function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
   return e.boss ? 192 : e.elite ? 128 : 96;
-}
-
-/** Alternate between two identical keyframe names so a new hit restarts the animation. */
-function replay(base: string, seq: number): string {
-  return seq === 0 ? '' : `${base}-${seq % 2 ? 'a' : 'b'}`;
 }
 
 function Window({ left, moon }: { left: number; moon?: boolean }) {
@@ -173,7 +169,7 @@ export function RoomView() {
                 const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
                 return (
                   <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
-                    <Sprite name={done ? 'skull' : type} size={done ? 16 : 32} />
+                    <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />
                   </div>
                 );
               })}
@@ -241,12 +237,8 @@ export function RoomView() {
                       {(e.stun > 0 || e.slow > 0) && <div class="plate-text shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
                     </div>
                     <div class="shadow" style={css({ width: enemySize * 0.8 })} />
-                    <div class={replay('lunge-l', run.enemyAttackSeq)}>
-                      <div class={replay('hit', run.enemyHurtSeq)}>
-                        <div class={e.slow > 0 ? 'chilled' : ''}>
-                          <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
-                        </div>
-                      </div>
+                    <div class={e.slow > 0 ? 'chilled' : ''}>
+                      <EnemySprite type={e.type} size={enemySize} label={e.name} attackId={run.enemyAttackSeq} hurtId={run.enemyHurtSeq} />
                     </div>
                     {(e.stun > 0 || e.slow > 0) && (
                       <div class="enemy-fx">
@@ -266,7 +258,7 @@ export function RoomView() {
                 )}
                 {run.dying && (
                   <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
-                    <Sprite name={run.dying.type} size={enemySizeOf(run.dying)} />
+                    <EnemySprite type={run.dying.type} size={enemySizeOf(run.dying)} dying />
                   </div>
                 )}
               </div>

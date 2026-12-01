@@ -38,6 +38,13 @@ manage things.
   skill has its own animation (a wide gold arc for Cleave, a ring of flame for
   Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
   levelling up and falling.
+- **Monsters.** Each kind fights in its own way too: the Gloom Slime leaps
+  and splats, the Belfry Bat swoops, the Bone Guard chops overhead, the
+  Lantern Wraith flares its lantern and the Bell Warden slams a hammer that
+  makes its bell toll. Each has its own way of being hurt and of dying.
+- **The look.** Lantern-lit: tall, dark figures on a 32px grid (the boss on
+  48px) with no outline, a warm rim of torch light on one side and a few
+  things that glow on their own, in dark rooms lit by torches.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
@@ -80,11 +87,14 @@ when loaded. There is no offline progress yet.
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
-| `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
+| `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
+| `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
+| `src/ui/EnemySprite.tsx` | A monster drawn from loose parts or two swapping frames |
+| `src/enemies.css` | All monster animation: stance, attack, hurt and death for each kind |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with

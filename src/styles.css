@@ -168,7 +168,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .panel { width: var(--panel-w); flex: none; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, #211e3b, var(--panel) 160px); border-left: 4px solid var(--ink); }
 .hero-head { display: flex; flex-direction: column; gap: 8px; }
 .hero-row { display: flex; gap: 12px; align-items: center; }
-.portrait { width: 64px; height: 64px; flex: none; border: 3px solid var(--stone); background: radial-gradient(circle at 50% 40%, #3a3468, var(--panel-2)); display: flex; align-items: center; justify-content: center; }
+.portrait { width: 70px; height: 70px; flex: none; border: 3px solid var(--stone); background: radial-gradient(circle at 50% 40%, #3a3468, var(--panel-2)); display: flex; align-items: center; justify-content: center; }
 .hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .name { font-family: var(--pix); font-weight: 700; font-size: 18px; }
 .hp-row { position: relative; }
@@ -314,13 +314,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pip + span { margin-left: 4px; }
 
 .room-frame-box { position: relative; flex: none; }
-.room-frame { position: absolute; left: 0; top: 0; width: 840px; height: 440px; transform-origin: 0 0; overflow: hidden; background-color: #2b2548; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .5) 0 3px, transparent 3px 28px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 56px); box-shadow: 0 0 0 4px var(--stone), 0 0 0 8px var(--ink), 0 0 60px rgba(255, 170, 70, .1); }
-.type-boss .room-frame { background-color: #3a2136; }
-.type-treasure .room-frame { background-color: #33294a; }
+/* Lantern-lit: a dark room, so the torch glow, the rim light on the figures and their glowing eyes carry the scene. */
+.room-frame { position: absolute; left: 0; top: 0; width: 840px; height: 440px; transform-origin: 0 0; overflow: hidden; background-color: #1f1b38; background-image: repeating-linear-gradient(0deg, rgba(7, 6, 13, .55) 0 3px, transparent 3px 28px), repeating-linear-gradient(90deg, rgba(7, 6, 13, .5) 0 3px, transparent 3px 56px); box-shadow: 0 0 0 4px var(--stone), 0 0 0 8px var(--ink), 0 0 60px rgba(255, 170, 70, .1); }
+.type-boss .room-frame { background-color: #2b182c; }
+.type-treasure .room-frame { background-color: #262040; }
 .scene { position: absolute; inset: 0; animation: sceneIn .35s ease-in-out; }
 .ceiling { position: absolute; left: 0; right: 0; top: 0; height: 20px; background: var(--panel); border-bottom: 4px solid var(--ink); }
-.type-corridor .ceiling { height: 132px; background-color: #3c3668; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .45) 0 3px, transparent 3px 26px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .35) 0 3px, transparent 3px 44px); }
-.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-top: 6px solid #8f89b3; background-color: #3d3566; background-image: linear-gradient(180deg, #5b5290 0 4px, transparent 4px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 70px); }
+.type-corridor .ceiling { height: 132px; background-color: #2a2548; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .45) 0 3px, transparent 3px 26px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .35) 0 3px, transparent 3px 44px); }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-top: 6px solid #5b5580; background-color: #2a2548; background-image: linear-gradient(180deg, #3c3668 0 4px, transparent 4px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 70px); }
 .glow { position: absolute; width: 240px; height: 240px; background: radial-gradient(circle, rgba(255, 170, 70, .34) 0, rgba(255, 170, 70, .12) 40%, transparent 70%); pointer-events: none; }
 .type-boss .glow { background: radial-gradient(circle, rgba(255, 93, 108, .3) 0, rgba(255, 93, 108, .1) 40%, transparent 70%); }
 .wall-torch { position: absolute; width: 24px; display: flex; flex-direction: column; align-items: center; }
@@ -365,21 +366,17 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-fx { position: absolute; left: 0; top: 0; width: 150%; height: 150%; transform: scale(calc(2 / 3)); transform-origin: 0 0; pointer-events: none; z-index: 3; }
 .enemy-wrap { position: absolute; left: 463px; bottom: 60px; z-index: 2; animation: spawn .3s ease-in-out; }
 .enemy-wrap.elite { left: 447px; }
-.enemy-wrap.elite svg { filter: drop-shadow(0 0 0 #ff5d6c) drop-shadow(3px 0 0 rgba(255, 93, 108, .7)) drop-shadow(-3px 0 0 rgba(255, 93, 108, .7)); }
+.enemy-wrap.elite .enemy-sprite { filter: drop-shadow(3px 0 0 rgba(255, 93, 108, .75)) drop-shadow(-3px 0 0 rgba(255, 93, 108, .75)); }
 .enemy-wrap.boss { left: 416px; }
 .enemy-wrap.bat { bottom: 114px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
-.enemy-wrap.slime .plate { bottom: calc(100% - 30px); }
-.enemy-wrap.bat .plate { bottom: calc(100% - 14px); }
+.enemy-wrap.slime .plate { bottom: calc(72% + 10px); }
+.enemy-wrap.bat .plate { bottom: calc(100% + 2px); }
 .status-tag { color: #9ff7e6; }
 .shadow { position: absolute; left: 50%; transform: translateX(-50%); bottom: -8px; height: 6px; background: rgba(11, 10, 20, .45); }
 .enemy-wrap.bat .shadow { bottom: -62px; }
 .bob { animation: bob .8s ease-in-out infinite; }
-.squish { animation: squish .9s ease-in-out infinite; transform-origin: 50% 100%; }
-.hover { animation: hover 1.2s ease-in-out infinite; }
-.lunge-l-a { animation: lungeLA .22s ease-in-out; } .lunge-l-b { animation: lungeLB .22s ease-in-out; }
-.hit-a { animation: hitA .2s ease-in-out; } .hit-b { animation: hitB .2s ease-in-out; }
 .hero-wrap.walk-out { animation: walkOut 1.2s linear forwards; }
 .hero-wrap.climb-up { animation: climbUp 1.5s linear forwards; }
 .hero-wrap.arrive-a { animation: arriveA .35s ease-in-out; } .hero-wrap.arrive-b { animation: arriveB .35s ease-in-out; }
@@ -421,7 +418,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    ------------------------------------------------------------------ */
 .wall { background-color: #1f1b3a; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .5) 0 4px, transparent 4px 40px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 4px, transparent 4px 80px); }
 .class-select { align-items: center; justify-content: center; gap: 26px; padding-bottom: 90px; font-size: 21px; }
-.hall-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; border-top: 8px solid var(--stone); background-color: #3d3566; background-image: repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 4px, transparent 4px 100px); }
+.hall-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; border-top: 8px solid var(--stone-dark); background-color: #2a2548; background-image: repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 4px, transparent 4px 100px); }
 .title-block { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 24px; color: var(--soft); }
 .title-block h1 { font-size: 34px; letter-spacing: 1px; color: var(--text); text-shadow: 4px 4px 0 var(--ink); }
 .title-block.left { position: absolute; left: 64px; top: 28px; align-items: flex-start; }
@@ -482,7 +479,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
 .banner-text.bad { color: #ff5d6c; text-shadow: 4px 4px 0 #4a1420; }
 .banner-text.good { color: #ffc94a; text-shadow: 4px 4px 0 #5a3a10; font-size: 34px; }
-.enemy-wrap.dying { animation: die .6s ease-in forwards; z-index: 1; }
+/* a dying monster plays its own death (enemies.css) where it stood */
+.enemy-wrap.dying { animation: none; z-index: 1; }
 .float.crit { color: #fff3c4; font-size: 30px; text-shadow: 3px 3px 0 #b3401f; animation: critRise 1.3s var(--ease-out) forwards; }
 .float.gold { color: #ffd166; font-size: 14px; }
 
@@ -496,10 +494,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .flick { animation: flame .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 .glow { animation: glow 2.6s ease-in-out infinite alternate; }
 .bob { animation: bob 1.7s ease-in-out infinite; }
-.squish { animation: squish 1.3s ease-in-out infinite; transform-origin: 50% 100%; }
-.hover { animation: hover 2s ease-in-out infinite; }
-.lunge-l-a { animation: lungeLA .3s var(--ease-out); } .lunge-l-b { animation: lungeLB .3s var(--ease-out); }
-.hit-a { animation: hitA .34s ease-out; } .hit-b { animation: hitB .34s ease-out; }
 .float { animation: rise 1.25s var(--ease-out) forwards; }
 .scene { animation: sceneIn .5s var(--ease-out); }
 .enemy-wrap { animation: spawn .4s var(--ease-out); }
@@ -519,18 +513,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes glow { 0% { opacity: .78; transform: scale(.97); } 100% { opacity: 1; transform: scale(1.04); } }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 4px #ffb84a, 0 0 0 0 rgba(255, 184, 74, 0); } 50% { box-shadow: 0 0 0 4px #ffe9a8, 0 0 22px 6px rgba(255, 184, 74, .55); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
-@keyframes squish { 0%, 100% { transform: scale(1.04, .94); } 50% { transform: scale(.97, 1.04); } }
-@keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes lungeLA { 0% { transform: translateX(0); } 35% { transform: translateX(-34px) rotate(-4deg); } 100% { transform: translateX(0); } }
-@keyframes lungeLB { 0% { transform: translateX(0); } 35% { transform: translateX(-34px) rotate(-4deg); } 100% { transform: translateX(0); } }
-@keyframes hitA { 0% { filter: brightness(2.8); transform: translateX(6px); } 35% { transform: translateX(-4px); } 65% { filter: brightness(1.2); transform: translateX(2px); } 100% { filter: none; transform: none; } }
-@keyframes hitB { 0% { filter: brightness(2.8); transform: translateX(6px); } 35% { transform: translateX(-4px); } 65% { filter: brightness(1.2); transform: translateX(2px); } 100% { filter: none; transform: none; } }
 @keyframes rise { 0% { transform: translateY(8px) scale(.5); opacity: 0; } 14% { transform: translateY(0) scale(1.18); opacity: 1; } 28% { transform: translateY(-4px) scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-48px) scale(.95); opacity: 0; } }
 @keyframes critRise { 0% { transform: translateY(8px) scale(.4) rotate(-6deg); opacity: 0; } 14% { transform: translateY(0) scale(1.35) rotate(3deg); opacity: 1; } 30% { transform: translateY(-6px) scale(1) rotate(0); } 78% { opacity: 1; } 100% { transform: translateY(-58px) scale(.95); opacity: 0; } }
 @keyframes spawn { 0% { transform: translateX(60px); opacity: 0; } 100% { transform: none; opacity: 1; } }
-@keyframes die { 0% { filter: brightness(3); transform: none; opacity: 1; } 40% { filter: brightness(1.6); transform: translateY(-6px) scale(1.06, .96); opacity: .9; } 100% { filter: brightness(1); transform: translateY(22px) scale(1.2, .35); opacity: 0; } }
 @keyframes sceneIn { 0% { opacity: 0; transform: translateX(46px); } 100% { opacity: 1; transform: none; } }
 @keyframes walkOut { 0% { transform: translateX(0); opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(717px); opacity: 0; } }
 @keyframes climbUp { 0% { transform: translate(0, 0); } 42% { transform: translate(717px, 0); } 100% { transform: translate(717px, -600px); } }
@@ -548,7 +535,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes motes { 0% { transform: translate(0, 0); opacity: .5; } 50% { opacity: 1; } 100% { transform: translate(18px, -30px); opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob, .squish, .hover, .twinkle, .blink, .pulse, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
+  .bob, .twinkle, .blink, .pulse, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
   .layer { transition: opacity .2s linear, visibility 0s; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }

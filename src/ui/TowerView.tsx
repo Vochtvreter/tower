@@ -5,7 +5,7 @@ import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, setCamera, startClimb, toggleAuto, ui } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt } from './common';
-import { Sprite } from './sprites';
+import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 
 /** Grid pitch of the tower map in px (cell + gap). */
@@ -120,7 +120,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
         {deco}
         <span class="occupants">
           {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
-          {run.enemy && !dead && <Sprite name={run.enemy.type} size={run.enemy.boss ? 64 : 32} />}
+          {run.enemy && !dead && <Sprite name={run.enemy.type} size={run.enemy.boss ? 48 : 32} />}
           {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
         </span>
       </button>
@@ -323,7 +323,7 @@ export function TowerView() {
         {e ? (
           <>
             <span class="focus-enemy">
-              <Sprite name={e.type} size={32} />
+              <Sprite name={iconOf(e.type)} size={32} />
               <span>
                 <span class="fs16">{e.name}</span>
                 <span class="muted">
