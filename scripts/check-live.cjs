@@ -1,0 +1,58 @@
+// Loads a deployed copy of the game in a real browser and plays the first steps.
+// Fails on any failed request, console error or missing screen.
+//
+//   node scripts/check-live.cjs https://vochtvreter.github.io/tower/
+//
+// Needs Playwright with a Chromium browser available (it is not a project dependency).
+const { chromium } = require('playwright');
+
+const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
+
+(async () => {
+  const problems = [];
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1420, height: 800 } });
+  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console error: ${m.text()}`));
+  page.on('requestfailed', (r) => problems.push(`request failed: ${r.url()} (${r.failure()?.errorText})`));
+  page.on('response', (r) => r.status() >= 400 && problems.push(`HTTP ${r.status()}: ${r.url()}`));
+
+  const step = async (name, fn) => {
+    try {
+      await fn();
+      console.log(`ok   ${name}`);
+    } catch (e) {
+      problems.push(`${name}: ${String(e.message).split('\n')[0]}`);
+      console.log(`FAIL ${name}`);
+    }
+  };
+
+  await step('page loads', () => page.goto(`${url}${url.includes('?') ? '&' : '?'}check=${Date.now()}`, { waitUntil: 'networkidle' }));
+  await step('class select is shown', () => page.getByRole('button', { name: /Climb as Knight/ }).waitFor({ timeout: 10000 }));
+  await step('picking a class opens the gate', async () => {
+    await page.getByRole('button', { name: /Climb as Knight/ }).click();
+    await page.getByRole('button', { name: /Start the climb/ }).waitFor({ timeout: 10000 });
+  });
+  await step('the shop is stocked', async () => {
+    await page.getByRole('tab', { name: /Shop/ }).click();
+    await page.locator('.offer').first().waitFor({ timeout: 5000 });
+  });
+  await step('a climb starts and reaches a fight', async () => {
+    await page.getByRole('button', { name: /Start the climb/ }).click();
+    await page.locator('.enemy-wrap').first().waitFor({ timeout: 20000 });
+  });
+  await step('fonts are loaded', async () => {
+    const ok = await page.evaluate(() => {
+      const loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, ''));
+      return loaded.includes('Jersey 10') && loaded.includes('Silkscreen');
+    });
+    if (!ok) throw new Error('game fonts did not load');
+  });
+
+  await browser.close();
+  if (problems.length) {
+    console.error(`\n${url} has problems:\n- ${[...new Set(problems)].join('\n- ')}`);
+    process.exit(1);
+  }
+  console.log(`\n${url} runs cleanly.`);
+})();

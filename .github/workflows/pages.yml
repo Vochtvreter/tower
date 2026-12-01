@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      entry: ${{ steps.entry.outputs.entry }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +29,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Note the built entry script
+        id: entry
+        run: echo "entry=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -41,3 +46,24 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # A green deploy is not proof the game is live: check what the site really serves.
+      - name: Verify the live site serves this build
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          ENTRY: ${{ needs.build.outputs.entry }}
+        run: |
+          for attempt in $(seq 1 18); do
+            html=$(curl -fsSL "${PAGE_URL}?check=${GITHUB_RUN_ID}-${attempt}" || true)
+            if printf '%s' "$html" | grep -q "assets/${ENTRY}" && curl -fsSI "${PAGE_URL}assets/${ENTRY}" > /dev/null; then
+              echo "Live site serves this build (${ENTRY})."
+              exit 0
+            fi
+            echo "Attempt ${attempt}: ${PAGE_URL} is not serving ${ENTRY} yet."
+            sleep 10
+          done
+          if printf '%s' "$html" | grep -q "/src/main.tsx"; then
+            echo "::error::The live site is serving the raw repository, not the built game. In Settings > Pages, set Source to 'GitHub Actions' (not 'Deploy from a branch'), then re-run this job."
+          else
+            echo "::error::The live site is not serving this build (${ENTRY})."
+          fi
+          exit 1
