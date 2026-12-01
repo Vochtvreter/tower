@@ -1,0 +1,428 @@
+import { Fragment } from 'preact';
+import { useEffect } from 'preact/hooks';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
+import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
+import type { Forecast } from '../game/forecast';
+import { applyBuild, buildCost, buildProblem, buyPrice, canUse, findItem, hero, heroStats, itemName, itemSlot } from '../game/sim';
+import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
+import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
+import { forecastFor, forecastsAvailable } from '../forecasting';
+import { act, closePlanner, currentPlan, game, tipProps, toast, ui } from '../store';
+import type { Plan } from '../store';
+import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
+import { css } from './css';
+import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
+import { Sprite } from './sprites';
+
+/** Turn the planner's draft into a build, falling back to what is worn for items that are gone. */
+function planBuild(plan: Plan): Build {
+  const c = hero(game);
+  const equipment: Build['equipment'] = {};
+  for (const slot of SLOTS) {
+    const id = plan.items[slot];
+    const found = id !== undefined ? findItem(game, id) : null;
+    const item = found && itemSlot(found.item) === slot && canUse(found.item, c.classId) ? found.item : c.equipment[slot];
+    if (item) equipment[slot] = item;
+  }
+  return { points: { ...plan.points }, skills: plan.skills.filter((id) => SKILLS[id]?.classId === c.classId), equipment };
+}
+
+const MAX_KEPT = 3;
+/** Rows in the chart of where runs ended; anything further down the tower is lumped together. */
+const MAX_END_ROWS = 5;
+
+function copyPlan(plan: Plan): Plan {
+  return { points: { ...plan.points }, skills: [...plan.skills], items: { ...plan.items } };
+}
+
+function statValue(stats: HeroStats, stat: BonusStat): number {
+  return stat === 'health' ? stats.maxHp : stats[stat];
+}
+
+/** "+12" / "−0.03" in the stat's own format, or nothing when it did not change. */
+function StatChange({ stat, now, planned }: { stat: BonusStat; now: number; planned: number }) {
+  const d = Math.round((planned - now) * 100) / 100;
+  if (d === 0) return <span class="diff" />;
+  return <span class={`diff ${d > 0 ? 'up' : 'down'}`}>{`${d > 0 ? '+' : '−'}${statText(stat, Math.abs(d))}`}</span>;
+}
+
+function PointRow({ plan, stat, left }: { plan: Plan; stat: StatId; left: number }) {
+  const c = hero(game);
+  const info = STAT_INFO[stat];
+  const moved = plan.points[stat] - c.points[stat];
+  const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
+  // Shift-click moves five points at a time.
+  const move = (sign: 1 | -1) => (e: MouseEvent) =>
+    act(() => {
+      const want = e.shiftKey ? 5 : 1;
+      plan.points[stat] += sign > 0 ? Math.min(want, left) : -Math.min(want, plan.points[stat]);
+    });
+  return (
+    <div class="plan-point">
+      <Sprite name={stat} size={26} />
+      <span class="grow" {...tipProps(info.name, `${info.hint} Each point adds ${per}.`)}>
+        {info.name}
+      </span>
+      <b>{plan.points[stat]}</b>
+      <span class={`diff ${moved > 0 ? 'up' : moved < 0 ? 'down' : ''}`}>{moved === 0 ? '' : `${moved > 0 ? '+' : '−'}${Math.abs(moved)}`}</span>
+      <button type="button" class="btn sq" disabled={plan.points[stat] <= 0} onClick={move(-1)} aria-label={`Plan one point fewer in ${info.name}`}>
+        −
+      </button>
+      <button type="button" class="btn sq primary" disabled={left <= 0} onClick={move(1)} aria-label={`Plan one point more in ${info.name}`}>
+        +
+      </button>
+    </div>
+  );
+}
+
+function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Build }) {
+  const c = hero(game);
+  const fits = (item: Item) => itemSlot(item) === slot && canUse(item, c.classId);
+  const worn = c.equipment[slot];
+  const options: { item: Item; where: 'worn' | 'pack' | 'shop' }[] = [
+    ...(worn ? [{ item: worn, where: 'worn' as const }] : []),
+    ...game.save.backpack.filter(fits).map((item) => ({ item, where: 'pack' as const })),
+    ...game.save.shop.filter(fits).map((item) => ({ item, where: 'shop' as const })),
+  ];
+  const chosen = build.equipment[slot];
+  return (
+    <div class="plan-slot">
+      <div class="row-between baseline">
+        <span class="plan-slot-name">{SLOT_NAME[slot]}</span>
+        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}` : 'Nothing to wear here yet'}</span>
+      </div>
+      <div class="plan-options">
+        {options.map(({ item, where }) => (
+          <div class="plan-option" key={item.id}>
+            <ItemTile item={item} where={where} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
+            <span class="plan-option-tag">
+              {where === 'worn' ? 'Worn' : where === 'pack' ? 'Pack' : <><Coin size={12} />{fmt(buyPrice(item))}</>}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function share(part: number, whole: number): string {
+  const pct = (part / whole) * 100;
+  return part > 0 && pct < 1 ? '<1%' : part < whole && pct > 99 ? '>99%' : `${Math.round(pct)}%`;
+}
+
+/** "31% · 155 of 500" */
+function clearText(f: Forecast): string {
+  return `${share(f.clears, f.climbs)} · ${fmt(f.clears)} of ${fmt(f.climbs)}`;
+}
+
+/** Where the simulated runs ended, room by room from the top of the tower down, for both builds. */
+function EndsChart({ now, planned }: { now: Forecast; planned: Forecast }) {
+  const last = now.totalRooms;
+  const used: number[] = [];
+  for (let i = last; i >= 0; i--) if (now.ends[i] > 0 || planned.ends[i] > 0) used.push(i);
+  // Keep the highest rooms and fold the rest into one row.
+  const own = used.length > MAX_END_ROWS ? used.slice(0, MAX_END_ROWS - 1) : used;
+  const rest = used.slice(own.length);
+  const count = (f: Forecast, at: number[]) => at.reduce((n, i) => n + f.ends[i], 0);
+  const rows = own.map((i) => {
+    const at = i === last ? null : placeAt(now.towerId, i);
+    return { key: String(i), label: at ? `F${at.floor} · ${at.roomName}` : 'Cleared the tower', now: now.ends[i], planned: planned.ends[i] };
+  });
+  if (rest.length > 0) rows.push({ key: 'rest', label: 'Further down', now: count(now, rest), planned: count(planned, rest) });
+  const top = Math.max(...rows.map((r) => Math.max(r.now / now.climbs, r.planned / planned.climbs)), 0.01);
+  const bar = (n: number, of: number) => css({ width: `${(n / of / top) * 100}%` });
+  return (
+    <div class="ends">
+      <div class="row-between">
+        <span class="plan-th">{now.climbs === planned.climbs ? `Where ${fmt(now.climbs)} runs ended` : 'Where the runs ended'}</span>
+        <span class="ends-legend">
+          <span><i class="now" />Now</span>
+          <span><i class="planned" />Planned</span>
+        </span>
+      </div>
+      {rows.map((r) => (
+        <div
+          class="ends-row"
+          key={r.key}
+          tabIndex={0}
+          {...tipProps(r.label, `Now: ${fmt(r.now)} of ${fmt(now.climbs)} runs ended here (${share(r.now, now.climbs)}). Planned: ${fmt(r.planned)} of ${fmt(planned.climbs)} (${share(r.planned, planned.climbs)}).`)}
+        >
+          <span class="ends-label clip">{r.label}</span>
+          <div class="ends-bars">
+            <div class="ends-bar">
+              <span class="ends-track"><i class="now" style={bar(r.now, now.climbs)} /></span>
+              <span class="ends-value">{share(r.now, now.climbs)}</span>
+            </div>
+            <div class="ends-bar">
+              <span class="ends-track"><i class="planned" style={bar(r.planned, planned.climbs)} /></span>
+              <span class="ends-value">{share(r.planned, planned.climbs)}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Move keyboard focus into the window when it opens. */
+function focusOnce(el: HTMLButtonElement | null) {
+  if (!el || el.dataset.focused) return;
+  el.dataset.focused = '1';
+  el.focus();
+}
+
+/** The planner window: a draft build to play with, and its forecast next to the real one. */
+export function Planner() {
+  const plan = ui.planner;
+  const open = !!plan;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePlanner();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!plan) return null;
+  const c = hero(game);
+  const cls = CLASSES[c.classId];
+  const build = planBuild(plan);
+  const draft: Character = { ...c, ...build };
+  const nowStats = heroStats(c);
+  const planStats = heroStats(draft);
+  const towerId = game.run?.towerId ?? 'crooked';
+  const changed = buildKey(c, towerId, build) !== buildKey(c, towerId);
+
+  const budget = (c.level - 1) * POINTS_PER_LEVEL;
+  const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
+  const slots = skillSlots(c.level);
+
+  const runs = ui.plannerRuns;
+  const now = forecastFor(null, runs);
+  const planned = forecastFor(build, runs);
+  const nowLines = now ? readings(now) : null;
+  const planLines = now && planned ? readings(planned, now) : null;
+  const done = Math.min(runs, now?.climbs ?? 0, planned?.climbs ?? 0);
+
+  const problem = buildProblem(game, build);
+  const cost = buildCost(game, build);
+  const note = !changed ? 'Change something on the left to compare it with what you have now.' : problem ?? (cost > 0 ? `Applying buys the shop items in this plan for ${fmt(cost)} gold.` : 'Applying puts these points, skills and items on your climber.');
+
+  const isKept = ui.kept.some((k) => buildKey(c, towerId, planBuild(k)) === buildKey(c, towerId, build));
+
+  const toggle = (id: string) =>
+    act(() => {
+      const at = plan.skills.indexOf(id);
+      if (at >= 0) plan.skills.splice(at, 1);
+      else if (SKILLS[id].unlock > c.level) toast(`${SKILLS[id].name} unlocks at level ${SKILLS[id].unlock}.`, 'bad');
+      else if (plan.skills.length >= slots) toast('All skill slots are in use. Switch one off first.', 'bad');
+      else plan.skills.push(id);
+    });
+
+  return (
+    <div class="planner-back" onClick={(e) => e.target === e.currentTarget && closePlanner()}>
+      <section class="planner" role="dialog" aria-modal="true" aria-label="Build planner">
+        <header class="planner-head">
+          <div>
+            <h1>Build planner</h1>
+            <div class="muted">
+              Try anything here: nothing changes on {c.name} until you apply it, and the climb keeps going.
+            </div>
+          </div>
+          <button type="button" class="btn small" onClick={closePlanner} ref={focusOnce}>
+            Close
+          </button>
+        </header>
+
+        <div class="planner-body">
+          <div class="planner-col">
+            <section class="block">
+              <div class="row-between">
+                <h2>Stat points</h2>
+                <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? '3 points every level' : 'Shift-click moves 5'}</span>
+              </div>
+              {STAT_IDS.map((stat) => (
+                <PointRow key={stat} plan={plan} stat={stat} left={left} />
+              ))}
+            </section>
+            <section class="block">
+              <div class="row-between">
+                <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
+                <span class="muted fs14">
+                  {build.skills.length} of {slots} slots
+                </span>
+              </div>
+              <div class="skill-pick">
+                {classSkills(c.classId).map((skill) => {
+                  const on = build.skills.includes(skill.id);
+                  const locked = skill.unlock > c.level;
+                  return (
+                    <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
+                      <SkillTile id={skill.id} size={54} selected={on} onClick={() => toggle(skill.id)} />
+                      <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+            <section class="block">
+              <div class="row-between">
+                <h2>Resulting stats</h2>
+                <span class="muted fs14">
+                  {cls.name} · Level {c.level}
+                </span>
+              </div>
+              <div class="plan-table stats">
+                <span />
+                <span class="plan-th">Now</span>
+                <span class="plan-th">Planned</span>
+                <span />
+                {BONUS_STATS.map((stat) => (
+                  <Fragment key={stat}>
+                    <span class="muted">{STAT_INFO[stat].name}</span>
+                    <span>{statText(stat, statValue(nowStats, stat))}</span>
+                    <b>{statText(stat, statValue(planStats, stat))}</b>
+                    <StatChange stat={stat} now={statValue(nowStats, stat)} planned={statValue(planStats, stat)} />
+                  </Fragment>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <div class="planner-col">
+            <section class="block grow">
+              <div class="row-between">
+                <h2>Items</h2>
+                <span class="muted fs14">Click an item to try it on</span>
+              </div>
+              <div class="plan-slots">
+                {SLOTS.map((slot) => (
+                  <SlotPicker key={slot} plan={plan} slot={slot} build={build} />
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <div class="planner-col">
+            <section class="block">
+              <div class="row-between">
+                <h2>Simulation</h2>
+                <div class="plan-runs" role="group" aria-label="How many runs to simulate">
+                  <span class="muted fs14">Runs</span>
+                  {RUN_CHOICES.map((n) => (
+                    <button key={n} type="button" class={runs === n ? 'on' : ''} aria-pressed={runs === n} onClick={() => act(() => { ui.plannerRuns = n; })}>
+                      {fmt(n)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div class="plan-progress" role="status" aria-label={done >= runs ? `${runs} runs simulated for each build` : `Simulated ${done} of ${runs} runs`}>
+                <i style={css({ width: `${Math.min(100, (done / runs) * 100)}%` })} />
+              </div>
+              {now && planned && nowLines && planLines ? (
+                <>
+                  <div class="plan-table">
+                    <span />
+                    <span class="plan-th">Now</span>
+                    <span class="plan-th">Planned</span>
+                    <span />
+                    <span class="muted" {...tipProps('Tower clears', 'How many of the simulated runs beat the boss. ≈ means the difference is smaller than luck; more runs narrow that down.')}>
+                      Clears
+                    </span>
+                    <span>{clearText(now)}</span>
+                    <b>{clearText(planned)}</b>
+                    <Diff r={clearDiff(planned, now)} />
+                    <span class="muted" {...tipProps('Average run', 'Where a run ends on average: the room, and how much of it gets beaten. Once the average run beats the boss, the health left at the end.')}>
+                      Average
+                    </span>
+                    <span class="clip">{averageEnd(now)}</span>
+                    <b class="clip">{averageEnd(planned)}</b>
+                    <Diff r={depthDiff(planned, now)} />
+                    {planLines.slice(1).map((r, i) => (
+                      <Fragment key={r.id}>
+                        <span class="muted" {...tipProps(r.label, r.hint)}>
+                          {r.label}
+                        </span>
+                        <span class="clip">{nowLines[i + 1].value}</span>
+                        <b class="clip">{r.value}</b>
+                        <Diff r={r} />
+                      </Fragment>
+                    ))}
+                  </div>
+                  <EndsChart now={now} planned={planned} />
+                </>
+              ) : (
+                <div class="muted plan-wait">{forecastsAvailable() ? 'Playing the first runs…' : 'This browser cannot run simulations.'}</div>
+              )}
+            </section>
+
+            <section class="block">
+              <div class="row-between">
+                <h2>Kept to compare</h2>
+                <button
+                  type="button"
+                  class="btn small"
+                  disabled={!changed || isKept || ui.kept.length >= MAX_KEPT}
+                  onClick={() => act(() => { ui.kept.push(copyPlan(plan)); })}
+                  {...tipProps('Keep this plan', `Set this plan aside so you can try something else and compare the two. Up to ${MAX_KEPT} plans; they are forgotten when you leave the game.`)}
+                >
+                  Keep this plan
+                </button>
+              </div>
+              {ui.kept.length === 0 && <div class="muted fs14">Keep a promising plan here, try another idea, and see which does better.</div>}
+              {ui.kept.map((kept, i) => {
+                const b = planBuild(kept);
+                const f = forecastFor(b, runs);
+                const reach = now && f ? readings(f, now)[0] : null;
+                const swapped = SLOTS.map((slot) => b.equipment[slot]).filter((item): item is Item => !!item && c.equipment[itemSlot(item)]?.id !== item.id);
+                return (
+                  <div class={`plan-kept ${buildKey(c, towerId, b) === buildKey(c, towerId, build) ? 'on' : ''}`} key={i}>
+                    <span class="plan-kept-points" {...tipProps(`Kept plan ${i + 1}`, swapped.length ? `Wears ${swapped.map(itemName).join(', ')} in place of what you have on.` : 'Wears the same items you have on now.')}>
+                      {STAT_IDS.map((stat) => (
+                        <span key={stat}>
+                          <Sprite name={stat} size={16} />
+                          {kept.points[stat]}
+                        </span>
+                      ))}
+                      {swapped.length > 0 && <span class="muted">+{swapped.length} {swapped.length === 1 ? 'item' : 'items'}</span>}
+                    </span>
+                    <b class="grow clip">{reach ? reach.value : 'Simulating…'}</b>
+                    {reach && <Diff r={reach} />}
+                    <button type="button" class="btn small" onClick={() => act(() => { ui.planner = copyPlan(kept); })} aria-label={`Load kept plan ${i + 1}`}>
+                      Load
+                    </button>
+                    <button type="button" class="btn small sq" onClick={() => act(() => { ui.kept.splice(i, 1); })} aria-label={`Forget kept plan ${i + 1}`}>
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
+
+            <div class="plan-actions">
+              <div class={`plan-note ${changed && problem ? 'bad' : ''}`}>{note}</div>
+              <div class="row8">
+                <button
+                  type="button"
+                  class="btn good grow"
+                  disabled={!changed || !!problem}
+                  onClick={() =>
+                    act(() => {
+                      if (applyBuild(game, build)) {
+                        ui.planner = currentPlan();
+                        toast('Build applied.');
+                      }
+                    })
+                  }
+                >
+                  Apply this build
+                </button>
+                <button type="button" class="btn" disabled={!changed} onClick={() => act(() => { ui.planner = currentPlan(); })}>
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

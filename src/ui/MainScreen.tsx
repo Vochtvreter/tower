@@ -4,6 +4,7 @@ import { doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } fr
 import { Coin, Toast, Tooltip, fmt } from './common';
 import { css } from './css';
 import { Panel } from './Panel';
+import { Planner } from './Planner';
 import { RoomView } from './RoomView';
 import { Sprite } from './sprites';
 import { TowerView, roomCenter } from './TowerView';
@@ -85,6 +86,7 @@ export function MainScreen() {
         </main>
         <Panel />
       </div>
+      <Planner />
       <Tooltip />
       <Toast />
     </div>

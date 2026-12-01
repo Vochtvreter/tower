@@ -31,6 +31,7 @@ import { act, doRetreat, game, go, resetProgress, setTab, tipProps, toast, ui } 
 import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, wornFor } from './common';
 import { css } from './css';
+import { BuildForecastStrip } from './ForecastView';
 import { Sprite } from './sprites';
 
 /* ------------------------------------------------------------------ */
@@ -47,7 +48,7 @@ import { Sprite } from './sprites';
  * of the extra detail is how much taller it makes the tab. Both are measured
  * from the rendered tabs, in design pixels.
  */
-const SLACK = { build: 24, items: 60, shop: 0 };
+const SLACK = { build: 4, items: 26, shop: 2 };
 const SKILL_LIST_COST = 162;
 const WORN_ROWS_COST = 183;
 const SHOP_COMPARE_COST = 120;
@@ -131,6 +132,7 @@ function HeroHeader() {
           </div>
         ))}
       </div>
+      <BuildForecastStrip />
     </div>
   );
 }
@@ -483,7 +485,7 @@ function ItemsTab() {
         ) : (
           <div class="item-card hint">
             <div class="soft">Hover an item to see its stats. Click it to equip, sell or upgrade it; double-click equips straight away.</div>
-            <div class="muted fs14">A green arrow marks items stronger than what you wear.</div>
+            <div class="muted fs14">A green arrow marks items with more item power. Open the planner (Plan, above) to see what an item does to your climb.</div>
           </div>
         )}
       </div>
@@ -508,7 +510,7 @@ function ShopTab() {
   const left = room - (compare ? SHOP_COMPARE_COST : 0);
   const gapGrow = share(left * 0.2, SHOP_SIZE - 1, 6);
   const offerGap = 6 + gapGrow;
-  const offerHeight = 60 + (compare ? 20 : 0) + share(left - gapGrow * (SHOP_SIZE - 1), SHOP_SIZE, 18);
+  const offerHeight = 56 + (compare ? 20 : 0) + share(left - gapGrow * (SHOP_SIZE - 1), SHOP_SIZE, 18);
   return (
     <div class="tab-body">
       <div class={`shop-banner ${open ? 'open' : 'closed'}`}>
@@ -536,7 +538,7 @@ function ShopTab() {
           return (
             <div class="offer" key={item.id} style={css({ minHeight: offerHeight })}>
               <div class="offer-tile">
-                <ItemTile item={item} where="shop" height={52} icon={36} />
+                <ItemTile item={item} where="shop" height={48} icon={34} />
               </div>
               <div class="offer-mid">
                 <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>

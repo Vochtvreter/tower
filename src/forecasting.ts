@@ -1,0 +1,155 @@
+import ForecastWorker from './forecast.worker?worker';
+import type { ForecastJob, ForecastReply } from './forecast.worker';
+import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './game/forecast';
+import type { Forecast, Tally } from './game/forecast';
+import { hero } from './game/sim';
+import type { Build, Save } from './game/types';
+import { game, notify } from './store';
+
+/**
+ * Forecasts for the UI. Components ask for one while rendering. A first batch
+ * of climbs is played on a background thread and the screen redraws when it
+ * arrives; for as long as something keeps asking, further batches refine it.
+ */
+
+interface Known {
+  tally: Tally;
+  value: Forecast;
+}
+
+interface Wanted {
+  key: string;
+  build: Build | null;
+  /** Climbs to refine up to. */
+  climbs: number;
+  /** When it was last asked for. Things no longer on screen are dropped. */
+  asked: number;
+}
+
+const MAX_KEPT = 200;
+/** Background tabs redraw twice a second, so anything asked for less often than this is gone. */
+const STALE_MS = 1500;
+
+const known = new Map<string, Known>();
+let waiting: Wanted[] = [];
+let working: string | null = null;
+let worker: Worker | null = null;
+let unavailable = false;
+
+function towerId(): string {
+  return game.run?.towerId ?? 'crooked';
+}
+
+function keyFor(build: Build | null): string {
+  return buildKey(hero(game), towerId(), build);
+}
+
+function getWorker(): Worker | null {
+  if (worker || unavailable) return worker;
+  try {
+    worker = new ForecastWorker();
+    worker.onmessage = (e: MessageEvent<ForecastReply>) => {
+      const { key, from, tally } = e.data;
+      working = null;
+      const had = known.get(key);
+      // Batches arrive in order; anything else is a leftover and is dropped.
+      if ((had ? had.tally.climbs : 0) === from) {
+        if (!had && known.size >= MAX_KEPT) known.clear();
+        const total = had ? merge(had.tally, tally) : tally;
+        known.set(key, { tally: total, value: summarize(total) });
+      }
+      startNext();
+      notify();
+    };
+    worker.onerror = () => {
+      // Forecasts are an extra: without the worker the game simply shows none.
+      unavailable = true;
+      worker = null;
+      working = null;
+      waiting = [];
+      notify();
+    };
+  } catch {
+    unavailable = true;
+  }
+  return worker;
+}
+
+function climbsDone(key: string): number {
+  return known.get(key)?.tally.climbs ?? 0;
+}
+
+function startNext() {
+  if (working) return;
+  const w = getWorker();
+  if (!w) return;
+  const now = performance.now();
+  // Keep only what is still wanted: on screen, not finished, and for the build as it is now.
+  waiting = waiting.filter((x) => now - x.asked < STALE_MS && climbsDone(x.key) < x.climbs && keyFor(x.build) === x.key);
+  // The one with the fewest climbs goes next, so something new gets its first look
+  // before anything else is refined, and forecasts shown side by side keep pace.
+  let next: Wanted | null = null;
+  for (const x of waiting) if (!next || climbsDone(x.key) < climbsDone(next.key)) next = x;
+  if (!next) return;
+  waiting = waiting.filter((x) => x !== next);
+  working = next.key;
+  const job: ForecastJob = { key: next.key, save: game.save, towerId: towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
+  w.postMessage(job);
+}
+
+/**
+ * The forecast for a build (null for the climber as they are), as far as it is
+ * known, refining it up to `climbs` climbs in the background.
+ */
+export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS): Forecast | undefined {
+  if (!game.save.classId || !game.run) return undefined;
+  const key = keyFor(build);
+  const hit = known.get(key);
+  if (unavailable) return hit?.value;
+  if (!hit || hit.tally.climbs < climbs) {
+    const asked = performance.now();
+    const queued = waiting.find((w) => w.key === key);
+    if (queued) {
+      queued.asked = asked;
+      queued.climbs = Math.max(queued.climbs, climbs);
+    } else if (working !== key) {
+      waiting.push({ key, build, climbs, asked });
+      startNext();
+    }
+  }
+  return hit?.value;
+}
+
+/** False when forecasts cannot run in this browser. */
+export function forecastsAvailable(): boolean {
+  return !unavailable;
+}
+
+let shown: { save: Save; classId: string; key: string; value: Forecast } | null = null;
+let before: Forecast | null = null;
+
+export interface BuildForecast {
+  /** The latest known forecast; it may be for the previous build while `updating`. */
+  value?: Forecast;
+  /** The forecast of the build as it was before the last change, for comparison. */
+  before?: Forecast;
+  updating: boolean;
+}
+
+/** The forecast for the build as it stands, and the one it replaced. */
+export function forecastForBuild(): BuildForecast {
+  if (!game.save.classId || !game.run) return { updating: false };
+  // A new save or another class starts over: nothing earlier is comparable.
+  if (shown && (shown.save !== game.save || shown.classId !== game.save.classId)) {
+    shown = null;
+    before = null;
+  }
+  const key = keyFor(null);
+  const hit = forecastFor(null);
+  if (hit && shown && shown.key === key) shown.value = hit;
+  else if (hit) {
+    before = shown ? shown.value : null;
+    shown = { save: game.save, classId: game.save.classId, key, value: hit };
+  }
+  return { value: shown?.value, before: before ?? undefined, updating: !hit && !unavailable };
+}

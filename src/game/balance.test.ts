@@ -70,8 +70,9 @@ describe('pacing', () => {
         expect(r.reached[3].run).toBeGreaterThanOrEqual(3);
         expect(r.reached[6].run).toBeGreaterThanOrEqual(8);
         expect(r.reached[6].run).toBeLessThanOrEqual(40);
-        // ...and no single floor, the boss included, should eat the climb.
-        expect(biggestStep(r, 12)).toBeLessThan(0.3);
+        // ...and no single floor, the boss included, should eat the climb. Luck makes a
+        // single floor swing from seed to seed, so this is a ceiling, not a typical value.
+        expect(biggestStep(r, 12)).toBeLessThan(0.4);
         minutes.push(r.seconds / 60);
       }
       expect(Math.min(...minutes)).toBeGreaterThan(75);

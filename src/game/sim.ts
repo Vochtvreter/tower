@@ -5,6 +5,10 @@ import {
   DROP_CHANCE,
   CLASSES,
   ENEMIES,
+  ENEMY_HEAVY_CHANCE,
+  ENEMY_HEAVY_MULT,
+  ENEMY_HP_SPREAD,
+  ENEMY_POWER_SPREAD,
   FLOOR_GOLD_BASE,
   FLOOR_GOLD_GROWTH,
   FLOOR_HP_BASE,
@@ -13,6 +17,7 @@ import {
   FLOOR_POWER_GROWTH,
   FLOOR_XP_BASE,
   FLOOR_XP_GROWTH,
+  HIT_SPREAD,
   ITEM_BASES,
   MAX_CRIT,
   POINTS_PER_LEVEL,
@@ -51,6 +56,7 @@ import type {
   ActKind,
   Affix,
   BonusStat,
+  Build,
   Character,
   ClassId,
   Enemy,
@@ -80,6 +86,11 @@ function rand(g: Game): number {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** A random factor around 1: `spread(g, 0.2)` is anywhere from 0.8 to 1.2. */
+function spread(g: Game, by: number): number {
+  return 1 - by + rand(g) * 2 * by;
 }
 
 function pick<T>(g: Game, list: T[]): T {
@@ -354,7 +365,8 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
   const steps = depthSteps(depth);
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
-  const maxHp = Math.round(hpBase * def.hp * (elite ? 2.2 : 1));
+  // Each enemy rolls its own health and power, so no two climbs meet the same tower.
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? 2.2 : 1) * spread(g, ENEMY_HP_SPREAD)));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, depth - 1) * def.xp * (elite ? 3 : 1);
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
@@ -365,7 +377,7 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? 1.25 : 1),
+    power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
     armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
@@ -657,7 +669,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   if (!e) return;
   const c = hero(g);
   const crit = rand(g) * 100 < stats.crit;
-  const raw = stats.power * mult * (crit ? 2 : 1) * (0.9 + rand(g) * 0.2);
+  const raw = stats.power * mult * (crit ? 2 : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
@@ -719,7 +731,8 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   }
   let armor = stats.armor;
   if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1.4;
-  const raw = Math.round(e.power * (0.9 + rand(g) * 0.2));
+  const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
+  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1));
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor))));
   const blocked = Math.max(0, raw - taken);
   if (run.ward > 0) {
@@ -734,7 +747,8 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.hp -= taken;
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
-  pushFx(run, 'hero', 'hurt', `${taken}`);
+  pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
+  if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
   if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   if (e.venom) {
     // Poison ignores armor and is refreshed, not stacked, by each bite.
@@ -1058,6 +1072,72 @@ export function upgradeItem(g: Game, itemId: number): boolean {
   if (g.save.gold < cost) return false;
   g.save.gold -= cost;
   found.item.level++;
+  clampHp(g);
+  return true;
+}
+
+/** Why a build cannot be put on right now, in words for the player, or null if it can. */
+export function buildProblem(g: Game, build: Build): string | null {
+  const c = hero(g);
+  const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
+  if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
+  if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
+  if (new Set(build.skills).size !== build.skills.length || build.skills.length > skillSlots(c.level)) return 'That uses more skill slots than you have.';
+  for (const id of build.skills) {
+    const skill = SKILLS[id];
+    if (!skill || skill.classId !== c.classId || skill.unlock > c.level) return 'One of those skills is not unlocked.';
+  }
+  let cost = 0;
+  let packed = g.save.backpack.length;
+  const bought: Slot[] = [];
+  for (const slot of SLOTS) {
+    const wanted = build.equipment[slot];
+    if (!wanted || c.equipment[slot]?.id === wanted.id) continue;
+    const found = findItem(g, wanted.id);
+    if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
+    if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
+    if (found.where === 'shop') {
+      cost += buyPrice(found.item);
+      bought.push(slot);
+    } else if (!c.equipment[slot]) packed--;
+  }
+  if (bought.length > 0) {
+    if (!shopOpen(g)) return 'The shop is closed while you climb, so the shop items in this plan cannot be bought yet.';
+    if (cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
+    // A bought item passes through the backpack, and the item it replaces stays there.
+    for (const slot of bought) {
+      if (packed >= BACKPACK_SIZE) return 'Your backpack is too full to buy the shop items in this plan.';
+      if (c.equipment[slot]) packed++;
+    }
+  }
+  return null;
+}
+
+/** Gold the shop items in a build would cost. */
+export function buildCost(g: Game, build: Build): number {
+  let cost = 0;
+  for (const slot of SLOTS) {
+    const wanted = build.equipment[slot];
+    if (wanted && g.save.shop.some((i) => i.id === wanted.id)) cost += buyPrice(wanted);
+  }
+  return cost;
+}
+
+/** Put a whole build on at once: stat points, skills and items, buying any that are still in the shop. */
+export function applyBuild(g: Game, build: Build): boolean {
+  if (buildProblem(g, build)) return false;
+  const c = hero(g);
+  c.points = { ...build.points };
+  c.skills = [...build.skills];
+  if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
+  // Backpack items first: they can only free up room for the ones that have to be bought.
+  const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
+  for (const item of wanted) {
+    if (g.save.backpack.some((i) => i.id === item.id)) equipItem(g, item.id);
+  }
+  for (const item of wanted) {
+    if (g.save.shop.some((i) => i.id === item.id) && buyItem(g, item.id)) equipItem(g, item.id);
+  }
   clampHp(g);
   return true;
 }
