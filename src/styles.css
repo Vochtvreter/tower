@@ -187,6 +187,9 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .chip span { grid-column: 1 / 3; font-size: 15px; color: var(--muted); }
 .forecast { display: flex; align-items: center; gap: 14px; height: 26px; padding: 0 8px; background: var(--well); box-shadow: inset 3px 0 0 var(--amber-lo); font-size: 18px; white-space: nowrap; transition: opacity .15s ease; }
 .forecast.updating { opacity: .55; }
+.forecast.dense { gap: 9px; }
+.forecast.dense .forecast-part { gap: 4px; }
+.forecast-part .sprite { flex: none; align-self: center; }
 .forecast-tag { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; }
 .forecast-part { display: flex; align-items: baseline; gap: 5px; min-width: 0; cursor: help; }
 .forecast-part.reach { flex: 1; }
