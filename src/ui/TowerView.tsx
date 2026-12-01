@@ -1,6 +1,6 @@
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, currentRoom, floorsBeaten, hero, towerOpen, unspentPoints } from '../game/sim';
+import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, setCamera, setTab, startClimb, toggleAuto, ui } from '../store';
@@ -341,6 +341,23 @@ function ResultBody({ r }: { r: RunResult }) {
             </div>
           ))}
           {r.loot.length > 5 && <span class="muted fs14">+{r.loot.length - 5}</span>}
+        </div>
+      )}
+
+      {r.bought.length > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Bought on order</span>
+          {r.bought.slice(-5).map((item) => (
+            <div style={css({ width: 36 })} key={item.id}>
+              <ItemTile item={item} where="loot" height={36} icon={24} />
+            </div>
+          ))}
+          {r.bought.length > 5 && <span class="muted fs14">+{r.bought.length - 5}</span>}
+        </div>
+      )}
+      {r.missed.length > 0 && (
+        <div class="gate-missed">
+          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold or backpack room.
         </div>
       )}
 
