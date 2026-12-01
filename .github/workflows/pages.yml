@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 # Let a newer deploy replace one that is still queued, but never cancel one mid-publish.
 concurrency:
@@ -44,6 +45,23 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # If Pages is set to "Deploy from a branch", GitHub also publishes the raw repository on
+      # every push. Deploy after it, so the built game is the copy that stays live.
+      - name: Wait for GitHub's branch publisher, if it is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 60); do
+            pending=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')
+            if [ "$pending" = "0" ]; then
+              echo "No branch publisher is running."
+              exit 0
+            fi
+            echo "Attempt ${attempt}: the branch publisher is still running."
+            sleep 5
+          done
+          echo "::warning::The branch publisher did not finish in time; deploying anyway."
       - id: deployment
         uses: actions/deploy-pages@v4
       # A green deploy is not proof the game is live: check what the site really serves.
