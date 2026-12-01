@@ -19,7 +19,7 @@ const DT = 1 / 60;
 
 export type Screen = 'main' | 'class' | 'towers';
 export type Camera = View;
-export type Tab = 'build' | 'items' | 'shop';
+export type Tab = 'build' | 'items';
 
 /** A build being tried out in the planner. Items are kept by id so a sold or upgraded item stays in step. */
 export interface Plan {
@@ -230,7 +230,6 @@ export function travel(towerId: string) {
     if (game.run?.towerId !== towerId) {
       enterTower(game, towerId);
       ui.camera = 'tower';
-      ui.tab = 'shop';
     }
     ui.screen = 'main';
     ui.tip = null;

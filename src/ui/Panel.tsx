@@ -1,9 +1,6 @@
-import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
-  buyItem,
-  buyPrice,
-  cancelOrder,
   canUse,
   equipItem,
   findItem,
@@ -11,14 +8,9 @@ import {
   heroStats,
   itemName,
   itemSlot,
-  orderFor,
-  orderItem,
-  rerollCost,
-  rerollShop,
   sellItem,
   sellValue,
   sellOutclassed,
-  shopOpen,
   toggleSkill,
   unequipSlot,
   unspentPoints,
@@ -26,12 +18,10 @@ import {
   upgradeItem,
   outclassedItems,
   canUpgrade,
-  itemEffect,
-  outranks,
 } from '../game/sim';
 import type { BonusStat, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
-import { act, doRetreat, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
+import { act, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, tierText, versus, wornFor } from './common';
 import { css } from './css';
@@ -45,17 +35,16 @@ import { Sprite } from './sprites';
 /**
  * A panel taller than the minimum layout has height to spare. Each tab spends
  * it in two ways: first on showing more (every skill's description, worn items
- * with their stats, shop offers compared with what you wear) once there is
- * enough for that, and then on roomier rows and tiles, up to a cap.
+ * with their stats) once there is enough for that, and then on roomier rows
+ * and tiles, up to a cap.
  *
  * SLACK is the height a tab leaves unused in the minimum layout, and the COST
  * of the extra detail is how much taller it makes the tab. Both are measured
  * from the rendered tabs, in design pixels.
  */
-const SLACK = { build: 4, items: 26, shop: 2 };
+const SLACK = { build: 4, items: 26 };
 const SKILL_LIST_COST = 162;
 const WORN_ROWS_COST = 183;
-const SHOP_COMPARE_COST = 120;
 /** The hint under the backpack, and the tallest card a selected item can need there. */
 const ITEM_HINT_H = 91;
 const ITEM_CARD_H = 188;
@@ -478,147 +467,9 @@ function ItemsTab() {
         ) : (
           <div class="item-card hint">
             <div class="soft">Hover an item to see its stats. Click it to equip, sell or upgrade it; double-click equips straight away.</div>
-            <div class="muted fs14">A green arrow marks a better version of a kind you wear, or something for an empty slot. Which kind to wear is your call: try them in the planner (Plan, above).</div>
+            <div class="muted fs14">A green arrow marks a better version of a kind you wear, or something for an empty slot. Which kind to wear is your call: try them, and what the shop has, in the planner (Plan, above).</div>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Shop tab: buy at the gate                                           */
-/* ------------------------------------------------------------------ */
-
-function ShopTab() {
-  const open = shopOpen(game);
-  const full = game.save.backpack.length >= BACKPACK_SIZE;
-  const reroll = rerollCost(game);
-  const weaker = outclassedItems(game);
-  const weakerGold = weaker.reduce((n, i) => n + sellValue(i), 0);
-  // A tall panel compares every offer with what you wear; otherwise the rows only get roomier.
-  const c = hero(game);
-  const room = spareHeight('shop');
-  const compare = room >= SHOP_COMPARE_COST + 8;
-  const left = room - (compare ? SHOP_COMPARE_COST : 0);
-  const gapGrow = share(left * 0.2, SHOP_SIZE - 1, 6);
-  const offerGap = 6 + gapGrow;
-  const offerHeight = 56 + (compare ? 20 : 0) + share(left - gapGrow * (SHOP_SIZE - 1), SHOP_SIZE, 18);
-  return (
-    <div class="tab-body">
-      <div class={`shop-banner ${open ? 'open' : 'closed'}`}>
-        <div>
-          <div class="pix14">{open ? 'The gate shop is open' : 'Closed while you climb'}</div>
-          <div class="fs14">{open ? 'Buy before you set off. New stock arrives after every climb.' : 'Order now: it is bought when you are back at the gate.'}</div>
-        </div>
-        {!open && (
-          <button type="button" class="btn small" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
-            Retreat
-          </button>
-        )}
-      </div>
-
-      <div class="offers" style={css({ gap: offerGap })}>
-        {game.save.shop.length === 0 && <div class="muted offer-empty">Sold out. New stock arrives after your next climb, or reroll below.</div>}
-        {game.save.shop.map((item) => {
-          const price = buyPrice(item);
-          const order = orderFor(game, item.id);
-          const cant = !open ? '' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
-          // Short of gold is the one reason a player can act on, so the button says by how much.
-          const short = open && game.save.gold < price;
-          const worn = canUse(item, c.classId) ? wornFor(item) : undefined;
-          const effect = itemEffect(item);
-          return (
-            <div class="offer" key={item.id} style={css({ minHeight: offerHeight })}>
-              <div class="offer-tile">
-                <ItemTile item={item} where="shop" height={48} icon={34} />
-              </div>
-              <div class="offer-mid">
-                <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
-                  {itemName(item)} <span class="muted">{tierText(item)}</span>
-                  {worn && outranks(item, worn) && <span class="tag-up">Upgrade</span>}
-                </div>
-                <div class="muted fs14 clip">
-                  {statSummary(item)}
-                  {effect && ` · ${effect.text}`}
-                </div>
-                {compare && <div class="muted fs14 clip">{versus(item)}</div>}
-              </div>
-              <div class="buy-col">
-                {!open ? (
-                  <button
-                    type="button"
-                    class={`btn buy ordering ${order ? 'good' : ''}`}
-                    aria-pressed={!!order}
-                    onClick={() => act(() => (order ? cancelOrder(game, item.id) : orderItem(game, item.id)))}
-                    {...tipProps(
-                      order ? 'On order' : 'Order',
-                      order
-                        ? `Bought for ${fmt(price)} gold the moment you are back at the gate${order.equip ? ' and put on' : ''}. Click to cancel.`
-                        : `The shop is closed while you climb. Order it and it is bought for ${fmt(price)} gold the moment you are back at the gate, before the shop restocks, if you have the gold and backpack room then.`,
-                    )}
-                  >
-                    <span class="buy-price">
-                      <Coin size={14} />
-                      {fmt(price)}
-                    </span>
-                    <span class="order-tag">{order ? 'Ordered' : 'Order'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    class={`btn buy ${cant ? '' : 'primary'} ${short ? 'short' : ''}`}
-                    disabled={!!cant}
-                    title={cant || undefined}
-                    onClick={() =>
-                      act(() => {
-                        if (buyItem(game, item.id)) {
-                          ui.selectedItem = item.id;
-                          toast(`Bought ${itemName(item)}. It is in your backpack.`);
-                        }
-                      })
-                    }
-                  >
-                    <span class="buy-price">
-                      <Coin size={14} />
-                      {fmt(price)}
-                    </span>
-                    {short && <span class="need">{fmt(price - game.save.gold)} short</span>}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div class="tab-foot">
-        <button
-          type="button"
-          class="btn small"
-          disabled={!open || game.save.gold < reroll}
-          onClick={() => act(() => rerollShop(game))}
-          {...tipProps('New stock', 'Pay to swap every offer for a fresh one right now.')}
-        >
-          New stock <Coin size={14} />
-          {fmt(reroll)}
-        </button>
-        <button
-          type="button"
-          class="btn small"
-          disabled={weaker.length === 0}
-          onClick={() =>
-            act(() => {
-              const n = weaker.length;
-              const gold = sellOutclassed(game);
-              toast(`Sold ${n} ${n === 1 ? 'item' : 'items'} for ${gold} gold.`);
-            })
-          }
-          {...tipProps('Sell outclassed items', SELL_HINT)}
-        >
-          Sell outclassed items <Coin size={14} />
-          {fmt(weakerGold)}
-        </button>
       </div>
     </div>
   );
@@ -630,11 +481,9 @@ export function Panel() {
   const c = hero(game);
   const spare = unspentPoints(c);
   const upgrades = game.save.backpack.filter(isUpgrade).length;
-  const open = shopOpen(game);
   const tabs: { id: Tab; label: string; badge?: string; tone?: string }[] = [
     { id: 'build', label: 'Build', badge: spare > 0 ? String(spare) : undefined },
     { id: 'items', label: 'Items', badge: upgrades > 0 ? String(upgrades) : undefined, tone: 'good' },
-    { id: 'shop', label: 'Shop', badge: open ? 'Open' : undefined, tone: 'good' },
   ];
   return (
     <aside class="panel">
@@ -649,7 +498,6 @@ export function Panel() {
       </div>
       {ui.tab === 'build' && <BuildTab />}
       {ui.tab === 'items' && <ItemsTab />}
-      {ui.tab === 'shop' && <ShopTab />}
     </aside>
   );
 }

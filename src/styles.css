@@ -261,8 +261,12 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .btn.tiny { height: 24px; padding: 0 4px; gap: 3px; font-size: 10px; box-shadow: inset 0 2px 0 #5b5290, inset 0 -2px 0 var(--panel-2); }
 .btn.tiny.primary { box-shadow: inset 0 2px 0 var(--amber-hi), inset 0 -2px 0 var(--amber-lo); }
 .btn.tiny.good { box-shadow: inset 0 2px 0 #c9f7a8, inset 0 -2px 0 #4f9a35; }
-.plan-purse { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--night); font-size: 17px; line-height: 1.05; color: var(--muted); }
-.plan-purse .warn { color: #ff9aa0; }
+.plan-shop { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 7px 8px; font-size: 17px; line-height: 1.05; }
+.plan-shop.open { background: #16301f; color: #d7f8c2; box-shadow: inset 0 0 0 2px #3f8a3a; }
+.plan-shop.closed { background: #2a2238; color: var(--muted); box-shadow: inset 0 0 0 2px var(--line); }
+.plan-shop-head { display: flex; align-items: center; gap: 10px; }
+.plan-shop-head .pix13 { flex: 1; min-width: 0; }
+.plan-shop-status.warn { color: #ff9aa0; }
 .plan-purse-gold { flex: none; display: inline-flex; align-items: center; gap: 5px; font-family: var(--pix); font-size: 13px; color: #ffe9a8; }
 .plan-progress { height: 4px; background: var(--night); }
 .plan-progress i { display: block; height: 100%; background: var(--amber); transition: width .25s ease; }
@@ -306,7 +310,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .plan-note { font-size: 18px; line-height: 1.05; color: var(--muted); }
 .plan-note.bad { color: #ff8087; }
 
-.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--ink); }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--ink); }
 .tabs button { height: 36px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--panel-2); color: var(--muted); font-family: var(--pix); font-size: 13px; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .tabs button:hover { background: var(--line); color: var(--text); }
 /* Amber fill is kept for the one main action on screen. Switches that only show where you are
@@ -349,10 +353,6 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .item-card.hint { line-height: 1.05; gap: 6px; }
 .item-card .btn { height: 34px; padding: 0 8px; font-size: 12px; }
 
-.shop-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; line-height: 1.05; }
-.shop-banner > div { display: flex; flex-direction: column; gap: 4px; }
-.shop-banner.open { background: #16301f; color: #d7f8c2; box-shadow: inset 0 0 0 2px #3f8a3a; }
-.shop-banner.closed { background: #2a2238; color: var(--muted); box-shadow: inset 0 0 0 2px var(--line); }
 .offers { display: flex; flex-direction: column; gap: 5px; }
 .offer { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; transition: background .12s ease; }
 .offer:hover { background: #1e1b3a; }
@@ -360,18 +360,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .offer-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .offer-name { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .offer-name .muted { font-size: 17px; }
-.tag-up { margin-left: 8px; padding: 1px 6px; background: var(--green); color: var(--night); font-family: var(--pix); font-weight: 700; font-size: 10px; vertical-align: 2px; }
-.buy-col { flex: none; }
-.buy-price { display: inline-flex; align-items: center; gap: 6px; }
-.btn.buy.short { flex-direction: column; gap: 1px; opacity: 1; background: var(--well); color: var(--muted); box-shadow: inset 0 0 0 2px #262248; }
-.btn.buy.short .buy-price { opacity: .7; }
-.need { font-family: var(--body); font-size: 16px; color: #ff9aa0; white-space: nowrap; }
 .next-up { color: var(--soft); }
 .next-up.big { color: var(--amber-hi); }
-.offer-empty { padding: 24px 12px; text-align: center; line-height: 1.05; }
-.btn.buy { min-width: 96px; height: 40px; }
-.btn.buy.ordering { height: 48px; flex-direction: column; gap: 1px; }
-.order-tag { font-family: var(--body); font-size: 16px; font-weight: 400; }
 
 /* ---- the gate card: last climb's results and the start button ---- */
 /* The card may be as tall as the stage allows (down to the ground strip); beyond that its body scrolls. */

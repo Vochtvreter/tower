@@ -27,9 +27,9 @@ Actions**.
 
 ## How it plays
 
-Everything happens on one screen: the tower on the left, your climber's build,
-items and the shop in the panel on the right. The climb keeps running while you
-manage things.
+Everything happens on one screen: the tower on the left, your climber's build
+and items in the panel on the right. The shop is in the build planner. The
+climb keeps running while you manage things.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
@@ -96,10 +96,12 @@ manage things.
   room, the average run, climb time and gold per minute, plus the resulting
   stats. Plans can be kept to compare with one another, and Apply puts the
   chosen one on, buying its shop items if the shop is open. Items can be
-  bought and sold right from the planner too. The climb keeps running while
-  the window is open.
+  bought and sold right from the planner too: it is where the gate shop is.
+  Each slot lists what the shop offers next to what you wear and carry, and the
+  bar under the slots shows your gold, what is on order and a button for new
+  stock. The climb keeps running while the window is open.
 - **Orders.** While the shop is closed, shop items can still be ordered, from
-  the planner or the Shop tab: they are bought the moment the climber is back
+  the planner: they are bought the moment the climber is back
   at the gate, before the shop restocks, with the gold the climb earned. Applying
   a plan during a climb puts its points, skills and backpack items on at once
   and orders its shop items to be bought and worn on the way back in. An order
@@ -123,8 +125,7 @@ manage things.
   bigger stage and panel, with the room and the tower drawn at a larger zoom
   step. Windows smaller than 1420x800 shrink the smallest layout to fit.
   A taller panel shows more rather than leaving a gap: every skill's
-  description, worn items with their stats, and shop offers compared with what
-  you wear.
+  description and worn items with their stats.
 - **Settings.** The cog in the top bar (and a Settings button on the class and
   tower screens) opens a few choices, kept in the browser and untouched by a
   progress reset. **Sound effects** on or off: swings, spells, each enemy's
@@ -170,7 +171,7 @@ when loaded. There is no offline progress yet.
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
-| `src/ui/Planner.tsx` | The build planner window; the draft it edits lives in `ui.planner` in the store |
+| `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |

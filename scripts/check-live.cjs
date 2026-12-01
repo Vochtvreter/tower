@@ -33,18 +33,17 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     await page.getByRole('button', { name: /Climb as Knight/ }).click();
     await page.getByRole('button', { name: /Start the climb/ }).waitFor({ timeout: 10000 });
   });
-  await step('the shop is stocked', async () => {
-    await page.getByRole('tab', { name: /Shop/ }).click();
-    await page.locator('.offer').first().waitFor({ timeout: 5000 });
-  });
   await step('the forecast for the next climb appears', async () => {
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
     await page.locator('.forecast:not(.pending) .forecast-part.reach').waitFor({ timeout: 15000 });
   });
-  await step('the build planner opens and compares a forecast', async () => {
+  await step('the build planner opens, compares a forecast and has the shop', async () => {
     await page.getByRole('button', { name: 'Plan', exact: true }).click();
     await page.getByRole('dialog', { name: /Build planner/ }).waitFor({ timeout: 5000 });
     await page.locator('.planner .plan-table:not(.stats) .diff').first().waitFor({ timeout: 15000 });
+    // The shop lives in the planner: open at the gate, with something to buy.
+    await page.locator('.planner .plan-shop.open').waitFor({ timeout: 5000 });
+    await page.locator('.planner .plan-option').getByRole('button', { name: /^Buy/ }).first().waitFor({ timeout: 5000 });
     await page.keyboard.press('Escape');
     await page.locator('.planner').waitFor({ state: 'detached', timeout: 5000 });
   });
