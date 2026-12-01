@@ -3,11 +3,11 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
-import { STAGE_H, STAGE_W } from './stage';
+import { STAGE_H, STAGE_W, stageScale } from './stage';
 import { TowerSelect } from './TowerSelect';
 
 function useScale(): number {
-  const measure = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  const measure = () => stageScale(window.innerWidth, window.innerHeight);
   const [scale, setScale] = useState(measure);
   useEffect(() => {
     const onResize = () => setScale(measure());

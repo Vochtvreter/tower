@@ -45,7 +45,11 @@ manage things.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The tower.** The view zooms from the whole tower into the room the climber
-  is in. Toggle between the two views at any time.
+  is in, shown as a framed scene with the combat log, skills and a tower map
+  around it. Toggle between the two views at any time.
+- **Window size.** The game is drawn at a fixed size in the middle of the
+  window. It shrinks to fit a small window but is not stretched to fill a
+  large one; on very large screens it grows in half steps (1.5x, 2x).
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
