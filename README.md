@@ -95,10 +95,18 @@ manage things.
   side by side: how often each clears the tower, where the runs ended room by
   room, the average run, climb time and gold per minute, plus the resulting
   stats. Plans can be kept to compare with one another, and Apply puts the
-  chosen one on, buying its shop items if the shop is open. The climb keeps
-  running while the window is open.
+  chosen one on, buying its shop items if the shop is open. Items can be
+  bought and sold right from the planner too. The climb keeps running while
+  the window is open.
+- **Orders.** While the shop is closed, shop items can still be ordered, from
+  the planner or the Shop tab: they are bought the moment the climber is back
+  at the gate, before the shop restocks, with the gold the climb earned. Applying
+  a plan during a climb puts its points, skills and backpack items on at once
+  and orders its shop items to be bought and worn on the way back in. An order
+  that cannot be paid for (or has no backpack room) is let go, and the gate says
+  so.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
-  and restocks after each climb; it closes while you climb.
+  and restocks after each climb; it closes while you climb, but takes orders.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two

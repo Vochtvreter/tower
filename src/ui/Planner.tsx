@@ -3,7 +3,29 @@ import { useLayoutEffect } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { applyBuild, buildCost, buildProblem, buyPrice, canUse, findItem, hero, heroStats, itemEffect, itemName, itemSlot } from '../game/sim';
+import { BACKPACK_SIZE } from '../game/data';
+import {
+  applyBuild,
+  buildCost,
+  buildProblem,
+  buyItem,
+  buyPrice,
+  canUse,
+  cancelOrder,
+  findItem,
+  hero,
+  heroStats,
+  itemEffect,
+  itemName,
+  itemSlot,
+  orderFor,
+  orderItem,
+  orderedBuild,
+  ordersCost,
+  sellItem,
+  sellValue,
+  shopOpen,
+} from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
@@ -75,6 +97,100 @@ function PointRow({ plan, stat, left }: { plan: Plan; stat: StatId; left: number
   );
 }
 
+/** "A, B and C" */
+function listNames(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** Buy, order or sell an item straight from the planner. Worn items only say so. */
+function OptionAction({ item, where }: { item: Item; where: 'worn' | 'pack' | 'shop' }) {
+  if (where === 'worn') return <span class="plan-option-tag">Worn</span>;
+  if (where === 'pack') {
+    const value = sellValue(item);
+    return (
+      <button
+        type="button"
+        class="btn tiny"
+        onClick={() =>
+          act(() => {
+            if (sellItem(game, item.id)) toast(`Sold ${itemName(item)} for ${fmt(value)} gold.`);
+          })
+        }
+        {...tipProps(`Sell ${itemName(item)}`, `Sell it from your backpack for ${fmt(value)} gold, right now.`)}
+      >
+        Sell <Coin size={12} />
+        {fmt(value)}
+      </button>
+    );
+  }
+  const price = buyPrice(item);
+  if (shopOpen(game)) {
+    const cant = game.save.gold < price ? `You have ${fmt(game.save.gold)} gold.` : game.save.backpack.length >= BACKPACK_SIZE ? 'Your backpack is full.' : '';
+    return (
+      <button
+        type="button"
+        class={`btn tiny ${cant ? '' : 'primary'}`}
+        disabled={!!cant}
+        onClick={() =>
+          act(() => {
+            if (buyItem(game, item.id)) toast(`Bought ${itemName(item)}. It is in your backpack.`);
+          })
+        }
+        {...tipProps(`Buy ${itemName(item)}`, cant ? `It costs ${fmt(price)} gold. ${cant}` : `Buy it for ${fmt(price)} gold. It goes into your backpack.`)}
+      >
+        Buy <Coin size={12} />
+        {fmt(price)}
+      </button>
+    );
+  }
+  const order = orderFor(game, item.id);
+  return (
+    <button
+      type="button"
+      class={`btn tiny ${order ? 'good' : ''}`}
+      aria-pressed={!!order}
+      onClick={() => act(() => (order ? cancelOrder(game, item.id) : orderItem(game, item.id)))}
+      {...tipProps(
+        order ? `${itemName(item)} is on order` : `Order ${itemName(item)}`,
+        order
+          ? `It is bought for ${fmt(price)} gold the moment you are back at the gate${order.equip ? ' and put on' : ''}, before the shop restocks. Click to cancel.`
+          : `The shop is closed while you climb. Order it now and it is bought for ${fmt(price)} gold the moment you are back at the gate, before the shop restocks, if you have the gold and backpack room then.`,
+      )}
+    >
+      {order ? (
+        'Ordered'
+      ) : (
+        <>
+          Order <Coin size={12} />
+          {fmt(price)}
+        </>
+      )}
+    </button>
+  );
+}
+
+/** Gold in hand and what is on order. */
+function Purse() {
+  const gold = game.save.gold;
+  const orders = game.save.orders.filter((o) => game.save.shop.some((i) => i.id === o.itemId));
+  const owed = ordersCost(game);
+  return (
+    <div class="plan-purse">
+      <span class="plan-purse-gold">
+        <Coin size={16} />
+        {fmt(gold)}
+      </span>
+      <span class={owed > gold ? 'warn' : ''}>
+        {orders.length === 0
+          ? shopOpen(game)
+            ? 'The shop is open: buy and sell here.'
+            : 'The shop is closed: order items to buy back at the gate.'
+          : `${orders.length} on order for ${fmt(owed)} gold${owed > gold ? `, ${fmt(owed - gold)} more than you have now` : ''}. Bought back at the gate.`}
+      </span>
+    </div>
+  );
+}
+
 function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Build }) {
   const c = hero(game);
   const fits = (item: Item) => itemSlot(item) === slot && canUse(item, c.classId);
@@ -95,9 +211,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
         {options.map(({ item, where }) => (
           <div class="plan-option" key={item.id}>
             <ItemTile item={item} where={where} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
-            <span class="plan-option-tag">
-              {where === 'worn' ? 'Worn' : where === 'pack' ? 'Pack' : <><Coin size={12} />{fmt(buyPrice(item))}</>}
-            </span>
+            <OptionAction item={item} where={where} />
           </div>
         ))}
       </div>
@@ -205,7 +319,25 @@ export function Planner() {
 
   const problem = buildProblem(game, build);
   const cost = buildCost(game, build);
-  const note = !changed ? 'Change something on the left to compare it with what you have now.' : problem ?? (cost > 0 ? `Applying buys the shop items in this plan for ${fmt(cost)} gold.` : 'Applying puts these points, skills and items on your climber.');
+  const shopIsOpen = shopOpen(game);
+  // The plan the climber is already set for: what they wear, plus what is on order to be worn.
+  const settled = buildKey(c, towerId, build) === buildKey(c, towerId, orderedBuild(game));
+  const waiting = game.save.orders
+    .filter((o) => o.equip)
+    .map((o) => game.save.shop.find((i) => i.id === o.itemId))
+    .filter((i): i is Item => !!i);
+  const note = settled
+    ? waiting.length > 0
+      ? `${listNames(waiting.map(itemName))} ${waiting.length === 1 ? 'is' : 'are'} on order: bought and put on when you are back at the gate.`
+      : 'Change something on the left to compare it with what you have now.'
+    : problem ??
+      (cost > 0
+        ? shopIsOpen
+          ? `Applying buys the shop items in this plan for ${fmt(cost)} gold.`
+          : `The shop is closed while you climb. Applying puts the rest on now and orders the shop items for ${fmt(cost)} gold, to be bought and put on when you are back at the gate.${cost > game.save.gold ? ` You have ${fmt(game.save.gold)} gold now.` : ''}`
+        : !changed
+          ? 'Applying keeps what you wear now. The items on order still get bought, into your backpack.'
+          : 'Applying puts these points, skills and items on your climber.');
 
   const isKept = ui.kept.some((k) => buildKey(c, towerId, planBuild(k)) === buildKey(c, towerId, build));
 
@@ -299,6 +431,7 @@ export function Planner() {
                   <SlotPicker key={slot} plan={plan} slot={slot} build={build} />
                 ))}
               </div>
+              <Purse />
             </section>
           </div>
 
@@ -399,24 +532,25 @@ export function Planner() {
             </section>
 
             <div class="plan-actions">
-              <div class={`plan-note ${changed && problem ? 'bad' : ''}`}>{note}</div>
+              <div class={`plan-note ${!settled && problem ? 'bad' : ''}`}>{note}</div>
               <div class="row8">
                 <button
                   type="button"
                   class="btn good grow"
-                  disabled={!changed || !!problem}
+                  disabled={settled || !!problem}
                   onClick={() =>
                     act(() => {
+                      const ordering = !shopIsOpen && cost > 0;
                       if (applyBuild(game, build)) {
                         ui.planner = currentPlan();
-                        toast('Build applied.');
+                        toast(ordering ? 'Build applied. Shop items are on order.' : 'Build applied.');
                       }
                     })
                   }
                 >
-                  Apply this build
+                  {!settled && !shopIsOpen && cost > 0 ? 'Apply and order' : 'Apply this build'}
                 </button>
-                <button type="button" class="btn" disabled={!changed} onClick={() => act(() => { ui.planner = currentPlan(); })}>
+                <button type="button" class="btn" disabled={settled} onClick={() => act(() => { ui.planner = currentPlan(); })}>
                   Reset
                 </button>
               </div>
