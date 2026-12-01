@@ -20,14 +20,53 @@ export interface Affix {
   roll: number;
 }
 
-/** An item instance. Its numbers are derived from base + rarity + level + affixes. */
+/**
+ * An item instance. Its numbers are derived from its kind, tier, rarity,
+ * upgrades and affixes. `base` names the kind (an id in ITEM_KINDS).
+ */
 export interface Item {
   id: number;
   base: string;
   rarity: Rarity;
-  level: number;
+  /** Which tower's gear this is: 1 for the first tower, 2 for the second, and so on. */
+  tier: number;
+  /** Upgrades bought with gold, 0 to MAX_PLUS. */
+  plus: number;
   affixes: Affix[];
 }
+
+/**
+ * Things an item kind does beyond raw stats. Each is a plain number that adds
+ * up across worn items; what the number means is noted on each.
+ */
+export interface Effects {
+  /** Cleave comes this many hits sooner. */
+  cleaveFaster: number;
+  /** Added to the damage multiplier of a crit (0.5 makes crits deal 2.5x). */
+  critDamage: number;
+  /** Share of armor added to power. */
+  armorDamage: number;
+  /** Share of the damage armor blocked that is dealt back to the attacker. */
+  reflect: number;
+  /** Chance, 0..1, that an enemy hit does nothing at all. */
+  avoid: number;
+  /** Extra power, as a share, at zero health; scales with the health missing. */
+  fury: number;
+  /** Extra damage, as a share, for skills that fire on a cooldown. */
+  spellPower: number;
+  /** Share by which skill cooldowns are shortened. */
+  haste: number;
+  /** Share of damage dealt that comes back as health. */
+  leech: number;
+  /** Ward gained on entering a room with enemies, as a share of health. */
+  roomWard: number;
+  /** Extra gold, as a share, from enemies and chests. */
+  goldFind: number;
+  /** Share of poison damage ignored. */
+  antivenom: number;
+}
+
+export type EffectId = keyof Effects;
 
 export type ItemStats = Partial<Record<BonusStat, number>>;
 
@@ -64,7 +103,7 @@ export interface TowerProgress {
 }
 
 export interface Save {
-  version: 2;
+  version: 3;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -241,4 +280,6 @@ export interface HeroStats {
   crit: number;
   /** Health restored per second while climbing. */
   regen: number;
+  /** What the worn items do beyond stats. */
+  fx: Effects;
 }

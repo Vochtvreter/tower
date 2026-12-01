@@ -62,12 +62,26 @@ manage things.
   somewhere, not a fixed end point.
 - **Skills.** Up to four slots, opening at levels 1, 3, 6 and 10. Skills fire
   on their own in battle.
-- **Items.** Weapon, off hand, armor and trinket, in four rarities. Climbers
-  start with nothing equipped: gear drops from enemies (with a guarantee after
-  a dry spell) or is bought at the gate. Rarer items
-  roll more bonus stats. Hover any item to see its stats compared with what you
-  wear; a green arrow marks an upgrade. Items can be equipped, upgraded with
-  gold, or sold, one at a time or all the weaker ones at once.
+- **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
+  equipped: gear drops from enemies (with a guarantee after a dry spell) or is
+  bought at the gate. Every slot has several **kinds**, and a kind only ever
+  gives things: what sets them apart is what each one does not give. A Tower
+  Shield is a lot of armor and throws blocked damage back; a Buckler is a
+  little armor, some speed and a chance to block a hit outright. Most kinds do
+  one thing that stats cannot (the Greataxe brings Cleave round sooner, the
+  Warden's Mace turns armor into power, the Blood Psalter heals from damage
+  dealt), so the kinds you wear shape the build your stat points pay for.
+  There is no best item and no "equip best": a green arrow only marks a bigger
+  version of a kind you already wear, or something for an empty slot.
+- **Tiers, rarity and upgrades.** Gear comes in **tiers**, one per tower: the
+  Spire drops and sells tier I, the Fangs tier II, with bigger stats and
+  prices. What a kind does is the same in every tier. Inside a tower, higher
+  floors drop rarer items (rarer items have bigger stats and roll more bonus
+  stats), and gold buys up to five upgrades for an item, each adding 18% of
+  its starting stats. A freshly found item of the next tier is not yet better
+  than a fully upgraded one of the last. Items can be sold one at a time, or
+  all the outclassed ones at once: wrong class, a smaller version of what you
+  wear, or weaker gear from an earlier tower.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of
@@ -127,8 +141,8 @@ manage things.
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
-tower is a slope and not a wall: an efficient player clears the Spire in a bit
-over two hours and the Fangs in about four more. A new tower starts fast (the
+tower is a slope and not a wall: an efficient player clears the Spire in two to
+three hours and the Fangs in about three more. A new tower starts fast (the
 first climb gets several floors in) before it slows again.
 `src/game/balance.test.ts` pins all of this down.
 
