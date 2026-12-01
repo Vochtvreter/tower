@@ -1,6 +1,6 @@
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, currentRoom, floorsBeaten, hero, towerOpen, unspentPoints } from '../game/sim';
+import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, setCamera, setTab, startClimb, toggleAuto, toggleLegend, ui } from '../store';
@@ -345,6 +345,23 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       )}
 
+      {r.bought.length > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Bought on order</span>
+          {r.bought.slice(-5).map((item) => (
+            <div style={css({ width: 36 })} key={item.id}>
+              <ItemTile item={item} where="loot" height={36} icon={24} />
+            </div>
+          ))}
+          {r.bought.length > 5 && <span class="muted fs14">+{r.bought.length - 5}</span>}
+        </div>
+      )}
+      {r.missed.length > 0 && (
+        <div class="gate-missed">
+          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold or backpack room.
+        </div>
+      )}
+
       {todo.length > 0 && (
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
@@ -374,35 +391,38 @@ function GateCard() {
   const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
   return (
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
-      {r ? (
-        <ResultBody r={r} />
-      ) : (
-        <>
-          <span class="pix12 amber">At the gate</span>
-          <span class="gate-title">{tower.name}</span>
-          <span class="soft">
-            {tower.floors.length} floors, with a boss at the top.
-          </span>
-          {tower.baseDepth === 0 ? (
-            <ul class="how">
-              <li>
-                <Sprite name={c.classId} size={24} />
-                <span>{c.name} climbs and fights alone.</span>
-              </li>
-              <li>
-                <Sprite name="power" size={24} />
-                <span>You shape the build: stats, skills and gear.</span>
-              </li>
-              <li>
-                <Sprite name="grave" size={24} />
-                <span>Falling is part of it. You keep everything and climb again stronger.</span>
-              </li>
-            </ul>
-          ) : (
-            <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
-          )}
-        </>
-      )}
+      {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
+      <div class="gate-body">
+        {r ? (
+          <ResultBody r={r} />
+        ) : (
+          <>
+            <span class="pix12 amber">At the gate</span>
+            <span class="gate-title">{tower.name}</span>
+            <span class="soft">
+              {tower.floors.length} floors, with a boss at the top.
+            </span>
+            {tower.baseDepth === 0 ? (
+              <ul class="how">
+                <li>
+                  <Sprite name={c.classId} size={24} />
+                  <span>{c.name} climbs and fights alone.</span>
+                </li>
+                <li>
+                  <Sprite name="power" size={24} />
+                  <span>You shape the build: stats, skills and gear.</span>
+                </li>
+                <li>
+                  <Sprite name="grave" size={24} />
+                  <span>Falling is part of it. You keep everything and climb again stronger.</span>
+                </li>
+              </ul>
+            ) : (
+              <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+            )}
+          </>
+        )}
+      </div>
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
         {counting && <span class="climb-fill" style={css({ width: `${(1 - run.timer / run.phaseDuration) * 100}%` })} />}
         <span>{r ? 'Climb again' : 'Start the climb'}</span>

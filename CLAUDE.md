@@ -80,9 +80,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
-  from the climb's result and remembered in `save.firsts`. The gate card is
-  measured to fit the smallest layout with every section showing; if you add
-  to it, check the fullest case at 1420x800.
+  from the climb's result and remembered in `save.firsts`. On the gate
+  card, everything above the buttons is in `.gate-body`, which scrolls if it
+  outgrows the stage, so the buttons always stay in view. Put new rows there,
+  and check the fullest case at 1420x800 so scrolling stays the exception.
 - Sound works like the animations: the simulation knows nothing about it.
   `src/soundEvents.ts` compares the run with how it looked a frame ago and
   names the sounds (`Sfx`); `src/sound.ts` has a recipe for each, synthesized
