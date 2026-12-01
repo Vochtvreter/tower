@@ -72,6 +72,8 @@ export interface Save {
   shop: Item[];
   /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
   pity: number;
+  /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
+  firsts?: string[];
 }
 
 export interface Enemy {
@@ -121,6 +123,8 @@ export interface LogLine {
   id: number;
   text: string;
   tone: 'plain' | 'good' | 'bad' | 'gold';
+  /** A routine line (an ordinary kill) that only repeats what the scene and the tallies already show. */
+  minor?: boolean;
 }
 
 export interface LastHit {

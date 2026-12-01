@@ -81,6 +81,8 @@ function HeroHeader() {
   const cls = CLASSES[c.classId];
   const stats = heroStats(c);
   const need = xpToNext(c.level);
+  // While the room is on screen the health over the climber is the one to read, so this bar steps back.
+  const inRoom = ui.camera === 'room' && run.phase !== 'gate';
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   const nextSkill = classSkills(c.classId).find((s) => s.unlock === nextLevel);
@@ -116,7 +118,7 @@ function HeroHeader() {
           </div>
         </div>
       </div>
-      <div class="hp-row">
+      <div class={`hp-row ${inRoom ? 'quiet' : ''}`}>
         <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="tall" ghost />
         <span class="hp-text">
           {Math.ceil(run.hp)} / {stats.maxHp}

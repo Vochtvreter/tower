@@ -7,7 +7,7 @@ import { ROOM_H, ROOM_W } from './stage';
 import { ClassFx } from './ClassFx';
 import { FoeFx } from './FoeFx';
 import { FoeSprite } from './FoeSprite';
-import { Bar, SkillTile } from './common';
+import { Bar, SkillTile, fmt } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
@@ -167,6 +167,9 @@ export function RoomView() {
   const quaker = useRef<HTMLDivElement>(null);
   const quake = e && e.boss ? (attacks === 0 ? 'land' : attacks % 2 ? 'slam' : 'toll') : null;
   useReplay(quaker, 'data-quake', quake, attacks + 1);
+
+  // The feed keeps the moments worth a glance; blows and ordinary kills are in the scene and the tallies.
+  const highlights = run.log.filter((line) => line.tone !== 'plain' && !line.minor).slice(-3);
 
   let status = '';
   if (run.phase === 'intro' || run.phase === 'gate') status = run.phase === 'gate' ? 'Waiting at the gate' : 'Setting off';
@@ -343,19 +346,43 @@ export function RoomView() {
             {run.fx.map((fx) => (
               <FloatText key={fx.id} fx={fx} />
             ))}
-            {run.phase === 'dead' && <div class="banner-text bad">Defeated</div>}
+            {run.phase === 'dead' && (
+              <div class="banner-text fallen">
+                Fallen
+                <span>Back to the gate with everything you earned</span>
+              </div>
+            )}
             {run.phase === 'victory' && <div class="banner-text good">Tower cleared!</div>}
             <div class="vignette" />
           </div>
         </div>
 
         <div class="room-hud">
-          <div class="combat-log" aria-live="off">
-            {run.log.slice(-5).map((line) => (
-              <div key={line.id} class={`log-${line.tone}`}>
-                {line.text}
-              </div>
-            ))}
+          <div class="climb-feed" aria-live="off">
+            <div class="feed-tally">
+              <span class="pix12 muted">This climb</span>
+              <span>
+                <Sprite name="coin" size={16} />
+                <b style={css({ color: '#ffe9a8' })}>+{fmt(run.gold)}</b>
+              </span>
+              <span>
+                <Sprite name="star" size={16} />
+                <b style={css({ color: '#c9f7a8' })}>+{fmt(run.xp)}</b>
+              </span>
+              <span>
+                <Sprite name="skull" size={16} />
+                <b>{run.kills}</b>
+              </span>
+            </div>
+            {highlights.length > 0 ? (
+              highlights.map((line) => (
+                <div key={line.id} class={`feed-line log-${line.tone}`}>
+                  {line.text}
+                </div>
+              ))
+            ) : (
+              <div class="feed-empty">Finds, level-ups and close calls will show here.</div>
+            )}
           </div>
 
           <div class="action-bar">

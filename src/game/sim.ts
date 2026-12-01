@@ -314,8 +314,8 @@ export function hero(g: Game): Character {
 /* Run helpers                                                         */
 /* ------------------------------------------------------------------ */
 
-function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain') {
-  run.log.push({ id: run.seq++, text, tone });
+function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
+  run.log.push(minor ? { id: run.seq++, text, tone, minor } : { id: run.seq++, text, tone });
   if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
 }
 
@@ -693,7 +693,7 @@ function enemyDies(g: Game, run: Run) {
   run.gold += e.gold;
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${e.gold}`);
-  pushLog(run, `${e.name} falls. +${e.xp} XP, +${e.gold} gold.`, 'gold');
+  pushLog(run, `${e.name} falls. +${e.xp} XP, +${e.gold} gold.`, 'gold', !e.elite && !e.boss);
   gainXp(g, run, e.xp);
   if (e.boss) addLoot(g, run, rollItem(g, depth, 'best'));
   else if (e.elite) addLoot(g, run, rollItem(g, depth, 'good'));

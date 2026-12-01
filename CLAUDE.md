@@ -76,5 +76,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+- Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
+  explains itself on hover. They also open on a tap, so touch screens get the
+  same information; do not wire `onMouseEnter` by hand.
+- One-time milestones on the gate card are worked out in `src/milestones.ts`
+  from the climb's result and remembered in `save.firsts`. The gate card is
+  measured to fit the smallest layout with every section showing; if you add
+  to it, check the fullest case at 1420x800.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

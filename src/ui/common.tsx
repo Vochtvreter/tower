@@ -2,7 +2,7 @@ import { ITEM_BASES, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, st
 import { buyPrice, canUse, hero, itemName, itemPower, itemSlot, itemStats, sellValue } from '../game/sim';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
-import { game, hideTip, showTip, tipProps, ui } from '../store';
+import { game, showTip, tipHandlers, tipProps, ui } from '../store';
 import { css } from './css';
 import { Sprite } from './sprites';
 
@@ -95,7 +95,7 @@ export function ItemTile({ item, where = 'pack', selected, height = 60, icon = 4
   if (!item) return <div class="tile empty" style={css({ height })} aria-hidden="true" />;
   const usable = canUse(item, hero(game).classId);
   const better = where !== 'worn' && isUpgrade(item);
-  const show = (e: Event) => showTip(e.currentTarget as Element, { kind: 'item', item, where });
+  const tip = tipHandlers((el) => showTip(el, { kind: 'item', item, where }));
   const style = css({ height, borderColor: RARITY_COLOR[item.rarity] });
   const cls = `tile rarity-${item.rarity} ${selected ? 'selected' : ''} ${usable ? '' : 'unusable'}`;
   const inner = (
@@ -108,13 +108,13 @@ export function ItemTile({ item, where = 'pack', selected, height = 60, icon = 4
   const label = `${itemName(item)}, level ${item.level}${better ? ', better than what you wear' : ''}${selected ? ', selected' : ''}`;
   if (!onClick) {
     return (
-      <div class={cls} style={style} tabIndex={0} role="img" aria-label={label} onMouseEnter={show} onFocus={show} onMouseLeave={hideTip} onBlur={hideTip}>
+      <div class={cls} style={style} tabIndex={0} role="img" aria-label={label} {...tip}>
         {inner}
       </div>
     );
   }
   return (
-    <button type="button" class={cls} style={style} onClick={onClick} onDblClick={onDblClick} aria-label={label} onMouseEnter={show} onFocus={show} onMouseLeave={hideTip} onBlur={hideTip}>
+    <button type="button" class={cls} style={style} onClick={onClick} onDblClick={onDblClick} aria-label={label} {...tip}>
       {inner}
     </button>
   );
