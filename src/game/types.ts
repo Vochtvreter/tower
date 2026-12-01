@@ -65,6 +65,8 @@ export interface Save {
   autoClimb: boolean;
   /** Items the gate shop currently offers. */
   shop: Item[];
+  /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
+  pity: number;
 }
 
 export interface Enemy {
@@ -93,6 +95,19 @@ export interface Fx {
   kind: FxKind;
   text: string;
   /** Run time (seconds) at which it appeared. */
+  at: number;
+}
+
+/**
+ * A move the climber just made. The room view plays the matching class
+ * animation for it; the simulation itself never reads these back.
+ */
+export type ActKind = 'attack' | 'cleave' | 'bash' | 'bulwark' | 'block' | 'secondwind' | 'ember' | 'ward' | 'frost' | 'storm';
+
+export interface Act {
+  id: number;
+  kind: ActKind;
+  /** Run time (seconds) at which it happened. */
   at: number;
 }
 
@@ -165,12 +180,15 @@ export interface Run {
   loot: Item[];
   log: LogLine[];
   fx: Fx[];
+  /** Recent moves by the climber, oldest first. */
+  acts: Act[];
+  /** Numbers the moves, so two in a row can alternate their animation. */
+  actSeq: number;
   seq: number;
   lastHit: LastHit | null;
   /** The previous climb's summary while waiting at the gate. */
   result: RunResult | null;
   /** Counters the UI watches to replay attack / hurt animations. */
-  heroAttackSeq: number;
   heroHurtSeq: number;
   enemyAttackSeq: number;
   enemyHurtSeq: number;

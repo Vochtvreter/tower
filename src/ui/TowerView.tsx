@@ -240,7 +240,7 @@ function GateCard() {
           <span class="soft">
             {tower.floors.length} floors and a boss at the top. {c.name} fights alone; your job is the build.
           </span>
-          <span class="muted fs14">The shop is open now and closes while you climb.</span>
+          <span class="muted fs14">You start with no gear, so expect to fall early. Every climb brings experience, gold and items.</span>
         </>
       )}
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>

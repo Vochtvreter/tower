@@ -34,5 +34,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   so it stays testable. UI state lives in `src/store.ts`.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
+- Class animations: the simulation only reports what happened (`run.acts`, one
+  entry per move). How it looks is CSS in `src/heroes.css`, keyed off the class
+  name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
+  `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
+  class. Divide move durations by `--gs` so they keep up with the game speed.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

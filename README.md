@@ -32,13 +32,21 @@ manage things.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
+  Each moves in their own way. The Knight stands planted, marches, chops and
+  cuts with his sword and charges shield-first; the Spellwright hovers, glides,
+  blinks into rooms and throws spells from a book that floats beside her. Every
+  skill has its own animation (a wide gold arc for Cleave, a ring of flame for
+  Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
+  levelling up and falling.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Skills.** Up to four slots, opening at levels 1, 3, 6 and 10. Skills fire
   on their own in battle.
-- **Items.** Weapon, off hand, armor and trinket, in four rarities. Rarer items
+- **Items.** Weapon, off hand, armor and trinket, in four rarities. Climbers
+  start with nothing equipped: gear drops from enemies (with a guarantee after
+  a dry spell) or is bought at the gate. Rarer items
   roll more bonus stats. Hover any item to see its stats compared with what you
   wear; a green arrow marks an upgrade. Items can be equipped, upgraded with
   gold, or sold, one at a time or all the weaker ones at once.
@@ -56,6 +64,10 @@ manage things.
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
   starts by itself after a short wait unless auto-climb is switched off.
 
+**Pacing.** The first climbs end on floor 1. Levels and found gear carry the
+climber a floor or two further every few climbs; a first clear takes an
+efficient player a few hours. `src/game/balance.test.ts` pins this down.
+
 Progress is saved in the browser (`localStorage`); older saves are upgraded
 when loaded. There is no offline progress yet.
 
@@ -70,6 +82,9 @@ when loaded. There is no offline progress yet.
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
+| `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
+| `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
+| `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
