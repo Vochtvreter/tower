@@ -4,6 +4,8 @@ import { currentRoom, hero, heroStats } from '../game/sim';
 import type { Fx } from '../game/types';
 import { game, setCamera } from '../store';
 import { ClassFx } from './ClassFx';
+import { FoeFx } from './FoeFx';
+import { FoeSprite } from './FoeSprite';
 import { Bar, SkillTile } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
 import { Sprite } from './sprites';
@@ -11,11 +13,8 @@ import { css } from './css';
 
 /** Run seconds a skill's pose is held before a basic attack may replace it. */
 const SKILL_POSE = 0.45;
-
-/** Alternate between two identical keyframe names so a new hit restarts the animation. */
-function replay(base: string, seq: number): string {
-  return seq === 0 ? '' : `${base}-${seq % 2 ? 'a' : 'b'}`;
-}
+/** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
+const WINDUP = 0.45;
 
 function Window({ left, moon }: { left: number; moon?: boolean }) {
   return (
@@ -125,6 +124,18 @@ export function RoomView() {
   const shaker = useRef<HTMLDivElement>(null);
   useReplay(shaker, 'data-shake', heavy ? heavy.kind : null, heavy ? heavy.id : 0);
 
+  // The enemy: it winds up just before each attack, and attacks alternate between two forms.
+  const attacks = run.enemyAttackSeq;
+  const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
+  const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : ''].join(' ') : '';
+  const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
+  const foeLeft = e ? (e.boss ? 470 : e.elite ? 500 : 520) : 520;
+
+  // The Bell Warden shakes the room: when it lands, slams and tolls.
+  const quaker = useRef<HTMLDivElement>(null);
+  const quake = e && e.boss ? (attacks === 0 ? 'land' : attacks % 2 ? 'slam' : 'toll') : null;
+  useReplay(quaker, 'data-quake', quake, attacks + 1);
+
   let status = '';
   if (run.phase === 'intro' || run.phase === 'gate') status = run.phase === 'gate' ? 'Waiting at the gate' : 'Setting off';
   else if (run.phase === 'climb') status = `Climbing to floor ${run.floor + 2}`;
@@ -136,86 +147,84 @@ export function RoomView() {
   return (
     <div class={`room-view type-${room.type}`} style={css({ '--gs': String(speed) })}>
       <div class="shaker" ref={shaker}>
-        <div class="scene" key={sceneKey}>
-          <div class="ceiling" />
-          <div class="floor" />
-          <div class="motes" />
-          {corridor ? (
-            <Torch left={430} top={270} />
-          ) : (
-            <>
-              <Torch left={340} />
-              <Torch left={520} />
-              <Window left={188} />
-              <Window left={600} moon />
-              {room.type === 'boss' ? (
-                <div class="hung-bell">
-                  <div class="rope" />
-                  <Sprite name="bell" size={144} />
-                </div>
-              ) : (
-                <>
-                  <div class="banner-rod" />
-                  <div class="banner">
-                    <Sprite name="logo" size={40} />
+        <div class="quaker" ref={quaker}>
+          <div class="scene" key={sceneKey}>
+            <div class="ceiling" />
+            <div class="floor" />
+            <div class="motes" />
+            {corridor ? (
+              <Torch left={430} top={270} />
+            ) : (
+              <>
+                <Torch left={340} />
+                <Torch left={520} />
+                <Window left={188} />
+                <Window left={600} moon />
+                {room.type === 'boss' ? (
+                  <div class="hung-bell">
+                    <div class="rope" />
+                    <Sprite name="bell" size={144} />
                   </div>
-                </>
-              )}
-            </>
-          )}
-          <div class="pillar left" />
-          <div class="pillar right" />
-          <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
-          {hasLadder ? (
-            <>
-              <div class="hatch" />
-              <div class="room-ladder" />
-              <div class="sign">To floor {run.floor + 2}</div>
-            </>
-          ) : (
-            room.type !== 'boss' && <div class="doorway exit" />
-          )}
-          {room.type === 'treasure' && (
-            <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
-              <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={96} />
-            </div>
-          )}
-
-          {e && (
-            <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
-              <div class="plate" style={css({ width: e.boss ? 240 : 160 })}>
-                <div class="row-between pix12 shadowed">
-                  <span>{e.name}</span>
-                  <span>{Math.max(0, Math.ceil(e.hp))}</span>
-                </div>
-                <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
-                {(e.stun > 0 || e.slow > 0) && <div class="pix12 shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
-              </div>
-              <div class="shadow" style={css({ width: enemySize * 0.8 })} />
-              <div class={replay('lunge-l', run.enemyAttackSeq)}>
-                <div class={replay('hit', run.enemyHurtSeq)}>
-                  <div class={e.slow > 0 ? 'chilled' : ''}>
-                    <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
-                  </div>
-                </div>
-              </div>
-              {e.stun > 0 && (
-                <div class="stun-stars">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} class={`orbit o${i}`}>
-                      <Sprite name="star" size={30} />
+                ) : (
+                  <>
+                    <div class="banner-rod" />
+                    <div class="banner">
+                      <Sprite name="logo" size={40} />
                     </div>
-                  ))}
+                  </>
+                )}
+              </>
+            )}
+            <div class="pillar left" />
+            <div class="pillar right" />
+            <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
+            {hasLadder ? (
+              <>
+                <div class="hatch" />
+                <div class="room-ladder" />
+                <div class="sign">To floor {run.floor + 2}</div>
+              </>
+            ) : (
+              room.type !== 'boss' && <div class="doorway exit" />
+            )}
+            {room.type === 'treasure' && (
+              <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
+                <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={96} />
+              </div>
+            )}
+
+            {e && (
+              <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
+                <div class="plate" style={css({ width: e.boss ? 240 : 160 })}>
+                  <div class="row-between pix12 shadowed">
+                    <span>{e.name}</span>
+                    <span>{Math.max(0, Math.ceil(e.hp))}</span>
+                  </div>
+                  <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+                  {(e.stun > 0 || e.slow > 0) && <div class="pix12 shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
                 </div>
-              )}
-              {e.slow > 0 && <div class="chill-flakes" />}
-            </div>
-          )}
-          {run.dying && (
-            <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
-              <Sprite name={run.dying.type} size={run.dying.boss ? 256 : run.dying.elite ? 176 : 144} />
-            </div>
-          )}
+                <div class="shadow" style={css({ width: enemySize * 0.8 })} />
+                <div class={e.slow > 0 ? 'chilled' : ''}>
+                  <FoeSprite type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
+                </div>
+                {e.stun > 0 && (
+                  <div class="stun-stars">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} class={`orbit o${i}`}>
+                        <Sprite name="star" size={30} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {e.slow > 0 && <div class="chill-flakes" />}
+              </div>
+            )}
+            {run.dying && (
+              <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+                <FoeSprite type={run.dying.type} size={run.dying.boss ? 256 : run.dying.elite ? 176 : 144} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -247,6 +256,7 @@ export function RoomView() {
       </div>
 
       <ClassFx classId={c.classId} acts={run.acts} siphon={c.skills.includes('siphon')} enemyY={aim.current} />
+      {e && fighting && <FoeFx type={e.type} seq={attacks} who={`${sceneKey}-${run.roomIndex}`} left={foeLeft} size={enemySize} feet={e.type === 'bat' ? 230 : 150} />}
       {run.fx.map((fx) => (
         <FloatText key={fx.id} fx={fx} />
       ))}

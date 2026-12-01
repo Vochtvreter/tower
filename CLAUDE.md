@@ -39,5 +39,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
   `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
   class. Divide move durations by `--gs` so they keep up with the game speed.
+- Enemy animations work the same way from what the simulation already exposes:
+  `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
+  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
+  are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
+  on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
+  (`FOE_PARTS` in `sprites.tsx`) and a block in `foes.css`. In that file,
+  wind-up rules must come after attack rules.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

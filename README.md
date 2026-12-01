@@ -38,6 +38,15 @@ manage things.
   skill has its own animation (a wide gold arc for Cleave, a ring of flame for
   Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
   levelling up and falling.
+- **Enemies.** Each kind has its own way of moving and fighting too, and winds
+  up visibly just before it strikes. The **Gloom Slime** drops from the
+  ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
+  rears and dives to bite; the **Bone Guard** pulls itself out of the floor and
+  brings a club down while its skull chatters (and jumps off its neck when
+  hit); the **Lantern Wraith** flickers in and throws fire from its lantern;
+  **The Bell Warden** lands hard, then alternates a fist slam that heaves the
+  floor with a toll of the bell it wears for a head. Elites burn red at the
+  edges.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
@@ -79,6 +88,9 @@ when loaded. There is no offline progress yet.
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
+| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and club, lantern, bell and arms) |
+| `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
+| `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
