@@ -21,7 +21,7 @@ export const ROOM_CHROME = 272;
 export const TOWER_W = 506;
 export const TOWER_H = 664;
 /** Width kept free on the right of the tower for the gate card and legend. */
-export const TOWER_SIDE = 262;
+export const TOWER_SIDE = 302;
 
 export interface Layout {
   /** Screen pixels per design pixel. */

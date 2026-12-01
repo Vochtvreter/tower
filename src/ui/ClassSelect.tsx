@@ -36,6 +36,9 @@ function useShowcase(classId: ClassId): { act: string | null; actId: number } {
   return { act: n ? moves[(n - 1) % moves.length] : null, actId: n };
 }
 
+/** How each class plays, in two words, so the choice is about feel rather than numbers. */
+const PLAY_STYLE: Record<ClassId, string> = { knight: 'Steady and tough', spellwright: 'Fast and fragile' };
+
 /** What each class's item types are called on the card. */
 const GEAR_KIND: Record<string, string> = { sword: 'Wields swords', shield: 'Carries shields', mail: 'Wears mail', grimoire: 'Casts from grimoires', codex: 'Wards with codices', robe: 'Wears robes' };
 
@@ -54,7 +57,10 @@ function ClassCard({ classId }: { classId: ClassId }) {
         <div class="slab b" />
       </div>
       <div class="stack6">
-        <h2 class="class-name" style={css({ color: cls.accent })}>{cls.name}</h2>
+        <div class="row-between baseline">
+          <h2 class="class-name" style={css({ color: cls.accent })}>{cls.name}</h2>
+          <span class="style-tag">{PLAY_STYLE[classId]}</span>
+        </div>
         <div class="class-tag">{cls.tagline}</div>
       </div>
       <div class="class-cols">
@@ -106,6 +112,7 @@ export function ClassSelect() {
         <ClassCard classId="knight" />
         <ClassCard classId="spellwright" />
       </div>
+      <div class="class-note">You can switch climber at any time. Each keeps their own level; gold and items are shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower

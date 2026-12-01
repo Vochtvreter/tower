@@ -82,6 +82,13 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3
 .btn.toggle i { width: 10px; height: 10px; background: var(--stone-dark); transition: background .15s ease, box-shadow .15s ease; }
 .btn.toggle.on i { background: var(--green); box-shadow: 0 0 8px rgba(139, 224, 92, .9); }
 .btn.back { position: absolute; left: 24px; top: 24px; }
+/* A stepper with nothing to step is plain, so it does not look like something to press. */
+.btn.sq.primary:disabled { background: var(--panel-2); color: var(--stone-dark); box-shadow: none; opacity: 1; }
+.btn.sq.gain { width: auto; min-width: 58px; padding: 0 8px; font-size: 13px; animation: nudge 1.4s ease-in-out infinite; }
+.seg { display: flex; gap: 2px; padding: 2px; background: var(--ink); }
+.seg button { height: 32px; min-width: 38px; padding: 0 8px; border: 0; background: var(--panel-2); color: var(--muted); font-family: var(--pix); font-size: 12px; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.seg button:hover { background: var(--line); color: var(--text); }
+.seg button.on { background: var(--line); color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 .badge { min-width: 22px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--amber); color: var(--night); font-family: var(--pix); font-weight: 700; font-size: 11px; animation: blink 1.4s ease-in-out infinite; }
 .badge.good { background: var(--green); animation: none; }
 .link { border: 0; background: none; padding: 6px 0; color: var(--muted); font-size: 18px; text-decoration: underline; cursor: pointer; }
@@ -163,7 +170,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .camera { position: absolute; top: 26px; right: 30px; display: flex; gap: 4px; padding: 4px; background: var(--ink); z-index: 4; }
 .camera button { height: 36px; padding: 0 14px; border: 0; background: var(--panel-2); color: var(--text); font-family: var(--pix); font-size: 12px; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .camera button:hover { background: var(--line); }
-.camera button.on { background: var(--amber); color: var(--night); font-weight: 700; box-shadow: inset 0 3px 0 var(--amber-hi), inset 0 -3px 0 var(--amber-lo); }
+.camera button.on { background: var(--line); color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 
 .panel { width: var(--panel-w); flex: none; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, #211e3b, var(--panel) 160px); border-left: 4px solid var(--ink); }
 .hero-head { display: flex; flex-direction: column; gap: 8px; }
@@ -182,8 +189,9 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--ink); }
 .tabs button { height: 36px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--panel-2); color: var(--muted); font-family: var(--pix); font-size: 13px; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .tabs button:hover { background: var(--line); color: var(--text); }
-.tabs button.on { background: var(--amber); color: var(--night); font-weight: 700; box-shadow: inset 0 3px 0 var(--amber-hi), inset 0 -3px 0 var(--amber-lo); }
-.tabs button.on .badge { background: var(--night); color: var(--amber-hi); }
+/* Amber fill is kept for the one main action on screen. Switches that only show where you are
+   (tabs, camera, speed) are quieter: light text on a raised tile with an amber underline. */
+.tabs button.on { background: var(--line); color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 .tab-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overflow-x: hidden; animation: tabIn .22s var(--ease-out); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .block { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
 .block h2 .count { color: var(--muted); font-weight: 400; margin-left: 6px; }
@@ -211,7 +219,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .skill-line .pix13 { color: var(--soft); }
 .skill-line.on { box-shadow: inset 3px 0 0 var(--amber); }
 .skill-line.on .pix13, .skill-line.on .fs14 { color: var(--amber); }
-.skill-line.locked { opacity: .6; }
+.skill-line.locked .pix13, .skill-line.locked .fs14 { color: var(--stone); }
+.skill-line.locked .skill-desc { color: var(--muted); }
 .skill-desc { font-size: 19px; color: var(--soft); }
 .slot-tag { width: 76px; flex: none; text-align: right; font-size: 17px; color: var(--muted); }
 .skill-detail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; min-height: 58px; }
@@ -231,22 +240,36 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .offer-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .offer-name { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .offer-name .muted { font-size: 17px; }
+.tag-up { margin-left: 8px; padding: 1px 6px; background: var(--green); color: var(--night); font-family: var(--pix); font-weight: 700; font-size: 10px; vertical-align: 2px; }
+.buy-col { flex: none; }
+.buy-price { display: inline-flex; align-items: center; gap: 6px; }
+.btn.buy.short { flex-direction: column; gap: 1px; opacity: 1; background: var(--well); color: var(--muted); box-shadow: inset 0 0 0 2px #262248; }
+.btn.buy.short .buy-price { opacity: .7; }
+.need { font-family: var(--body); font-size: 16px; color: #ff9aa0; white-space: nowrap; }
+.next-up { color: var(--soft); }
+.next-up.big { color: var(--amber-hi); }
 .offer-empty { padding: 24px 12px; text-align: center; line-height: 1.05; }
 .btn.buy { min-width: 96px; height: 40px; }
 
 /* ---- the gate card: last climb's results and the start button ---- */
-.gate-card { position: absolute; right: 30px; top: 100px; width: 232px; padding: 14px; display: flex; flex-direction: column; gap: 9px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
-.gate-card.fell { box-shadow: 0 0 0 4px #c9414a, 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); }
+.gate-card { position: absolute; right: 30px; top: 100px; width: 272px; padding: 14px; display: flex; flex-direction: column; gap: 9px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
 .gate-title { font-family: var(--pix); font-weight: 700; font-size: 22px; line-height: 1.1; }
-.gate-title.fell { color: #ff5d6c; text-shadow: 3px 3px 0 #4a1420; }
+.gate-title.best { color: #c9f7a8; text-shadow: 3px 3px 0 #1d3a1a; }
 .gate-title.cleared { color: #ffc94a; text-shadow: 3px 3px 0 #5a3a10; }
-.reward { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 2px 8px; padding: 8px 10px; background: #2c2440; box-shadow: inset 0 0 0 2px #4a3a5c; }
-.reward b { font-family: var(--pix); font-size: 20px; color: var(--amber-hi); }
-.reward span { grid-column: 1 / 3; font-size: 17px; color: var(--muted); }
-.gate-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .8fr); gap: 6px; }
-.gate-grid div { display: flex; flex-direction: column; gap: 3px; padding: 6px; background: var(--well); font-size: 16px; }
-.gate-grid b { font-family: var(--pix); font-weight: 400; font-size: 13px; }
 .gate-loot { display: flex; align-items: center; gap: 6px; }
+.gains { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
+.gain { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--muted); }
+.gain b { font-family: var(--pix); font-weight: 700; font-size: 16px; }
+.gain-xp { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; font-size: 17px; color: var(--muted); }
+.gain-tip { padding-top: 6px; border-top: 2px solid #262248; font-size: 17px; color: var(--soft); line-height: 1.05; }
+.chores { display: flex; flex-direction: column; gap: 4px; }
+.chores .pix12 { margin-bottom: 2px; }
+.chore { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: var(--panel-2); color: var(--text); font-size: 18px; line-height: 1.02; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--green); transition: background .12s ease; }
+.chore:hover { background: var(--line); }
+.chore span { flex: 1; min-width: 0; }
+.chore i { font-style: normal; font-size: 22px; color: var(--green); }
+.how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
 .climb-btn { overflow: hidden; }
 .climb-btn > span { position: relative; }
 .climb-fill { position: absolute !important; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, .38); transition: width .1s linear; }
@@ -306,11 +329,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .occupants { display: flex; align-items: flex-end; gap: 12px; align-self: flex-end; }
 .boss-tag { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-family: var(--pix); font-size: 12px; color: #ff8087; }
 
-.focus-card { position: absolute; right: 30px; top: 100px; width: 232px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
+.focus-card { position: absolute; right: 30px; top: 100px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
 .focus-card:hover .fake { filter: brightness(1.12); }
 .focus-enemy { display: flex; align-items: center; gap: 10px; }
 .focus-enemy > span { display: flex; flex-direction: column; gap: 2px; font-size: 18px; }
-.legend { position: absolute; right: 30px; bottom: 56px; width: 232px; padding: 10px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; background: rgba(11, 10, 20, .82); font-size: 18px; color: var(--soft); }
+.legend { position: absolute; right: 30px; bottom: 56px; width: 272px; padding: 10px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; background: rgba(11, 10, 20, .82); font-size: 18px; color: var(--soft); }
 .legend div { display: flex; align-items: center; gap: 8px; }
 .sw { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--stone); flex: none; }
 .sw.lit { background: #5a3550; } .sw.dim { background: #211d3d; }
@@ -321,6 +344,13 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .room-view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 40%, rgba(7, 6, 13, .7) 100%); }
 .room-board { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; gap: 18px; }
 .room-plate { height: 60px; flex: none; display: flex; flex-direction: column; justify-content: space-between; }
+.room-title { display: flex; align-items: center; gap: 16px; }
+.room-steps { display: flex; align-items: center; gap: 4px; }
+.room-steps i { width: 18px; height: 8px; background: var(--line); }
+.room-steps i.done { background: var(--amber-lo); }
+.room-steps i.now { background: var(--amber-hi); box-shadow: 0 0 8px rgba(255, 233, 168, .6); }
+.room-steps b { margin-left: 6px; font-weight: 400; font-size: 18px; color: var(--muted); }
+.room-steps b.boss { color: #ff8087; }
 .enemy-pips { display: flex; align-items: center; gap: 6px; min-height: 36px; font-size: 19px; }
 .pip { width: 36px; height: 36px; background: var(--night); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .pip.done { opacity: .45; }
@@ -444,6 +474,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .slab { position: relative; height: 10px; }
 .slab.a { width: 220px; background: #8f89b3; } .slab.b { width: 260px; background: var(--stone-dark); }
 .class-name { font-size: 28px; }
+.style-tag { padding: 3px 8px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; font-size: 19px; color: var(--soft); white-space: nowrap; }
+.class-note { position: relative; font-size: 20px; color: var(--muted); }
 .class-tag { font-size: 23px; color: var(--soft); line-height: 1.05; }
 .class-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; font-size: 20px; }
 .pips5 { display: flex; gap: 3px; }
@@ -544,7 +576,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes motes { 0% { transform: translate(0, 0); opacity: .5; } 50% { opacity: 1; } 100% { transform: translate(18px, -30px); opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob, .twinkle, .blink, .pulse, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
+  .bob, .twinkle, .blink, .pulse, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
   .layer { transition: opacity .2s linear, visibility 0s; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }

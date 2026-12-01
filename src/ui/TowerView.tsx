@@ -1,10 +1,11 @@
-import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns } from '../game/data';
+import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, hero, towerOpen } from '../game/sim';
+import { buyPrice, currentRoom, hero, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, setCamera, startClimb, toggleAuto, ui } from '../store';
-import { Bar, Coin, ItemTile, clock, fmt } from './common';
+import { game, go, setCamera, setTab, startClimb, toggleAuto, ui } from '../store';
+import type { Tab } from '../store';
+import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -227,49 +228,102 @@ function focusText(run: Run): { head: string; line: string } {
   }
 }
 
+/** A thing worth doing at the gate before the next climb, with the tab that does it. */
+interface Chore {
+  tab: Tab;
+  icon: string;
+  text: string;
+}
+
+function chores(): Chore[] {
+  const c = hero(game);
+  const out: Chore[] = [];
+  const points = unspentPoints(c);
+  if (points > 0) out.push({ tab: 'build', icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
+  const better = game.save.backpack.filter(isUpgrade).length;
+  if (better > 0) out.push({ tab: 'items', icon: 'armor', text: `${better} better ${better === 1 ? 'item' : 'items'} in your pack` });
+  const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
+  if (deals > 0) out.push({ tab: 'shop', icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
+  return out;
+}
+
+/**
+ * What the last climb achieved. A fall is the normal end of a climb, so the
+ * card leads with what was gained and what to do next, not with the defeat.
+ */
 function ResultBody({ r }: { r: RunResult }) {
-  const title = r.outcome === 'fell' ? 'You fell' : r.outcome === 'cleared' ? 'Tower cleared' : 'Back at the gate';
+  const run = game.run!;
+  const tower = TOWERS[run.towerId];
+  const c = hero(game);
+  const start = ui.climbStart;
+  const newBest = r.outcome !== 'cleared' && !!start && r.floor > Math.max(1, start.best);
+  const levels = start ? c.level - start.level : 0;
+  const title = r.outcome === 'cleared' ? 'Tower cleared' : newBest ? `New best: floor ${r.floor}` : `Reached floor ${r.floor}`;
   const line =
     r.outcome === 'fell'
-      ? `Floor ${r.floor} · ${r.roomName}. Struck down by ${r.lastHit ? r.lastHit.enemy : 'the tower'}.`
+      ? `Fell in the ${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
       : r.outcome === 'cleared'
-        ? `${ENEMIES[TOWERS[game.run!.towerId].boss].name} is defeated. Every floor is yours.`
-        : `You walked back from floor ${r.floor}.`;
+        ? `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`
+        : 'You walked back to the gate.';
+  const need = xpToNext(c.level);
+  const todo = chores();
   return (
     <>
       <span class="pix12 muted">
-        Run {r.runNumber} · {clock(r.time)}
+        Climb {r.runNumber} · {clock(r.time)}
       </span>
-      <span class={`gate-title ${r.outcome}`}>{title}</span>
+      <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : newBest ? 'best' : ''}`}>{title}</span>
       <span class="soft">{line}</span>
-      <div class="reward">
-        <Coin size={26} />
-        <b>+{fmt(r.reward)}</b>
-        <span>{r.reward > 0 ? `reward for reaching floor ${r.floor}` : 'Reach floor 2 to earn a climb reward'}</span>
-      </div>
-      <div class="gate-grid">
-        <div>
-          <span class="muted">Gold</span>
+
+      <div class="gains">
+        <div class="gain">
+          <Coin size={20} />
           <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold)}</b>
+          <span>gold found</span>
         </div>
-        <div>
-          <span class="muted">Experience</span>
+        {r.reward > 0 && (
+          <div class="gain">
+            <Coin size={20} />
+            <b style={css({ color: '#ffe9a8' })}>+{fmt(r.reward)}</b>
+            <span>reward for floor {r.floor}</span>
+          </div>
+        )}
+        <div class="gain">
+          <Sprite name="star" size={20} />
           <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
+          <span>{levels > 0 ? `experience · ${levels === 1 ? 'level up!' : `${levels} levels up!`}` : 'experience'}</span>
         </div>
-        <div>
-          <span class="muted">Slain</span>
-          <b>{r.kills}</b>
+        <div class="gain-xp">
+          <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
+          <span>
+            {fmt(need - c.xp)} XP to level {c.level + 1}
+          </span>
         </div>
+        {r.reward === 0 && r.outcome === 'fell' && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
+
       {r.loot.length > 0 && (
         <div class="gate-loot">
           <span class="muted fs14">Found</span>
-          {r.loot.slice(-4).map((item) => (
-            <div style={css({ width: 40 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={40} icon={28} />
+          {r.loot.slice(-5).map((item) => (
+            <div style={css({ width: 36 })} key={item.id}>
+              <ItemTile item={item} where="loot" height={36} icon={24} />
             </div>
           ))}
-          {r.loot.length > 4 && <span class="muted fs14">+{r.loot.length - 4}</span>}
+          {r.loot.length > 5 && <span class="muted fs14">+{r.loot.length - 5}</span>}
+        </div>
+      )}
+
+      {todo.length > 0 && (
+        <div class="chores">
+          <span class="pix12 amber">Before you climb</span>
+          {todo.map((t) => (
+            <button type="button" key={t.tab} class="chore" onClick={() => setTab(t.tab)}>
+              <Sprite name={t.icon} size={20} />
+              <span>{t.text}</span>
+              <i aria-hidden="true">›</i>
+            </button>
+          ))}
         </div>
       )}
     </>
@@ -296,13 +350,26 @@ function GateCard() {
           <span class="pix12 amber">At the gate</span>
           <span class="gate-title">{tower.name}</span>
           <span class="soft">
-            {tower.blurb} {tower.floors.length} floors and a boss at the top.
+            {tower.floors.length} floors, with a boss at the top.
           </span>
-          <span class="muted fs14">
-            {tower.baseDepth === 0
-              ? `${c.name} fights alone; your job is the build. You start with no gear, so expect to fall early.`
-              : 'A new tower: tougher enemies, better loot, and a shop stocked to match.'}
-          </span>
+          {tower.baseDepth === 0 ? (
+            <ul class="how">
+              <li>
+                <Sprite name={c.classId} size={24} />
+                <span>{c.name} climbs and fights alone.</span>
+              </li>
+              <li>
+                <Sprite name="power" size={24} />
+                <span>You shape the build: stats, skills and gear.</span>
+              </li>
+              <li>
+                <Sprite name="grave" size={24} />
+                <span>Falling is part of it. You keep everything and climb again stronger.</span>
+              </li>
+            </ul>
+          ) : (
+            <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+          )}
         </>
       )}
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>

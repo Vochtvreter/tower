@@ -183,8 +183,16 @@ export function RoomView() {
     <div class={`room-view type-${room.type} theme-${tower.theme}`} style={css({ '--gs': String(speed) })}>
       <div class="room-board" style={css({ width: ROOM_W * zoom })}>
         <div class="room-plate">
-          <div class="pix16b shadowed">
-            Floor {run.floor + 1} · {room.name}
+          <div class="room-title">
+            <span class="pix16b shadowed">
+              Floor {run.floor + 1} · {room.name}
+            </span>
+            <span class="room-steps" role="img" aria-label={`Room ${run.room + 1} of ${floor.rooms.length} on this floor`}>
+              {floor.rooms.map((_, i) => (
+                <i key={i} class={i < run.room ? 'done' : i === run.room ? 'now' : ''} />
+              ))}
+              <b class={run.floor === tower.floors.length - 1 ? 'boss' : ''}>{run.floor === tower.floors.length - 1 ? 'Top floor' : `then floor ${run.floor + 2}`}</b>
+            </span>
           </div>
           <div class="enemy-pips">
             {run.roomTotal > 0 &&

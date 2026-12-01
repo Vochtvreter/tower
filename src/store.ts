@@ -40,6 +40,8 @@ export const ui = {
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
+  /** Best floor and level when the current (or last) climb set off. */
+  climbStart: null as { best: number; level: number } | null,
   /** How the game is laid out in the current window (see ui/stage.ts). */
   layout: computeLayout(MIN_W, MIN_H),
 };
@@ -134,6 +136,7 @@ export function travel(towerId: string) {
 }
 
 export function startClimb() {
+  markClimbStart();
   act(() => beginClimb(game));
 }
 
@@ -148,10 +151,16 @@ export function setCamera(camera: Camera) {
   notify();
 }
 
-export function cycleSpeed() {
+export function setSpeed(speed: number) {
   act(() => {
-    game.save.speed = game.save.speed >= 4 ? 1 : game.save.speed * 2;
+    game.save.speed = speed;
   });
+}
+
+/** Note the climber's standing as a climb sets off, so the gate can show what the climb gained. */
+function markClimbStart() {
+  if (!game.run || !game.save.classId) return;
+  ui.climbStart = { best: game.save.towers[game.run.towerId].best, level: game.save.chars[game.save.classId].level };
 }
 
 export function toggleAuto() {
@@ -223,6 +232,8 @@ function advance() {
         ui.camera = 'tower';
         saveNow();
       } else if (before === 'intro') ui.camera = 'room';
+      // A climb that set off by itself (auto-climb) starts from here.
+      if (before === 'gate') markClimbStart();
     }
   }
   sinceSave += elapsed;

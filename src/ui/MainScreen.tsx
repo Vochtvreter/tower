@@ -1,6 +1,6 @@
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
-import { cycleSpeed, doRetreat, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
+import { doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
 import { css } from './css';
 import { Panel } from './Panel';
@@ -42,11 +42,15 @@ function Hud() {
           {...tipProps('Auto-climb', 'When on, the next climb starts by itself after a short wait at the gate.')}
         >
           <i />
-          Auto-climb
+          Auto-climb {game.save.autoClimb ? 'on' : 'off'}
         </button>
-        <button type="button" class="btn small" onClick={cycleSpeed} aria-label={`Game speed ${game.save.speed}x. Click to change.`} {...tipProps('Game speed', 'Switch between 1x, 2x and 4x.')}>
-          Speed {game.save.speed}x
-        </button>
+        <div class="seg" role="group" aria-label="Game speed" {...tipProps('Game speed', 'How fast the climb plays out.')}>
+          {[1, 2, 4].map((n) => (
+            <button type="button" key={n} class={game.save.speed === n ? 'on' : ''} aria-pressed={game.save.speed === n} aria-label={`Speed ${n}x`} onClick={() => setSpeed(n)}>
+              {n}x
+            </button>
+          ))}
+        </div>
         <button type="button" class="btn small" onClick={() => go('towers')}>
           Towers
         </button>

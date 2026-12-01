@@ -20,7 +20,7 @@ const WINDOWS: [number, number][] = [
 describe('computeLayout', () => {
   it('is the minimum layout at its natural size', () => {
     const l = computeLayout(MIN_W, MIN_H);
-    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, extra: 0, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 120 });
+    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, extra: 0, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 80 });
   });
 
   it('shrinks the minimum layout to fit a small window', () => {

@@ -1,4 +1,4 @@
-import { BACKPACK_SIZE, CLASSES, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
   buyItem,
@@ -80,6 +80,10 @@ function HeroHeader() {
   const cls = CLASSES[c.classId];
   const stats = heroStats(c);
   const need = xpToNext(c.level);
+  // Name what the next level brings, so the bar is a reason to keep climbing.
+  const nextLevel = c.level + 1;
+  const nextSkill = classSkills(c.classId).find((s) => s.unlock === nextLevel);
+  const nextUp = nextSkill ? `Level ${nextLevel} unlocks ${nextSkill.name}` : SLOT_UNLOCKS.includes(nextLevel) ? `Level ${nextLevel} opens a skill slot` : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
@@ -107,7 +111,7 @@ function HeroHeader() {
             <span>
               {fmt(c.xp)} / {fmt(need)} XP
             </span>
-            <span>Level {c.level + 1} next</span>
+            <span class={nextSkill ? 'next-up big' : 'next-up'}>{nextUp}</span>
           </div>
         </div>
       </div>
@@ -161,8 +165,8 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
       <button type="button" class="btn sq" disabled={c.points[stat] <= 0} onClick={() => act(() => allocate(game, stat, -1))} aria-label={`Take a point back from ${info.name}`}>
         −
       </button>
-      <button type="button" class="btn sq primary" disabled={spare <= 0} onClick={() => act(() => allocate(game, stat, 1))} aria-label={`Add a point to ${info.name} (+${per})`}>
-        +
+      <button type="button" class={`btn sq primary ${spare > 0 ? 'gain' : ''}`} disabled={spare <= 0} onClick={() => act(() => allocate(game, stat, 1))} aria-label={`Add a point to ${info.name} (+${per})`}>
+        {spare > 0 ? `+${per}` : '+'}
       </button>
     </div>
   );
@@ -524,6 +528,8 @@ function ShopTab() {
         {game.save.shop.map((item) => {
           const price = buyPrice(item);
           const cant = !open ? 'The shop is closed while you climb.' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
+          // Short of gold is the one reason a player can act on, so the button says by how much.
+          const short = open && game.save.gold < price;
           const usable = canUse(item, c.classId);
           const worn = usable ? wornFor(item) : undefined;
           const delta = worn ? itemPower(item) - itemPower(worn) : 0;
@@ -535,6 +541,7 @@ function ShopTab() {
               <div class="offer-mid">
                 <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
                   {itemName(item)} <span class="muted">Lv {item.level}</span>
+                  {worn && delta > 0 && <span class="tag-up">Upgrade</span>}
                 </div>
                 <div class="muted fs14 clip">{statSummary(item)}</div>
                 {compare && (
@@ -553,23 +560,28 @@ function ShopTab() {
                   </div>
                 )}
               </div>
-              <button
-                type="button"
-                class={`btn buy ${cant ? '' : 'primary'}`}
-                disabled={!!cant}
-                title={cant || undefined}
-                onClick={() =>
-                  act(() => {
-                    if (buyItem(game, item.id)) {
-                      ui.selectedItem = item.id;
-                      toast(`Bought ${itemName(item)}. It is in your backpack.`);
-                    }
-                  })
-                }
-              >
-                <Coin size={14} />
-                {fmt(price)}
-              </button>
+              <div class="buy-col">
+                <button
+                  type="button"
+                  class={`btn buy ${cant ? '' : 'primary'} ${short ? 'short' : ''}`}
+                  disabled={!!cant}
+                  title={cant || undefined}
+                  onClick={() =>
+                    act(() => {
+                      if (buyItem(game, item.id)) {
+                        ui.selectedItem = item.id;
+                        toast(`Bought ${itemName(item)}. It is in your backpack.`);
+                      }
+                    })
+                  }
+                >
+                  <span class="buy-price">
+                    <Coin size={14} />
+                    {fmt(price)}
+                  </span>
+                  {short && <span class="need">{fmt(price - game.save.gold)} short</span>}
+                </button>
+              </div>
             </div>
           );
         })}
