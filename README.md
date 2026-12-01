@@ -15,6 +15,15 @@ npm test         # game rules + balance checks
 npm run build    # type-check and build to dist/
 ```
 
+## Play it online
+
+Every push to `main` runs the tests, builds the game and publishes it to
+GitHub Pages: <https://vochtvreter.github.io/tower/>
+
+The workflow is `.github/workflows/pages.yml`. It needs Pages switched on once
+in the repository: **Settings → Pages → Build and deployment → Source: GitHub
+Actions**.
+
 ## How it plays
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
