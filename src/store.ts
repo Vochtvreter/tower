@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, migrateSave, newSave, retreat, step, touchGate } from './game/sim';
-import type { ClassId, Game, Item, Save } from './game/types';
+import { beginClimb, chooseClass, enterTower, hero, migrateSave, newSave, retreat, step, touchGate } from './game/sim';
+import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
+import { SLOTS } from './game/types';
 
 const KEY = 'tower-save-v1';
 const DT = 1 / 60;
@@ -8,6 +9,13 @@ const DT = 1 / 60;
 export type Screen = 'main' | 'class' | 'towers';
 export type Camera = 'tower' | 'room';
 export type Tab = 'build' | 'items' | 'shop';
+
+/** A build being tried out in the planner. Items are kept by id so a sold or upgraded item stays in step. */
+export interface Plan {
+  points: Record<StatId, number>;
+  skills: string[];
+  items: Partial<Record<Slot, number>>;
+}
 
 /** A floating hint shown next to whatever the pointer is over. */
 export type Tip =
@@ -39,6 +47,10 @@ export const ui = {
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
+  /** The planner window's draft build, or null while the window is closed. */
+  planner: null as Plan | null,
+  /** Plans set aside in the planner to compare with one another. Not saved. */
+  kept: [] as Plan[],
   /** Current scale of the 1420x800 stage on screen. */
   scale: 1,
 };
@@ -90,9 +102,35 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good') {
   notify();
 }
 
+/** A plan that matches the climber exactly as they are. */
+export function currentPlan(): Plan {
+  const c = hero(game);
+  const items: Plan['items'] = {};
+  for (const slot of SLOTS) {
+    const item = c.equipment[slot];
+    if (item) items[slot] = item.id;
+  }
+  return { points: { ...c.points }, skills: [...c.skills], items };
+}
+
+export function openPlanner() {
+  act(() => {
+    ui.planner = currentPlan();
+    ui.tip = null;
+  });
+}
+
+export function closePlanner() {
+  act(() => {
+    ui.planner = null;
+    ui.tip = null;
+  });
+}
+
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    ui.planner = null;
     ui.tip = null;
     ui.confirmReset = false;
   });
@@ -114,6 +152,8 @@ export function pickClass(classId: ClassId) {
       ui.selectedSkill = null;
       ui.camera = 'tower';
     }
+    ui.planner = null;
+    ui.kept = [];
     ui.screen = 'main';
   });
 }
@@ -155,6 +195,8 @@ export function resetProgress() {
   ui.selectedSkill = null;
   ui.tip = null;
   ui.confirmReset = false;
+  ui.planner = null;
+  ui.kept = [];
   saveNow();
   notify();
 }

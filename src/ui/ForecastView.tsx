@@ -1,12 +1,11 @@
-import { FORECAST_CLIMBS, differs, placeAt } from '../game/forecast';
+import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import type { Item } from '../game/types';
-import { forecastForBuild, forecastWearing, forecastsAvailable } from '../forecasting';
-import { game, tipProps } from '../store';
+import { forecastForBuild, forecastsAvailable } from '../forecasting';
+import { game, openPlanner, tipProps } from '../store';
 
 type Tone = 'up' | 'down' | '';
 
-interface Reading {
+export interface Reading {
   id: 'reach' | 'time' | 'gold';
   label: string;
   value: string;
@@ -67,7 +66,7 @@ function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
 }
 
 /** Turn a forecast into the lines the UI shows, compared with another forecast if given. */
-function readings(f: Forecast, than?: Forecast): Reading[] {
+export function readings(f: Forecast, than?: Forecast): Reading[] {
   // Rates are shown per real minute, so they match the gold counter at the current speed.
   const speed = game.save.speed;
   const gold = (): { diff?: string; tone: Tone } => {
@@ -94,7 +93,7 @@ function readings(f: Forecast, than?: Forecast): Reading[] {
       label: 'Reaches',
       value: reachText(f),
       ...(than ? reachDiff(f, than) : { tone: '' as Tone }),
-      hint: `Where your next climb is likely to end: the average of up to ${FORECAST_CLIMBS} simulated climbs with exactly this build. For a room, the percentage is how much of it gets beaten.${sometimes}${close}`,
+      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the percentage is how much of it gets beaten.${sometimes}${close}`,
     },
     {
       id: 'time',
@@ -113,7 +112,7 @@ function readings(f: Forecast, than?: Forecast): Reading[] {
   ];
 }
 
-function Diff({ r }: { r: Reading }) {
+export function Diff({ r }: { r: Reading }) {
   if (r.diff === undefined) return null;
   return <span class={`diff ${r.tone}`}>{r.diff}</span>;
 }
@@ -142,43 +141,9 @@ export function BuildForecastStrip() {
           <Diff r={r} />
         </span>
       ))}
-    </div>
-  );
-}
-
-/** What changes if `item` is worn: full lines for the tooltip, or a one-line summary for the item card. */
-export function WearForecast({ item, compact }: { item: Item; compact?: boolean }) {
-  if (!forecastsAvailable()) return null;
-  const now = forecastForBuild().value;
-  const worn = forecastWearing(item);
-  if (!now || !worn) {
-    return <div class={`wear-forecast pending ${compact ? 'compact' : ''}`}>{compact ? 'Forecasting…' : 'Forecasting climbs with it…'}</div>;
-  }
-  const lines = readings(worn, now);
-  if (compact) {
-    const changed = lines.filter((r) => r.diff !== '=' && r.diff !== '≈');
-    return (
-      <div class="wear-forecast compact" {...tipProps('If you equip it', `How your next climb changes with this item on, from up to ${FORECAST_CLIMBS} simulated climbs each way. Changes smaller than the luck between climbs are left out. Hover the item for the full forecast.`)}>
-        <span>If equipped:</span>
-        {changed.length === 0 && <span>no clear change</span>}
-        {changed.map((r) => (
-          <span class="wear-part" key={r.id}>
-            {r.id === 'reach' ? 'reach' : r.label.toLowerCase()} <Diff r={r} />
-          </span>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div class="wear-forecast">
-      <div class="wear-head">If you equip it</div>
-      {lines.map((r) => (
-        <div class="wear-line" key={r.id}>
-          <span class="muted">{r.label}</span>
-          <b class="grow clip">{r.value}</b>
-          <Diff r={r} />
-        </div>
-      ))}
+      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything.')}>
+        Plan
+      </button>
     </div>
   );
 }

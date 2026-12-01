@@ -31,7 +31,7 @@ import { act, doRetreat, game, go, resetProgress, setTab, tipProps, toast, ui } 
 import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, wornFor } from './common';
 import { css } from './css';
-import { BuildForecastStrip, WearForecast } from './ForecastView';
+import { BuildForecastStrip } from './ForecastView';
 import { Sprite } from './sprites';
 
 /* ------------------------------------------------------------------ */
@@ -247,11 +247,7 @@ function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'pack' }) {
           Item power <b class="soft">{power}</b>
           {delta !== 0 && <span class={`diff ${delta > 0 ? 'up' : 'down'}`}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>}
         </span>
-        {where === 'pack' && usable ? (
-          <WearForecast item={item} compact />
-        ) : (
-          <span>{where === 'worn' ? 'Equipped' : `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only`}</span>
-        )}
+        <span>{where === 'worn' ? 'Equipped' : !usable ? `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only` : worn ? `vs ${itemName(worn)}` : 'Empty slot'}</span>
       </div>
       <div class="row8">
         {where === 'worn' ? (
@@ -383,7 +379,7 @@ function ItemsTab() {
         ) : (
           <div class="item-card hint">
             <div class="soft">Hover an item to see its stats. Click it to equip, sell or upgrade it; double-click equips straight away.</div>
-            <div class="muted fs14">A green arrow marks items with more item power. The forecast shows what an item really does to your climb.</div>
+            <div class="muted fs14">A green arrow marks items with more item power. Open the planner (Plan, above) to see what an item does to your climb.</div>
           </div>
         )}
       </div>

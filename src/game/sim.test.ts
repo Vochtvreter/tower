@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BACKPACK_SIZE, RARITY_AFFIXES, SHOP_SIZE, T_GATE, blockShare, climbReward, skillSlots } from './data';
 import {
   allocate,
+  applyBuild,
   beginClimb,
+  buildCost,
+  buildProblem,
   buyItem,
   buyPrice,
   chooseClass,
@@ -29,7 +32,7 @@ import {
   upgradeItem,
   weakerItems,
 } from './sim';
-import type { Game, Item } from './types';
+import type { Build, Game, Item } from './types';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
@@ -297,5 +300,86 @@ describe('old saves', () => {
     expect(save.backpack[0].affixes).toEqual([]);
     expect(migrateSave({ version: 99 })).toBeNull();
     expect(migrateSave(null)).toBeNull();
+  });
+});
+
+describe('applying a whole build', () => {
+  const blade = (id: number): Item => ({ id, base: 'sword', rarity: 'rare', level: 4, affixes: [] });
+
+  /** A level 6 knight at the gate with a spare sword in the backpack and one in the shop. */
+  function planning(): { g: Game; packed: Item; offered: Item; build: Build } {
+    const g = atGate();
+    const c = hero(g);
+    c.level = 6;
+    const packed = blade(7001);
+    const offered = blade(7002);
+    g.save.backpack.push(packed);
+    g.save.shop = [offered];
+    g.save.gold = 10_000;
+    return { g, packed, offered, build: { points: { health: 5, armor: 0, power: 8, speed: 2 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
+  }
+
+  it('sets points and skills and wears a backpack item, putting the old one away', () => {
+    const { g, packed, build } = planning();
+    const c = hero(g);
+    const old = c.equipment.weapon!;
+    build.equipment.weapon = packed;
+    expect(buildProblem(g, build)).toBeNull();
+    expect(applyBuild(g, build)).toBe(true);
+    expect(c.points).toEqual({ health: 5, armor: 0, power: 8, speed: 2 });
+    expect(c.skills).toEqual(['cleave', 'bash']);
+    expect(c.equipment.weapon).toBe(packed);
+    expect(g.save.backpack).toContain(old);
+    expect(g.save.backpack).not.toContain(packed);
+    expect(g.run!.hp).toBe(heroStats(c).maxHp);
+  });
+
+  it('buys a shop item in the plan and wears it', () => {
+    const { g, offered, build } = planning();
+    build.equipment.weapon = offered;
+    expect(buildCost(g, build)).toBe(buyPrice(offered));
+    expect(applyBuild(g, build)).toBe(true);
+    expect(hero(g).equipment.weapon).toBe(offered);
+    expect(g.save.shop).toHaveLength(0);
+    expect(g.save.gold).toBe(10_000 - buyPrice(offered));
+  });
+
+  it('changes nothing when the plan cannot be carried out', () => {
+    const { g, offered, build } = planning();
+    const before = JSON.stringify(g.save);
+    const refuse = (b: Build, reason: RegExp) => {
+      expect(buildProblem(g, b)).toMatch(reason);
+      expect(applyBuild(g, b)).toBe(false);
+      expect(JSON.stringify(g.save)).toBe(before);
+    };
+    refuse({ ...build, points: { ...build.points, power: 80 } }, /more stat points/);
+    refuse({ ...build, skills: ['cleave', 'bash', 'ironwill', 'secondwind'] }, /skill slots/);
+    refuse({ ...build, skills: ['bulwark'] }, /not unlocked/);
+    refuse({ ...build, skills: ['ember'] }, /not unlocked/);
+    refuse({ ...build, equipment: { ...build.equipment, weapon: blade(9999) } }, /no longer yours/);
+    refuse({ ...build, equipment: { ...build.equipment, offhand: offered } }, /cannot be worn there/);
+  });
+
+  it('will not buy without the gold, the room or an open shop', () => {
+    const { g, offered, build } = planning();
+    build.equipment.weapon = offered;
+    g.save.gold = 1;
+    expect(buildProblem(g, build)).toMatch(/gold/);
+    g.save.gold = 10_000;
+    while (g.save.backpack.length < BACKPACK_SIZE) g.save.backpack.push(blade(8000 + g.save.backpack.length));
+    expect(buildProblem(g, build)).toMatch(/backpack/);
+    g.save.backpack.length = 1;
+    expect(buildProblem(g, build)).toBeNull();
+    beginClimb(g);
+    expect(buildProblem(g, build)).toMatch(/shop is closed/);
+    expect(applyBuild(g, build)).toBe(false);
+  });
+
+  it('can still move points and backpack items around during a climb', () => {
+    const { g, packed, build } = planning();
+    beginClimb(g);
+    build.equipment.weapon = packed;
+    expect(applyBuild(g, build)).toBe(true);
+    expect(hero(g).equipment.weapon).toBe(packed);
   });
 });

@@ -44,12 +44,17 @@ manage things.
   gold, or sold, one at a time or all the weaker ones at once.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
-  the gold it earns per minute. It is the average of up to 48 climbs played
-  ahead of time on a copy of your save, and it updates whenever you move a stat
-  point, swap a skill or change an item, with the change since your last edit
-  next to each figure. Hover an item in the backpack or the shop to see the
-  same forecast with that item worn. A `≈` means the change is smaller than the
-  luck between one climb and the next.
+  the gold it earns per minute. It is an average of climbs played ahead of
+  time on a copy of your save, and it updates whenever your build changes,
+  with the change since your last edit next to each figure. A `≈` means the
+  change is smaller than the luck between one climb and the next.
+- **Build planner.** The Plan button on the forecast line opens a window for
+  trying things out without changing anything: move stat points, switch
+  skills, and try on anything you wear, carry or could buy. It simulates 240
+  climbs for your current build and for the plan and shows them side by side,
+  with the resulting stats. Plans can be kept to compare with one another, and
+  Apply puts the chosen one on, buying its shop items if the shop is open. The
+  climb keeps running while the window is open.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The tower.** The view zooms from the whole tower into the room the climber
@@ -72,6 +77,7 @@ when loaded. There is no offline progress yet.
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
+| `src/ui/Planner.tsx` | The build planner window; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
 

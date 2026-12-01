@@ -3,13 +3,13 @@ import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { hero } from './game/sim';
-import type { Item, Save } from './game/types';
+import type { Build, Save } from './game/types';
 import { game, notify } from './store';
 
 /**
  * Forecasts for the UI. Components ask for one while rendering. A first batch
  * of climbs is played on a background thread and the screen redraws when it
- * arrives; as long as something keeps asking, further batches refine it.
+ * arrives; for as long as something keeps asking, further batches refine it.
  */
 
 interface Known {
@@ -19,14 +19,19 @@ interface Known {
 
 interface Wanted {
   key: string;
-  wear: Item | null;
+  build: Build | null;
+  /** Climbs to refine up to. */
+  climbs: number;
+  /** When it was last asked for. Things no longer on screen are dropped. */
+  asked: number;
 }
 
-const MAX_WAITING = 6;
 const MAX_KEPT = 200;
+/** Background tabs redraw twice a second, so anything asked for less often than this is gone. */
+const STALE_MS = 1500;
 
 const known = new Map<string, Known>();
-const waiting: Wanted[] = [];
+let waiting: Wanted[] = [];
 let working: string | null = null;
 let worker: Worker | null = null;
 let unavailable = false;
@@ -35,8 +40,8 @@ function towerId(): string {
   return game.run?.towerId ?? 'crooked';
 }
 
-function keyFor(wear: Item | null): string {
-  return buildKey(hero(game), towerId(), wear);
+function keyFor(build: Build | null): string {
+  return buildKey(hero(game), towerId(), build);
 }
 
 function getWorker(): Worker | null {
@@ -61,7 +66,7 @@ function getWorker(): Worker | null {
       unavailable = true;
       worker = null;
       working = null;
-      waiting.length = 0;
+      waiting = [];
       notify();
     };
   } catch {
@@ -70,35 +75,47 @@ function getWorker(): Worker | null {
   return worker;
 }
 
+function climbsDone(key: string): number {
+  return known.get(key)?.tally.climbs ?? 0;
+}
+
 function startNext() {
   if (working) return;
   const w = getWorker();
   if (!w) return;
-  // A first look at something new comes before refining what is already shown.
-  const firstNew = waiting.findIndex((x) => !known.has(x.key));
-  const [next] = waiting.splice(Math.max(0, firstNew), 1);
+  const now = performance.now();
+  // Keep only what is still wanted: on screen, not finished, and for the build as it is now.
+  waiting = waiting.filter((x) => now - x.asked < STALE_MS && climbsDone(x.key) < x.climbs && keyFor(x.build) === x.key);
+  // The one with the fewest climbs goes next, so something new gets its first look
+  // before anything else is refined, and forecasts shown side by side keep pace.
+  let next: Wanted | null = null;
+  for (const x of waiting) if (!next || climbsDone(x.key) < climbsDone(next.key)) next = x;
   if (!next) return;
-  const done = known.get(next.key)?.tally.climbs ?? 0;
-  // The build may have changed while this waited; the result would be filed under the wrong key.
-  if (done >= FORECAST_CLIMBS || keyFor(next.wear) !== next.key) {
-    startNext();
-    return;
-  }
+  waiting = waiting.filter((x) => x !== next);
   working = next.key;
-  const job: ForecastJob = { key: next.key, save: game.save, towerId: towerId(), wear: next.wear, from: done, climbs: FORECAST_BATCH };
+  const job: ForecastJob = { key: next.key, save: game.save, towerId: towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
   w.postMessage(job);
 }
 
-function lookup(wear: Item | null): Forecast | undefined {
+/**
+ * The forecast for a build (null for the climber as they are), as far as it is
+ * known, refining it up to `climbs` climbs in the background.
+ */
+export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS): Forecast | undefined {
   if (!game.save.classId || !game.run) return undefined;
-  const key = keyFor(wear);
+  const key = keyFor(build);
   const hit = known.get(key);
   if (unavailable) return hit?.value;
-  if ((!hit || hit.tally.climbs < FORECAST_CLIMBS) && working !== key && !waiting.some((w) => w.key === key)) {
-    // Newest first: the thing just hovered matters more than the one before it.
-    waiting.unshift({ key, wear });
-    if (waiting.length > MAX_WAITING) waiting.length = MAX_WAITING;
-    startNext();
+  if (!hit || hit.tally.climbs < climbs) {
+    const asked = performance.now();
+    const queued = waiting.find((w) => w.key === key);
+    if (queued) {
+      queued.asked = asked;
+      queued.climbs = Math.max(queued.climbs, climbs);
+    } else if (working !== key) {
+      waiting.push({ key, build, climbs, asked });
+      startNext();
+    }
   }
   return hit?.value;
 }
@@ -106,11 +123,6 @@ function lookup(wear: Item | null): Forecast | undefined {
 /** False when forecasts cannot run in this browser. */
 export function forecastsAvailable(): boolean {
   return !unavailable;
-}
-
-/** The forecast with `item` worn in its slot, once it is known. */
-export function forecastWearing(item: Item): Forecast | undefined {
-  return lookup(item);
 }
 
 let shown: { save: Save; classId: string; key: string; value: Forecast } | null = null;
@@ -133,7 +145,7 @@ export function forecastForBuild(): BuildForecast {
     before = null;
   }
   const key = keyFor(null);
-  const hit = lookup(null);
+  const hit = forecastFor(null);
   if (hit && shown && shown.key === key) shown.value = hit;
   else if (hit) {
     before = shown ? shown.value : null;

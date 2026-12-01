@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE } from './data';
 import { buildKey, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
-import type { Game, Item } from './types';
+import type { Build, Game, Item } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
 
@@ -14,6 +14,12 @@ function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
 }
 
 const sword = (level: number, id = 9001): Item => ({ id, base: 'sword', rarity: 'epic', level, affixes: [] });
+
+/** The climber's own build with some parts swapped. */
+function buildOf(g: Game, change: Partial<Build> = {}): Build {
+  const c = hero(g);
+  return { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment }, ...change };
+}
 
 describe('forecast', () => {
   it('gives the same answer for the same build every time', () => {
@@ -33,7 +39,7 @@ describe('forecast', () => {
   it('leaves the save it was given untouched', () => {
     const g = atGate();
     const before = JSON.stringify(g.save);
-    forecast(g.save, { wear: sword(8) });
+    forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
     expect(JSON.stringify(g.save)).toBe(before);
   });
 
@@ -65,21 +71,27 @@ describe('forecast', () => {
   it('forecasts further with a much better weapon worn', () => {
     const g = atGate();
     const now = forecast(g.save);
-    const better = forecast(g.save, { wear: sword(8) });
+    const better = forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
     expect(better.depth).toBeGreaterThan(now.depth + 1);
   });
 
-  it('forecasts an item worn the same as actually wearing it', () => {
+  it('forecasts a build tried on the same as actually having it', () => {
     const g = atGate();
-    const item = sword(5);
-    const preview = forecast(g.save, { wear: item });
-    hero(g).equipment.weapon = item;
-    expect(forecast(g.save)).toEqual(preview);
+    const c = hero(g);
+    c.level = 5;
+    const build: Build = { points: { health: 4, armor: 0, power: 6, speed: 2 }, skills: ['bash'], equipment: { weapon: sword(5) } };
+    const tried = forecast(g.save, { build });
+    expect(tried).not.toEqual(forecast(g.save));
+    c.points = build.points;
+    c.skills = build.skills;
+    c.equipment.weapon = build.equipment.weapon;
+    expect(forecast(g.save)).toEqual(tried);
   });
 
-  it('ignores an item the class cannot use', () => {
-    const g = atGate('spellwright');
-    expect(forecast(g.save, { wear: sword(8) })).toEqual(forecast(g.save));
+  it('keeps the items a build does not mention', () => {
+    const g = atGate();
+    // No equipment listed: the climber keeps everything they wear.
+    expect(forecast(g.save, { build: buildOf(g, { equipment: {} }) })).toEqual(forecast(g.save));
   });
 
   it('counts a clear as every room plus the health left at the end', () => {
@@ -135,7 +147,7 @@ describe('differs', () => {
   it('sees one stat point as noise and a much better weapon as real', () => {
     const g = atGate();
     const now = forecast(g.save);
-    const better = forecast(g.save, { wear: sword(8) });
+    const better = forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
     expect(differs(better.depth, now.depth, better.depthError, now.depthError)).toBe(true);
     hero(g).level = 2;
     const before = forecast(g.save);
@@ -167,13 +179,17 @@ describe('buildKey', () => {
     expect(buildKey(c, 'crooked')).not.toBe(key);
   });
 
-  it('is the same for an item previewed and the same item worn', () => {
+  it('is the same for a build tried on and the same build worn, however it was put together', () => {
     const g = atGate();
     const c = hero(g);
-    const item = sword(5);
-    const preview = buildKey(c, 'crooked', item);
-    expect(preview).not.toBe(buildKey(c, 'crooked'));
-    c.equipment.weapon = item;
-    expect(buildKey(c, 'crooked')).toBe(preview);
+    c.level = 3;
+    const build: Build = { points: { health: 0, armor: 1, power: 2, speed: 0 }, skills: [...c.skills], equipment: { weapon: sword(5) } };
+    const tried = buildKey(c, 'crooked', build);
+    expect(tried).not.toBe(buildKey(c, 'crooked'));
+    // Put the pieces on in another order than the slots are listed in.
+    const worn = c.equipment;
+    c.equipment = { armor: worn.armor, weapon: build.equipment.weapon, offhand: worn.offhand };
+    c.points = { speed: 0, power: 2, armor: 1, health: 0 };
+    expect(buildKey(c, 'crooked')).toBe(tried);
   });
 });

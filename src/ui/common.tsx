@@ -5,7 +5,6 @@ import { BONUS_STATS } from '../game/types';
 import { game, hideTip, showTip, tipProps, ui } from '../store';
 import { STAGE_H, STAGE_W } from './stage';
 import { css } from './css';
-import { WearForecast } from './ForecastView';
 import { Sprite } from './sprites';
 
 export function fmt(n: number): string {
@@ -191,7 +190,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
 export function Tooltip() {
   const tip = ui.tip;
   if (!tip) return null;
-  const width = 304;
+  const width = 290;
   // Sit to the left of things in the side panel, to the right of things on the stage.
   const left = tip.x > STAGE_W / 2 ? Math.max(8, tip.x - width - 12) : Math.min(STAGE_W - width - 8, tip.x + tip.w + 12);
   const below = tip.y < STAGE_H * 0.55;
@@ -223,7 +222,6 @@ export function Tooltip() {
         {!usable && <span class="warn"> · {c.classId === 'knight' ? 'Spellwright' : 'Knight'} only</span>}
       </div>
       <StatLines item={item} against={usable ? worn : undefined} />
-      {usable && tip.where !== 'worn' && <WearForecast item={item} />}
       <div class="tip-foot">
         <span>
           Item power <b>{power}</b>

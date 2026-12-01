@@ -1,10 +1,11 @@
 import { T_GATE, TOWERS } from './data';
-import { beginClimb, canUse, enterTower, hero, heroStats, itemSlot, step } from './sim';
-import type { Character, Game, Item, Save } from './types';
+import { beginClimb, enterTower, hero, heroStats, step } from './sim';
+import type { Build, Character, Game, Save } from './types';
+import { SLOTS, STAT_IDS } from './types';
 
 /**
  * Forecasts: play the next climb ahead of time on a copy of the save, to show
- * what a build (or a build with one item swapped in) is likely to do.
+ * what the climber's build, or any other build tried on them, is likely to do.
  *
  * Climbs differ from one another by luck, so a forecast is an average with a
  * margin of error. `simulate` plays a batch of climbs and returns raw sums,
@@ -50,17 +51,19 @@ export interface Forecast {
 }
 
 export interface SimulateOptions {
-  /** Forecast as if this item were worn in its slot. Ignored if the class cannot use it. */
-  wear?: Item | null;
+  /** Forecast as if the climber had these points, skills and items instead of their own. */
+  build?: Build | null;
   towerId?: string;
   /** Index of the first climb to play. Each index has its own fixed dice. */
   from?: number;
   climbs?: number;
 }
 
-/** Climbs played in one go, and the number a forecast is refined up to. */
+/** Climbs played in one go. */
 export const FORECAST_BATCH = 12;
+/** Climbs the always-visible forecast is refined up to, and the planner's much finer one. */
 export const FORECAST_CLIMBS = 48;
+export const FORECAST_DEEP = 240;
 
 const DT = 0.05;
 /** A climb that runs this long (game seconds) is cut off where it stands. */
@@ -75,10 +78,20 @@ function climbSeed(n: number): number {
  * Identifies everything about a climber that changes a forecast. Experience is
  * left out on purpose so the forecast does not need redoing after every kill.
  */
-export function buildKey(c: Character, towerId: string, wear?: Item | null): string {
-  const equipment = { ...c.equipment };
-  if (wear && canUse(wear, c.classId)) equipment[itemSlot(wear)] = wear;
-  return JSON.stringify([towerId, c.classId, c.level, c.points, c.skills, equipment]);
+export function buildKey(c: Character, towerId: string, build?: Build | null): string {
+  const b = build ?? c;
+  // Points and items are listed in a fixed order so the same build always gives the same key.
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
+}
+
+/** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */
+function wornBy(c: Character, build: Build): Character['equipment'] {
+  const out: Character['equipment'] = {};
+  for (const slot of SLOTS) {
+    const item = build.equipment[slot] ?? c.equipment[slot];
+    if (item) out[slot] = item;
+  }
+  return out;
 }
 
 function totalRooms(towerId: string): number {
@@ -131,8 +144,11 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     g.save.seed = climbSeed(n);
     g.save.autoClimb = false;
     const c = hero(g);
-    const wear = options.wear;
-    if (wear && canUse(wear, c.classId)) c.equipment[itemSlot(wear)] = wear;
+    if (options.build) {
+      c.equipment = wornBy(c, options.build);
+      c.points = { ...options.build.points };
+      c.skills = [...options.build.skills];
+    }
     const goldBefore = g.save.gold;
 
     enterTower(g, towerId);

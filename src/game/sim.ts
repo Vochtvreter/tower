@@ -42,6 +42,7 @@ import {
 import type {
   Affix,
   BonusStat,
+  Build,
   Character,
   ClassId,
   Enemy,
@@ -953,6 +954,72 @@ export function upgradeItem(g: Game, itemId: number): boolean {
   if (g.save.gold < cost) return false;
   g.save.gold -= cost;
   found.item.level++;
+  clampHp(g);
+  return true;
+}
+
+/** Why a build cannot be put on right now, in words for the player, or null if it can. */
+export function buildProblem(g: Game, build: Build): string | null {
+  const c = hero(g);
+  const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
+  if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
+  if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
+  if (new Set(build.skills).size !== build.skills.length || build.skills.length > skillSlots(c.level)) return 'That uses more skill slots than you have.';
+  for (const id of build.skills) {
+    const skill = SKILLS[id];
+    if (!skill || skill.classId !== c.classId || skill.unlock > c.level) return 'One of those skills is not unlocked.';
+  }
+  let cost = 0;
+  let packed = g.save.backpack.length;
+  const bought: Slot[] = [];
+  for (const slot of SLOTS) {
+    const wanted = build.equipment[slot];
+    if (!wanted || c.equipment[slot]?.id === wanted.id) continue;
+    const found = findItem(g, wanted.id);
+    if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
+    if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
+    if (found.where === 'shop') {
+      cost += buyPrice(found.item);
+      bought.push(slot);
+    } else if (!c.equipment[slot]) packed--;
+  }
+  if (bought.length > 0) {
+    if (!shopOpen(g)) return 'The shop is closed while you climb, so the shop items in this plan cannot be bought yet.';
+    if (cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
+    // A bought item passes through the backpack, and the item it replaces stays there.
+    for (const slot of bought) {
+      if (packed >= BACKPACK_SIZE) return 'Your backpack is too full to buy the shop items in this plan.';
+      if (c.equipment[slot]) packed++;
+    }
+  }
+  return null;
+}
+
+/** Gold the shop items in a build would cost. */
+export function buildCost(g: Game, build: Build): number {
+  let cost = 0;
+  for (const slot of SLOTS) {
+    const wanted = build.equipment[slot];
+    if (wanted && g.save.shop.some((i) => i.id === wanted.id)) cost += buyPrice(wanted);
+  }
+  return cost;
+}
+
+/** Put a whole build on at once: stat points, skills and items, buying any that are still in the shop. */
+export function applyBuild(g: Game, build: Build): boolean {
+  if (buildProblem(g, build)) return false;
+  const c = hero(g);
+  c.points = { ...build.points };
+  c.skills = [...build.skills];
+  if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
+  // Backpack items first: they can only free up room for the ones that have to be bought.
+  const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
+  for (const item of wanted) {
+    if (g.save.backpack.some((i) => i.id === item.id)) equipItem(g, item.id);
+  }
+  for (const item of wanted) {
+    if (g.save.shop.some((i) => i.id === item.id) && buyItem(g, item.id)) equipItem(g, item.id);
+  }
   clampHp(g);
   return true;
 }
