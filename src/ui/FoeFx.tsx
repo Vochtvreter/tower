@@ -62,7 +62,7 @@ export function FoeFx({ type: foe, seq, who, left, size, feet }: FoeFxProps) {
       break;
     case 'wraith':
       // The fire flies from the lantern, on the wraith's left, to the climber.
-      vars = { '--dx': left + size * 0.09 - HERO_X - 20, '--dy': HERO_Y - (feet + size * 0.5) };
+      vars = { '--dx': left + size * 0.11 - HERO_X - 20, '--dy': HERO_Y - (feet + size * 0.28) };
       body = (
         <>
           <div class="wisp">
@@ -88,7 +88,7 @@ export function FoeFx({ type: foe, seq, who, left, size, feet }: FoeFxProps) {
         );
       } else {
         // The rings spread from the bell, at the top of the warden.
-        vars = { '--dx': left + size * 0.5 - HERO_X, '--dy': HERO_Y - (feet + size * 0.84) };
+        vars = { '--dx': left + size * 0.5 - HERO_X, '--dy': HERO_Y - (feet + size * 0.78) };
         body = (
           <div class="toll">
             <div class="rings">

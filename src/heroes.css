@@ -22,8 +22,8 @@
 /* ================================================================== */
 /* Knight: planted, heavy, everything goes through sword and shield    */
 /* ================================================================== */
-.knight .p-sword, .knight .p-sword > svg { transform-origin: 90.6% 53.1%; }
-.knight .p-shield, .knight .p-shield > svg { transform-origin: 18.75% 62%; }
+.knight .p-sword, .knight .p-sword > svg { transform-origin: 79.7% 53.1%; }
+.knight .p-shield, .knight .p-shield > svg { transform-origin: 21.9% 53.1%; }
 
 /* stance: slow breathing behind the shield */
 .knight .hs-idle { animation: kBreath 2.6s ease-in-out infinite; }
@@ -123,9 +123,9 @@
 /* ================================================================== */
 /* Spellwright: never quite touches the floor; the book does the work  */
 /* ================================================================== */
-.spellwright .p-book, .spellwright .p-book > svg { transform-origin: 87.5% 59.4%; }
-.spellwright .p-spark { transform-origin: 87.5% 46.9%; }
-.spellwright .p-spark > svg { transform-origin: 90.6% 34.4%; filter: drop-shadow(0 0 5px #3fe0c5); }
+.spellwright .p-book, .spellwright .p-book > svg { transform-origin: 82.8% 56.25%; }
+.spellwright .p-spark { transform-origin: 82.8% 39.1%; }
+.spellwright .p-spark > svg { transform-origin: 82.8% 26.6%; filter: drop-shadow(0 0 5px #3fe0c5); }
 
 /* stance: hovering, book adrift, a spark circling it */
 .spellwright .hs-idle { animation: wHover 2.8s ease-in-out infinite; }
@@ -250,10 +250,9 @@
 @keyframes wardIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes wVeil { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
-/* stunned by Shield Bash: frozen mid-move, seeing stars */
-.enemy-wrap.stunned .sprite { animation-play-state: paused; }
+/* stunned by Shield Bash: seeing stars (foes.css freezes it mid-move) */
 .stun-stars { position: absolute; left: 50%; top: -4px; width: 0; height: 0; z-index: 3; }
-.enemy-wrap.slime .stun-stars { top: 32%; } .enemy-wrap.bat .stun-stars { top: 16%; }
+.enemy-wrap.slime .stun-stars { top: 24%; } .enemy-wrap.bat .stun-stars { top: 6%; }
 .stun-stars .orbit { position: absolute; left: -15px; top: -15px; animation: stunOrbit 1s linear infinite; }
 .stun-stars .o1 { animation-delay: -.33s; } .stun-stars .o2 { animation-delay: -.66s; }
 @keyframes stunOrbit {
@@ -288,7 +287,7 @@
 .at-ground { left: 592px; bottom: 150px; }
 .at-feet { left: 272px; bottom: 150px; }
 .at-guard { left: 350px; bottom: 224px; }
-.at-book { left: 322px; bottom: 208px; }
+.at-book { left: 319px; bottom: 213px; }
 
 /* ---- knight ---- */
 .k-slash .bit { animation: kSlashFx calc(.26s / var(--gs)) ease-out calc(.05s / var(--gs)) both; }
@@ -325,7 +324,7 @@
 @keyframes kPlus { 0% { opacity: 0; transform: translateY(24px) scale(.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-110px) scale(1); } }
 
 /* ---- spellwright ---- */
-.w-bolt { --bx: 270px; --by: calc(208px - var(--ey)); animation: wBoltFly calc(.17s / var(--gs)) linear both; }
+.w-bolt { --bx: 273px; --by: calc(213px - var(--ey)); animation: wBoltFly calc(.17s / var(--gs)) linear both; }
 .w-bolt .arc { animation: wArcUp calc(.17s / var(--gs)) ease-in-out both; }
 .w-bolt.alt .arc { animation-name: wArcDown; }
 .w-bolt .bit { filter: drop-shadow(0 0 8px #3fe0c5); }

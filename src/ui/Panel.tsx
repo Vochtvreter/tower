@@ -97,7 +97,7 @@ function HeroHeader() {
     <div class="hero-head">
       <div class="hero-row">
         <div class="portrait">
-          <Sprite name={c.classId} size={56} label={cls.name} />
+          <Sprite name={c.classId} size={64} label={cls.name} />
         </div>
         <div class="hero-id">
           <div class="row-between">

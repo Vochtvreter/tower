@@ -9,7 +9,7 @@ import { FoeFx } from './FoeFx';
 import { FoeSprite } from './FoeSprite';
 import { Bar, SkillTile } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
-import { Sprite } from './sprites';
+import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 
 /**
@@ -85,7 +85,7 @@ function Minimap() {
         .map((floor, i) => ({ floor, i }))
         .reverse()
         .map(({ floor, i }) => {
-          const cls = i === run.floor ? 'now' : i < run.floor ? 'done' : i === count - 1 ? 'boss' : '';
+          const cls = i === run.floor ? 'now' : i < run.floor ? 'done' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : '';
           // A floor can be several separate stretches (two spires and a bridge).
           return (
             <span key={i} class="mini-row" style={css({ height: i === count - 1 ? 10 : 5 })}>
@@ -203,7 +203,7 @@ export function RoomView() {
                 const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
                 return (
                   <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
-                    <Sprite name={done ? 'skull' : type} size={done ? 16 : 32} />
+                    <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />
                   </div>
                 );
               })}

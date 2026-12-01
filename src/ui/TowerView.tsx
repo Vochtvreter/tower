@@ -1,12 +1,12 @@
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, currentRoom, hero, towerOpen, unspentPoints } from '../game/sim';
+import { buyPrice, currentRoom, floorsBeaten, hero, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, setCamera, setTab, startClimb, toggleAuto, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
-import { Sprite } from './sprites';
+import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 
 /** Grid pitch of the tower map in px (cell + gap). */
@@ -138,14 +138,16 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   const current = fi === run.floor && ri === run.room;
   const cleared = fi < run.floor || (fi === run.floor && ri < run.room);
   const lit = cleared || current;
+  // Beaten by an earlier climb but not yet passed on this one.
+  const beaten = !lit && fi < run.beatenBefore;
   const ladder = floor.ladder !== undefined && floor.ladder >= a && floor.ladder <= b ? (floor.ladder - a) * PITCH_X + 18 : null;
   const death = game.save.towers[tower.id].lastDeath;
   const grave = !lit && death !== null && death.floor === fi && death.room === ri;
 
   const style = gridPlace(tower, fi, a, b);
   const cls = bridge
-    ? `room bridge ${lit ? 'lit' : 'dim'} ${current ? 'current' : ''}`
-    : `room ${lit ? 'lit' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current pulse' : ''} ${last ? 'top' : ''}`;
+    ? `room bridge ${lit ? 'lit' : beaten ? 'dim beaten' : 'dim'} ${current ? 'current' : ''}`
+    : `room ${lit ? 'lit' : beaten ? 'dim beaten' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current pulse' : ''} ${last ? 'top' : ''}`;
 
   const deco = bridge ? null : (
     <>
@@ -169,7 +171,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
         {deco}
         <span class="occupants">
           {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
-          {run.enemy && !dead && <Sprite name={run.enemy.type} size={run.enemy.boss ? (width < 150 ? 44 : 64) : 32} />}
+          {run.enemy && !dead && <Sprite name={run.enemy.boss && width < 150 ? iconOf(run.enemy.type) : run.enemy.type} size={run.enemy.boss && width >= 150 ? 48 : 32} />}
           {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
         </span>
       </button>
@@ -209,6 +211,24 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   );
 }
 
+/** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
+function RecordLine({ tower, run }: { tower: TowerDef; run: Run }) {
+  const n = tower.floors.length;
+  const beaten = run.beatenBefore;
+  if (beaten <= 0 || beaten >= n) return null;
+  // Sits in the 4px gap above the top beaten floor, which is grid row n - beaten + 1 counted from 0.
+  const top = (n - beaten + 1) * PITCH_Y - 4;
+  const passed = run.floor >= beaten;
+  return (
+    <div class={`record ${passed ? 'passed' : ''}`} style={css({ top })} aria-hidden="true">
+      <span class="record-tag">
+        <Sprite name="pennant" size={16} />
+        Best
+      </span>
+    </div>
+  );
+}
+
 function focusText(run: Run): { head: string; line: string } {
   switch (run.phase) {
     case 'intro':
@@ -226,6 +246,12 @@ function focusText(run: Run): { head: string; line: string } {
     default:
       return { head: 'Now fighting', line: '' };
   }
+}
+
+function bestText(tower: TowerDef, reached: number, beaten: number): string {
+  if (beaten >= tower.floors.length) return 'Personal best: tower cleared';
+  if (beaten > 0) return `Personal best: ${beaten} of ${tower.floors.length} floors beaten`;
+  return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
 }
 
 /** A thing worth doing at the gate before the next climb, with the tab that does it. */
@@ -255,10 +281,8 @@ function ResultBody({ r }: { r: RunResult }) {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const c = hero(game);
-  const start = ui.climbStart;
-  const newBest = r.outcome !== 'cleared' && !!start && r.floor > Math.max(1, start.best);
-  const levels = start ? c.level - start.level : 0;
-  const title = r.outcome === 'cleared' ? 'Tower cleared' : newBest ? `New best: floor ${r.floor}` : `Reached floor ${r.floor}`;
+  const levels = ui.climbStart ? c.level - ui.climbStart.level : 0;
+  const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
   const line =
     r.outcome === 'fell'
       ? `Fell in the ${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
@@ -272,7 +296,13 @@ function ResultBody({ r }: { r: RunResult }) {
       <span class="pix12 muted">
         Climb {r.runNumber} · {clock(r.time)}
       </span>
-      <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : newBest ? 'best' : ''}`}>{title}</span>
+      <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>{title}</span>
+      {r.newBest && r.outcome !== 'cleared' && (
+        <span class="new-best">
+          <Sprite name="pennant" size={16} />
+          New personal best: floor {r.floor - 1} beaten
+        </span>
+      )}
       <span class="soft">{line}</span>
 
       <div class="gains">
@@ -425,10 +455,10 @@ export function TowerView() {
         </div>
         <div class="floor-pips" aria-hidden="true">
           {tower.floors.map((_, i) => (
-            <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
+            <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
           ))}
         </div>
-        <div class="soft">{progress.best > 0 ? `Best climb: floor ${progress.best}${progress.cleared ? ' · cleared' : ''}` : 'Not climbed yet'}</div>
+        <div class="soft">{bestText(tower, game.save.towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
       </div>
 
       <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
@@ -437,7 +467,7 @@ export function TowerView() {
             .map((_, i) => i)
             .reverse()
             .map((i) => (
-              <div key={i} class={i === run.floor ? 'now' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
+              <div key={i} class={i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
                 F{i + 1}
               </div>
             ))}
@@ -446,6 +476,7 @@ export function TowerView() {
           {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
           {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
         </div>
+        <RecordLine tower={tower} run={run} />
       </div>
 
       {run.phase === 'gate' ? <GateCard /> : <button type="button" class="focus-card" onClick={() => setCamera('room')}>
@@ -458,7 +489,7 @@ export function TowerView() {
         {e ? (
           <>
             <span class="focus-enemy">
-              <Sprite name={e.type} size={32} />
+              <Sprite name={iconOf(e.type)} size={32} />
               <span>
                 <span class="fs16">{e.name}</span>
                 <span class="muted">
@@ -480,6 +511,7 @@ export function TowerView() {
         <div><i class="sw dim" />Unexplored</div>
         <div><Sprite name="chest" size={16} />Treasure</div>
         <div><Sprite name="eliteSkull" size={16} />Elite</div>
+        <div><i class="sw beaten" />Best so far</div>
         <div><Sprite name="grave" size={16} />Last fall</div>
       </div>
     </div>

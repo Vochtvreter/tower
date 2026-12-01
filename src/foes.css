@@ -31,7 +31,7 @@
 /* ================================================================== */
 /* Gloom Slime: a jiggling blob that coils up and jumps on you         */
 /* ================================================================== */
-.slime .p-face, .slime .p-face .react, .slime .p-face svg { transform-origin: 44% 72%; }
+.slime .p-face, .slime .p-face .react, .slime .p-face svg { transform-origin: 48% 52%; }
 .slime .fs-idle { animation: slimeJiggle 1.3s ease-in-out infinite; }
 .slime .p-face { animation: slimeLook 4.6s ease-in-out infinite; }
 @keyframes slimeJiggle { 0%, 100% { transform: scale(1.05, .94); } 50% { transform: scale(.96, 1.05); } }
@@ -89,8 +89,8 @@
 /* Belfry Bat: always beating its wings; dives and bites                */
 /* ================================================================== */
 .bat .fs-enter, .bat .fs-all, .bat .fs-idle { transform-origin: 50% 50%; }
-.bat .p-wingl, .bat .p-wingl .react, .bat .p-wingl svg { transform-origin: 31% 50%; }
-.bat .p-wingr, .bat .p-wingr .react, .bat .p-wingr svg { transform-origin: 69% 50%; }
+.bat .p-wingl, .bat .p-wingl .react, .bat .p-wingl svg { transform-origin: 33% 39%; }
+.bat .p-wingr, .bat .p-wingr .react, .bat .p-wingr svg { transform-origin: 67% 39%; }
 .bat .fs-idle { animation: batBob 1.1s ease-in-out infinite; }
 .bat .p-wingl { animation: batFlapL .26s ease-in-out infinite alternate; }
 .bat .p-wingr { animation: batFlapR .26s ease-in-out infinite alternate; }
@@ -123,8 +123,8 @@
 /* ================================================================== */
 /* Bone Guard: loose-jointed; a chattering skull and an overhead club   */
 /* ================================================================== */
-.bones .p-weapon, .bones .p-weapon .react, .bones .p-weapon svg { transform-origin: 12.5% 72%; }
-.bones .p-skull, .bones .p-skull .react, .bones .p-skull svg { transform-origin: 47% 37.5%; }
+.bones .p-weapon, .bones .p-weapon .react, .bones .p-weapon svg { transform-origin: 35.9% 39.1%; }
+.bones .p-skull, .bones .p-skull .react, .bones .p-skull svg { transform-origin: 48.4% 31%; }
 .bones .p-body, .bones .p-body .react { transform-origin: 50% 100%; }
 .bones .fs-idle { animation: bonesSway 1.7s ease-in-out infinite; }
 .bones .p-weapon { animation: bonesTap 1.7s ease-in-out infinite; }
@@ -181,7 +181,7 @@
 /* Lantern Wraith: half there; burns you from a distance               */
 /* ================================================================== */
 .wraith .fs-enter, .wraith .fs-all, .wraith .fs-idle { transform-origin: 50% 50%; }
-.wraith .p-lantern, .wraith .p-lantern .react, .wraith .p-lantern svg { transform-origin: 9.4% 44%; }
+.wraith .p-lantern, .wraith .p-lantern .react, .wraith .p-lantern svg { transform-origin: 10.9% 54.7%; }
 .wraith .p-lantern svg { filter: drop-shadow(0 0 6px #ffe9a8); }
 .wraith .fs-idle { animation: wraithDrift 2.6s ease-in-out infinite; }
 .wraith .p-body { animation: wraithFlicker 3.4s steps(1) infinite; }
@@ -215,9 +215,9 @@
 /* ================================================================== */
 /* The Bell Warden: slow and enormous; slams, then tolls                */
 /* ================================================================== */
-.warden .p-bell, .warden .p-bell .react, .warden .p-bell svg { transform-origin: 50% 31%; }
-.warden .p-arml, .warden .p-arml .react, .warden .p-arml svg { transform-origin: 12.5% 40.6%; }
-.warden .p-armr, .warden .p-armr .react, .warden .p-armr svg { transform-origin: 87.5% 40.6%; }
+.warden .p-bell, .warden .p-bell .react, .warden .p-bell svg { transform-origin: 50% 42%; }
+.warden .p-arml, .warden .p-arml .react, .warden .p-arml svg { transform-origin: 15.6% 50%; }
+.warden .p-armr, .warden .p-armr .react, .warden .p-armr svg { transform-origin: 84.4% 50%; }
 .warden .fs-idle { animation: wardenBreath 3s ease-in-out infinite; }
 .warden .p-bell { animation: bellSway 3s ease-in-out infinite; }
 .warden .p-arml { animation: wardenArmL 3s ease-in-out infinite; }
@@ -318,7 +318,7 @@
 /* ================================================================== */
 /* Spire Serpent: sways and weaves; the head whips out to strike        */
 /* ================================================================== */
-.serpent .p-head, .serpent .p-head .react, .serpent .p-head svg { transform-origin: 40% 52%; }
+.serpent .p-head, .serpent .p-head .react, .serpent .p-head svg { transform-origin: 39% 53%; }
 .serpent .fs-idle { animation: serpentSway 1.8s ease-in-out infinite; }
 .serpent .p-head { animation: serpentWeave 1.2s ease-in-out infinite; }
 @keyframes serpentSway { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(-4deg); } }
@@ -346,8 +346,8 @@
 /* ================================================================== */
 /* Stone Gargoyle: barely breathes; hops and slams with both fists      */
 /* ================================================================== */
-.gargoyle .p-wingl, .gargoyle .p-wingl .react, .gargoyle .p-wingl svg { transform-origin: 25% 50%; }
-.gargoyle .p-wingr, .gargoyle .p-wingr .react, .gargoyle .p-wingr svg { transform-origin: 75% 50%; }
+.gargoyle .p-wingl, .gargoyle .p-wingl .react, .gargoyle .p-wingl svg { transform-origin: 23% 42%; }
+.gargoyle .p-wingr, .gargoyle .p-wingr .react, .gargoyle .p-wingr svg { transform-origin: 77% 42%; }
 .gargoyle .fs-idle { animation: gargoyleBreath 2.2s ease-in-out infinite; }
 .gargoyle .p-wingl { animation: gargoyleWingL 1.6s ease-in-out infinite alternate; }
 .gargoyle .p-wingr { animation: gargoyleWingR 1.6s ease-in-out infinite alternate; }
@@ -378,7 +378,7 @@
 /* The Fang Matriarch: looms and breathes; bites, then stabs downward   */
 /* ================================================================== */
 .matriarch .p-legs, .matriarch .p-legs .react, .matriarch .p-legs svg { transform-origin: 50% 50%; }
-.matriarch .p-crown, .matriarch .p-crown .react, .matriarch .p-crown svg { transform-origin: 50% 8%; }
+.matriarch .p-crown, .matriarch .p-crown .react, .matriarch .p-crown svg { transform-origin: 50% 12%; }
 .matriarch .fs-idle { animation: matBreath 2.4s ease-in-out infinite; }
 .matriarch .p-legs { animation: matLegs .5s ease-in-out infinite alternate; }
 .matriarch .p-crown { animation: matCrown 2.4s ease-in-out infinite; }

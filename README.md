@@ -43,11 +43,14 @@ manage things.
   up visibly just before it strikes. The **Gloom Slime** drops from the
   ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
   rears and dives to bite; the **Bone Guard** pulls itself out of the floor and
-  brings a club down while its skull chatters (and jumps off its neck when
+  brings a sword down while its skull chatters (and jumps off its neck when
   hit); the **Lantern Wraith** flickers in and throws fire from its lantern;
-  **The Bell Warden** lands hard, then alternates a fist slam that heaves the
+  **The Bell Warden** lands hard, then alternates a hammer slam that heaves the
   floor with a toll of the bell it wears for a head. Elites burn red at the
   edges.
+- **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
+  48px) with no outline, a warm rim of torch light on one side and a few
+  things that glow on their own, in dark rooms lit by torches.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
@@ -68,6 +71,11 @@ manage things.
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
   A deeper tower has tougher enemies, better loot and a shop stocked to match.
+- **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
+  marked in gold on the floor ruler, the floor pips and the room minimap, and a
+  dashed gold line flagged "Best" runs above the highest one. The line stays
+  where it was when the climb began, so you can see yourself pass it; the log
+  and the result at the gate call out a new personal best.
 - **Window size.** The layout fills the window. A larger window is not just
   magnified: text and buttons grow only gently, and the extra space goes to a
   bigger stage and panel, with the room and the tower drawn at a larger zoom
@@ -100,12 +108,13 @@ when loaded. There is no offline progress yet.
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
-| `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
+| `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
+| `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
-| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and club, lantern, bell and arms) |
+| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and sword arm, lantern, bell and arms) |
 | `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
 | `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
 

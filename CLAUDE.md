@@ -39,12 +39,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
   `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
   class. Divide move durations by `--gs` so they keep up with the game speed.
+- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
+  written as rows of palette keys on a 32px grid (48px for a boss) and used
+  exactly as drawn; the rim light is added in code. Draw them at whole
+  multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
+  square. A part's pivot in `heroes.css` / `foes.css` is its hand, neck or
+  shoulder as a percentage of the grid, so moving a part in the art means
+  moving its `transform-origin`.
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
   are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
   on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
-  (`FOE_PARTS` in `sprites.tsx`) and a block in `foes.css`. In that file,
+  (in `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a block in
+  `foes.css`. In that file,
   wind-up rules must come after attack rules.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
