@@ -1,6 +1,6 @@
-import { CLASSES, CROOKED_SPIRE, LOCKED_TOWERS, floorExtent } from '../game/data';
-import { hero } from '../game/sim';
-import { game, go } from '../store';
+import { CLASSES, CROOKED_SPIRE, LOCKED_TOWERS, TOWERS, TOWER_ORDER, floorExtent } from '../game/data';
+import { climbing, hero, towerOpen } from '../game/sim';
+import { game, go, travel } from '../store';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -44,20 +44,21 @@ function CrookedSpire({ best }: { best: number }) {
   );
 }
 
-function TwinFangs() {
+function TwinFangs({ open }: { open: boolean }) {
   const cells: [string, string, boolean?][] = [
     ['2/3', '1/3'], ['1/4', '3/7'], ['2/4', '7/8'], ['1/4', '8/13'],
     ['7/8', '2/4'], ['6/9', '4/7'], ['6/8', '7/8'], ['6/9', '8/13'],
     ['4/6', '5/6', true], ['4/6', '10/11', true], ['1/9', '13/14'],
   ];
   return (
-    <div class="t-shape" role="img" aria-label="The Twin Fangs: two thin spires joined by bridges, locked">
+    <div class="t-shape" role="img" aria-label={`The Twin Fangs: two thin spires joined by bridges${open ? '' : ', locked'}`}>
+      {open && <div class="t-glow cold" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
         {cells.map(([col, row, bridge], i) => (
-          <div key={i} class="sil" style={css({ gridColumn: col, gridRow: row, ...(bridge ? { alignSelf: 'center', height: 12 } : {}) })} />
+          <div key={i} class={`sil ${open ? (bridge ? 'open-bridge' : 'open') : ''}`} style={css({ gridColumn: col, gridRow: row, ...(bridge ? { alignSelf: 'center', height: 12 } : {}) })} />
         ))}
       </div>
-      <Lock />
+      {!open && <Lock />}
     </div>
   );
 }
@@ -97,9 +98,8 @@ function HangingZiggurat() {
 }
 
 export function TowerSelect() {
-  const progress = game.save.towers.crooked;
-  const count = CROOKED_SPIRE.floors.length;
   const c = hero(game);
+  const out = climbing(game.run);
   return (
     <div class="screen towers">
       <div class="towers-body">
@@ -120,33 +120,55 @@ export function TowerSelect() {
           </div>
 
           <div class="t-row">
-            <CrookedSpire best={progress.cleared ? count : Math.max(0, progress.best)} />
-            <TwinFangs />
+            <CrookedSpire best={game.save.towers.crooked.cleared ? CROOKED_SPIRE.floors.length : Math.max(0, game.save.towers.crooked.best)} />
+            <TwinFangs open={towerOpen(game, 'fangs')} />
             <DrownedBeacon />
             <HangingZiggurat />
           </div>
 
           <div class="t-plates">
-            <div class="t-plate open">
-              <div class="eyebrow amber">Tower {CROOKED_SPIRE.numeral}</div>
-              <div class="pix16b">{CROOKED_SPIRE.name}</div>
-              <div class="row10 center">
-                <div class="bar thin grow" aria-hidden="true">
-                  <div class="bar-fill" style={css({ width: `${(progress.best / count) * 100}%`, background: '#ffb84a' })} />
+            {TOWER_ORDER.map((id) => {
+              const tower = TOWERS[id];
+              const progress = game.save.towers[id];
+              const count = tower.floors.length;
+              const open = towerOpen(game, id);
+              const here = game.run?.towerId === id;
+              return (
+                <div class={`t-plate ${here ? 'open' : ''}`} key={id}>
+                  <div class={`eyebrow ${here ? 'amber' : ''}`}>
+                    Tower {tower.numeral}
+                    {here ? ' · you are here' : ''}
+                  </div>
+                  <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
+                  {open ? (
+                    <>
+                      <div class="row10 center">
+                        <div class="bar thin grow" aria-hidden="true">
+                          <div class="bar-fill" style={css({ width: `${(progress.cleared ? 1 : progress.best / count) * 100}%`, background: '#ffb84a' })} />
+                        </div>
+                        <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
+                      </div>
+                      {here ? (
+                        <button type="button" class="btn primary" onClick={() => go('main')}>
+                          Back to this tower
+                        </button>
+                      ) : (
+                        <button type="button" class="btn primary" onClick={() => travel(id)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+                          Travel here
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <div class="muted fs15">Locked. Clear {TOWERS[tower.requires!].name} to open it.</div>
+                  )}
                 </div>
-                <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
-              </div>
-              <button type="button" class="btn primary" onClick={() => go('main')}>
-                Back to this tower
-              </button>
-            </div>
-            {LOCKED_TOWERS.map((t, i) => (
+              );
+            })}
+            {LOCKED_TOWERS.map((t) => (
               <div class="t-plate" key={t.id}>
                 <div class="eyebrow">Tower {t.numeral}</div>
                 <div class="pix16b soft">{t.name}</div>
-                <div class="muted fs15">
-                  {i === 0 && progress.cleared ? 'Unlocked, but not in this build yet.' : `Locked. Clear ${t.needs} to open it.`}
-                </div>
+                <div class="muted fs15">Not built yet. Clear {t.needs} first.</div>
               </div>
             ))}
           </div>

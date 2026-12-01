@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { autoplay, manage } from './bot';
+import { autoplay } from './bot';
+import type { BotResult } from './bot';
 import { dropPityLimit } from './data';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step } from './sim';
 import type { ClassId, Game } from './types';
@@ -20,6 +21,26 @@ function climbOnce(g: Game): number {
   return g.run!.result!.floor;
 }
 
+function report(label: string, g: Game, r: BotResult) {
+  const s = heroStats(hero(g));
+  const marks = Object.entries(r.reached)
+    .map(([f, m]) => `F${f}@${m.run}/${m.minutes.toFixed(0)}m`)
+    .join(' ');
+  console.log(`${label}: cleared=${r.cleared} minutes=${(r.seconds / 60).toFixed(0)} runs=${r.runs} level=${r.level} hp=${s.maxHp} armor=${s.armor} power=${s.power}\n   ${marks}`);
+}
+
+/** The longest wait between first reaching one floor and the next (or the clear), as a share of the whole. */
+function biggestStep(r: BotResult, floors: number): number {
+  const total = r.seconds / 60;
+  let worst = 0;
+  for (let f = 1; f <= floors; f++) {
+    const from = r.reached[f]?.minutes ?? 0;
+    const to = f === floors ? total : (r.reached[f + 1]?.minutes ?? total);
+    worst = Math.max(worst, (to - from) / total);
+  }
+  return worst;
+}
+
 describe('pacing', () => {
   for (const classId of CLASSES) {
     it(`a ${classId} with no gear usually falls on floor 1 and never gets past floor 2`, () => {
@@ -38,40 +59,37 @@ describe('pacing', () => {
       }
     });
 
-    it(`a ${classId} climbs floor by floor and clears the tower in a few hours of play`, () => {
+    it(`a ${classId} climbs the first tower floor by floor, with no wall at the top`, () => {
       const minutes: number[] = [];
       for (const seed of [1, 2, 3]) {
         const g = fresh(classId, seed * 7919);
-        // Managed play should not skip the early game: note when floors 3 and 6 are first reached.
-        let t = 0;
-        const reached: Record<number, number> = {};
-        while (t < 10 * 3600 && !g.save.towers.crooked.cleared) {
-          if (g.run!.phase === 'gate') {
-            manage(g);
-            beginClimb(g);
-          }
-          step(g, 0.05);
-          t += 0.05;
-          const best = g.save.towers.crooked.best;
-          if (reached[best] === undefined) reached[best] = g.save.runCount;
-        }
-        const s = heroStats(hero(g));
-        console.log(`${classId} seed ${seed}: cleared=${g.save.towers.crooked.cleared} minutes=${(t / 60).toFixed(0)} runs=${g.save.runCount} level=${hero(g).level} floor3@run${reached[3]} floor6@run${reached[6]} hp=${s.maxHp} armor=${s.armor} power=${s.power}`);
-        expect(g.save.towers.crooked.cleared).toBe(true);
-        expect(reached[3]).toBeGreaterThanOrEqual(3);
-        expect(reached[6]).toBeGreaterThanOrEqual(8);
-        expect(reached[6]).toBeLessThanOrEqual(40);
-        minutes.push(t / 60);
+        const r = autoplay(g, 10 * 3600, 'crooked');
+        report(`${classId} seed ${seed} tower I`, g, r);
+        expect(r.cleared).toBe(true);
+        // Managed play should not skip the early game...
+        expect(r.reached[3].run).toBeGreaterThanOrEqual(3);
+        expect(r.reached[6].run).toBeGreaterThanOrEqual(8);
+        expect(r.reached[6].run).toBeLessThanOrEqual(40);
+        // ...and no single floor, the boss included, should eat the climb.
+        expect(biggestStep(r, 12)).toBeLessThan(0.3);
+        minutes.push(r.seconds / 60);
       }
-      expect(Math.min(...minutes)).toBeGreaterThan(90);
-      expect(Math.max(...minutes)).toBeLessThan(420);
+      expect(Math.min(...minutes)).toBeGreaterThan(75);
+      expect(Math.max(...minutes)).toBeLessThan(260);
+    });
+
+    it(`a ${classId} who clears the first tower starts the second quickly and can clear it too`, () => {
+      const g = fresh(classId, 7919);
+      expect(autoplay(g, 10 * 3600, 'crooked').cleared).toBe(true);
+      const r = autoplay(g, 12 * 3600, 'fangs');
+      report(`${classId} tower II`, g, r);
+      // The first climb in the new tower should get somewhere: the fast part of the curve again.
+      expect(r.reached[3].run).toBe(1);
+      expect(r.cleared).toBe(true);
+      expect(r.reached[12].run).toBeGreaterThanOrEqual(15);
+      expect(biggestStep(r, 12)).toBeLessThan(0.4);
+      expect(r.seconds / 60).toBeGreaterThan(90);
+      expect(r.seconds / 60).toBeLessThan(540);
     });
   }
-
-  it('the autoplay helper still finishes a game', () => {
-    const g = fresh('knight', 5);
-    const r = autoplay(g, 10 * 3600);
-    expect(r.cleared).toBe(true);
-    expect(r.runs).toBeGreaterThan(30);
-  });
 });

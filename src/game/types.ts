@@ -5,7 +5,7 @@ export type StatId = 'health' | 'armor' | 'power' | 'speed';
 export type BonusStat = StatId | 'crit' | 'regen';
 export type Slot = 'weapon' | 'offhand' | 'armor' | 'trinket';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
-export type RoomType = 'gate' | 'combat' | 'corridor' | 'treasure' | 'elite' | 'boss';
+export type RoomType = 'gate' | 'combat' | 'corridor' | 'bridge' | 'treasure' | 'elite' | 'boss';
 export type Phase = 'gate' | 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'dead' | 'victory';
 export type Outcome = 'fell' | 'retreated' | 'cleared';
 
@@ -58,6 +58,8 @@ export interface Save {
   backpack: Item[];
   nextItemId: number;
   runCount: number;
+  /** The tower the climber is currently at. */
+  towerId: string;
   towers: Record<string, TowerProgress>;
   speed: number;
   seed: number;
@@ -82,11 +84,12 @@ export interface Enemy {
   timer: number;
   stun: number;
   slow: number;
+  venom: boolean;
   xp: number;
   gold: number;
 }
 
-export type FxKind = 'dmg' | 'big' | 'crit' | 'hurt' | 'block' | 'heal' | 'ward' | 'gold';
+export type FxKind = 'dmg' | 'big' | 'crit' | 'hurt' | 'block' | 'heal' | 'ward' | 'gold' | 'poison';
 
 /** A short-lived floating number / word in the room view. */
 export interface Fx {
@@ -150,6 +153,8 @@ export interface Run {
   phaseDuration: number;
   hp: number;
   ward: number;
+  /** Poison currently eating at the climber: damage per second and seconds left. */
+  poison: { dps: number; time: number; from: string; fromType: string } | null;
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;

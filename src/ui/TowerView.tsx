@@ -1,9 +1,9 @@
-import { TOWERS, floorExtent } from '../game/data';
-import type { FloorDef, RoomDef, TowerDef } from '../game/data';
-import { currentRoom, hero } from '../game/sim';
+import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns } from '../game/data';
+import type { TowerDef } from '../game/data';
+import { currentRoom, hero, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, setCamera, startClimb, toggleAuto } from '../store';
+import { game, go, setCamera, startClimb, toggleAuto } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
@@ -37,26 +37,88 @@ interface Segment {
   width: number;
 }
 
-/** Columns of this room that the neighbouring floor does not cover, as left / right strips. */
-function uncovered(room: RoomDef, other: FloorDef | undefined): { left?: Segment; right?: Segment } {
-  if (!other) return {};
-  const [a, b] = room.cols;
-  const [oa, ob] = floorExtent(other);
-  const out: { left?: Segment; right?: Segment } = {};
-  if (a < oa) {
-    const end = Math.min(b, oa - 1);
-    out.left = { left: -4, width: (end - a + 1) * PITCH_X + 4 };
-  }
-  if (b > ob) {
-    const start = Math.max(a, ob + 1);
-    out.right = { left: (start - a) * PITCH_X - 4, width: (b - start + 1) * PITCH_X + 4 };
+/** Runs of columns in a..b that are missing from `cols`. */
+function gaps(a: number, b: number, cols: Set<number>): [number, number][] {
+  const out: [number, number][] = [];
+  for (let c = a; c <= b; c++) {
+    if (cols.has(c)) continue;
+    const last = out[out.length - 1];
+    if (last && last[1] === c - 1) last[1] = c;
+    else out.push([c, c]);
   }
   return out;
+}
+
+const segment = (a: number, run: [number, number]): Segment => ({ left: (run[0] - a) * PITCH_X - 4, width: (run[1] - run[0] + 1) * PITCH_X + 4 });
+
+/**
+ * Stonework around a block spanning columns a..b on a floor: battlements where
+ * nothing stands on top of it, and brackets where it overhangs the floor below.
+ */
+function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = false) {
+  const top = fi === tower.floors.length - 1;
+  const merlons = top || roofed ? [] : gaps(a, b, floorColumns(tower.floors[fi + 1])).map((run) => segment(a, run));
+  const corbels: (Segment & { side: 'l' | 'r' })[] = [];
+  if (fi > 0) {
+    const below = floorColumns(tower.floors[fi - 1]);
+    for (const run of gaps(a, b, below)) {
+      const whole = run[0] === a && run[1] === b;
+      let side: 'l' | 'r' | null = null;
+      // The bracket leans on whichever side still has floor under it.
+      if (whole) side = [...below].some((c) => c > b) ? 'l' : [...below].some((c) => c < a) ? 'r' : null;
+      else if (run[0] === a) side = 'l';
+      else if (run[1] === b) side = 'r';
+      if (side) corbels.push({ ...segment(a, run), side });
+    }
+  }
+  return (
+    <>
+      {merlons.map((m) => (
+        <span key={`m${m.left}`} class="merlon" style={css({ left: m.left, width: m.width })} />
+      ))}
+      {corbels.map((c) => (
+        <span key={`c${c.left}`} class={`corbel c${c.side}`} style={css({ left: c.left, width: c.width })} />
+      ))}
+    </>
+  );
+}
+
+/** A stepped pixel roof sized to the block it sits on. */
+function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
+  const step = theme === 'fangs' ? 28 : 40;
+  const colors = theme === 'fangs' ? ['#3f8f9a', '#2f6f7a'] : ['#c9414a', '#a8323a'];
+  const rows: number[] = [];
+  for (let w = width + 24; w > 12; w -= step) rows.unshift(w);
+  return (
+    <div class="spire">
+      <div class="pole">{theme === 'spire' && <div class="flag" />}</div>
+      {rows.map((w, i) => (
+        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? (theme === 'fangs' ? '#245761' : '#8a2832') : colors[i % 2] })} />
+      ))}
+    </div>
+  );
 }
 
 function torchSpots(width: number, ladder: number | null): number[] {
   const spots = width > 110 ? [24, width - 30] : [Math.round(width / 2) - 2];
   return spots.map((x) => (ladder !== null && Math.abs(x - ladder) < 18 ? (x + 26 < width - 8 ? x + 26 : x - 26) : x));
+}
+
+function gridPlace(tower: TowerDef, fi: number, a: number, b: number) {
+  const last = fi === tower.floors.length - 1;
+  return { gridColumn: `${a} / ${b + 1}`, gridRow: last ? '1 / 3' : String(tower.floors.length + 1 - fi) };
+}
+
+/** Solid masonry that shapes the tower but is not part of the climb. */
+function SceneryCell({ tower, fi, si }: { tower: TowerDef; fi: number; si: number }) {
+  const block = tower.floors[fi].scenery![si];
+  const [a, b] = block.cols;
+  return (
+    <div class="room solid" style={gridPlace(tower, fi, a, b)}>
+      {stonework(tower, fi, a, b, block.roof)}
+      {block.roof && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+    </div>
+  );
 }
 
 function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: number; run: Run }) {
@@ -65,24 +127,22 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   const last = fi === tower.floors.length - 1;
   const [a, b] = room.cols;
   const width = (b - a + 1) * PITCH_X - 4;
+  const bridge = room.type === 'bridge';
   const current = fi === run.floor && ri === run.room;
   const cleared = fi < run.floor || (fi === run.floor && ri < run.room);
   const lit = cleared || current;
   const ladder = floor.ladder !== undefined && floor.ladder >= a && floor.ladder <= b ? (floor.ladder - a) * PITCH_X + 18 : null;
-  const roof = last ? {} : uncovered(room, tower.floors[fi + 1]);
-  const under = fi === 0 ? {} : uncovered(room, tower.floors[fi - 1]);
   const death = game.save.towers[tower.id].lastDeath;
   const grave = !lit && death !== null && death.floor === fi && death.room === ri;
 
-  const style = { gridColumn: `${a} / ${b + 1}`, gridRow: last ? '1 / 3' : String(tower.floors.length + 1 - fi) };
-  const cls = `room ${lit ? 'lit' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current pulse' : ''} ${last ? 'top' : ''}`;
+  const style = gridPlace(tower, fi, a, b);
+  const cls = bridge
+    ? `room bridge ${lit ? 'lit' : 'dim'} ${current ? 'current' : ''}`
+    : `room ${lit ? 'lit' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current pulse' : ''} ${last ? 'top' : ''}`;
 
-  const deco = (
+  const deco = bridge ? null : (
     <>
-      {roof.left && <span class="merlon" style={css({ left: roof.left.left, width: roof.left.width })} />}
-      {roof.right && <span class="merlon" style={css({ left: roof.right.left, width: roof.right.width })} />}
-      {under.left && <span class="corbel cl" style={css({ left: under.left.left, width: under.left.width })} />}
-      {under.right && <span class="corbel cr" style={css({ left: under.right.left, width: under.right.width })} />}
+      {stonework(tower, fi, a, b)}
       {ladder !== null && <span class="ladder" style={css({ left: ladder, opacity: lit ? 1 : 0.5 })} />}
       {lit && room.type !== 'corridor' && torchSpots(width, ladder).map((x) => <span key={x} class="torch" style={css({ left: x })} />)}
       {room.type === 'gate' && (
@@ -91,19 +151,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
           <span class="gate-banner" />
         </>
       )}
-      {last && (
-        <div class="spire">
-          <div class="pole">
-            <div class="flag" />
-          </div>
-          <div style={css({ width: 20, background: '#c9414a' })} />
-          <div style={css({ width: 52, background: '#a8323a' })} />
-          <div style={css({ width: 92, background: '#c9414a' })} />
-          <div style={css({ width: 132, background: '#a8323a' })} />
-          <div style={css({ width: 172, background: '#c9414a' })} />
-          <div style={css({ width: 220, background: '#8a2832' })} />
-        </div>
-      )}
+      {last && <Roof width={width} theme={tower.theme} />}
     </>
   );
 
@@ -114,7 +162,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
         {deco}
         <span class="occupants">
           {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
-          {run.enemy && !dead && <Sprite name={run.enemy.type} size={run.enemy.boss ? 64 : 32} />}
+          {run.enemy && !dead && <Sprite name={run.enemy.type} size={run.enemy.boss ? (width < 150 ? 44 : 64) : 32} />}
           {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
         </span>
       </button>
@@ -122,21 +170,28 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   }
 
   let icon = null;
-  if (grave) icon = <Sprite name="grave" size={24} label="You fell here last run" />;
+  if (bridge) icon = null;
+  else if (grave) icon = <Sprite name="grave" size={24} label="You fell here last run" />;
   else if (!lit) {
     if (room.type === 'combat') icon = <Sprite name="skull" size={24} />;
     else if (room.type === 'elite') icon = <Sprite name="eliteSkull" size={24} label="Elite enemy" />;
     else if (room.type === 'treasure') icon = <Sprite name="chest" size={24} label="Treasure" />;
     else if (room.type === 'boss')
-      icon = (
-        <>
-          <Sprite name="bell" size={48} />
-          <span class="boss-tag">
+      icon =
+        tower.theme === 'spire' ? (
+          <>
+            <Sprite name="bell" size={48} />
+            <span class="boss-tag">
+              <Sprite name="crown" size={32} />
+              <span>Boss</span>
+            </span>
+          </>
+        ) : (
+          <span class="boss-tag stacked">
             <Sprite name="crown" size={32} />
             <span>Boss</span>
           </span>
-        </>
-      );
+        );
   } else if (room.type === 'treasure') icon = <Sprite name="chestOpen" size={24} style={css({ opacity: 0.6 })} />;
 
   return (
@@ -172,7 +227,7 @@ function ResultBody({ r }: { r: RunResult }) {
     r.outcome === 'fell'
       ? `Floor ${r.floor} · ${r.roomName}. Struck down by ${r.lastHit ? r.lastHit.enemy : 'the tower'}.`
       : r.outcome === 'cleared'
-        ? 'The Bell Warden is silent. Every floor is yours.'
+        ? `${ENEMIES[TOWERS[game.run!.towerId].boss].name} is defeated. Every floor is yours.`
         : `You walked back from floor ${r.floor}.`;
   return (
     <>
@@ -223,6 +278,9 @@ function GateCard() {
   const auto = game.save.autoClimb;
   const c = hero(game);
   const counting = !!r && auto;
+  // After a clear, point at the tower that just opened (if the climber has not been there yet).
+  const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
+  const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
   return (
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
       {r ? (
@@ -232,9 +290,13 @@ function GateCard() {
           <span class="pix12 amber">At the gate</span>
           <span class="gate-title">{tower.name}</span>
           <span class="soft">
-            {tower.floors.length} floors and a boss at the top. {c.name} fights alone; your job is the build.
+            {tower.blurb} {tower.floors.length} floors and a boss at the top.
           </span>
-          <span class="muted fs14">You start with no gear, so expect to fall early. Every climb brings experience, gold and items.</span>
+          <span class="muted fs14">
+            {tower.baseDepth === 0
+              ? `${c.name} fights alone; your job is the build. You start with no gear, so expect to fall early.`
+              : 'A new tower: tougher enemies, better loot, and a shop stocked to match.'}
+          </span>
         </>
       )}
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
@@ -242,6 +304,11 @@ function GateCard() {
         <span>{r ? 'Climb again' : 'Start the climb'}</span>
         {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
       </button>
+      {nextTower && (
+        <button type="button" class="btn good" onClick={() => go('towers')}>
+          {TOWERS[nextTower].name} is open
+        </button>
+      )}
       {r && (
         <label class="auto-row">
           <input type="checkbox" checked={auto} onChange={toggleAuto} />
@@ -262,7 +329,7 @@ export function TowerView() {
   const e = run.enemy;
 
   return (
-    <div class="tower-view">
+    <div class={`tower-view theme-${tower.theme}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
       <div class="moon">
@@ -302,8 +369,9 @@ export function TowerView() {
               </div>
             ))}
         </div>
-        <div class="tower-grid" style={css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` })}>
-          {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+        <div class={`tower-grid theme-${tower.theme}`} style={css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` })}>
+          {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
+          {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
         </div>
       </div>
 

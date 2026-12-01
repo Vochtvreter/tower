@@ -193,9 +193,12 @@ export interface EnemyDef {
   hp: number;
   power: number;
   interval: number;
-  /** [flat, per floor] */
+  /** [flat, per depth] */
   armor: [number, number];
   xp: number;
+  boss?: boolean;
+  /** Hits leave a poison that keeps hurting for a few seconds. */
+  venom?: boolean;
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -203,18 +206,17 @@ export const ENEMIES: Record<string, EnemyDef> = {
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
   bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [6, 1.5], xp: 1.4 },
   wraith: { id: 'wraith', name: 'Lantern Wraith', hp: 0.85, power: 1.5, interval: 1.6, armor: [0, 0], xp: 1.5 },
-  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [30, 0], xp: 14 },
+  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [30, 0], xp: 14, boss: true },
+
+  spider: { id: 'spider', name: 'Fang Spider', hp: 0.8, power: 0.8, interval: 1.2, armor: [0, 0], xp: 1.1, venom: true },
+  serpent: { id: 'serpent', name: 'Spire Serpent', hp: 1.0, power: 1.15, interval: 1.6, armor: [0, 0], xp: 1.4, venom: true },
+  gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [18, 1.2], xp: 1.6 },
+  matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [30, 0], xp: 14, boss: true, venom: true },
 };
 
-/** Which enemy types roam a floor (1-based). */
-export function floorEnemyPool(floor: number): string[] {
-  if (floor <= 1) return ['slime'];
-  if (floor === 2) return ['slime', 'bat'];
-  if (floor <= 4) return ['slime', 'bat', 'bones'];
-  if (floor <= 6) return ['bat', 'bones'];
-  if (floor <= 8) return ['bones', 'wraith', 'bat'];
-  return ['bones', 'wraith'];
-}
+/** Poison: share of the hit's power dealt per second, and how long it lasts. */
+export const VENOM_SHARE = 0.05;
+export const VENOM_TIME = 4;
 
 export const FLOOR_HP_BASE = 120;
 export const FLOOR_HP_GROWTH = 1.34;
@@ -224,6 +226,20 @@ export const FLOOR_XP_BASE = 6;
 export const FLOOR_XP_GROWTH = 1.36;
 export const FLOOR_GOLD_BASE = 3;
 export const FLOOR_GOLD_GROWTH = 1.3;
+
+/**
+ * Enemy strength grows by a fixed factor per level of depth up to the knee,
+ * then more gently, so the top of a tower is a slope rather than a wall.
+ */
+export const DEPTH_KNEE = 7;
+export const DEPTH_SOFTEN = 0.7;
+
+/** How many growth steps a depth is worth for enemy health and power. */
+export function depthSteps(depth: number): number {
+  const d = depth - 1;
+  const knee = DEPTH_KNEE - 1;
+  return d <= knee ? d : knee + (d - knee) * DEPTH_SOFTEN;
+}
 
 /* ------------------------------------------------------------------ */
 /* Towers                                                              */
@@ -236,18 +252,36 @@ export interface RoomDef {
   cols: [number, number];
 }
 
+/** Solid masonry that is part of the tower's shape but cannot be entered. */
+export interface SceneryDef {
+  cols: [number, number];
+  /** Finish this block with a pointed roof. */
+  roof?: boolean;
+}
+
 export interface FloorDef {
   /** Rooms in the order the climber walks through them. */
   rooms: RoomDef[];
   /** Column of the ladder up to the next floor. */
   ladder?: number;
+  scenery?: SceneryDef[];
 }
 
 export interface TowerDef {
   id: string;
   numeral: string;
   name: string;
+  /** One line shown at the gate. */
+  blurb: string;
+  theme: 'spire' | 'fangs';
   columns: number;
+  /** Depth added to every floor: floor 1 of this tower is as hard as depth `baseDepth + 1`. */
+  baseDepth: number;
+  boss: string;
+  /** Enemy types by floor: the last entry whose `from` is not above the floor applies. */
+  pools: { from: number; types: string[] }[];
+  /** The tower that must be cleared before this one opens. */
+  requires?: string;
   /** Floors from the ground up. */
   floors: FloorDef[];
 }
@@ -256,7 +290,19 @@ export const CROOKED_SPIRE: TowerDef = {
   id: 'crooked',
   numeral: 'I',
   name: 'The Crooked Spire',
+  blurb: 'A teetering stack of halls under a red roof, with a bell at the top.',
+  theme: 'spire',
   columns: 9,
+  baseDepth: 0,
+  boss: 'warden',
+  pools: [
+    { from: 1, types: ['slime'] },
+    { from: 2, types: ['slime', 'bat'] },
+    { from: 3, types: ['slime', 'bat', 'bones'] },
+    { from: 5, types: ['bat', 'bones'] },
+    { from: 7, types: ['bones', 'wraith', 'bat'] },
+    { from: 9, types: ['bones', 'wraith'] },
+  ],
   floors: [
     { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 3] }, { name: 'Entry Passage', type: 'corridor', cols: [4, 6] }, { name: 'Guard Room', type: 'combat', cols: [7, 9] }] },
     { ladder: 3, rooms: [{ name: 'Barracks', type: 'combat', cols: [7, 9] }, { name: 'Low Passage', type: 'corridor', cols: [5, 6] }, { name: 'Armory', type: 'combat', cols: [3, 4] }] },
@@ -273,16 +319,65 @@ export const CROOKED_SPIRE: TowerDef = {
   ],
 };
 
-export const TOWERS: Record<string, TowerDef> = { crooked: CROOKED_SPIRE };
+/**
+ * Two thin spires joined by bridges. The climb goes up the east fang, crosses
+ * to the west one, crosses back higher up and ends at the east fang's point.
+ */
+export const TWIN_FANGS: TowerDef = {
+  id: 'fangs',
+  numeral: 'II',
+  name: 'The Twin Fangs',
+  blurb: 'Two thin spires joined by rope bridges. Its dwellers bite, and the bites are poisoned.',
+  theme: 'fangs',
+  columns: 9,
+  baseDepth: 8,
+  boss: 'matriarch',
+  requires: 'crooked',
+  pools: [
+    { from: 1, types: ['spider', 'bat'] },
+    { from: 3, types: ['spider', 'serpent'] },
+    { from: 5, types: ['spider', 'serpent', 'gargoyle'] },
+    { from: 8, types: ['serpent', 'gargoyle', 'wraith'] },
+    { from: 10, types: ['serpent', 'gargoyle'] },
+  ],
+  floors: [
+    { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Root Hall', type: 'combat', cols: [3, 5] }, { name: 'East Cellar', type: 'combat', cols: [6, 9] }] },
+    { ladder: 6, scenery: [{ cols: [1, 4] }], rooms: [{ name: 'Fang Stair', type: 'combat', cols: [8, 9] }, { name: 'Rookery', type: 'combat', cols: [6, 7] }] },
+    { ladder: 8, scenery: [{ cols: [1, 4] }], rooms: [{ name: 'Web Loft', type: 'combat', cols: [6, 7] }, { name: 'Silk Hoard', type: 'treasure', cols: [8, 9] }] },
+    { ladder: 2, rooms: [{ name: 'East Landing', type: 'combat', cols: [6, 9] }, { name: 'Low Bridge', type: 'bridge', cols: [5, 5] }, { name: 'West Landing', type: 'combat', cols: [1, 4] }] },
+    { ladder: 4, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Hatchery', type: 'combat', cols: [1, 2] }, { name: 'Shed Skins', type: 'combat', cols: [3, 4] }] },
+    { ladder: 2, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Statue Row', type: 'combat', cols: [3, 4] }, { name: 'Sculptor Cell', type: 'combat', cols: [1, 2] }] },
+    { ladder: 3, scenery: [{ cols: [7, 8] }], rooms: [{ name: 'The Pinch', type: 'elite', cols: [2, 3] }] },
+    { ladder: 2, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Venom Still', type: 'combat', cols: [3, 4] }, { name: 'Antidote Store', type: 'treasure', cols: [1, 2] }] },
+    { ladder: 8, rooms: [{ name: 'West Landing', type: 'combat', cols: [1, 4] }, { name: 'High Bridge', type: 'bridge', cols: [5, 5] }, { name: 'East Landing', type: 'combat', cols: [6, 9] }] },
+    { ladder: 7, scenery: [{ cols: [2, 3], roof: true }], rooms: [{ name: 'Perch', type: 'combat', cols: [8, 9] }, { name: 'Brood Hall', type: 'combat', cols: [6, 7] }] },
+    { ladder: 7, rooms: [{ name: 'Fang Root', type: 'elite', cols: [7, 8] }] },
+    { rooms: [{ name: 'The Point', type: 'boss', cols: [7, 8] }] },
+  ],
+};
 
-/** Towers shown on the select screen that are not playable in the MVP. */
+export const TOWERS: Record<string, TowerDef> = { crooked: CROOKED_SPIRE, fangs: TWIN_FANGS };
+export const TOWER_ORDER = ['crooked', 'fangs'];
+
+/** Towers shown on the select screen that are not built yet. */
 export const LOCKED_TOWERS = [
-  { id: 'fangs', numeral: 'II', name: 'The Twin Fangs', needs: 'the Crooked Spire' },
   { id: 'beacon', numeral: 'III', name: 'The Drowned Beacon', needs: 'the Twin Fangs' },
   { id: 'ziggurat', numeral: 'IV', name: 'The Hanging Ziggurat', needs: 'the Drowned Beacon' },
 ];
 
-/** Leftmost and rightmost column a floor occupies. */
+/** How hard a floor is, counted across towers. Floor is 1-based. */
+export function floorDepth(tower: TowerDef, floor: number): number {
+  return tower.baseDepth + floor;
+}
+
+/** Which enemy types roam a floor (1-based) of a tower. */
+export function floorEnemyPool(tower: TowerDef, floor: number): string[] {
+  let types = tower.pools[0].types;
+  for (const pool of tower.pools) if (pool.from <= floor) types = pool.types;
+  return types;
+}
+
+/** Leftmost and rightmost column a floor's rooms occupy. */
 export function floorExtent(floor: FloorDef): [number, number] {
   let a = Infinity;
   let b = -Infinity;
@@ -291,6 +386,32 @@ export function floorExtent(floor: FloorDef): [number, number] {
     b = Math.max(b, r.cols[1]);
   }
   return [a, b];
+}
+
+/** Columns of a floor that hold masonry: rooms and scenery, but not open-air bridges. */
+export function floorColumns(floor: FloorDef | undefined): Set<number> {
+  const cols = new Set<number>();
+  if (!floor) return cols;
+  for (const r of floor.rooms) {
+    if (r.type === 'bridge') continue;
+    for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
+  }
+  for (const s of floor.scenery ?? []) for (let c = s.cols[0]; c <= s.cols[1]; c++) cols.add(c);
+  return cols;
+}
+
+/** Every stretch of a floor that shows on a map (rooms, bridges and scenery), merged into runs. */
+export function floorRuns(floor: FloorDef): [number, number][] {
+  const cols = floorColumns(floor);
+  for (const r of floor.rooms) for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
+  const sorted = [...cols].sort((a, b) => a - b);
+  const runs: [number, number][] = [];
+  for (const c of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && last[1] === c - 1) last[1] = c;
+    else runs.push([c, c]);
+  }
+  return runs;
 }
 
 /* Phase durations in seconds. */
@@ -304,8 +425,12 @@ export const T_DEAD = 1.8;
 export const T_VICTORY = 3.2;
 export const ROOM_HEAL = 0.1;
 
-/** Bonus gold paid when a climb ends, for the floor reached (1-based). */
-export function climbReward(floor: number, outcome: Outcome): number {
-  const base = 10 * (floor - 1) * floor;
+/**
+ * Bonus gold paid when a climb ends. It grows with the depth reached and is
+ * nothing for a tower's first floor, so retreating at once earns nothing.
+ */
+export function climbReward(tower: TowerDef, floor: number, outcome: Outcome): number {
+  const worth = (depth: number) => 10 * (depth - 1) * depth;
+  const base = worth(floorDepth(tower, floor)) - worth(floorDepth(tower, 1));
   return Math.round(outcome === 'cleared' ? base * 1.5 + 300 : base);
 }

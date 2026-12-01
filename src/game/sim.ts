@@ -25,6 +25,7 @@ import {
   SHOP_SIZE,
   SKILLS,
   TOWERS,
+  TOWER_ORDER,
   T_CLIMB,
   T_DEAD,
   T_GATE,
@@ -33,14 +34,19 @@ import {
   T_NEXT_ENEMY,
   T_VICTORY,
   T_WALK,
+  VENOM_SHARE,
+  VENOM_TIME,
   blockShare,
   classSkills,
   climbReward,
+  depthSteps,
   dropPityLimit,
+  floorDepth,
   floorEnemyPool,
   skillSlots,
   xpToNext,
 } from './data';
+import type { TowerDef } from './data';
 import type {
   Affix,
   BonusStat,
@@ -247,13 +253,15 @@ export function newSave(seed = 12345): Save {
     backpack: [],
     nextItemId: 1,
     runCount: 0,
-    towers: { crooked: { best: 0, cleared: false, lastDeath: null } },
+    towerId: TOWER_ORDER[0],
+    towers: {},
     speed: 1,
     seed: seed >>> 0,
     autoClimb: true,
     shop: [],
     pity: 0,
   };
+  for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
   save.chars.knight = newCharacter('knight');
   save.chars.spellwright = newCharacter('spellwright');
   return save;
@@ -275,6 +283,8 @@ export function migrateSave(raw: unknown): Save | null {
   save.shop.forEach(fix);
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
+  for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
+  if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
   save.version = 2;
   return save as Save;
@@ -316,14 +326,29 @@ export function shopOpen(g: Game): boolean {
   return !!g.run && g.run.phase === 'gate';
 }
 
-function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy {
+/** The tower the climber is at. */
+export function currentTower(g: Game): TowerDef {
+  return TOWERS[g.run?.towerId ?? g.save.towerId] ?? TOWERS[TOWER_ORDER[0]];
+}
+
+/** A tower opens once the tower before it has been cleared. */
+export function towerOpen(g: Game, towerId: string): boolean {
+  const tower = TOWERS[towerId];
+  if (!tower) return false;
+  return !tower.requires || !!g.save.towers[tower.requires]?.cleared;
+}
+
+/** Build an enemy for a depth (difficulty counted across towers). */
+function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy {
   const def = ENEMIES[type];
-  const boss = type === 'warden';
-  const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, floor - 1);
-  const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, floor - 1);
+  const boss = !!def.boss;
+  const steps = depthSteps(depth);
+  const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
+  const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   const maxHp = Math.round(hpBase * def.hp * (elite ? 2.2 : 1));
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, floor - 1) * def.xp * (elite ? 3 : 1);
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, floor - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
+  // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, depth - 1) * def.xp * (elite ? 3 : 1);
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
   return {
     type,
     name: elite ? `Elite ${def.name}` : def.name,
@@ -332,23 +357,26 @@ function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy
     hp: maxHp,
     maxHp,
     power: powBase * def.power * (elite ? 1.25 : 1),
-    armor: Math.round(def.armor[0] + def.armor[1] * floor),
+    armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
     stun: 0,
     slow: 0,
+    venom: !!def.venom,
     xp: Math.max(1, Math.round(xp)),
     gold: Math.max(1, Math.round(gold)),
   };
 }
 
 function spawnRoom(g: Game, run: Run): Enemy[] {
-  const floor = run.floor + 1;
+  const tower = TOWERS[run.towerId];
   const room = currentRoom(run);
-  const pool = floorEnemyPool(floor);
-  const normal = () => spawnEnemy(g, floor, pick(g, pool), false);
+  const depth = floorDepth(tower, run.floor + 1);
+  const pool = floorEnemyPool(tower, run.floor + 1);
+  const normal = () => spawnEnemy(g, depth, pick(g, pool), false);
   switch (room.type) {
     case 'gate':
+    case 'bridge':
       return [];
     case 'corridor':
       return [normal()];
@@ -357,9 +385,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     case 'treasure':
       return [normal(), normal()];
     case 'elite':
-      return [normal(), spawnEnemy(g, floor, pick(g, pool), true)];
+      return [normal(), spawnEnemy(g, depth, pick(g, pool), true)];
     case 'boss':
-      return [spawnEnemy(g, floor, 'warden', false)];
+      return [spawnEnemy(g, depth, tower.boss, false)];
   }
 }
 
@@ -374,6 +402,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     phaseDuration: T_GATE,
     hp: stats.maxHp,
     ward: 0,
+    poison: null,
     swing: 0,
     hits: 0,
     cds: {},
@@ -405,10 +434,16 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 /* The gate: shop and starting a climb                                 */
 /* ------------------------------------------------------------------ */
 
+/** Item level the shop sells around: the deepest point reached in the current tower. */
+function shopLevel(g: Game): number {
+  const tower = currentTower(g);
+  return floorDepth(tower, Math.max(1, g.save.towers[tower.id].best));
+}
+
 /** Fill the shop with fresh offers the current class can use. */
 export function restockShop(g: Game) {
   const classId = g.save.classId ?? 'knight';
-  const best = Math.max(1, g.save.towers.crooked.best);
+  const best = shopLevel(g);
   const own = Object.values(ITEM_BASES).filter((b) => b.classId === classId);
   const trinkets = Object.values(ITEM_BASES).filter((b) => b.classId === null);
   const bases = [...own, ...trinkets];
@@ -424,7 +459,7 @@ export function restockShop(g: Game) {
 }
 
 export function rerollCost(g: Game): number {
-  return 20 + 15 * Math.max(1, g.save.towers.crooked.best);
+  return 20 + 15 * shopLevel(g);
 }
 
 export function rerollShop(g: Game): boolean {
@@ -447,11 +482,18 @@ export function buyItem(g: Game, itemId: number): boolean {
   return true;
 }
 
-/** Stand at the gate of a tower, ready to climb. */
-export function enterTower(g: Game, towerId = 'crooked') {
-  if (!g.save.classId) return;
-  if (g.save.shop.length === 0) restockShop(g);
+/**
+ * Stand at the gate of a tower, ready to climb. Defaults to the tower the
+ * climber was last at. A climb in progress ends as a retreat first.
+ */
+export function enterTower(g: Game, towerId = g.save.towerId): boolean {
+  if (!g.save.classId || !towerOpen(g, towerId)) return false;
+  retreat(g);
+  const moved = g.save.towerId !== towerId;
+  g.save.towerId = towerId;
   g.run = freshRun(g, towerId, null);
+  if (moved || g.save.shop.length === 0) restockShop(g);
+  return true;
 }
 
 /** Leave the gate and start climbing. */
@@ -477,7 +519,7 @@ function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = climbReward(floor, outcome);
+  const reward = climbReward(TOWERS[run.towerId], floor, outcome);
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -518,6 +560,9 @@ function enterRoom(g: Game, run: Run) {
   run.swing = 0;
   run.dying = null;
   if (enemies.length === 0) {
+    run.queue = [];
+    run.roomTotal = 0;
+    run.roomIndex = 0;
     roomCleared(g, run, false);
     return;
   }
@@ -611,6 +656,7 @@ function enemyDies(g: Game, run: Run) {
   if (!e) return;
   const room = currentRoom(run);
   const floor = run.floor + 1;
+  const depth = floorDepth(TOWERS[run.towerId], floor);
   run.kills++;
   g.save.gold += e.gold;
   run.gold += e.gold;
@@ -618,14 +664,14 @@ function enemyDies(g: Game, run: Run) {
   pushFx(run, 'enemy', 'gold', `+${e.gold}`);
   pushLog(run, `${e.name} falls. +${e.xp} XP, +${e.gold} gold.`, 'gold');
   gainXp(g, run, e.xp);
-  if (e.boss) addLoot(g, run, rollItem(g, floor, 'best'));
-  else if (e.elite) addLoot(g, run, rollItem(g, floor, 'good'));
+  if (e.boss) addLoot(g, run, rollItem(g, depth, 'best'));
+  else if (e.elite) addLoot(g, run, rollItem(g, depth, 'good'));
   else {
     // Ordinary drops are random, with a guarantee after a dry spell so gear keeps coming.
     g.save.pity++;
     if (rand(g) < DROP_CHANCE || g.save.pity >= dropPityLimit(floor)) {
       g.save.pity = 0;
-      addLoot(g, run, rollItem(g, floor, 'normal'));
+      addLoot(g, run, rollItem(g, depth, 'normal'));
     }
   }
 
@@ -670,13 +716,34 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', `${taken}`);
   if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
-  if (run.hp <= 0) {
-    run.hp = 0;
-    const progress = g.save.towers[run.towerId];
-    progress.lastDeath = { floor: run.floor, room: run.room };
-    setPhase(run, 'dead', T_DEAD);
-    pushLog(run, `${c.name} falls to ${e.name}.`, 'bad');
+  if (e.venom) {
+    // Poison ignores armor and is refreshed, not stacked, by each bite.
+    const dps = Math.max(1, Math.round(e.power * VENOM_SHARE));
+    if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
+    run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
   }
+  if (run.hp <= 0) heroFalls(g, run, e.name);
+}
+
+function heroFalls(g: Game, run: Run, killer: string) {
+  run.hp = 0;
+  run.poison = null;
+  const progress = g.save.towers[run.towerId];
+  progress.lastDeath = { floor: run.floor, room: run.room };
+  setPhase(run, 'dead', T_DEAD);
+  pushLog(run, `${hero(g).name} falls to ${killer}.`, 'bad');
+}
+
+/** Poison keeps hurting between hits, and can finish a climber after the fight is won. */
+function tickPoison(g: Game, run: Run, dt: number) {
+  const p = run.poison;
+  if (!p) return;
+  run.hp -= p.dps * dt;
+  p.time -= dt;
+  if (run.hp <= 0) {
+    run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
+    heroFalls(g, run, `${p.from}'s venom`);
+  } else if (p.time <= 0) run.poison = null;
 }
 
 function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
@@ -796,6 +863,8 @@ export function step(g: Game, dt: number) {
     run.time += dt;
     const stats = heroStats(hero(g));
     if (stats.regen > 0 && run.hp > 0) run.hp = Math.min(stats.maxHp, run.hp + stats.regen * dt);
+    tickPoison(g, run, dt);
+    if (run.hp <= 0) return;
   }
   if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);
   if (run.dying && run.time - run.dying.at > 0.7) run.dying = null;
@@ -828,11 +897,12 @@ export function step(g: Game, dt: number) {
     case 'loot':
       run.timer -= dt;
       if (run.timer <= 0) {
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, run.floor) * 6);
+        const depth = floorDepth(TOWERS[run.towerId], run.floor + 1);
+        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * 6);
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
-        addLoot(g, run, rollItem(g, run.floor + 1, 'good'));
+        addLoot(g, run, rollItem(g, depth, 'good'));
         roomCleared(g, run, true);
       }
       break;

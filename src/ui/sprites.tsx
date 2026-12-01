@@ -118,7 +118,49 @@ export const ART: Record<string, Art> = {
     ],
   },
 
+  spider: {
+    size: 16,
+    layers: [
+      ['#221a36', 'M3 7h1v1h-1zM2 6h1v1h-1zM1 5h1v1h-1zM0 6h1v2h-1zM3 9h1v1h-1zM2 8h1v1h-1zM1 9h1v1h-1zM0 10h1v2h-1zM3 11h1v1h-1zM2 12h1v1h-1zM1 13h1v2h-1zM12 7h1v1h-1zM13 6h1v1h-1zM14 5h1v1h-1zM15 6h1v2h-1zM12 9h1v1h-1zM13 8h1v1h-1zM14 9h1v1h-1zM15 10h1v2h-1zM12 11h1v1h-1zM13 12h1v1h-1zM14 13h1v2h-1z'],
+      ['#3d2a5c', 'M5 6h6v1h-6zM4 7h8v5h-8zM5 12h6v1h-6z'],
+      ['#5b3f8f', 'M5 7h6v1h-6zM5 8h1v2h-1z'],
+      ['#ff5d6c', 'M5 9h1v1h-1zM10 9h1v1h-1zM7 10h2v1h-2z'],
+      ['#f4efe1', 'M6 12h1v2h-1zM9 12h1v2h-1z'],
+    ],
+  },
+  serpent: {
+    size: 16,
+    layers: [
+      ['#3f9c6b', 'M3 2h4v1h-4zM2 3h6v2h-6zM5 5h3v3h-3zM8 7h1v1h-1zM6 8h7v1h-7zM3 9h11v1h-11zM2 10h12v2h-12zM3 12h10v1h-10zM11 13h4v1h-4zM13 14h3v1h-3z'],
+      ['#c9f7a8', 'M6 6h1v2h-1zM7 8h1v1h-1zM8 9h3v1h-3zM4 10h3v1h-3zM11 10h1v1h-1z'],
+      ['#ffd166', 'M4 3h1v1h-1z'],
+      ['#ff5d6c', 'M0 4h2v1h-2z'],
+    ],
+  },
+  gargoyle: {
+    size: 16,
+    layers: [
+      ['#5a6272', 'M0 6h2v1h-2zM14 6h2v1h-2zM0 7h3v1h-3zM13 7h3v1h-3zM0 8h4v1h-4zM12 8h4v1h-4zM1 9h3v1h-3zM12 9h3v1h-3zM2 10h2v1h-2zM12 10h2v1h-2z'],
+      ['#7d8798', 'M3 1h1v2h-1zM12 1h1v2h-1zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h8v3h-8zM5 6h6v1h-6zM4 7h8v5h-8zM4 12h3v2h-3zM9 12h3v2h-3zM3 14h4v1h-4zM9 14h4v1h-4z'],
+      ['#a3adbd', 'M6 8h4v2h-4z'],
+      ['#ffd166', 'M5 4h1v1h-1zM10 4h1v1h-1z'],
+      ['#12101f', 'M7 5h2v1h-2z'],
+    ],
+  },
+  matriarch: {
+    size: 16,
+    layers: [
+      ['#1b1430', 'M0 2h1v2h-1zM1 3h1v2h-1zM2 4h1v2h-1zM0 6h3v1h-3zM0 7h1v1h-1zM0 9h3v1h-3zM0 10h1v2h-1zM2 11h2v1h-2zM2 12h1v1h-1zM1 13h2v1h-2zM1 14h1v1h-1zM15 2h1v2h-1zM14 3h1v2h-1zM13 4h1v2h-1zM13 6h3v1h-3zM15 7h1v1h-1zM13 9h3v1h-3zM15 10h1v2h-1zM12 11h2v1h-2zM13 12h1v1h-1zM13 13h2v1h-2zM14 14h1v1h-1z'],
+      ['#ffc94a', 'M5 0h1v1h-1zM7 0h2v1h-2zM10 0h1v1h-1zM5 1h6v1h-6z'],
+      ['#2f1f4a', 'M4 2h8v1h-8zM3 3h10v8h-10zM4 11h8v1h-8z'],
+      ['#7a4fe0', 'M5 7h6v1h-6zM5 8h1v1h-1zM10 8h1v1h-1zM5 9h6v1h-6z'],
+      ['#ff5d6c', 'M4 4h2v2h-2zM10 4h2v2h-2zM7 5h2v1h-2z'],
+      ['#f4efe1', 'M6 11h1v3h-1zM9 11h1v3h-1z'],
+    ],
+  },
+
   /* ---- small map icons (8 grid) ---- */
+  fang: { size: 8, layers: [['#9ff7e6', 'M1 0h2v4h-2zM5 0h2v4h-2zM1 4h1v2h-1zM6 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1z'], ['#3fe0c5', 'M2 4h1v2h-1zM5 4h1v2h-1z']] },
   logo: { size: 8, layers: [['#ffb84a', 'M1 0h1v1h-1zM3 0h2v1h-2zM6 0h1v1h-1zM1 1h6v2h-6zM2 3h4v5h-4z'], ['#1d1a33', 'M3 6h2v2h-2z']] },
   coin: { size: 8, layers: [['#ffc94a', 'M2 0h4v1h-4zM1 1h6v1h-6zM0 2h8v4h-8zM1 6h6v1h-6zM2 7h4v1h-4z'], ['#d98a2b', 'M3 2h2v4h-2z']] },
   skull: { size: 8, layers: [['#8f89b3', SKULL], ['#211d3d', SKULL_HOLES]] },

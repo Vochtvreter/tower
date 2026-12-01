@@ -4,7 +4,8 @@ An idle auto-battler about climbing a tower. Pick a climber, build their stats,
 skills and items, and watch them fight upward room by room. When health hits 0
 you fall back to the gate, keep everything you earned, and climb again stronger.
 
-This is the MVP: one tower (The Crooked Spire, 12 floors) and two classes.
+Two towers are playable, each 12 floors with a boss at the top: The Crooked
+Spire, and The Twin Fangs, which opens once the Spire is cleared. Two classes.
 
 ## Run it
 
@@ -46,16 +47,23 @@ manage things.
   gold, or sold, one at a time or all the weaker ones at once.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
-- **The tower.** The view zooms from the whole tower into the room the climber
-  is in. Toggle between the two views at any time.
+- **The towers.** The view zooms from the whole tower into the room the climber
+  is in. Toggle between the two views at any time. The Twin Fangs is two
+  spires joined by rope bridges; its spiders and serpents leave a poison that
+  ignores armor and keeps hurting for a few seconds. Regen works against it.
+  A deeper tower has tougher enemies, better loot and a shop stocked to match.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
   starts by itself after a short wait unless auto-climb is switched off.
 
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
-climber a floor or two further every few climbs; a first clear takes an
-efficient player a few hours. `src/game/balance.test.ts` pins this down.
+climber a floor or two further every few climbs. Enemy strength grows by a
+fixed factor per floor up to a knee and more gently after it, so the top of a
+tower is a slope and not a wall: an efficient player clears the Spire in a bit
+over two hours and the Fangs in about four more. A new tower starts fast (the
+first climb gets several floors in) before it slows again.
+`src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
 when loaded. There is no offline progress yet.
@@ -77,5 +85,5 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Towers II to IV are shown locked on the tower select screen but are not built.
+Towers III and IV are shown on the tower screen but are not built.
 Other things left out on purpose: offline progress, sound, a phone layout.

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BACKPACK_SIZE, RARITY_AFFIXES, SHOP_SIZE, T_GATE, blockShare, climbReward, skillSlots } from './data';
+import { BACKPACK_SIZE, CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, RARITY_AFFIXES, SHOP_SIZE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
 import {
   allocate,
   beginClimb,
   buyItem,
   buyPrice,
   chooseClass,
+  currentRoom,
   enterTower,
   equipBest,
   equipItem,
@@ -23,6 +24,7 @@ import {
   sellWeaker,
   step,
   toggleSkill,
+  towerOpen,
   unequipSlot,
   unspentPoints,
   upgradeCost,
@@ -117,7 +119,7 @@ describe('a climb', () => {
     const result = g.run!.result!;
     expect(result.outcome).toBe('fell');
     expect(result.floor).toBe(before.floor);
-    expect(result.reward).toBe(climbReward(before.floor, 'fell'));
+    expect(result.reward).toBe(climbReward(CROOKED_SPIRE, before.floor, 'fell'));
     expect(result.lastHit).not.toBeNull();
     expect(g.save.gold).toBe(before.gold + result.reward);
     expect(g.save.towers.crooked.lastDeath).not.toBeNull();
@@ -130,9 +132,12 @@ describe('a climb', () => {
   });
 
   it('pays more for higher floors, nothing for floor 1, and a bonus for a clear', () => {
-    expect(climbReward(1, 'fell')).toBe(0);
-    expect(climbReward(6, 'fell')).toBeGreaterThan(climbReward(3, 'fell'));
-    expect(climbReward(12, 'cleared')).toBeGreaterThan(climbReward(12, 'fell'));
+    expect(climbReward(CROOKED_SPIRE, 1, 'fell')).toBe(0);
+    expect(climbReward(CROOKED_SPIRE, 6, 'fell')).toBeGreaterThan(climbReward(CROOKED_SPIRE, 3, 'fell'));
+    expect(climbReward(CROOKED_SPIRE, 12, 'cleared')).toBeGreaterThan(climbReward(CROOKED_SPIRE, 12, 'fell'));
+    // A deeper tower pays more for the same climb, but still nothing for its first floor.
+    expect(climbReward(TWIN_FANGS, 1, 'retreated')).toBe(0);
+    expect(climbReward(TWIN_FANGS, 3, 'fell')).toBeGreaterThan(climbReward(CROOKED_SPIRE, 3, 'fell'));
   });
 
   it('lets the player retreat to the gate and still pays the floor reward', () => {
@@ -145,7 +150,7 @@ describe('a climb', () => {
     expect(retreat(g)).toBe(true);
     expect(g.run!.phase).toBe('gate');
     expect(g.run!.result!.outcome).toBe('retreated');
-    expect(g.save.gold).toBe(gold + climbReward(2, 'retreated'));
+    expect(g.save.gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
     expect(retreat(g)).toBe(false);
   });
 
@@ -304,6 +309,107 @@ describe('building a character', () => {
   });
 });
 
+describe('towers', () => {
+  it('grow harder with depth, more gently past the knee', () => {
+    const step = (d: number) => depthSteps(d + 1) - depthSteps(d);
+    expect(depthSteps(1)).toBe(0);
+    expect(step(2)).toBe(1);
+    expect(step(DEPTH_KNEE + 2)).toBeLessThan(1);
+    expect(step(DEPTH_KNEE + 2)).toBeGreaterThan(0);
+    expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
+  });
+
+  it('keep the second tower shut until the first is cleared', () => {
+    const g = atGate();
+    expect(towerOpen(g, 'crooked')).toBe(true);
+    expect(towerOpen(g, 'fangs')).toBe(false);
+    expect(enterTower(g, 'fangs')).toBe(false);
+    expect(g.run!.towerId).toBe('crooked');
+
+    g.save.towers.crooked.cleared = true;
+    const stock = g.save.shop.map((i) => i.id);
+    expect(enterTower(g, 'fangs')).toBe(true);
+    expect(g.run!.towerId).toBe('fangs');
+    expect(g.save.towerId).toBe('fangs');
+    expect(g.run!.phase).toBe('gate');
+    // The shop restocks for the new tower, with gear to match its depth.
+    expect(g.save.shop.map((i) => i.id)).not.toEqual(stock);
+    expect(Math.min(...g.save.shop.map((i) => i.level))).toBeGreaterThanOrEqual(floorDepth(TWIN_FANGS, 1) - 1);
+  });
+
+  it('end a climb in progress as a retreat when the climber moves to another tower', () => {
+    const g = atGate();
+    g.save.towers.crooked.cleared = true;
+    strengthen(g);
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
+    const gold = g.save.gold;
+    expect(enterTower(g, 'fangs')).toBe(true);
+    expect(g.save.gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    expect(g.run!.result).toBeNull();
+  });
+
+  it('have open bridges in the second tower that are crossed without a fight', () => {
+    const g = atGate();
+    g.save.towers.crooked.cleared = true;
+    enterTower(g, 'fangs');
+    const c = hero(g);
+    c.level = 200;
+    c.points = { health: 197, armor: 100, power: 300, speed: 0 };
+    beginClimb(g);
+    runUntil(g, (x) => currentRoom(x.run!).type === 'bridge' || x.run!.phase === 'gate');
+    expect(currentRoom(g.run!).type).toBe('bridge');
+    expect(g.run!.enemy).toBeNull();
+    expect(g.run!.phase).toBe('walk');
+    const kills = g.run!.kills;
+    runUntil(g, (x) => currentRoom(x.run!).type !== 'bridge');
+    expect(g.run!.kills).toBe(kills);
+    expect(g.run!.floor).toBe(3);
+  });
+});
+
+describe('poison', () => {
+  it('is left by venomous enemies, ignores armor and wears off', () => {
+    expect(ENEMIES.spider.venom).toBe(true);
+    const g = atGate();
+    g.save.towers.crooked.cleared = true;
+    enterTower(g, 'fangs');
+    const c = hero(g);
+    c.level = 40;
+    c.points = { health: 40, armor: 60, power: 17, speed: 0 };
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.poison !== null || x.run!.phase === 'gate');
+    const p = g.run!.poison!;
+    expect(p).not.toBeNull();
+    expect(p.dps).toBeGreaterThan(0);
+
+    // With the enemy gone, the poison alone keeps draining health for its full duration.
+    g.run!.enemy = null;
+    g.run!.queue = [];
+    g.run!.phase = 'walk';
+    g.run!.timer = 999;
+    g.run!.poison = { ...p, time: VENOM_TIME };
+    const before = g.run!.hp;
+    runUntil(g, (x) => x.run!.poison === null, VENOM_TIME + 1);
+    expect(g.run!.poison).toBeNull();
+    expect(before - g.run!.hp).toBeCloseTo(p.dps * VENOM_TIME, 0);
+  });
+
+  it('can finish a climber, and is named as the cause', () => {
+    const g = atGate();
+    g.save.towers.crooked.cleared = true;
+    enterTower(g, 'fangs');
+    beginClimb(g);
+    g.run!.phase = 'walk';
+    g.run!.timer = 999;
+    g.run!.hp = 3;
+    g.run!.poison = { dps: 10, time: VENOM_TIME, from: 'Fang Spider', fromType: 'spider' };
+    runUntil(g, (x) => x.run!.phase === 'gate', 30);
+    expect(g.run!.result!.outcome).toBe('fell');
+    expect(g.run!.result!.lastHit!.enemy).toBe("Fang Spider's venom");
+  });
+});
+
 describe('old saves', () => {
   it('are upgraded in place', () => {
     const g = atGate();
@@ -319,6 +425,11 @@ describe('old saves', () => {
     expect(save.shop).toEqual([]);
     expect(save.chars.knight.equipment.weapon!.affixes).toEqual([]);
     expect(save.backpack[0].affixes).toEqual([]);
+    delete (old as { towerId?: string }).towerId;
+    delete old.towers.fangs;
+    const again = migrateSave(old)!;
+    expect(again.towerId).toBe('crooked');
+    expect(again.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
     expect(migrateSave({ version: 99 })).toBeNull();
     expect(migrateSave(null)).toBeNull();
   });

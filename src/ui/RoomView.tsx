@@ -1,4 +1,4 @@
-import { CLASSES, SLOT_UNLOCKS, TOWERS, floorExtent, skillSlots } from '../game/data';
+import { CLASSES, SLOT_UNLOCKS, TOWERS, floorRuns, skillSlots } from '../game/data';
 import { currentRoom, hero, heroStats } from '../game/sim';
 import type { Fx } from '../game/types';
 import { game, setCamera } from '../store';
@@ -40,7 +40,7 @@ function Torch({ left, top = 230 }: { left: number; top?: number }) {
 function FloatText({ fx }: { fx: Fx }) {
   const jitter = (fx.id * 37) % 70;
   const base = fx.target === 'hero' ? 190 : 540;
-  const top = fx.kind === 'block' || fx.kind === 'ward' ? 470 : fx.kind === 'gold' ? 500 : 380;
+  const top = fx.kind === 'block' || fx.kind === 'ward' || fx.kind === 'poison' ? 470 : fx.kind === 'gold' ? 500 : 380;
   const left = fx.kind === 'block' ? 60 : base + jitter;
   return (
     <div class={`float ${fx.kind}`} style={css({ left, top: top - (fx.id % 3) * 14 })}>
@@ -59,9 +59,14 @@ function Minimap() {
         .map((floor, i) => ({ floor, i }))
         .reverse()
         .map(({ floor, i }) => {
-          const [a, b] = floorExtent(floor);
           const cls = i === run.floor ? 'now' : i < run.floor ? 'done' : i === count - 1 ? 'boss' : '';
-          return <span key={i} class={cls} style={css({ marginLeft: (a - 1) * 10, width: (b - a + 1) * 10, height: i === count - 1 ? 18 : 8 })} />;
+          return (
+            <span key={i} class="mini-row" style={css({ height: i === count - 1 ? 18 : 8 })}>
+              {floorRuns(floor).map(([a, b]) => (
+                <i key={a} class={cls} style={css({ left: (a - 1) * 10, width: (b - a + 1) * 10 })} />
+              ))}
+            </span>
+          );
         })}
       <b>
         Floor {run.floor + 1} / {count}
@@ -83,6 +88,7 @@ export function RoomView() {
   const lastRoom = run.room === floor.rooms.length - 1;
   const hasLadder = lastRoom && run.floor < tower.floors.length - 1;
   const corridor = room.type === 'corridor';
+  const bridge = room.type === 'bridge';
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
 
   const remaining = (e ? 1 : 0) + run.queue.length;
@@ -90,7 +96,7 @@ export function RoomView() {
   const cleared = run.roomTotal > 0 && remaining === 0;
 
   let heroMove = '';
-  if (run.phase === 'walk' || run.phase === 'intro' || run.phase === 'gate') heroMove = run.phase === 'walk' ? 'walk-out' : '';
+  if (run.phase === 'walk' || run.phase === 'intro' || run.phase === 'gate') heroMove = run.phase === 'walk' ? `walk-out walk-out-${(run.floor + run.room) % 2 ? 'a' : 'b'}` : '';
   else if (run.phase === 'climb') heroMove = 'climb-up';
   else if (run.phase === 'dead') heroMove = 'fallen';
   else heroMove = `arrive-${(run.floor + run.room) % 2 ? 'a' : 'b'}`;
@@ -104,17 +110,27 @@ export function RoomView() {
   if (run.phase === 'intro' || run.phase === 'gate') status = run.phase === 'gate' ? 'Waiting at the gate' : 'Setting off';
   else if (run.phase === 'climb') status = `Climbing to floor ${run.floor + 2}`;
   else if (run.phase === 'loot') status = 'Opening the chest';
+  else if (bridge) status = 'Crossing the bridge';
   else if (run.phase === 'walk') status = 'Moving on';
   else if (cleared) status = 'Room cleared';
   else if (run.roomTotal > 0) status = `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
 
   return (
-    <div class={`room-view type-${room.type}`}>
+    <div class={`room-view type-${room.type} theme-${tower.theme}`}>
       <div class="scene" key={sceneKey}>
-        <div class="ceiling" />
-        <div class="floor" />
-        <div class="motes" />
-        {corridor ? (
+        {bridge && (
+          <>
+            <div class="bridge-sky" />
+            <div class="bridge-spire left" />
+            <div class="bridge-spire right" />
+            <div class="bridge-rope" />
+            <div class="bridge-deck" />
+          </>
+        )}
+        {!bridge && <div class="ceiling" />}
+        {!bridge && <div class="floor" />}
+        {!bridge && <div class="motes" />}
+        {bridge ? null : corridor ? (
           <Torch left={430} top={270} />
         ) : (
           <>
@@ -122,7 +138,7 @@ export function RoomView() {
             <Torch left={520} />
             <Window left={188} />
             <Window left={600} moon />
-            {room.type === 'boss' ? (
+            {room.type === 'boss' && tower.theme === 'spire' ? (
               <div class="hung-bell">
                 <div class="rope" />
                 <Sprite name="bell" size={144} />
@@ -131,16 +147,16 @@ export function RoomView() {
               <>
                 <div class="banner-rod" />
                 <div class="banner">
-                  <Sprite name="logo" size={40} />
+                  <Sprite name={tower.theme === 'fangs' ? 'fang' : 'logo'} size={40} />
                 </div>
               </>
             )}
           </>
         )}
-        <div class="pillar left" />
-        <div class="pillar right" />
-        <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
-        {hasLadder ? (
+        {!bridge && <div class="pillar left" />}
+        {!bridge && <div class="pillar right" />}
+        {!bridge && <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />}
+        {bridge ? null : hasLadder ? (
           <>
             <div class="hatch" />
             <div class="room-ladder" />
@@ -168,7 +184,7 @@ export function RoomView() {
             <div class="shadow" style={css({ width: enemySize * 0.8 })} />
             <div class={replay('lunge-l', run.enemyAttackSeq)}>
               <div class={replay('hit', run.enemyHurtSeq)}>
-                <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
+                <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' || e.type === 'gargoyle' ? 'hover' : 'squish'} label={e.name} />
               </div>
             </div>
           </div>
@@ -188,12 +204,13 @@ export function RoomView() {
           </div>
           <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
           {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
+          {run.poison && <div class="pix12 shadowed poison-tag">Poisoned</div>}
         </div>
         <div class="shadow" style={css({ width: 112 })} />
         {run.bulwark && <div class="bulwark-up" />}
         <div class={replay('lunge-r', run.heroAttackSeq)}>
           <div class={replay('hit', run.heroHurtSeq)}>
-            <Sprite name={c.classId} size={144} class={timed ? 'step' : 'bob'} label={`${c.name} the ${CLASSES[c.classId].name}`} />
+            <Sprite name={c.classId} size={144} class={`${timed ? 'step' : 'bob'} ${run.poison ? 'poisoned' : ''}`} label={`${c.name} the ${CLASSES[c.classId].name}`} />
           </div>
         </div>
         {leveled && <div class="level-up">Level up!</div>}
