@@ -143,6 +143,8 @@ export interface RunResult {
   /** Bonus gold paid for the floor reached. */
   reward: number;
   loot: Item[];
+  /** This climb beat a floor no earlier climb had beaten. */
+  newBest: boolean;
 }
 
 /** An enemy that just died, kept briefly so the room can play its death. */
@@ -156,6 +158,8 @@ export interface Dying {
 
 export interface Run {
   towerId: string;
+  /** Floors beaten by earlier climbs when this one started: the personal best this climb is measured against. */
+  beatenBefore: number;
   /** 0-based floor index. */
   floor: number;
   /** Index into the floor's room path. */
