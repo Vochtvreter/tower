@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BACKPACK_SIZE, CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, RARITY_AFFIXES, SHOP_SIZE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
+import { BACKPACK_SIZE, CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, MAX_PLUS, RARITY_AFFIXES, SHOP_SIZE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
 import {
   allocate,
+  canUpgrade,
+  cleaveEvery,
+  itemEffect,
+  itemName,
+  outclassedItems,
+  outranks,
+  skillCooldown,
   applyBuild,
   beginClimb,
   buildCost,
@@ -12,12 +19,10 @@ import {
   chooseClass,
   currentRoom,
   enterTower,
-  equipBest,
   equipItem,
   floorsBeaten,
   hero,
   heroStats,
-  itemPower,
   itemStats,
   migrateSave,
   newGame,
@@ -30,7 +35,7 @@ import {
   retreat,
   sellItem,
   sellValue,
-  sellWeaker,
+  sellOutclassed,
   step,
   toggleSkill,
   towerOpen,
@@ -38,7 +43,6 @@ import {
   unspentPoints,
   upgradeCost,
   upgradeItem,
-  weakerItems,
 } from './sim';
 import type { Build, Game, Item } from './types';
 
@@ -68,7 +72,7 @@ function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 3600) {
   for (let t = 0; t < maxSeconds && !done(g); t += 0.05) step(g, 0.05);
 }
 
-const item = (id: number, base: string, rarity: Item['rarity'], level: number, affixes: Item['affixes'] = []): Item => ({ id, base, rarity, level, affixes });
+const item = (id: number, base: string, rarity: Item['rarity'], tier = 1, affixes: Item['affixes'] = [], plus = 0): Item => ({ id, base, rarity, tier, plus, affixes });
 
 describe('armor', () => {
   it('blocks a growing share of each hit, never all of it', () => {
@@ -235,21 +239,20 @@ describe('items', () => {
   it('rolls more bonus stats on rarer items and counts them in the item stats', () => {
     expect(RARITY_AFFIXES.common).toBe(0);
     expect(RARITY_AFFIXES.epic).toBe(3);
-    const plain = item(1, 'sword', 'common', 5);
-    const fancy = item(2, 'sword', 'rare', 5, [{ stat: 'crit', roll: 1 }, { stat: 'health', roll: 0.8 }]);
+    const plain = item(1, 'axe', 'common');
+    const fancy = item(2, 'axe', 'rare', 1, [{ stat: 'crit', roll: 1 }, { stat: 'health', roll: 0.8 }]);
     expect(Object.keys(itemStats(plain))).toEqual(['power']);
     const stats = itemStats(fancy);
     expect(stats.power).toBeGreaterThan(itemStats(plain).power!);
     expect(stats.crit).toBeGreaterThan(0);
     expect(stats.health).toBeGreaterThan(0);
-    expect(itemPower(fancy)).toBeGreaterThan(itemPower(plain));
   });
 
   it('feeds crit and regen from items into the climber', () => {
     const g = atGate();
     const c = hero(g);
     const base = heroStats(c);
-    g.save.backpack.push(item(700, 'band', 'epic', 6, [{ stat: 'crit', roll: 1 }, { stat: 'regen', roll: 1 }, { stat: 'armor', roll: 1 }]));
+    g.save.backpack.push(item(700, 'band', 'epic', 1, [{ stat: 'crit', roll: 1 }, { stat: 'regen', roll: 1 }, { stat: 'armor', roll: 1 }]));
     expect(equipItem(g, 700)).toBe(true);
     const after = heroStats(c);
     expect(after.crit).toBeGreaterThan(base.crit);
@@ -260,7 +263,7 @@ describe('items', () => {
   it('only lets a class wear its own gear, and swaps with the backpack', () => {
     const g = atGate('knight');
     const c = hero(g);
-    g.save.backpack.push(item(500, 'grimoire', 'rare', 5), item(501, 'sword', 'rare', 5));
+    g.save.backpack.push(item(500, 'grimoire', 'rare'), item(501, 'sword', 'rare'));
     expect(equipItem(g, 500)).toBe(false);
     const power = heroStats(c).power;
     expect(equipItem(g, 501)).toBe(true);
@@ -271,37 +274,196 @@ describe('items', () => {
     expect(g.save.backpack.length).toBeLessThanOrEqual(BACKPACK_SIZE);
   });
 
-  it('sells items for a quarter of their shop price, one by one or all the weaker ones at once', () => {
+  it('sells items for a quarter of their shop price', () => {
     const g = atGate('knight');
-    const junk = item(600, 'band', 'common', 1);
+    const junk = item(600, 'band', 'common');
     g.save.backpack.push(junk);
     expect(sellValue(junk)).toBe(Math.max(1, Math.round(buyPrice(junk) * 0.25)));
     expect(sellItem(g, 600)).toBe(true);
     expect(g.save.gold).toBe(sellValue(junk));
-
-    g.save.backpack.push(item(604, 'sword', 'common', 3));
-    expect(equipItem(g, 604)).toBe(true);
-    g.save.backpack.push(item(601, 'grimoire', 'epic', 9), item(602, 'sword', 'common', 1), item(603, 'sword', 'rare', 8));
-    expect(weakerItems(g).map((i) => i.id).sort()).toEqual([601, 602]);
-    const gold = g.save.gold;
-    expect(sellWeaker(g)).toBeGreaterThan(0);
-    expect(g.save.gold).toBeGreaterThan(gold);
-    expect(g.save.backpack.map((i) => i.id)).toEqual([603]);
-    expect(equipBest(g)).toBe(1);
-    expect(hero(g).equipment.weapon!.id).toBe(603);
-    expect(g.save.backpack.map((i) => i.id)).toEqual([604]);
   });
 
-  it('upgrades items for gold', () => {
+  it('only calls an item outclassed when keeping it could not be a choice', () => {
+    const g = atGate('knight');
+    g.save.backpack.push(item(604, 'sword', 'uncommon', 2));
+    expect(equipItem(g, 604)).toBe(true);
+    g.save.backpack.push(
+      item(601, 'grimoire', 'epic', 2), // other class
+      item(602, 'sword', 'common', 2), // same kind, lower rarity
+      item(603, 'axe', 'common', 1), // a tier below what is worn
+      item(605, 'axe', 'common', 2), // another kind in the same tier: a choice
+      item(606, 'sword', 'rare', 2), // same kind, better
+      item(607, 'shield', 'common', 1), // nothing worn in its slot
+    );
+    expect(outclassedItems(g).map((i) => i.id).sort()).toEqual([601, 602, 603]);
+    const gold = g.save.gold;
+    expect(sellOutclassed(g)).toBeGreaterThan(0);
+    expect(g.save.gold).toBeGreaterThan(gold);
+    expect(g.save.backpack.map((i) => i.id).sort()).toEqual([605, 606, 607]);
+  });
+
+  it('ranks only items of the same kind against each other', () => {
+    expect(outranks(item(1, 'sword', 'rare'), item(2, 'sword', 'common'))).toBe(true);
+    expect(outranks(item(1, 'sword', 'common', 2), item(2, 'sword', 'epic', 1))).toBe(true);
+    expect(outranks(item(1, 'sword', 'common'), item(2, 'sword', 'common'))).toBe(false);
+    expect(outranks(item(1, 'axe', 'epic', 2), item(2, 'sword', 'common', 1))).toBe(false);
+    // Upgrades count: a fresh item of the next tier is not yet a step up from a fully upgraded one.
+    expect(outranks(item(1, 'sword', 'common', 2), item(2, 'sword', 'epic', 1, [], MAX_PLUS))).toBe(false);
+    expect(outranks(item(1, 'sword', 'common', 1, [], 1), item(2, 'sword', 'common', 1))).toBe(true);
+  });
+
+  it('upgrades items for gold, five times at most, each step dearer than the last', () => {
     const g = atGate();
-    const sword = item(610, 'sword', 'common', 1);
+    const sword = item(610, 'sword', 'common');
     g.save.backpack.push(sword);
     expect(equipItem(g, 610)).toBe(true);
     expect(upgradeItem(g, sword.id)).toBe(false);
-    g.save.gold = upgradeCost(sword);
+    const power = itemStats(sword).power!;
+    const first = upgradeCost(sword);
+    g.save.gold = first;
     expect(upgradeItem(g, sword.id)).toBe(true);
-    expect(sword.level).toBe(2);
+    expect(sword.plus).toBe(1);
+    expect(itemName(sword)).toBe("Duelist's Blade +1");
     expect(g.save.gold).toBe(0);
+    expect(itemStats(sword).power!).toBeGreaterThan(power);
+    expect(upgradeCost(sword)).toBeGreaterThan(first);
+    g.save.gold = 1e9;
+    while (upgradeItem(g, sword.id));
+    expect(sword.plus).toBe(MAX_PLUS);
+    expect(canUpgrade(sword)).toBe(false);
+  });
+
+  it('come in tiers: the next tower\'s gear is bigger and dearer, but does the same thing', () => {
+    const one = item(1, 'shield', 'common', 1);
+    const two = item(2, 'shield', 'common', 2);
+    expect(itemStats(two).armor!).toBeGreaterThan(itemStats(one).armor! * 1.5);
+    expect(buyPrice(two)).toBeGreaterThan(buyPrice(one) * 3);
+    expect(itemEffect(two)).toEqual(itemEffect(one));
+    // Speed multiplies everything else, so it grows more gently from tier to tier.
+    const band = (tier: number) => itemStats(item(3, 'band', 'common', tier)).speed!;
+    expect(band(2) / band(1)).toBeLessThan(1.4);
+  });
+
+  it('every kind gives something and none of them takes anything away', () => {
+    for (const kind of Object.values(ITEM_KINDS)) {
+      const stats = itemStats(item(1, kind.id, 'common'));
+      expect(Object.keys(stats).length + (kind.effect ? 1 : 0)).toBeGreaterThan(0);
+      for (const value of Object.values(stats)) expect(value).toBeGreaterThan(0);
+      if (kind.effect) expect(kind.effect.value).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives every slot at least two kinds to choose between, for both classes', () => {
+    for (const classId of ['knight', 'spellwright'] as const) {
+      for (const slot of ['weapon', 'offhand', 'armor', 'trinket'] as const) {
+        const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
+        expect(kinds.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+});
+
+describe('what item kinds do', () => {
+  /** A knight at level 12 wearing exactly these kinds. */
+  function wearing(...kinds: string[]): Game {
+    const g = atGate('knight', 7);
+    strengthen(g);
+    kinds.forEach((kind, i) => {
+      g.save.backpack.push(item(800 + i, kind, 'common'));
+      expect(equipItem(g, 800 + i)).toBe(true);
+    });
+    return g;
+  }
+
+  it('adds each worn kind\'s effect to the climber and nothing when nothing is worn', () => {
+    const bare = heroStats(hero(wearing()));
+    expect(Object.values(bare.fx).every((v) => v === 0)).toBe(true);
+    const s = heroStats(hero(wearing('axe', 'buckler', 'harness', 'purse')));
+    expect(s.fx.cleaveFaster).toBe(1);
+    expect(s.fx.avoid).toBeCloseTo(0.12);
+    expect(s.fx.fury).toBeCloseTo(0.3);
+    expect(s.fx.goldFind).toBeCloseTo(0.25);
+    expect(cleaveEvery(s)).toBe(3);
+    expect(cleaveEvery(bare)).toBe(4);
+  });
+
+  it('turns armor into power with the mace, and more armor into more power', () => {
+    const light = heroStats(hero(wearing('mace')));
+    const heavy = heroStats(hero(wearing('mace', 'shield', 'mail')));
+    const without = heroStats(hero(wearing('shield', 'mail')));
+    expect(heavy.power - light.power).toBeCloseTo((heavy.armor - light.armor) * 0.12, 0);
+    expect(heavy.armor).toBe(without.armor);
+  });
+
+  it('shortens skill cooldowns with the orb', () => {
+    const g = atGate('spellwright');
+    const c = hero(g);
+    const before = skillCooldown(heroStats(c), 'ember');
+    g.save.backpack.push(item(1, 'orb', 'common'));
+    equipItem(g, 1);
+    expect(skillCooldown(heroStats(c), 'ember')).toBeCloseTo(before * 0.85);
+  });
+
+  it('throws blocked damage back with the tower shield', () => {
+    const g = wearing('shield');
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && !!x.run!.enemy);
+    const e = g.run!.enemy!;
+    // Stop the climber hitting, so anything the enemy loses came back off the shield.
+    g.run!.swing = -1e9;
+    g.run!.cds = { bash: 1e9 };
+    const before = e.hp;
+    runUntil(g, (x) => x.run!.heroHurtSeq > 0 || x.run!.enemy !== e, 30);
+    expect(g.run!.heroHurtSeq).toBeGreaterThan(0);
+    expect(e.hp).toBeLessThan(before);
+  });
+
+  it('pays a quarter more gold for a kill with the purse', () => {
+    const g = wearing('purse');
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && !!x.run!.enemy);
+    const e = g.run!.enemy!;
+    e.hp = 1;
+    const before = g.save.gold;
+    runUntil(g, (x) => x.run!.enemy !== e, 30);
+    expect(g.save.gold - before).toBe(Math.round(e.gold * 1.25));
+  });
+
+  it('blunts poison with the vial', () => {
+    const hurt = (kinds: string[]) => {
+      const g = wearing(...kinds);
+      beginClimb(g);
+      runUntil(g, (x) => x.run!.phase === 'fight');
+      const run = g.run!;
+      // Out of the fight, so only the poison ticks.
+      run.phase = 'walk';
+      run.timer = 1e9;
+      run.hp = 500;
+      run.poison = { dps: 10, time: 3, from: 'Test', fromType: 'spider' };
+      const regen = heroStats(hero(g)).regen;
+      for (let t = 0; t < 2; t += 0.05) step(g, 0.05);
+      return 500 - run.hp + regen * 2;
+    };
+    expect(hurt([])).toBeCloseTo(20, 0);
+    expect(hurt(['vial'])).toBeCloseTo(8, 0);
+  });
+
+  it('opens every fight behind a ward with the ward codex', () => {
+    const g = atGate('spellwright', 7);
+    strengthen(g);
+    g.save.backpack.push(item(1, 'codex', 'common'));
+    equipItem(g, 1);
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.phase === 'fight');
+    expect(g.run!.ward).toBe(Math.round(heroStats(hero(g)).maxHp * 0.08));
+  });
+
+  it('never drops or sells a kind that does not exist, and stocks the shop with one kind per slot', () => {
+    const g = atGate('knight', 5);
+    const slots = g.save.shop.map((i) => ITEM_KINDS[i.base].slot);
+    for (const slot of ['weapon', 'offhand', 'armor', 'trinket']) expect(slots).toContain(slot);
+    expect(new Set(g.save.shop.map((i) => i.base)).size).toBe(g.save.shop.length);
+    expect(g.save.shop.every((i) => i.tier === 1 && i.plus === 0)).toBe(true);
   });
 });
 
@@ -437,9 +599,9 @@ describe('towers', () => {
     expect(g.run!.towerId).toBe('fangs');
     expect(g.save.towerId).toBe('fangs');
     expect(g.run!.phase).toBe('gate');
-    // The shop restocks for the new tower, with gear to match its depth.
+    // The shop restocks for the new tower, with that tower's tier of gear.
     expect(g.save.shop.map((i) => i.id)).not.toEqual(stock);
-    expect(Math.min(...g.save.shop.map((i) => i.level))).toBeGreaterThanOrEqual(floorDepth(TWIN_FANGS, 1) - 1);
+    expect(g.save.shop.every((i) => i.tier === 2)).toBe(true);
   });
 
   it('end a climb in progress as a retreat when the climber moves to another tower', () => {
@@ -565,9 +727,13 @@ describe('old saves', () => {
     delete old.shop;
     delete old.orders;
     old.chars.knight.equipment = { weapon: { id: 5, base: 'sword', rarity: 'common', level: 1 } };
-    old.backpack = [{ id: 900, base: 'band', rarity: 'rare', level: 3 }];
+    old.backpack = [{ id: 900, base: 'band', rarity: 'rare', level: 8 }, { id: 901, base: 'mail', rarity: 'epic', level: 17, affixes: [] }, { id: 902, base: 'gone', rarity: 'common', level: 2 }];
     const save = migrateSave(old)!;
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
+    // Item levels become a tier and upgrades; kinds that no longer exist are dropped.
+    expect(save.chars.knight.equipment.weapon).toMatchObject({ tier: 1, plus: 0 });
+    expect(save.backpack.map((i) => [i.id, i.tier, i.plus])).toEqual([[900, 1, 2], [901, 2, 1]]);
+    expect('level' in save.backpack[0]).toBe(false);
     expect(save.autoClimb).toBe(true);
     expect(save.shop).toEqual([]);
     expect(save.orders).toEqual([]);
@@ -584,7 +750,7 @@ describe('old saves', () => {
 });
 
 describe('applying a whole build', () => {
-  const blade = (id: number): Item => ({ id, base: 'sword', rarity: 'rare', level: 4, affixes: [] });
+  const blade = (id: number): Item => ({ id, base: 'sword', rarity: 'rare', tier: 1, plus: 0, affixes: [] });
 
   /** A level 6 knight at the gate with a spare sword in the backpack and one in the shop. */
   function planning(): { g: Game; packed: Item; offered: Item; build: Build } {

@@ -118,6 +118,18 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tile.skill.ready { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 184, 74, .55); }
 .tile.skill.selected { border-color: var(--amber); outline: 0; border-width: 3px; }
 .tile-level { position: absolute; right: 3px; bottom: 1px; font-family: var(--pix); font-size: 10px; color: var(--soft); text-shadow: 1px 1px 0 var(--ink); }
+.tile-plus { position: absolute; left: 3px; bottom: 1px; font-family: var(--pix); font-size: 10px; color: var(--amber); text-shadow: 1px 1px 0 var(--ink); }
+.effect-lines { display: flex; flex-direction: column; gap: 3px; }
+.effect-line { display: flex; align-items: baseline; gap: 8px; font-size: 18px; line-height: 1.05; color: #ffe9a8; }
+.effect-line i { width: 8px; flex: none; font-style: normal; font-size: 11px; text-align: center; }
+.effect-line.lost { color: #ff8087; }
+.item-card .effect-lines { gap: 1px; }
+.item-card .effect-line { font-size: 17px; }
+.item-card .stat-lines.many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 10px; }
+.item-card .stat-lines.many .stat-line { gap: 5px; }
+.item-card .stat-lines.many .stat-line .diff { min-width: 0; }
+.item-card .effect-line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-card .row-between.baseline > .muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .tile-up { position: absolute; left: 4px; top: 4px; width: 0; height: 0; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #8be05c; filter: drop-shadow(0 0 3px rgba(139, 224, 92, .9)); animation: nudge 1.2s ease-in-out infinite; }
 .cd { position: absolute; left: 0; right: 0; top: 0; background: rgba(11, 10, 20, .78); transition: height .1s linear; }
 .cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
@@ -179,6 +191,10 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .name { font-family: var(--pix); font-weight: 700; font-size: 18px; }
 .hp-row { position: relative; }
+/* In the room the health over the climber is the one to read; here it becomes a slim echo in the same space. */
+.hp-row.quiet .bar.tall { height: 8px; margin: 7px 0; box-shadow: 0 0 0 2px var(--line); opacity: .8; transition: none; }
+.hp-row.quiet .hp-text { display: none; }
+.hp-row.quiet .bar.tall .bar-fill { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3); }
 .hp-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); }
 .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .chip { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 0 6px; padding: 5px 7px; background: var(--well); cursor: help; transition: background .12s ease; }
@@ -329,7 +345,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .slot-tag { width: 76px; flex: none; text-align: right; font-size: 17px; color: var(--muted); }
 .skill-detail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; min-height: 58px; }
 
-.item-card { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--night); border: 2px solid var(--line); }
+.item-card { padding: 7px 12px; display: flex; flex-direction: column; gap: 5px; background: var(--night); border: 2px solid var(--line); }
 .item-card.hint { line-height: 1.05; gap: 6px; }
 .item-card .btn { height: 34px; padding: 0 8px; font-size: 12px; }
 
@@ -358,21 +374,27 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .order-tag { font-family: var(--body); font-size: 16px; font-weight: 400; }
 
 /* ---- the gate card: last climb's results and the start button ---- */
-.gate-card { position: absolute; right: 30px; top: 100px; width: 272px; padding: 14px; display: flex; flex-direction: column; gap: 9px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
-.gate-title { font-family: var(--pix); font-weight: 700; font-size: 22px; line-height: 1.1; }
+/* The card may be as tall as the stage allows (down to the ground strip); beyond that its body scrolls. */
+.gate-card { position: absolute; right: 30px; top: 82px; max-height: calc(100% - 82px - 52px); width: 272px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
+.gate-body { min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.gate-body > * { flex: none; }
+.gate-card > .btn, .gate-card > .auto-row { flex: none; }
+.gate-title { font-family: var(--pix); font-weight: 700; font-size: 19px; line-height: 1.1; }
 .gate-title.best { color: #c9f7a8; text-shadow: 3px 3px 0 #1d3a1a; }
 .gate-title.cleared { color: #ffc94a; text-shadow: 3px 3px 0 #5a3a10; }
 .new-best { display: flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 12px; color: #ffc94a; }
 .gate-loot { display: flex; align-items: center; gap: 6px; }
+.first { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; background: #2c2440; box-shadow: inset 3px 0 0 #ffc94a; font-size: 17px; color: var(--soft); line-height: 1.05; animation: cardIn .5s var(--ease-out) .25s both; }
+.first .sprite { margin-top: 1px; }
+.first b { display: block; margin-bottom: 3px; font-family: var(--pix); font-weight: 400; font-size: 12px; color: #ffc94a; }
+.gains { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
 .gate-missed { font-size: 16px; line-height: 1.05; color: #ff9aa0; }
-.gains { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
 .gain { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--muted); }
 .gain b { font-family: var(--pix); font-weight: 700; font-size: 16px; }
-.gain-xp { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; font-size: 17px; color: var(--muted); }
 .gain-tip { padding-top: 6px; border-top: 2px solid #262248; font-size: 17px; color: var(--soft); line-height: 1.05; }
 .chores { display: flex; flex-direction: column; gap: 4px; }
 .chores .pix12 { margin-bottom: 2px; }
-.chore { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: var(--panel-2); color: var(--text); font-size: 18px; line-height: 1.02; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--green); transition: background .12s ease; }
+.chore { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 0; background: var(--panel-2); color: var(--text); font-size: 18px; line-height: 1.02; text-align: left; cursor: pointer; box-shadow: inset 3px 0 0 var(--green); transition: background .12s ease; }
 .chore:hover { background: var(--line); }
 .chore span { flex: 1; min-width: 0; }
 .chore i { font-style: normal; font-size: 22px; color: var(--green); }
@@ -446,12 +468,18 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .occupants { display: flex; align-items: flex-end; gap: 12px; align-self: flex-end; }
 .boss-tag { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-family: var(--pix); font-size: 12px; color: #ff8087; }
 
-.focus-card { position: absolute; right: 30px; top: 100px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
+.focus-card { position: absolute; right: 30px; top: 82px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
 .focus-card:hover .fake { filter: brightness(1.12); }
 .focus-enemy { display: flex; align-items: center; gap: 10px; }
 .focus-enemy > span { display: flex; flex-direction: column; gap: 2px; font-size: 18px; }
-.legend { position: absolute; right: 30px; bottom: 56px; width: 272px; padding: 10px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; background: rgba(11, 10, 20, .82); font-size: 18px; color: var(--soft); }
-.legend div { display: flex; align-items: center; gap: 8px; }
+/* The map key runs along the ground under the tower, where it is never in the way of the cards. */
+.legend-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; padding: 0 30px; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 16px; pointer-events: none; }
+.legend-wrap > * { pointer-events: auto; }
+.legend-toggle { height: 26px; padding: 0 10px 0 5px; border: 0; flex: none; display: inline-flex; align-items: center; gap: 8px; background: var(--panel-2); color: var(--soft); font-size: 17px; white-space: nowrap; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.legend-toggle:hover { background: var(--line); color: var(--text); }
+.legend-toggle b { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: var(--text); font-family: var(--pix); font-weight: 700; font-size: 10px; }
+.legend { min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 17px; color: var(--soft); white-space: nowrap; animation: tipIn .13s var(--ease-out); }
+.legend div { display: flex; align-items: center; gap: 6px; }
 .sw { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--wall); flex: none; }
 .sw.lit { background: var(--lit); } .sw.dim { background: var(--dim); }
 .sw.beaten { background: var(--beaten); box-shadow: 0 0 0 2px #e0b267; }
@@ -533,6 +561,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-wrap.bat { bottom: 114px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
+.hero-wrap > .plate .plate-text span:last-child { font-weight: 700; font-size: 13px; }
+.hero-wrap > .plate .bar.hp { height: 10px; }
 .enemy-wrap.slime .plate { bottom: calc(72% + 10px); }
 .enemy-wrap.bat .plate { bottom: calc(96% + 6px); }
 .status-tag { color: #9ff7e6; }
@@ -557,10 +587,16 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 
 .room-hud { height: 136px; flex: none; display: flex; gap: 12px; }
 .room-hud > * { background: rgba(11, 10, 20, .88); box-shadow: inset 0 0 0 2px var(--line); }
-.combat-log { flex: 1; min-width: 0; padding: 10px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; overflow: hidden; font-size: 18px; }
-.combat-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.combat-log div:last-child { color: var(--text); }
-.combat-log .log-good { color: #c9f7a8; } .combat-log .log-bad { color: #ff8087; } .combat-log .log-gold { color: var(--amber-hi); }
+/* A summary of the climb so far: running tallies, then the last few moments worth a glance. */
+.climb-feed { flex: 1; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; font-size: 18px; }
+.feed-tally { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 2px solid #262248; }
+.feed-tally .pix12 { margin-right: auto; }
+.feed-tally span:not(.pix12) { display: inline-flex; align-items: center; gap: 6px; }
+.feed-tally b { font-family: var(--pix); font-weight: 400; font-size: 13px; color: var(--text); }
+.feed-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--soft); opacity: .72; }
+.feed-line:last-child { opacity: 1; }
+.feed-line.log-good { color: #c9f7a8; } .feed-line.log-bad { color: #ff8087; } .feed-line.log-gold { color: var(--amber-hi); }
+.feed-empty { color: var(--muted); line-height: 1.1; }
 .action-bar { width: 404px; flex: none; padding: 12px 14px; display: flex; align-items: center; gap: 16px; }
 .swing { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 18px; }
 .auto { display: flex; align-items: center; gap: 8px; color: #c9f7a8; white-space: nowrap; }
@@ -642,7 +678,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(7, 6, 13, .5) 100%); }
 .motes { position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: rgba(255, 233, 168, .5); box-shadow: 130px 250px rgba(255, 233, 168, .35), 270px 180px rgba(255, 233, 168, .45), 380px 290px rgba(255, 233, 168, .3), 510px 210px rgba(255, 233, 168, .5), 640px 260px rgba(255, 233, 168, .3), 720px 160px rgba(255, 233, 168, .4), 220px 320px rgba(255, 233, 168, .3), 460px 340px rgba(255, 233, 168, .35); animation: motes 9s ease-in-out infinite alternate; pointer-events: none; }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
-.banner-text.bad { color: #ff5d6c; text-shadow: 4px 4px 0 #4a1420; }
+.banner-text.fallen { top: 124px; left: 50%; right: auto; transform: translateX(-50%); padding: 12px 22px 14px; background: rgba(11, 10, 20, .78); color: var(--soft); font-size: 30px; text-shadow: 3px 3px 0 var(--ink); white-space: nowrap; animation: none; }
+.banner-text.fallen span { display: block; margin-top: 8px; font-family: var(--body); font-weight: 400; font-size: 21px; color: var(--muted); text-shadow: 2px 2px 0 var(--ink); }
 .banner-text.good { color: #ffc94a; text-shadow: 4px 4px 0 #5a3a10; font-size: 34px; }
 .float.crit { color: #fff3c4; font-size: 30px; text-shadow: 3px 3px 0 #b3401f; animation: critRise 1.3s var(--ease-out) forwards; }
 .float.gold { color: #ffd166; font-size: 14px; }

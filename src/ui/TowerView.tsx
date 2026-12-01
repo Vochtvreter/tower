@@ -3,7 +3,7 @@ import type { TowerDef } from '../game/data';
 import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, setCamera, setTab, startClimb, toggleAuto, ui } from '../store';
+import { game, go, setCamera, setTab, startClimb, toggleAuto, toggleLegend, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite, iconOf } from './sprites';
@@ -248,6 +248,9 @@ function focusText(run: Run): { head: string; line: string } {
   }
 }
 
+/** The map key stays open by itself until this many climbs have been made. */
+const KEY_CLIMBS = 3;
+
 function bestText(tower: TowerDef, reached: number, beaten: number): string {
   if (beaten >= tower.floors.length) return 'Personal best: tower cleared';
   if (beaten > 0) return `Personal best: ${beaten} of ${tower.floors.length} floors beaten`;
@@ -300,36 +303,34 @@ function ResultBody({ r }: { r: RunResult }) {
       {r.newBest && r.outcome !== 'cleared' && (
         <span class="new-best">
           <Sprite name="pennant" size={16} />
-          New personal best: floor {r.floor - 1} beaten
+          New best: floor {r.floor - 1} beaten
         </span>
       )}
       <span class="soft">{line}</span>
 
+      {ui.milestones.map((m) => (
+        <div class="first" key={m.id}>
+          <Sprite name="pennant" size={20} />
+          <span>
+            <b>{m.title}</b>
+            {m.text}
+          </span>
+        </div>
+      ))}
+
       <div class="gains">
         <div class="gain">
           <Coin size={20} />
-          <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold)}</b>
-          <span>gold found</span>
+          <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold + r.reward)}</b>
+          <span>{r.reward > 0 ? `gold · ${fmt(r.reward)} for floor ${r.floor}` : 'gold'}</span>
         </div>
-        {r.reward > 0 && (
-          <div class="gain">
-            <Coin size={20} />
-            <b style={css({ color: '#ffe9a8' })}>+{fmt(r.reward)}</b>
-            <span>reward for floor {r.floor}</span>
-          </div>
-        )}
         <div class="gain">
           <Sprite name="star" size={20} />
           <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
-          <span>{levels > 0 ? `experience · ${levels === 1 ? 'level up!' : `${levels} levels up!`}` : 'experience'}</span>
+          <span>{levels > 0 ? (levels === 1 ? 'XP · level up!' : `XP · ${levels} levels up!`) : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
         </div>
-        <div class="gain-xp">
-          <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
-          <span>
-            {fmt(need - c.xp)} XP to level {c.level + 1}
-          </span>
-        </div>
-        {r.reward === 0 && r.outcome === 'fell' && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
+        <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
+        {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
 
       {r.loot.length > 0 && (
@@ -390,35 +391,38 @@ function GateCard() {
   const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
   return (
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
-      {r ? (
-        <ResultBody r={r} />
-      ) : (
-        <>
-          <span class="pix12 amber">At the gate</span>
-          <span class="gate-title">{tower.name}</span>
-          <span class="soft">
-            {tower.floors.length} floors, with a boss at the top.
-          </span>
-          {tower.baseDepth === 0 ? (
-            <ul class="how">
-              <li>
-                <Sprite name={c.classId} size={24} />
-                <span>{c.name} climbs and fights alone.</span>
-              </li>
-              <li>
-                <Sprite name="power" size={24} />
-                <span>You shape the build: stats, skills and gear.</span>
-              </li>
-              <li>
-                <Sprite name="grave" size={24} />
-                <span>Falling is part of it. You keep everything and climb again stronger.</span>
-              </li>
-            </ul>
-          ) : (
-            <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
-          )}
-        </>
-      )}
+      {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
+      <div class="gate-body">
+        {r ? (
+          <ResultBody r={r} />
+        ) : (
+          <>
+            <span class="pix12 amber">At the gate</span>
+            <span class="gate-title">{tower.name}</span>
+            <span class="soft">
+              {tower.floors.length} floors, with a boss at the top.
+            </span>
+            {tower.baseDepth === 0 ? (
+              <ul class="how">
+                <li>
+                  <Sprite name={c.classId} size={24} />
+                  <span>{c.name} climbs and fights alone.</span>
+                </li>
+                <li>
+                  <Sprite name="power" size={24} />
+                  <span>You shape the build: stats, skills and gear.</span>
+                </li>
+                <li>
+                  <Sprite name="grave" size={24} />
+                  <span>Falling is part of it. You keep everything and climb again stronger.</span>
+                </li>
+              </ul>
+            ) : (
+              <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+            )}
+          </>
+        )}
+      </div>
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
         {counting && <span class="climb-fill" style={css({ width: `${(1 - run.timer / run.phaseDuration) * 100}%` })} />}
         <span>{r ? 'Climb again' : 'Start the climb'}</span>
@@ -441,6 +445,8 @@ function GateCard() {
 
 export function TowerView() {
   const run = game.run!;
+  // The key explains the map on the first few climbs, then waits behind its button.
+  const legendOpen = ui.legendOpen ?? game.save.runCount < KEY_CLIMBS;
   const tower = TOWERS[run.towerId];
   const progress = game.save.towers[tower.id];
   const count = tower.floors.length;
@@ -522,14 +528,22 @@ export function TowerView() {
         <span class="btn primary fake">Zoom to room</span>
       </button>}
 
-      <div class="legend">
-        <div><i class="sw lit" />Cleared</div>
-        <div><i class="sw you" />You</div>
-        <div><i class="sw dim" />Unexplored</div>
-        <div><Sprite name="chest" size={16} />Treasure</div>
-        <div><Sprite name="eliteSkull" size={16} />Elite</div>
-        <div><i class="sw beaten" />Best so far</div>
-        <div><Sprite name="grave" size={16} />Last fall</div>
+      <div class="legend-wrap">
+        {legendOpen && (
+          <div class="legend" id="map-key">
+            <div><i class="sw lit" />Cleared</div>
+            <div><i class="sw you" />You</div>
+            <div><i class="sw dim" />Unexplored</div>
+            <div><Sprite name="chest" size={16} />Treasure</div>
+            <div><Sprite name="eliteSkull" size={16} />Elite</div>
+            <div><i class="sw beaten" />Best so far</div>
+            <div><Sprite name="grave" size={16} />Last fall</div>
+          </div>
+        )}
+        <button type="button" class="legend-toggle" aria-expanded={legendOpen} aria-controls="map-key" onClick={() => toggleLegend(!legendOpen)}>
+          <b>?</b>
+          {legendOpen ? 'Hide map key' : 'Map key'}
+        </button>
       </div>
     </div>
   );

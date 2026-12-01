@@ -15,6 +15,7 @@ import {
   findItem,
   hero,
   heroStats,
+  itemEffect,
   itemName,
   itemSlot,
   orderFor,
@@ -204,7 +205,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
     <div class="plan-slot">
       <div class="row-between baseline">
         <span class="plan-slot-name">{SLOT_NAME[slot]}</span>
-        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}` : 'Nothing to wear here yet'}</span>
+        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}${itemEffect(chosen) ? ` · ${itemEffect(chosen)!.text}` : ''}` : 'Nothing to wear here yet'}</span>
       </div>
       <div class="plan-options">
         {options.map(({ item, where }) => (
@@ -288,7 +289,7 @@ function focusOnce(el: HTMLButtonElement | null) {
 export function Planner() {
   const plan = ui.planner;
   const open = !!plan;
-  // Listen from the moment the window is on screen, so Escape works straight away.
+  // A layout effect, so Escape works from the first moment the window is on screen.
   useLayoutEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePlanner();

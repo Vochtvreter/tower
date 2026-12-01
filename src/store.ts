@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { beginClimb, chooseClass, enterTower, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
+import { claimMilestones } from './milestones';
+import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 import type { Settings, View } from './settings';
 import { initAudio } from './audio';
@@ -70,6 +72,10 @@ export const ui = {
   confirmReset: false,
   /** The climber's level when the current (or last) climb set off. */
   climbStart: null as { level: number } | null,
+  /** Firsts reached by the climb that just ended, for the gate card. */
+  milestones: [] as Milestone[],
+  /** Whether the tower map's key is open; null until the player chooses, when it shows for the first few climbs only. */
+  legendOpen: null as boolean | null,
   /** How the game is laid out in the current window (see ui/stage.ts). */
   layout: computeLayout(MIN_W, MIN_H),
   /** The planner window's draft build, or null while the window is closed. */
@@ -238,8 +244,24 @@ export function startClimb() {
 
 export function doRetreat() {
   act(() => {
-    if (retreat(game)) ui.camera = 'tower';
+    if (retreat(game)) {
+      ui.camera = 'tower';
+      backAtGate();
+    }
   });
+}
+
+/** A climb just ended: work out which firsts it reached, once, for the gate card. */
+function backAtGate() {
+  const result = game.run?.result;
+  if (!game.run || !result || !game.save.classId) return;
+  const levels = ui.climbStart ? game.save.chars[game.save.classId].level - ui.climbStart.level : 0;
+  ui.milestones = claimMilestones(game.save, result, game.run.towerId, levels);
+}
+
+export function toggleLegend(open: boolean) {
+  ui.legendOpen = open;
+  notify();
 }
 
 export function setCamera(camera: Camera) {
@@ -255,6 +277,7 @@ export function setSpeed(speed: number) {
 
 /** Note the climber's standing as a climb sets off, so the gate can show what the climb gained. */
 function markClimbStart() {
+  ui.milestones = [];
   if (!game.run || !game.save.classId) return;
   ui.climbStart = { level: game.save.chars[game.save.classId].level };
 }
@@ -275,6 +298,8 @@ export function resetProgress() {
   ui.selectedSkill = null;
   ui.tip = null;
   ui.confirmReset = false;
+  ui.milestones = [];
+  ui.legendOpen = null;
   ui.planner = null;
   ui.kept = [];
   saveNow();
@@ -300,10 +325,46 @@ export function hideTip() {
   notify();
 }
 
-/** Props that make any element show a plain text tip on hover and focus. */
+/** The element whose tip a touch opened. */
+let touchedTip: Element | null = null;
+/**
+ * True while the player is using a touch screen. Browsers follow every tap
+ * with made-up mouse events (enter, leave), which would open and close tips
+ * at the wrong moments, so those are ignored until a real mouse moves.
+ */
+let usingTouch = false;
+let lastTouchAt = 0;
+
+/**
+ * Handlers that show a tip for an element: on hover and focus, and on a tap
+ * for touch screens, where there is no hover. A second tap, or a tap anywhere
+ * else, closes it. A tap on a button is left alone so it just does its job.
+ */
+export function tipHandlers(show: (el: Element) => void) {
+  const open = (e: Event) => {
+    if (usingTouch && e.type === 'mouseenter') return;
+    show(e.currentTarget as Element);
+  };
+  const leave = () => {
+    if (!usingTouch) hideTip();
+  };
+  const tap = (e: PointerEvent) => {
+    const el = e.currentTarget as Element;
+    if (e.pointerType !== 'touch' || el.tagName === 'BUTTON') return;
+    if (touchedTip === el && ui.tip) {
+      touchedTip = null;
+      hideTip();
+    } else {
+      touchedTip = el;
+      show(el);
+    }
+  };
+  return { onMouseEnter: open, onFocus: open, onMouseLeave: leave, onBlur: hideTip, onPointerDown: tap };
+}
+
+/** Props that make any element show a plain text tip on hover, focus or tap. */
 export function tipProps(title: string, body: string) {
-  const show = (e: Event) => showTip(e.currentTarget as Element, { kind: 'text', title, body });
-  return { onMouseEnter: show, onFocus: show, onMouseLeave: hideTip, onBlur: hideTip };
+  return tipHandlers((el) => showTip(el, { kind: 'text', title, body }));
 }
 
 let last = performance.now();
@@ -335,7 +396,10 @@ function advance() {
       // The gate is shown on the tower; once a climb is under way the player's default view follows it.
       const view = viewAfter(before, after, settings);
       if (view) ui.camera = view;
-      if (after === 'gate') saveNow();
+      if (after === 'gate') {
+        backAtGate();
+        saveNow();
+      }
       // A climb that set off by itself (auto-climb) starts from here.
       if (before === 'gate') markClimbStart();
     }
@@ -366,6 +430,22 @@ export function startLoop() {
   setInterval(() => {
     if (document.hidden) advance();
   }, 500);
+  // A touch anywhere outside an open tip closes it (there is no "mouse leave" on a touch screen).
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      usingTouch = e.pointerType === 'touch';
+      if (usingTouch) lastTouchAt = performance.now();
+      if (!usingTouch || !touchedTip || touchedTip.contains(e.target as Node)) return;
+      touchedTip = null;
+      hideTip();
+    },
+    true,
+  );
+  document.addEventListener('pointermove', (e) => {
+    // A mouse that moves well after the last touch is a real one; right after a tap it is the browser tidying up.
+    if (e.pointerType === 'mouse' && performance.now() - lastTouchAt > 1000) usingTouch = false;
+  });
   window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveNow();

@@ -40,7 +40,7 @@ function useShowcase(classId: ClassId): { act: string | null; actId: number } {
 const PLAY_STYLE: Record<ClassId, string> = { knight: 'Steady and tough', spellwright: 'Fast and fragile' };
 
 /** What each class's item types are called on the card. */
-const GEAR_KIND: Record<string, string> = { sword: 'Wields swords', shield: 'Carries shields', mail: 'Wears mail', grimoire: 'Casts from grimoires', codex: 'Wards with codices', robe: 'Wears robes' };
+const GEAR_KIND: Record<string, string> = { sword: 'Blades, greataxes and maces', shield: 'Tower shields or bucklers', mail: "Plate or a berserker's harness", grimoire: 'Grimoires, folios and psalters', codex: 'Ward codices or focus orbs', robe: 'Robes or windcloaks' };
 
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];

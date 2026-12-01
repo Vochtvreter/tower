@@ -34,6 +34,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   all luck comes from `rand(g)`, never `Math.random()`. Keep it that way so it
   stays testable and forecasts stay stable. How much luck there is lives in the
   spread constants in `src/game/data.ts`. UI state lives in `src/store.ts`.
+- Items: a kind (`ITEM_KINDS` in `src/game/data.ts`) only ever gives things,
+  stats or one effect, never a penalty. Trade-offs come from what the other
+  kinds in the slot give instead. Do not add a single "item score" or an
+  equip-best to the game: choosing kinds is the player's job. The balance bot
+  has its own rule of thumb (`buildWorth` in `src/game/bot.ts`) and nothing in
+  the UI may use it. After changing item or stat numbers, run the pacing test
+  and look at more than its three seeds: luck moves single floors a lot.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -76,6 +83,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+- Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
+  explains itself on hover. They also open on a tap, so touch screens get the
+  same information; do not wire `onMouseEnter` by hand.
+- One-time milestones on the gate card are worked out in `src/milestones.ts`
+  from the climb's result and remembered in `save.firsts`. On the gate
+  card, everything above the buttons is in `.gate-body`, which scrolls if it
+  outgrows the stage, so the buttons always stay in view. Put new rows there,
+  and check the fullest case at 1420x800 so scrolling stays the exception.
 - Sound works like the animations: the simulation knows nothing about it.
   `src/soundEvents.ts` compares the run with how it looked a frame ago and
   names the sounds (`Sfx`); `src/sound.ts` has a recipe for each, synthesized

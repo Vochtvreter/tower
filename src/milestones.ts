@@ -1,0 +1,60 @@
+import { TOWERS } from './game/data';
+import type { RunResult, Save } from './game/types';
+
+/** A first worth a line on the gate card, shown once per save. */
+export interface Milestone {
+  id: string;
+  title: string;
+  text: string;
+}
+
+/** Every milestone, most notable first. */
+const ALL: Milestone[] = [
+  { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours.' },
+  { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
+  { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold and an item.' },
+  { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
+  { id: 'level', title: 'First level up', text: 'Each level gives stat points to spend on the Build tab.' },
+  { id: 'loot', title: 'First item found', text: 'It is in your backpack. Put it on from the Items tab.' },
+];
+
+/** Only one is shown after a climb, so the gate card stays short; the rest wait for a later climb that earns them again. */
+const PER_CLIMB = 1;
+
+/** The kinds of room the climb got all the way through. */
+function roomsPassed(result: RunResult, towerId: string): Set<string> {
+  const tower = TOWERS[towerId];
+  const passed = new Set<string>();
+  if (!tower) return passed;
+  const lastFloor = result.outcome === 'cleared' ? tower.floors.length : result.floor - 1;
+  tower.floors.forEach((floor, f) => {
+    // On the floor where the climb ended, only the rooms before the last one were finished.
+    const end = f < lastFloor ? floor.rooms.length : f === lastFloor ? Math.max(0, floor.rooms.findIndex((r) => r.name === result.roomName)) : 0;
+    for (let i = 0; i < end; i++) passed.add(floor.rooms[i].type);
+  });
+  return passed;
+}
+
+/**
+ * The milestones this climb reached for the first time, most notable first.
+ * `seen` are the ones already celebrated; `levels` is how many levels the climb gained.
+ */
+export function newMilestones(result: RunResult, towerId: string, levels: number, seen: readonly string[]): Milestone[] {
+  const passed = roomsPassed(result, towerId);
+  const earned: Record<string, boolean> = {
+    cleared: result.outcome === 'cleared',
+    elite: passed.has('elite'),
+    treasure: passed.has('treasure'),
+    reward: result.reward > 0,
+    level: levels > 0,
+    loot: result.loot.length > 0,
+  };
+  return ALL.filter((m) => earned[m.id] && !seen.includes(m.id)).slice(0, PER_CLIMB);
+}
+
+/** Work out this climb's milestones and remember them on the save, so each shows once. */
+export function claimMilestones(save: Save, result: RunResult, towerId: string, levels: number): Milestone[] {
+  const fresh = newMilestones(result, towerId, levels, save.firsts ?? []);
+  if (fresh.length) save.firsts = [...(save.firsts ?? []), ...fresh.map((m) => m.id)];
+  return fresh;
+}
