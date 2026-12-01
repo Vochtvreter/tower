@@ -1,9 +1,9 @@
 import { Fragment } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { applyBuild, buildCost, buildProblem, buyPrice, canUse, findItem, hero, heroStats, itemName, itemSlot } from '../game/sim';
+import { applyBuild, buildCost, buildProblem, buyPrice, canUse, findItem, hero, heroStats, itemEffect, itemName, itemSlot } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
@@ -89,7 +89,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
     <div class="plan-slot">
       <div class="row-between baseline">
         <span class="plan-slot-name">{SLOT_NAME[slot]}</span>
-        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}` : 'Nothing to wear here yet'}</span>
+        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}${itemEffect(chosen) ? ` · ${itemEffect(chosen)!.text}` : ''}` : 'Nothing to wear here yet'}</span>
       </div>
       <div class="plan-options">
         {options.map(({ item, where }) => (
@@ -175,7 +175,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 export function Planner() {
   const plan = ui.planner;
   const open = !!plan;
-  useEffect(() => {
+  // A layout effect, so Escape works from the first moment the window is on screen.
+  useLayoutEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePlanner();
     document.addEventListener('keydown', onKey);

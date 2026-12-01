@@ -1,5 +1,6 @@
-import { allocate, beginClimb, buyItem, buyPrice, canUse, enterTower, equipBest, hero, itemPower, itemSlot, sellWeaker, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
-import type { Game, Item, StatId } from './types';
+import { TOWERS, blockShare } from './data';
+import { allocate, beginClimb, buyItem, buyPrice, canUpgrade, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, sellItem, skillCooldown, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
+import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
 const ORDER: Record<string, StatId[]> = {
@@ -7,7 +8,62 @@ const ORDER: Record<string, StatId[]> = {
   spellwright: ['power', 'health', 'power', 'health', 'armor', 'speed'],
 };
 
-/** What a sensible player does at the gate: spend points, shop, wear the best gear, sell the rest, upgrade. */
+/** Damage of the timed skills, as a multiple of power. */
+const SPELL_HIT: Record<string, number> = { bash: 1, ember: 1.8, frost: 1.2 };
+
+/**
+ * A rough worth of a whole build: how fast it kills times how much it can take.
+ * The bot has no other way to tell item kinds apart, since no item is simply
+ * "better". It is a rule of thumb for a sensible player, not something the
+ * game shows anyone.
+ */
+export function buildWorth(c: Character, venom: boolean): number {
+  const s = heroStats(c);
+  let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
+  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + 2.2) / cleaveEvery(s);
+  if (c.skills.includes('storm')) hits *= 1 + 1.2 / 5;
+  let spells = 0;
+  for (const id of c.skills) if (SPELL_HIT[id]) spells += (SPELL_HIT[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
+  const blocked = blockShare(s.armor);
+  // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
+  const offense = s.power * (hits + spells) * (1 + s.fx.fury * 0.35) * (1 + s.fx.reflect * blocked * 0.4);
+  const life = s.maxHp * (1 + s.fx.roomWard * 2) + s.regen * 30 + offense * s.fx.leech * 20;
+  const defense = (life / ((1 - blocked) * (1 - s.fx.avoid))) * (venom ? 1 + 0.15 * s.fx.antivenom : 1);
+  return offense * defense;
+}
+
+function venomous(g: Game): boolean {
+  return TOWERS[g.run?.towerId ?? g.save.towerId].theme === 'fangs';
+}
+
+/** The build's worth with `item` worn in its slot. */
+function worthWith(g: Game, item: Item): number {
+  const c = hero(g);
+  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g));
+}
+
+/** Put on whatever in the backpack makes the build worth most, slot by slot. */
+function wearWhatSuits(g: Game) {
+  const c = hero(g);
+  // Twice over, because the best pick for one slot can depend on another (a mace wants armor).
+  for (let pass = 0; pass < 2; pass++) {
+    for (const slot of SLOTS) {
+      let best: Item | null = null;
+      let worth = buildWorth(c, venomous(g));
+      for (const item of g.save.backpack) {
+        if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
+        const w = worthWith(g, item);
+        if (w > worth * 1.001) {
+          best = item;
+          worth = w;
+        }
+      }
+      if (best) equipItem(g, best.id);
+    }
+  }
+}
+
+/** What a sensible player does at the gate: spend points, wear what suits, shop, sell the rest, upgrade. */
 export function manage(g: Game) {
   const c = hero(g);
   let n = c.points.health + c.points.armor + c.points.power + c.points.speed;
@@ -16,21 +72,22 @@ export function manage(g: Game) {
     allocate(g, order[n % order.length], 1);
     n++;
   }
-  equipBest(g);
-  // Buy shop offers that clearly beat what is worn, best improvement first.
-  const offers = g.save.shop
-    .filter((item) => canUse(item, c.classId))
-    .map((item) => ({ item, gain: itemPower(item) - (c.equipment[itemSlot(item)] ? itemPower(c.equipment[itemSlot(item)]!) : 0) }))
-    .filter((o) => o.gain > 0)
-    .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
-  for (const offer of offers) {
-    const worn = c.equipment[itemSlot(offer.item)];
-    if (worn && itemPower(offer.item) <= itemPower(worn)) continue;
-    if (buyItem(g, offer.item.id)) equipBest(g);
+  wearWhatSuits(g);
+  // Buy the offers that lift the build most for their price, as long as one clearly does.
+  for (let guard = 0; guard < 6; guard++) {
+    const now = buildWorth(c, venomous(g));
+    const offers = g.save.shop
+      .filter((item) => canUse(item, c.classId) && buyPrice(item) <= g.save.gold)
+      .map((item) => ({ item, gain: worthWith(g, item) / now - 1 }))
+      .filter((o) => o.gain > 0.03)
+      .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
+    if (!offers.length || !buyItem(g, offers[0].item.id)) break;
+    wearWhatSuits(g);
   }
-  sellWeaker(g);
+  // The bot carries no spares: anything it did not put on is sold.
+  for (const item of [...g.save.backpack]) sellItem(g, item.id);
   for (let guard = 0; guard < 50; guard++) {
-    const worn = SLOTS.map((s) => c.equipment[s]).filter((i): i is Item => !!i);
+    const worn = SLOTS.map((s) => c.equipment[s]).filter((i): i is Item => !!i && canUpgrade(i));
     worn.sort((a, b) => upgradeCost(a) - upgradeCost(b));
     if (!worn.length || !upgradeItem(g, worn[0].id)) break;
   }

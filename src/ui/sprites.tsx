@@ -82,6 +82,17 @@ export const ART: Record<string, Art> = {
   band: { size: 12, layers: [['#ffc94a', 'M4 3h4v1h-4zM3 4h1v1h-1zM8 4h1v1h-1zM2 5h1v4h-1zM9 5h1v4h-1zM3 9h1v1h-1zM8 9h1v1h-1zM4 10h4v1h-4z'], ['#3fe0c5', 'M5 1h2v3h-2z'], ['#9ff7e6', 'M5 1h1v1h-1z']] },
   charm: { size: 12, layers: [['#ffc94a', 'M5 0h2v2h-2zM4 1h1v1h-1zM7 1h1v1h-1z'], ['#ff5d6c', 'M2 3h3v1h-3zM7 3h3v1h-3zM1 4h10v3h-10zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z'], ['#ffb3ba', 'M2 4h2v1h-2z']] },
 
+  axe: { size: 12, layers: [['#8a5a3c', 'M5 1h2v10h-2z'], ['#dbe4f0', 'M7 1h3v1h-3zM7 2h4v4h-4zM7 6h3v1h-3z'], ['#9fb0c9', 'M3 1h2v1h-2zM2 2h3v4h-3zM3 6h2v1h-2z'], ['#ffc94a', 'M5 7h2v1h-2z']] },
+  mace: { size: 12, layers: [['#8a5a3c', 'M5 5h2v7h-2z'], ['#9fb0c9', 'M4 1h4v4h-4z'], ['#eef3fa', 'M5 0h2v1h-2zM3 2h1v2h-1zM8 2h1v2h-1zM5 2h1v1h-1z'], ['#ffc94a', 'M5 5h2v1h-2z']] },
+  buckler: { size: 12, layers: [['#8a5a3c', 'M4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v4h-8zM3 8h6v1h-6zM4 9h4v1h-4z'], ['#c08a5c', 'M4 3h3v1h-3zM3 4h2v1h-2z'], ['#dbe4f0', 'M4 1h4v1h-4zM4 10h4v1h-4zM1 4h1v4h-1zM10 4h1v4h-1z'], ['#ffc94a', 'M5 5h2v2h-2z']] },
+  harness: { size: 12, layers: [['#a8443a', SHIRT], ['#ffc94a', 'M3 5h1v1h-1zM4 6h1v1h-1zM5 7h2v1h-2zM7 6h1v1h-1zM8 5h1v1h-1z'], ['#6e2a24', 'M3 10h6v1h-6zM5 2h2v1h-2z']] },
+  folio: { size: 12, layers: [['#3fa7c9', BOOK], ['#2a7a99', 'M2 1h1v10h-1z'], ['#fff3d6', 'M10 2h1v8h-1z'], ['#ffe9a8', 'M6 3h2v1h-2zM5 4h2v1h-2zM5 5h3v1h-3zM6 6h2v1h-2zM6 7h1v1h-1z'], ['#c2bedb', 'M3 1h7v1h-7zM3 10h7v1h-7z']] },
+  psalter: { size: 12, layers: [['#7a1f2b', BOOK], ['#4a1018', 'M2 1h1v10h-1z'], ['#fff3d6', 'M10 2h1v8h-1z'], ['#ff5d6c', 'M6 3h1v1h-1zM5 4h3v3h-3zM6 7h1v1h-1z'], ['#ffc94a', 'M3 1h7v1h-7zM3 10h7v1h-7z']] },
+  orb: { size: 12, layers: [['#7a4fe0', 'M4 1h4v1h-4zM3 2h6v1h-6zM2 3h8v4h-8zM3 7h6v1h-6zM4 8h4v1h-4z'], ['#c9b3ff', 'M4 3h2v1h-2zM3 4h1v1h-1z'], ['#ffc94a', 'M5 9h2v1h-2zM3 10h6v1h-6z']] },
+  mantle: { size: 12, layers: [['#3fa7c9', 'M4 1h4v1h-4zM3 2h6v2h-6zM2 4h8v4h-8zM1 8h10v3h-10z'], ['#2a7a99', 'M4 5h1v6h-1zM7 5h1v6h-1z'], ['#ffc94a', 'M5 2h2v1h-2z']] },
+  purse: { size: 12, layers: [['#8a5a3c', 'M4 1h4v1h-4zM5 2h2v2h-2zM3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z'], ['#c08a5c', 'M3 5h2v1h-2z'], ['#ffc94a', 'M4 3h4v1h-4zM5 6h2v3h-2z']] },
+  vial: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#dbe4f0', 'M5 1h2v3h-2z'], ['#8be05c', 'M3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z'], ['#c9f7a8', 'M3 5h1v3h-1z']] },
+
   /* skills */
   cleave: { size: 12, layers: [['#ffe9a8', SLASH]] },
   bash: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffe9a8', 'M0 0h1v1h-1zM11 0h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM5 4h2v2h-2z']] },

@@ -1,4 +1,4 @@
-import type { BonusStat, ClassId, Outcome, Rarity, RoomType, Slot, StatId } from './types';
+import type { BonusStat, ClassId, EffectId, Outcome, Rarity, RoomType, Slot, StatId } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Classes                                                             */
@@ -49,9 +49,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 
 /** What one spent stat point buys. */
 export const POINT_VALUE: Record<StatId, number> = {
-  health: 14,
-  armor: 2.5,
-  power: 1.5,
+  health: 22,
+  armor: 3.9,
+  power: 2.3,
   speed: 0.03,
 };
 
@@ -87,6 +87,8 @@ export function statText(stat: BonusStat, value: number): string {
   if (stat === 'speed') return value.toFixed(2);
   if (stat === 'regen') return value.toFixed(1);
   if (stat === 'crit') return `${Math.round(value)}%`;
+  // Small power and armor values keep a decimal, so +5.5 and +6.5 do not both read as 6.
+  if ((stat === 'power' || stat === 'armor') && value < 10 && value % 1 !== 0) return value.toFixed(1);
   return String(Math.round(value));
 }
 
@@ -145,25 +147,65 @@ export function skillSlots(level: number): number {
 /* Items                                                               */
 /* ------------------------------------------------------------------ */
 
-export interface ItemBase {
+/**
+ * A kind of item. Every kind only gives things; what sets kinds apart is what
+ * each one does not give. There is no best kind for a slot, only the one that
+ * suits the build.
+ */
+export interface ItemKind {
   id: string;
   slot: Slot;
   classId: ClassId | null;
-  names: Record<Rarity, string>;
-  /** [value at level 0, added per level] for each stat it grants. */
-  stats: Partial<Record<StatId, [number, number]>>;
+  name: string;
+  /** Stats of a common, tier I, unupgraded item of this kind. */
+  stats: Partial<Record<BonusStat, number>>;
+  /** The one thing this kind does that stats do not. It does not grow with tier. */
+  effect?: { id: EffectId; value: number; text: string };
 }
 
-export const ITEM_BASES: Record<string, ItemBase> = {
-  sword: { id: 'sword', slot: 'weapon', classId: 'knight', names: { common: 'Iron Sword', uncommon: 'Keen Sword', rare: 'Runed Blade', epic: 'Dawnbreaker' }, stats: { power: [4, 1.9] } },
-  shield: { id: 'shield', slot: 'offhand', classId: 'knight', names: { common: 'Kite Shield', uncommon: 'Tower Shield', rare: "Warden's Aegis", epic: 'Spirewall' }, stats: { armor: [5, 2.2] } },
-  mail: { id: 'mail', slot: 'armor', classId: 'knight', names: { common: 'Chainmail', uncommon: 'Scale Mail', rare: 'Plate Harness', epic: 'Wardenplate' }, stats: { armor: [4, 1.6], health: [8, 6] } },
-  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', names: { common: 'Ember Grimoire', uncommon: 'Storm Grimoire', rare: 'Starfall Grimoire', epic: 'Sunfire Grimoire' }, stats: { power: [5, 1.9] } },
-  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', names: { common: 'Ward Codex', uncommon: 'Aegis Codex', rare: 'Sealed Codex', epic: 'Eternal Codex' }, stats: { health: [10, 5], armor: [2, 1] } },
-  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', names: { common: "Scribe's Robe", uncommon: 'Inked Robe', rare: "Archivist's Mantle", epic: 'Starwoven Robe' }, stats: { health: [12, 5], armor: [2, 1.1] } },
-  band: { id: 'band', slot: 'trinket', classId: null, names: { common: 'Quick Band', uncommon: 'Swift Band', rare: 'Stormwind Band', epic: 'Tempest Band' }, stats: { speed: [0.04, 0.012] } },
-  charm: { id: 'charm', slot: 'trinket', classId: null, names: { common: 'Heart Charm', uncommon: 'Lion Charm', rare: 'Titan Charm', epic: 'Dragonheart Charm' }, stats: { health: [10, 6], power: [1, 0.5] } },
+export const ITEM_KINDS: Record<string, ItemKind> = {
+  /* Knight: weapons */
+  sword: { id: 'sword', slot: 'weapon', classId: 'knight', name: "Duelist's Blade", stats: { power: 5.5, speed: 0.06, crit: 3 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' } },
+  axe: { id: 'axe', slot: 'weapon', classId: 'knight', name: 'Greataxe', stats: { power: 8 }, effect: { id: 'cleaveFaster', value: 1, text: 'Cleave swings every 3rd hit instead of every 4th' } },
+  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 5 }, effect: { id: 'armorDamage', value: 0.12, text: 'Adds 12% of your armor to your power' } },
+  /* Knight: off hand */
+  shield: { id: 'shield', slot: 'offhand', classId: 'knight', name: 'Tower Shield', stats: { armor: 13.5 }, effect: { id: 'reflect', value: 0.4, text: 'Deals 40% of the damage your armor blocks back to the attacker' } },
+  buckler: { id: 'buckler', slot: 'offhand', classId: 'knight', name: 'Buckler', stats: { armor: 3.6, speed: 0.05 }, effect: { id: 'avoid', value: 0.12, text: '12% chance to block a hit completely' } },
+  /* Knight: armor */
+  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 9, health: 30 } },
+  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 16, power: 1.8 }, effect: { id: 'fury', value: 0.3, text: 'Up to 30% more power as your health runs out' } },
+
+  /* Spellwright: weapons */
+  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 6.8 }, effect: { id: 'spellPower', value: 0.5, text: 'Spells that fire on a timer deal 50% more damage' } },
+  folio: { id: 'folio', slot: 'weapon', classId: 'spellwright', name: 'Storm Folio', stats: { power: 5.5, speed: 0.07, crit: 3 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' } },
+  psalter: { id: 'psalter', slot: 'weapon', classId: 'spellwright', name: 'Blood Psalter', stats: { power: 5.8 }, effect: { id: 'leech', value: 0.04, text: 'Heals you for 4% of the damage you deal' } },
+  /* Spellwright: off hand */
+  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 16, armor: 3.2 }, effect: { id: 'roomWard', value: 0.08, text: 'Enter every fight behind a ward worth 8% of your health' } },
+  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 2.2, crit: 4 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' } },
+  /* Spellwright: armor */
+  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', name: "Scribe's Robe", stats: { health: 30, armor: 5.6 } },
+  mantle: { id: 'mantle', slot: 'armor', classId: 'spellwright', name: 'Windcloak', stats: { health: 13, speed: 0.05 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' } },
+
+  /* Trinkets: either class */
+  band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.1 } },
+  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 22, power: 1.8 } },
+  purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 8 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' } },
+  vial: { id: 'vial', slot: 'trinket', classId: null, name: 'Antivenom Vial', stats: { regen: 0.65 }, effect: { id: 'antivenom', value: 0.6, text: 'Poison hurts you 60% less' } },
 };
+
+/** Roman numerals for item tiers and towers. */
+export const TIER_NAME = ['I', 'II', 'III', 'IV'];
+/**
+ * How big an item's stats are in each tier (index 0 is tier I). Speed and crit
+ * multiply everything else, so they grow on the gentler scale.
+ */
+export const TIER_SCALE = [1, 1.7, 2.9, 4.9];
+export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9];
+/** How much more gold a tier's items cost to buy and upgrade. */
+export const TIER_GOLD = [1, 7, 45, 280];
+/** Gold upgrades an item can take, and how much each adds to its stats. */
+export const MAX_PLUS = 5;
+export const PLUS_STEP = 0.18;
 
 /** Multiplier on an item's main stats. */
 export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.15, rare: 1.3, epic: 1.5 };
@@ -173,18 +215,15 @@ export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, ra
 export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff' };
 export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
 
-/** Bonus stat sizes: [value at level 0, added per level], before the quality roll. */
-export const AFFIX: Record<BonusStat, [number, number]> = {
-  health: [6, 3],
-  armor: [2, 0.8],
-  power: [1, 0.55],
-  speed: [0.02, 0.005],
-  crit: [2, 0.3],
-  regen: [0.3, 0.14],
-};
+/** Size of a rolled bonus stat on a tier I item, before the quality roll. */
+export const AFFIX: Record<BonusStat, number> = { health: 11, armor: 2.7, power: 1.85, speed: 0.04, crit: 3.5, regen: 0.45 };
 
-/** How much each stat counts toward an item's single "item power" number. */
-export const POWER_WEIGHT: Record<BonusStat, number> = { health: 0.4, armor: 2, power: 4, speed: 220, crit: 3, regen: 10 };
+/** What a common tier I item costs in the shop, and what its first upgrade costs. */
+export const ITEM_PRICE = 45;
+export const UPGRADE_PRICE = 120;
+/** Each further upgrade of the same item costs this many times the last. */
+export const UPGRADE_GROWTH = 2.6;
+
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 export const BACKPACK_SIZE = 18;
 /** Chance that an ordinary enemy drops an item. */
@@ -376,6 +415,11 @@ export const LOCKED_TOWERS = [
   { id: 'beacon', numeral: 'III', name: 'The Drowned Beacon', needs: 'the Twin Fangs' },
   { id: 'ziggurat', numeral: 'IV', name: 'The Hanging Ziggurat', needs: 'the Drowned Beacon' },
 ];
+
+/** The tier of gear a tower drops and its shop sells: 1 for the first tower, 2 for the second. */
+export function towerTier(tower: TowerDef): number {
+  return Math.max(1, TOWER_ORDER.indexOf(tower.id) + 1);
+}
 
 /** How hard a floor is, counted across towers. Floor is 1-based. */
 export function floorDepth(tower: TowerDef, floor: number): number {

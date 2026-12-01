@@ -13,7 +13,8 @@ function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
   return g;
 }
 
-const sword = (level: number, id = 9001): Item => ({ id, base: 'sword', rarity: 'epic', level, affixes: [] });
+/** An epic axe; `plus` upgrades make it stronger. */
+const sword = (plus: number, id = 9001): Item => ({ id, base: 'axe', rarity: 'epic', tier: 2, plus: Math.min(5, plus), affixes: [] });
 
 /** The climber's own build with some parts swapped. */
 function buildOf(g: Game, change: Partial<Build> = {}): Build {

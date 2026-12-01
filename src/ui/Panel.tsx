@@ -1,35 +1,36 @@
-import { BACKPACK_SIZE, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
   buyItem,
   buyPrice,
   canUse,
-  equipBest,
   equipItem,
   findItem,
   hero,
   heroStats,
   itemName,
-  itemPower,
   itemSlot,
   rerollCost,
   rerollShop,
   sellItem,
   sellValue,
-  sellWeaker,
+  sellOutclassed,
   shopOpen,
   toggleSkill,
   unequipSlot,
   unspentPoints,
   upgradeCost,
   upgradeItem,
-  weakerItems,
+  outclassedItems,
+  canUpgrade,
+  itemEffect,
+  outranks,
 } from '../game/sim';
 import type { BonusStat, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { act, doRetreat, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
-import { Bar, Coin, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, wornFor } from './common';
+import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, tierText, versus, wornFor } from './common';
 import { css } from './css';
 import { BuildForecastStrip } from './ForecastView';
 import { Sprite } from './sprites';
@@ -290,14 +291,16 @@ function BuildTab() {
 /* Items tab: what you wear, what you carry                            */
 /* ------------------------------------------------------------------ */
 
+/** What the bulk-sell button gets rid of. */
+const SELL_HINT = 'Sell everything in the backpack that is for the other class, a smaller version of the kind you wear, or weaker gear from an earlier tower. Other kinds from this tower are kept: those are yours to choose between.';
+
 function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'pack' }) {
   const c = hero(game);
   const slot = itemSlot(item);
   const usable = canUse(item, c.classId);
   const worn = where === 'pack' && usable ? wornFor(item) : undefined;
   const cost = upgradeCost(item);
-  const power = itemPower(item);
-  const delta = worn ? power - itemPower(worn) : 0;
+  const maxed = !canUpgrade(item);
   return (
     <div class="item-card" style={css({ borderColor: RARITY_COLOR[item.rarity] })}>
       <div class="row-between baseline">
@@ -305,17 +308,11 @@ function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'pack' }) {
           {itemName(item)}
         </span>
         <span class="muted fs14">
-          {RARITY_NAME[item.rarity]} {SLOT_NAME[slot].toLowerCase()} · Lv {item.level}
+          {where === 'worn' ? `${RARITY_NAME[item.rarity]} ${SLOT_NAME[slot].toLowerCase()} · ${tierText(item)} · equipped` : `${RARITY_NAME[item.rarity]} · ${tierText(item)} · ${versus(item).charAt(0).toLowerCase() + versus(item).slice(1)}`}
         </span>
       </div>
       <StatLines item={item} against={worn} />
-      <div class="row-between muted fs14">
-        <span>
-          Item power <b class="soft">{power}</b>
-          {delta !== 0 && <span class={`diff ${delta > 0 ? 'up' : 'down'}`}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>}
-        </span>
-        <span>{where === 'worn' ? 'Equipped' : !usable ? `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only` : worn ? `vs ${itemName(worn)}` : 'Empty slot'}</span>
-      </div>
+      <EffectLines item={item} against={worn} />
       <div class="row8">
         {where === 'worn' ? (
           <button type="button" class="btn grow" disabled={game.save.backpack.length >= BACKPACK_SIZE} onClick={() => act(() => unequipSlot(game, slot))}>
@@ -347,12 +344,18 @@ function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'pack' }) {
         <button
           type="button"
           class="btn grow"
-          disabled={game.save.gold < cost}
+          disabled={maxed || game.save.gold < cost}
           onClick={() => act(() => upgradeItem(game, item.id))}
-          {...tipProps('Upgrade', `Raise this item to level ${item.level + 1}. All of its stats grow.`)}
+          {...tipProps('Upgrade', maxed ? `This item has all ${MAX_PLUS} upgrades.` : `Upgrade ${item.plus + 1} of ${MAX_PLUS}: all of its stats grow by ${Math.round(PLUS_STEP * 100)}% of their starting size. What its kind does stays the same. Upgrades stay with this item.`)}
         >
-          Upgrade <Coin size={14} />
-          {fmt(cost)}
+          {maxed ? (
+            'Fully upgraded'
+          ) : (
+            <>
+              Upgrade <Coin size={14} />
+              {fmt(cost)}
+            </>
+          )}
         </button>
       </div>
     </div>
@@ -365,9 +368,8 @@ function ItemsTab() {
   const selected = found && found.where !== 'shop' ? found : null;
   const pack: (Item | undefined)[] = [...game.save.backpack];
   while (pack.length < BACKPACK_SIZE) pack.push(undefined);
-  const weaker = weakerItems(game);
+  const weaker = outclassedItems(game);
   const weakerGold = weaker.reduce((n, i) => n + sellValue(i), 0);
-  const upgrades = game.save.backpack.filter(isUpgrade).length;
   const select = (id: number) => act(() => { ui.selectedItem = id; });
   // A tall panel lists what you wear with its stats; otherwise worn items are bare tiles.
   const room = spareHeight('items');
@@ -396,7 +398,7 @@ function ItemsTab() {
                     {item ? (
                       <>
                         <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
-                          {itemName(item)} <span class="muted">Lv {item.level}</span>
+                          {itemName(item)} <span class="muted">{tierText(item)}</span>
                         </div>
                         <div class="muted fs14 clip">{statSummary(item)}</div>
                       </>
@@ -432,33 +434,19 @@ function ItemsTab() {
           <div class="row8">
             <button
               type="button"
-              class="btn small good"
-              disabled={upgrades === 0}
-              onClick={() =>
-                act(() => {
-                  const n = equipBest(game);
-                  toast(n ? `Equipped ${n} better ${n === 1 ? 'item' : 'items'}.` : 'You already wear your best items.');
-                })
-              }
-              {...tipProps('Equip best', 'Put on the strongest item you carry for every slot, by item power.')}
-            >
-              Equip best
-            </button>
-            <button
-              type="button"
               class="btn small"
               disabled={weaker.length === 0}
               onClick={() =>
                 act(() => {
                   const n = weaker.length;
-                  const gold = sellWeaker(game);
+                  const gold = sellOutclassed(game);
                   ui.selectedItem = null;
                   toast(`Sold ${n} ${n === 1 ? 'item' : 'items'} for ${gold} gold.`);
                 })
               }
-              {...tipProps('Sell weaker items', 'Sell everything in the backpack that is for the other class or no stronger than what you wear.')}
+              {...tipProps('Sell outclassed items', SELL_HINT)}
             >
-              Sell weaker <Coin size={14} />
+              Sell outclassed <Coin size={14} />
               {fmt(weakerGold)}
             </button>
           </div>
@@ -485,7 +473,7 @@ function ItemsTab() {
         ) : (
           <div class="item-card hint">
             <div class="soft">Hover an item to see its stats. Click it to equip, sell or upgrade it; double-click equips straight away.</div>
-            <div class="muted fs14">A green arrow marks items with more item power. Open the planner (Plan, above) to see what an item does to your climb.</div>
+            <div class="muted fs14">A green arrow marks a better version of a kind you wear, or something for an empty slot. Which kind to wear is your call: try them in the planner (Plan, above).</div>
           </div>
         )}
       </div>
@@ -501,7 +489,7 @@ function ShopTab() {
   const open = shopOpen(game);
   const full = game.save.backpack.length >= BACKPACK_SIZE;
   const reroll = rerollCost(game);
-  const weaker = weakerItems(game);
+  const weaker = outclassedItems(game);
   const weakerGold = weaker.reduce((n, i) => n + sellValue(i), 0);
   // A tall panel compares every offer with what you wear; otherwise the rows only get roomier.
   const c = hero(game);
@@ -532,9 +520,8 @@ function ShopTab() {
           const cant = !open ? 'The shop is closed while you climb.' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
           // Short of gold is the one reason a player can act on, so the button says by how much.
           const short = open && game.save.gold < price;
-          const usable = canUse(item, c.classId);
-          const worn = usable ? wornFor(item) : undefined;
-          const delta = worn ? itemPower(item) - itemPower(worn) : 0;
+          const worn = canUse(item, c.classId) ? wornFor(item) : undefined;
+          const effect = itemEffect(item);
           return (
             <div class="offer" key={item.id} style={css({ minHeight: offerHeight })}>
               <div class="offer-tile">
@@ -542,25 +529,14 @@ function ShopTab() {
               </div>
               <div class="offer-mid">
                 <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
-                  {itemName(item)} <span class="muted">Lv {item.level}</span>
-                  {worn && delta > 0 && <span class="tag-up">Upgrade</span>}
+                  {itemName(item)} <span class="muted">{tierText(item)}</span>
+                  {worn && outranks(item, worn) && <span class="tag-up">Upgrade</span>}
                 </div>
-                <div class="muted fs14 clip">{statSummary(item)}</div>
-                {compare && (
-                  <div class="muted fs14 clip">
-                    Item power <b class="soft">{itemPower(item)}</b>
-                    {!usable ? (
-                      <span> · {c.classId === 'knight' ? 'Spellwright' : 'Knight'} only</span>
-                    ) : worn ? (
-                      <span>
-                        {' '}
-                        · {delta === 0 ? 'same as' : <><span class={`diff ${delta > 0 ? 'up' : 'down'}`}>{`${delta > 0 ? '+' : '−'}${Math.abs(delta)}`}</span> vs</>} your {itemName(worn)}
-                      </span>
-                    ) : (
-                      <span> · fills an empty slot</span>
-                    )}
-                  </div>
-                )}
+                <div class="muted fs14 clip">
+                  {statSummary(item)}
+                  {effect && ` · ${effect.text}`}
+                </div>
+                {compare && <div class="muted fs14 clip">{versus(item)}</div>}
               </div>
               <div class="buy-col">
                 <button
@@ -607,13 +583,13 @@ function ShopTab() {
           onClick={() =>
             act(() => {
               const n = weaker.length;
-              const gold = sellWeaker(game);
+              const gold = sellOutclassed(game);
               toast(`Sold ${n} ${n === 1 ? 'item' : 'items'} for ${gold} gold.`);
             })
           }
-          {...tipProps('Sell weaker items', 'Sell everything in the backpack that is for the other class or no stronger than what you wear.')}
+          {...tipProps('Sell outclassed items', SELL_HINT)}
         >
-          Sell weaker items <Coin size={14} />
+          Sell outclassed items <Coin size={14} />
           {fmt(weakerGold)}
         </button>
       </div>

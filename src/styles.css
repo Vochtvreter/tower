@@ -118,6 +118,18 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tile.skill.ready { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 184, 74, .55); }
 .tile.skill.selected { border-color: var(--amber); outline: 0; border-width: 3px; }
 .tile-level { position: absolute; right: 3px; bottom: 1px; font-family: var(--pix); font-size: 10px; color: var(--soft); text-shadow: 1px 1px 0 var(--ink); }
+.tile-plus { position: absolute; left: 3px; bottom: 1px; font-family: var(--pix); font-size: 10px; color: var(--amber); text-shadow: 1px 1px 0 var(--ink); }
+.effect-lines { display: flex; flex-direction: column; gap: 3px; }
+.effect-line { display: flex; align-items: baseline; gap: 8px; font-size: 18px; line-height: 1.05; color: #ffe9a8; }
+.effect-line i { width: 8px; flex: none; font-style: normal; font-size: 11px; text-align: center; }
+.effect-line.lost { color: #ff8087; }
+.item-card .effect-lines { gap: 1px; }
+.item-card .effect-line { font-size: 17px; }
+.item-card .stat-lines.many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 10px; }
+.item-card .stat-lines.many .stat-line { gap: 5px; }
+.item-card .stat-lines.many .stat-line .diff { min-width: 0; }
+.item-card .effect-line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-card .row-between.baseline > .muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .tile-up { position: absolute; left: 4px; top: 4px; width: 0; height: 0; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #8be05c; filter: drop-shadow(0 0 3px rgba(139, 224, 92, .9)); animation: nudge 1.2s ease-in-out infinite; }
 .cd { position: absolute; left: 0; right: 0; top: 0; background: rgba(11, 10, 20, .78); transition: height .1s linear; }
 .cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
@@ -295,7 +307,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .slot-tag { width: 76px; flex: none; text-align: right; font-size: 17px; color: var(--muted); }
 .skill-detail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; min-height: 58px; }
 
-.item-card { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--night); border: 2px solid var(--line); }
+.item-card { padding: 7px 12px; display: flex; flex-direction: column; gap: 5px; background: var(--night); border: 2px solid var(--line); }
 .item-card.hint { line-height: 1.05; gap: 6px; }
 .item-card .btn { height: 34px; padding: 0 8px; font-size: 12px; }
 

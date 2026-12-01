@@ -18,17 +18,24 @@ import {
   FLOOR_XP_BASE,
   FLOOR_XP_GROWTH,
   HIT_SPREAD,
-  ITEM_BASES,
+  ITEM_KINDS,
+  ITEM_PRICE,
   MAX_CRIT,
   POINTS_PER_LEVEL,
   POINT_VALUE,
-  POWER_WEIGHT,
+  MAX_PLUS,
+  PLUS_STEP,
   RARITY_AFFIXES,
   RARITY_MULT,
   RARITY_VALUE,
   ROOM_HEAL,
   SHOP_SIZE,
   SKILLS,
+  TIER_GOLD,
+  TIER_SCALE,
+  TIER_SCALE_SOFT,
+  UPGRADE_GROWTH,
+  UPGRADE_PRICE,
   TOWERS,
   TOWER_ORDER,
   T_CLIMB,
@@ -48,6 +55,7 @@ import {
   dropPityLimit,
   floorDepth,
   floorEnemyPool,
+  towerTier,
   skillSlots,
   xpToNext,
 } from './data';
@@ -59,6 +67,7 @@ import type {
   Build,
   Character,
   ClassId,
+  Effects,
   Enemy,
   FxKind,
   Game,
@@ -103,22 +112,29 @@ function pick<T>(g: Game, list: T[]): T {
 
 function roundStat(stat: BonusStat, value: number): number {
   if (stat === 'speed') return Math.round(value * 100) / 100;
-  if (stat === 'regen') return Math.round(value * 10) / 10;
+  // Power and armor start small enough on gear that a whole number would hide an upgrade.
+  if (stat === 'regen' || stat === 'power' || stat === 'armor') return Math.round(value * 10) / 10;
   return Math.round(value);
 }
 
-/** Everything an item grants: its main stats plus its rolled bonus stats. */
+/** Position of an item's tier in the tier tables. */
+function tierIndex(item: Item): number {
+  return Math.min(TIER_SCALE.length - 1, Math.max(0, item.tier - 1));
+}
+
+/** Everything an item grants in stats: its kind's own lines plus its rolled bonus stats. */
 export function itemStats(item: Item): ItemStats {
-  const base = ITEM_BASES[item.base];
-  const mult = RARITY_MULT[item.rarity];
+  const kind = ITEM_KINDS[item.base];
+  const t = tierIndex(item);
+  const grown = 1 + PLUS_STEP * item.plus;
+  const size = (stat: BonusStat) => (stat === 'speed' || stat === 'crit' ? TIER_SCALE_SOFT[t] : TIER_SCALE[t]) * grown;
   const raw: ItemStats = {};
-  for (const stat of STAT_IDS) {
-    const s = base.stats[stat];
-    if (s) raw[stat] = (s[0] + s[1] * item.level) * mult;
+  for (const stat of BONUS_STATS) {
+    const own = kind.stats[stat];
+    if (own !== undefined) raw[stat] = own * size(stat) * RARITY_MULT[item.rarity];
   }
   for (const affix of item.affixes) {
-    const [flat, perLevel] = AFFIX[affix.stat];
-    raw[affix.stat] = (raw[affix.stat] ?? 0) + (flat + perLevel * item.level) * affix.roll;
+    raw[affix.stat] = (raw[affix.stat] ?? 0) + AFFIX[affix.stat] * size(affix.stat) * affix.roll;
   }
   const out: ItemStats = {};
   for (const stat of BONUS_STATS) {
@@ -127,30 +143,47 @@ export function itemStats(item: Item): ItemStats {
   return out;
 }
 
-/** One number that sums up how strong an item is, for quick comparison. */
-export function itemPower(item: Item): number {
-  const stats = itemStats(item);
-  let total = 0;
-  for (const stat of BONUS_STATS) total += (stats[stat] ?? 0) * POWER_WEIGHT[stat];
-  return Math.round(total);
+/** What the item's kind does beyond stats, if anything. */
+export function itemEffect(item: Item) {
+  return ITEM_KINDS[item.base].effect;
+}
+
+export function noEffects(): Effects {
+  return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0, goldFind: 0, antivenom: 0 };
 }
 
 export function itemName(item: Item): string {
-  return ITEM_BASES[item.base].names[item.rarity];
+  return `${ITEM_KINDS[item.base].name}${item.plus > 0 ? ` +${item.plus}` : ''}`;
 }
 
 export function itemSlot(item: Item): Slot {
-  return ITEM_BASES[item.base].slot;
+  return ITEM_KINDS[item.base].slot;
 }
 
 export function canUse(item: Item, classId: ClassId): boolean {
-  const c = ITEM_BASES[item.base].classId;
+  const c = ITEM_KINDS[item.base].classId;
   return c === null || c === classId;
+}
+
+/** How big an item's own stat lines are next to a common, unupgraded tier I item of its kind. */
+function itemSize(item: Item): number {
+  return TIER_SCALE[tierIndex(item)] * RARITY_MULT[item.rarity] * (1 + PLUS_STEP * item.plus);
+}
+
+/**
+ * True when `item` is the same kind as `than` and plainly bigger as it stands,
+ * counting tier, rarity and upgrades. A fresh item of the next tier does not
+ * outrank a fully upgraded one of the last until it has upgrades of its own.
+ * Different kinds never outrank one another; which of those to wear is the
+ * player's call.
+ */
+export function outranks(item: Item, than: Item): boolean {
+  return item.base === than.base && itemSize(item) > itemSize(than) + 1e-9;
 }
 
 /** What the gate shop charges for an item. */
 export function buyPrice(item: Item): number {
-  return Math.round((12 + 5 * Math.pow(item.level, 1.6)) * RARITY_VALUE[item.rarity]);
+  return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * RARITY_VALUE[item.rarity]);
 }
 
 export function sellValue(item: Item): number {
@@ -159,8 +192,12 @@ export function sellValue(item: Item): number {
 
 const UPGRADE_RARITY: Record<Rarity, number> = { common: 0.8, uncommon: 1, rare: 1.25, epic: 1.6 };
 
+export function canUpgrade(item: Item): boolean {
+  return item.plus < MAX_PLUS;
+}
+
 export function upgradeCost(item: Item): number {
-  return Math.round(22 * Math.pow(item.level + 1, 1.8) * UPGRADE_RARITY[item.rarity]);
+  return Math.round(UPGRADE_PRICE * Math.pow(UPGRADE_GROWTH, item.plus) * TIER_GOLD[tierIndex(item)] * UPGRADE_RARITY[item.rarity]);
 }
 
 function rollAffixes(g: Game, rarity: Rarity): Affix[] {
@@ -174,14 +211,19 @@ function rollAffixes(g: Game, rarity: Rarity): Affix[] {
   return out;
 }
 
-function makeItem(g: Game, base: string, rarity: Rarity, level: number): Item {
-  return { id: g.save.nextItemId++, base, rarity, level: Math.max(1, level), affixes: rollAffixes(g, rarity) };
+function makeItem(g: Game, base: string, rarity: Rarity, tier: number): Item {
+  return { id: g.save.nextItemId++, base, rarity, tier, plus: 0, affixes: rollAffixes(g, rarity) };
 }
 
 type Quality = 'normal' | 'good' | 'best' | 'shop';
 
-function rollRarity(g: Game, quality: Quality): Rarity {
-  const r = rand(g);
+/**
+ * Roll a rarity. `progress` is how far up the tower the item comes from, 0 at
+ * the gate to 1 at the top: gear does not grow floor by floor inside a tower,
+ * so the higher floors pay off in rarer finds instead.
+ */
+function rollRarity(g: Game, quality: Quality, progress: number): Rarity {
+  const r = rand(g) * (1 - 0.6 * Math.min(1, Math.max(0, progress)));
   switch (quality) {
     case 'best':
       return r < 0.5 ? 'epic' : 'rare';
@@ -194,13 +236,18 @@ function rollRarity(g: Game, quality: Quality): Rarity {
   }
 }
 
-function rollItem(g: Game, floor: number, quality: Quality): Item {
+/** How far up its tower a floor (1-based) is, 0..1. */
+function towerProgress(tower: TowerDef, floor: number): number {
+  return tower.floors.length > 1 ? (floor - 1) / (tower.floors.length - 1) : 1;
+}
+
+/** Roll a drop for a floor (1-based) of a tower: any kind, mostly ones the class can use. */
+function rollItem(g: Game, tower: TowerDef, floor: number, quality: Quality): Item {
   const classId = g.save.classId ?? 'knight';
-  const own = Object.values(ITEM_BASES).filter((b) => b.classId === classId || b.classId === null);
-  const other = Object.values(ITEM_BASES).filter((b) => b.classId !== null && b.classId !== classId);
-  const base = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
-  const drift = rand(g) < 0.3 ? 1 : rand(g) < 0.3 ? -1 : 0;
-  return makeItem(g, base.id, rollRarity(g, quality), floor + drift);
+  const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
+  const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
+  const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
+  return makeItem(g, kind.id, rollRarity(g, quality, towerProgress(tower, floor)), towerTier(tower));
 }
 
 /* ------------------------------------------------------------------ */
@@ -216,6 +263,7 @@ export function heroStats(c: Character): HeroStats {
   let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
   let crit = BASE_CRIT;
   let regen = 0;
+  const fx = noEffects();
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (!item) continue;
@@ -226,7 +274,13 @@ export function heroStats(c: Character): HeroStats {
     speed += s.speed ?? 0;
     crit += s.crit ?? 0;
     regen += s.regen ?? 0;
+    const effect = itemEffect(item);
+    if (effect) fx[effect.id] += effect.value;
   }
+  fx.avoid = Math.min(0.6, fx.avoid);
+  fx.haste = Math.min(0.6, fx.haste);
+  fx.antivenom = Math.min(1, fx.antivenom);
+  power += Math.round(armor) * fx.armorDamage;
   return {
     maxHp: Math.round(health),
     armor: Math.round(armor),
@@ -234,7 +288,18 @@ export function heroStats(c: Character): HeroStats {
     speed: Math.round(speed * 100) / 100,
     crit: Math.min(MAX_CRIT, Math.round(crit)),
     regen: Math.round(regen * 10) / 10,
+    fx,
   };
+}
+
+/** How many hits apart Cleave swings, with what is worn. */
+export function cleaveEvery(stats: HeroStats): number {
+  return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
+}
+
+/** A timed skill's cooldown in seconds, with what is worn. */
+export function skillCooldown(stats: HeroStats, skillId: string): number {
+  return (SKILLS[skillId].cooldown ?? 0) * (1 - stats.fx.haste);
 }
 
 export function unspentPoints(c: Character): number {
@@ -258,7 +323,7 @@ function newCharacter(classId: ClassId): Character {
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 2,
+    version: 3,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -283,22 +348,39 @@ export function newSave(seed = 12345): Save {
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number };
   if (!save || typeof save !== 'object') return null;
-  if (save.version !== 1 && save.version !== 2) return null;
+  if (![1, 2, 3].includes(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
   const fix = (item: Item | undefined) => {
-    if (item && !Array.isArray(item.affixes)) item.affixes = [];
+    if (!item) return;
+    if (!Array.isArray(item.affixes)) item.affixes = [];
+    // Before version 3 items had a level instead of a tier and upgrades. A high
+    // level becomes tier II, and the levels above a tier's start become upgrades.
+    const old = item as Item & { level?: number };
+    if (typeof old.tier !== 'number') {
+      const level = typeof old.level === 'number' ? old.level : 1;
+      old.tier = level >= 14 ? 2 : 1;
+      old.plus = Math.min(MAX_PLUS, Math.max(0, Math.floor((level - (old.tier === 2 ? 14 : 1)) / 3)));
+    }
+    if (typeof old.plus !== 'number') old.plus = 0;
+    delete old.level;
   };
-  for (const c of Object.values(save.chars)) for (const slot of SLOTS) fix(c.equipment[slot]);
-  save.backpack = Array.isArray(save.backpack) ? save.backpack : [];
+  const known = (item: Item | undefined) => !!item && !!ITEM_KINDS[item.base];
+  for (const c of Object.values(save.chars)) {
+    for (const slot of SLOTS) {
+      if (!known(c.equipment[slot])) delete c.equipment[slot];
+      fix(c.equipment[slot]);
+    }
+  }
+  save.backpack = (Array.isArray(save.backpack) ? save.backpack : []).filter(known);
   save.backpack.forEach(fix);
-  save.shop = Array.isArray(save.shop) ? save.shop : [];
+  save.shop = (Array.isArray(save.shop) ? save.shop : []).filter(known);
   save.shop.forEach(fix);
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 2;
+  save.version = 3;
   return save as Save;
 }
 
@@ -457,32 +539,32 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 /* The gate: shop and starting a climb                                 */
 /* ------------------------------------------------------------------ */
 
-/** Item level the shop sells around: the deepest point reached in the current tower. */
-function shopLevel(g: Game): number {
+/** How deep the climber has been in the current tower, counted across towers. */
+function shopDepth(g: Game): number {
   const tower = currentTower(g);
   return floorDepth(tower, Math.max(1, g.save.towers[tower.id].best));
 }
 
-/** Fill the shop with fresh offers the current class can use. */
+/**
+ * Fill the shop with fresh offers the current class can use: the tower's own
+ * tier, one kind for every slot and then whatever else turns up.
+ */
 export function restockShop(g: Game) {
   const classId = g.save.classId ?? 'knight';
-  const best = shopLevel(g);
-  const own = Object.values(ITEM_BASES).filter((b) => b.classId === classId);
-  const trinkets = Object.values(ITEM_BASES).filter((b) => b.classId === null);
-  const bases = [...own, ...trinkets];
+  const tower = currentTower(g);
+  const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
+  const left = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
+  const take = (from: typeof left) => left.splice(left.indexOf(pick(g, from)), 1)[0];
   const stock: Item[] = [];
-  for (let i = 0; i < SHOP_SIZE; i++) {
-    // One of each class item and each trinket first, then a wildcard.
-    const base = i < bases.length ? bases[i] : pick(g, bases);
-    const r = rand(g);
-    const drift = r < 0.25 ? -1 : r < 0.75 ? 0 : 1;
-    stock.push(makeItem(g, base.id, rollRarity(g, 'shop'), Math.max(1, best + drift)));
+  for (const slot of SLOTS) {
+    if (stock.length < SHOP_SIZE) stock.push(makeItem(g, take(left.filter((k) => k.slot === slot)).id, rollRarity(g, 'shop', progress), towerTier(tower)));
   }
+  while (stock.length < SHOP_SIZE && left.length > 0) stock.push(makeItem(g, take(left).id, rollRarity(g, 'shop', progress), towerTier(tower)));
   g.save.shop = stock;
 }
 
 export function rerollCost(g: Game): number {
-  return 20 + 15 * shopLevel(g);
+  return 20 + 15 * shopDepth(g);
 }
 
 export function rerollShop(g: Game): boolean {
@@ -549,7 +631,7 @@ function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = climbReward(TOWERS[run.towerId], floor, outcome);
+  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + heroStats(hero(g)).fx.goldFind));
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -605,6 +687,8 @@ function enterRoom(g: Game, run: Run) {
   run.enemyHurtSeq = 0;
   run.phase = 'fight';
   run.timer = 0;
+  const stats = heroStats(hero(g));
+  if (stats.fx.roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * stats.fx.roomWard));
   pushLog(run, `Floor ${run.floor + 1} · ${room.name}.`);
 }
 
@@ -669,16 +753,16 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   if (!e) return;
   const c = hero(g);
   const crit = rand(g) * 100 < stats.crit;
-  const raw = stats.power * mult * (crit ? 2 : 1) * spread(g, HIT_SPREAD);
+  // Fury: the less health is left, the harder the hit.
+  const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
+  const raw = stats.power * fury * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  if (c.skills.includes('siphon')) {
-    const heal = Math.max(1, Math.round(dmg * 0.07));
-    run.hp = Math.min(stats.maxHp, run.hp + heal);
-  }
+  const leech = (c.skills.includes('siphon') ? 0.07 : 0) + stats.fx.leech;
+  if (leech > 0) run.hp = Math.min(stats.maxHp, run.hp + Math.max(1, Math.round(dmg * leech)));
   if (e.hp <= 0) enemyDies(g, run);
 }
 
@@ -687,22 +771,23 @@ function enemyDies(g: Game, run: Run) {
   if (!e) return;
   const room = currentRoom(run);
   const floor = run.floor + 1;
-  const depth = floorDepth(TOWERS[run.towerId], floor);
+  const tower = TOWERS[run.towerId];
+  const gold = Math.round(e.gold * (1 + heroStats(hero(g)).fx.goldFind));
   run.kills++;
-  g.save.gold += e.gold;
-  run.gold += e.gold;
+  g.save.gold += gold;
+  run.gold += gold;
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
-  pushFx(run, 'enemy', 'gold', `+${e.gold}`);
-  pushLog(run, `${e.name} falls. +${e.xp} XP, +${e.gold} gold.`, 'gold');
+  pushFx(run, 'enemy', 'gold', `+${gold}`);
+  pushLog(run, `${e.name} falls. +${e.xp} XP, +${gold} gold.`, 'gold');
   gainXp(g, run, e.xp);
-  if (e.boss) addLoot(g, run, rollItem(g, depth, 'best'));
-  else if (e.elite) addLoot(g, run, rollItem(g, depth, 'good'));
+  if (e.boss) addLoot(g, run, rollItem(g, tower, floor, 'best'));
+  else if (e.elite) addLoot(g, run, rollItem(g, tower, floor, 'good'));
   else {
     // Ordinary drops are random, with a guarantee after a dry spell so gear keeps coming.
     g.save.pity++;
     if (rand(g) < DROP_CHANCE || g.save.pity >= dropPityLimit(floor)) {
       g.save.pity = 0;
-      addLoot(g, run, rollItem(g, depth, 'normal'));
+      addLoot(g, run, rollItem(g, tower, floor, 'normal'));
     }
   }
 
@@ -723,10 +808,15 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.enemyAttackSeq++;
   if (run.bulwark) {
     run.bulwark = false;
-    run.cds.bulwark = SKILLS.bulwark.cooldown ?? 10;
+    run.cds.bulwark = skillCooldown(stats, 'bulwark');
     pushAct(run, 'block');
     pushFx(run, 'hero', 'block', 'Bulwark');
     pushLog(run, `Bulwark turns aside ${e.name}'s blow.`);
+    return;
+  }
+  if (stats.fx.avoid > 0 && rand(g) < stats.fx.avoid) {
+    pushAct(run, 'block');
+    pushFx(run, 'hero', 'block', 'Avoided');
     return;
   }
   let armor = stats.armor;
@@ -756,7 +846,18 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
     run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
   }
-  if (run.hp <= 0) heroFalls(g, run, e.name);
+  if (run.hp <= 0) {
+    heroFalls(g, run, e.name);
+    return;
+  }
+  if (stats.fx.reflect > 0 && blocked > 0) {
+    // Thrown straight back: the attacker's own armor does not help against it.
+    const back = Math.max(1, Math.round(blocked * stats.fx.reflect));
+    e.hp -= back;
+    run.enemyHurtSeq++;
+    pushFx(run, 'enemy', 'dmg', `${back}`);
+    if (e.hp <= 0) enemyDies(g, run);
+  }
 }
 
 function heroFalls(g: Game, run: Run, killer: string) {
@@ -769,10 +870,10 @@ function heroFalls(g: Game, run: Run, killer: string) {
 }
 
 /** Poison keeps hurting between hits, and can finish a climber after the fight is won. */
-function tickPoison(g: Game, run: Run, dt: number) {
+function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const p = run.poison;
   if (!p) return;
-  run.hp -= p.dps * dt;
+  run.hp -= p.dps * (1 - stats.fx.antivenom) * dt;
   p.time -= dt;
   if (run.hp <= 0) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
@@ -785,30 +886,32 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   for (const id of c.skills) {
     const skill = SKILLS[id];
     if (skill.kind !== 'cooldown') continue;
-    const cd = Math.max(0, (run.cds[id] ?? skill.cooldown! * 0.5) - dt);
+    const full = skillCooldown(stats, id);
+    const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt);
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
+    const spell = 1 + stats.fx.spellPower;
     switch (id) {
       case 'bash':
-        run.cds[id] = skill.cooldown!;
+        run.cds[id] = full;
         run.enemy.stun = 1.5;
         pushAct(run, 'bash');
-        heroDeals(g, run, stats, 1, 'Shield Bash');
+        heroDeals(g, run, stats, 1 * spell, 'Shield Bash');
         break;
       case 'ember':
-        run.cds[id] = skill.cooldown!;
+        run.cds[id] = full;
         pushAct(run, 'ember');
-        heroDeals(g, run, stats, 1.8, 'Ember Glyph');
+        heroDeals(g, run, stats, 1.8 * spell, 'Ember Glyph');
         break;
       case 'frost':
-        run.cds[id] = skill.cooldown!;
+        run.cds[id] = full;
         run.enemy.slow = 4;
         pushAct(run, 'frost');
-        heroDeals(g, run, stats, 1.2, 'Frost Script');
+        heroDeals(g, run, stats, 1.2 * spell, 'Frost Script');
         break;
       case 'ward':
         if (run.ward <= 0) {
-          run.cds[id] = skill.cooldown!;
+          run.cds[id] = full;
           run.ward = Math.round(stats.maxHp * 0.1);
           pushAct(run, 'ward');
           pushFx(run, 'hero', 'ward', 'Ward');
@@ -816,7 +919,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'secondwind':
         if (run.hp < stats.maxHp * 0.35) {
-          run.cds[id] = skill.cooldown!;
+          run.cds[id] = full;
           const heal = Math.round(stats.maxHp * 0.3);
           run.hp = Math.min(stats.maxHp, run.hp + heal);
           pushAct(run, 'secondwind');
@@ -859,7 +962,7 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    if (c.skills.includes('cleave') && run.hits % SKILLS.cleave.nth! === 0) {
+    if (c.skills.includes('cleave') && run.hits % cleaveEvery(stats) === 0) {
       mult = 2.2;
       label = 'Cleave';
     }
@@ -903,7 +1006,7 @@ export function step(g: Game, dt: number) {
     run.time += dt;
     const stats = heroStats(hero(g));
     if (stats.regen > 0 && run.hp > 0) run.hp = Math.min(stats.maxHp, run.hp + stats.regen * dt);
-    tickPoison(g, run, dt);
+    tickPoison(g, run, stats, dt);
     if (run.hp <= 0) return;
   }
   if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);
@@ -939,12 +1042,13 @@ export function step(g: Game, dt: number) {
     case 'loot':
       run.timer -= dt;
       if (run.timer <= 0) {
-        const depth = floorDepth(TOWERS[run.towerId], run.floor + 1);
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * 6);
+        const tower = TOWERS[run.towerId];
+        const depth = floorDepth(tower, run.floor + 1);
+        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * 6 * (1 + heroStats(hero(g)).fx.goldFind));
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
-        addLoot(g, run, rollItem(g, depth, 'good'));
+        addLoot(g, run, rollItem(g, tower, run.floor + 1, 'good'));
         roomCleared(g, run, true);
       }
       break;
@@ -1017,40 +1121,30 @@ export function sellItem(g: Game, itemId: number): boolean {
   return true;
 }
 
-/** Backpack items that are no use to this climber: wrong class, or no stronger than what is worn. */
-export function weakerItems(g: Game): Item[] {
+/**
+ * Backpack items there is no reason to keep: ones for the other class, ones
+ * the worn item of the same kind outranks, and smaller ones from a tier below
+ * what is worn in their slot. Items of another kind in the same tier are never
+ * listed: they are a choice, not clutter.
+ */
+export function outclassedItems(g: Game): Item[] {
   const c = hero(g);
   return g.save.backpack.filter((item) => {
     if (!canUse(item, c.classId)) return true;
     const worn = c.equipment[itemSlot(item)];
-    return !!worn && itemPower(item) <= itemPower(worn);
+    if (!worn) return false;
+    return outranks(worn, item) || (item.tier < worn.tier && itemSize(item) < itemSize(worn));
   });
 }
 
-/** Sell everything `weakerItems` lists. Returns the gold earned. */
-export function sellWeaker(g: Game): number {
+/** Sell everything `outclassedItems` lists. Returns the gold earned. */
+export function sellOutclassed(g: Game): number {
   let total = 0;
-  for (const item of weakerItems(g)) {
+  for (const item of outclassedItems(g)) {
     total += sellValue(item);
     sellItem(g, item.id);
   }
   return total;
-}
-
-/** Put on the strongest usable item for every slot. Returns how many slots changed. */
-export function equipBest(g: Game): number {
-  const c = hero(g);
-  let changed = 0;
-  for (const slot of SLOTS) {
-    const worn = c.equipment[slot];
-    let best: Item | null = null;
-    for (const item of g.save.backpack) {
-      if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
-      if (!best || itemPower(item) > itemPower(best)) best = item;
-    }
-    if (best && (!worn || itemPower(best) > itemPower(worn)) && equipItem(g, best.id)) changed++;
-  }
-  return changed;
 }
 
 export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'pack' | 'shop' } | null {
@@ -1068,10 +1162,11 @@ export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' |
 export function upgradeItem(g: Game, itemId: number): boolean {
   const found = findItem(g, itemId);
   if (!found || found.where === 'shop') return false;
+  if (!canUpgrade(found.item)) return false;
   const cost = upgradeCost(found.item);
   if (g.save.gold < cost) return false;
   g.save.gold -= cost;
-  found.item.level++;
+  found.item.plus++;
   clampHp(g);
   return true;
 }
