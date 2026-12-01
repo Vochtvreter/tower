@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACKPACK_SIZE, RARITY_AFFIXES, SHOP_SIZE, T_GATE, blockShare, climbReward, skillSlots } from './data';
+import { BACKPACK_SIZE, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, RARITY_AFFIXES, SHOP_SIZE, T_GATE, blockShare, climbReward, skillSlots } from './data';
 import {
   allocate,
   applyBuild,
@@ -147,6 +147,34 @@ describe('a climb', () => {
     runUntil(b, (x) => x.run!.phase === 'gate');
     expect(a.run!.result!.time).toBe(b.run!.result!.time);
     expect(a.save.gold).toBe(b.save.gold);
+  });
+});
+
+describe('luck', () => {
+  /** The first enemy met on floor 1 for a given seed. */
+  function firstEnemy(seed: number) {
+    const g = atGate('knight', seed);
+    beginClimb(g);
+    while (!g.run!.enemy) step(g, 0.05);
+    return g.run!.enemy!;
+  }
+
+  it('rolls each enemy its own health and power, inside the spread', () => {
+    const met = Array.from({ length: 60 }, (_, i) => firstEnemy(i + 1));
+    expect(met.every((e) => e.type === 'slime')).toBe(true);
+    const hp = met.map((e) => e.maxHp);
+    const power = met.map((e) => e.power);
+    // A floor 1 slime is 24 health and 5 power before the roll.
+    expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(FLOOR_HP_BASE * (1 - ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(FLOOR_HP_BASE * (1 + ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(FLOOR_HP_BASE * ENEMY_HP_SPREAD);
+    expect(Math.min(...power)).toBeGreaterThanOrEqual(FLOOR_POWER_BASE * (1 - ENEMY_POWER_SPREAD));
+    expect(Math.max(...power)).toBeLessThanOrEqual(FLOOR_POWER_BASE * (1 + ENEMY_POWER_SPREAD));
+    expect(Math.max(...power) - Math.min(...power)).toBeGreaterThan(FLOOR_POWER_BASE * ENEMY_POWER_SPREAD);
+  });
+
+  it('gives the same seed the same enemy', () => {
+    expect(firstEnemy(7)).toEqual(firstEnemy(7));
   });
 });
 

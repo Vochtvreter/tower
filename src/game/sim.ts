@@ -4,6 +4,10 @@ import {
   BASE_CRIT,
   CLASSES,
   ENEMIES,
+  ENEMY_HEAVY_CHANCE,
+  ENEMY_HEAVY_MULT,
+  ENEMY_HP_SPREAD,
+  ENEMY_POWER_SPREAD,
   FLOOR_GOLD_BASE,
   FLOOR_GOLD_GROWTH,
   FLOOR_HP_BASE,
@@ -12,6 +16,7 @@ import {
   FLOOR_POWER_GROWTH,
   FLOOR_XP_BASE,
   FLOOR_XP_GROWTH,
+  HIT_SPREAD,
   ITEM_BASES,
   MAX_CRIT,
   POINTS_PER_LEVEL,
@@ -72,6 +77,11 @@ function rand(g: Game): number {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** A random factor around 1: `spread(g, 0.2)` is anywhere from 0.8 to 1.2. */
+function spread(g: Game, by: number): number {
+  return 1 - by + rand(g) * 2 * by;
 }
 
 function pick<T>(g: Game, list: T[]): T {
@@ -322,7 +332,7 @@ function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy
   const boss = type === 'warden';
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, floor - 1);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, floor - 1);
-  const maxHp = Math.round(hpBase * def.hp * (elite ? 2.6 : 1));
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? 2.6 : 1) * spread(g, ENEMY_HP_SPREAD)));
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, floor - 1) * def.xp * (elite ? 3 : 1);
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, floor - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
   return {
@@ -332,7 +342,7 @@ function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? 1.35 : 1),
+    power: powBase * def.power * (elite ? 1.35 : 1) * spread(g, ENEMY_POWER_SPREAD),
     armor: Math.round(def.armor[0] + def.armor[1] * floor),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
@@ -594,7 +604,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   if (!e) return;
   const c = hero(g);
   const crit = rand(g) * 100 < stats.crit;
-  const raw = stats.power * mult * (crit ? 2 : 1) * (0.9 + rand(g) * 0.2);
+  const raw = stats.power * mult * (crit ? 2 : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
@@ -647,7 +657,8 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   }
   let armor = stats.armor;
   if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1.4;
-  const raw = Math.round(e.power * (0.9 + rand(g) * 0.2));
+  const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
+  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1));
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor))));
   const blocked = Math.max(0, raw - taken);
   if (run.ward > 0) {
@@ -662,7 +673,8 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.hp -= taken;
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
-  pushFx(run, 'hero', 'hurt', `${taken}`);
+  pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
+  if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
   if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   if (run.hp <= 0) {
     run.hp = 0;

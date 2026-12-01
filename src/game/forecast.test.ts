@@ -98,9 +98,9 @@ describe('forecast', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 60;
-    c.points.power = 80;
-    c.points.health = 60;
-    c.points.armor = 37;
+    c.points.power = 150;
+    c.points.health = 150;
+    c.points.armor = 100;
     const f = forecast(g.save, { climbs: 3 });
     expect(f.clears).toBe(3);
     expect(f.totalRooms).toBe(ROOMS);
@@ -109,6 +109,32 @@ describe('forecast', () => {
     // A sturdier climber finishes with more health, so the forecast is deeper still.
     c.points.health += 60;
     expect(forecast(g.save, { climbs: 3 }).depth).toBeGreaterThan(f.depth);
+  });
+
+  it('records the room every run ended in, with clears in a slot of their own', () => {
+    const g = atGate();
+    const weak = forecast(g.save);
+    expect(weak.ends).toHaveLength(ROOMS + 1);
+    expect(weak.ends.reduce((n, x) => n + x, 0)).toBe(weak.climbs);
+    expect(weak.ends[ROOMS]).toBe(0);
+    // The average depth falls inside the range of rooms the runs ended in.
+    const first = weak.ends.findIndex((n) => n > 0);
+    const last = weak.ends.length - 1 - [...weak.ends].reverse().findIndex((n) => n > 0);
+    expect(weak.depth).toBeGreaterThanOrEqual(first);
+    expect(weak.depth).toBeLessThan(last + 1);
+    const c = hero(g);
+    c.level = 60;
+    c.points.power = 150;
+    c.points.health = 150;
+    c.points.armor = 100;
+    const strong = forecast(g.save, { climbs: 3 });
+    expect(strong.ends[ROOMS]).toBe(3);
+  });
+
+  it('does not end every run in the same place', () => {
+    // Luck has to matter: a fresh climber's runs spread over more than one room.
+    const f = forecast(atGate().save, { climbs: 60 });
+    expect(f.ends.filter((n) => n > 0).length).toBeGreaterThan(1);
   });
 
   it('reports how far luck moves the averages', () => {
@@ -125,6 +151,7 @@ describe('forecast', () => {
     const parts = summarize(merge(simulate(g.save, { climbs: 5 }), simulate(g.save, { from: 5, climbs: 3 })));
     expect(parts.climbs).toBe(8);
     expect(parts.clears).toBe(whole.clears);
+    expect(parts.ends).toEqual(whole.ends);
     for (const key of ['depth', 'seconds', 'goldPerMinute', 'depthError', 'secondsError', 'goldError'] as const) {
       expect(parts[key]).toBeCloseTo(whole[key], 8);
     }
@@ -132,7 +159,7 @@ describe('forecast', () => {
 
   it('plays different climbs in each batch', () => {
     const g = atGate();
-    expect(simulate(g.save, { from: 12 })).not.toEqual(simulate(g.save, { from: 0 }));
+    expect(simulate(g.save, { from: 10 })).not.toEqual(simulate(g.save, { from: 0 }));
   });
 });
 

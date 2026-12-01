@@ -25,6 +25,8 @@ export interface Tally {
   gold: Sum;
   /** Seconds the climbs took in all, counting the wait at the gate before each. */
   elapsed: number;
+  /** How many climbs ended in each room, in climbing order, with clears counted in one extra slot at the end. */
+  ends: number[];
 }
 
 export interface Forecast {
@@ -44,6 +46,8 @@ export interface Forecast {
   seconds: number;
   /** Gold earned per minute of game time, counting the climb reward and the wait at the gate. */
   goldPerMinute: number;
+  /** How many climbs ended in each room, in climbing order; the last slot (index `totalRooms`) counts clears. */
+  ends: number[];
   /** Standard errors of the three averages above: how far luck alone could move them. */
   depthError: number;
   secondsError: number;
@@ -60,10 +64,11 @@ export interface SimulateOptions {
 }
 
 /** Climbs played in one go. */
-export const FORECAST_BATCH = 12;
-/** Climbs the always-visible forecast is refined up to, and the planner's much finer one. */
-export const FORECAST_CLIMBS = 48;
-export const FORECAST_DEEP = 240;
+export const FORECAST_BATCH = 10;
+/** Climbs the always-visible forecast is refined up to. */
+export const FORECAST_CLIMBS = 50;
+/** How many runs the planner can be asked to simulate. */
+export const RUN_CHOICES = [100, 500, 1000];
 
 const DT = 0.05;
 /** A climb that runs this long (game seconds) is cut off where it stands. */
@@ -137,7 +142,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
   const frozen = JSON.stringify(save);
-  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], elapsed: 0 };
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0) };
 
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
@@ -168,7 +173,9 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       }
     }
     // No ending on record means the climb hit the time limit and is still out there.
-    add(tally.depth, ended ? ended.depth : standing(g));
+    const depth = ended ? ended.depth : standing(g);
+    tally.ends[Math.min(rooms, Math.floor(depth))]++;
+    add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
     add(tally.gold, g.save.gold - goldBefore);
     tally.elapsed += t + T_GATE;
@@ -187,6 +194,7 @@ export function merge(a: Tally, b: Tally): Tally {
     seconds: sum(a.seconds, b.seconds),
     gold: sum(a.gold, b.gold),
     elapsed: a.elapsed + b.elapsed,
+    ends: a.ends.map((n, i) => n + b.ends[i]),
   };
 }
 
@@ -207,6 +215,7 @@ export function summarize(t: Tally): Forecast {
     totalRooms: totalRooms(t.towerId),
     seconds: t.seconds[0] / t.climbs,
     goldPerMinute: t.gold[0] / t.climbs / minutesEach,
+    ends: t.ends,
     depthError: errorOf(t.depth, t.climbs),
     secondsError: errorOf(t.seconds, t.climbs),
     goldError: errorOf(t.gold, t.climbs) / minutesEach,

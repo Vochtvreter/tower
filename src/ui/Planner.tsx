@@ -1,7 +1,8 @@
 import { Fragment } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
-import { FORECAST_DEEP, buildKey } from '../game/forecast';
+import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
+import type { Forecast } from '../game/forecast';
 import { applyBuild, buildCost, buildProblem, buyPrice, canUse, findItem, hero, heroStats, itemName, itemSlot } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
@@ -10,7 +11,7 @@ import { act, closePlanner, currentPlan, game, tipProps, toast, ui } from '../st
 import type { Plan } from '../store';
 import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
 import { css } from './css';
-import { Diff, readings } from './ForecastView';
+import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
 import { Sprite } from './sprites';
 
 /** Turn the planner's draft into a build, falling back to what is worn for items that are gone. */
@@ -26,7 +27,9 @@ function planBuild(plan: Plan): Build {
   return { points: { ...plan.points }, skills: plan.skills.filter((id) => SKILLS[id]?.classId === c.classId), equipment };
 }
 
-const MAX_KEPT = 4;
+const MAX_KEPT = 3;
+/** Rows in the chart of where runs ended; anything further down the tower is lumped together. */
+const MAX_END_ROWS = 5;
 
 function copyPlan(plan: Plan): Plan {
   return { points: { ...plan.points }, skills: [...plan.skills], items: { ...plan.items } };
@@ -102,6 +105,65 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
   );
 }
 
+function share(part: number, whole: number): string {
+  const pct = (part / whole) * 100;
+  return part > 0 && pct < 1 ? '<1%' : part < whole && pct > 99 ? '>99%' : `${Math.round(pct)}%`;
+}
+
+/** "31% · 155 of 500" */
+function clearText(f: Forecast): string {
+  return `${share(f.clears, f.climbs)} · ${fmt(f.clears)} of ${fmt(f.climbs)}`;
+}
+
+/** Where the simulated runs ended, room by room from the top of the tower down, for both builds. */
+function EndsChart({ now, planned }: { now: Forecast; planned: Forecast }) {
+  const last = now.totalRooms;
+  const used: number[] = [];
+  for (let i = last; i >= 0; i--) if (now.ends[i] > 0 || planned.ends[i] > 0) used.push(i);
+  // Keep the highest rooms and fold the rest into one row.
+  const own = used.length > MAX_END_ROWS ? used.slice(0, MAX_END_ROWS - 1) : used;
+  const rest = used.slice(own.length);
+  const count = (f: Forecast, at: number[]) => at.reduce((n, i) => n + f.ends[i], 0);
+  const rows = own.map((i) => {
+    const at = i === last ? null : placeAt(now.towerId, i);
+    return { key: String(i), label: at ? `F${at.floor} · ${at.roomName}` : 'Cleared the tower', now: now.ends[i], planned: planned.ends[i] };
+  });
+  if (rest.length > 0) rows.push({ key: 'rest', label: 'Further down', now: count(now, rest), planned: count(planned, rest) });
+  const top = Math.max(...rows.map((r) => Math.max(r.now / now.climbs, r.planned / planned.climbs)), 0.01);
+  const bar = (n: number, of: number) => css({ width: `${(n / of / top) * 100}%` });
+  return (
+    <div class="ends">
+      <div class="row-between">
+        <span class="plan-th">{now.climbs === planned.climbs ? `Where ${fmt(now.climbs)} runs ended` : 'Where the runs ended'}</span>
+        <span class="ends-legend">
+          <span><i class="now" />Now</span>
+          <span><i class="planned" />Planned</span>
+        </span>
+      </div>
+      {rows.map((r) => (
+        <div
+          class="ends-row"
+          key={r.key}
+          tabIndex={0}
+          {...tipProps(r.label, `Now: ${fmt(r.now)} of ${fmt(now.climbs)} runs ended here (${share(r.now, now.climbs)}). Planned: ${fmt(r.planned)} of ${fmt(planned.climbs)} (${share(r.planned, planned.climbs)}).`)}
+        >
+          <span class="ends-label clip">{r.label}</span>
+          <div class="ends-bars">
+            <div class="ends-bar">
+              <span class="ends-track"><i class="now" style={bar(r.now, now.climbs)} /></span>
+              <span class="ends-value">{share(r.now, now.climbs)}</span>
+            </div>
+            <div class="ends-bar">
+              <span class="ends-track"><i class="planned" style={bar(r.planned, planned.climbs)} /></span>
+              <span class="ends-value">{share(r.planned, planned.climbs)}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Move keyboard focus into the window when it opens. */
 function focusOnce(el: HTMLButtonElement | null) {
   if (!el || el.dataset.focused) return;
@@ -133,11 +195,12 @@ export function Planner() {
   const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
   const slots = skillSlots(c.level);
 
-  const now = forecastFor(null, FORECAST_DEEP);
-  const planned = forecastFor(build, FORECAST_DEEP);
+  const runs = ui.plannerRuns;
+  const now = forecastFor(null, runs);
+  const planned = forecastFor(build, runs);
   const nowLines = now ? readings(now) : null;
   const planLines = now && planned ? readings(planned, now) : null;
-  const done = Math.min(now?.climbs ?? 0, planned?.climbs ?? 0);
+  const done = Math.min(runs, now?.climbs ?? 0, planned?.climbs ?? 0);
 
   const problem = buildProblem(game, build);
   const cost = buildCost(game, build);
@@ -241,49 +304,54 @@ export function Planner() {
           <div class="planner-col">
             <section class="block">
               <div class="row-between">
-                <h2>Next climb</h2>
-                <span class="muted fs14">{!forecastsAvailable() ? 'Forecasts are not available' : done >= FORECAST_DEEP ? `${FORECAST_DEEP} climbs simulated each` : `Simulating… ${done} of ${FORECAST_DEEP} climbs`}</span>
+                <h2>Simulation</h2>
+                <div class="plan-runs" role="group" aria-label="How many runs to simulate">
+                  <span class="muted fs14">Runs</span>
+                  {RUN_CHOICES.map((n) => (
+                    <button key={n} type="button" class={runs === n ? 'on' : ''} aria-pressed={runs === n} onClick={() => act(() => { ui.plannerRuns = n; })}>
+                      {fmt(n)}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div class="plan-progress" aria-hidden="true">
-                <i style={css({ width: `${Math.min(100, (done / FORECAST_DEEP) * 100)}%` })} />
+              <div class="plan-progress" role="status" aria-label={done >= runs ? `${runs} runs simulated for each build` : `Simulated ${done} of ${runs} runs`}>
+                <i style={css({ width: `${Math.min(100, (done / runs) * 100)}%` })} />
               </div>
-              <div class="plan-table">
-                <span />
-                <span class="plan-th">Now</span>
-                <span class="plan-th">Planned</span>
-                <span />
-                {nowLines && planLines && now && planned ? (
-                  <>
-                    {planLines.map((r, i) => (
+              {now && planned && nowLines && planLines ? (
+                <>
+                  <div class="plan-table">
+                    <span />
+                    <span class="plan-th">Now</span>
+                    <span class="plan-th">Planned</span>
+                    <span />
+                    <span class="muted" {...tipProps('Tower clears', 'How many of the simulated runs beat the boss. ≈ means the difference is smaller than luck; more runs narrow that down.')}>
+                      Clears
+                    </span>
+                    <span>{clearText(now)}</span>
+                    <b>{clearText(planned)}</b>
+                    <Diff r={clearDiff(planned, now)} />
+                    <span class="muted" {...tipProps('Average run', 'Where a run ends on average: the room, and how much of it gets beaten. Once the average run beats the boss, the health left at the end.')}>
+                      Average
+                    </span>
+                    <span class="clip">{averageEnd(now)}</span>
+                    <b class="clip">{averageEnd(planned)}</b>
+                    <Diff r={depthDiff(planned, now)} />
+                    {planLines.slice(1).map((r, i) => (
                       <Fragment key={r.id}>
                         <span class="muted" {...tipProps(r.label, r.hint)}>
                           {r.label}
                         </span>
-                        <span class="clip">{nowLines[i].value}</span>
+                        <span class="clip">{nowLines[i + 1].value}</span>
                         <b class="clip">{r.value}</b>
                         <Diff r={r} />
-                        {r.id === 'reach' && (
-                          <>
-                            <span class="muted" {...tipProps('Tower clears', 'How many of the simulated climbs beat the boss.')}>
-                              Clears
-                            </span>
-                            <span>
-                              {now.clears} of {now.climbs}
-                            </span>
-                            <b>
-                              {planned.clears} of {planned.climbs}
-                            </b>
-                            <span />
-                          </>
-                        )}
                       </Fragment>
                     ))}
-                  </>
-                ) : (
-                  <span class="muted plan-wait">{forecastsAvailable() ? 'Playing the first climbs…' : 'This browser cannot run forecasts.'}</span>
-                )}
-              </div>
-              <div class="muted fs14 plan-legend">≈ means the change is smaller than luck. More climbs narrow that down.</div>
+                  </div>
+                  <EndsChart now={now} planned={planned} />
+                </>
+              ) : (
+                <div class="muted plan-wait">{forecastsAvailable() ? 'Playing the first runs…' : 'This browser cannot run simulations.'}</div>
+              )}
             </section>
 
             <section class="block">
@@ -299,32 +367,25 @@ export function Planner() {
                   Keep this plan
                 </button>
               </div>
-              {ui.kept.length === 0 && <div class="muted fs14 plan-legend">Found something promising? Keep it here, try another idea, and see which one gets further.</div>}
+              {ui.kept.length === 0 && <div class="muted fs14">Keep a promising plan here, try another idea, and see which does better.</div>}
               {ui.kept.map((kept, i) => {
                 const b = planBuild(kept);
-                const f = forecastFor(b, FORECAST_DEEP);
+                const f = forecastFor(b, runs);
                 const reach = now && f ? readings(f, now)[0] : null;
                 const swapped = SLOTS.map((slot) => b.equipment[slot]).filter((item): item is Item => !!item && c.equipment[itemSlot(item)]?.id !== item.id);
                 return (
                   <div class={`plan-kept ${buildKey(c, towerId, b) === buildKey(c, towerId, build) ? 'on' : ''}`} key={i}>
-                    <div class="plan-kept-what">
-                      <span class="plan-kept-points">
-                        {STAT_IDS.map((stat) => (
-                          <span key={stat}>
-                            <Sprite name={stat} size={16} />
-                            {kept.points[stat]}
-                          </span>
-                        ))}
-                      </span>
-                      <span class="muted clip">{swapped.length ? swapped.map(itemName).join(', ') : 'Items as worn'}</span>
-                    </div>
-                    <div class="plan-kept-result">
-                      <b class="clip">{reach ? reach.value : 'Simulating…'}</b>
-                      <span class="row8">
-                        {f && <span class="muted">{f.clears} of {f.climbs} clear</span>}
-                        {reach && <Diff r={reach} />}
-                      </span>
-                    </div>
+                    <span class="plan-kept-points" {...tipProps(`Kept plan ${i + 1}`, swapped.length ? `Wears ${swapped.map(itemName).join(', ')} in place of what you have on.` : 'Wears the same items you have on now.')}>
+                      {STAT_IDS.map((stat) => (
+                        <span key={stat}>
+                          <Sprite name={stat} size={16} />
+                          {kept.points[stat]}
+                        </span>
+                      ))}
+                      {swapped.length > 0 && <span class="muted">+{swapped.length} {swapped.length === 1 ? 'item' : 'items'}</span>}
+                    </span>
+                    <b class="grow clip">{reach ? reach.value : 'Simulating…'}</b>
+                    {reach && <Diff r={reach} />}
                     <button type="button" class="btn small" onClick={() => act(() => { ui.planner = copyPlan(kept); })} aria-label={`Load kept plan ${i + 1}`}>
                       Load
                     </button>

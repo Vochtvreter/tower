@@ -65,6 +65,18 @@ export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: s
   regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from items.', color: '#3fe0c5' },
 };
 
+/*
+ * Luck. A spread of 0.2 means a value lands anywhere from 80% to 120% of its
+ * usual size. Hits are rolled every time; enemies roll their health and power
+ * once, when they appear, so a single tough boss can decide a climb.
+ */
+export const HIT_SPREAD = 0.3;
+export const ENEMY_HP_SPREAD = 0.3;
+export const ENEMY_POWER_SPREAD = 0.3;
+/** Chance in percent that an enemy lands a heavy blow, and how much harder it hits. */
+export const ENEMY_HEAVY_CHANCE = 10;
+export const ENEMY_HEAVY_MULT = 1.75;
+
 /** Every climber starts with a small chance to crit. */
 export const BASE_CRIT = 5;
 export const MAX_CRIT = 75;

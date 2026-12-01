@@ -49,6 +49,8 @@ export const ui = {
   confirmReset: false,
   /** The planner window's draft build, or null while the window is closed. */
   planner: null as Plan | null,
+  /** How many runs the planner simulates for each build. */
+  plannerRuns: 500,
   /** Plans set aside in the planner to compare with one another. Not saved. */
   kept: [] as Plan[],
   /** Current scale of the 1420x800 stage on screen. */

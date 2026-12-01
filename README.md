@@ -36,6 +36,11 @@ manage things.
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
+- **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
+  its usual damage, each enemy rolls its own health and power (70% to 130%)
+  when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
+  tough boss or a soft one can decide a climb, so a build has odds of getting
+  somewhere, not a fixed end point.
 - **Skills.** Up to four slots, opening at levels 1, 3, 6 and 10. Skills fire
   on their own in battle.
 - **Items.** Weapon, off hand, armor and trinket, in four rarities. Rarer items
@@ -50,11 +55,13 @@ manage things.
   change is smaller than the luck between one climb and the next.
 - **Build planner.** The Plan button on the forecast line opens a window for
   trying things out without changing anything: move stat points, switch
-  skills, and try on anything you wear, carry or could buy. It simulates 240
-  climbs for your current build and for the plan and shows them side by side,
-  with the resulting stats. Plans can be kept to compare with one another, and
-  Apply puts the chosen one on, buying its shop items if the shop is open. The
-  climb keeps running while the window is open.
+  skills, and try on anything you wear, carry or could buy. It simulates 100,
+  500 or 1,000 runs for your current build and for the plan and shows them
+  side by side: how often each clears the tower, where the runs ended room by
+  room, the average run, climb time and gold per minute, plus the resulting
+  stats. Plans can be kept to compare with one another, and Apply puts the
+  chosen one on, buying its shop items if the shop is open. The climb keeps
+  running while the window is open.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The tower.** The view zooms from the whole tower into the room the climber
@@ -81,7 +88,8 @@ when loaded. There is no offline progress yet.
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
 
-The simulation is deterministic for a given seed and has no DOM dependencies,
+The simulation draws all its luck from a seeded generator, so it is repeatable
+for a given seed, and it has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
 the bot and checks that a first clear takes a sensible amount of time.
 
