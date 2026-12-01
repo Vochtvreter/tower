@@ -32,6 +32,12 @@ manage things.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
+  Each moves in their own way. The Knight stands planted, marches, chops and
+  cuts with his sword and charges shield-first; the Spellwright hovers, glides,
+  blinks into rooms and throws spells from a book that floats beside her. Every
+  skill has its own animation (a wide gold arc for Cleave, a ring of flame for
+  Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
+  levelling up and falling.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
@@ -70,6 +76,9 @@ when loaded. There is no offline progress yet.
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
+| `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
+| `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
+| `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with

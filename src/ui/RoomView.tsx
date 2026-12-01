@@ -1,10 +1,16 @@
+import { useRef } from 'preact/hooks';
 import { CLASSES, SLOT_UNLOCKS, TOWERS, floorExtent, skillSlots } from '../game/data';
 import { currentRoom, hero, heroStats } from '../game/sim';
 import type { Fx } from '../game/types';
 import { game, setCamera } from '../store';
+import { ClassFx } from './ClassFx';
 import { Bar, SkillTile } from './common';
+import { HeroSprite, useReplay } from './HeroSprite';
 import { Sprite } from './sprites';
 import { css } from './css';
+
+/** Run seconds a skill's pose is held before a basic attack may replace it. */
+const SKILL_POSE = 0.45;
 
 /** Alternate between two identical keyframe names so a new hit restarts the animation. */
 function replay(base: string, seq: number): string {
@@ -100,6 +106,25 @@ export function RoomView() {
   const slots = skillSlots(c.level);
   const leveled = run.time - run.leveledAt < 2.2;
 
+  // The climber's current move and standing state pick the class animation.
+  const fighting = run.phase === 'fight';
+  // A skill holds its pose for a moment, so the next basic hit does not cut it short.
+  const skillAct = fighting ? [...run.acts].reverse().find((a) => a.kind !== 'attack' && run.time - a.at < SKILL_POSE) : undefined;
+  const lastAct = skillAct ?? (fighting ? run.acts[run.acts.length - 1] : undefined);
+  const pose = lastAct ? (lastAct.kind === 'attack' && lastAct.id % 2 ? 'attack-b' : lastAct.kind) : null;
+  const ironWill = fighting && c.skills.includes('ironwill') && run.hp > 0 && run.hp < stats.maxHp * 0.5;
+  const heroState = [timed ? 'moving' : '', leveled || run.phase === 'victory' ? 'cheer' : '', run.bulwark ? 'bulwark' : '', ironWill ? 'ironwill' : ''].join(' ');
+
+  // Effects aim at the middle of the enemy, and stay there while it dies.
+  const target = e ?? run.dying;
+  const aim = useRef(222);
+  if (target) aim.current = 150 + (target.boss ? 256 : target.elite ? 176 : 144) / 2 + (target.type === 'bat' ? 80 : 0);
+
+  // Heavy moves jolt the room.
+  const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm') : undefined;
+  const shaker = useRef<HTMLDivElement>(null);
+  useReplay(shaker, 'data-shake', heavy ? heavy.kind : null, heavy ? heavy.id : 0);
+
   let status = '';
   if (run.phase === 'intro' || run.phase === 'gate') status = run.phase === 'gate' ? 'Waiting at the gate' : 'Setting off';
   else if (run.phase === 'climb') status = `Climbing to floor ${run.floor + 2}`;
@@ -109,78 +134,92 @@ export function RoomView() {
   else if (run.roomTotal > 0) status = `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
 
   return (
-    <div class={`room-view type-${room.type}`}>
-      <div class="scene" key={sceneKey}>
-        <div class="ceiling" />
-        <div class="floor" />
-        <div class="motes" />
-        {corridor ? (
-          <Torch left={430} top={270} />
-        ) : (
-          <>
-            <Torch left={340} />
-            <Torch left={520} />
-            <Window left={188} />
-            <Window left={600} moon />
-            {room.type === 'boss' ? (
-              <div class="hung-bell">
-                <div class="rope" />
-                <Sprite name="bell" size={144} />
-              </div>
-            ) : (
-              <>
-                <div class="banner-rod" />
-                <div class="banner">
-                  <Sprite name="logo" size={40} />
+    <div class={`room-view type-${room.type}`} style={css({ '--gs': String(speed) })}>
+      <div class="shaker" ref={shaker}>
+        <div class="scene" key={sceneKey}>
+          <div class="ceiling" />
+          <div class="floor" />
+          <div class="motes" />
+          {corridor ? (
+            <Torch left={430} top={270} />
+          ) : (
+            <>
+              <Torch left={340} />
+              <Torch left={520} />
+              <Window left={188} />
+              <Window left={600} moon />
+              {room.type === 'boss' ? (
+                <div class="hung-bell">
+                  <div class="rope" />
+                  <Sprite name="bell" size={144} />
                 </div>
-              </>
-            )}
-          </>
-        )}
-        <div class="pillar left" />
-        <div class="pillar right" />
-        <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
-        {hasLadder ? (
-          <>
-            <div class="hatch" />
-            <div class="room-ladder" />
-            <div class="sign">To floor {run.floor + 2}</div>
-          </>
-        ) : (
-          room.type !== 'boss' && <div class="doorway exit" />
-        )}
-        {room.type === 'treasure' && (
-          <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
-            <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={96} />
-          </div>
-        )}
+              ) : (
+                <>
+                  <div class="banner-rod" />
+                  <div class="banner">
+                    <Sprite name="logo" size={40} />
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          <div class="pillar left" />
+          <div class="pillar right" />
+          <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />
+          {hasLadder ? (
+            <>
+              <div class="hatch" />
+              <div class="room-ladder" />
+              <div class="sign">To floor {run.floor + 2}</div>
+            </>
+          ) : (
+            room.type !== 'boss' && <div class="doorway exit" />
+          )}
+          {room.type === 'treasure' && (
+            <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
+              <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={96} />
+            </div>
+          )}
 
-        {e && (
-          <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
-            <div class="plate" style={css({ width: e.boss ? 240 : 160 })}>
-              <div class="row-between pix12 shadowed">
-                <span>{e.name}</span>
-                <span>{Math.max(0, Math.ceil(e.hp))}</span>
+          {e && (
+            <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
+              <div class="plate" style={css({ width: e.boss ? 240 : 160 })}>
+                <div class="row-between pix12 shadowed">
+                  <span>{e.name}</span>
+                  <span>{Math.max(0, Math.ceil(e.hp))}</span>
+                </div>
+                <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+                {(e.stun > 0 || e.slow > 0) && <div class="pix12 shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
               </div>
-              <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
-              {(e.stun > 0 || e.slow > 0) && <div class="pix12 shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
-            </div>
-            <div class="shadow" style={css({ width: enemySize * 0.8 })} />
-            <div class={replay('lunge-l', run.enemyAttackSeq)}>
-              <div class={replay('hit', run.enemyHurtSeq)}>
-                <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
+              <div class="shadow" style={css({ width: enemySize * 0.8 })} />
+              <div class={replay('lunge-l', run.enemyAttackSeq)}>
+                <div class={replay('hit', run.enemyHurtSeq)}>
+                  <div class={e.slow > 0 ? 'chilled' : ''}>
+                    <Sprite name={e.type} size={enemySize} class={e.type === 'bat' || e.type === 'wraith' ? 'hover' : 'squish'} label={e.name} />
+                  </div>
+                </div>
               </div>
+              {e.stun > 0 && (
+                <div class="stun-stars">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} class={`orbit o${i}`}>
+                      <Sprite name="star" size={30} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {e.slow > 0 && <div class="chill-flakes" />}
             </div>
-          </div>
-        )}
-        {run.dying && (
-          <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
-            <Sprite name={run.dying.type} size={run.dying.boss ? 256 : run.dying.elite ? 176 : 144} />
-          </div>
-        )}
+          )}
+          {run.dying && (
+            <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+              <Sprite name={run.dying.type} size={run.dying.boss ? 256 : run.dying.elite ? 176 : 144} />
+            </div>
+          )}
+        </div>
       </div>
 
-      <div class={`hero-wrap ${heroMove}`} style={timed ? { animationDuration: `${run.phaseDuration / speed}s` } : undefined}>
+      <div class={`hero-wrap ${c.classId} ${heroMove}`} style={timed ? { animationDuration: `${run.phaseDuration / speed}s` } : undefined}>
         <div class="plate" style={css({ width: 160 })}>
           <div class="row-between pix12 shadowed">
             <span>{c.name}</span>
@@ -190,18 +229,24 @@ export function RoomView() {
           {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
         </div>
         <div class="shadow" style={css({ width: 112 })} />
-        {run.bulwark && <div class="bulwark-up" />}
-        <div class={replay('lunge-r', run.heroAttackSeq)}>
-          <div class={replay('hit', run.heroHurtSeq)}>
-            <Sprite name={c.classId} size={144} class={timed ? 'step' : 'bob'} label={`${c.name} the ${CLASSES[c.classId].name}`} />
+        {run.ward > 0 && (
+          <div class="aura-ward">
+            <div class="glyph">
+              <Sprite name="rune" size={210} />
+            </div>
+            <div class="veil" />
           </div>
-        </div>
+        )}
+        <HeroSprite classId={c.classId} size={144} label={`${c.name} the ${CLASSES[c.classId].name}`} state={heroState} act={pose} actId={lastAct ? lastAct.id : 0} hurtId={run.heroHurtSeq} />
+        {run.bulwark && (
+          <div class="aura-bulwark">
+            <Sprite name="bulwark" size={132} />
+          </div>
+        )}
         {leveled && <div class="level-up">Level up!</div>}
       </div>
 
-      {run.phase === 'fight' && e && run.heroAttackSeq > 0 && (
-        <Sprite name={c.classId === 'knight' ? 'slash' : 'burst'} size={120} class={`strike ${c.classId} ${replay('flash', run.heroAttackSeq)}`} />
-      )}
+      <ClassFx classId={c.classId} acts={run.acts} siphon={c.skills.includes('siphon')} enemyY={aim.current} />
       {run.fx.map((fx) => (
         <FloatText key={fx.id} fx={fx} />
       ))}

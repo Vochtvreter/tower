@@ -19,44 +19,66 @@ const BOOK = 'M2 1h8v10h-8z';
 const BOLT = 'M7 1h2v1h-2zM6 2h2v2h-2zM5 4h2v1h-2zM4 5h5v1h-5zM6 6h2v2h-2zM5 8h2v2h-2zM4 10h2v1h-2z';
 const SLASH = 'M8 1h3v1h-3zM6 2h4v1h-4zM4 3h4v1h-4zM3 4h3v2h-3zM2 6h3v2h-3zM3 8h3v1h-3zM4 9h3v1h-3zM6 10h3v1h-3z';
 
+const BURST_RAYS = 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z';
+const BURST_CORE = 'M4 4h4v4h-4z';
+
+/*
+ * The climbers are drawn in parts so each class can move on its own terms:
+ * the knight swings a sword and shoves a shield, the spellwright's book and
+ * spark float free of her hands. The whole-figure sprites are these parts
+ * stacked, so small icons and the animated figure always match.
+ */
+const KNIGHT_BODY: Layers = [
+  ['#e5484d', 'M6 0h2v1h-2zM5 1h4v1h-4z'],
+  ['#dbe4f0', 'M4 2h6v2h-6zM6 4h2v2h-2zM9 7h2v1h-2zM7 8h1v1h-1z'],
+  ['#8fa3c4', 'M3 3h1v3h-1zM10 3h1v3h-1zM4 5h2v1h-2zM8 5h2v1h-2zM5 6h4v2h-4zM6 8h1v1h-1zM8 8h4v1h-4zM6 9h3v1h-3zM6 11h3v1h-3zM5 12h2v2h-2zM8 12h2v2h-2z'],
+  ['#1d1a33', 'M4 4h1v1h-1zM9 4h1v1h-1z'],
+  ['#ffe9a8', 'M5 4h1v1h-1zM8 4h1v1h-1z'],
+  ['#4f5d80', 'M4 6h1v1h-1zM9 6h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1z'],
+  ['#ffc94a', 'M7 10h1v1h-1z'],
+  ['#5a5285', 'M12 8h1v1h-1zM5 14h2v1h-2zM8 14h2v1h-2zM4 15h3v1h-3zM8 15h3v1h-3z'],
+  ['#a8323a', 'M9 9h1v3h-1z'],
+];
+const KNIGHT_SWORD: Layers = [
+  ['#eef3fa', 'M14 1h1v6h-1z'],
+  ['#ffc94a', 'M13 7h3v1h-3zM14 9h1v1h-1z'],
+  ['#8a5a3c', 'M14 8h1v1h-1z'],
+];
+const KNIGHT_SHIELD: Layers = [
+  ['#6c9bf0', 'M1 7h4v1h-4z'],
+  ['#3b6fd6', 'M0 8h6v3h-6z'],
+  ['#27479a', 'M1 11h4v1h-4zM2 12h2v1h-2z'],
+  ['#ffc94a', 'M2 8h2v1h-2zM1 9h4v1h-4zM2 10h2v1h-2z'],
+];
+const WRIGHT_BODY: Layers = [
+  ['#7a4fe0', 'M8 0h1v1h-1zM7 1h2v1h-2zM6 2h2v1h-2zM5 3h4v1h-4zM3 5h9v1h-9zM4 9h7v1h-7zM4 10h2v3h-2zM7 10h3v3h-3zM6 12h1v1h-1zM3 13h8v1h-8z'],
+  ['#a98bff', 'M8 2h1v1h-1zM4 9h1v1h-1z'],
+  ['#3fe0c5', 'M5 4h5v1h-5zM6 10h1v2h-1z'],
+  ['#f2c7a0', 'M5 6h5v2h-5zM11 9h1v1h-1zM3 10h1v1h-1z'],
+  ['#1d1a33', 'M6 7h1v1h-1zM8 7h1v1h-1z'],
+  ['#e9e4f5', 'M5 8h5v1h-5z'],
+  ['#4a2fa3', 'M3 14h8v1h-8z'],
+  ['#5a5285', 'M4 15h2v1h-2zM8 15h2v1h-2z'],
+];
+const WRIGHT_BOOK: Layers = [
+  ['#fff3d6', 'M12 8h3v1h-3zM12 9h4v1h-4z'],
+  ['#c9472f', 'M12 10h4v1h-4zM15 8h1v1h-1z'],
+];
+const WRIGHT_SPARK: Layers = [
+  ['#9ff7e6', 'M14 4h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1z'],
+  ['#ffffff', 'M14 5h1v1h-1z'],
+];
+
 export const ART: Record<string, Art> = {
   /* ---- climbers ---- */
-  knight: {
-    size: 16,
-    layers: [
-      ['#e5484d', 'M6 0h2v1h-2zM5 1h4v1h-4z'],
-      ['#eef3fa', 'M14 1h1v6h-1z'],
-      ['#dbe4f0', 'M4 2h6v2h-6zM6 4h2v2h-2zM9 7h2v1h-2zM7 8h1v1h-1z'],
-      ['#8fa3c4', 'M3 3h1v3h-1zM10 3h1v3h-1zM4 5h2v1h-2zM8 5h2v1h-2zM5 6h4v2h-4zM6 8h1v1h-1zM8 8h4v1h-4zM6 9h3v1h-3zM6 11h3v1h-3zM5 12h2v2h-2zM8 12h2v2h-2z'],
-      ['#1d1a33', 'M4 4h1v1h-1zM9 4h1v1h-1z'],
-      ['#ffe9a8', 'M5 4h1v1h-1zM8 4h1v1h-1z'],
-      ['#4f5d80', 'M4 6h1v1h-1zM9 6h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1z'],
-      ['#ffc94a', 'M13 7h3v1h-3zM14 9h1v1h-1zM7 10h1v1h-1z'],
-      ['#8a5a3c', 'M14 8h1v1h-1z'],
-      ['#5a5285', 'M12 8h1v1h-1zM5 14h2v1h-2zM8 14h2v1h-2zM4 15h3v1h-3zM8 15h3v1h-3z'],
-      ['#a8323a', 'M9 9h1v3h-1z'],
-      ['#6c9bf0', 'M1 7h4v1h-4z'],
-      ['#3b6fd6', 'M0 8h6v3h-6z'],
-      ['#27479a', 'M1 11h4v1h-4zM2 12h2v1h-2z'],
-      ['#ffc94a', 'M2 8h2v1h-2zM1 9h4v1h-4zM2 10h2v1h-2z'],
-    ],
-  },
-  spellwright: {
-    size: 16,
-    layers: [
-      ['#7a4fe0', 'M8 0h1v1h-1zM7 1h2v1h-2zM6 2h2v1h-2zM5 3h4v1h-4zM3 5h9v1h-9zM4 9h7v1h-7zM4 10h2v3h-2zM7 10h3v3h-3zM6 12h1v1h-1zM3 13h8v1h-8z'],
-      ['#a98bff', 'M8 2h1v1h-1zM4 9h1v1h-1z'],
-      ['#3fe0c5', 'M5 4h5v1h-5zM6 10h1v2h-1z'],
-      ['#9ff7e6', 'M14 4h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1z'],
-      ['#f2c7a0', 'M5 6h5v2h-5zM11 9h1v1h-1zM3 10h1v1h-1z'],
-      ['#1d1a33', 'M6 7h1v1h-1zM8 7h1v1h-1z'],
-      ['#e9e4f5', 'M5 8h5v1h-5z'],
-      ['#fff3d6', 'M12 8h3v1h-3zM12 9h4v1h-4z'],
-      ['#c9472f', 'M12 10h4v1h-4zM15 8h1v1h-1z'],
-      ['#4a2fa3', 'M3 14h8v1h-8z'],
-      ['#5a5285', 'M4 15h2v1h-2zM8 15h2v1h-2z'],
-    ],
-  },
+  knight: { size: 16, layers: [...KNIGHT_BODY, ...KNIGHT_SWORD, ...KNIGHT_SHIELD] },
+  knightBody: { size: 16, layers: KNIGHT_BODY },
+  knightSword: { size: 16, layers: KNIGHT_SWORD },
+  knightShield: { size: 16, layers: KNIGHT_SHIELD },
+  spellwright: { size: 16, layers: [...WRIGHT_BODY, ...WRIGHT_BOOK, ...WRIGHT_SPARK] },
+  spellwrightBody: { size: 16, layers: WRIGHT_BODY },
+  spellwrightBook: { size: 16, layers: WRIGHT_BOOK },
+  spellwrightSpark: { size: 16, layers: WRIGHT_SPARK },
   ghost: {
     size: 16,
     flat: true,
@@ -161,8 +183,41 @@ export const ART: Record<string, Art> = {
   frost: { size: 12, layers: [['#7fd4ff', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v3h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z'], ['#e6f7ff', 'M4 3h2v1h-2zM3 4h2v1h-2z']] },
   siphon: { size: 12, layers: [['#e5484d', 'M5 1h2v2h-2zM4 3h4v2h-4zM3 5h6v4h-6zM4 9h4v1h-4z'], ['#ffb3ba', 'M4 5h1v2h-1z']] },
   storm: { size: 12, layers: [['#ffe9a8', BOLT], ['#7fd4ff', 'M1 2h2v1h-2zM9 8h2v1h-2z']] },
+  /* ---- battle effects (flat; `currentColor` ones are tinted from CSS) ---- */
   slash: { size: 12, flat: true, layers: [['#ffe9a8', SLASH], ['#ffffff', 'M4 4h1v2h-1zM3 6h1v2h-1z']] },
-  burst: { size: 12, flat: true, layers: [['#9ff7e6', 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#ffffff', 'M4 4h4v4h-4z']] },
+  burst: { size: 12, flat: true, layers: [['#9ff7e6', BURST_RAYS], ['#ffffff', BURST_CORE]] },
+  impact: { size: 12, flat: true, layers: [['currentColor', BURST_RAYS], ['#ffffff', BURST_CORE]] },
+  star: { size: 8, layers: [['#ffd166', 'M3 0h2v8h-2zM0 3h8v2h-8zM2 2h4v4h-4z'], ['#fff3c4', 'M3 3h2v2h-2z']] },
+  bolt: {
+    size: 12,
+    flat: true,
+    layers: [
+      ['#3fe0c5', 'M0 5h6v2h-6zM3 4h3v1h-3zM3 7h3v1h-3z'],
+      ['#9ff7e6', 'M6 3h4v6h-4zM5 4h1v4h-1zM10 4h1v4h-1zM11 5h1v2h-1z'],
+      ['#ffffff', 'M7 4h2v4h-2zM6 5h4v2h-4z'],
+    ],
+  },
+  rune: {
+    size: 16,
+    flat: true,
+    layers: [
+      [
+        'currentColor',
+        'M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v2h-1zM14 3h1v2h-1zM0 5h1v6h-1zM15 5h1v6h-1zM1 11h1v2h-1zM14 11h1v2h-1zM2 13h1v1h-1zM13 13h1v1h-1zM3 14h2v1h-2zM11 14h2v1h-2zM5 15h6v1h-6z' +
+          'M7 3h2v2h-2zM7 11h2v2h-2zM3 7h2v2h-2zM11 7h2v2h-2zM7 6h2v1h-2zM6 7h4v2h-4zM7 9h2v1h-2z',
+      ],
+    ],
+  },
+  page: { size: 8, flat: true, layers: [['#fff3d6', 'M1 0h6v8h-6z'], ['#3fe0c5', 'M3 2h2v1h-2zM2 3h4v2h-4zM3 5h2v1h-2z']] },
+  shard: { size: 8, flat: true, layers: [['#7fd4ff', 'M3 0h2v1h-2zM2 1h4v4h-4zM3 5h2v2h-2zM3 7h1v1h-1z'], ['#e6f7ff', 'M3 1h1v3h-1z']] },
+  lightning: {
+    size: 16,
+    flat: true,
+    layers: [
+      ['#fff3c4', 'M8 0h2v2h-2zM7 2h2v1h-2zM6 3h2v1h-2zM5 4h2v1h-2zM5 5h5v1h-5zM8 6h2v1h-2zM9 7h2v2h-2zM8 9h2v1h-2zM7 10h2v1h-2zM6 11h2v1h-2zM6 12h5v1h-5zM9 13h2v1h-2zM8 14h2v2h-2z'],
+      ['#ffffff', 'M8 0h1v2h-1zM7 2h1v1h-1zM6 3h1v1h-1zM5 4h1v1h-1zM6 5h3v1h-3zM9 6h1v3h-1zM8 9h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1zM7 12h3v1h-3zM9 13h1v1h-1zM8 14h1v2h-1z'],
+    ],
+  },
 };
 
 const cache = new Map<string, Refined>();

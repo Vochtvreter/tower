@@ -351,10 +351,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .shadow { position: absolute; left: 50%; transform: translateX(-50%); bottom: -12px; height: 10px; background: rgba(11, 10, 20, .45); }
 .enemy-wrap.bat .shadow { bottom: -92px; }
 .bob { animation: bob .8s ease-in-out infinite; }
-.step { animation: bob .3s ease-in-out infinite; }
 .squish { animation: squish .9s ease-in-out infinite; transform-origin: 50% 100%; }
 .hover { animation: hover 1.2s ease-in-out infinite; }
-.lunge-r-a { animation: lungeRA .22s ease-in-out; } .lunge-r-b { animation: lungeRB .22s ease-in-out; }
 .lunge-l-a { animation: lungeLA .22s ease-in-out; } .lunge-l-b { animation: lungeLB .22s ease-in-out; }
 .hit-a { animation: hitA .2s ease-in-out; } .hit-b { animation: hitB .2s ease-in-out; }
 .hero-wrap.walk-out { animation: walkOut 1.2s linear forwards; }
@@ -363,12 +361,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hero-wrap.fallen { animation: fallDown .8s cubic-bezier(.5, 0, .9, .6) forwards; }
 .hero-wrap.fallen .plate, .hero-wrap.fallen .shadow { display: none; }
 .hero-wrap.walk-out .plate, .hero-wrap.climb-up .plate { opacity: .0; }
-.bulwark-up { position: absolute; left: -14px; top: -10px; width: 172px; height: 164px; border: 4px solid #9cc3f0; box-shadow: 0 0 18px rgba(156, 195, 240, .7); animation: blink .8s ease-in-out infinite; }
 .level-up { position: absolute; left: -30px; top: -86px; width: 204px; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 22px; color: #c9f7a8; text-shadow: 3px 3px 0 var(--ink); animation: blink .5s ease-in-out infinite; }
-.strike { position: absolute; left: 380px; top: 440px; opacity: 0; z-index: 3; pointer-events: none; }
-.strike.knight { transform: scaleX(-1); }
-.strike.spellwright { left: 532px; top: 452px; }
-.flash-a { animation: flashA .25s ease-in-out; } .flash-b { animation: flashB .25s ease-in-out; }
 .float { position: absolute; z-index: 4; font-family: var(--pix); font-weight: 700; white-space: nowrap; text-shadow: 3px 3px 0 var(--ink); pointer-events: none; animation: rise 1.1s ease-in-out forwards; }
 .float.dmg { color: var(--amber); font-size: 30px; }
 .float.big { color: var(--amber-hi); font-size: 44px; text-shadow: 4px 4px 0 var(--ink); }
@@ -480,13 +473,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .flick { animation: flame .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 .glow { animation: glow 2.6s ease-in-out infinite alternate; }
 .bob { animation: bob 1.7s ease-in-out infinite; }
-.step { animation: stepBob .34s ease-in-out infinite; }
 .squish { animation: squish 1.3s ease-in-out infinite; transform-origin: 50% 100%; }
 .hover { animation: hover 2s ease-in-out infinite; }
-.lunge-r-a { animation: lungeRA .3s var(--ease-out); } .lunge-r-b { animation: lungeRB .3s var(--ease-out); }
 .lunge-l-a { animation: lungeLA .3s var(--ease-out); } .lunge-l-b { animation: lungeLB .3s var(--ease-out); }
 .hit-a { animation: hitA .34s ease-out; } .hit-b { animation: hitB .34s ease-out; }
-.flash-a { animation: flashA .32s ease-out; } .flash-b { animation: flashB .32s ease-out; }
 .float { animation: rise 1.25s var(--ease-out) forwards; }
 .scene { animation: sceneIn .5s var(--ease-out); }
 .enemy-wrap { animation: spawn .4s var(--ease-out); }
@@ -494,7 +484,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hero-wrap.climb-up { animation: climbUp 1.5s ease-in-out forwards; }
 .hero-wrap.arrive-a { animation: arriveA .45s var(--ease-out); } .hero-wrap.arrive-b { animation: arriveB .45s var(--ease-out); }
 .hung-bell { animation: sway 3s ease-in-out infinite; }
-.bulwark-up { animation: blink 1s ease-in-out infinite; }
 .level-up { animation: levelUp 2.2s var(--ease-out) forwards; }
 .auto i { animation: blink 1.4s ease-in-out infinite; }
 .floor-pips .now { animation: blink 1.2s ease-in-out infinite; }
@@ -507,19 +496,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes glow { 0% { opacity: .78; transform: scale(.97); } 100% { opacity: 1; transform: scale(1.04); } }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 4px #ffb84a, 0 0 0 0 rgba(255, 184, 74, 0); } 50% { box-shadow: 0 0 0 4px #ffe9a8, 0 0 22px 6px rgba(255, 184, 74, .55); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
-@keyframes stepBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6%) rotate(2deg); } }
 @keyframes squish { 0%, 100% { transform: scale(1.04, .94); } 50% { transform: scale(.97, 1.04); } }
 @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
 @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes lungeRA { 0% { transform: translateX(0); } 35% { transform: translateX(52px) rotate(4deg); } 100% { transform: translateX(0); } }
-@keyframes lungeRB { 0% { transform: translateX(0); } 35% { transform: translateX(52px) rotate(4deg); } 100% { transform: translateX(0); } }
 @keyframes lungeLA { 0% { transform: translateX(0); } 35% { transform: translateX(-52px) rotate(-4deg); } 100% { transform: translateX(0); } }
 @keyframes lungeLB { 0% { transform: translateX(0); } 35% { transform: translateX(-52px) rotate(-4deg); } 100% { transform: translateX(0); } }
 @keyframes hitA { 0% { filter: brightness(2.8); transform: translateX(8px); } 35% { transform: translateX(-5px); } 65% { filter: brightness(1.2); transform: translateX(3px); } 100% { filter: none; transform: none; } }
 @keyframes hitB { 0% { filter: brightness(2.8); transform: translateX(8px); } 35% { transform: translateX(-5px); } 65% { filter: brightness(1.2); transform: translateX(3px); } 100% { filter: none; transform: none; } }
-@keyframes flashA { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes flashB { 0% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rise { 0% { transform: translateY(10px) scale(.5); opacity: 0; } 14% { transform: translateY(0) scale(1.18); opacity: 1; } 28% { transform: translateY(-6px) scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-70px) scale(.95); opacity: 0; } }
 @keyframes critRise { 0% { transform: translateY(10px) scale(.4) rotate(-6deg); opacity: 0; } 14% { transform: translateY(0) scale(1.35) rotate(3deg); opacity: 1; } 30% { transform: translateY(-8px) scale(1) rotate(0); } 78% { opacity: 1; } 100% { transform: translateY(-84px) scale(.95); opacity: 0; } }
 @keyframes spawn { 0% { transform: translateX(90px); opacity: 0; } 100% { transform: none; opacity: 1; } }
@@ -541,7 +525,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes motes { 0% { transform: translate(0, 0); opacity: .5; } 50% { opacity: 1; } 100% { transform: translate(26px, -46px); opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob, .step, .squish, .hover, .twinkle, .blink, .pulse, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
+  .bob, .squish, .hover, .twinkle, .blink, .pulse, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
   .layer { transition: opacity .2s linear, visibility 0s; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }
