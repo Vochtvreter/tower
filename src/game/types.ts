@@ -43,6 +43,9 @@ export interface Character {
   equipment: Partial<Record<Slot, Item>>;
 }
 
+/** The parts of a climber the player chooses: stat points, skills and worn items. */
+export type Build = Pick<Character, 'points' | 'skills' | 'equipment'>;
+
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
   best: number;

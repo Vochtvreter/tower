@@ -30,8 +30,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 
 ## Conventions
 
-- The simulation in `src/game/` is deterministic and DOM-free; keep it that way
-  so it stays testable. UI state lives in `src/store.ts`.
+- The simulation in `src/game/` is DOM-free and repeatable for a given seed:
+  all luck comes from `rand(g)`, never `Math.random()`. Keep it that way so it
+  stays testable and forecasts stay stable. How much luck there is lives in the
+  spread constants in `src/game/data.ts`. UI state lives in `src/store.ts`.
+- Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
+  in a web worker, so everything in the save and the run must stay plain data.
+  A change to combat needs no forecast changes; a new way for a climb to end
+  does (see `simulate`).
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Class animations: the simulation only reports what happened (`run.acts`, one
