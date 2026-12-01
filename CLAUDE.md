@@ -34,5 +34,33 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   so it stays testable. UI state lives in `src/store.ts`.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
+- Class animations: the simulation only reports what happened (`run.acts`, one
+  entry per move). How it looks is CSS in `src/heroes.css`, keyed off the class
+  name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
+  `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
+  class. Divide move durations by `--gs` so they keep up with the game speed.
+- Enemy animations work the same way from what the simulation already exposes:
+  `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
+  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
+  are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
+  on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
+  (`FOE_PARTS` in `sprites.tsx`) and a block in `foes.css`. In that file,
+  wind-up rules must come after attack rules.
+- Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
+  and layout for the window (stage and panel size, room and tower zoom); do
+  not assume the stage is 900 wide. Check a change at a laptop size and at
+  1920x1080.
+- The room scene is 840x440. The climber and everything in `heroes.css`,
+  `ClassFx.tsx` and `FoeFx.tsx` are authored 1.5x larger (144px climber, floor
+  at 150 from the bottom) and drawn inside `.authored`, which shrinks them to
+  fit. Enemies (`FoeSprite`, `foes.css`) are drawn in the scene at its own
+  scale, so their motion is written in percentages of the sprite.
+- Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
+  order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
+  a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
+  `depthSteps`), not in floor numbers. The tower map and minimap draw any
+  layout from that data; a new tower needs a theme block in `styles.css` and a
+  silhouette on the Towers screen. Pacing for every tower is pinned in
+  `src/game/balance.test.ts`: retune there, with the bot, not by feel.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

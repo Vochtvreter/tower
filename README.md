@@ -33,6 +33,21 @@ manage things.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
+  Each moves in their own way. The Knight stands planted, marches, chops and
+  cuts with his sword and charges shield-first; the Spellwright hovers, glides,
+  blinks into rooms and throws spells from a book that floats beside her. Every
+  skill has its own animation (a wide gold arc for Cleave, a ring of flame for
+  Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
+  levelling up and falling.
+- **Enemies.** Each kind has its own way of moving and fighting too, and winds
+  up visibly just before it strikes. The **Gloom Slime** drops from the
+  ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
+  rears and dives to bite; the **Bone Guard** pulls itself out of the floor and
+  brings a club down while its skull chatters (and jumps off its neck when
+  hit); the **Lantern Wraith** flickers in and throws fire from its lantern;
+  **The Bell Warden** lands hard, then alternates a fist slam that heaves the
+  floor with a toll of the bell it wears for a head. Elites burn red at the
+  edges.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
   every hit), Power (damage per hit) and Speed (hits per second). Each level
   gives 3 points to spend; points can be moved around freely. Items can also
@@ -48,10 +63,15 @@ manage things.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The towers.** The view zooms from the whole tower into the room the climber
-  is in. Toggle between the two views at any time. The Twin Fangs is two
+  is in, shown as a framed scene with the combat log, skills and a tower map
+  around it. Toggle between the two views at any time. The Twin Fangs is two
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
   A deeper tower has tougher enemies, better loot and a shop stocked to match.
+- **Window size.** The layout fills the window. A larger window is not just
+  magnified: text and buttons grow only gently, and the extra space goes to a
+  bigger stage and panel, with the room and the tower drawn at a larger zoom
+  step. Windows smaller than 1420x800 shrink the smallest layout to fit.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
@@ -78,6 +98,13 @@ when loaded. There is no offline progress yet.
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
+| `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
+| `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
+| `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
+| `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
+| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and club, lantern, bell and arms) |
+| `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
+| `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with

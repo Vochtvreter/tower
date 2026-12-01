@@ -1,9 +1,40 @@
+import { useEffect, useState } from 'preact/hooks';
 import { CLASSES, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
 import { game, go, pickClass } from '../store';
+import { HeroSprite } from './HeroSprite';
 import { Sprite } from './sprites';
 import { css } from './css';
+
+/** The moves each climber shows off on their pedestal, in order. */
+const SHOWCASE: Record<ClassId, string[]> = {
+  knight: ['attack', 'attack-b', 'cleave', 'attack', 'bash'],
+  spellwright: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
+};
+
+/** Step through a class's moves on a timer (not at all if the player asked for less motion). */
+function useShowcase(classId: ClassId): { act: string | null; actId: number } {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    // The two cards start out of step so they do not move in unison.
+    const start = setTimeout(
+      () => {
+        setN(1);
+        timer = setInterval(() => setN((v) => v + 1), 1700);
+      },
+      classId === 'knight' ? 700 : 1500,
+    );
+    return () => {
+      clearTimeout(start);
+      clearInterval(timer);
+    };
+  }, [classId]);
+  const moves = SHOWCASE[classId];
+  return { act: n ? moves[(n - 1) % moves.length] : null, actId: n };
+}
 
 /** What each class's item types are called on the card. */
 const GEAR_KIND: Record<string, string> = { sword: 'Wields swords', shield: 'Carries shields', mail: 'Wears mail', grimoire: 'Casts from grimoires', codex: 'Wards with codices', robe: 'Wears robes' };
@@ -13,11 +44,12 @@ function ClassCard({ classId }: { classId: ClassId }) {
   const char = game.save.chars[classId];
   const first = classSkills(classId)[0];
   const started = char.level > 1;
+  const show = useShowcase(classId);
   return (
     <section class="class-card" style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
-        <Sprite name={classId} size={160} class="bob" label={cls.name} />
+        <HeroSprite classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
         <div class="slab a" />
         <div class="slab b" />
       </div>

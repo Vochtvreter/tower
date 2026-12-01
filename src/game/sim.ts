@@ -48,6 +48,7 @@ import {
 } from './data';
 import type { TowerDef } from './data';
 import type {
+  ActKind,
   Affix,
   BonusStat,
   Character,
@@ -312,6 +313,14 @@ function pushFx(run: Run, target: 'hero' | 'enemy', kind: FxKind, text: string) 
   if (run.fx.length > 14) run.fx.splice(0, run.fx.length - 14);
 }
 
+/** How long a move stays in `run.acts`, in run seconds. */
+const ACT_LIFE = 1.2;
+
+function pushAct(run: Run, kind: ActKind) {
+  run.acts.push({ id: ++run.actSeq, kind, at: run.time });
+  if (run.acts.length > 12) run.acts.splice(0, run.acts.length - 12);
+}
+
 export function currentRoom(run: Run) {
   return TOWERS[run.towerId].floors[run.floor].rooms[run.room];
 }
@@ -419,10 +428,11 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     loot: [],
     log: [],
     fx: [],
+    acts: [],
+    actSeq: 0,
     seq: 1,
     lastHit: null,
     result,
-    heroAttackSeq: 0,
     heroHurtSeq: 0,
     enemyAttackSeq: 0,
     enemyHurtSeq: 0,
@@ -693,6 +703,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (run.bulwark) {
     run.bulwark = false;
     run.cds.bulwark = SKILLS.bulwark.cooldown ?? 10;
+    pushAct(run, 'block');
     pushFx(run, 'hero', 'block', 'Bulwark');
     pushLog(run, `Bulwark turns aside ${e.name}'s blow.`);
     return;
@@ -758,24 +769,25 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
       case 'bash':
         run.cds[id] = skill.cooldown!;
         run.enemy.stun = 1.5;
-        run.heroAttackSeq++;
+        pushAct(run, 'bash');
         heroDeals(g, run, stats, 1, 'Shield Bash');
         break;
       case 'ember':
         run.cds[id] = skill.cooldown!;
-        run.heroAttackSeq++;
+        pushAct(run, 'ember');
         heroDeals(g, run, stats, 1.8, 'Ember Glyph');
         break;
       case 'frost':
         run.cds[id] = skill.cooldown!;
         run.enemy.slow = 4;
-        run.heroAttackSeq++;
+        pushAct(run, 'frost');
         heroDeals(g, run, stats, 1.2, 'Frost Script');
         break;
       case 'ward':
         if (run.ward <= 0) {
           run.cds[id] = skill.cooldown!;
           run.ward = Math.round(stats.maxHp * 0.1);
+          pushAct(run, 'ward');
           pushFx(run, 'hero', 'ward', 'Ward');
         }
         break;
@@ -784,12 +796,16 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
           run.cds[id] = skill.cooldown!;
           const heal = Math.round(stats.maxHp * 0.3);
           run.hp = Math.min(stats.maxHp, run.hp + heal);
+          pushAct(run, 'secondwind');
           pushFx(run, 'hero', 'heal', `+${heal}`);
           pushLog(run, `Second Wind restores ${heal} health.`, 'good');
         }
         break;
       case 'bulwark':
-        run.bulwark = true;
+        if (!run.bulwark) {
+          run.bulwark = true;
+          pushAct(run, 'bulwark');
+        }
         break;
     }
   }
@@ -818,15 +834,16 @@ function stepFight(g: Game, run: Run, dt: number) {
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
-    run.heroAttackSeq++;
     let mult = 1;
     let label: string | null = null;
     if (c.skills.includes('cleave') && run.hits % SKILLS.cleave.nth! === 0) {
       mult = 2.2;
       label = 'Cleave';
     }
+    pushAct(run, label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
     if (run.enemy && c.skills.includes('storm') && run.hits % SKILLS.storm.nth! === 0) {
+      pushAct(run, 'storm');
       heroDeals(g, run, stats, 1.2, 'Storm Canto');
     }
   }
@@ -867,6 +884,7 @@ export function step(g: Game, dt: number) {
     if (run.hp <= 0) return;
   }
   if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);
+  if (run.acts.length && run.time - run.acts[0].at > ACT_LIFE) run.acts = run.acts.filter((a) => run.time - a.at <= ACT_LIFE);
   if (run.dying && run.time - run.dying.at > 0.7) run.dying = null;
 
   switch (run.phase) {

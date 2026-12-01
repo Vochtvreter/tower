@@ -410,6 +410,47 @@ describe('poison', () => {
   });
 });
 
+describe('moves', () => {
+  /** Every kind of move the climber makes over a stretch of fighting. */
+  function movesOf(classId: 'knight' | 'spellwright', skills: string[]): Set<string> {
+    const g = climbing(classId);
+    strengthen(g);
+    hero(g).skills = skills;
+    const seen = new Set<string>();
+    let last = 0;
+    for (let t = 0; t < 240 && g.run!.phase !== 'gate'; t += 0.05) {
+      step(g, 0.05);
+      for (const act of g.run!.acts) {
+        if (act.id > last) seen.add(act.kind);
+      }
+      last = Math.max(last, ...g.run!.acts.map((a) => a.id));
+    }
+    return seen;
+  }
+
+  it('reports the knight\'s moves so the room can animate them', () => {
+    const seen = movesOf('knight', ['cleave', 'bash', 'bulwark']);
+    for (const kind of ['attack', 'cleave', 'bash', 'bulwark', 'block']) expect(seen).toContain(kind);
+    expect(seen).not.toContain('ember');
+  });
+
+  it('reports the spellwright\'s moves so the room can animate them', () => {
+    const seen = movesOf('spellwright', ['ember', 'ward', 'frost', 'storm']);
+    for (const kind of ['attack', 'ember', 'ward', 'frost', 'storm']) expect(seen).toContain(kind);
+    expect(seen).not.toContain('cleave');
+  });
+
+  it('forgets a move shortly after it happened', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.acts.length > 0);
+    const first = g.run!.acts[0];
+    expect(first.kind).toBe('attack');
+    runUntil(g, (x) => !x.run!.acts.some((a) => a.id === first.id), 5);
+    expect(g.run!.acts.some((a) => a.id === first.id)).toBe(false);
+    expect(g.run!.time - first.at).toBeLessThan(2);
+  });
+});
+
 describe('old saves', () => {
   it('are upgraded in place', () => {
     const g = atGate();
