@@ -42,6 +42,14 @@ manage things.
   roll more bonus stats. Hover any item to see its stats compared with what you
   wear; a green arrow marks an upgrade. Items can be equipped, upgraded with
   gold, or sold, one at a time or all the weaker ones at once.
+- **Forecast.** The line under your stats shows what the build you have right
+  now is likely to do on its next climb: where it ends, how long it takes and
+  the gold it earns per minute. It is the average of up to 48 climbs played
+  ahead of time on a copy of your save, and it updates whenever you move a stat
+  point, swap a skill or change an item, with the change since your last edit
+  next to each figure. Hover an item in the backpack or the shop to see the
+  same forecast with that item worn. A `≈` means the change is smaller than the
+  luck between one climb and the next.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
 - **The tower.** The view zooms from the whole tower into the room the climber
@@ -61,7 +69,9 @@ when loaded. There is no offline progress yet.
 | `src/game/data.ts` | Classes, skills, items, enemies, the tower layout, tuning numbers |
 | `src/game/sim.ts` | The simulation: combat, loot, item stats, the gate shop, rewards, player actions |
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
+| `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
+| `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/pixel.ts` | Doubles sprite resolution (Scale2x), adds shading and outlines |
 

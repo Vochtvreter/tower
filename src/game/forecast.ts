@@ -1,0 +1,208 @@
+import { T_GATE, TOWERS } from './data';
+import { beginClimb, canUse, enterTower, hero, heroStats, itemSlot, step } from './sim';
+import type { Character, Game, Item, Save } from './types';
+
+/**
+ * Forecasts: play the next climb ahead of time on a copy of the save, to show
+ * what a build (or a build with one item swapped in) is likely to do.
+ *
+ * Climbs differ from one another by luck, so a forecast is an average with a
+ * margin of error. `simulate` plays a batch of climbs and returns raw sums,
+ * `merge` adds batches together and `summarize` turns the sums into a forecast.
+ */
+
+/** A running total and total of squares, enough for a mean and its error. */
+type Sum = [total: number, squares: number];
+
+/** Raw results of a number of simulated climbs. Batches can be merged. */
+export interface Tally {
+  towerId: string;
+  climbs: number;
+  clears: number;
+  depth: Sum;
+  seconds: Sum;
+  gold: Sum;
+  /** Seconds the climbs took in all, counting the wait at the gate before each. */
+  elapsed: number;
+}
+
+export interface Forecast {
+  towerId: string;
+  climbs: number;
+  /** How many of the climbs cleared the tower. */
+  clears: number;
+  /**
+   * Average depth in rooms. A room the climber fell in counts for the share of
+   * its enemies beaten. A clear counts as every room plus the share of health
+   * left at the end, so a safer clear is deeper than a narrow one.
+   */
+  depth: number;
+  /** Rooms in the tower. */
+  totalRooms: number;
+  /** Average seconds spent climbing. */
+  seconds: number;
+  /** Gold earned per minute of game time, counting the climb reward and the wait at the gate. */
+  goldPerMinute: number;
+  /** Standard errors of the three averages above: how far luck alone could move them. */
+  depthError: number;
+  secondsError: number;
+  goldError: number;
+}
+
+export interface SimulateOptions {
+  /** Forecast as if this item were worn in its slot. Ignored if the class cannot use it. */
+  wear?: Item | null;
+  towerId?: string;
+  /** Index of the first climb to play. Each index has its own fixed dice. */
+  from?: number;
+  climbs?: number;
+}
+
+/** Climbs played in one go, and the number a forecast is refined up to. */
+export const FORECAST_BATCH = 12;
+export const FORECAST_CLIMBS = 48;
+
+const DT = 0.05;
+/** A climb that runs this long (game seconds) is cut off where it stands. */
+const MAX_SECONDS = 1800;
+
+/** Seed of the nth forecast climb. Fixed, so the same build always gets the same forecast. */
+function climbSeed(n: number): number {
+  return Math.imul(n + 1, 0x9e3779b1) >>> 0;
+}
+
+/**
+ * Identifies everything about a climber that changes a forecast. Experience is
+ * left out on purpose so the forecast does not need redoing after every kill.
+ */
+export function buildKey(c: Character, towerId: string, wear?: Item | null): string {
+  const equipment = { ...c.equipment };
+  if (wear && canUse(wear, c.classId)) equipment[itemSlot(wear)] = wear;
+  return JSON.stringify([towerId, c.classId, c.level, c.points, c.skills, equipment]);
+}
+
+function totalRooms(towerId: string): number {
+  return TOWERS[towerId].floors.reduce((n, f) => n + f.rooms.length, 0);
+}
+
+function roomsBefore(towerId: string, floor: number, room: number): number {
+  const floors = TOWERS[towerId].floors;
+  let n = room;
+  for (let f = 0; f < floor; f++) n += floors[f].rooms.length;
+  return n;
+}
+
+/** The room a depth falls in, and how much of that room is done. */
+export function placeAt(towerId: string, depth: number): { index: number; floor: number; roomName: string; done: number } {
+  const floors = TOWERS[towerId].floors;
+  const index = Math.min(totalRooms(towerId) - 1, Math.max(0, Math.floor(depth)));
+  let left = index;
+  let f = 0;
+  while (left >= floors[f].rooms.length) left -= floors[f++].rooms.length;
+  return { index, floor: f + 1, roomName: floors[f].rooms[left].name, done: Math.min(1, Math.max(0, depth - index)) };
+}
+
+/** How deep the run stands right now, in rooms. */
+function standing(g: Game): number {
+  const run = g.run!;
+  const e = run.enemy;
+  const beaten = run.roomIndex + (e ? 1 - Math.max(0, e.hp) / e.maxHp : 0);
+  // Stay just short of the next room: the climber did not get there.
+  const roomDone = run.roomTotal > 0 ? Math.min(0.99, Math.max(0, beaten / run.roomTotal)) : 0;
+  return roomsBefore(run.towerId, run.floor, run.room) + roomDone;
+}
+
+function add(sum: Sum, value: number) {
+  sum[0] += value;
+  sum[1] += value * value;
+}
+
+/** Play a batch of climbs from the gate. The save passed in is not changed. */
+export function simulate(save: Save, options: SimulateOptions = {}): Tally {
+  const towerId = options.towerId ?? 'crooked';
+  const from = options.from ?? 0;
+  const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
+  const rooms = totalRooms(towerId);
+  const frozen = JSON.stringify(save);
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], elapsed: 0 };
+
+  for (let n = from; n < from + climbs; n++) {
+    const g: Game = { save: JSON.parse(frozen) as Save, run: null };
+    g.save.seed = climbSeed(n);
+    g.save.autoClimb = false;
+    const c = hero(g);
+    const wear = options.wear;
+    if (wear && canUse(wear, c.classId)) c.equipment[itemSlot(wear)] = wear;
+    const goldBefore = g.save.gold;
+
+    enterTower(g, towerId);
+    beginClimb(g);
+    let t = 0;
+    // The run is wiped once the climber is back at the gate, so note how it ended as it happens.
+    let ended: { depth: number; seconds: number } | null = null;
+    while (g.run!.phase !== 'gate' && t < MAX_SECONDS) {
+      step(g, DT);
+      t += DT;
+      const run = g.run!;
+      if (ended) continue;
+      if (run.phase === 'dead') ended = { depth: standing(g), seconds: run.time };
+      else if (run.phase === 'victory') {
+        tally.clears++;
+        ended = { depth: rooms + Math.max(0, run.hp) / heroStats(hero(g)).maxHp, seconds: run.time };
+      }
+    }
+    // No ending on record means the climb hit the time limit and is still out there.
+    add(tally.depth, ended ? ended.depth : standing(g));
+    add(tally.seconds, ended ? ended.seconds : g.run!.time);
+    add(tally.gold, g.save.gold - goldBefore);
+    tally.elapsed += t + T_GATE;
+  }
+  return tally;
+}
+
+/** Add two batches for the same build together. */
+export function merge(a: Tally, b: Tally): Tally {
+  const sum = (x: Sum, y: Sum): Sum => [x[0] + y[0], x[1] + y[1]];
+  return {
+    towerId: a.towerId,
+    climbs: a.climbs + b.climbs,
+    clears: a.clears + b.clears,
+    depth: sum(a.depth, b.depth),
+    seconds: sum(a.seconds, b.seconds),
+    gold: sum(a.gold, b.gold),
+    elapsed: a.elapsed + b.elapsed,
+  };
+}
+
+/** Standard error of the mean of n values, from their total and total of squares. */
+function errorOf([total, squares]: Sum, n: number): number {
+  if (n < 2) return 0;
+  const variance = Math.max(0, squares - (total * total) / n) / (n - 1);
+  return Math.sqrt(variance / n);
+}
+
+export function summarize(t: Tally): Forecast {
+  const minutesEach = t.elapsed / t.climbs / 60;
+  return {
+    towerId: t.towerId,
+    climbs: t.climbs,
+    clears: t.clears,
+    depth: t.depth[0] / t.climbs,
+    totalRooms: totalRooms(t.towerId),
+    seconds: t.seconds[0] / t.climbs,
+    goldPerMinute: t.gold[0] / t.climbs / minutesEach,
+    depthError: errorOf(t.depth, t.climbs),
+    secondsError: errorOf(t.seconds, t.climbs),
+    goldError: errorOf(t.gold, t.climbs) / minutesEach,
+  };
+}
+
+/** Simulate one batch of climbs and summarise it. */
+export function forecast(save: Save, options: SimulateOptions = {}): Forecast {
+  return summarize(simulate(save, options));
+}
+
+/** True when two averages differ by more than luck alone would explain (about two standard errors). */
+export function differs(a: number, b: number, errorA: number, errorB: number): boolean {
+  return Math.abs(a - b) > 2 * Math.sqrt(errorA * errorA + errorB * errorB);
+}

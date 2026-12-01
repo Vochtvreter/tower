@@ -37,6 +37,14 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     await page.getByRole('tab', { name: /Shop/ }).click();
     await page.locator('.offer').first().waitFor({ timeout: 5000 });
   });
+  await step('the forecast for the next climb appears', async () => {
+    // Needs the background worker to load and answer, which only a real browser on the real path shows.
+    await page.locator('.forecast:not(.pending) .forecast-part.reach').waitFor({ timeout: 15000 });
+  });
+  await step('hovering a shop item forecasts wearing it', async () => {
+    await page.locator('.offer .tile').first().hover();
+    await page.locator('.tip .wear-line').first().waitFor({ timeout: 15000 });
+  });
   await step('a climb starts and reaches a fight', async () => {
     await page.getByRole('button', { name: /Start the climb/ }).click();
     await page.locator('.enemy-wrap').first().waitFor({ timeout: 20000 });

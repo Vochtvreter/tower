@@ -32,6 +32,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 
 - The simulation in `src/game/` is deterministic and DOM-free; keep it that way
   so it stays testable. UI state lives in `src/store.ts`.
+- Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
+  in a web worker, so everything in the save and the run must stay plain data.
+  A change to combat needs no forecast changes; a new way for a climb to end
+  does (see `simulate`).
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a

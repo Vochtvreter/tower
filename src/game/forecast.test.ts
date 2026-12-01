@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import { CROOKED_SPIRE } from './data';
+import { buildKey, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
+import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
+import type { Game, Item } from './types';
+
+const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
+
+function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
+  const g = newGame(seed);
+  chooseClass(g, classId);
+  enterTower(g);
+  return g;
+}
+
+const sword = (level: number, id = 9001): Item => ({ id, base: 'sword', rarity: 'epic', level, affixes: [] });
+
+describe('forecast', () => {
+  it('gives the same answer for the same build every time', () => {
+    const g = atGate();
+    expect(forecast(g.save)).toEqual(forecast(g.save));
+  });
+
+  it('does not depend on where the real dice stand', () => {
+    const a = atGate('knight', 1);
+    const b = atGate('knight', 999);
+    // Only the seed differs between the two saves (the shop is random, the climber is not).
+    b.save.shop = a.save.shop;
+    b.save.nextItemId = a.save.nextItemId;
+    expect(forecast(a.save)).toEqual(forecast(b.save));
+  });
+
+  it('leaves the save it was given untouched', () => {
+    const g = atGate();
+    const before = JSON.stringify(g.save);
+    forecast(g.save, { wear: sword(8) });
+    expect(JSON.stringify(g.save)).toBe(before);
+  });
+
+  it('describes a fresh climber falling well short of the top', () => {
+    const f = forecast(atGate().save);
+    expect(f.clears).toBe(0);
+    expect(f.depth).toBeGreaterThan(1);
+    expect(f.depth).toBeLessThan(ROOMS - 4);
+    expect(f.seconds).toBeGreaterThan(5);
+    expect(f.goldPerMinute).toBeGreaterThan(0);
+  });
+
+  it('matches what a real climb with the same dice does', () => {
+    const g = atGate();
+    const one = forecast(g.save, { climbs: 1 });
+    // Replay the first forecast climb for real: same seed, same build.
+    g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
+    g.save.autoClimb = false;
+    enterTower(g);
+    beginClimb(g);
+    while (g.run!.phase !== 'gate') step(g, 0.05);
+    const result = g.run!.result!;
+    expect(result.outcome).toBe('fell');
+    expect(placeAt('crooked', one.depth).floor).toBe(result.floor);
+    expect(placeAt('crooked', one.depth).roomName).toBe(result.roomName);
+    expect(one.seconds).toBeCloseTo(result.time, 5);
+  });
+
+  it('forecasts further with a much better weapon worn', () => {
+    const g = atGate();
+    const now = forecast(g.save);
+    const better = forecast(g.save, { wear: sword(8) });
+    expect(better.depth).toBeGreaterThan(now.depth + 1);
+  });
+
+  it('forecasts an item worn the same as actually wearing it', () => {
+    const g = atGate();
+    const item = sword(5);
+    const preview = forecast(g.save, { wear: item });
+    hero(g).equipment.weapon = item;
+    expect(forecast(g.save)).toEqual(preview);
+  });
+
+  it('ignores an item the class cannot use', () => {
+    const g = atGate('spellwright');
+    expect(forecast(g.save, { wear: sword(8) })).toEqual(forecast(g.save));
+  });
+
+  it('counts a clear as every room plus the health left at the end', () => {
+    const g = atGate();
+    const c = hero(g);
+    c.level = 60;
+    c.points.power = 80;
+    c.points.health = 60;
+    c.points.armor = 37;
+    const f = forecast(g.save, { climbs: 3 });
+    expect(f.clears).toBe(3);
+    expect(f.totalRooms).toBe(ROOMS);
+    expect(f.depth).toBeGreaterThan(ROOMS);
+    expect(f.depth).toBeLessThanOrEqual(ROOMS + 1);
+    // A sturdier climber finishes with more health, so the forecast is deeper still.
+    c.points.health += 60;
+    expect(forecast(g.save, { climbs: 3 }).depth).toBeGreaterThan(f.depth);
+  });
+
+  it('reports how far luck moves the averages', () => {
+    const f = forecast(atGate().save);
+    expect(f.depthError).toBeGreaterThan(0);
+    expect(f.depthError).toBeLessThan(1);
+    expect(f.secondsError).toBeGreaterThan(0);
+    expect(f.goldError).toBeGreaterThan(0);
+  });
+
+  it('adds up batches to the same result as one long run', () => {
+    const g = atGate();
+    const whole = summarize(simulate(g.save, { climbs: 8 }));
+    const parts = summarize(merge(simulate(g.save, { climbs: 5 }), simulate(g.save, { from: 5, climbs: 3 })));
+    expect(parts.climbs).toBe(8);
+    expect(parts.clears).toBe(whole.clears);
+    for (const key of ['depth', 'seconds', 'goldPerMinute', 'depthError', 'secondsError', 'goldError'] as const) {
+      expect(parts[key]).toBeCloseTo(whole[key], 8);
+    }
+  });
+
+  it('plays different climbs in each batch', () => {
+    const g = atGate();
+    expect(simulate(g.save, { from: 12 })).not.toEqual(simulate(g.save, { from: 0 }));
+  });
+});
+
+describe('differs', () => {
+  it('only calls a change real when it is well outside the margin of error', () => {
+    expect(differs(10, 10.1, 0.1, 0.1)).toBe(false);
+    expect(differs(10, 10.5, 0.1, 0.1)).toBe(true);
+    expect(differs(10, 9.5, 0.1, 0.1)).toBe(true);
+    expect(differs(10, 10.5, 0.3, 0.3)).toBe(false);
+  });
+
+  it('sees one stat point as noise and a much better weapon as real', () => {
+    const g = atGate();
+    const now = forecast(g.save);
+    const better = forecast(g.save, { wear: sword(8) });
+    expect(differs(better.depth, now.depth, better.depthError, now.depthError)).toBe(true);
+    hero(g).level = 2;
+    const before = forecast(g.save);
+    hero(g).points.armor = 1;
+    const after = forecast(g.save);
+    expect(differs(after.depth, before.depth, after.depthError, before.depthError)).toBe(false);
+  });
+});
+
+describe('placeAt', () => {
+  it('turns a depth into a floor, a room and a share of that room', () => {
+    expect(placeAt('crooked', 0)).toMatchObject({ floor: 1, roomName: 'The Gate', done: 0 });
+    const boss = placeAt('crooked', ROOMS - 0.5);
+    expect(boss).toMatchObject({ floor: 12, roomName: 'The Belfry' });
+    expect(boss.done).toBeCloseTo(0.5);
+    // Anything at or past the last room still names the last room.
+    expect(placeAt('crooked', ROOMS + 0.4)).toMatchObject({ floor: 12, roomName: 'The Belfry', done: 1 });
+  });
+});
+
+describe('buildKey', () => {
+  it('changes with the build and not with experience', () => {
+    const g = atGate();
+    const c = hero(g);
+    const key = buildKey(c, 'crooked');
+    c.xp += 5;
+    expect(buildKey(c, 'crooked')).toBe(key);
+    c.points.power += 1;
+    expect(buildKey(c, 'crooked')).not.toBe(key);
+  });
+
+  it('is the same for an item previewed and the same item worn', () => {
+    const g = atGate();
+    const c = hero(g);
+    const item = sword(5);
+    const preview = buildKey(c, 'crooked', item);
+    expect(preview).not.toBe(buildKey(c, 'crooked'));
+    c.equipment.weapon = item;
+    expect(buildKey(c, 'crooked')).toBe(preview);
+  });
+});

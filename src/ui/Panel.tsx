@@ -31,6 +31,7 @@ import { act, doRetreat, game, go, resetProgress, setTab, tipProps, toast, ui } 
 import type { Tab } from '../store';
 import { Bar, Coin, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, wornFor } from './common';
 import { css } from './css';
+import { BuildForecastStrip, WearForecast } from './ForecastView';
 import { Sprite } from './sprites';
 
 /* ------------------------------------------------------------------ */
@@ -90,6 +91,7 @@ function HeroHeader() {
           </div>
         ))}
       </div>
+      <BuildForecastStrip />
     </div>
   );
 }
@@ -245,7 +247,11 @@ function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'pack' }) {
           Item power <b class="soft">{power}</b>
           {delta !== 0 && <span class={`diff ${delta > 0 ? 'up' : 'down'}`}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>}
         </span>
-        <span>{where === 'worn' ? 'Equipped' : !usable ? `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only` : worn ? `vs ${itemName(worn)}` : 'Empty slot'}</span>
+        {where === 'pack' && usable ? (
+          <WearForecast item={item} compact />
+        ) : (
+          <span>{where === 'worn' ? 'Equipped' : `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only`}</span>
+        )}
       </div>
       <div class="row8">
         {where === 'worn' ? (
@@ -308,7 +314,7 @@ function ItemsTab() {
             const item = c.equipment[slot];
             return (
               <div class="slot" key={slot}>
-                <ItemTile item={item} where="worn" height={54} icon={38} selected={!!item && ui.selectedItem === item.id} onClick={item ? () => select(item.id) : undefined} />
+                <ItemTile item={item} where="worn" height={46} icon={34} selected={!!item && ui.selectedItem === item.id} onClick={item ? () => select(item.id) : undefined} />
                 <span class="slot-name">{SLOT_NAME[slot]}</span>
               </div>
             );
@@ -361,8 +367,8 @@ function ItemsTab() {
               key={item ? item.id : `e${i}`}
               item={item}
               where="pack"
-              height={52}
-              icon={36}
+              height={42}
+              icon={32}
               selected={!!item && ui.selectedItem === item.id}
               onClick={item ? () => select(item.id) : undefined}
               onDblClick={item ? () => act(() => { if (!equipItem(game, item.id)) toast('Your class cannot use that.', 'bad'); }) : undefined}
@@ -377,7 +383,7 @@ function ItemsTab() {
         ) : (
           <div class="item-card hint">
             <div class="soft">Hover an item to see its stats. Click it to equip, sell or upgrade it; double-click equips straight away.</div>
-            <div class="muted fs14">A green arrow marks items stronger than what you wear.</div>
+            <div class="muted fs14">A green arrow marks items with more item power. The forecast shows what an item really does to your climb.</div>
           </div>
         )}
       </div>
@@ -417,7 +423,7 @@ function ShopTab() {
           return (
             <div class="offer" key={item.id}>
               <div class="offer-tile">
-                <ItemTile item={item} where="shop" height={52} icon={36} />
+                <ItemTile item={item} where="shop" height={48} icon={34} />
               </div>
               <div class="offer-mid">
                 <div class="offer-name" style={css({ color: item.rarity === 'common' ? '#f4efe1' : RARITY_COLOR[item.rarity] })}>
