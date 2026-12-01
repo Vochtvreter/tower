@@ -43,20 +43,26 @@ export interface BotResult {
   runs: number;
   level: number;
   best: number;
+  /** Run number and minutes played when each floor was first reached. */
+  reached: Record<number, { run: number; minutes: number }>;
 }
 
-/** Play until the tower is cleared or the time budget runs out. */
-export function autoplay(g: Game, maxSeconds: number): BotResult {
+/** Play one tower until it is cleared or the time budget runs out. */
+export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId): BotResult {
   const dt = 0.05;
   let t = 0;
-  if (!g.run) enterTower(g);
-  while (t < maxSeconds && !g.save.towers.crooked.cleared) {
+  const startRuns = g.save.runCount;
+  if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
+  const progress = g.save.towers[towerId];
+  const reached: BotResult['reached'] = {};
+  while (t < maxSeconds && !progress.cleared) {
     if (g.run!.phase === 'gate') {
       manage(g);
       beginClimb(g);
     }
     step(g, dt);
     t += dt;
+    if (reached[progress.best] === undefined) reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60 };
   }
-  return { cleared: g.save.towers.crooked.cleared, seconds: t, runs: g.save.runCount, level: hero(g).level, best: g.save.towers.crooked.best };
+  return { cleared: progress.cleared, seconds: t, runs: g.save.runCount - startRuns, level: hero(g).level, best: progress.best, reached };
 }

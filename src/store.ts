@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, migrateSave, newSave, retreat, step, touchGate } from './game/sim';
+import { beginClimb, chooseClass, enterTower, migrateSave, newSave, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { ClassId, Game, Item, Save } from './game/types';
 import { MIN_H, MIN_W, computeLayout } from './ui/stage';
 
@@ -116,6 +116,20 @@ export function pickClass(classId: ClassId) {
       ui.camera = 'tower';
     }
     ui.screen = 'main';
+  });
+}
+
+/** Go and stand at another tower's gate. A climb in progress ends as a retreat. */
+export function travel(towerId: string) {
+  act(() => {
+    if (!towerOpen(game, towerId)) return;
+    if (game.run?.towerId !== towerId) {
+      enterTower(game, towerId);
+      ui.camera = 'tower';
+      ui.tab = 'shop';
+    }
+    ui.screen = 'main';
+    ui.tip = null;
   });
 }
 
