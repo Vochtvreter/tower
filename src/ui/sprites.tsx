@@ -64,6 +64,7 @@ export const ART: Record<string, Art> = {
 
   /* ---- 12 grid icons ---- */
   bell: { size: 12, layers: [['#ffc94a', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v5h-6zM2 8h8v1h-8zM1 9h10v1h-10z'], ['#d98a2b', 'M7 3h2v5h-2zM8 8h2v1h-2zM9 9h2v1h-2zM5 10h2v1h-2z']] },
+  cog: { size: 12, layers: [['#dcd8f0', 'M5 0h2v12h-2zM0 5h12v2h-12zM3 2h6v8h-6zM2 3h8v6h-8zM1 1h2v2h-2zM9 1h2v2h-2zM1 9h2v2h-2zM9 9h2v2h-2z'], ['#1d1a33', 'M5 4h2v4h-2zM4 5h4v2h-4z']] },
   lock: { size: 12, layers: [['#8f89b3', 'M3 2h6v1h-6zM3 3h1v2h-1zM8 3h1v2h-1zM2 5h8v6h-8z'], ['#12101f', 'M5 7h2v2h-2z']] },
   health: { size: 12, layers: [['#ff5d6c', HEART], ['#ffb3ba', 'M2 3h2v1h-2z']] },
   armor: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffc94a', 'M5 2h2v7h-2zM2 4h8v1h-8z']] },

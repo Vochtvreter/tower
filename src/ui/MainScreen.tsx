@@ -6,6 +6,7 @@ import { css } from './css';
 import { Panel } from './Panel';
 import { Planner } from './Planner';
 import { RoomView } from './RoomView';
+import { SettingsButton } from './Settings';
 import { Sprite } from './sprites';
 import { TowerView, roomCenter } from './TowerView';
 
@@ -55,6 +56,7 @@ function Hud() {
         <button type="button" class="btn small" onClick={() => go('towers')}>
           Towers
         </button>
+        <SettingsButton />
       </div>
     </header>
   );
