@@ -39,5 +39,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
   `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
   class. Divide move durations by `--gs` so they keep up with the game speed.
+- Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
+  and layout for the window (stage and panel size, room and tower zoom); do
+  not assume the stage is 900 wide. Check a change at a laptop size and at
+  1920x1080.
+- The room scene is 840x440. The climber and everything in `heroes.css` and
+  `ClassFx.tsx` are authored 1.5x larger (144px climber, floor at 150 from the
+  bottom) and drawn inside `.authored`, which shrinks them to fit.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.
