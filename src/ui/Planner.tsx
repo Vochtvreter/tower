@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
@@ -288,7 +288,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 export function Planner() {
   const plan = ui.planner;
   const open = !!plan;
-  useEffect(() => {
+  // Listen from the moment the window is on screen, so Escape works straight away.
+  useLayoutEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePlanner();
     document.addEventListener('keydown', onKey);
