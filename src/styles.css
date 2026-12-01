@@ -226,6 +226,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .gate-title { font-family: var(--pix); font-weight: 700; font-size: 22px; line-height: 1.1; }
 .gate-title.fell { color: #ff5d6c; text-shadow: 3px 3px 0 #4a1420; }
 .gate-title.cleared { color: #ffc94a; text-shadow: 3px 3px 0 #5a3a10; }
+.new-best { display: flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 12px; color: #ffc94a; }
 .reward { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 2px 8px; padding: 8px 10px; background: #2c2440; box-shadow: inset 0 0 0 2px #4a3a5c; }
 .reward b { font-family: var(--pix); font-size: 20px; color: var(--amber-hi); }
 .reward span { grid-column: 1 / 3; font-size: 17px; color: var(--muted); }
@@ -259,6 +260,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .floor-pips .now { background: var(--amber-hi); animation: blink 1s ease-in-out infinite; }
 .floor-pips .best { box-shadow: inset 0 -3px 0 #ffc94a; }
 .floor-pips .boss { background: #a8323a; }
+.floor-pips .beaten { background: #6b5333; }
 
 .tower-wrap { position: absolute; left: 120px; bottom: 40px; display: flex; gap: 12px; align-items: flex-end; transform-origin: 0 100%; }
 .ruler { width: 48px; display: grid; grid-auto-rows: 42px; gap: 4px; font-family: var(--pix); font-size: 12px; color: #a39dc9; }
@@ -266,12 +268,18 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .ruler .now { background: var(--amber); color: var(--night); font-weight: 700; justify-content: center; }
 .ruler .best { color: #ffc94a; }
 .ruler .boss { color: #ff8087; }
+.ruler .beaten { color: #e0b267; }
 .tower-grid { display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(255, 170, 70, .16)); }
 
 .room { position: relative; box-shadow: 0 0 0 4px var(--stone); display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 button.room { border: 0; padding: 0; cursor: pointer; }
 .room.lit { background-color: #5a3550; background-image: repeating-linear-gradient(0deg, rgba(18, 16, 31, .3) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(18, 16, 31, .22) 0 2px, transparent 2px 26px); }
 .room.dim { background-color: #211d3d; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .45) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .35) 0 2px, transparent 2px 26px); }
+.room.dim.beaten { background-color: #452f50; }
+.room.dim.beaten > .sprite { opacity: .75; }
+.record { position: absolute; left: 0; right: 0; height: 4px; z-index: 1; pointer-events: none; background: repeating-linear-gradient(90deg, #ffc94a 0 10px, transparent 10px 16px); }
+.record.passed { opacity: .45; }
+.record-tag { position: absolute; left: 0; top: -9px; height: 22px; padding: 0 6px 0 2px; display: flex; align-items: center; gap: 2px; background: var(--night); box-shadow: 0 0 0 2px #ffc94a; font-family: var(--pix); font-size: 11px; color: #ffc94a; }
 .room.low { border-top: 14px solid var(--stone); }
 .room.current { background-color: #7a4458; z-index: 2; }
 .room.top { gap: 14px; }
@@ -300,6 +308,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .legend div { display: flex; align-items: center; gap: 8px; }
 .sw { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--stone); flex: none; }
 .sw.lit { background: #5a3550; } .sw.dim { background: #211d3d; }
+.sw.beaten { background: #452f50; box-shadow: 0 0 0 2px #e0b267; }
 .sw.you { background: #7a4458; box-shadow: 0 0 0 2px var(--amber); }
 
 /* ---- room (zoomed-in) view: a framed 840x440 scene with its readouts around it ---- */
@@ -410,6 +419,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .minimap .done { background: var(--amber-lo); }
 .minimap .now { background: var(--amber-hi); box-shadow: 0 0 8px rgba(255, 233, 168, .7); }
 .minimap .boss { background: #a8323a; }
+.minimap .beaten { background: #7d6440; }
 .minimap b { margin-top: auto; align-self: center; font-family: var(--pix); font-weight: 400; font-size: 10px; color: var(--soft); white-space: nowrap; }
 
 /* ------------------------------------------------------------------

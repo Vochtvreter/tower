@@ -64,6 +64,11 @@ manage things.
 - **The tower.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time.
+- **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
+  marked in gold on the floor ruler, the floor pips and the room minimap, and a
+  dashed gold line flagged "Best" runs above the highest one. The line stays
+  where it was when the climb began, so you can see yourself pass it; the log
+  and the result at the gate call out a new personal best.
 - **Window size.** The layout fills the window. A larger window is not just
   magnified: text and buttons grow only gently, and the extra space goes to a
   bigger stage and panel, with the room and the tower drawn at a larger zoom

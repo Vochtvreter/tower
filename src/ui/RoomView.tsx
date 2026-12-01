@@ -86,7 +86,7 @@ function Minimap() {
         .reverse()
         .map(({ floor, i }) => {
           const [a, b] = floorExtent(floor);
-          const cls = i === run.floor ? 'now' : i < run.floor ? 'done' : i === count - 1 ? 'boss' : '';
+          const cls = i === run.floor ? 'now' : i < run.floor ? 'done' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : '';
           return <span key={i} class={cls} style={css({ marginLeft: (a - 1) * 9, width: (b - a + 1) * 9, height: i === count - 1 ? 10 : 5 })} />;
         })}
       <b>
