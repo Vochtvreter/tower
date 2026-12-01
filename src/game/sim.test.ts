@@ -8,6 +8,7 @@ import {
   buildProblem,
   buyItem,
   buyPrice,
+  cancelOrder,
   chooseClass,
   currentRoom,
   enterTower,
@@ -20,6 +21,10 @@ import {
   itemStats,
   migrateSave,
   newGame,
+  orderFor,
+  orderItem,
+  orderedBuild,
+  ordersCost,
   rerollCost,
   rerollShop,
   retreat,
@@ -332,6 +337,51 @@ describe('the shop', () => {
   });
 });
 
+describe('orders', () => {
+  it('put shop items aside while the shop is closed and buy them on the way back, before the restock', () => {
+    const g = atGate();
+    const [a, b] = g.save.shop;
+    expect(orderItem(g, a.id)).toBe(false);
+    beginClimb(g);
+    expect(orderItem(g, a.id)).toBe(true);
+    expect(orderItem(g, b.id)).toBe(true);
+    expect(orderItem(g, 99_999)).toBe(false);
+    expect(ordersCost(g)).toBe(buyPrice(a) + buyPrice(b));
+    expect(cancelOrder(g, b.id)).toBe(true);
+    expect(g.save.orders).toEqual([{ itemId: a.id, equip: false }]);
+
+    g.save.gold = 100_000;
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(g.save.backpack.some((i) => i.id === a.id)).toBe(true);
+    expect(g.save.backpack.some((i) => i.id === b.id)).toBe(false);
+    expect(g.run!.result!.bought.map((i) => i.id)).toEqual([a.id]);
+    expect(g.save.orders).toEqual([]);
+    expect(g.save.shop.some((i) => i.id === a.id || i.id === b.id)).toBe(false);
+  });
+
+  it('are let go when the gold is not there, and the gold is kept', () => {
+    const g = climbing();
+    const offer = g.save.shop[0];
+    orderItem(g, offer.id, true);
+    retreat(g);
+    expect(g.run!.result!.missed.map((i) => i.id)).toEqual([offer.id]);
+    expect(g.run!.result!.bought).toEqual([]);
+    expect(hero(g).equipment).toEqual({});
+    expect(g.save.orders).toEqual([]);
+  });
+
+  it('are filled at the gate when the page was closed mid-climb', () => {
+    const g = climbing();
+    const offer = g.save.shop[0];
+    orderItem(g, offer.id);
+    g.save.gold = buyPrice(offer);
+    const reloaded: Game = { save: migrateSave(JSON.parse(JSON.stringify(g.save)))!, run: null };
+    enterTower(reloaded);
+    expect(reloaded.save.backpack.map((i) => i.id)).toContain(offer.id);
+    expect(reloaded.save.gold).toBe(0);
+  });
+});
+
 describe('building a character', () => {
   it('spends and refunds stat points', () => {
     const g = atGate();
@@ -513,12 +563,14 @@ describe('old saves', () => {
     old.version = 1;
     delete old.autoClimb;
     delete old.shop;
+    delete old.orders;
     old.chars.knight.equipment = { weapon: { id: 5, base: 'sword', rarity: 'common', level: 1 } };
     old.backpack = [{ id: 900, base: 'band', rarity: 'rare', level: 3 }];
     const save = migrateSave(old)!;
     expect(save.version).toBe(2);
     expect(save.autoClimb).toBe(true);
     expect(save.shop).toEqual([]);
+    expect(save.orders).toEqual([]);
     expect(save.chars.knight.equipment.weapon!.affixes).toEqual([]);
     expect(save.backpack[0].affixes).toEqual([]);
     delete (old as { towerId?: string }).towerId;
@@ -590,7 +642,7 @@ describe('applying a whole build', () => {
     refuse({ ...build, equipment: { ...build.equipment, offhand: offered } }, /cannot be worn there/);
   });
 
-  it('will not buy without the gold, the room or an open shop', () => {
+  it('will not buy without the gold or the room', () => {
     const { g, offered, build } = planning();
     build.equipment.weapon = offered;
     g.save.gold = 1;
@@ -600,9 +652,32 @@ describe('applying a whole build', () => {
     expect(buildProblem(g, build)).toMatch(/backpack/);
     g.save.backpack.length = 1;
     expect(buildProblem(g, build)).toBeNull();
+  });
+
+  it('orders the shop items during a climb, to be bought and worn back at the gate', () => {
+    const { g, offered, packed, build } = planning();
     beginClimb(g);
-    expect(buildProblem(g, build)).toMatch(/shop is closed/);
-    expect(applyBuild(g, build)).toBe(false);
+    build.equipment.weapon = offered;
+    build.equipment.trinket = undefined;
+    g.save.gold = 1;
+    // Gold is counted when the order is filled, not now.
+    expect(buildProblem(g, build)).toBeNull();
+    expect(applyBuild(g, build)).toBe(true);
+    expect(hero(g).points).toEqual(build.points);
+    expect(hero(g).equipment.weapon!.id).toBe(7000);
+    expect(orderFor(g, offered.id)).toEqual({ itemId: offered.id, equip: true });
+    expect(orderedBuild(g).equipment.weapon).toBe(offered);
+    // Going back to a backpack item keeps the order, but only to buy it.
+    expect(applyBuild(g, { ...build, equipment: { weapon: packed } })).toBe(true);
+    expect(orderFor(g, offered.id)!.equip).toBe(false);
+    expect(applyBuild(g, build)).toBe(true);
+
+    g.save.gold = 10_000;
+    retreat(g);
+    expect(hero(g).equipment.weapon).toBe(offered);
+    expect(g.save.gold).toBe(10_000 - buyPrice(offered) + g.run!.result!.reward);
+    expect(g.run!.result!.bought).toEqual([offered]);
+    expect(g.save.orders).toEqual([]);
   });
 
   it('can still move points and backpack items around during a climb', () => {

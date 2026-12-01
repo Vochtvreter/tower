@@ -148,6 +148,8 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
     g.save.seed = climbSeed(n);
     g.save.autoClimb = false;
+    // Orders would be bought on the way back in and spoil the gold count.
+    g.save.orders = [];
     const c = hero(g);
     if (options.build) {
       c.equipment = wornBy(c, options.build);

@@ -66,6 +66,7 @@ import type {
   Item,
   ItemStats,
   LogLine,
+  Order,
   Outcome,
   Rarity,
   Run,
@@ -271,6 +272,7 @@ export function newSave(seed = 12345): Save {
     seed: seed >>> 0,
     autoClimb: true,
     shop: [],
+    orders: [],
     pity: 0,
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
@@ -293,6 +295,7 @@ export function migrateSave(raw: unknown): Save | null {
   save.backpack.forEach(fix);
   save.shop = Array.isArray(save.shop) ? save.shop : [];
   save.shop.forEach(fix);
+  save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
@@ -479,6 +482,8 @@ export function restockShop(g: Game) {
     stock.push(makeItem(g, base.id, rollRarity(g, 'shop'), Math.max(1, best + drift)));
   }
   g.save.shop = stock;
+  // Orders were for the old stock.
+  g.save.orders = [];
 }
 
 export function rerollCost(g: Game): number {
@@ -494,15 +499,73 @@ export function rerollShop(g: Game): boolean {
 }
 
 export function buyItem(g: Game, itemId: number): boolean {
+  return shopOpen(g) && purchase(g, itemId);
+}
+
+/** Move a shop item into the backpack if the gold and room are there. Whether the shop is open is up to the caller. */
+function purchase(g: Game, itemId: number): boolean {
   const at = g.save.shop.findIndex((i) => i.id === itemId);
-  if (at < 0 || !shopOpen(g)) return false;
+  if (at < 0) return false;
   const item = g.save.shop[at];
   const price = buyPrice(item);
   if (g.save.gold < price || g.save.backpack.length >= BACKPACK_SIZE) return false;
   g.save.gold -= price;
   g.save.shop.splice(at, 1);
   g.save.backpack.push(item);
+  g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
   return true;
+}
+
+/** The order standing for a shop item, if there is one. */
+export function orderFor(g: Game, itemId: number): Order | undefined {
+  return g.save.orders.find((o) => o.itemId === itemId);
+}
+
+/**
+ * Put a shop item aside while the shop is closed, to be bought (and worn, with
+ * `equip`) as soon as the climber is back at the gate. Gold is not taken now:
+ * what the climb earns counts. Ordering it again only updates `equip`.
+ */
+export function orderItem(g: Game, itemId: number, equip = false): boolean {
+  if (shopOpen(g)) return false;
+  const item = g.save.shop.find((i) => i.id === itemId);
+  if (!item || (equip && !canUse(item, hero(g).classId))) return false;
+  const order = orderFor(g, itemId);
+  if (order) order.equip = equip;
+  else g.save.orders.push({ itemId, equip });
+  return true;
+}
+
+export function cancelOrder(g: Game, itemId: number): boolean {
+  const before = g.save.orders.length;
+  g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
+  return g.save.orders.length < before;
+}
+
+/** Gold the standing orders will cost. */
+export function ordersCost(g: Game): number {
+  return g.save.orders.reduce((n, o) => {
+    const item = g.save.shop.find((i) => i.id === o.itemId);
+    return n + (item ? buyPrice(item) : 0);
+  }, 0);
+}
+
+/** Buy what was ordered, in the order it was ordered, putting on what was meant to be worn. Clears the orders. */
+function fillOrders(g: Game): { bought: Item[]; missed: Item[] } {
+  const bought: Item[] = [];
+  const missed: Item[] = [];
+  for (const order of [...g.save.orders]) {
+    const item = g.save.shop.find((i) => i.id === order.itemId);
+    if (!item) continue;
+    if (!purchase(g, item.id)) {
+      missed.push(item);
+      continue;
+    }
+    bought.push(item);
+    if (order.equip) equipItem(g, item.id);
+  }
+  g.save.orders = [];
+  return { bought, missed };
 }
 
 /** How many floors of a tower have been beaten: climbed past, or the top one cleared. */
@@ -518,6 +581,8 @@ export function floorsBeaten(g: Game, towerId: string): number {
 export function enterTower(g: Game, towerId = g.save.towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   retreat(g);
+  // Orders left over from a climb that never came back (the page was closed mid-climb) are filled now.
+  if (g.save.orders.length > 0) fillOrders(g);
   const moved = g.save.towerId !== towerId;
   g.save.towerId = towerId;
   g.run = freshRun(g, towerId, null);
@@ -565,6 +630,7 @@ function finishRun(g: Game, outcome: Outcome) {
     gold: run.gold,
     reward,
     loot: run.loot,
+    ...fillOrders(g),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
   restockShop(g);
@@ -972,6 +1038,7 @@ function clampHp(g: Game) {
 export function chooseClass(g: Game, classId: ClassId) {
   g.save.classId = classId;
   g.save.shop = [];
+  g.save.orders = [];
   g.run = null;
 }
 
@@ -1101,8 +1168,8 @@ export function buildProblem(g: Game, build: Build): string | null {
       bought.push(slot);
     } else if (!c.equipment[slot]) packed--;
   }
-  if (bought.length > 0) {
-    if (!shopOpen(g)) return 'The shop is closed while you climb, so the shop items in this plan cannot be bought yet.';
+  // While the shop is closed they are ordered instead, and gold and room are counted when they are bought.
+  if (bought.length > 0 && shopOpen(g)) {
     if (cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
     // A bought item passes through the backpack, and the item it replaces stays there.
     for (const slot of bought) {
@@ -1123,7 +1190,11 @@ export function buildCost(g: Game, build: Build): number {
   return cost;
 }
 
-/** Put a whole build on at once: stat points, skills and items, buying any that are still in the shop. */
+/**
+ * Put a whole build on at once: stat points, skills and items, buying any that
+ * are still in the shop. While the shop is closed those are ordered instead,
+ * to be bought and worn when the climber is back at the gate.
+ */
 export function applyBuild(g: Game, build: Build): boolean {
   if (buildProblem(g, build)) return false;
   const c = hero(g);
@@ -1135,11 +1206,30 @@ export function applyBuild(g: Game, build: Build): boolean {
   for (const item of wanted) {
     if (g.save.backpack.some((i) => i.id === item.id)) equipItem(g, item.id);
   }
+  const open = shopOpen(g);
   for (const item of wanted) {
-    if (g.save.shop.some((i) => i.id === item.id) && buyItem(g, item.id)) equipItem(g, item.id);
+    if (!g.save.shop.some((i) => i.id === item.id)) continue;
+    if (!open) orderItem(g, item.id, true);
+    else if (buyItem(g, item.id)) equipItem(g, item.id);
+  }
+  // A slot that goes back to what is worn no longer waits for an item on order.
+  for (const order of g.save.orders) {
+    const item = g.save.shop.find((i) => i.id === order.itemId);
+    if (order.equip && item && build.equipment[itemSlot(item)]?.id !== item.id) order.equip = false;
   }
   clampHp(g);
   return true;
+}
+
+/** The climber's build once the items on order to be worn are bought and put on. */
+export function orderedBuild(g: Game): Build {
+  const c = hero(g);
+  const equipment = { ...c.equipment };
+  for (const order of g.save.orders) {
+    const item = g.save.shop.find((i) => i.id === order.itemId);
+    if (order.equip && item && canUse(item, c.classId)) equipment[itemSlot(item)] = item;
+  }
+  return { points: { ...c.points }, skills: [...c.skills], equipment };
 }
 
 export function toggleSkill(g: Game, skillId: string): boolean {

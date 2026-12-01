@@ -3,6 +3,7 @@ import {
   allocate,
   buyItem,
   buyPrice,
+  cancelOrder,
   canUse,
   equipBest,
   equipItem,
@@ -12,6 +13,8 @@ import {
   itemName,
   itemPower,
   itemSlot,
+  orderFor,
+  orderItem,
   rerollCost,
   rerollShop,
   sellItem,
@@ -516,7 +519,7 @@ function ShopTab() {
       <div class={`shop-banner ${open ? 'open' : 'closed'}`}>
         <div>
           <div class="pix14">{open ? 'The gate shop is open' : 'Closed while you climb'}</div>
-          <div class="fs14">{open ? 'Buy before you set off. New stock arrives after every climb.' : 'It reopens when you are back at the gate.'}</div>
+          <div class="fs14">{open ? 'Buy before you set off. New stock arrives after every climb.' : 'Order now: it is bought when you are back at the gate.'}</div>
         </div>
         {!open && (
           <button type="button" class="btn small" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
@@ -529,7 +532,8 @@ function ShopTab() {
         {game.save.shop.length === 0 && <div class="muted offer-empty">Sold out. New stock arrives after your next climb, or reroll below.</div>}
         {game.save.shop.map((item) => {
           const price = buyPrice(item);
-          const cant = !open ? 'The shop is closed while you climb.' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
+          const order = orderFor(game, item.id);
+          const cant = !open ? '' : game.save.gold < price ? 'Not enough gold.' : full ? 'Your backpack is full.' : '';
           // Short of gold is the one reason a player can act on, so the button says by how much.
           const short = open && game.save.gold < price;
           const usable = canUse(item, c.classId);
@@ -563,26 +567,47 @@ function ShopTab() {
                 )}
               </div>
               <div class="buy-col">
-                <button
-                  type="button"
-                  class={`btn buy ${cant ? '' : 'primary'} ${short ? 'short' : ''}`}
-                  disabled={!!cant}
-                  title={cant || undefined}
-                  onClick={() =>
-                    act(() => {
-                      if (buyItem(game, item.id)) {
-                        ui.selectedItem = item.id;
-                        toast(`Bought ${itemName(item)}. It is in your backpack.`);
-                      }
-                    })
-                  }
-                >
-                  <span class="buy-price">
-                    <Coin size={14} />
-                    {fmt(price)}
-                  </span>
-                  {short && <span class="need">{fmt(price - game.save.gold)} short</span>}
-                </button>
+                {!open ? (
+                  <button
+                    type="button"
+                    class={`btn buy ordering ${order ? 'good' : ''}`}
+                    aria-pressed={!!order}
+                    onClick={() => act(() => (order ? cancelOrder(game, item.id) : orderItem(game, item.id)))}
+                    {...tipProps(
+                      order ? 'On order' : 'Order',
+                      order
+                        ? `Bought for ${fmt(price)} gold the moment you are back at the gate${order.equip ? ' and put on' : ''}. Click to cancel.`
+                        : `The shop is closed while you climb. Order it and it is bought for ${fmt(price)} gold the moment you are back at the gate, before the shop restocks, if you have the gold and backpack room then.`,
+                    )}
+                  >
+                    <span class="buy-price">
+                      <Coin size={14} />
+                      {fmt(price)}
+                    </span>
+                    <span class="order-tag">{order ? 'Ordered' : 'Order'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    class={`btn buy ${cant ? '' : 'primary'} ${short ? 'short' : ''}`}
+                    disabled={!!cant}
+                    title={cant || undefined}
+                    onClick={() =>
+                      act(() => {
+                        if (buyItem(game, item.id)) {
+                          ui.selectedItem = item.id;
+                          toast(`Bought ${itemName(item)}. It is in your backpack.`);
+                        }
+                      })
+                    }
+                  >
+                    <span class="buy-price">
+                      <Coin size={14} />
+                      {fmt(price)}
+                    </span>
+                    {short && <span class="need">{fmt(price - game.save.gold)} short</span>}
+                  </button>
+                )}
               </div>
             </div>
           );

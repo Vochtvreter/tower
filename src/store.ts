@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, migrateSave, newSave, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
@@ -127,15 +127,15 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good') {
   notify();
 }
 
-/** A plan that matches the climber exactly as they are. */
+/** A plan that matches the climber as they are, wearing what is on order to be worn. */
 export function currentPlan(): Plan {
-  const c = hero(game);
+  const b = orderedBuild(game);
   const items: Plan['items'] = {};
   for (const slot of SLOTS) {
-    const item = c.equipment[slot];
+    const item = b.equipment[slot];
     if (item) items[slot] = item.id;
   }
-  return { points: { ...c.points }, skills: [...c.skills], items };
+  return { points: b.points, skills: b.skills, items };
 }
 
 export function openPlanner() {

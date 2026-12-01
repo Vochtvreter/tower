@@ -228,9 +228,15 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .plan-slot { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--night); }
 .plan-slot-name { flex: none; font-family: var(--pix); font-size: 12px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; }
 .plan-slot .clip { min-width: 0; padding-left: 12px; }
-.plan-options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 8px; padding: 2px 4px 0; }
-.plan-option { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.plan-option-tag { display: flex; align-items: center; gap: 3px; font-size: 15px; color: var(--muted); }
+.plan-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 8px; padding: 2px 4px 0; }
+.plan-option { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.plan-option-tag { height: 24px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--muted); }
+.btn.tiny { height: 24px; padding: 0 4px; gap: 3px; font-size: 10px; box-shadow: inset 0 2px 0 #5b5290, inset 0 -2px 0 var(--panel-2); }
+.btn.tiny.primary { box-shadow: inset 0 2px 0 var(--amber-hi), inset 0 -2px 0 var(--amber-lo); }
+.btn.tiny.good { box-shadow: inset 0 2px 0 #c9f7a8, inset 0 -2px 0 #4f9a35; }
+.plan-purse { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--night); font-size: 17px; line-height: 1.05; color: var(--muted); }
+.plan-purse .warn { color: #ff9aa0; }
+.plan-purse-gold { flex: none; display: inline-flex; align-items: center; gap: 5px; font-family: var(--pix); font-size: 13px; color: #ffe9a8; }
 .plan-progress { height: 4px; background: var(--night); }
 .plan-progress i { display: block; height: 100%; background: var(--amber); transition: width .25s ease; }
 .plan-table { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; padding: 6px 8px; background: var(--night); font-size: 19px; }
@@ -337,6 +343,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .next-up.big { color: var(--amber-hi); }
 .offer-empty { padding: 24px 12px; text-align: center; line-height: 1.05; }
 .btn.buy { min-width: 96px; height: 40px; }
+.btn.buy.ordering { height: 48px; flex-direction: column; gap: 1px; }
+.order-tag { font-family: var(--body); font-size: 16px; font-weight: 400; }
 
 /* ---- the gate card: last climb's results and the start button ---- */
 .gate-card { position: absolute; right: 30px; top: 100px; width: 272px; padding: 14px; display: flex; flex-direction: column; gap: 9px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
@@ -345,6 +353,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .gate-title.cleared { color: #ffc94a; text-shadow: 3px 3px 0 #5a3a10; }
 .new-best { display: flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 12px; color: #ffc94a; }
 .gate-loot { display: flex; align-items: center; gap: 6px; }
+.gate-missed { font-size: 16px; line-height: 1.05; color: #ff9aa0; }
 .gains { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; }
 .gain { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--muted); }
 .gain b { font-family: var(--pix); font-weight: 700; font-size: 16px; }
