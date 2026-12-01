@@ -40,23 +40,35 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
   class. Divide move durations by `--gs` so they keep up with the game speed.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
-  written as rows of palette keys on a 32px grid (48px for the boss) and used
-  exactly as drawn; `pixel.ts` only adds the rim light. Draw them at whole
-  multiples of the grid (96, 128, 160px; 192px for the boss) so pixels stay
-  square. A part's pivot in `heroes.css` / `enemies.css` is its hand or
+  written as rows of palette keys on a 32px grid (48px for a boss) and used
+  exactly as drawn; the rim light is added in code. Draw them at whole
+  multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
+  square. A part's pivot in `heroes.css` / `foes.css` is its hand, neck or
   shoulder as a percentage of the grid, so moving a part in the art means
   moving its `transform-origin`.
-- Monster animations: `EnemySprite` lists each monster's parts or frames;
-  `src/enemies.css` holds its stance, attack (`data-attack`), hurt
-  (`data-hurt`) and death (`.dying`). A new monster needs its sprites, a rig
-  entry and those four animations. A death must finish within 0.7s of run
-  time, which is how long the simulation keeps the body.
+- Enemy animations work the same way from what the simulation already exposes:
+  `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
+  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
+  are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
+  on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
+  (in `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a block in
+  `foes.css`. In that file,
+  wind-up rules must come after attack rules.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
   1920x1080.
-- The room scene is 840x440. The climber and everything in `heroes.css` and
-  `ClassFx.tsx` are authored 1.5x larger (144px climber, floor at 150 from the
-  bottom) and drawn inside `.authored`, which shrinks them to fit.
+- The room scene is 840x440. The climber and everything in `heroes.css`,
+  `ClassFx.tsx` and `FoeFx.tsx` are authored 1.5x larger (144px climber, floor
+  at 150 from the bottom) and drawn inside `.authored`, which shrinks them to
+  fit. Enemies (`FoeSprite`, `foes.css`) are drawn in the scene at its own
+  scale, so their motion is written in percentages of the sprite.
+- Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
+  order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
+  a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
+  `depthSteps`), not in floor numbers. The tower map and minimap draw any
+  layout from that data; a new tower needs a theme block in `styles.css` and a
+  silhouette on the Towers screen. Pacing for every tower is pinned in
+  `src/game/balance.test.ts`: retune there, with the bot, not by feel.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

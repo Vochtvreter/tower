@@ -4,7 +4,8 @@ An idle auto-battler about climbing a tower. Pick a climber, build their stats,
 skills and items, and watch them fight upward room by room. When health hits 0
 you fall back to the gate, keep everything you earned, and climb again stronger.
 
-This is the MVP: one tower (The Crooked Spire, 12 floors) and two classes.
+Two towers are playable, each 12 floors with a boss at the top: The Crooked
+Spire, and The Twin Fangs, which opens once the Spire is cleared. Two classes.
 
 ## Run it
 
@@ -38,11 +39,16 @@ manage things.
   skill has its own animation (a wide gold arc for Cleave, a ring of flame for
   Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
   levelling up and falling.
-- **Monsters.** Each kind fights in its own way too: the Gloom Slime leaps
-  and splats, the Belfry Bat swoops, the Bone Guard chops overhead, the
-  Lantern Wraith flares its lantern and the Bell Warden slams a hammer that
-  makes its bell toll. Each has its own way of being hurt and of dying.
-- **The look.** Lantern-lit: tall, dark figures on a 32px grid (the boss on
+- **Enemies.** Each kind has its own way of moving and fighting too, and winds
+  up visibly just before it strikes. The **Gloom Slime** drops from the
+  ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
+  rears and dives to bite; the **Bone Guard** pulls itself out of the floor and
+  brings a sword down while its skull chatters (and jumps off its neck when
+  hit); the **Lantern Wraith** flickers in and throws fire from its lantern;
+  **The Bell Warden** lands hard, then alternates a hammer slam that heaves the
+  floor with a toll of the bell it wears for a head. Elites burn red at the
+  edges.
+- **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
 - **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
@@ -59,9 +65,12 @@ manage things.
   gold, or sold, one at a time or all the weaker ones at once.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb.
-- **The tower.** The view zooms from the whole tower into the room the climber
+- **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
-  around it. Toggle between the two views at any time.
+  around it. Toggle between the two views at any time. The Twin Fangs is two
+  spires joined by rope bridges; its spiders and serpents leave a poison that
+  ignores armor and keeps hurting for a few seconds. Regen works against it.
+  A deeper tower has tougher enemies, better loot and a shop stocked to match.
 - **Window size.** The layout fills the window. A larger window is not just
   magnified: text and buttons grow only gently, and the extra space goes to a
   bigger stage and panel, with the room and the tower drawn at a larger zoom
@@ -72,8 +81,12 @@ manage things.
   starts by itself after a short wait unless auto-climb is switched off.
 
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
-climber a floor or two further every few climbs; a first clear takes an
-efficient player a few hours. `src/game/balance.test.ts` pins this down.
+climber a floor or two further every few climbs. Enemy strength grows by a
+fixed factor per floor up to a knee and more gently after it, so the top of a
+tower is a slope and not a wall: an efficient player clears the Spire in a bit
+over two hours and the Fangs in about four more. A new tower starts fast (the
+first climb gets several floors in) before it slows again.
+`src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
 when loaded. There is no offline progress yet.
@@ -93,8 +106,9 @@ when loaded. There is no offline progress yet.
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
-| `src/ui/EnemySprite.tsx` | A monster drawn from loose parts or two swapping frames |
-| `src/enemies.css` | All monster animation: stance, attack, hurt and death for each kind |
+| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and sword arm, lantern, bell and arms) |
+| `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
+| `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
 
 The simulation is deterministic for a given seed and has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
@@ -102,5 +116,5 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Towers II to IV are shown locked on the tower select screen but are not built.
+Towers III and IV are shown on the tower screen but are not built.
 Other things left out on purpose: offline progress, sound, a phone layout.

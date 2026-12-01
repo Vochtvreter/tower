@@ -250,7 +250,7 @@
 @keyframes wardIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes wVeil { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
-/* stunned by Shield Bash: seeing stars (enemies.css freezes it mid-move) */
+/* stunned by Shield Bash: seeing stars (foes.css freezes it mid-move) */
 .stun-stars { position: absolute; left: 50%; top: -4px; width: 0; height: 0; z-index: 3; }
 .enemy-wrap.slime .stun-stars { top: 24%; } .enemy-wrap.bat .stun-stars { top: 6%; }
 .stun-stars .orbit { position: absolute; left: -15px; top: -15px; animation: stunOrbit 1s linear infinite; }

@@ -25,11 +25,31 @@ const SLASH = 'M8 1h3v1h-3zM6 2h4v1h-4zM4 3h4v1h-4zM3 4h3v2h-3zM2 6h3v2h-3zM3 8h
 const BURST_RAYS = 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z';
 const BURST_CORE = 'M4 4h4v4h-4z';
 
+/**
+ * The loose parts of each enemy, back to front (see FoeSprite.tsx): a slime's
+ * face slides around its body, a bat's wings beat, the bone guard's skull and
+ * sword arm move on their own, the wraith swings its lantern and the Bell
+ * Warden has arms and a bell for a head. The art for each part is in
+ * lantern.ts, under the enemy's name followed by the part's.
+ */
+export const FOE_PARTS: Record<string, string[]> = {
+  slime: ['Body', 'Face'],
+  bat: ['WingL', 'WingR', 'Body'],
+  bones: ['Body', 'Weapon', 'Skull'],
+  wraith: ['Body', 'Lantern'],
+  warden: ['ArmR', 'Body', 'Runes', 'ArmL', 'Bell'],
+  spider: ['Legs', 'Body'],
+  serpent: ['Coil', 'Head'],
+  gargoyle: ['WingL', 'WingR', 'Body'],
+  matriarch: ['Legs', 'Body', 'Crown'],
+};
+
 export const ART: Record<string, Art> = {
   /* ---- climbers and monsters: Lantern-lit figures, drawn as they are (see lantern.ts) ---- */
   ...Object.fromEntries(Object.entries(LANTERN).map(([name, art]) => [name, { ...art, plain: true }])),
 
   /* ---- small map icons (8 grid) ---- */
+  fang: { size: 8, layers: [['#9ff7e6', 'M1 0h2v4h-2zM5 0h2v4h-2zM1 4h1v2h-1zM6 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1z'], ['#3fe0c5', 'M2 4h1v2h-1zM5 4h1v2h-1z']] },
   logo: { size: 8, layers: [['#ffb84a', 'M1 0h1v1h-1zM3 0h2v1h-2zM6 0h1v1h-1zM1 1h6v2h-6zM2 3h4v5h-4z'], ['#1d1a33', 'M3 6h2v2h-2z']] },
   coin: { size: 8, layers: [['#ffc94a', 'M2 0h4v1h-4zM1 1h6v1h-6zM0 2h8v4h-8zM1 6h6v1h-6zM2 7h4v1h-4z'], ['#d98a2b', 'M3 2h2v4h-2z']] },
   skull: { size: 8, layers: [['#8f89b3', SKULL], ['#211d3d', SKULL_HOLES]] },
@@ -97,6 +117,7 @@ export const ART: Record<string, Art> = {
       ],
     ],
   },
+  wisp: { size: 8, flat: true, layers: [['currentColor', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ffffff', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z']] },
   page: { size: 8, flat: true, layers: [['#fff3d6', 'M1 0h6v8h-6z'], ['#3fe0c5', 'M3 2h2v1h-2zM2 3h4v2h-4zM3 5h2v1h-2z']] },
   shard: { size: 8, flat: true, layers: [['#7fd4ff', 'M3 0h2v1h-2zM2 1h4v4h-4zM3 5h2v2h-2zM3 7h1v1h-1z'], ['#e6f7ff', 'M3 1h1v3h-1z']] },
   lightning: {
@@ -129,7 +150,7 @@ interface SpriteProps {
   style?: CSSProperties;
 }
 
-/** The sprite to show for a monster in a 32px slot: the boss is too big, so it has a head-and-shoulders crop. */
+/** The sprite to show for a monster in a 32px slot: a boss is too big, so it has a head-and-shoulders crop. */
 export function iconOf(type: string): string {
   return ART[`${type}Icon`] ? `${type}Icon` : type;
 }

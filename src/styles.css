@@ -266,21 +266,21 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .ruler .now { background: var(--amber); color: var(--night); font-weight: 700; justify-content: center; }
 .ruler .best { color: #ffc94a; }
 .ruler .boss { color: #ff8087; }
-.tower-grid { display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(255, 170, 70, .16)); }
+.tower-grid { --wall: #7d76a6; --wall-dark: #5b5580; --lit: #5a3550; --dim: #211d3d; --here: #7a4458; --solid: #4a4470; display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(255, 170, 70, .16)); }
 
-.room { position: relative; box-shadow: 0 0 0 4px var(--stone); display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+.room { position: relative; box-shadow: 0 0 0 4px var(--wall); display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 button.room { border: 0; padding: 0; cursor: pointer; }
-.room.lit { background-color: #5a3550; background-image: repeating-linear-gradient(0deg, rgba(18, 16, 31, .3) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(18, 16, 31, .22) 0 2px, transparent 2px 26px); }
-.room.dim { background-color: #211d3d; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .45) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .35) 0 2px, transparent 2px 26px); }
-.room.low { border-top: 14px solid var(--stone); }
-.room.current { background-color: #7a4458; z-index: 2; }
+.room.lit { background-color: var(--lit); background-image: repeating-linear-gradient(0deg, rgba(18, 16, 31, .3) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(18, 16, 31, .22) 0 2px, transparent 2px 26px); }
+.room.dim { background-color: var(--dim); background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .45) 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .35) 0 2px, transparent 2px 26px); }
+.room.low { border-top: 14px solid var(--wall); }
+.room.current { background-color: var(--here); z-index: 2; }
 .room.top { gap: 14px; }
 .pulse { animation: pulse 1.2s ease-in-out infinite; }
 .torch { position: absolute; top: 10px; width: 4px; height: 6px; background: var(--amber-hi); box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px 8px rgba(255, 170, 70, .5); animation: flick .9s ease-in-out infinite; }
 .ladder { position: absolute; top: -4px; bottom: 0; width: 10px; border-left: 2px solid #d99a56; border-right: 2px solid #d99a56; background: repeating-linear-gradient(0deg, #d99a56 0 2px, transparent 2px 8px); }
-.merlon { position: absolute; bottom: calc(100% + 4px); height: 8px; background: repeating-linear-gradient(90deg, var(--stone) 0 10px, transparent 10px 20px); }
+.merlon { position: absolute; bottom: calc(100% + 4px); height: 8px; background: repeating-linear-gradient(90deg, var(--wall) 0 10px, transparent 10px 20px); }
 .room.low .merlon { bottom: calc(100% + 18px); }
-.corbel { position: absolute; top: calc(100% + 4px); height: 28px; background: var(--stone-dark); }
+.corbel { position: absolute; top: calc(100% + 4px); height: 28px; background: var(--wall-dark); }
 .cl { clip-path: polygon(0 0, 100% 0, 100% 100%, 66% 100%, 66% 66%, 33% 66%, 33% 33%, 0 33%); }
 .cr { clip-path: polygon(0 0, 100% 0, 100% 33%, 66% 33%, 66% 66%, 33% 66%, 33% 100%, 0 100%); }
 .gate-door { position: absolute; left: -4px; bottom: 0; width: 10px; height: 30px; background: var(--ink); }
@@ -364,15 +364,15 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hero-wrap > .shadow { bottom: -12px; height: 9px; }
 /* Lasting effects on an enemy use the same authored scale. */
 .enemy-fx { position: absolute; left: 0; top: 0; width: 150%; height: 150%; transform: scale(calc(2 / 3)); transform-origin: 0 0; pointer-events: none; z-index: 3; }
-.enemy-wrap { position: absolute; left: 463px; bottom: 60px; z-index: 2; animation: spawn .3s ease-in-out; }
+.enemy-wrap { position: absolute; left: 463px; bottom: 60px; z-index: 2; }
+.enemy-wrap.dying { z-index: 1; }
 .enemy-wrap.elite { left: 447px; }
-.enemy-wrap.elite .enemy-sprite { filter: drop-shadow(3px 0 0 rgba(255, 93, 108, .75)) drop-shadow(-3px 0 0 rgba(255, 93, 108, .75)); }
 .enemy-wrap.boss { left: 416px; }
 .enemy-wrap.bat { bottom: 114px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
 .enemy-wrap.slime .plate { bottom: calc(72% + 10px); }
-.enemy-wrap.bat .plate { bottom: calc(100% + 2px); }
+.enemy-wrap.bat .plate { bottom: calc(96% + 6px); }
 .status-tag { color: #9ff7e6; }
 .shadow { position: absolute; left: 50%; transform: translateX(-50%); bottom: -8px; height: 6px; background: rgba(11, 10, 20, .45); }
 .enemy-wrap.bat .shadow { bottom: -62px; }
@@ -479,8 +479,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
 .banner-text.bad { color: #ff5d6c; text-shadow: 4px 4px 0 #4a1420; }
 .banner-text.good { color: #ffc94a; text-shadow: 4px 4px 0 #5a3a10; font-size: 34px; }
-/* a dying monster plays its own death (enemies.css) where it stood */
-.enemy-wrap.dying { animation: none; z-index: 1; }
 .float.crit { color: #fff3c4; font-size: 30px; text-shadow: 3px 3px 0 #b3401f; animation: critRise 1.3s var(--ease-out) forwards; }
 .float.gold { color: #ffd166; font-size: 14px; }
 
@@ -496,7 +494,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .bob { animation: bob 1.7s ease-in-out infinite; }
 .float { animation: rise 1.25s var(--ease-out) forwards; }
 .scene { animation: sceneIn .5s var(--ease-out); }
-.enemy-wrap { animation: spawn .4s var(--ease-out); }
 .hero-wrap.walk-out { animation: walkOut 1.2s cubic-bezier(.4, 0, .8, .6) forwards; }
 .hero-wrap.climb-up { animation: climbUp 1.5s ease-in-out forwards; }
 .hero-wrap.arrive-a { animation: arriveA .45s var(--ease-out); } .hero-wrap.arrive-b { animation: arriveB .45s var(--ease-out); }
@@ -517,7 +514,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @keyframes rise { 0% { transform: translateY(8px) scale(.5); opacity: 0; } 14% { transform: translateY(0) scale(1.18); opacity: 1; } 28% { transform: translateY(-4px) scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-48px) scale(.95); opacity: 0; } }
 @keyframes critRise { 0% { transform: translateY(8px) scale(.4) rotate(-6deg); opacity: 0; } 14% { transform: translateY(0) scale(1.35) rotate(3deg); opacity: 1; } 30% { transform: translateY(-6px) scale(1) rotate(0); } 78% { opacity: 1; } 100% { transform: translateY(-58px) scale(.95); opacity: 0; } }
-@keyframes spawn { 0% { transform: translateX(60px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes sceneIn { 0% { opacity: 0; transform: translateX(46px); } 100% { opacity: 1; transform: none; } }
 @keyframes walkOut { 0% { transform: translateX(0); opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(717px); opacity: 0; } }
 @keyframes climbUp { 0% { transform: translate(0, 0); } 42% { transform: translate(717px, 0); } 100% { transform: translate(717px, -600px); } }
@@ -539,3 +535,51 @@ button.room { border: 0; padding: 0; cursor: pointer; }
   .layer { transition: opacity .2s linear, visibility 0s; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }
+
+/* ------------------------------------------------------------------
+   Tower themes and Tower II's extra pieces
+   ------------------------------------------------------------------ */
+.tower-grid.theme-fangs { --wall: #6f93a3; --wall-dark: #4b6b7a; --lit: #2f5560; --dim: #16252e; --here: #3f7480; --solid: #2b4450; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(63, 224, 197, .14)); }
+.tower-view.theme-fangs { background: linear-gradient(180deg, #0c121c 0 18%, #0f1a26 18% 36%, #122431 36% 54%, #162f3c 54% 70%, #1b3c48 70% 84%, #234b55 84% 100%); }
+.tower-view.theme-fangs .hills.far { background: #12222c; }
+.tower-view.theme-fangs .hills.near { background: #0d1a22; }
+.theme-fangs .torch { background: #d6fff6; box-shadow: 0 0 0 2px #3fe0c5, 0 0 14px 8px rgba(63, 224, 197, .45); }
+.room.solid { background-color: var(--solid); background-image: repeating-linear-gradient(90deg, transparent 0 20px, rgba(11, 10, 20, .55) 20px 26px, transparent 26px 50px); background-size: 50px 14px; background-position: 0 14px; background-repeat: repeat-x; }
+.room.bridge { align-self: center; height: 12px; box-shadow: none; background-color: transparent; background-image: repeating-linear-gradient(90deg, #a86a32 0 6px, #7a4a22 6px 8px); border-top: 2px solid #c98a4a; overflow: visible; }
+.room.bridge.dim { opacity: .75; }
+.room.bridge .occupants { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); }
+.boss-tag.stacked { align-items: center; }
+.mini-row { position: relative; width: 81px; flex: none; background: none !important; }
+.mini-row i { position: absolute; top: 0; bottom: 0; background: #4a4466; }
+
+/* the room, in Tower II's colours (the scene is 840x440, see stage.ts) */
+.theme-fangs .room-frame { background-color: #1c2f38; }
+.theme-fangs.type-boss .room-frame { background-color: #2a1f3d; }
+.theme-fangs .floor { background-color: #2c4852; border-top-color: #7fa4b3; background-image: linear-gradient(180deg, #4b6b7a 0 4px, transparent 4px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 66px); }
+.theme-fangs .pillar.left { background: linear-gradient(90deg, #22363f 0 6px, #3a5460 6px 11px, #6f93a3 11px 15px, #3a5460 15px 24px, #22363f 24px); }
+.theme-fangs .pillar.right { background: linear-gradient(90deg, #22363f 0 6px, #3a5460 6px 15px, #6f93a3 15px 19px, #3a5460 19px 24px, #22363f 24px); }
+.theme-fangs .banner { background: #2f7480; box-shadow: inset 6px 0 0 #1f5560, inset -6px 0 0 #1f5560; }
+.theme-fangs .glow { background: radial-gradient(circle, rgba(63, 224, 197, .26) 0, rgba(63, 224, 197, .09) 40%, transparent 70%); }
+.theme-fangs .wall-torch .flick { filter: hue-rotate(125deg) saturate(.9); }
+
+/* a rope bridge between the spires: open sky, no walls */
+.bridge-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0c121c 0 20%, #0f1a26 20% 40%, #122431 40% 60%, #162f3c 60% 80%, #1b3c48 80% 100%); }
+.bridge-sky::after { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: #f4efe1; box-shadow: 150px 50px #f4efe1, 250px 130px #c2bedb, 340px 40px #f4efe1, 430px 170px #c2bedb, 520px 80px #f4efe1, 610px 140px #c2bedb, 700px 50px #f4efe1, 300px 220px #c2bedb, 580px 240px #f4efe1; animation: twinkle 3.6s ease-in-out infinite; }
+.bridge-spire { position: absolute; top: 0; bottom: 0; width: 88px; background-color: #22363f; background-image: repeating-linear-gradient(0deg, rgba(11, 10, 20, .5) 0 3px, transparent 3px 27px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 44px); }
+.bridge-spire.left { left: 0; box-shadow: 6px 0 0 #3a5460; }
+.bridge-spire.right { right: 0; box-shadow: -6px 0 0 #3a5460; }
+.bridge-rope { position: absolute; left: 88px; right: 88px; bottom: 96px; height: 56px; border-bottom: 4px solid #c98a4a; background: repeating-linear-gradient(90deg, #a86a32 0 4px, transparent 4px 44px); }
+.bridge-deck { position: absolute; left: 88px; right: 88px; bottom: 46px; height: 14px; background: repeating-linear-gradient(90deg, #a86a32 0 30px, #7a4a22 30px 34px); border-top: 4px solid #c98a4a; box-shadow: 0 6px 0 rgba(11, 10, 20, .45); }
+
+/* poison */
+.poison-tag { color: #a5ec7c; }
+.float.poison { color: #a5ec7c; font-size: 12px; }
+.hero-wrap.poisoned .hero-sprite { filter: drop-shadow(0 0 10px rgba(139, 224, 92, .9)); }
+
+/* two walks in a row (onto and off a bridge) must restart the animation */
+.hero-wrap.walk-out.alt { animation-name: walkOutB; }
+@keyframes walkOutB { 0% { transform: translateX(0); opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(717px); opacity: 0; } }
+
+.sil.open { background: #6f93a3; background-image: repeating-linear-gradient(90deg, transparent 0 9px, #9ff7e6 9px 15px, transparent 15px 24px); background-size: 24px 8px; background-position: 0 10px; }
+.sil.open-bridge { background: #a86a32; }
+.t-glow.cold { background: radial-gradient(ellipse at 50% 60%, rgba(63, 224, 197, .2) 0, transparent 68%); }
