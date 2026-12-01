@@ -2,6 +2,7 @@ import {
   AFFIX,
   BACKPACK_SIZE,
   BASE_CRIT,
+  DROP_CHANCE,
   CLASSES,
   ENEMIES,
   FLOOR_GOLD_BASE,
@@ -35,6 +36,7 @@ import {
   blockShare,
   classSkills,
   climbReward,
+  dropPityLimit,
   floorEnemyPool,
   skillSlots,
   xpToNext,
@@ -222,13 +224,9 @@ export function unspentPoints(c: Character): number {
   return (c.level - 1) * POINTS_PER_LEVEL - spent;
 }
 
-function newCharacter(classId: ClassId, save: Save): Character {
+/** A new climber: level 1, nothing equipped. Gear has to be found or bought. */
+function newCharacter(classId: ClassId): Character {
   const cls = CLASSES[classId];
-  const equipment: Partial<Record<Slot, Item>> = {};
-  for (const slot of SLOTS) {
-    const base = cls.starter[slot];
-    if (base) equipment[slot] = { id: save.nextItemId++, base, rarity: 'common', level: 1, affixes: [] };
-  }
   return {
     classId,
     name: cls.heroName,
@@ -236,7 +234,7 @@ function newCharacter(classId: ClassId, save: Save): Character {
     xp: 0,
     points: { health: 0, armor: 0, power: 0, speed: 0 },
     skills: [classSkills(classId)[0].id],
-    equipment,
+    equipment: {},
   };
 }
 
@@ -254,9 +252,10 @@ export function newSave(seed = 12345): Save {
     seed: seed >>> 0,
     autoClimb: true,
     shop: [],
+    pity: 0,
   };
-  save.chars.knight = newCharacter('knight', save);
-  save.chars.spellwright = newCharacter('spellwright', save);
+  save.chars.knight = newCharacter('knight');
+  save.chars.spellwright = newCharacter('spellwright');
   return save;
 }
 
@@ -275,6 +274,7 @@ export function migrateSave(raw: unknown): Save | null {
   save.shop = Array.isArray(save.shop) ? save.shop : [];
   save.shop.forEach(fix);
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
+  if (typeof save.pity !== 'number') save.pity = 0;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
   save.version = 2;
   return save as Save;
@@ -321,7 +321,7 @@ function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy
   const boss = type === 'warden';
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, floor - 1);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, floor - 1);
-  const maxHp = Math.round(hpBase * def.hp * (elite ? 2.6 : 1));
+  const maxHp = Math.round(hpBase * def.hp * (elite ? 2.2 : 1));
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, floor - 1) * def.xp * (elite ? 3 : 1);
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, floor - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
   return {
@@ -331,7 +331,7 @@ function spawnEnemy(g: Game, floor: number, type: string, elite: boolean): Enemy
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? 1.35 : 1),
+    power: powBase * def.power * (elite ? 1.25 : 1),
     armor: Math.round(def.armor[0] + def.armor[1] * floor),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
@@ -620,7 +620,14 @@ function enemyDies(g: Game, run: Run) {
   gainXp(g, run, e.xp);
   if (e.boss) addLoot(g, run, rollItem(g, floor, 'best'));
   else if (e.elite) addLoot(g, run, rollItem(g, floor, 'good'));
-  else if (rand(g) < 0.07) addLoot(g, run, rollItem(g, floor, 'normal'));
+  else {
+    // Ordinary drops are random, with a guarantee after a dry spell so gear keeps coming.
+    g.save.pity++;
+    if (rand(g) < DROP_CHANCE || g.save.pity >= dropPityLimit(floor)) {
+      g.save.pity = 0;
+      addLoot(g, run, rollItem(g, floor, 'normal'));
+    }
+  }
 
   run.enemy = null;
   if (run.queue.length > 0) {

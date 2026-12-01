@@ -1,9 +1,12 @@
-import { CLASSES, ITEM_BASES, STAT_INFO, classSkills } from '../game/data';
+import { CLASSES, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
 import { game, go, pickClass } from '../store';
 import { Sprite } from './sprites';
 import { css } from './css';
+
+/** What each class's item types are called on the card. */
+const GEAR_KIND: Record<string, string> = { sword: 'Wields swords', shield: 'Carries shields', mail: 'Wears mail', grimoire: 'Casts from grimoires', codex: 'Wards with codices', robe: 'Wears robes' };
 
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];
@@ -37,12 +40,12 @@ function ClassCard({ classId }: { classId: ClassId }) {
         </div>
         <div class="stack6">
           {SLOTS.map((slot) => {
-            const base = cls.starter[slot];
+            const base = cls.gear[slot];
             if (!base) return null;
             return (
               <div class="gear-line" key={slot}>
                 <Sprite name={base} size={24} />
-                {ITEM_BASES[base].names.common}
+                {GEAR_KIND[base]}
               </div>
             );
           })}
@@ -65,7 +68,7 @@ export function ClassSelect() {
       <div class="hall-floor" />
       <div class="title-block">
         <h1>Choose your climber</h1>
-        <div>Two ways up the tower. Each class keeps its own level; gold and items are shared.</div>
+        <div>Two ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
       </div>
       <div class="class-row">
         <ClassCard classId="knight" />

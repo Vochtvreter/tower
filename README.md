@@ -38,7 +38,9 @@ manage things.
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Skills.** Up to four slots, opening at levels 1, 3, 6 and 10. Skills fire
   on their own in battle.
-- **Items.** Weapon, off hand, armor and trinket, in four rarities. Rarer items
+- **Items.** Weapon, off hand, armor and trinket, in four rarities. Climbers
+  start with nothing equipped: gear drops from enemies (with a guarantee after
+  a dry spell) or is bought at the gate. Rarer items
   roll more bonus stats. Hover any item to see its stats compared with what you
   wear; a green arrow marks an upgrade. Items can be equipped, upgraded with
   gold, or sold, one at a time or all the weaker ones at once.
@@ -50,6 +52,10 @@ manage things.
   gold and items are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
   starts by itself after a short wait unless auto-climb is switched off.
+
+**Pacing.** The first climbs end on floor 1. Levels and found gear carry the
+climber a floor or two further every few climbs; a first clear takes an
+efficient player a few hours. `src/game/balance.test.ts` pins this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
 when loaded. There is no offline progress yet.

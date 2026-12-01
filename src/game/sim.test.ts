@@ -45,6 +45,14 @@ function climbing(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game
   return g;
 }
 
+/** Make the climber strong enough to get past the first floors, for tests about what comes after. */
+function strengthen(g: Game) {
+  const c = hero(g);
+  c.level = 12;
+  c.points = { health: 13, armor: 5, power: 15, speed: 0 };
+  if (g.run) g.run.hp = heroStats(c).maxHp;
+}
+
 function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 3600) {
   for (let t = 0; t < maxSeconds && !done(g); t += 0.05) step(g, 0.05);
 }
@@ -102,7 +110,8 @@ describe('a climb', () => {
     expect(g.run!.hp).toBe(0);
     const c = hero(g);
     const before = { level: c.level, xp: c.xp, gold: g.save.gold, floor: g.run!.floor + 1, items: g.save.backpack.length };
-    expect(before.level).toBeGreaterThan(1);
+    expect(before.xp + before.level).toBeGreaterThan(1);
+    expect(before.gold).toBeGreaterThan(0);
 
     runUntil(g, (x) => x.run!.phase === 'gate');
     const result = g.run!.result!;
@@ -127,8 +136,11 @@ describe('a climb', () => {
   });
 
   it('lets the player retreat to the gate and still pays the floor reward', () => {
-    const g = climbing();
+    const g = atGate();
+    strengthen(g);
+    beginClimb(g);
     runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
+    expect(g.run!.floor).toBe(1);
     const gold = g.save.gold;
     expect(retreat(g)).toBe(true);
     expect(g.run!.phase).toBe('gate');
@@ -148,6 +160,13 @@ describe('a climb', () => {
 });
 
 describe('items', () => {
+  it('are not handed out at the start: a new climber wears nothing', () => {
+    const g = atGate();
+    expect(hero(g).equipment).toEqual({});
+    expect(g.save.backpack).toEqual([]);
+    expect(g.save.gold).toBe(0);
+  });
+
   it('rolls more bonus stats on rarer items and counts them in the item stats', () => {
     expect(RARITY_AFFIXES.common).toBe(0);
     expect(RARITY_AFFIXES.epic).toBe(3);
@@ -195,6 +214,8 @@ describe('items', () => {
     expect(sellItem(g, 600)).toBe(true);
     expect(g.save.gold).toBe(sellValue(junk));
 
+    g.save.backpack.push(item(604, 'sword', 'common', 3));
+    expect(equipItem(g, 604)).toBe(true);
     g.save.backpack.push(item(601, 'grimoire', 'epic', 9), item(602, 'sword', 'common', 1), item(603, 'sword', 'rare', 8));
     expect(weakerItems(g).map((i) => i.id).sort()).toEqual([601, 602]);
     const gold = g.save.gold;
@@ -203,11 +224,14 @@ describe('items', () => {
     expect(g.save.backpack.map((i) => i.id)).toEqual([603]);
     expect(equipBest(g)).toBe(1);
     expect(hero(g).equipment.weapon!.id).toBe(603);
+    expect(g.save.backpack.map((i) => i.id)).toEqual([604]);
   });
 
   it('upgrades items for gold', () => {
     const g = atGate();
-    const sword = hero(g).equipment.weapon!;
+    const sword = item(610, 'sword', 'common', 1);
+    g.save.backpack.push(sword);
+    expect(equipItem(g, 610)).toBe(true);
     expect(upgradeItem(g, sword.id)).toBe(false);
     g.save.gold = upgradeCost(sword);
     expect(upgradeItem(g, sword.id)).toBe(true);
@@ -287,7 +311,7 @@ describe('old saves', () => {
     old.version = 1;
     delete old.autoClimb;
     delete old.shop;
-    delete old.chars.knight.equipment.weapon.affixes;
+    old.chars.knight.equipment = { weapon: { id: 5, base: 'sword', rarity: 'common', level: 1 } };
     old.backpack = [{ id: 900, base: 'band', rarity: 'rare', level: 3 }];
     const save = migrateSave(old)!;
     expect(save.version).toBe(2);

@@ -65,6 +65,8 @@ export interface Save {
   autoClimb: boolean;
   /** Items the gate shop currently offers. */
   shop: Item[];
+  /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
+  pity: number;
 }
 
 export interface Enemy {

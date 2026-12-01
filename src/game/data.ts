@@ -15,7 +15,8 @@ export interface ClassDef {
   perLevel: { health: number; power: number };
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
-  starter: Partial<Record<Slot, string>>;
+  /** The item type this class uses in each slot. Climbers start with nothing equipped. */
+  gear: Partial<Record<Slot, string>>;
   attackVerb: string;
 }
 
@@ -26,10 +27,10 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     heroName: 'Garrick',
     tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
     accent: '#ffb84a',
-    base: { health: 120, armor: 12, power: 9, speed: 1.0 },
+    base: { health: 200, armor: 12, power: 15, speed: 1.0 },
     perLevel: { health: 9, power: 1.0 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
-    starter: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
+    gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
     attackVerb: 'slashes',
   },
   spellwright: {
@@ -38,10 +39,10 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     heroName: 'Isolde',
     tagline: 'Casts from books. Fragile, but ends fights fast with written spells.',
     accent: '#3fe0c5',
-    base: { health: 72, armor: 3, power: 11, speed: 1.15 },
+    base: { health: 150, armor: 3, power: 18, speed: 1.15 },
     perLevel: { health: 5, power: 0.9 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
-    starter: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
+    gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
     attackVerb: 'blasts',
   },
 };
@@ -78,7 +79,7 @@ export function statText(stat: BonusStat, value: number): string {
 }
 
 export function xpToNext(level: number): number {
-  return Math.round(30 * Math.pow(level, 1.7));
+  return Math.round(30 * Math.pow(level, 1.62));
 }
 
 /** Share of a hit that armor blocks, 0..1. */
@@ -174,6 +175,12 @@ export const AFFIX: Record<BonusStat, [number, number]> = {
 export const POWER_WEIGHT: Record<BonusStat, number> = { health: 0.4, armor: 2, power: 4, speed: 220, crit: 3, regen: 10 };
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 export const BACKPACK_SIZE = 18;
+/** Chance that an ordinary enemy drops an item. */
+export const DROP_CHANCE = 0.08;
+/** After this many kills without a drop, the next kill is guaranteed to drop one. */
+export function dropPityLimit(floor: number): number {
+  return 4 + 2 * floor;
+}
 export const SHOP_SIZE = 6;
 
 /* ------------------------------------------------------------------ */
@@ -196,7 +203,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
   bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [6, 1.5], xp: 1.4 },
   wraith: { id: 'wraith', name: 'Lantern Wraith', hp: 0.85, power: 1.5, interval: 1.6, armor: [0, 0], xp: 1.5 },
-  warden: { id: 'warden', name: 'The Bell Warden', hp: 9, power: 2.1, interval: 2.2, armor: [30, 0], xp: 14 },
+  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [30, 0], xp: 14 },
 };
 
 /** Which enemy types roam a floor (1-based). */
@@ -209,14 +216,14 @@ export function floorEnemyPool(floor: number): string[] {
   return ['bones', 'wraith'];
 }
 
-export const FLOOR_HP_BASE = 24;
-export const FLOOR_HP_GROWTH = 1.37;
-export const FLOOR_POWER_BASE = 5;
-export const FLOOR_POWER_GROWTH = 1.29;
+export const FLOOR_HP_BASE = 120;
+export const FLOOR_HP_GROWTH = 1.34;
+export const FLOOR_POWER_BASE = 24;
+export const FLOOR_POWER_GROWTH = 1.255;
 export const FLOOR_XP_BASE = 6;
-export const FLOOR_XP_GROWTH = 1.24;
+export const FLOOR_XP_GROWTH = 1.36;
 export const FLOOR_GOLD_BASE = 3;
-export const FLOOR_GOLD_GROWTH = 1.2;
+export const FLOOR_GOLD_GROWTH = 1.3;
 
 /* ------------------------------------------------------------------ */
 /* Towers                                                              */
