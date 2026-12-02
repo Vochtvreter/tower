@@ -1,5 +1,6 @@
 import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, itemEffect, itemName, itemSlot, itemStats, outranks, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
+import { buyPrice, canUse, cleaveEvery, hero, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
+import type { ItemKind } from '../game/data';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { game, heroStatsNow, showTip, tipHandlers, tipProps, ui } from '../store';
@@ -50,8 +51,8 @@ export function wornFor(item: Item): Item | undefined {
 
 /**
  * True when wearing the item is plainly a step up: it fills an empty slot, or
- * it is the same kind as what is worn in a higher tier or rarity. An item of
- * another kind is never marked: that is a choice, not an upgrade.
+ * it is a bigger one of the kind that is worn. An item of another kind is
+ * never marked: that is a choice, not an upgrade.
  */
 export function isUpgrade(item: Item): boolean {
   const c = hero(game);
@@ -70,30 +71,45 @@ export function versus(item: Item): string {
   const c = hero(game);
   if (!canUse(item, c.classId)) return `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only`;
   const worn = c.equipment[itemSlot(item)];
+  const have = owned(game, item.base);
+  if (worn?.id === item.id) return 'Equipped';
+  if (have && have.id !== item.id && !outranks(item, have)) return `Your ${itemName(have)} is as good or better`;
   if (!worn) return 'Fills an empty slot';
-  if (worn.id === item.id) return 'Equipped';
   if (item.base !== worn.base) return `A different kind from your ${ITEM_KINDS[worn.base].name}`;
-  if (outranks(item, worn)) return `A better ${ITEM_KINDS[worn.base].name} than yours`;
-  if (outranks(worn, item)) return `Yours is the better ${ITEM_KINDS[worn.base].name}`;
-  return `Same kind and rank as yours`;
+  if (outranks(item, worn)) return `A better ${ITEM_KINDS[worn.base].name} than yours: replaces it`;
+  return 'In your collection';
 }
 
-/** "Power +12 · Crit +3%" */
+/** "Rare · Tier I · Power +9% quality" */
+export function gradeText(item: Item): string {
+  const q = item.quality ? ` · ${STAT_INFO[item.quality.stat].name} +${Math.round(item.quality.bonus * 100)}% quality` : '';
+  return `${RARITY_NAME[item.rarity]} · ${tierText(item)}${q}`;
+}
+
+/** "−12% armor" */
+export function costText(kind: ItemKind | Item): string {
+  const cost = 'base' in kind ? itemCost(kind) : kind.cost;
+  return `−${Math.round(cost.share * 100)}% ${STAT_INFO[cost.stat].name.toLowerCase()}`;
+}
+
+/** "Power +12 · Crit +3% · −12% armor" */
 export function statSummary(item: Item): string {
   const stats = itemStats(item);
-  return BONUS_STATS.filter((s) => stats[s] !== undefined)
-    .map((s) => `${STAT_INFO[s].name} +${statText(s, stats[s]!)}`)
-    .join(' · ');
+  return [...BONUS_STATS.filter((s) => stats[s] !== undefined).map((s) => `${STAT_INFO[s].name} +${statText(s, stats[s]!)}`), costText(item)].join(' · ');
 }
 
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 /**
- * What an item's kind does beyond stats, and, when it would replace a worn
- * item of another kind, what that one did: wearing the new one gives it up.
+ * What an item's kind does beyond stats and what wearing it costs, and, when
+ * it would replace a worn item of another kind, what that one did and cost:
+ * wearing the new one gives up the first and is rid of the second.
  */
 export function EffectLines({ item, against }: { item: Item; against?: Item }) {
   const mine = itemEffect(item);
-  const theirs = against && against.base !== item.base ? itemEffect(against) : undefined;
-  if (!mine && !theirs) return null;
+  const other = against && against.base !== item.base ? against : undefined;
+  const theirs = other ? itemEffect(other) : undefined;
+  const cost = itemCost(item);
   return (
     <div class="effect-lines">
       {mine && (
@@ -102,10 +118,24 @@ export function EffectLines({ item, against }: { item: Item; against?: Item }) {
           <span>{mine.text}</span>
         </div>
       )}
+      <div class="effect-line cost">
+        <i aria-hidden="true">▾</i>
+        <span>
+          Costs {Math.round(cost.share * 100)}% of your {STAT_INFO[cost.stat].name.toLowerCase()}
+        </span>
+      </div>
       {theirs && (
         <div class="effect-line lost">
           <i aria-hidden="true">−</i>
-          <span>Gives up: {theirs.text.charAt(0).toLowerCase() + theirs.text.slice(1)}</span>
+          <span>Gives up: {lower(theirs.text)}</span>
+        </div>
+      )}
+      {other && (
+        <div class="effect-line freed">
+          <i aria-hidden="true">+</i>
+          <span>
+            Rid of the {itemName(other)}&apos;s cost: {costText(other).slice(1)}
+          </span>
         </div>
       )}
     </div>
@@ -126,7 +156,10 @@ export function StatLines({ item, against }: { item: Item; against?: Item }) {
         return (
           <div class="stat-line" key={s}>
             <i style={css({ background: STAT_INFO[s].color })} />
-            <span class="grow">{STAT_INFO[s].name}</span>
+            <span class="grow">
+              {STAT_INFO[s].name}
+              {item.quality?.stat === s && <span class="quality" title="Quality bonus"> +{Math.round(item.quality.bonus * 100)}%</span>}
+            </span>
             <b>{a ? `+${statText(s, a)}` : '—'}</b>
             {against && (
               <span class={`diff ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}`}>
@@ -142,8 +175,12 @@ export function StatLines({ item, against }: { item: Item; against?: Item }) {
 
 interface ItemTileProps {
   item?: Item;
-  where?: 'worn' | 'pack' | 'shop' | 'loot';
+  where?: 'worn' | 'owned' | 'shop' | 'loot';
   selected?: boolean;
+  /** Mark the tile as the one worn in its slot. */
+  worn?: boolean;
+  /** Dim the tile: a find that was sold. */
+  faded?: boolean;
   height?: number;
   icon?: number;
   onClick?: () => void;
@@ -151,22 +188,23 @@ interface ItemTileProps {
 }
 
 /** A square slot that shows an item (or an empty frame), with a hover tip. */
-export function ItemTile({ item, where = 'pack', selected, height = 60, icon = 40, onClick, onDblClick }: ItemTileProps) {
+export function ItemTile({ item, where = 'owned', selected, worn, faded, height = 60, icon = 40, onClick, onDblClick }: ItemTileProps) {
   if (!item) return <div class="tile empty" style={css({ height })} aria-hidden="true" />;
   const usable = canUse(item, hero(game).classId);
-  const better = where !== 'worn' && isUpgrade(item);
+  const better = where !== 'worn' && where !== 'loot' && isUpgrade(item);
   const tip = tipHandlers((el) => showTip(el, { kind: 'item', item, where }));
   const style = css({ height, borderColor: RARITY_COLOR[item.rarity] });
-  const cls = `tile rarity-${item.rarity} ${selected ? 'selected' : ''} ${usable ? '' : 'unusable'}`;
+  const cls = `tile rarity-${item.rarity} ${selected ? 'selected' : ''} ${usable ? '' : 'unusable'} ${worn ? 'worn' : ''} ${faded ? 'faded' : ''}`;
   const inner = (
     <>
       <Sprite name={ITEM_KINDS[item.base].id} size={icon} />
       <span class="tile-level">T{item.tier}</span>
-      {item.plus > 0 && <span class="tile-plus">+{item.plus}</span>}
+      {item.quality && <span class="tile-plus" aria-hidden="true">★</span>}
+      {worn && <span class="tile-worn">Worn</span>}
       {better && <span class="tile-up" aria-hidden="true" />}
     </>
   );
-  const label = `${itemName(item)}, ${RARITY_NAME[item.rarity].toLowerCase()}, ${tierText(item).toLowerCase()}${better ? ', a step up from what you wear' : ''}${selected ? ', selected' : ''}`;
+  const label = `${itemName(item)}, ${RARITY_NAME[item.rarity].toLowerCase()}, ${tierText(item).toLowerCase()}${worn ? ', worn' : ''}${better ? ', a step up from what you wear' : ''}${selected ? ', selected' : ''}`;
   if (!onClick) {
     return (
       <div class={cls} style={style} tabIndex={0} role="img" aria-label={label} {...tip}>
@@ -179,6 +217,22 @@ export function ItemTile({ item, where = 'pack', selected, height = 60, icon = 4
       {inner}
     </button>
   );
+}
+
+/** A kind the collection does not hold yet: its art in shadow, and what it would do. */
+export function KindTile({ kind, height = 60, icon = 40 }: { kind: ItemKind; height?: number; icon?: number }) {
+  const gives = BONUS_STATS.filter((s) => kind.stats[s] !== undefined).map((s) => STAT_INFO[s].name.toLowerCase());
+  const body = `Not found yet. Gives ${listText(gives)}${kind.effect ? `. ${kind.effect.text}` : ''}. Costs ${Math.round(kind.cost.share * 100)}% of your ${STAT_INFO[kind.cost.stat].name.toLowerCase()}.`;
+  return (
+    <div class="tile unknown" style={css({ height })} tabIndex={0} role="img" aria-label={`${kind.name}: ${body}`} {...tipProps(kind.name, body)}>
+      <Sprite name={kind.id} size={icon} />
+    </div>
+  );
+}
+
+/** "a, b and c" */
+function listText(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 interface SkillTileProps {
@@ -235,7 +289,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     </>
   );
   // Once the climber has the skill, describe it with their tree upgrades and gear counted in.
-  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id) : skill.desc;
+  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id, stats) : skill.desc;
   const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (
@@ -283,21 +337,26 @@ export function Tooltip() {
       </div>
       <div class="tip-sub">
         {RARITY_NAME[item.rarity]} {SLOT_NAME[kind.slot].toLowerCase()} · {tierText(item)}
+        {item.quality && ` · ${STAT_INFO[item.quality.stat].name} +${Math.round(item.quality.bonus * 100)}% quality`}
         {!usable && <span class="warn"> · {c.classId === 'knight' ? 'Spellwright' : 'Knight'} only</span>}
       </div>
       <StatLines item={item} against={usable ? worn : undefined} />
       <EffectLines item={item} against={usable ? worn : undefined} />
-      <div class="tip-note">{tip.where === 'worn' ? 'Equipped' : versus(item)}</div>
+      <div class="tip-note">{tip.where === 'worn' ? 'Equipped' : tip.where === 'loot' ? lootNote(item) : versus(item)}</div>
       <div class="tip-foot">
-        <span>{worn && usable ? 'Changes are against it' : ''}</span>
-        {tip.where === 'shop' ? (
+        <span>{worn && usable ? 'Changes are against what you wear' : ''}</span>
+        {tip.where === 'shop' && (
           <span class="price"><Coin size={14} />{fmt(buyPrice(item))}</span>
-        ) : (
-          <span class="price muted">Sells for <Coin size={14} />{fmt(sellValue(item))}</span>
         )}
       </div>
     </div>
   );
+}
+
+/** What became of a find from the last climb. */
+function lootNote(item: Item): string {
+  if (game.run?.result?.sold.includes(item.id)) return `You had one as good or better: sold for ${fmt(sellValue(item))} gold`;
+  return 'Kept in your collection';
 }
 
 export function Toast() {

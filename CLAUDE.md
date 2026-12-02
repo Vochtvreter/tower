@@ -44,13 +44,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   all luck comes from `rand(g)`, never `Math.random()`. Keep it that way so it
   stays testable and forecasts stay stable. How much luck there is lives in the
   spread constants in `src/game/data.ts`. UI state lives in `src/store.ts`.
-- Items: a kind (`ITEM_KINDS` in `src/game/data.ts`) only ever gives things,
-  stats or one effect, never a penalty. Trade-offs come from what the other
-  kinds in the slot give instead. Do not add a single "item score" or an
-  equip-best to the game: choosing kinds is the player's job. The balance bot
-  has its own rule of thumb (`buildWorth` in `src/game/bot.ts`) and nothing in
-  the UI may use it. After changing item or stat numbers, run the pacing test
-  and look at more than its three seeds: luck moves single floors a lot.
+- Items: every kind (`ITEM_KINDS` in `src/game/data.ts`) is a trade-off: stats
+  and at most one effect, against a `cost` that takes a share of one stat's
+  total. The cost does not grow with tier or rarity, so within a kind bigger is
+  always better and only kinds are a choice. Item stats are fixed by kind,
+  tier and rarity; the only roll is a rare-or-better item's quality (one stat,
+  up to `QUALITY_MAX`), and every rarity must beat the best quality of the one
+  below (a test checks this). The collection (`save.collection`) holds one item
+  per kind; `storeItem` in `sim.ts` is the only way in, and a better find keeps
+  the old item's id so worn items, plans and orders follow it. Every class
+  needs at least three kinds in every slot. Do not add a single "item score"
+  or an equip-best to the game: choosing kinds is the player's job. The
+  balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
+  and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`; the shop
+  never sells above rare. After changing item or stat numbers, run the pacing
+  test and look at more than its three seeds: luck moves single floors a lot.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end

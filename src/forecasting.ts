@@ -4,7 +4,7 @@ import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './g
 import type { Forecast, Tally } from './game/forecast';
 import { hero } from './game/sim';
 import type { Build, Save } from './game/types';
-import { game, notify, notifySoon } from './store';
+import { game, notify, notifySoon, saveShown } from './store';
 
 /**
  * Forecasts for the UI. Components ask for one while rendering. A first batch
@@ -40,8 +40,16 @@ function towerId(): string {
   return game.run?.towerId ?? 'crooked';
 }
 
+/** The key of the climber's own build, kept until the save or the tower changes. */
+let ownKey: { save: string; tower: string; key: string } | null = null;
+
 function keyFor(build: Build | null): string {
-  return buildKey(hero(game), towerId(), build);
+  if (build) return buildKey(hero(game), towerId(), build);
+  // Asked for on every frame; working it out means writing the whole build as text.
+  const save = saveShown();
+  const tower = towerId();
+  if (!ownKey || ownKey.save !== save || ownKey.tower !== tower) ownKey = { save, tower, key: buildKey(hero(game), tower, null) };
+  return ownKey.key;
 }
 
 function getWorker(): Worker | null {

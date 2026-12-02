@@ -1,6 +1,4 @@
 import {
-  AFFIX,
-  BACKPACK_SIZE,
   BASE_CRIT,
   DROP_CHANCE,
   CLASSES,
@@ -23,10 +21,13 @@ import {
   MAX_CRIT,
   POINTS_PER_LEVEL,
   POINT_VALUE,
-  MAX_PLUS,
-  PLUS_STEP,
-  RARITY_AFFIXES,
+  MAX_COST,
+  QUALITY_MAX,
+  QUALITY_MIN,
+  QUALITY_RARITIES,
   RARITY_MULT,
+  RARITY_NAME,
+  RARITY_WEIGHTS,
   RARITY_VALUE,
   ROOM_HEAL,
   SHOP_SIZE,
@@ -35,8 +36,6 @@ import {
   TIER_GOLD,
   TIER_SCALE,
   TIER_SCALE_SOFT,
-  UPGRADE_GROWTH,
-  UPGRADE_PRICE,
   TOWERS,
   TOWER_ORDER,
   T_CLIMB,
@@ -68,10 +67,9 @@ import {
   SKILL_POINT_EVERY,
   xpToNext,
 } from './data';
-import type { TowerDef, TreeNode } from './data';
+import type { DropSource, TowerDef, TreeNode } from './data';
 import type {
   ActKind,
-  Affix,
   BonusStat,
   Build,
   Character,
@@ -87,6 +85,7 @@ import type {
   LogLine,
   Order,
   Outcome,
+  Quality,
   Rarity,
   Run,
   RunResult,
@@ -94,7 +93,7 @@ import type {
   Slot,
   StatId,
 } from './types';
-import { BONUS_STATS, SLOTS, STAT_IDS } from './types';
+import { BONUS_STATS, RARITIES, SLOTS, STAT_IDS } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Random numbers (deterministic from save.seed)                       */
@@ -133,23 +132,17 @@ function tierIndex(item: Item): number {
   return Math.min(TIER_SCALE.length - 1, Math.max(0, item.tier - 1));
 }
 
-/** Everything an item grants in stats: its kind's own lines plus its rolled bonus stats. */
+/** Everything an item grants in stats: its kind's own lines grown by tier, rarity and quality. */
 export function itemStats(item: Item): ItemStats {
   const kind = ITEM_KINDS[item.base];
   const t = tierIndex(item);
-  const grown = 1 + PLUS_STEP * item.plus;
-  const size = (stat: BonusStat) => (stat === 'speed' || stat === 'crit' ? TIER_SCALE_SOFT[t] : TIER_SCALE[t]) * grown;
-  const raw: ItemStats = {};
-  for (const stat of BONUS_STATS) {
-    const own = kind.stats[stat];
-    if (own !== undefined) raw[stat] = own * size(stat) * RARITY_MULT[item.rarity];
-  }
-  for (const affix of item.affixes) {
-    raw[affix.stat] = (raw[affix.stat] ?? 0) + AFFIX[affix.stat] * size(affix.stat) * affix.roll;
-  }
   const out: ItemStats = {};
   for (const stat of BONUS_STATS) {
-    if (raw[stat] !== undefined) out[stat] = roundStat(stat, raw[stat]!);
+    const own = kind.stats[stat];
+    if (own === undefined) continue;
+    const size = stat === 'speed' || stat === 'crit' ? TIER_SCALE_SOFT[t] : TIER_SCALE[t];
+    const quality = item.quality?.stat === stat ? 1 + item.quality.bonus : 1;
+    out[stat] = roundStat(stat, own * size * RARITY_MULT[item.rarity] * quality);
   }
   return out;
 }
@@ -159,12 +152,17 @@ export function itemEffect(item: Item) {
   return ITEM_KINDS[item.base].effect;
 }
 
+/** What wearing the item costs: a share of one stat's total. The same in every tier and rarity. */
+export function itemCost(item: Item) {
+  return ITEM_KINDS[item.base].cost;
+}
+
 export function noEffects(): Effects {
   return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0, goldFind: 0, antivenom: 0 };
 }
 
 export function itemName(item: Item): string {
-  return `${ITEM_KINDS[item.base].name}${item.plus > 0 ? ` +${item.plus}` : ''}`;
+  return ITEM_KINDS[item.base].name;
 }
 
 export function itemSlot(item: Item): Slot {
@@ -176,20 +174,21 @@ export function canUse(item: Item, classId: ClassId): boolean {
   return c === null || c === classId;
 }
 
-/** How big an item's own stat lines are next to a common, unupgraded tier I item of its kind. */
-function itemSize(item: Item): number {
-  return TIER_SCALE[tierIndex(item)] * RARITY_MULT[item.rarity] * (1 + PLUS_STEP * item.plus);
+/**
+ * How big an item is next to a common tier I item of its kind: tier, then
+ * rarity, then quality. A rarity step is bigger than any quality, and a tower's
+ * best items stay ahead of the next tower's commonest ones.
+ */
+export function itemRank(item: Item): number {
+  return TIER_SCALE[tierIndex(item)] * RARITY_MULT[item.rarity] * (1 + (item.quality?.bonus ?? 0) / 4);
 }
 
 /**
- * True when `item` is the same kind as `than` and plainly bigger as it stands,
- * counting tier, rarity and upgrades. A fresh item of the next tier does not
- * outrank a fully upgraded one of the last until it has upgrades of its own.
- * Different kinds never outrank one another; which of those to wear is the
- * player's call.
+ * True when `item` is the same kind as `than` and bigger. Different kinds
+ * never outrank one another; which of those to wear is the player's call.
  */
 export function outranks(item: Item, than: Item): boolean {
-  return item.base === than.base && itemSize(item) > itemSize(than) + 1e-9;
+  return item.base === than.base && itemRank(item) > itemRank(than) + 1e-9;
 }
 
 /** What the gate shop charges for an item. */
@@ -197,54 +196,43 @@ export function buyPrice(item: Item): number {
   return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * RARITY_VALUE[item.rarity]);
 }
 
+/** Gold paid for a find the collection already has as good or better. */
 export function sellValue(item: Item): number {
   return Math.max(1, Math.round(buyPrice(item) * 0.25));
 }
 
-const UPGRADE_RARITY: Record<Rarity, number> = { common: 0.8, uncommon: 1, rare: 1.25, epic: 1.6 };
-
-export function canUpgrade(item: Item): boolean {
-  return item.plus < MAX_PLUS;
-}
-
-export function upgradeCost(item: Item): number {
-  return Math.round(UPGRADE_PRICE * Math.pow(UPGRADE_GROWTH, item.plus) * TIER_GOLD[tierIndex(item)] * UPGRADE_RARITY[item.rarity]);
-}
-
-function rollAffixes(g: Game, rarity: Rarity): Affix[] {
-  const pool = [...BONUS_STATS];
-  const out: Affix[] = [];
-  for (let i = 0; i < RARITY_AFFIXES[rarity]; i++) {
-    const at = Math.floor(rand(g) * pool.length);
-    const stat = pool.splice(at, 1)[0];
-    out.push({ stat, roll: Math.round((0.7 + rand(g) * 0.3) * 100) / 100 });
-  }
-  return out;
+/** A rare or better item's quality: one of its kind's stats, a little bigger. */
+function rollQuality(g: Game, base: string, rarity: Rarity): Quality | undefined {
+  if (!QUALITY_RARITIES.includes(rarity)) return undefined;
+  const stats = BONUS_STATS.filter((s) => ITEM_KINDS[base].stats[s] !== undefined);
+  const stat = pick(g, stats);
+  return { stat, bonus: Math.round((QUALITY_MIN + rand(g) * (QUALITY_MAX - QUALITY_MIN)) * 100) / 100 };
 }
 
 function makeItem(g: Game, base: string, rarity: Rarity, tier: number): Item {
-  return { id: g.save.nextItemId++, base, rarity, tier, plus: 0, affixes: rollAffixes(g, rarity) };
+  const item: Item = { id: g.save.nextItemId++, base, rarity, tier };
+  const quality = rollQuality(g, base, rarity);
+  if (quality) item.quality = quality;
+  return item;
 }
 
-type Quality = 'normal' | 'good' | 'best' | 'shop';
-
 /**
- * Roll a rarity. `progress` is how far up the tower the item comes from, 0 at
- * the gate to 1 at the top: gear does not grow floor by floor inside a tower,
- * so the higher floors pay off in rarer finds instead.
+ * Roll a rarity from the weights for where the item comes from. `progress` is
+ * how far up the tower, 0 at the gate to 1 at the top: gear does not grow
+ * floor by floor inside a tower, so the higher floors pay off in rarer finds.
  */
-function rollRarity(g: Game, quality: Quality, progress: number): Rarity {
-  const r = rand(g) * (1 - 0.6 * Math.min(1, Math.max(0, progress)));
-  switch (quality) {
-    case 'best':
-      return r < 0.5 ? 'epic' : 'rare';
-    case 'good':
-      return r < 0.08 ? 'epic' : r < 0.35 ? 'rare' : r < 0.8 ? 'uncommon' : 'common';
-    case 'shop':
-      return r < 0.04 ? 'epic' : r < 0.18 ? 'rare' : r < 0.5 ? 'uncommon' : 'common';
-    default:
-      return r < 0.01 ? 'epic' : r < 0.07 ? 'rare' : r < 0.32 ? 'uncommon' : 'common';
+function rollRarity(g: Game, source: DropSource, progress: number): Rarity {
+  const p = Math.min(1, Math.max(0, progress));
+  const weights = RARITIES.map((r) => {
+    const [low, high] = RARITY_WEIGHTS[source][r];
+    return low + (high - low) * p;
+  });
+  let roll = rand(g) * weights.reduce((n, w) => n + w, 0);
+  for (let i = 0; i < RARITIES.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return RARITIES[i];
   }
+  return RARITIES[0];
 }
 
 /** How far up its tower a floor (1-based) is, 0..1. */
@@ -253,12 +241,49 @@ function towerProgress(tower: TowerDef, floor: number): number {
 }
 
 /** Roll a drop for a floor (1-based) of a tower: any kind, mostly ones the class can use. */
-function rollItem(g: Game, tower: TowerDef, floor: number, quality: Quality): Item {
+function rollItem(g: Game, tower: TowerDef, floor: number, source: DropSource): Item {
   const classId = g.save.classId ?? 'knight';
   const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
   const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
-  return makeItem(g, kind.id, rollRarity(g, quality, towerProgress(tower, floor)), towerTier(tower));
+  return makeItem(g, kind.id, rollRarity(g, source, towerProgress(tower, floor)), towerTier(tower));
+}
+
+/* ------------------------------------------------------------------ */
+/* The collection                                                      */
+/* ------------------------------------------------------------------ */
+
+/** The item the collection holds of a kind, if any. */
+export function owned(g: Game, base: string): Item | undefined {
+  return g.save.collection.find((i) => i.base === base);
+}
+
+/** True when the collection would take the item: a kind not held yet, or a bigger one of a held kind. */
+export function wouldKeep(g: Game, item: Item): boolean {
+  const have = owned(g, item.base);
+  return !have || outranks(item, have);
+}
+
+/**
+ * Put an item in the collection. A kind not held yet is added; a bigger one
+ * takes the place and the id of the one held, and every climber wearing that
+ * kind wears the new one. Anything else is not kept. Returns the item as
+ * stored, or null if it was not kept.
+ */
+export function storeItem(g: Game, item: Item): Item | null {
+  const have = owned(g, item.base);
+  if (have && !outranks(item, have)) return null;
+  const stored: Item = have ? { ...item, id: have.id } : { ...item };
+  if (have) g.save.collection[g.save.collection.indexOf(have)] = stored;
+  else g.save.collection.push(stored);
+  const slot = itemSlot(stored);
+  for (const c of Object.values(g.save.chars)) {
+    if (c.equipment[slot]?.base === stored.base) c.equipment[slot] = stored;
+  }
+  // A first item for an empty slot goes straight on.
+  const c = hero(g);
+  if (!have && !c.equipment[slot] && canUse(stored, c.classId)) c.equipment[slot] = stored;
+  return stored;
 }
 
 /* ------------------------------------------------------------------ */
@@ -274,6 +299,7 @@ export function heroStats(c: Character): HeroStats {
   let crit = BASE_CRIT;
   let regen = 0;
   const fx = noEffects();
+  const cost: Record<StatId, number> = { health: 0, armor: 0, power: 0, speed: 0 };
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (!item) continue;
@@ -286,7 +312,15 @@ export function heroStats(c: Character): HeroStats {
     regen += s.regen ?? 0;
     const effect = itemEffect(item);
     if (effect) fx[effect.id] += effect.value;
+    const paid = itemCost(item);
+    cost[paid.stat] += paid.share;
   }
+  // What the worn kinds cost comes off the totals, items included.
+  const keep = (stat: StatId) => 1 - Math.min(MAX_COST, cost[stat]);
+  health *= keep('health');
+  armor *= keep('armor');
+  power *= keep('power');
+  speed *= keep('speed');
   // Quickened Ink works like the orb's haste, and shares its cap.
   if (c.skills.includes('quicken')) fx.haste += 0.2;
   // Wildfire's crit chance is counted with the rest.
@@ -376,8 +410,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with the tree's upgrades and worn items counted in. */
-export function skillText(c: Character, skillId: string): string {
-  const stats = heroStats(c);
+export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c)): string {
   const n = skillNumbers(stats);
   const cd = sec(skillCooldown(stats, skillId));
   switch (skillId) {
@@ -557,11 +590,11 @@ function newCharacter(classId: ClassId): Character {
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 3,
+    version: 4,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
-    backpack: [],
+    collection: [],
     nextItemId: 1,
     runCount: 0,
     towerId: TOWER_ORDER[0],
@@ -581,46 +614,65 @@ export function newSave(seed = 12345): Save {
 
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
-  const save = raw as Omit<Save, 'version'> & { version: number };
+  const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3].includes(save.version)) return null;
+  if (![1, 2, 3, 4].includes(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
-  const fix = (item: Item | undefined) => {
-    if (!item) return;
-    if (!Array.isArray(item.affixes)) item.affixes = [];
-    // Before version 3 items had a level instead of a tier and upgrades. A high
-    // level becomes tier II, and the levels above a tier's start become upgrades.
-    const old = item as Item & { level?: number };
-    if (typeof old.tier !== 'number') {
-      const level = typeof old.level === 'number' ? old.level : 1;
-      old.tier = level >= 14 ? 2 : 1;
-      old.plus = Math.min(MAX_PLUS, Math.max(0, Math.floor((level - (old.tier === 2 ? 14 : 1)) / 3)));
-    }
-    if (typeof old.plus !== 'number') old.plus = 0;
-    delete old.level;
+  /**
+   * Items lost their upgrades and rolled bonus stats in version 4. An item
+   * from before keeps its kind, rarity and tier; before version 3 it had a
+   * level instead of a tier, and a high level becomes tier II.
+   */
+  const fix = (raw: unknown): Item | null => {
+    const old = raw as Partial<Item> & { level?: number; quality?: Partial<Quality> };
+    if (!old || typeof old !== 'object' || typeof old.id !== 'number' || !old.base || !ITEM_KINDS[old.base]) return null;
+    const tier = typeof old.tier === 'number' ? old.tier : (old.level ?? 1) >= 14 ? 2 : 1;
+    const item: Item = { id: old.id, base: old.base, rarity: RARITIES.includes(old.rarity as Rarity) ? (old.rarity as Rarity) : 'common', tier };
+    const q = old.quality;
+    if (q && typeof q.bonus === 'number' && q.stat && ITEM_KINDS[old.base].stats[q.stat] !== undefined) item.quality = { stat: q.stat, bonus: Math.min(QUALITY_MAX, Math.max(0, q.bonus)) };
+    return item;
   };
-  const known = (item: Item | undefined) => !!item && !!ITEM_KINDS[item.base];
+  // Everything owned goes into the collection, keeping the biggest of each kind.
+  const all: Item[] = [];
+  const add = (raw: unknown) => {
+    const item = fix(raw);
+    if (item) all.push(item);
+  };
+  const carried = save.version < 4 ? save.backpack : save.collection;
+  if (Array.isArray(carried)) carried.forEach(add);
+  for (const c of Object.values(save.chars)) for (const slot of SLOTS) add(c.equipment?.[slot]);
+  const collection: Item[] = [];
+  for (const item of all) {
+    const at = collection.findIndex((i) => i.base === item.base);
+    if (at < 0) collection.push(item);
+    else if (outranks(item, collection[at])) collection[at] = item;
+  }
+  save.collection = collection;
+  delete save.backpack;
   for (const c of Object.values(save.chars)) {
     // The skill tree came later: an older climber gets every XP they ever earned to spend in it.
     if (!c.tree || typeof c.tree !== 'object') c.tree = {};
     if (typeof c.treeXp !== 'number') c.treeXp = xpEarned(c.level, c.xp);
     c.skills = c.skills.filter((id) => SKILLS[id] && SKILLS[id].classId === c.classId && (!SKILLS[id].tree || (c.tree[id] ?? 0) > 0));
+    // A worn item is a copy of the collection's item of its kind.
+    const equipment: Character['equipment'] = {};
     for (const slot of SLOTS) {
-      if (!known(c.equipment[slot])) delete c.equipment[slot];
-      fix(c.equipment[slot]);
+      const worn = c.equipment?.[slot] as Item | undefined;
+      const item = worn && ITEM_KINDS[worn.base] ? collection.find((i) => i.base === worn.base) : undefined;
+      if (item && itemSlot(item) === slot) equipment[slot] = item;
     }
+    c.equipment = equipment;
   }
-  save.backpack = (Array.isArray(save.backpack) ? save.backpack : []).filter(known);
-  save.backpack.forEach(fix);
-  save.shop = (Array.isArray(save.shop) ? save.shop : []).filter(known);
-  save.shop.forEach(fix);
+  save.shop = (Array.isArray(save.shop) ? save.shop : []).map(fix).filter((i): i is Item => !!i);
   save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
+  if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
+  save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 3;
+  save.version = 4;
   return save as Save;
 }
 
@@ -768,6 +820,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     gold: 0,
     xp: 0,
     loot: [],
+    sold: [],
     log: [],
     fx: [],
     acts: [],
@@ -793,20 +846,31 @@ function shopDepth(g: Game): number {
 }
 
 /**
- * Fill the shop with fresh offers the current class can use: the tower's own
- * tier, one kind for every slot and then whatever else turns up.
+ * Fill the shop with fresh offers the current class can use, in the tower's
+ * own tier: one for every slot and then whatever else turns up. The shop only
+ * stocks what the collection would keep, a kind not found yet or a bigger one
+ * of a kind already held, so everything on offer is worth a look.
  */
 export function restockShop(g: Game) {
   const classId = g.save.classId ?? 'knight';
   const tower = currentTower(g);
   const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
-  const left = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
-  const take = (from: typeof left) => left.splice(left.indexOf(pick(g, from)), 1)[0];
+  const kinds = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const stock: Item[] = [];
-  for (const slot of SLOTS) {
-    if (stock.length < SHOP_SIZE) stock.push(makeItem(g, take(left.filter((k) => k.slot === slot)).id, rollRarity(g, 'shop', progress), towerTier(tower)));
-  }
-  while (stock.length < SHOP_SIZE && left.length > 0) stock.push(makeItem(g, take(left).id, rollRarity(g, 'shop', progress), towerTier(tower)));
+  /** An offer for one of `from`, if a few rolls turn one up that the collection would keep. */
+  const offer = (from: typeof kinds) => {
+    for (let tries = 0; tries < 6; tries++) {
+      const left = from.filter((k) => !stock.some((i) => i.base === k.id));
+      if (!left.length) return;
+      const item = makeItem(g, pick(g, left).id, rollRarity(g, 'shop', progress), towerTier(tower));
+      if (wouldKeep(g, item)) {
+        stock.push(item);
+        return;
+      }
+    }
+  };
+  for (const slot of SLOTS) if (stock.length < SHOP_SIZE) offer(kinds.filter((k) => k.slot === slot));
+  for (let n = 0; n < SHOP_SIZE && stock.length < SHOP_SIZE; n++) offer(kinds);
   g.save.shop = stock;
   // Orders were for the old stock.
   g.save.orders = [];
@@ -824,22 +888,26 @@ export function rerollShop(g: Game): boolean {
   return true;
 }
 
-export function buyItem(g: Game, itemId: number): boolean {
-  return shopOpen(g) && purchase(g, itemId);
+/** Buy a shop item into the collection. Returns the item as stored there, or null. */
+export function buyItem(g: Game, itemId: number): Item | null {
+  return shopOpen(g) ? purchase(g, itemId) : null;
 }
 
-/** Move a shop item into the backpack if the gold and room are there. Whether the shop is open is up to the caller. */
-function purchase(g: Game, itemId: number): boolean {
+/**
+ * Move a shop item into the collection if the gold is there and the
+ * collection would keep it. Whether the shop is open is up to the caller.
+ * Returns the item as stored, which keeps the id of the one it replaced.
+ */
+function purchase(g: Game, itemId: number): Item | null {
   const at = g.save.shop.findIndex((i) => i.id === itemId);
-  if (at < 0) return false;
+  if (at < 0) return null;
   const item = g.save.shop[at];
   const price = buyPrice(item);
-  if (g.save.gold < price || g.save.backpack.length >= BACKPACK_SIZE) return false;
+  if (g.save.gold < price || !wouldKeep(g, item)) return null;
   g.save.gold -= price;
   g.save.shop.splice(at, 1);
-  g.save.backpack.push(item);
   g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
-  return true;
+  return storeItem(g, item);
 }
 
 /** The order standing for a shop item, if there is one. */
@@ -883,12 +951,13 @@ function fillOrders(g: Game): { bought: Item[]; missed: Item[] } {
   for (const order of [...g.save.orders]) {
     const item = g.save.shop.find((i) => i.id === order.itemId);
     if (!item) continue;
-    if (!purchase(g, item.id)) {
+    const stored = purchase(g, item.id);
+    if (!stored) {
       missed.push(item);
       continue;
     }
     bought.push(item);
-    if (order.equip) equipItem(g, item.id);
+    if (order.equip) equipItem(g, stored.id);
   }
   g.save.orders = [];
   return { bought, missed };
@@ -956,6 +1025,7 @@ function finishRun(g: Game, outcome: Outcome) {
     gold: run.gold,
     reward,
     loot: run.loot,
+    sold: run.sold,
     ...fillOrders(g),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
@@ -1020,17 +1090,20 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   }
 }
 
+/** A find goes into the collection if it is new or bigger; otherwise it is sold on the spot. */
 function addLoot(g: Game, run: Run, item: Item) {
   run.loot.push(item);
-  if (g.save.backpack.length < BACKPACK_SIZE) {
-    g.save.backpack.push(item);
-    pushLog(run, `Found ${itemName(item)}.`, 'good');
-  } else {
-    const value = sellValue(item);
-    g.save.gold += value;
-    run.gold += value;
-    pushLog(run, `Backpack full. Sold ${itemName(item)} for ${value} gold.`, 'gold');
+  const name = `${RARITY_NAME[item.rarity]} ${itemName(item)}`;
+  const had = owned(g, item.base);
+  if (storeItem(g, item)) {
+    pushLog(run, had ? `Found a better ${itemName(item)}: ${name}.` : `Found ${name}. New in your collection.`, 'good');
+    return;
   }
+  const value = sellValue(item);
+  g.save.gold += value;
+  run.gold += value;
+  run.sold.push(item.id);
+  pushLog(run, `Found ${name}; yours is as good or better. Sold for ${value} gold.`, 'gold', true);
 }
 
 function gainXp(g: Game, run: Run, amount: number) {
@@ -1529,87 +1602,34 @@ export function allocate(g: Game, stat: StatId, delta: 1 | -1): boolean {
   return true;
 }
 
+/** Wear an item from the collection in its slot. Whatever was worn there stays in the collection. */
 export function equipItem(g: Game, itemId: number): boolean {
   const c = hero(g);
-  const index = g.save.backpack.findIndex((i) => i.id === itemId);
-  if (index < 0) return false;
-  const item = g.save.backpack[index];
-  if (!canUse(item, c.classId)) return false;
-  const slot = itemSlot(item);
-  const old = c.equipment[slot];
-  if (old) g.save.backpack[index] = old;
-  else g.save.backpack.splice(index, 1);
-  c.equipment[slot] = item;
+  const item = g.save.collection.find((i) => i.id === itemId);
+  if (!item || !canUse(item, c.classId)) return false;
+  c.equipment[itemSlot(item)] = item;
   clampHp(g);
   return true;
 }
 
 export function unequipSlot(g: Game, slot: Slot): boolean {
   const c = hero(g);
-  const item = c.equipment[slot];
-  if (!item || g.save.backpack.length >= BACKPACK_SIZE) return false;
+  if (!c.equipment[slot]) return false;
   delete c.equipment[slot];
-  g.save.backpack.push(item);
   clampHp(g);
   return true;
 }
 
-export function sellItem(g: Game, itemId: number): boolean {
-  const index = g.save.backpack.findIndex((i) => i.id === itemId);
-  if (index < 0) return false;
-  g.save.gold += sellValue(g.save.backpack[index]);
-  g.save.backpack.splice(index, 1);
-  return true;
-}
-
-/**
- * Backpack items there is no reason to keep: ones for the other class, ones
- * the worn item of the same kind outranks, and smaller ones from a tier below
- * what is worn in their slot. Items of another kind in the same tier are never
- * listed: they are a choice, not clutter.
- */
-export function outclassedItems(g: Game): Item[] {
-  const c = hero(g);
-  return g.save.backpack.filter((item) => {
-    if (!canUse(item, c.classId)) return true;
-    const worn = c.equipment[itemSlot(item)];
-    if (!worn) return false;
-    return outranks(worn, item) || (item.tier < worn.tier && itemSize(item) < itemSize(worn));
-  });
-}
-
-/** Sell everything `outclassedItems` lists. Returns the gold earned. */
-export function sellOutclassed(g: Game): number {
-  let total = 0;
-  for (const item of outclassedItems(g)) {
-    total += sellValue(item);
-    sellItem(g, item.id);
-  }
-  return total;
-}
-
-export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'pack' | 'shop' } | null {
+export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'owned' | 'shop' } | null {
   const c = hero(g);
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (item && item.id === itemId) return { item, where: 'worn' };
   }
-  const packed = g.save.backpack.find((i) => i.id === itemId);
-  if (packed) return { item: packed, where: 'pack' };
+  const have = g.save.collection.find((i) => i.id === itemId);
+  if (have) return { item: have, where: 'owned' };
   const offered = g.save.shop.find((i) => i.id === itemId);
   return offered ? { item: offered, where: 'shop' } : null;
-}
-
-export function upgradeItem(g: Game, itemId: number): boolean {
-  const found = findItem(g, itemId);
-  if (!found || found.where === 'shop') return false;
-  if (!canUpgrade(found.item)) return false;
-  const cost = upgradeCost(found.item);
-  if (g.save.gold < cost) return false;
-  g.save.gold -= cost;
-  found.item.plus++;
-  clampHp(g);
-  return true;
 }
 
 /** Why a build cannot be put on right now, in words for the player, or null if it can. */
@@ -1624,7 +1644,6 @@ export function buildProblem(g: Game, build: Build): string | null {
     if (!skill || !skillKnown(c, id)) return 'One of those skills is not unlocked.';
   }
   let cost = 0;
-  let packed = g.save.backpack.length;
   const bought: Slot[] = [];
   for (const slot of SLOTS) {
     const wanted = build.equipment[slot];
@@ -1633,19 +1652,13 @@ export function buildProblem(g: Game, build: Build): string | null {
     if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
     if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
     if (found.where === 'shop') {
+      if (!wouldKeep(g, found.item)) return `You already have a ${itemName(found.item)} as good as the shop's.`;
       cost += buyPrice(found.item);
       bought.push(slot);
-    } else if (!c.equipment[slot]) packed--;
-  }
-  // While the shop is closed they are ordered instead, and gold and room are counted when they are bought.
-  if (bought.length > 0 && shopOpen(g)) {
-    if (cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
-    // A bought item passes through the backpack, and the item it replaces stays there.
-    for (const slot of bought) {
-      if (packed >= BACKPACK_SIZE) return 'Your backpack is too full to buy the shop items in this plan.';
-      if (c.equipment[slot]) packed++;
     }
   }
+  // While the shop is closed they are ordered instead, and gold is counted when they are bought.
+  if (bought.length > 0 && shopOpen(g) && cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
   return null;
 }
 
@@ -1670,16 +1683,18 @@ export function applyBuild(g: Game, build: Build): boolean {
   c.points = { ...build.points };
   c.skills = [...build.skills];
   if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
-  // Backpack items first: they can only free up room for the ones that have to be bought.
   const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
   for (const item of wanted) {
-    if (g.save.backpack.some((i) => i.id === item.id)) equipItem(g, item.id);
+    if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);
   }
   const open = shopOpen(g);
   for (const item of wanted) {
     if (!g.save.shop.some((i) => i.id === item.id)) continue;
     if (!open) orderItem(g, item.id, true);
-    else if (buyItem(g, item.id)) equipItem(g, item.id);
+    else {
+      const stored = buyItem(g, item.id);
+      if (stored) equipItem(g, stored.id);
+    }
   }
   // A slot that goes back to what is worn no longer waits for an item on order.
   for (const order of g.save.orders) {

@@ -53,8 +53,8 @@ describe('pacing', () => {
     it(`a ${classId} finds a first item within three climbs`, () => {
       for (let seed = 1; seed <= 10; seed++) {
         const g = fresh(classId, seed * 31337);
-        for (let i = 0; i < 3 && g.save.backpack.length === 0; i++) climbOnce(g);
-        expect(g.save.backpack.length).toBeGreaterThan(0);
+        for (let i = 0; i < 3 && g.save.collection.length === 0; i++) climbOnce(g);
+        expect(g.save.collection.length).toBeGreaterThan(0);
         expect(g.save.pity).toBeLessThan(dropPityLimit(2));
       }
     });
