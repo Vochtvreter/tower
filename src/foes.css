@@ -20,6 +20,19 @@
 .foe .fs-enter, .foe .fs-all, .foe .fs-idle, .foe .part, .foe .react { position: absolute; inset: 0; }
 .foe .fs-enter, .foe .fs-all, .foe .fs-idle { transform-origin: 50% 100%; }
 .foe .react > svg { position: absolute; left: 0; top: 0; }
+/* Enemies with a canvas rig (render/foes.ts) are painted on one canvas over the scene
+   (SceneLayer); their .foe is an empty box. The canvas sits above the room, the
+   enemy's plate and shadow, and below its status effects, the climber and the
+   floating numbers. A drawn enemy's wrap stops being a stacking context so its
+   effects can rise above the canvas. */
+.scene-canvas { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.enemy-wrap.drawn { z-index: auto; }
+.enemy-wrap.drawn > .enemy-fx, .enemy-wrap.drawn::after { z-index: 4; }
+/* the elite outline and the frost are painted on the canvas; the empty box needs no filter */
+.foe.on-canvas { filter: none; }
+/* ?crowd=N: extra copies of the enemy, for measuring (render/flags.ts) */
+.crowd { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.crowd-one { position: absolute; }
 .foe[data-hurt] { animation: foeFlinch calc(.34s / var(--gs)) ease-out; }
 @keyframes foeFlinch { 0% { filter: brightness(2.8); transform: translateX(6%); } 35% { transform: translateX(-3%); } 65% { filter: brightness(1.2); transform: translateX(2%); } 100% { transform: translateX(0); } }
 

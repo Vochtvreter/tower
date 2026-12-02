@@ -1,7 +1,7 @@
 // Plays the built game in a real browser and measures how hard it works.
 //
 //   npm run build && npx vite preview --port 4173 &
-//   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4]
+//   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4] [--chrome "--disable-gpu"]
 //
 // For each scenario it picks the Knight, starts a climb at 4x speed and records,
 // over a fixed stretch of play: frame times (requestAnimationFrame deltas),
@@ -29,6 +29,8 @@ const extraCss = opt('--css', null);
 const only = opt('--only', null);
 // Which climber to pick on a new save: knight or spellwright.
 const climber = opt('--class', 'knight');
+// Extra Chrome switches, space-separated, e.g. --chrome "--disable-gpu" to measure without graphics acceleration.
+const chromeArgs = (opt('--chrome', '') || '').split(' ').filter(Boolean);
 // A save to start from instead of a new game (a JSON file, as the game stores it).
 const saveFile = opt('--save', null);
 const saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
@@ -182,7 +184,7 @@ function traceSummary(file, n = 15) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: chromeArgs });
   const results = [];
   for (const [name, cam] of [
     ['room view', 'room'],

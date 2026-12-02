@@ -11,6 +11,9 @@ import { Bar, SkillTile, fmt } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
+import { CANVAS_FOES, CROWD } from '../render/flags';
+import { FOE_RIGS } from '../render/foes';
+import { SceneLayer } from './SceneLayer';
 
 /**
  * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
@@ -32,6 +35,9 @@ const HERO_SIZE = 96 * AUTHORED;
 const SKILL_POSE = 0.45;
 /** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
 const WINDUP = 0.45;
+
+/** Enemies drawn on the scene canvas rather than from CSS parts (their wrap stacks differently, see foes.css). */
+const drawn = (type: string) => CANVAS_FOES && !!FOE_RIGS[type];
 
 function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
   return e.boss ? 192 : e.elite ? 128 : 96;
@@ -159,7 +165,7 @@ export function RoomView() {
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // What is being done to the enemy, for the line under its health.
   const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : ''].filter(Boolean);
-  const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : ''].join(' ') : '';
+  const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
   // Where the enemy stands, in the authored space its attack effects are drawn in.
   const foeLeft = 200 + ((e ? (e.boss ? 416 : e.elite ? 447 : ENEMY_X) : ENEMY_X) - HERO_X) * AUTHORED;
@@ -221,6 +227,7 @@ export function RoomView() {
             <div class="shaker" ref={shaker}>
               <div class="quaker" ref={quaker}>
                 <div class="scene" key={sceneKey}>
+                  <SceneLayer width={ROOM_W} height={ROOM_H}>
                   {bridge && (
                     <>
                       <div class="bridge-sky" />
@@ -276,7 +283,7 @@ export function RoomView() {
                   )}
 
                   {e && (
-                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
+                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''} ${drawn(e.type) ? 'drawn' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
                       <div class="plate" style={css({ width: e.boss ? 176 : 124 })}>
                         <div class="row-between plate-text shadowed">
                           <span>{e.name}</span>
@@ -316,11 +323,21 @@ export function RoomView() {
                       )}
                     </div>
                   )}
+                  {e && CROWD > 0 && (
+                    <div class="crowd" aria-hidden="true">
+                      {Array.from({ length: CROWD }, (_, i) => (
+                        <div key={i} class="crowd-one" style={css({ left: 20 + ((i * 67) % 760), top: 10 + Math.floor((i * 67) / 760) * 64 })}>
+                          <FoeSprite type={e.type} size={enemySize} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {run.dying && (
-                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''} ${drawn(run.dying.type) ? 'drawn' : ''}`} key={`d${run.dying.id}`}>
                       <FoeSprite type={run.dying.type} size={enemySizeOf(run.dying)} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
                     </div>
                   )}
+                  </SceneLayer>
                 </div>
               </div>
             </div>

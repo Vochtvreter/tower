@@ -200,7 +200,10 @@ when loaded. There is no offline progress yet.
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
 | `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and sword arm, lantern, bell and arms) |
 | `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
-| `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
+| `src/foes.css` | Enemy animation for enemies still drawn from CSS parts: idle, wind-up, attack, flinch, entrance, death, elites |
+| `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), rigs and drawing (`figure.ts`), canvas enemies (`foes.ts`), the scene (`scene.ts`) and its frame loop (`loop.ts`) |
+| `src/ui/SceneLayer.tsx` | The one canvas over the room scene that canvas figures are painted on |
+| `src/ui/FoeFigure.tsx` | An enemy with a canvas rig: notes when its moves start, and leaves an empty box in the room for its plate and shadow |
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,

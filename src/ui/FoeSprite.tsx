@@ -1,14 +1,18 @@
-import { useRef } from 'preact/hooks';
+import { useContext, useRef } from 'preact/hooks';
 import { useReplay } from './HeroSprite';
 import { FOE_PARTS, Sprite } from './sprites';
 import { css } from './css';
+import { FoeFigure } from './FoeFigure';
+import { SceneContext } from './SceneLayer';
+import { FOE_RIGS } from '../render/foes';
+import { CANVAS_FOES } from '../render/flags';
 
 interface FoeSpriteProps {
   /** Enemy type id: slime, bat, bones, wraith, warden. */
   type: string;
   size: number;
   label?: string;
-  /** State classes: `windup`, `alt`, `elite`, `dying`. */
+  /** State classes: `windup`, `alt`, `elite`, `dying`, `stunned`. */
   state?: string;
   /** `attack` or `attack-b`; it restarts whenever `actId` changes. */
   act?: string | null;
@@ -19,14 +23,24 @@ interface FoeSpriteProps {
 
 /**
  * An enemy drawn from loose parts, so each kind has its own idle, wind-up,
- * attack, flinch, entrance and death. All motion is CSS in foes.css.
+ * attack, flinch, entrance and death. Enemies with a canvas rig
+ * (render/foes.ts) are handed to FoeFigure and painted on the scene's canvas;
+ * for the rest, all motion is CSS in foes.css.
  *
  * Layers, outside in: the root flinches (data-hurt), .fs-enter plays the
  * entrance and the death, .fs-all the attack and wind-up, .fs-idle the idle
  * loop; each part then has its own idle (.part), flinch (.react) and attack
  * (svg).
  */
-export function FoeSprite({ type, size, label, state = '', act = null, actId = 0, hurtId = 0 }: FoeSpriteProps) {
+export function FoeSprite(props: FoeSpriteProps) {
+  // Inside a scene with a canvas, enemies that have a rig are drawn on it (unless ?foes=dom asks for the CSS version).
+  const scene = useContext(SceneContext);
+  const rig = CANVAS_FOES && scene ? FOE_RIGS[props.type] : undefined;
+  if (rig) return <FoeFigure rig={rig} type={props.type} size={props.size} label={props.label} state={props.state ?? ''} act={props.act ?? null} actId={props.actId ?? 0} hurtId={props.hurtId ?? 0} />;
+  return <FoeParts {...props} />;
+}
+
+function FoeParts({ type, size, label, state = '', act = null, actId = 0, hurtId = 0 }: FoeSpriteProps) {
   const ref = useRef<HTMLDivElement>(null);
   useReplay(ref, 'data-act', act, actId);
   useReplay(ref, 'data-hurt', hurtId > 0 ? '1' : null, hurtId);

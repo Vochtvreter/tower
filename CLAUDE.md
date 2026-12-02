@@ -10,6 +10,10 @@ and where the code lives.
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
   cost frames.
+  Cloud sessions have no GPU, so canvas drawing shows up there as a large
+  "Commit" time that real graphics hardware mostly does not pay; add
+  `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
+  canvas work on a machine with a GPU before trusting a frame rate.
 
 ## Deploying
 
@@ -71,6 +75,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (in `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a block in
   `foes.css`. In that file,
   wind-up rules must come after attack rules.
+- Canvas figures: enemies with a rig in `FOE_RIGS` (`src/render/foes.ts`) are
+  painted on one canvas over the room scene (`SceneLayer`), not built from CSS
+  parts. So far that is the slime; every other enemy still works as described
+  above. A rig has the same layers as `foes.css` (root flinch, entrance/death,
+  attack/wind-up, idle, then each part's idle, flinch and move) and its motion
+  is `clip()`s in `src/render/anim.ts`, which read like CSS keyframes: same
+  percentages, per-key easing, `hold` for `forwards`, `scaled` for durations
+  divided by `--gs`. Translations are fractions of the figure's box. The art
+  is unchanged: `bitmaps.ts` paints a sprite's text art into an image once
+  and reuses it, also for tinted versions (frost, the elite outline). Nothing
+  in `src/render/` uses Preact; `FoeFigure` notes when each move starts and
+  the canvas loop (`render/loop.ts`) paints every frame. To move an enemy
+  over, write its rig from its `foes.css` block, add it to `FOE_RIGS`, and
+  compare with `?foes=dom`, which draws every enemy the old way. `?crowd=40`
+  adds 40 copies of the current enemy to the room for measuring how drawing
+  scales; run the bench with both.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
