@@ -4,6 +4,8 @@ import type { FxNode } from './fx';
 import { lifeOf } from './fx';
 import { HERO_RIGS } from './hero';
 import { ART, FOE_PARTS } from '../ui/sprites';
+import { ENEMIES, TOWERS } from '../game/data';
+import { FOE_RIGS } from './foes';
 
 const MOVES = { knight: ['attack', 'cleave', 'bash', 'block', 'rend', 'warcry', 'secondwind'], spellwright: ['attack', 'ember', 'frost', 'meteor', 'tomb', 'ward', 'storm'] };
 const params = { ey: 222, alt: false, drain: false, still: false };
@@ -44,6 +46,26 @@ describe('canvas effects', () => {
     const toll = foeFx({ type: 'warden', seq: 2, left: 500, size: 288, feet: 150 })!;
     expect(fist.kids!.length).not.toBe(toll.kids!.length);
     expect(foeFx({ type: 'spider', seq: 1, left: 500, size: 144, feet: 150 })!.tone).toBe('venom');
+  });
+
+  it('draw every enemy of every tower: art in parts, a rig for those parts, and a different attack for each boss form', () => {
+    const met = new Set(Object.values(TOWERS).flatMap((t) => [t.boss, ...t.pools.flatMap((p) => p.types)]));
+    for (const type of met) expect(ENEMIES[type], type).toBeDefined();
+    for (const type of Object.keys(ENEMIES)) {
+      expect(FOE_PARTS[type], type).toBeDefined();
+      const rig = FOE_RIGS[type]!;
+      expect(rig, type).toBeDefined();
+      expect(rig.parts.map((p) => p.art)).toEqual(FOE_PARTS[type].map((p) => `${type}${p}`));
+      for (const part of rig.parts) expect(ART[part.art], part.art).toBeDefined();
+      expect(ART[type], type).toBeDefined();
+      if (ENEMIES[type].boss) expect(ART[`${type}Icon`], `${type}Icon`).toBeDefined();
+      // The Matriarch's bite and stab look alike on the climber; every other boss shows two.
+      if (ENEMIES[type].boss && type !== 'matriarch') {
+        const a = foeFx({ type, seq: 1, left: 500, size: 288, feet: 150 })!;
+        const b = foeFx({ type, seq: 2, left: 500, size: 288, feet: 150 })!;
+        expect(JSON.stringify(a)).not.toBe(JSON.stringify(b));
+      }
+    }
   });
 
   it('draw status effects only for what is being done, and stars not through ice', () => {

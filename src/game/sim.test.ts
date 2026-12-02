@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_SOFTEN, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, TEMPER_MAX, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, enemySteps, floorDepth, TOP_EASE_FLOORS, TOP_SOFTEN, POINTS_PER_LEVEL, xpToNext } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, HIT_SIZE, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TEMPER_MAX, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWERS, TOWER_ORDER, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, eliteHp, enemySteps, floorDepth, hitSize, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -741,18 +741,40 @@ describe('towers', () => {
   });
 
   it("ease over each tower's last floors, without carrying the ease into the next tower", () => {
-    for (const tower of [CROOKED_SPIRE, TWIN_FANGS]) {
+    for (const id of TOWER_ORDER) {
+      const tower = TOWERS[id];
       const n = tower.floors.length;
+      // Past the late knee the towers were tuned without the ease.
+      if (floorDepth(tower, n) > LATE_KNEE) {
+        expect(enemySteps(tower, n)).toBe(depthSteps(floorDepth(tower, n)));
+        continue;
+      }
+      const plain = (f: number) => depthSteps(floorDepth(tower, f + 1)) - depthSteps(floorDepth(tower, f));
       const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
-      // Below the top floors, enemies grow by depth as usual; over them, more gently, but still up.
+      // Below the top floors, enemies grow by depth as usual; over them, by TOP_EASE of that, but still up.
       expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
-      expect(grow(n - 1)).toBeCloseTo(TOP_SOFTEN, 9);
-      expect(grow(n - 1)).toBeLessThan(DEPTH_SOFTEN);
+      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1), 9);
       expect(grow(n - 1)).toBeGreaterThan(0);
+      // The next tower starts from its depth as if this one had not eased.
+      const next = TOWERS[TOWER_ORDER[TOWER_ORDER.indexOf(id) + 1]];
+      if (next) expect(enemySteps(next, 1)).toBe(depthSteps(floorDepth(next, 1)));
     }
-    // The next tower starts from its depth as if the one before had not eased.
-    expect(enemySteps(TWIN_FANGS, 1)).toBe(depthSteps(floorDepth(TWIN_FANGS, 1)));
-    expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
+  });
+
+  it('weigh the usual hit against armor the same up to the second tower, and more after it', () => {
+    expect(hitSize(1)).toBe(HIT_SIZE);
+    expect(hitSize(LATE_KNEE)).toBe(HIT_SIZE);
+    expect(hitSize(LATE_KNEE + 10)).toBeGreaterThan(HIT_SIZE * 1.5);
+  });
+
+  it('open the towers in order, each overlapping the top of the one before', () => {
+    for (let i = 1; i < TOWER_ORDER.length; i++) {
+      const tower = TOWERS[TOWER_ORDER[i]];
+      const before = TOWERS[TOWER_ORDER[i - 1]];
+      expect(tower.requires).toBe(before.id);
+      expect(floorDepth(tower, 1)).toBeGreaterThan(floorDepth(before, 1));
+      expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length));
+    }
   });
 
   it('keep elites at full weight in the first tower and lighten them deeper down', () => {
@@ -760,7 +782,8 @@ describe('towers', () => {
     expect(eliteHp(floorDepth(CROOKED_SPIRE, CROOKED_SPIRE.floors.length))).toBe(ELITE_HP);
     expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeLessThan(ELITE_HP);
     expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeGreaterThan(ELITE_HP_MIN);
-    expect(eliteHp(200)).toBe(ELITE_HP_MIN);
+    // Past the late knee elites are back to full weight: later towers keep the elites they were tuned with.
+    expect(eliteHp(LATE_KNEE + 1)).toBe(ELITE_HP);
   });
 
   it('keep the second tower shut until the first is cleared', () => {

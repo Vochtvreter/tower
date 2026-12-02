@@ -59,6 +59,8 @@ import {
   enemySteps,
   eliteHp,
   ELITE_POWER,
+  hitSize,
+  rewardSteps,
   dropPityLimit,
   floorDepth,
   floorEnemyPool,
@@ -68,8 +70,14 @@ import {
   skillLevel,
   treeResetCost,
   xpToNext,
+  ECHO_DELAY,
+  ECHO_SHARE,
+  MEND_RATE,
+  SEAR_TIME,
+  VENOM_STACKS,
+  WEIGH,
 } from './data';
-import type { DropSource, TowerDef } from './data';
+import type { DropSource, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   BonusStat,
@@ -292,7 +300,22 @@ export function storeItem(g: Game, item: Item): Item | null {
 /* Characters and saves                                                */
 /* ------------------------------------------------------------------ */
 
-export function heroStats(c: Character): HeroStats {
+/**
+ * The Weighing (the Ziggurat's rule): the stat with the most points, if one
+ * has more than every other, and every stat that shares the fewest. An even
+ * split tips nothing; leaning on one stat means giving another up, since
+ * spreading the rest evenly only weighs them all down.
+ */
+export function weighedStats(points: Record<StatId, number>): { heavy: StatId | null; light: StatId[] } {
+  const most = Math.max(...STAT_IDS.map((s) => points[s]));
+  const least = Math.min(...STAT_IDS.map((s) => points[s]));
+  if (most === least) return { heavy: null, light: [] };
+  const top = STAT_IDS.filter((s) => points[s] === most);
+  return { heavy: top.length === 1 ? top[0] : null, light: STAT_IDS.filter((s) => points[s] === least) };
+}
+
+/** The climber's stats, with what is worn; `rule` is the tower's, for rules that change stats (the Weighing). */
+export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
   let health = cls.base.health + c.points.health * POINT_VALUE.health;
   let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
@@ -319,10 +342,16 @@ export function heroStats(c: Character): HeroStats {
   }
   // What the worn kinds cost comes off the totals, items included.
   const keep = (stat: StatId) => 1 - Math.min(MAX_COST, cost[stat]);
-  health *= keep('health');
-  armor *= keep('armor');
-  power *= keep('power');
-  speed *= keep('speed');
+  // The Weighing: the heaviest stat counts more and the lightest less, items and all.
+  const weigh = (stat: StatId) => {
+    if (rule !== 'weighing') return 1;
+    const w = weighedStats(c.points);
+    return w.heavy === stat ? 1 + WEIGH : w.light.includes(stat) ? 1 - WEIGH : 1;
+  };
+  health *= keep('health') * weigh('health');
+  armor *= keep('armor') * weigh('armor');
+  power *= keep('power') * weigh('power');
+  speed *= keep('speed') * weigh('speed');
   // Quickened Ink works like the orb's haste, and shares its cap.
   if (c.skills.includes('quicken')) fx.haste += skillNumbers().quicken;
   // Wildfire's crit chance is counted with the rest.
@@ -419,7 +448,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with speed and worn items counted in. */
-export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c)): string {
+export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
   switch (skillId) {
@@ -428,7 +457,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, HIT_SIZE * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
       return `When below 35% health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
@@ -581,9 +610,12 @@ function newCharacter(classId: ClassId): Character {
   };
 }
 
+/** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
+export const SAVE_VERSION = 6;
+
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 6,
+    version: SAVE_VERSION,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -648,7 +680,7 @@ function shrinkPoints(c: Character, oldBudget: number) {
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3, 4, 5, 6].includes(save.version)) return null;
+  if (typeof save.version !== 'number' || save.version < 1 || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
@@ -709,8 +741,9 @@ export function migrateSave(raw: unknown): Save | null {
   save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
+  if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 6;
+  save.version = SAVE_VERSION;
   return save as Save;
 }
 
@@ -739,8 +772,8 @@ function pushFx(run: Run, target: 'hero' | 'enemy', kind: FxKind, text: string) 
 /** How long a move stays in `run.acts`, in run seconds. */
 const ACT_LIFE = 1.2;
 
-function pushAct(run: Run, kind: ActKind) {
-  run.acts.push({ id: ++run.actSeq, kind, at: run.time });
+function pushAct(run: Run, kind: ActKind, echo = false) {
+  run.acts.push(echo ? { id: ++run.actSeq, kind, at: run.time, echo } : { id: ++run.actSeq, kind, at: run.time });
   if (run.acts.length > 12) run.acts.splice(0, run.acts.length - 12);
 }
 
@@ -763,6 +796,25 @@ export function currentTower(g: Game): TowerDef {
   return TOWERS[g.run?.towerId ?? g.save.towerId] ?? TOWERS[TOWER_ORDER[0]];
 }
 
+/** The rule of the tower the climber is at, if it has one. */
+export function ruleHere(g: Game): TowerRule | undefined {
+  return currentTower(g).rule;
+}
+
+/** The climber's stats in the tower they are at: what combat uses, with the tower's rule counted in. */
+export function statsAt(g: Game): HeroStats {
+  return heroStats(hero(g), ruleHere(g));
+}
+
+function ruleOf(run: Run): TowerRule | undefined {
+  return TOWERS[run.towerId]?.rule;
+}
+
+/** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
+export function hitHere(g: Game): number {
+  return hitSize(floorDepth(currentTower(g), (g.run?.floor ?? 0) + 1));
+}
+
 /** A tower opens once the tower before it has been cleared. */
 export function towerOpen(g: Game, towerId: string): boolean {
   const tower = TOWERS[towerId];
@@ -779,8 +831,8 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
   const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD)));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, depth - 1) * def.xp * (elite ? 3 : 1);
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? 3 : 1);
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
   return {
     type,
     name: elite ? `Elite ${def.name}` : def.name,
@@ -790,6 +842,7 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
     maxHp,
     power: powBase * def.power * (elite ? ELITE_POWER : 1) * spread(g, ENEMY_POWER_SPREAD),
     scale: powBase * USUAL_HIT,
+    heft: hitSize(depth),
     age: 0,
     armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
@@ -831,7 +884,7 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
 }
 
 function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
-  const stats = heroStats(hero(g));
+  const stats = statsAt(g);
   return {
     towerId,
     beatenBefore: floorsBeaten(g, towerId),
@@ -1076,7 +1129,7 @@ export function beginClimb(g: Game) {
   g.save.runCount++;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, 1);
-  run.hp = heroStats(hero(g)).maxHp;
+  run.hp = statsAt(g).maxHp;
   run.result = null;
   run.beatenBefore = floorsBeaten(g, run.towerId);
   setPhase(run, 'intro', T_INTRO);
@@ -1093,7 +1146,7 @@ function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + heroStats(hero(g)).fx.goldFind));
+  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + statsAt(g).fx.goldFind));
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -1151,7 +1204,7 @@ function enterRoom(g: Game, run: Run) {
   run.enemyHurtSeq = 0;
   run.phase = 'fight';
   run.timer = 0;
-  const stats = heroStats(hero(g));
+  const stats = statsAt(g);
   // The Ward Codex and Mirror Page put up a ward as the room begins.
   const roomWard = stats.fx.roomWard + (hero(g).skills.includes('mirror') ? skillNumbers().mirrorWard : 0);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
@@ -1162,10 +1215,12 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   const tower = TOWERS[run.towerId];
   const floor = tower.floors[run.floor];
   if (heal) {
-    const stats = heroStats(hero(g));
+    const stats = statsAt(g);
     healHero(g, run, stats, Math.round(stats.maxHp * ROOM_HEAL));
   }
   run.enemy = null;
+  run.echoes = [];
+  run.glassGuard = false;
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
@@ -1206,9 +1261,9 @@ function gainXp(g: Game, run: Run, amount: number) {
   run.xp += amount;
   while (c.xp >= xpToNext(c.level)) {
     c.xp -= xpToNext(c.level);
-    const before = heroStats(c).maxHp;
+    const before = statsAt(g).maxHp;
     c.level++;
-    run.hp += heroStats(c).maxHp - before;
+    run.hp += statsAt(g).maxHp - before;
     run.leveledAt = run.time;
     pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
     const row = SKILL_ROWS[c.classId].find((r) => r.level === c.level);
@@ -1266,11 +1321,28 @@ function addBurn(run: Run, e: Enemy, total: number, ticks: number) {
   e.burn = { dmg: Math.max(1, Math.round((left + total) / ticks)), ticks, next: now?.next ?? 1 };
 }
 
+/**
+ * The Beacon's rule: the sea mends an enemy, unless it is seared, burning or
+ * wounded. What it regains shows as one number a second.
+ */
+function mend(run: Run, e: Enemy, dt: number) {
+  if (e.hp >= e.maxHp || e.burn || e.open > 0 || (e.sear ?? 0) > 0) return;
+  const gain = Math.min(e.maxHp - e.hp, e.maxHp * MEND_RATE * (e.boss ? 0.5 : 1) * dt);
+  e.hp += gain;
+  e.mended = (e.mended ?? 0) + gain;
+  if (Math.floor(run.time) !== Math.floor(run.time - dt) && e.mended >= 1) {
+    pushFx(run, 'enemy', 'heal', `+${Math.round(e.mended)}`);
+    e.mended = 0;
+  }
+}
+
 /** The enemy in front burns, and its wounds close. Returns true if the burning finished it. */
 function tickEnemy(g: Game, run: Run, dt: number): boolean {
   const e = run.enemy;
   if (!e) return false;
   if (e.open > 0) e.open -= dt;
+  if ((e.sear ?? 0) > 0) e.sear! -= dt;
+  if (ruleOf(run) === 'mending') mend(run, e, dt);
   const burn: Dot | null = e.burn;
   if (!burn) return false;
   burn.next -= dt;
@@ -1309,7 +1381,7 @@ function enemyDies(g: Game, run: Run) {
   const room = currentRoom(run);
   const floor = run.floor + 1;
   const tower = TOWERS[run.towerId];
-  const gold = Math.round(e.gold * (1 + heroStats(hero(g)).fx.goldFind));
+  const gold = Math.round(e.gold * (1 + statsAt(g).fx.goldFind));
   run.kills++;
   g.save.gold += gold;
   run.gold += gold;
@@ -1350,6 +1422,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     pushAct(run, 'block');
     pushFx(run, 'hero', 'block', 'Bulwark');
     pushLog(run, `Bulwark turns aside ${e.name}'s blow.`);
+    echoLater(run, 'bulwark');
     return;
   }
   if (stats.fx.avoid > 0 && rand(g) < stats.fx.avoid) {
@@ -1367,10 +1440,16 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
-  let size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  const heft = e.heft ?? HIT_SIZE;
+  let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
-  if (c.skills.includes('ironwill')) size = Math.min(size, HIT_SIZE * n.ironwillMaxHit);
+  if (c.skills.includes('ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
+  if (run.glassGuard) {
+    run.glassGuard = false;
+    taken = Math.max(1, Math.round(taken / 2));
+    pushFx(run, 'hero', 'block', 'Glass');
+  }
   const blocked = Math.max(0, raw - taken);
   let broke = false;
   if (run.ward > 0) {
@@ -1396,11 +1475,21 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
   if (parried) pushFx(run, 'hero', 'block', 'Parried');
   else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
-  if (e.venom) {
-    // Poison ignores armor and is refreshed, not stacked, by each bite.
+  const stacking = ruleOf(run) === 'stacking';
+  // In the Fangs a parried bite leaves no poison (dodged, blocked and warded ones never do).
+  if (e.venom && !(stacking && parried)) {
+    // Poison ignores armor. Each bite refreshes it, or in the Fangs adds a stack of its own.
     const dps = Math.max(1, Math.round(e.power * VENOM_SHARE));
     if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
-    run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
+    if (stacking) {
+      const stacks = run.poison ? [...(run.poison.stacks ?? [{ dps: run.poison.dps, time: run.poison.time }])] : [];
+      if (stacks.length >= VENOM_STACKS) {
+        stacks.sort((a, b) => a.time - b.time);
+        stacks.shift();
+      } else if (stacks.length > 0) pushFx(run, 'hero', 'poison', `Poison x${stacks.length + 1}`);
+      stacks.push({ dps, time: VENOM_TIME });
+      run.poison = { dps: stacks.reduce((t, x) => t + x.dps, 0), time: Math.max(...stacks.map((x) => x.time)), from: e.name, fromType: e.type, stacks };
+    } else run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
   }
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     heroFalls(g, run, e.name);
@@ -1460,6 +1549,13 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
   run.hp -= hurt;
   p.time -= dt;
+  if (p.stacks) {
+    // Each stacked poison runs its own course.
+    for (const x of p.stacks) x.time -= dt;
+    p.stacks = p.stacks.filter((x) => x.time > 0);
+    p.dps = p.stacks.reduce((t, x) => t + x.dps, 0);
+    p.time = p.stacks.length ? Math.max(...p.stacks.map((x) => x.time)) : 0;
+  }
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
     heroFalls(g, run, `${p.from}'s venom`);
@@ -1477,6 +1573,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     if (cd > 0 || !run.enemy) continue;
     const spell = 1 + stats.fx.spellPower;
     const n = skillNumbers();
+    const seq = run.actSeq;
     switch (id) {
       case 'bash':
         run.cds[id] = full;
@@ -1505,6 +1602,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'ember':
         run.cds[id] = full;
+        // Seared: the Beacon's mending holds off for a while.
+        run.enemy.sear = SEAR_TIME;
         pushAct(run, 'ember');
         heroDeals(g, run, stats, n.ember * spell, 'Ember Glyph');
         break;
@@ -1545,16 +1644,108 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         }
         break;
       case 'bulwark':
+        // Raising the shield does not echo; the block it makes does (in enemyHits).
         if (!run.bulwark) {
           run.bulwark = true;
           pushAct(run, 'bulwark');
         }
         break;
     }
+    // Anything that fired echoes in the Needle.
+    if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);
+  }
+}
+
+/** The Needle's rule: a skill that fired echoes a moment later. */
+function echoLater(run: Run, skill: string) {
+  if (ruleOf(run) !== 'echoes') return;
+  (run.echoes ??= []).push({ skill, at: run.time + ECHO_DELAY });
+}
+
+/** Echoes that are due land at half strength: half the damage, stun, slow, ward or heal. */
+function landEchoes(g: Game, run: Run, stats: HeroStats) {
+  if (!run.echoes?.length) return;
+  const due = run.echoes.filter((x) => x.at <= run.time);
+  if (!due.length) return;
+  run.echoes = run.echoes.filter((x) => x.at > run.time);
+  const n = skillNumbers();
+  const half = ECHO_SHARE;
+  const spell = 1 + stats.fx.spellPower;
+  for (const x of due) {
+    if (run.phase !== 'fight') return;
+    const e = run.enemy;
+    const name = `${SKILLS[x.skill].name}'s echo`;
+    const strike = (mult: number) => {
+      pushAct(run, x.skill as ActKind, true);
+      heroDeals(g, run, stats, mult * half, name);
+    };
+    switch (x.skill) {
+      case 'bash':
+        if (e) {
+          e.stun = Math.max(e.stun, n.bashStun * half);
+          strike(n.bash * spell);
+        }
+        break;
+      case 'rend':
+        if (e) {
+          strike(n.rendCut * spell);
+          if (run.enemy === e && e.hp > 0) e.open = Math.max(e.open, n.rendTime * half);
+        }
+        break;
+      case 'warcry':
+        if (e) {
+          e.weak = Math.max(e.weak, n.warcryTime * half);
+          pushAct(run, 'warcry', true);
+        }
+        break;
+      case 'ember':
+        if (e) {
+          e.sear = SEAR_TIME;
+          strike(n.ember * spell);
+        }
+        break;
+      case 'meteor':
+        if (e) strike(n.meteor * spell);
+        break;
+      case 'frost':
+        if (e) {
+          e.slow = Math.max(e.slow, 4 * half);
+          strike(n.frost * spell);
+        }
+        break;
+      case 'tomb':
+        if (e) {
+          e.stun = Math.max(e.stun, n.tombStun * half);
+          e.frozen = Math.max(e.frozen, n.tombStun * half);
+          strike(n.tomb * spell);
+        }
+        break;
+      case 'ward': {
+        const full = Math.round(stats.maxHp * n.ward);
+        run.ward = Math.min(full, run.ward + Math.round(full * half));
+        pushAct(run, 'ward', true);
+        pushFx(run, 'hero', 'ward', 'Echo');
+        break;
+      }
+      case 'secondwind': {
+        const heal = Math.round(stats.maxHp * n.secondwind * half);
+        healHero(g, run, stats, heal);
+        pushAct(run, 'secondwind', true);
+        pushFx(run, 'hero', 'heal', `+${heal}`);
+        break;
+      }
+      case 'bulwark':
+        // A shield of glass behind the real one: the next hit lands at half.
+        run.glassGuard = true;
+        pushAct(run, 'bulwark', true);
+        break;
+    }
   }
 }
 
 function stepFight(g: Game, run: Run, dt: number) {
+  // Heals and wards echo between enemies too; strikes with nobody to hit are lost.
+  if (!run.enemy && run.echoes?.length) landEchoes(g, run, statsAt(g));
   if (!run.enemy) {
     run.timer -= dt;
     if (run.timer <= 0) {
@@ -1568,9 +1759,10 @@ function stepFight(g: Game, run: Run, dt: number) {
     return;
   }
   const c = hero(g);
-  const stats = heroStats(c);
+  const stats = statsAt(g);
 
   fireSkills(g, run, stats, dt);
+  landEchoes(g, run, stats);
   if (run.phase !== 'fight' || !run.enemy) return;
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
@@ -1611,13 +1803,22 @@ function stepFight(g: Game, run: Run, dt: number) {
 }
 
 /** Advance the simulation by dt seconds (use small fixed steps). */
+/**
+ * True while a step changes nothing: waiting at the gate with no countdown
+ * running. The gate only counts down once there is a finished climb to show
+ * and auto-climb is on.
+ */
+export function idleAtGate(g: Game): boolean {
+  const run = g.run;
+  return !!run && run.phase === 'gate' && !(run.result && g.save.autoClimb);
+}
+
 export function step(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
 
   if (run.phase === 'gate') {
-    // Only count down once there is a finished climb to show, and auto-climb is on.
-    if (run.result && g.save.autoClimb) {
+    if (!idleAtGate(g)) {
       run.timer -= dt;
       if (run.timer <= 0) beginClimb(g);
     }
@@ -1626,7 +1827,7 @@ export function step(g: Game, dt: number) {
 
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
-    const stats = heroStats(hero(g));
+    const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.
     if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers().unbroken;
@@ -1671,7 +1872,7 @@ export function step(g: Game, dt: number) {
       if (run.timer <= 0) {
         const tower = TOWERS[run.towerId];
         const depth = floorDepth(tower, run.floor + 1);
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * 6 * (1 + heroStats(hero(g)).fx.goldFind));
+        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6 * (1 + statsAt(g).fx.goldFind));
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
@@ -1696,7 +1897,7 @@ export function step(g: Game, dt: number) {
 
 function clampHp(g: Game) {
   if (!g.run) return;
-  const max = heroStats(hero(g)).maxHp;
+  const max = statsAt(g).maxHp;
   g.run.hp = g.run.phase === 'gate' ? max : Math.min(g.run.hp, max);
 }
 

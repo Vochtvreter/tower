@@ -1,4 +1,5 @@
-import { CLASSES, CROOKED_SPIRE, LOCKED_TOWERS, TOWERS, TOWER_ORDER, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
+import { tipProps } from '../store';
 import { climbing, hero, towerOpen } from '../game/sim';
 import { game, go, travel } from '../store';
 import { Bar } from './common';
@@ -64,36 +65,58 @@ function TwinFangs({ open }: { open: boolean }) {
   );
 }
 
-function DrownedBeacon() {
+function DrownedBeacon({ open }: { open: boolean }) {
   return (
-    <div class="t-shape" role="img" aria-label="The Drowned Beacon: a lighthouse half under water, locked">
+    <div class="t-shape" role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
+      {open && <div class="t-glow lamp" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
-        <div class="sil" style={css({ gridColumn: '4/6', gridRow: '1/2' })} />
-        <div class="lantern twinkle" style={css({ gridColumn: '3/7', gridRow: '2/4' })} />
-        <div class="sil" style={css({ gridColumn: '2/8', gridRow: '4/5' })} />
-        <div class="sil" style={css({ gridColumn: '3/7', gridRow: '5/9' })} />
-        <div class="sil" style={css({ gridColumn: '2/8', gridRow: '9/14' })} />
+        <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '4/6', gridRow: '1/2' })} />
+        <div class={`lantern twinkle ${open ? 'lit' : ''}`} style={css({ gridColumn: '3/7', gridRow: '2/4' })} />
+        <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '2/8', gridRow: '4/5' })} />
+        <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '3/7', gridRow: '5/9' })} />
+        <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '2/8', gridRow: '9/14' })} />
       </div>
       <div class="water" />
-      <Lock />
+      {!open && <Lock />}
     </div>
   );
 }
 
-function HangingZiggurat() {
+function HangingZiggurat({ open }: { open: boolean }) {
+  const cls = `sil ${open ? 'open-sand' : ''}`;
   return (
-    <div class="t-shape" role="img" aria-label="The Hanging Ziggurat: an upside-down pyramid hung from chains, locked">
+    <div class="t-shape" role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
+      {open && <div class="t-glow dusk" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(14,28px)' })}>
         <div class="chain" style={css({ gridColumn: '2/3', gridRow: '1/4' })} />
         <div class="chain" style={css({ gridColumn: '8/9', gridRow: '1/4' })} />
-        <div class="sil" style={css({ gridColumn: '1/10', gridRow: '4/6' })} />
-        <div class="sil" style={css({ gridColumn: '2/9', gridRow: '6/8' })} />
-        <div class="sil" style={css({ gridColumn: '3/8', gridRow: '8/10' })} />
-        <div class="sil" style={css({ gridColumn: '4/7', gridRow: '10/12' })} />
-        <div class="sil" style={css({ gridColumn: '5/6', gridRow: '12/13' })} />
+        <div class={cls} style={css({ gridColumn: '1/10', gridRow: '4/6' })} />
+        <div class={cls} style={css({ gridColumn: '2/9', gridRow: '6/8' })} />
+        <div class={cls} style={css({ gridColumn: '3/8', gridRow: '8/10' })} />
+        <div class={cls} style={css({ gridColumn: '4/7', gridRow: '10/12' })} />
+        <div class={cls} style={css({ gridColumn: '5/6', gridRow: '12/13' })} />
       </div>
       <div class="float-shadow" />
-      <Lock top="46%" />
+      {!open && <Lock top="46%" />}
+    </div>
+  );
+}
+
+function StarlessNeedle({ open }: { open: boolean }) {
+  const cls = `sil ${open ? 'open-glass' : ''}`;
+  const isle = `sil isle ${open ? 'open-glass' : ''}`;
+  return (
+    <div class="t-shape" role="img" aria-label={`The Starless Needle: a needle of black glass with a caged star at its tip${open ? '' : ', locked'}`}>
+      {open && <div class="t-glow void" />}
+      <div class={`needle-star ${open ? 'twinkle' : 'out'}`} />
+      <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(15,28px)' })}>
+        <div class={cls} style={css({ gridColumn: '5/6', gridRow: '2/5' })} />
+        <div class={cls} style={css({ gridColumn: '4/7', gridRow: '5/16' })} />
+        <div class={isle} style={css({ gridColumn: '8/10', gridRow: '6/7' })} />
+        <div class={isle} style={css({ gridColumn: '1/3', gridRow: '9/10' })} />
+        <div class={isle} style={css({ gridColumn: '8/10', gridRow: '12/13' })} />
+      </div>
+      {!open && <Lock />}
     </div>
   );
 }
@@ -123,8 +146,9 @@ export function TowerSelect() {
           <div class="t-row">
             <CrookedSpire best={game.save.towers.crooked.cleared ? CROOKED_SPIRE.floors.length : Math.max(0, game.save.towers.crooked.best)} />
             <TwinFangs open={towerOpen(game, 'fangs')} />
-            <DrownedBeacon />
-            <HangingZiggurat />
+            <DrownedBeacon open={towerOpen(game, 'beacon')} />
+            <HangingZiggurat open={towerOpen(game, 'ziggurat')} />
+            <StarlessNeedle open={towerOpen(game, 'needle')} />
           </div>
 
           <div class="t-plates">
@@ -141,6 +165,9 @@ export function TowerSelect() {
                     {here ? ' · you are here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
+                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text) : {})}>
+                    {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : 'No tower rule'}
+                  </div>
                   {open ? (
                     <>
                       <div class="row10 center">
@@ -163,13 +190,6 @@ export function TowerSelect() {
                 </div>
               );
             })}
-            {LOCKED_TOWERS.map((t) => (
-              <div class="t-plate" key={t.id}>
-                <div class="eyebrow">Tower {t.numeral}</div>
-                <div class="pix16b soft">{t.name}</div>
-                <div class="muted fs15">Not built yet. Clear {t.needs} first.</div>
-              </div>
-            ))}
           </div>
         </div>
       </div>

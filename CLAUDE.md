@@ -85,8 +85,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
-  against hit size (`blockShare(armor, size)`; an enemy hit counts as 100 when
-  it is `USUAL_HIT` times its depth's base power), enemy armor against the
+  against hit size (`blockShare(armor, size)`; an enemy hit counts as
+  `hitSize(depth)` when it is `USUAL_HIT` times its depth's base power: 100
+  up to the second tower's top, then 7% more per depth, because gear tiers
+  and points keep piling on armor and it would otherwise stop nearly every
+  hit, and Iron Will would make the knight untouchable), enemy armor against the
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Levels give only points (`POINTS_PER_LEVEL`). Keep the roles sharp: a
@@ -123,7 +126,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
   climber's plate and shadow both read it.
-- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
+- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
+  (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
+  tower's, with the shared palette, rims and `Figure` shape in
+  `src/ui/lanternKit.ts`; a figure may add its own palette keys),
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
   multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
@@ -132,14 +138,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`) and is placed in the
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also gathers the
+  later towers' rigs from `src/render/towers/<tower>.ts`, written with
+  `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
   `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
   needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
-  `sprites.tsx`), a rig, and an attack effect.
+  `sprites.tsx`), a rig, and an attack effect. For a later tower all three
+  go in that tower's two files (`FOE_PARTS` is worked out from the figure,
+  the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
+  its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
+  `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
 - Rigs: a rig has the same layers the CSS enemies had (root flinch,
   entrance/death, attack/wind-up, idle, then each part's idle, flinch and
   move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
@@ -180,10 +192,37 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
   order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
-  `depthSteps`), not in floor numbers. The tower map and minimap draw any
-  layout from that data; a new tower needs a theme block in `styles.css` and a
-  silhouette on the Towers screen. Pacing for every tower is pinned in
-  `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+  `depthSteps`), not in floor numbers. Past `LATE_KNEE` (the second tower's
+  top) enemies grow more gently per depth (`LATE_SOFTEN`) and so do the XP
+  and gold they give (`rewardSteps`, `REWARD_SOFTEN`): item tiers can only
+  step about 1.85x (the unique-versus-next-tier test), so without this levels
+  had to carry the late towers alone and ran past 300. A later tower's start
+  overlaps the last one's top by two or three depths (its `baseDepth`), which
+  is how a new tower starts fast and also the main knob for how long it
+  takes. The tower map and minimap draw any layout from that data; a new
+  tower needs a theme (the `theme` union, a block in `styles.css`, a roof in
+  `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
+  a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
+  `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
+  every tower is pinned in `src/game/balance.test.ts` (all five towers, three
+  seeds, both classes: about 50 seconds): each tower takes longer than the
+  one before, counting both classes together.
+  Retune there, with the bot, not by feel, and look at more seeds than the
+  test does.
+- Tower rules: every tower after the first has one (`rule` on `TowerDef`,
+  described in `TOWER_RULES`, numbers next to it in `data.ts`): stacking
+  venom in the Fangs, the sea mends in the Beacon, the Weighing in the
+  Ziggurat, echoes in the Needle (`docs/tower-mechanics.md`). Each bends how
+  a climber is best built, and they live in the simulation, so forecasts and
+  the planner count them with no special case (a test checks a forecast of
+  each tower matches a real climb, and that taking a rule away changes it).
+  The Weighing changes stats, so `heroStats(c, rule)` takes the tower's rule:
+  combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
+  stats for a tower must pass its rule. The UI states a rule (gate card,
+  Towers screen, the tag by the map key, the Build tab's weighed stats) and
+  never says what to build. The bot has its own point spread (`ORDER`) and
+  picks (`BOT_PICKS`) per tower; when a rule changes, check them against
+  forecasts and the pacing test. Tower I stays raw.
 - Progression across classes and towers is checked by
   `src/game/progression.ts` (rules in `RULES`, run by `npm run balance` and,
   on fewer seeds, by `progression.test.ts` and `splits.test.ts`). It reads
@@ -206,7 +245,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
   off at each tower's first clear, counted in `c.treeResets`). Nothing else
   may change a chosen row: `chooseSkill` only fills empty rows and
-  `buildProblem` refuses a plan that swaps one. The bot never resets.
+  `buildProblem` refuses a plan that swaps one. The bot resets only on
+  arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
+  player would for a tower rule.
   `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
   change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
@@ -236,8 +277,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the screen and the run, `src/music.ts` plays it. Nobody can hear a tune in a
   test, so `tunes.test.ts` checks the rules instead: every melody note is in
   the scale or the bar's chord, and beats one and three land on a chord note.
-  A new tower needs a tune and a line in `tuneFor`. Effects and music share
+  `tuneFor` picks a tower's tune by its theme, so a new tower needs a tune
+  named like its theme. Effects and music share
   the context in `src/audio.ts`; route new audio through its buses.
+- Saves: `src/persist.ts` reads the save and `migrateSave` upgrades it. Raise
+  `SAVE_VERSION` (and `Save['version']`) with every migration. Nothing may
+  write over a save the game could not read: it is backed up first, and a
+  save from a newer version is never touched. Saving and the climb run only
+  while `live()` in `store.ts` holds (this tab plays, no notice is up), so new
+  writes go through `saveNow()`. The loops ask for their next frame before
+  doing the work, so an error stops the game with a notice, not a freeze.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
@@ -257,5 +306,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).
+  No `filter` at all on anything the camera zooms: the compositor redoes a
+  filter every frame at the zoomed size (5x for the tower), even with nothing
+  animating inside it. The tower's ink outline is a static copy behind it for
+  this (`TowerInk`, `.tower-ink`); a drop-shadow outline there halved the frame
+  rate of the zoom.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

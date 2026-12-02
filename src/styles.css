@@ -255,6 +255,22 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .slider input::-moz-range-thumb { width: 14px; height: 26px; border: 0; border-radius: 0; background: var(--text); box-shadow: 0 0 0 3px var(--ink), inset 0 -4px 0 rgba(0, 0, 0, .25); }
 .slider input:focus-visible { outline: 3px solid var(--amber-hi); outline-offset: 2px; }
 .settings-foot { font-size: 15px; }
+.setting.progress { flex-wrap: wrap; }
+.setting.progress .setting-actions { flex: none; display: flex; gap: 8px; }
+.save-text { flex: 1 1 100%; height: 88px; padding: 8px; border: 0; resize: none; background: var(--ink); color: var(--text); font-family: monospace; font-size: 12px; box-shadow: 0 0 0 2px var(--line); }
+.save-load { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
+.save-load .row { display: flex; align-items: center; gap: 12px; }
+.save-load .bad { color: #ff9aa3; }
+
+/* ---- notices: things that stop the game until the player deals with them ---- */
+.notice-back { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(7, 6, 13, .88); }
+.notice { width: 600px; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #211e3b, var(--panel) 120px); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 24px 60px rgba(0, 0, 0, .6); }
+.notice h1 { font-size: 20px; letter-spacing: 2px; color: var(--amber); }
+.notice-body { display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.35; }
+.notice-body p { margin: 0; }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.notice-actions .save-text { flex-basis: 100%; }
+.notice-error { font-family: monospace; font-size: 13px; overflow-wrap: anywhere; }
 
 .planner-back { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(7, 6, 13, .78); animation: tipIn .15s var(--ease-out); }
 .planner { width: 1376px; height: 768px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; background: linear-gradient(180deg, #211e3b, var(--panel) 160px); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 24px 60px rgba(0, 0, 0, .7); }
@@ -506,8 +522,12 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .ruler .beaten { color: #e0b267; }
 /* Room colours for the tower's theme, shared by the tower grid and its legend. */
 .tower-view { --wall: #7d76a6; --wall-dark: #5b5580; --lit: #5a3550; --dim: #211d3d; --beaten: #452f50; --here: #7a4458; --solid: #4a4470; }
-/* The ink outline is a filter, so it follows every merlon and roof step. The glow around it is a separate layer (.tower-glow). */
-.tower-grid { display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)); }
+/*
+ * The tower's own stacking context, as the outline filter it used to carry gave
+ * it: the current room's z-index stays inside, under the record line. The ink
+ * outline and the glow are separate layers behind it (.tower-ink, .tower-glow).
+ */
+.tower-grid { position: relative; z-index: 0; display: grid; gap: 4px; }
 .tower-body { position: relative; }
 /*
  * The tower's glow: a soft shadow around every block, behind the tower. Each
@@ -518,6 +538,17 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tower-glow > i { position: relative; margin: -2px; box-shadow: 0 0 30px 0 var(--glow); }
 .tower-glow .spire > div { background: none !important; box-shadow: 0 0 30px 0 var(--glow); }
 .tower-glow .pole { display: none; }
+/*
+ * The ink outline: the tower's shapes again in ink, each grown 4px to the left,
+ * the right and upwards (TowerInk in TowerView.tsx). A block also has its 4px
+ * wall around it. The box-shadows are the shape shifted by every offset.
+ */
+.tower-ink { --grow: 4px 0 var(--ink), -4px 0 var(--ink), 0 -4px var(--ink), 4px -4px var(--ink), -4px -4px var(--ink); position: absolute; inset: 0; display: grid; gap: 4px; pointer-events: none; }
+.tower-ink > i { position: relative; background: var(--ink); box-shadow: 4px 0 0 4px var(--ink), -4px 0 0 4px var(--ink), 4px -4px 0 4px var(--ink), -4px -4px 0 4px var(--ink); }
+.tower-ink > i.bridge { align-self: center; height: 12px; box-shadow: var(--grow); }
+.tower-ink .spire div { background: var(--ink) !important; box-shadow: var(--grow); }
+.merlon-ink { position: absolute; bottom: calc(100% + 4px); background: repeating-linear-gradient(90deg, var(--ink) 0 18px, transparent 18px 20px); }
+.corbel-ink { position: absolute; top: 100%; background: var(--ink); }
 
 .room { position: relative; box-shadow: 0 0 0 4px var(--wall); display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 button.room { border: 0; padding: 0; cursor: pointer; }
@@ -533,8 +564,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .room.top { gap: 14px; }
 /*
  * Over the tower grid, in the same cells: what moves on the map (TowerLive in
- * TowerView.tsx). It sits outside the grid so nothing inside the grid's
- * outline filter ever moves.
+ * TowerView.tsx). It sits outside the grid so the grid itself only changes
+ * from room to room.
  */
 .tower-live { position: absolute; inset: 0; display: grid; gap: 4px; pointer-events: none; }
 .tower-live .live { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
@@ -744,7 +775,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .small-moon { left: 1120px; top: 30px; }
 .hills.wide { left: -1280px; right: -1280px; height: 120px; bottom: auto; top: 424px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='120' shape-rendering='crispEdges'%3E%3Cpolygon fill='%231c1740' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3C/svg%3E"); }
 .towers-ground { position: absolute; left: 0; right: 0; top: calc(50% + 172px); bottom: 0; background: var(--ink); border-top: 4px solid #24402f; }
-.t-row { position: absolute; left: 64px; top: 100px; width: 1152px; height: 444px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: end; justify-items: center; }
+.t-row { position: absolute; left: 32px; top: 100px; width: 1216px; height: 444px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: end; justify-items: center; }
 .t-shape { position: relative; }
 .t-glow { position: absolute; left: -60px; right: -60px; top: 20px; bottom: 0; background: radial-gradient(ellipse at 50% 60%, rgba(255, 170, 70, .22) 0, transparent 68%); }
 .outline { filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)); }
@@ -760,12 +791,12 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .t-grid { display: grid; }
 .sil { background: #2e2858; }
 .lantern { background: #1c6f77; box-shadow: inset 0 0 0 6px #2e2858; }
-.water { position: absolute; left: -40px; right: -40px; bottom: 0; height: 84px; background: rgba(28, 111, 119, .72); border-top: 4px solid var(--teal); }
+.water { position: absolute; left: -16px; right: -16px; bottom: 0; height: 84px; background: rgba(28, 111, 119, .72); border-top: 4px solid var(--teal); }
 .chain { justify-self: center; width: 6px; background: repeating-linear-gradient(180deg, var(--stone-dark) 0 8px, #2e2858 8px 14px); }
 .float-shadow { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: 120px; height: 8px; background: rgba(11, 10, 20, .6); }
 .lock-badge { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: var(--night); box-shadow: 0 0 0 3px var(--stone); display: flex; align-items: center; justify-content: center; }
 .lock-badge svg path:first-child { fill: #c2bedb; }
-.t-plates { position: absolute; left: 64px; top: 566px; width: 1152px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.t-plates { position: absolute; left: 32px; top: 566px; width: 1216px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .t-plate { padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); box-shadow: 0 0 0 4px var(--line); line-height: 1.05; }
 .t-plate.open { box-shadow: 0 0 0 4px var(--amber); }
 .t-plate .eyebrow { font-size: 12px; }
@@ -929,3 +960,117 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .sil.open { background: #6f93a3; background-image: repeating-linear-gradient(90deg, transparent 0 9px, #9ff7e6 9px 15px, transparent 15px 24px); background-size: 24px 8px; background-position: 0 10px; }
 .sil.open-bridge { background: #a86a32; }
 .t-glow.cold { background: radial-gradient(ellipse at 50% 60%, rgba(63, 224, 197, .2) 0, transparent 68%); }
+
+/* ------------------------------------------------------------------
+   Towers III to V: the Drowned Beacon (sea and lamplight), the Hanging
+   Ziggurat (sandstone and gold at dusk) and the Starless Needle (black
+   glass and violet starlight). Everything here is static: no new
+   animation in the room's DOM (see "Drawing the room" in CLAUDE.md).
+   ------------------------------------------------------------------ */
+.spire .lamp { position: absolute; left: -6px; top: -12px; width: 16px; height: 12px; background: #ffd166; box-shadow: 0 0 0 2px #3f6b74, 0 0 16px 6px rgba(255, 209, 102, .45); }
+.spire .star { position: absolute; left: -6px; top: -14px; width: 16px; height: 16px; background: #f6f0ff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 6px #a65bff); }
+
+/* the Drowned Beacon: storm-dark sky over the sea, wet green-slate stone, warm lamplight */
+.tower-view.theme-beacon { --wall: #6f9a98; --wall-dark: #4b706f; --lit: #2b4f4f; --dim: #142426; --beaten: #23403f; --here: #3d6e6a; --solid: #2a4646; }
+.theme-beacon .tower-glow { --glow: rgba(255, 209, 102, .14); }
+.tower-view.theme-beacon { background: linear-gradient(180deg, #0b1016 0 18%, #0e1720 18% 36%, #111f29 36% 54%, #152833 54% 70%, #19313b 70% 84%, #1e3a43 84% 100%); }
+.tower-view.theme-beacon .moon { opacity: .35; }
+.tower-view.theme-beacon .stars { opacity: .4; }
+.tower-view.theme-beacon .hills.far { height: 70px; background: #123038; border-top: 4px solid #2d6670; }
+.tower-view.theme-beacon .hills.near { height: 34px; background: #0c2329; border-top: 4px solid #1d4c55; }
+.tower-view.theme-beacon .ground { background: #081a1f; border-top-color: #9ff7e6; }
+.theme-beacon .torch { background: #fff3d6; box-shadow: 0 0 0 2px #ffd166, 0 0 14px 8px rgba(255, 209, 102, .4); }
+.theme-beacon .room-frame { background-color: #1a2d30; }
+.theme-beacon.type-boss .room-frame { background-color: #2a2a1c; }
+.theme-beacon .floor { background-color: #23413f; border-top-color: #6f9a98; background-image: linear-gradient(180deg, #3d6e6a 0 4px, transparent 4px), linear-gradient(180deg, transparent 0 34px, rgba(63, 168, 176, .35) 34px), repeating-linear-gradient(90deg, rgba(11, 10, 20, .4) 0 3px, transparent 3px 58px); }
+.theme-beacon .pillar.left { background: linear-gradient(90deg, #1d3335 0 6px, #335856 6px 11px, #6f9a98 11px 15px, #335856 15px 24px, #1d3335 24px); }
+.theme-beacon .pillar.right { background: linear-gradient(90deg, #1d3335 0 6px, #335856 6px 15px, #6f9a98 15px 19px, #335856 19px 24px, #1d3335 24px); }
+.theme-beacon .banner { background: linear-gradient(90deg, #a8323a 0 6px, #f4efe1 6px 18px, #a8323a 18px 30px, #f4efe1 30px 42px, #a8323a 42px 50px, #8a2832 50px); }
+.theme-beacon .glow { background: radial-gradient(circle, rgba(255, 209, 102, .28) 0, rgba(255, 209, 102, .09) 40%, transparent 70%); }
+.theme-beacon .pane { background: linear-gradient(180deg, #0b1016 0 34%, #152833 34% 62%, #1d4c55 62% 70%, #123038 70% 100%); }
+.theme-beacon .pane-stars { opacity: .3; }
+.theme-beacon .bridge-sky { background: linear-gradient(180deg, #0b1016 0 20%, #0e1720 20% 40%, #111f29 40% 56%, #1d4c55 56% 60%, #123038 60% 100%); }
+.theme-beacon .bridge-spire { background-color: #1d3335; }
+.theme-beacon .bridge-spire.left { box-shadow: 6px 0 0 #335856; }
+.theme-beacon .bridge-spire.right { box-shadow: -6px 0 0 #335856; }
+.sil.open-sea { background: #4b706f; background-image: repeating-linear-gradient(90deg, transparent 0 9px, #ffe9a8 9px 15px, transparent 15px 24px); background-size: 24px 8px; background-position: 0 10px; }
+.lantern.lit { background: #ffd166; box-shadow: inset 0 0 0 6px #4b706f; }
+.t-glow.lamp { background: radial-gradient(ellipse at 50% 30%, rgba(255, 209, 102, .26) 0, transparent 60%); }
+
+/* the Hanging Ziggurat: a dusk sky over dunes, sandstone and gold */
+.tower-view.theme-ziggurat { --wall: #c49a5c; --wall-dark: #8f6a3a; --lit: #6a4a2c; --dim: #2a1d18; --beaten: #4a3324; --here: #8a5f34; --solid: #5e4430; }
+.theme-ziggurat .tower-glow { --glow: rgba(255, 176, 102, .16); }
+.tower-view.theme-ziggurat { background: linear-gradient(180deg, #1a1030 0 18%, #2b1638 18% 36%, #452040 36% 54%, #6a2c42 54% 70%, #96413f 70% 84%, #c2643f 84% 100%); }
+.tower-view.theme-ziggurat .moon { top: 420px; filter: drop-shadow(0 0 26px rgba(255, 160, 90, .6)); }
+.tower-view.theme-ziggurat .moon > div { background: #ffb07a !important; }
+.tower-view.theme-ziggurat .stars { opacity: .5; }
+.tower-view.theme-ziggurat .stars.big { opacity: .3; }
+.tower-view.theme-ziggurat .hills.far { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='140' shape-rendering='crispEdges'%3E%3Cpolygon fill='%235a2c34' points='0 140, 0 110, 90 110, 90 100, 200 100, 200 92, 330 92, 330 100, 420 100, 420 110, 560 110, 560 96, 680 96, 680 88, 790 88, 790 100, 900 100, 900 140'/%3E%3C/svg%3E"); }
+.tower-view.theme-ziggurat .hills.near { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='60' shape-rendering='crispEdges'%3E%3Cpolygon fill='%233a1e22' points='0 60, 0 40, 120 40, 120 32, 260 32, 260 40, 380 40, 380 48, 520 48, 520 36, 640 36, 640 28, 760 28, 760 40, 900 40, 900 60'/%3E%3C/svg%3E"); }
+.tower-view.theme-ziggurat .ground { background: #2a1812; border-top-color: #c49a5c; }
+.theme-ziggurat .torch { background: #ffe9a8; box-shadow: 0 0 0 2px #ffb84a, 0 0 14px 8px rgba(255, 184, 74, .45); }
+.theme-ziggurat .room-frame { background-color: #3a2a20; background-image: repeating-linear-gradient(0deg, rgba(20, 10, 6, .45) 0 3px, transparent 3px 28px), repeating-linear-gradient(90deg, rgba(20, 10, 6, .4) 0 3px, transparent 3px 84px); }
+.theme-ziggurat.type-boss .room-frame { background-color: #46321c; }
+.theme-ziggurat .floor { background-color: #5e4430; border-top-color: #e0b04a; background-image: linear-gradient(180deg, #8f6a3a 0 4px, transparent 4px), repeating-linear-gradient(90deg, rgba(20, 10, 6, .45) 0 3px, transparent 3px 42px, rgba(63, 224, 197, .25) 42px 45px, transparent 45px 84px); }
+.theme-ziggurat .pillar.left { background: linear-gradient(90deg, #4a3324 0 6px, #8f6a3a 6px 11px, #e0b04a 11px 15px, #8f6a3a 15px 24px, #4a3324 24px); }
+.theme-ziggurat .pillar.right { background: linear-gradient(90deg, #4a3324 0 6px, #8f6a3a 6px 15px, #e0b04a 15px 19px, #8f6a3a 19px 24px, #4a3324 24px); }
+.theme-ziggurat .banner { background: linear-gradient(90deg, #1f5c52 0 6px, #2a7a6c 6px 50px, #1f5c52 50px); }
+.theme-ziggurat .banner-rod { background: #e0b04a; }
+.theme-ziggurat .glow { background: radial-gradient(circle, rgba(255, 184, 74, .3) 0, rgba(255, 184, 74, .1) 40%, transparent 70%); }
+.theme-ziggurat .pane { background: linear-gradient(180deg, #2b1638 0 30%, #6a2c42 30% 60%, #c2643f 60% 100%); }
+.theme-ziggurat .pane-moon { background: #ffb07a; box-shadow: 0 0 12px rgba(255, 160, 90, .6); }
+.theme-ziggurat .bridge-sky { background: linear-gradient(180deg, #1a1030 0 20%, #2b1638 20% 40%, #452040 40% 60%, #6a2c42 60% 80%, #96413f 80% 100%); }
+.theme-ziggurat .bridge-spire { background-color: #5e4430; }
+.theme-ziggurat .bridge-spire.left { box-shadow: 6px 0 0 #8f6a3a; }
+.theme-ziggurat .bridge-spire.right { box-shadow: -6px 0 0 #8f6a3a; }
+.theme-ziggurat .bridge-rope { border-bottom-color: #8a86a6; background: repeating-linear-gradient(90deg, #55516f 0 4px, transparent 4px 44px); }
+.theme-ziggurat .bridge-deck { background: repeating-linear-gradient(90deg, #8a86a6 0 12px, #55516f 12px 16px); border-top-color: #cfc9dd; }
+.theme-ziggurat .room.bridge { background-image: repeating-linear-gradient(90deg, #8a86a6 0 6px, #55516f 6px 8px); border-top-color: #cfc9dd; }
+.sil.open-sand { background: #c49a5c; background-image: repeating-linear-gradient(90deg, transparent 0 9px, #ffe9a8 9px 15px, transparent 15px 24px); background-size: 24px 8px; background-position: 0 10px; }
+.t-glow.dusk { background: radial-gradient(ellipse at 50% 55%, rgba(255, 150, 90, .24) 0, transparent 68%); }
+
+/* the Starless Needle: a void with hardly a star left, black glass, violet light */
+.tower-view.theme-needle { --wall: #6a5aa8; --wall-dark: #45377a; --lit: #2e2156; --dim: #0f0a1e; --beaten: #241a44; --here: #4a3590; --solid: #1c1533; }
+.theme-needle .tower-glow { --glow: rgba(166, 91, 255, .18); }
+.tower-view.theme-needle { background: linear-gradient(180deg, #05040a 0 18%, #08060f 18% 36%, #0c0916 36% 54%, #110c20 54% 70%, #160f2a 70% 84%, #1c1334 84% 100%); }
+.tower-view.theme-needle .stars { opacity: .18; }
+.tower-view.theme-needle .stars.big { opacity: 0; }
+.tower-view.theme-needle .moon { filter: drop-shadow(0 0 18px rgba(166, 91, 255, .8)); }
+.tower-view.theme-needle .moon > div { background: #0a0714 !important; box-shadow: -3px 0 0 #a65bff, 3px 0 0 #a65bff; }
+.tower-view.theme-needle .hills.far { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='140' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23140e26' points='0 140, 0 100, 60 100, 70 40, 80 100, 210 100, 225 60, 240 100, 400 100, 412 20, 424 100, 600 100, 615 70, 630 100, 780 100, 792 50, 804 100, 900 100, 900 140'/%3E%3C/svg%3E"); }
+.tower-view.theme-needle .hills.near { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='60' shape-rendering='crispEdges'%3E%3Cpolygon fill='%230c0818' points='0 60, 0 40, 130 40, 140 14, 150 40, 330 40, 342 22, 354 40, 520 40, 530 8, 540 40, 720 40, 732 26, 744 40, 900 40, 900 60'/%3E%3C/svg%3E"); }
+.tower-view.theme-needle .ground { background: #07050d; border-top-color: #45377a; }
+.theme-needle .torch { background: #f6f0ff; box-shadow: 0 0 0 2px #a65bff, 0 0 14px 8px rgba(166, 91, 255, .45); }
+.theme-needle .room.bridge { background-image: repeating-linear-gradient(90deg, #cdb4ff 0 6px, #6a48cc 6px 8px); border-top-color: #f6f0ff; }
+.theme-needle .room-frame { background-color: #120d22; background-image: repeating-linear-gradient(0deg, rgba(4, 3, 8, .6) 0 3px, transparent 3px 44px), repeating-linear-gradient(90deg, rgba(4, 3, 8, .55) 0 3px, transparent 3px 44px); }
+.theme-needle.type-boss .room-frame { background-color: #1c0f2a; }
+.theme-needle .floor { background-color: #1c1533; border-top-color: #6a5aa8; background-image: linear-gradient(180deg, #45377a 0 4px, transparent 4px), repeating-linear-gradient(90deg, rgba(4, 3, 8, .55) 0 3px, transparent 3px 52px, rgba(166, 91, 255, .3) 52px 54px, transparent 54px 104px); }
+.theme-needle .pillar.left { background: linear-gradient(90deg, #0f0a1e 0 6px, #2a2050 6px 11px, #6a5aa8 11px 15px, #2a2050 15px 24px, #0f0a1e 24px); }
+.theme-needle .pillar.right { background: linear-gradient(90deg, #0f0a1e 0 6px, #2a2050 6px 15px, #6a5aa8 15px 19px, #2a2050 19px 24px, #0f0a1e 24px); }
+.theme-needle .banner { background: linear-gradient(90deg, #1c1533 0 6px, #2a2050 6px 50px, #1c1533 50px); }
+.theme-needle .banner-rod { background: #6a5aa8; }
+.theme-needle .glow { background: radial-gradient(circle, rgba(166, 91, 255, .28) 0, rgba(166, 91, 255, .09) 40%, transparent 70%); }
+.theme-needle .wall-torch .flick { filter: hue-rotate(235deg) saturate(1.2); }
+.theme-needle .pane { background: linear-gradient(180deg, #05040a 0 40%, #0c0916 40% 75%, #160f2a 75% 100%); }
+.theme-needle .pane-stars { opacity: .25; }
+.theme-needle .pane-moon { background: #0a0714; box-shadow: 0 0 0 2px #a65bff, 0 0 12px rgba(166, 91, 255, .7); }
+.theme-needle .bridge-sky { background: linear-gradient(180deg, #05040a 0 20%, #08060f 20% 40%, #0c0916 40% 60%, #110c20 60% 80%, #160f2a 80% 100%); }
+.theme-needle .bridge-sky::after { opacity: .3; }
+.theme-needle .bridge-spire { background-color: #1c1533; }
+.theme-needle .bridge-spire.left { box-shadow: 6px 0 0 #45377a; }
+.theme-needle .bridge-spire.right { box-shadow: -6px 0 0 #45377a; }
+.theme-needle .bridge-rope { border-bottom-color: #cdb4ff; background: repeating-linear-gradient(90deg, rgba(205, 180, 255, .5) 0 2px, transparent 2px 44px); }
+.theme-needle .bridge-deck { background: repeating-linear-gradient(90deg, #6a48cc 0 30px, #3d2a80 30px 34px); border-top-color: #cdb4ff; box-shadow: 0 6px 0 rgba(4, 3, 8, .6), 0 0 18px rgba(166, 91, 255, .4); }
+.sil.open-glass { background: #2a2050; background-image: repeating-linear-gradient(90deg, transparent 0 9px, #cdb4ff 9px 13px, transparent 13px 24px); background-size: 24px 8px; background-position: 0 10px; }
+.sil.isle { clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%); }
+.t-glow.void { background: radial-gradient(ellipse at 50% 40%, rgba(166, 91, 255, .22) 0, transparent 66%); }
+.needle-star { position: absolute; left: 50%; top: 10px; z-index: 1; width: 20px; height: 20px; transform: translateX(-50%); background: #f6f0ff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.needle-star.out { background: #45377a; }
+
+/* tower rules: the tag under the floor plate, the line on the gate card, the Weighing on the Build tab */
+.rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
+.rule-line { color: var(--soft); line-height: 1.15; }
+.rule-line b { color: var(--amber); }
+.weighed { font-size: 14px; cursor: help; }
+.weighed.up { color: #8be05c; }
+.weighed.down { color: #ff5d6c; }

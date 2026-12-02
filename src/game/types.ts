@@ -144,6 +144,8 @@ export interface Enemy {
   power: number;
   /** The usual enemy hit at this depth (base power × USUAL_HIT): a hit this big counts as HIT_SIZE against armor. */
   scale: number;
+  /** How big that usual hit counts against armor at this depth (`hitSize`); missing in older saves, where it was HIT_SIZE. */
+  heft?: number;
   /** Seconds this enemy has been fighting. */
   age: number;
   armor: number;
@@ -158,6 +160,10 @@ export interface Enemy {
   open: number;
   /** Seconds left frozen by Glacial Tomb. The stun does the holding; this only says how it looks. */
   frozen: number;
+  /** Seconds left seared by Ember Glyph, which holds off the Beacon's mending. */
+  sear?: number;
+  /** Health mended and not yet shown, so the floating number comes once a second. */
+  mended?: number;
   /** Burning (Wildfire): damage per tick, ticks left, seconds to the next tick. Ignores armor. */
   burn: Dot | null;
   xp: number;
@@ -193,6 +199,15 @@ export interface Act {
   id: number;
   kind: ActKind;
   /** Run time (seconds) at which it happened. */
+  at: number;
+  /** An echo of the move (the Needle's rule): drawn again in glass, without the climber moving. */
+  echo?: boolean;
+}
+
+/** A skill's echo, waiting to land (the Needle's rule). */
+export interface Echo {
+  skill: string;
+  /** Run time at which it lands. */
   at: number;
 }
 
@@ -261,7 +276,11 @@ export interface Run {
   hp: number;
   ward: number;
   /** Poison currently eating at the climber: damage per second and seconds left. */
-  poison: { dps: number; time: number; from: string; fromType: string } | null;
+  poison: { dps: number; time: number; from: string; fromType: string; stacks?: { dps: number; time: number }[] } | null;
+  /** Skill echoes still to land (the Needle's rule). */
+  echoes?: Echo[];
+  /** The Needle's glass shield: Bulwark's echo, halving the next hit. */
+  glassGuard?: boolean;
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
