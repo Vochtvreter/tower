@@ -95,7 +95,11 @@ climb keeps running while you manage things.
 
   The two skills of a row are close overall and differ by situation: Iron
   Will halves poison and is the pick in the Twin Fangs, where Riposte falls
-  behind; in the Spire they are even. A new row is named on the level bar
+  behind; in the Spire they are even. Ward Page halves poison too, and a ward
+  soaks up the rest while it holds, so a Spellwright who wards (with Mirror
+  Page) keeps pace in the Fangs with one who heals (Siphon Verse with
+  Lifebind). Rows also work together: Mirror Page bursts the wards Ward Page
+  puts up, and Lifebind turns Siphon's healing into wards. A new row is named on the level bar
   before it opens, then called out in the log, on the Tree tab's badge, on the
   Build tab and on the gate card until something is chosen.
 - **Resetting the tree.** A reset empties every row (the class's own skill

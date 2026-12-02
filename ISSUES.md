@@ -110,25 +110,3 @@ level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
 the fourth bites. Measured income (before the slower levels, in game time):
 about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
 350,000 at the end of the Fangs.
-
-## In the Twin Fangs, Siphon Verse leads Ward Page
-
-Found 2026-12-02, with the skill tree as rows of two. Each row's two skills
-were tuned to come out close in forecasts (bot-played saves, seed 7919, 40
-climbs each, the bot's other picks kept). They do in the Spire: no pair is
-more than 0.7 rooms apart. In the Fangs two Spellwright pairs lean one way:
-
-| Checkpoint | Ward Page / Siphon Verse | Frost Script / Glacial Tomb | each row left empty |
-| --- | --- | --- | --- |
-| Fangs F7 | 12.9 / 14.0 | 14.0 / 13.8 | 11.6 / 12.5 |
-| Fangs F9 | 15.4 / 16.2 | 16.2 / 15.3 | 14.5 / 14.7 |
-| Fangs F11 | 18.8 / 20.7 | 20.7 / 19.9 | 16.8 / 17.0 |
-
-Healing answers poison and a ward does not, so Siphon pulls ahead the longer a
-climb runs into venom. Frost Script's lead over Glacial Tomb is smaller (up to
-0.9 rooms at the top) and may be luck between checkpoints. A lean by tower is
-what the rows are for (Iron Will leads Riposte in the Fangs by 0.6 to 1.6
-rooms for the same reason, and the two are even in the Spire), but 2 rooms is
-more than a pick should decide. If Ward Page should hold its own there, the
-lever is something wards do about poison, not a bigger ward: a bigger ward
-also lifts it in the Spire, where it is even now.

@@ -185,7 +185,7 @@ export const SKILLS: Record<string, SkillDef> = {
   executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', desc: 'Your hits deal 70% more damage to enemies below 50% health.', kind: 'passive' },
 
   ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', desc: 'Every 6s: burn the enemy for 220% power.', kind: 'cooldown', cooldown: 6 },
-  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 16% of your health.', kind: 'cooldown', cooldown: 14 },
+  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 16% of your health. Poison hurts you 50% less, and a ward soaks up the rest while it holds.', kind: 'cooldown', cooldown: 14 },
   siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 5% of all damage you deal.', kind: 'passive' },
   frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 160% power and slow the enemy by 50% for 4s.', kind: 'cooldown', cooldown: 9 },
   tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', desc: 'Every 16s: freeze the enemy solid for 2.75s and hit for 220% power.', kind: 'cooldown', cooldown: 16 },
