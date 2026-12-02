@@ -51,11 +51,13 @@ describe('forecast', () => {
     expect(f.depth).toBeLessThan(ROOMS - 4);
     expect(f.seconds).toBeGreaterThan(5);
     expect(f.goldPerMinute).toBeGreaterThan(0);
+    expect(f.xpPerMinute).toBeGreaterThan(0);
   });
 
   it('matches what a real climb with the same dice does', () => {
     const g = atGate();
     const one = forecast(g.save, { climbs: 1 });
+    const tally = simulate(g.save, { climbs: 1 });
     // Replay the first forecast climb for real: same seed, same build.
     g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
     g.save.autoClimb = false;
@@ -67,6 +69,7 @@ describe('forecast', () => {
     expect(placeAt('crooked', one.depth).floor).toBe(result.floor);
     expect(placeAt('crooked', one.depth).roomName).toBe(result.roomName);
     expect(one.seconds).toBeCloseTo(result.time, 5);
+    expect(tally.xp[0]).toBe(result.xp);
   });
 
   it('forecasts further with a much better weapon worn', () => {
@@ -144,6 +147,7 @@ describe('forecast', () => {
     expect(f.depthError).toBeLessThan(1);
     expect(f.secondsError).toBeGreaterThan(0);
     expect(f.goldError).toBeGreaterThan(0);
+    expect(f.xpError).toBeGreaterThan(0);
   });
 
   it('adds up batches to the same result as one long run', () => {
@@ -153,7 +157,7 @@ describe('forecast', () => {
     expect(parts.climbs).toBe(8);
     expect(parts.clears).toBe(whole.clears);
     expect(parts.ends).toEqual(whole.ends);
-    for (const key of ['depth', 'seconds', 'goldPerMinute', 'depthError', 'secondsError', 'goldError'] as const) {
+    for (const key of ['depth', 'seconds', 'goldPerMinute', 'xpPerMinute', 'depthError', 'secondsError', 'goldError', 'xpError'] as const) {
       expect(parts[key]).toBeCloseTo(whole[key], 8);
     }
   });

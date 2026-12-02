@@ -13,7 +13,10 @@
 //   --sweep MODE    full: every split in quarters (35 per checkpoint, the
 //                   slow part); dumps: even and the four single-stat dumps;
 //                   off: no sweeps (default full)
-//   --climbs N      forecast climbs per split (default 30)
+//   --skills on|off every skill the class could use in every slot, at the
+//                   same checkpoints (default on; about as slow as a full
+//                   split sweep)
+//   --climbs N      forecast climbs per split or skill swap (default 30)
 //   --workers N     threads (default: one per core)
 //   --md FILE       also write the report to FILE
 //   --json FILE     save the figures, for a later --compare
@@ -37,6 +40,7 @@ if (!isMainThread) {
   load().then((p) => {
     parentPort.on('message', (job) => {
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
+      else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else {
         const splits = job.mode === 'dumps' ? [[1, 1, 1, 1], ...p.dumpSplits()] : p.quarterSplits();
         parentPort.postMessage(p.sweepSplits(job.checkpoint, job.climbs, splits));
@@ -61,6 +65,7 @@ function options() {
     seeds: +opt('--seeds', 12),
     classes: opt('--class', null)?.split(','),
     sweep: opt('--sweep', 'full'),
+    skills: opt('--skills', 'on'),
     climbs: +opt('--climbs', 30),
     workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
     md: opt('--md', null),
@@ -125,11 +130,18 @@ async function main() {
     sweeps = await runAll(sweepJobs, workers, progress('split sweeps', sweepJobs.length));
     process.stderr.write('\n');
   }
+  let skillSweeps = [];
+  if (o.skills !== 'off') {
+    const first = p.journeySeed(0);
+    const skillJobs = journeys.filter((j) => j.seed === first).flatMap((j) => j.checkpoints.map((checkpoint) => ({ kind: 'skills', checkpoint, climbs: o.climbs })));
+    skillSweeps = await runAll(skillJobs, workers, progress('skill sweeps', skillJobs.length));
+    process.stderr.write('\n');
+  }
   await Promise.all(workers.map((w) => w.terminate()));
 
-  const findings = p.progressionChecks(journeys, sweeps, classIds);
-  let report = p.progressionReport(journeys, sweeps, findings);
-  const data = p.reportData(journeys, sweeps, findings);
+  const findings = p.progressionChecks(journeys, sweeps, classIds, skillSweeps);
+  let report = p.progressionReport(journeys, sweeps, findings, skillSweeps);
+  const data = p.reportData(journeys, sweeps, findings, skillSweeps);
   if (o.compare) report += '\n\n' + p.compareReports(JSON.parse(fs.readFileSync(o.compare, 'utf8')), data);
   console.log(report);
   console.error(`\n${((Date.now() - started) / 1000).toFixed(0)}s`);

@@ -1,5 +1,5 @@
 import { autoplay, botGaps } from './bot';
-import { CLASSES, TOWERS, TOWER_ORDER } from './data';
+import { CLASSES, SKILLS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
 import type { Build, ClassId, Save, StatId } from './types';
@@ -18,6 +18,9 @@ import { STAT_IDS } from './types';
  *   tower and its top floor), the climber's points are spread in every split
  *   in quarters and each split is forecast. This is how stat changes are
  *   judged (CLAUDE.md, "Stats").
+ * - Skill sweeps. At the same checkpoints, every skill the class could use is
+ *   tried in every slot. Judged by depth and by XP per minute together, since
+ *   depth alone undervalues offense (faster kills level faster).
  *
  * `progressionChecks` turns both into findings against `RULES`. Everything
  * here is plain data and DOM-free, so the test, the CLI
@@ -56,8 +59,18 @@ export const RULES = {
   handoffFloor: 3,
   /** A build choice "matters" when the best split beats the even one by at least this many rooms. */
   choiceRooms: 1,
-  /** Depth (rooms) a split must lead by to count as better, rather than luck between forecasts. */
+  /** Depth (rooms) a split or skill must lead by to count as better, rather than luck between forecasts. */
   noise: 0.3,
+  /** The same for XP per minute, as a share. */
+  xpNoise: 0.03,
+  /**
+   * What one skill swap at one checkpoint must gain, in rooms and XP per minute, to count as
+   * better than the bot's skills. Replayed on other dice, a swap's figures move by about 0.2
+   * rooms and 2% (up to 0.8 and 10%), so a single checkpoint needs a clear margin. "Never
+   * worth a slot" asks less of each checkpoint (`noise`, `xpNoise`) but needs all of them.
+   */
+  swapRooms: 0.5,
+  swapXp: 0.06,
 };
 
 /* ------------------------------------------------------------------ */
@@ -249,6 +262,83 @@ export function sweepSplits(cp: Checkpoint, climbs: number, splits: Split[] = qu
 }
 
 /* ------------------------------------------------------------------ */
+/* Skill sweeps                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface SkillResult {
+  /** Average forecast depth in rooms, and XP earned per minute of play. */
+  depth: number;
+  xpPerMinute: number;
+}
+
+export interface SkillSwap extends SkillResult {
+  /** The skill tried, and the slotted one it replaced. */
+  skill: string;
+  out: string;
+}
+
+export interface SkillSweep {
+  classId: ClassId;
+  seed: number;
+  towerId: string;
+  floor: number;
+  level: number;
+  climbs: number;
+  /** The bot's skills at the checkpoint, and how they forecast. */
+  skills: string[];
+  base: SkillResult & { error: number; xpError: number };
+  /** Every skill not slotted, in every slot. */
+  swaps: SkillSwap[];
+}
+
+/**
+ * The skills a climber could slot at a checkpoint: level skills already learned,
+ * and every tree skill, whether or not the climber has reached it yet in the
+ * tree. A tree skill is a question of "worth it once you get there".
+ */
+export function skillCandidates(classId: ClassId, level: number): string[] {
+  return Object.values(SKILLS)
+    .filter((s) => s.classId === classId && (s.tree || s.unlock <= level))
+    .map((s) => s.id);
+}
+
+/** Forecast every skill the class could use in every one of the climber's slots. */
+export function sweepSkills(cp: Checkpoint, climbs: number): SkillSweep {
+  const save = JSON.parse(cp.save) as Save;
+  const c = save.chars[save.classId!];
+  const candidates = skillCandidates(cp.classId, c.level);
+  // Every tree skill counts as unlocked in every forecast, the bot's own included, so only the slots differ.
+  for (const id of candidates) if (SKILLS[id].tree) c.tree[id] = Math.max(1, c.tree[id] ?? 0);
+  const result = (skills: string[]) => {
+    const f = summarize(simulate(save, { towerId: cp.towerId, climbs, build: { points: c.points, skills, equipment: c.equipment } }));
+    return { depth: f.depth, xpPerMinute: f.xpPerMinute, error: f.depthError, xpError: f.xpError };
+  };
+  const swaps: SkillSwap[] = [];
+  for (const skill of candidates) {
+    if (c.skills.includes(skill)) continue;
+    for (const out of c.skills) {
+      const { depth, xpPerMinute } = result(c.skills.map((s) => (s === out ? skill : s)));
+      swaps.push({ skill, out, depth, xpPerMinute });
+    }
+  }
+  return { classId: cp.classId, seed: cp.seed, towerId: cp.towerId, floor: cp.floor, level: c.level, climbs, skills: [...c.skills], base: result(c.skills), swaps };
+}
+
+/** How a swap compares with the bot's skills: depth in rooms, XP per minute as a share. */
+export function swapGain(sw: SkillSweep, swap: SkillResult): { depth: number; xp: number } {
+  return { depth: swap.depth - sw.base.depth, xp: sw.base.xpPerMinute > 0 ? swap.xpPerMinute / sw.base.xpPerMinute - 1 : 0 };
+}
+
+/** A skill's best showing at a checkpoint: the swap that does most for depth and XP together. */
+export function bestSwap(sw: SkillSweep, skill: string): SkillSwap | null {
+  const score = (s: SkillSwap) => {
+    const g = swapGain(sw, s);
+    return g.depth / RULES.noise + g.xp / RULES.xpNoise;
+  };
+  return sw.swaps.filter((s) => s.skill === skill).reduce<SkillSwap | null>((a, b) => (!a || score(b) > score(a) ? b : a), null);
+}
+
+/* ------------------------------------------------------------------ */
 /* Summaries                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -346,7 +436,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
 export interface Finding {
   /** A fail breaks a rule outright; a warn is worth a look; info is context. */
   level: 'fail' | 'warn' | 'info';
-  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'build';
+  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'build' | 'skill';
   classId?: ClassId;
   towerId?: string;
   text: string;
@@ -357,7 +447,7 @@ const towerName = (id: string) => TOWERS[id].name;
 const className = (id: ClassId) => CLASSES[id].name;
 
 /** Rule by rule, what is wrong with the curves and the sweeps. */
-export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS): Finding[] {
+export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = []): Finding[] {
   const found: Finding[] = [];
   const add = (f: Finding) => found.push(f);
 
@@ -435,6 +525,37 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
     if (sw.rows.length > dumps.length + 1 && best.depth - sw.bot.depth > RULES.choiceRooms)
       add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (${STAT_IDS.map((s) => sw.bot.points[s]).join('/')}, nearest split ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
   }
+
+  // Skills: every skill should earn a slot somewhere. One that loses on depth and on XP rate
+  // wherever it goes, at every checkpoint, is dead weight in the class's kit.
+  const gain = (sw: SkillSweep, s: SkillSwap) => swapGain(sw, s);
+  const fmtGain = (g: { depth: number; xp: number }) => `${g.depth >= 0 ? '+' : ''}${g.depth.toFixed(1)} rooms, ${g.xp >= 0 ? '+' : ''}${Math.round(g.xp * 100)}% XP/min`;
+  for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
+    const mine = skillSweeps.filter((s) => s.classId === classId);
+    const tried = [...new Set(mine.flatMap((s) => s.swaps.map((w) => w.skill)))];
+    for (const skill of tried) {
+      // Checkpoints where the bot already slots it count in its favour.
+      const where = mine.filter((sw) => sw.skills.includes(skill) || sw.swaps.some((w) => w.skill === skill));
+      const worse = where.filter((sw) => {
+        if (sw.skills.includes(skill)) return false;
+        const g = gain(sw, bestSwap(sw, skill)!);
+        return g.depth < -RULES.noise && g.xp < -RULES.xpNoise;
+      });
+      if (where.length >= 2 && worse.length === where.length) {
+        const showings = worse.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} ${fmtGain(gain(sw, bestSwap(sw, skill)!))}`).join('; ');
+        add({ level: 'warn', topic: 'skill', classId, text: `${className(classId)}: ${SKILLS[skill].name} is never worth a slot. Its best swap at each checkpoint loses on depth and XP rate: ${showings}.` });
+      }
+    }
+    // A skill that beats one the bot slots on both counts, at a checkpoint: the bot's order could be better.
+    for (const sw of mine) {
+      for (const skill of [...new Set(sw.swaps.map((w) => w.skill))]) {
+        const b = bestSwap(sw, skill)!;
+        const g = gain(sw, b);
+        if (g.depth > RULES.swapRooms && g.xp > RULES.swapXp)
+          add({ level: 'info', topic: 'skill', classId, towerId: sw.towerId, text: `${className(classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level}): ${SKILLS[skill].name} in place of ${SKILLS[b.out].name} beats the bot's skills (${fmtGain(g)}).` });
+      }
+    }
+  }
   return found;
 }
 
@@ -449,7 +570,7 @@ function table(head: string[], rows: (string | number)[][]): string {
 }
 
 /** The whole report as Markdown: findings first, then the curves, then the sweeps. */
-export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[]): string {
+export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = []): string {
   const out: string[] = [];
   const seeds = [...new Set(journeys.map((j) => j.seed))];
   out.push(`# Progression report`, '', `${seeds.length} seeds per class (${seeds.slice(0, 4).join(', ')}${seeds.length > 4 ? ', ...' : ''}), every tower in order, played by the balance bot.`, '');
@@ -530,18 +651,50 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     }
     if (full.length) out.push('');
   }
+
+  for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
+    const mine = skillSweeps.filter((s) => s.classId === classId);
+    out.push(
+      `## Skill swaps: ${className(classId)}`,
+      '',
+      "Each skill's best swap into the bot's skills at each checkpoint of one seed: change in forecast depth (rooms) and XP per minute, and the skill it replaced. Tree skills count as unlocked. \"slotted\" means the bot already uses it there.",
+      '',
+    );
+    const skills = skillCandidates(classId, Infinity);
+    out.push(
+      table(
+        ['Skill', ...mine.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} (L${sw.level})`)],
+        skills.map((skill) => [
+          SKILLS[skill].name,
+          ...mine.map((sw) => {
+            if (sw.skills.includes(skill)) return 'slotted';
+            const b = bestSwap(sw, skill);
+            if (!b) return '-';
+            const g = swapGain(sw, b);
+            return `${g.depth >= 0 ? '+' : ''}${fmt(g.depth, 1)} / ${g.xp >= 0 ? '+' : ''}${fmt(g.xp * 100)}% for ${SKILLS[b.out].name}`;
+          }),
+        ]),
+      ),
+      '',
+      `Forecast error of the bot's skills: up to ±${fmt(Math.max(...mine.map((sw) => sw.base.error)), 1)} rooms and ±${fmt(Math.max(...mine.map((sw) => sw.base.xpError / sw.base.xpPerMinute)) * 100)}% XP/min. Swaps share their dice, so differences between them are steadier, but a single cell can still be off by half a room or several percent: look for patterns across checkpoints.`,
+      '',
+    );
+  }
   return out.join('\n');
 }
 
 /** Everything the checks need, played in one go. The CLI does the same in parallel. */
-export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[] }) {
+export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[]; skillClimbs?: number }) {
   const classIds = options.classIds ?? CLASS_IDS;
   const journeys = classIds.flatMap((classId) => Array.from({ length: options.seeds }, (_, n) => playJourney(classId, journeySeed(n))));
   // Sweeps use the first seed's checkpoints, like the hand-made tables in ISSUES.md.
   const sweeps = options.sweepClimbs
     ? journeys.filter((j) => j.seed === journeySeed(0)).flatMap((j) => j.checkpoints.map((cp) => sweepSplits(cp, options.sweepClimbs!, options.splits)))
     : [];
-  return { journeys, sweeps, findings: progressionChecks(journeys, sweeps, classIds) };
+  const skillSweeps = options.skillClimbs
+    ? journeys.filter((j) => j.seed === journeySeed(0)).flatMap((j) => j.checkpoints.map((cp) => sweepSkills(cp, options.skillClimbs!)))
+    : [];
+  return { journeys, sweeps, skillSweeps, findings: progressionChecks(journeys, sweeps, classIds, skillSweeps) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -552,11 +705,13 @@ export function checkProgression(options: { seeds: number; classIds?: ClassId[];
 export interface ReportData {
   legs: LegSummary[];
   sweeps: Sweep[];
+  /** Missing from reports saved before skill sweeps existed. */
+  skillSweeps?: SkillSweep[];
   findings: Finding[];
 }
 
-export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[]): ReportData {
-  return { legs: summarizeLegs(journeys), sweeps, findings };
+export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = []): ReportData {
+  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, findings };
 }
 
 /** How a report moved since an earlier one: typical clear times, and the sweeps' best and even splits. */
@@ -601,8 +756,9 @@ export function compareReports(before: ReportData, after: ReportData): string {
     );
   }
   const key = (f: Finding) => `${f.level}|${f.topic}|${f.classId}|${f.towerId}`;
-  // A run without sweeps has nothing to say about builds, so their findings have not gone anywhere.
-  const gone = before.findings.filter((f) => f.level !== 'info' && (after.sweeps.length || f.topic !== 'build') && !after.findings.some((a) => key(a) === key(f)));
+  // A run without sweeps has nothing to say about builds or skills, so their findings have not gone anywhere.
+  const measured = (f: Finding) => (f.topic === 'build' ? after.sweeps.length > 0 : f.topic === 'skill' ? (after.skillSweeps?.length ?? 0) > 0 : true);
+  const gone = before.findings.filter((f) => f.level !== 'info' && measured(f) && !after.findings.some((a) => key(a) === key(f)));
   const fresh = after.findings.filter((f) => f.level !== 'info' && !before.findings.some((b) => key(b) === key(f)));
   for (const f of fresh) out.push(`- new **${f.level}**: ${f.text}`);
   for (const f of gone) out.push(`- gone **${f.level}**: ${f.text}`);

@@ -19,10 +19,11 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 - `npm run balance` plays every class through every tower on 12 seeds with
   the balance bot and checks the progression curve (every seed clears, no
   floor is a wall, classes keep pace with each other, the point split still
-  matters). Prints a Markdown report and exits with 1 when a rule fails. Save
-  the figures with `--json before.json` before a balance change and pass
-  `--compare before.json` after it. Takes about a minute on four cores;
-  `--sweep off` skips the split sweeps.
+  matters, every skill earns a slot somewhere). Prints a Markdown report and
+  exits with 1 when a rule fails. Save the figures with `--json before.json`
+  before a balance change and pass `--compare before.json` after it. Takes
+  about two minutes on four cores; `--sweep off` skips the point-split sweeps
+  and `--skills off` the skill swaps.
 
 ## Deploying
 
@@ -127,7 +128,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   tower is covered as soon as the bot can play it: a new class needs its
   entries in `ORDER` and `SKILL_ORDER` in `bot.ts` (`botGaps` says what is
   missing). Run it after any change to stats, items, enemies, towers or the
-  tree, and log what it warns about in `ISSUES.md`.
+  tree, and log what it warns about in `ISSUES.md`. Its skill-swap tables try
+  every skill in every slot and judge by forecast depth and XP per minute
+  together: depth alone undervalues offense (faster kills level faster). One
+  cell is one seed and one checkpoint, so read them for patterns, and settle a
+  close call with journeys (the bot playing it), not one forecast.
 - Skill tree: the nodes are `TREE` in `src/game/data.ts`, one tree per class.
   Each node names its `parent` and the list is depth first; `TreeTab.tsx`
   lays the tree out from that alone (leaves side by side, parents centred over
@@ -141,7 +146,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `Sfx` like any other skill. Tree XP is a separate pool (`treeXp`) filled by
   every XP earned; spending it never touches the level. The balance bot walks
   the tree and picks skills by `SKILL_ORDER` in `bot.ts`; after changing tree
-  numbers, compare skills with forecasts and rerun the pacing test.
+  numbers, read the skill-swap tables in `npm run balance` and rerun the
+  pacing test.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.

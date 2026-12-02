@@ -74,6 +74,30 @@ gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
 
+## The bot's skill picks lag what the skill-swap sweep rates best
+
+Found 2026-12-02 with the first skill-swap sweep in `npm run balance` (seed
+7919, four checkpoints, every skill in every slot; rooms / XP per minute
+against the bot's skills). Patterns that hold across checkpoints:
+
+- Rend gains XP rate for the Knight everywhere it is tried: +8%, +6%, +23%,
+  +27%, at about level depth (−0.5 to +0.2 rooms). The bot ranks it ninth of
+  eleven in `SKILL_ORDER`.
+- The Spellwright's Ward Page is what almost every tree skill best replaces,
+  for +2% to +17% XP per minute; Wildfire gains 10 to 17% at every
+  checkpoint. Either Ward Page is the weak skill in her kit or the bot
+  keeps it too long.
+- At the top of the Fangs, Bulwark in place of Unbroken is +0.7 rooms and
+  +15% XP per minute, the same on a second set of dice. But a whole climb
+  with Unbroken in place of Bulwark from level 10 cleared the Fangs faster
+  (135 against 143 minutes, 60 seeds), so the checkpoint and the journey
+  disagree.
+- Executioner and Riposte lose depth at every checkpoint (−0.2 to −1.1
+  rooms) but are mixed on XP rate, so they are not flagged as dead weight.
+
+Settle each with journeys (the bot slotting the skill from some level, as
+in the Unbroken check) before changing skills or `SKILL_ORDER`.
+
 ## Gold has little to buy
 
 Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
