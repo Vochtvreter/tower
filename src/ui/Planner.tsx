@@ -1,13 +1,13 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, TOWERS, pointsText, rowOf, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, QUALITY_MAX, TOWERS, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
   temperItem,
   temperPrice,
   temperProblem,
-  temperedRarity,
+  temperStep,
   applyBuild,
   buildCost,
   buildProblem,
@@ -111,30 +111,36 @@ function listNames(names: string[]): string {
 }
 
 /**
- * Temper an item you own one rarity up for gold, at the gate. During a climb it
- * only says what the next step would cost.
+ * Temper an item you own one step on for gold, at the gate: its quality up a
+ * little, or its rarity up one. During a climb it only says what the next step
+ * would cost.
  */
 function TemperButton({ item }: { item: Item }) {
-  const next = temperedRarity(item);
+  const step = temperStep(item);
   const price = temperPrice(item);
-  if (!next || price === null) return null;
+  if (!step || price === null) return null;
   const problem = temperProblem(game, item.id);
-  const why = `Gold raises an item you own one rarity at a time, up to ${RARITY_NAME[TEMPER_MAX].toLowerCase()}; rarer has to be found. It keeps its place in your plans and on you.`;
+  const stat = item.quality ? STAT_INFO[item.quality.stat].name.toLowerCase() : '';
+  const what =
+    step.kind === 'quality'
+      ? { title: `Temper: better ${stat}`, short: `${stat} quality ${Math.round((item.quality?.bonus ?? 0) * 100)}% → ${Math.round(step.bonus * 100)}%`, color: RARITY_COLOR[item.rarity], mark: '★' }
+      : { title: `Temper to ${RARITY_NAME[step.rarity]}`, short: `${RARITY_NAME[step.rarity].toLowerCase()}`, color: RARITY_COLOR[step.rarity], mark: '+' };
+  const why = `Gold improves an item you own a step at a time: its quality up to ${Math.round(QUALITY_MAX * 100)}%, then a rarity, up to ${RARITY_NAME[TEMPER_MAX].toLowerCase()}; rarer has to be found. It keeps its place in your plans and on you.`;
   return (
     <button
       type="button"
       class="btn tiny"
-      aria-label={`Temper to ${RARITY_NAME[next].toLowerCase()} for ${fmt(price)} gold`}
+      aria-label={`Temper: ${what.short}, for ${fmt(price)} gold`}
       disabled={!!problem}
       onClick={() =>
         act(() => {
-          if (temperItem(game, item.id)) toast(`Tempered ${itemName(item)} to ${RARITY_NAME[next].toLowerCase()}.`);
+          if (temperItem(game, item.id)) toast(`Tempered ${itemName(item)}: ${what.short}.`);
         })
       }
-      {...tipProps(`Temper to ${RARITY_NAME[next]}`, problem ? `${problem} ${why}` : `${fmt(price)} gold. ${why}`)}
+      {...tipProps(what.title, problem ? `${problem} ${why}` : `${what.short[0].toUpperCase()}${what.short.slice(1)} for ${fmt(price)} gold. ${why}`)}
     >
-      <span style={css({ color: RARITY_COLOR[next] })} aria-hidden="true">
-        +
+      <span style={css({ color: what.color })} aria-hidden="true">
+        {what.mark}
       </span>
       <Coin size={12} />
       {fmt(price)}
@@ -145,7 +151,7 @@ function TemperButton({ item }: { item: Item }) {
 /** Buy or order a shop item straight from the planner. Items already yours say where they are and can be tempered. */
 function OptionAction({ item, where, plan }: { item: Item; where: 'worn' | 'owned' | 'shop'; plan: Plan }) {
   if (where === 'worn' || where === 'owned')
-    return temperedRarity(item) ? <TemperButton item={item} /> : <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
+    return temperStep(item) ? <TemperButton item={item} /> : <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
   const price = buyPrice(item);
   if (!wouldKeep(game, item)) return <span class="plan-option-tag" {...tipProps(itemName(item), 'You have one of this kind as good or better now, so the shop item is no use to you.')}>Have better</span>;
   if (shopOpen(game)) {

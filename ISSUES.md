@@ -102,9 +102,10 @@ systems pointless, and that gear matters through its tier, not through lucky
 rarity: a climber keeping nothing above rare clears both towers on every seed,
 5 to 16% slower, which is as it should be.
 
-Tempering (gold raises an owned item one rarity at a time, up to epic) gave
-gold a use (43 to 86% of it spent, against 1 to 2%) and shortened the waits
-for a new floor a little, but did not move these shares: levels 66 to 76%,
+Tempering (gold improves an owned item a quality or rarity step at a time,
+up to epic) gave gold a use (57 to 91% of it spent in every tower, against 1
+to 22%) and shortened the waits for a new floor a little, but did not move
+these shares: levels 66 to 76%,
 gear 12 to 23% (30 seeds, power on 8). Climbers now enter the Fangs on
 tempered tier I gear, so the Fangs add less gear on top.
 
@@ -126,25 +127,6 @@ tempering 10/45/120): levels 45 to 61%, gear 31 to 53%, rare-only at most
   0.3 cross it; 0.27 stays 0.5 rooms under).
 Harder easing at the top of the towers (0.3 instead of 0.5) made the
 Spellwright's Fang Root worse, not better (11 of 30 seeds).
-
-## Gold has little to buy
-
-Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
-sells rare at most and only what the collection would keep, so once a
-climber holds rares of their kinds the shop has nothing for them. A
-bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
-still pays for new stock, but nothing meaningful scales with it. Needs a new
-use for gold (one that does not bring back an item score or an equip-best).
-With five towers it only grows: the bot holds about 1 million gold after the
-Beacon, 3 million after the Ziggurat and 10 to 20 million after the Needle,
-while a rare tier V item costs about 280,000.
-
-Tree resets are a use for gold now, but an occasional one: a bot-played
-Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
-level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
-the fourth bites. Measured income (before the slower levels, in game time):
-about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
-350,000 at the end of the Fangs.
 
 ## The classes take the later towers at different speeds
 

@@ -145,10 +145,13 @@ climb keeps running while you manage things.
   comes around the time a tower is cleared, and a unique takes farming the
   boss. A tower's uniques stay ahead of the next tower's items up to rare;
   its epics are where the new tower takes over.
-- **Tempering.** At the gate, gold raises an item you own one rarity at a
-  time, up to epic: about 700, 2,700 and 8,100 gold a step for a tier I
-  item (uncommon, rare, epic), seven times that for tier II. Legendaries and
-  uniques still have to be found. It is the steady way up a tower's gear,
+- **Tempering.** At the gate, gold improves an item you own a step at a
+  time: an item with a quality (rare and up) has it raised 3% at a time up to
+  15%, then it goes a rarity up, to epic at most. A rarity step costs about
+  1,000, 4,000 and 12,000 gold for a tier I item (uncommon, rare, epic); a
+  quality step about 800 on a rare and 2,000 on an epic; more for later
+  tiers. Legendaries and uniques still have to be found, and their quality
+  can be raised too. It is the steady way up a tower's gear, in small steps
   paced by how deep you climb rather than by luck: no tower needs a lucky
   find. The Temper button is under each item you own in the build planner
   (the shop's place); during a climb it shows what the next step costs.

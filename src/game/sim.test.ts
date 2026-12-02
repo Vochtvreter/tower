@@ -263,13 +263,36 @@ describe('tempering', () => {
     expect(g.save.seed).toBe(seed);
   });
 
-  it(`stops at ${TEMPER_MAX}: rarer has to be found`, () => {
+  it('raises a quality step by step to the most it can be, then the rarity, keeping the quality', () => {
     const g = atGate();
-    wear(g, item(7, 'sword', TEMPER_MAX, 1, { stat: 'power', bonus: 0.1 }));
+    wear(g, item(7, 'sword', 'rare', 1, { stat: 'speed', bonus: 0.08 }));
+    g.save.gold = 1_000_000;
+    const bonuses: number[] = [];
+    let it = g.save.collection[0];
+    while (it.rarity === 'rare') {
+      it = temperItem(g, 7)!;
+      bonuses.push(it.quality!.bonus);
+    }
+    expect(bonuses).toEqual([0.11, 0.14, QUALITY_MAX, QUALITY_MAX]);
+    expect(it.rarity).toBe('epic');
+    expect(it.quality).toEqual({ stat: 'speed', bonus: QUALITY_MAX });
+    // A quality step costs less than a rarity step.
+    const g2 = atGate();
+    wear(g2, item(8, 'sword', 'rare', 1, { stat: 'power', bonus: 0.05 }));
+    wear(g2, item(9, 'mail', 'uncommon'));
+    expect(temperPrice(g2.save.collection.find((i) => i.id === 8)!)!).toBeLessThan(temperPrice(g2.save.collection.find((i) => i.id === 9)!)!);
+  });
+
+  it(`stops at ${TEMPER_MAX} with the best quality: rarer has to be found`, () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', TEMPER_MAX, 1, { stat: 'power', bonus: QUALITY_MAX }));
     g.save.gold = 1_000_000;
     expect(temperPrice(g.save.collection[0])).toBeNull();
     expect(temperProblem(g, 7)).toMatch(/has to be found/);
     expect(temperItem(g, 7)).toBeNull();
+    // A found legendary can still have its quality raised.
+    wear(g, item(8, 'sword', 'legendary', 1, { stat: 'power', bonus: 0.04 }));
+    expect(temperItem(g, 8)?.quality?.bonus).toBeCloseTo(0.07, 9);
   });
 
   it('needs the gold, and the gate', () => {

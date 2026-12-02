@@ -377,14 +377,20 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
 export const ITEM_PRICE = 45;
 
 /**
- * Tempering: at the gate, gold raises an item in the collection one rarity at
- * a time, up to `TEMPER_MAX`. Rarer than that has to be found. It is the steady
- * way up a tower's gear, paced by gold rather than luck, so no tower needs a
- * lucky find; legendaries and uniques stay a bonus. The price of each step, in
- * multiples of `ITEM_PRICE`, scaled by the tier like everything the shop sells.
+ * Tempering: at the gate, gold improves an item in the collection one step at
+ * a time. An item with a quality (rare and up) first has it raised by
+ * `QUALITY_STEP` up to `QUALITY_MAX`; then, or straight away for commoner
+ * items, it goes one rarity up, to `TEMPER_MAX` at most (rarer has to be
+ * found). That makes it the steady way up a tower's gear, in small steps
+ * paced by gold rather than luck, so no tower needs a lucky find. Prices are
+ * in multiples of `ITEM_PRICE`, scaled by the tier like everything the shop
+ * sells: a rarity step by the rarity it reaches, a quality step by the
+ * item's rarity.
  */
 export const TEMPER_MAX: Rarity = 'epic';
-export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 15, rare: 60, epic: 180 };
+export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 22, rare: 90, epic: 270 };
+export const QUALITY_STEP = 0.03;
+export const QUALITY_STEP_COST: Partial<Record<Rarity, number>> = { rare: 18, epic: 45, legendary: 90, unique: 150 };
 
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 /** Chance that an ordinary enemy drops an item. */

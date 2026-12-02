@@ -28,6 +28,8 @@ import {
   QUALITY_RARITIES,
   TEMPER_COST,
   TEMPER_MAX,
+  QUALITY_STEP,
+  QUALITY_STEP_COST,
   RARITY_MULT,
   RARITY_NAME,
   RARITY_WEIGHTS,
@@ -1001,27 +1003,41 @@ function purchase(g: Game, itemId: number): Item | null {
   return storeItem(g, item);
 }
 
-/** The rarity tempering would raise an item to, or null if gold cannot take it further. */
-export function temperedRarity(item: Item): Rarity | null {
+/** One step of tempering: a better quality, or the next rarity up. */
+export type TemperStep = { kind: 'quality'; bonus: number } | { kind: 'rarity'; rarity: Rarity };
+
+/** What tempering an item would do next, or null if gold cannot take it further. */
+export function temperStep(item: Item): TemperStep | null {
+  if (QUALITY_RARITIES.includes(item.rarity)) {
+    const bonus = item.quality?.bonus ?? 0;
+    if (bonus < QUALITY_MAX - 1e-9) return { kind: 'quality', bonus: Math.min(QUALITY_MAX, Math.round((bonus + QUALITY_STEP) * 100) / 100) };
+  }
   const at = RARITIES.indexOf(item.rarity);
-  return at < RARITIES.indexOf(TEMPER_MAX) ? RARITIES[at + 1] : null;
+  return at < RARITIES.indexOf(TEMPER_MAX) ? { kind: 'rarity', rarity: RARITIES[at + 1] } : null;
 }
 
-/** What tempering an item one rarity up costs, or null if it cannot be tempered. */
+/** What the next step of tempering an item costs, or null if it cannot be tempered. */
 export function temperPrice(item: Item): number | null {
-  const next = temperedRarity(item);
-  return next ? Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * (TEMPER_COST[next] ?? 0)) : null;
+  const step = temperStep(item);
+  if (!step) return null;
+  const cost = step.kind === 'quality' ? QUALITY_STEP_COST[item.rarity] : TEMPER_COST[step.rarity];
+  return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * (cost ?? 0));
 }
 
 /**
- * The item one rarity up. A quality it has stays; one that reaches a rarity
- * with quality gets the least of it, on its first stat, so tempering never
- * rolls dice.
+ * The item one step on. A quality it has stays through a rarity step; an
+ * item reaching a rarity with quality gets the least of it, on its first
+ * stat, so tempering never rolls dice.
  */
 export function tempered(item: Item): Item {
-  const rarity = temperedRarity(item) ?? item.rarity;
-  const out: Item = { ...item, rarity };
-  if (!out.quality && QUALITY_RARITIES.includes(rarity)) {
+  const step = temperStep(item);
+  if (!step) return { ...item };
+  if (step.kind === 'quality') {
+    const stat = item.quality?.stat ?? BONUS_STATS.find((s) => ITEM_KINDS[item.base].stats[s] !== undefined)!;
+    return { ...item, quality: { stat, bonus: step.bonus } };
+  }
+  const out: Item = { ...item, rarity: step.rarity };
+  if (!out.quality && QUALITY_RARITIES.includes(step.rarity)) {
     const stat = BONUS_STATS.find((s) => ITEM_KINDS[item.base].stats[s] !== undefined)!;
     out.quality = { stat, bonus: QUALITY_MIN };
   }
@@ -1033,13 +1049,13 @@ export function temperProblem(g: Game, itemId: number): string | null {
   const item = g.save.collection.find((i) => i.id === itemId);
   if (!item) return 'Only items in your collection can be tempered.';
   const price = temperPrice(item);
-  if (price === null) return `Gold takes an item up to ${TEMPER_MAX} at most. Rarer has to be found.`;
+  if (price === null) return `Gold takes an item up to ${TEMPER_MAX} at the best quality. Rarer has to be found.`;
   if (!shopOpen(g)) return 'Tempering is done at the gate, while the shop is open.';
   if (g.save.gold < price) return `It costs ${price.toLocaleString('en')} gold; you have ${Math.floor(g.save.gold).toLocaleString('en')}.`;
   return null;
 }
 
-/** Temper an item in the collection one rarity up for gold. Worn copies follow it. Returns the item as stored. */
+/** Temper an item in the collection one step on for gold. Worn copies follow it. Returns the item as stored. */
 export function temperItem(g: Game, itemId: number): Item | null {
   if (temperProblem(g, itemId)) return null;
   const item = g.save.collection.find((i) => i.id === itemId)!;
