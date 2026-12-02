@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_POINT_EVERY, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_POINT_EVERY, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, HIT_SIZE, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
@@ -23,7 +23,7 @@ import {
   outclassedItems,
   canUpgrade,
 } from '../game/sim';
-import type { BonusStat, Item, StatId } from '../game/types';
+import type { BonusStat, HeroStats, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { act, changeCount, game, go, heroStatsNow, resetProgress, saveShown, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
@@ -99,9 +99,9 @@ function HeroHeader() {
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
-    armor: `${stats.armor} armor blocks ${Math.round(blockShare(stats.armor) * 100)}% of every hit.`,
-    power: `Each hit deals about ${Math.round(stats.power)} damage before the enemy's armor.`,
-    speed: `${stats.speed.toFixed(2)} hits per second.`,
+    armor: armorText(stats.armor),
+    power: `Each hit deals about ${Math.round(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    speed: speedText(stats),
     crit: `${stats.crit}% of hits deal double damage. Raise it with items.`,
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from items.`,
   };
@@ -154,6 +154,18 @@ function HeroHeader() {
 
 const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 150, speed: 2.4 };
 
+/** What armor does against small, usual and big hits, in numbers. */
+function armorText(armor: number): string {
+  const at = (size: number) => `${Math.round(blockShare(armor, size) * 100)}%`;
+  return `${armor} armor blocks ${at(HIT_SIZE)} of a usual hit for the floor, ${at(HIT_SIZE / 2)} of a bite half that size and ${at(HIT_SIZE * 2)} of a slam twice as big.`;
+}
+
+function speedText(stats: HeroStats): string {
+  const faster = Math.round((stats.tempo - 1) * 100);
+  const skills = faster > 0 ? `skills come back ${faster}% faster than at your class's base speed` : faster < 0 ? `skills come back ${-faster}% slower than at your class's base speed` : "skills come back at your class's usual pace";
+  return `${stats.speed.toFixed(2)} hits per second; ${skills}.`;
+}
+
 function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const c = hero(game);
   const stats = heroStatsNow();
@@ -161,7 +173,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const value = stat === 'health' ? stats.maxHp : stats[stat];
   const spare = unspentPoints(c);
   const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
-  const hint = stat === 'armor' ? `Blocks ${Math.round(blockShare(stats.armor) * 100)}% of every hit you take.` : info.hint;
+  const hint = stat === 'armor' ? armorText(stats.armor) : stat === 'speed' ? speedText(stats) : info.hint;
   return (
     <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />

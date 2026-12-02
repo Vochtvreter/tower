@@ -3,9 +3,14 @@ import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUpgrade, canUse, c
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
+/**
+ * How the bot spreads its points, round and round. Checked against forecasts of
+ * every split in quarters: the knight does best spread evenly, the spellwright
+ * leaning on power with some speed for her spells.
+ */
 const ORDER: Record<string, StatId[]> = {
-  knight: ['power', 'health', 'armor', 'power', 'health', 'speed'],
-  spellwright: ['power', 'health', 'power', 'health', 'armor', 'speed'],
+  knight: ['health', 'power', 'armor', 'speed', 'health', 'power'],
+  spellwright: ['power', 'health', 'speed', 'power', 'health', 'armor'],
 };
 
 /** Damage of the timed skills, as a multiple of power, with the tree counted. */

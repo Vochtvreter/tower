@@ -438,11 +438,13 @@ describe('what item kinds do', () => {
       // Out of the fight, so only the poison ticks.
       run.phase = 'walk';
       run.timer = 1e9;
-      run.hp = 500;
+      // Well short of full health, so regen is never cut off at the top.
+      const start = heroStats(hero(g)).maxHp - 100;
+      run.hp = start;
       run.poison = { dps: 10, time: 3, from: 'Test', fromType: 'spider' };
       const regen = heroStats(hero(g)).regen;
       for (let t = 0; t < 2; t += 0.05) step(g, 0.05);
-      return 500 - run.hp + regen * 2;
+      return start - run.hp + regen * 2;
     };
     expect(hurt([])).toBeCloseTo(20, 0);
     expect(hurt(['vial'])).toBeCloseTo(8, 0);
@@ -550,7 +552,7 @@ describe('building a character', () => {
     const c = hero(g);
     expect(allocate(g, 'power', 1)).toBe(false);
     c.level = 3;
-    expect(unspentPoints(c)).toBe(6);
+    expect(unspentPoints(c)).toBe(8);
     const before = heroStats(c);
     expect(allocate(g, 'health', 1)).toBe(true);
     expect(allocate(g, 'armor', 1)).toBe(true);
@@ -559,7 +561,7 @@ describe('building a character', () => {
     expect(after.armor).toBeGreaterThan(before.armor);
     expect(allocate(g, 'health', -1)).toBe(true);
     expect(allocate(g, 'speed', -1)).toBe(false);
-    expect(unspentPoints(c)).toBe(5);
+    expect(unspentPoints(c)).toBe(7);
   });
 
   it('limits equipped skills to the unlocked slots', () => {

@@ -49,7 +49,9 @@ import {
   T_WALK,
   VENOM_SHARE,
   VENOM_TIME,
+  HIT_SIZE,
   blockShare,
+  furyOf,
   classSkills,
   climbReward,
   depthSteps,
@@ -265,10 +267,9 @@ function rollItem(g: Game, tower: TowerDef, floor: number, quality: Quality): It
 
 export function heroStats(c: Character): HeroStats {
   const cls = CLASSES[c.classId];
-  const lv = c.level - 1;
-  let health = cls.base.health + cls.perLevel.health * lv + c.points.health * POINT_VALUE.health;
+  let health = cls.base.health + c.points.health * POINT_VALUE.health;
   let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
-  let power = cls.base.power + cls.perLevel.power * lv + c.points.power * POINT_VALUE.power;
+  let power = cls.base.power + c.points.power * POINT_VALUE.power;
   let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
   let crit = BASE_CRIT;
   let regen = 0;
@@ -294,11 +295,14 @@ export function heroStats(c: Character): HeroStats {
   fx.haste = Math.min(0.6, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
   power += Math.round(armor) * fx.armorDamage;
+  speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
     armor: Math.round(armor),
     power: Math.round(power * 10) / 10,
-    speed: Math.round(speed * 100) / 100,
+    speed,
+    // Skills feel speed half as much as hits do (the square root), so a speed build cannot keep Bulwark up nonstop.
+    tempo: Math.sqrt(speed / cls.base.speed),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
     regen: Math.round(regen * 10) / 10,
     fx,
@@ -311,10 +315,10 @@ export function cleaveEvery(stats: HeroStats): number {
   return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
 }
 
-/** A timed skill's cooldown in seconds, with what is worn and the tree. */
+/** A timed skill's cooldown in seconds, with speed, what is worn and the tree. */
 export function skillCooldown(stats: HeroStats, skillId: string): number {
   const base = (SKILLS[skillId].cooldown ?? 0) - (skillId === 'bulwark' ? treeBonus(stats, 'shieldwall') : 0);
-  return base * (1 - stats.fx.haste);
+  return (base * (1 - stats.fx.haste)) / Math.max(0.1, stats.tempo);
 }
 
 /* ------------------------------------------------------------------ */
@@ -696,6 +700,8 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     hp: maxHp,
     maxHp,
     power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
+    scale: powBase,
+    age: 0,
     armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
@@ -1077,7 +1083,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const execute = c.skills.includes('executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
+  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
@@ -1195,8 +1201,13 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   let armor = stats.armor;
   if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1 + n.ironwill;
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
-  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
-  let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor))));
+  // Fury: the longer the fight has lasted, the harder the enemy hits.
+  const fury = furyOf(e.age ?? 0);
+  const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
+  // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
+  // Fury is left out, so armor keeps its grip as a fight drags on.
+  const size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   const blocked = Math.max(0, raw - taken);
   let broke = false;
   if (run.ward > 0) {
@@ -1399,6 +1410,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (run.phase !== 'fight' || !run.enemy) return;
 
   const e: Enemy = run.enemy;
+  e.age = (e.age ?? 0) + dt;
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;

@@ -139,6 +139,10 @@ export interface Enemy {
   hp: number;
   maxHp: number;
   power: number;
+  /** The usual enemy power at this depth: a hit this big counts as HIT_SIZE against armor. */
+  scale: number;
+  /** Seconds this enemy has been fighting. */
+  age: number;
   armor: number;
   interval: number;
   timer: number;
@@ -297,6 +301,8 @@ export interface HeroStats {
   armor: number;
   power: number;
   speed: number;
+  /** How many times faster skills recharge thanks to speed: the square root of speed over the class's base speed. */
+  tempo: number;
   /** Chance in percent that a hit deals double damage. */
   crit: number;
   /** Health restored per second while climbing. */

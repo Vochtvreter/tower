@@ -99,9 +99,9 @@ describe('forecast', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 60;
-    c.points.power = 150;
-    c.points.health = 150;
-    c.points.armor = 100;
+    c.points.power = 200;
+    c.points.health = 200;
+    c.points.armor = 120;
     const f = forecast(g.save, { climbs: 3 });
     expect(f.clears).toBe(3);
     expect(f.totalRooms).toBe(ROOMS);
@@ -125,9 +125,9 @@ describe('forecast', () => {
     expect(weak.depth).toBeLessThan(last + 1);
     const c = hero(g);
     c.level = 60;
-    c.points.power = 150;
-    c.points.health = 150;
-    c.points.armor = 100;
+    c.points.power = 200;
+    c.points.health = 200;
+    c.points.armor = 120;
     const strong = forecast(g.save, { climbs: 3 });
     expect(strong.ends[ROOMS]).toBe(3);
   });

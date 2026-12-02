@@ -10,9 +10,8 @@ export interface ClassDef {
   heroName: string;
   tagline: string;
   accent: string;
+  /** Stats before any points or items. Levels add nothing on their own: they bring points to spend. */
   base: Record<StatId, number>;
-  /** Automatic growth per level gained. */
-  perLevel: { health: number; power: number };
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
   /** The item type this class uses in each slot. Climbers start with nothing equipped. */
@@ -28,7 +27,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
     accent: '#ffb84a',
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
-    perLevel: { health: 9, power: 1.0 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
     attackVerb: 'slashes',
@@ -40,7 +38,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Casts from books. Fragile, but ends fights fast with written spells.',
     accent: '#3fe0c5',
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
-    perLevel: { health: 5, power: 0.9 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
     attackVerb: 'blasts',
@@ -55,13 +52,27 @@ export const POINT_VALUE: Record<StatId, number> = {
   speed: 0.03,
 };
 
-export const POINTS_PER_LEVEL = 3;
+/** Every level gives this many points; it is all a level gives, so how they are spent is the build. */
+export const POINTS_PER_LEVEL = 4;
+
+/**
+ * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
+ * each second adds this share to an enemy's damage. Ending fights fast is a
+ * defense of its own, which is the job health cannot do.
+ */
+export const ENEMY_FURY = 0.03;
+export const FURY_GRACE = 5;
+
+/** How much harder an enemy hits after fighting for `age` seconds. */
+export function furyOf(age: number): number {
+  return 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE);
+}
 
 export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
-  health: { name: 'Health', hint: 'You fall when it reaches 0.', color: '#e5484d' },
-  armor: { name: 'Armor', hint: 'Blocks a share of every hit you take.', color: '#6c9bf0' },
-  power: { name: 'Power', hint: 'Damage each of your hits deals.', color: '#ffb84a' },
-  speed: { name: 'Speed', hint: 'How many times you hit per second.', color: '#8be05c' },
+  health: { name: 'Health', hint: 'You fall when it reaches 0. Every heal and ward is a share of it, and it carries you through the big hits armor cannot stop.', color: '#e5484d' },
+  armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
+  power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
+  speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
   crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from items.', color: '#ffd166' },
   regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from items.', color: '#3fe0c5' },
 };
@@ -96,9 +107,21 @@ export function xpToNext(level: number): number {
   return Math.round(30 * Math.pow(level, 1.62));
 }
 
-/** Share of a hit that armor blocks, 0..1. */
-export function blockShare(armor: number): number {
-  return armor / (armor + 100);
+/**
+ * How big a hit counts as for armor when it is the usual size for its depth.
+ * Enemy hits are measured against this; a climber's hits count as the damage
+ * they deal.
+ */
+export const HIT_SIZE = 100;
+
+/**
+ * Share of a hit that armor blocks, 0..1. The bigger the hit, the less of it
+ * armor stops: armor shrugs off swarms of small bites and barely dents a
+ * boss's slam, while a big hit (power, a crit, a heavy skill) punches through
+ * an armored enemy where quick small ones glance off.
+ */
+export function blockShare(armor: number, hit = HIT_SIZE): number {
+  return armor <= 0 ? 0 : armor / (armor + Math.max(1, hit));
 }
 
 /* ------------------------------------------------------------------ */
@@ -383,14 +406,14 @@ export interface EnemyDef {
 export const ENEMIES: Record<string, EnemyDef> = {
   slime: { id: 'slime', name: 'Gloom Slime', hp: 1.0, power: 1.0, interval: 1.7, armor: [0, 0], xp: 1 },
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
-  bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [6, 1.5], xp: 1.4 },
+  bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [12, 3], xp: 1.4 },
   wraith: { id: 'wraith', name: 'Lantern Wraith', hp: 0.85, power: 1.5, interval: 1.6, armor: [0, 0], xp: 1.5 },
-  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [30, 0], xp: 14, boss: true },
+  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
 
   spider: { id: 'spider', name: 'Fang Spider', hp: 0.8, power: 0.8, interval: 1.2, armor: [0, 0], xp: 1.1, venom: true },
   serpent: { id: 'serpent', name: 'Spire Serpent', hp: 1.0, power: 1.15, interval: 1.6, armor: [0, 0], xp: 1.4, venom: true },
-  gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [18, 1.2], xp: 1.6 },
-  matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [30, 0], xp: 14, boss: true, venom: true },
+  gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [36, 2.4], xp: 1.6 },
+  matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [60, 0], xp: 14, boss: true, venom: true },
 };
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */

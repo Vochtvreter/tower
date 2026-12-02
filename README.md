@@ -52,9 +52,24 @@ climb keeps running while you manage things.
 - **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
-- **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
-  every hit), Power (damage per hit) and Speed (hits per second). Each level
-  gives 3 points to spend; points can be moved around freely. Items can also
+- **Stats.** Four stats, each with its own job. Every level gives 4 points to
+  spend and nothing else, so the climber is what you make of them; points can
+  be moved around freely.
+  - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
+    what carries you through big hits.
+  - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
+    usual size for its floor counts as 100. It shrugs off small, quick bites
+    (bats, spiders) and barely dents a boss's slam or a heavy blow.
+  - **Power**: damage per hit. Enemy armor works the same way against you, with
+    the hit's damage as its size, so big hits (power, crits, Cleave, Meteor
+    Verse) punch through Bone Guards, Gargoyles and bosses where quick small
+    hits glance off.
+  - **Speed**: hits per second, and skills come back sooner too, by the square
+    root of how much faster you are than your class's base speed.
+
+  After the first 5 seconds of a fight, enemies hit 3% harder for every
+  second it lasts, so ending fights
+  quickly is a defense of its own, one that health cannot buy. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
