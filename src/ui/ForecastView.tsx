@@ -236,6 +236,8 @@ function ForecastStrip({ value, before, updating }: { value: Forecast; before?: 
 
 /** Always-visible forecast for the build as it stands, compared with the build before the last change. */
 export function BuildForecastStrip() {
+  // Hooks before any early return, so every render calls them in the same order.
+  const shown = useRef<unknown[]>([]);
   if (!forecastsAvailable()) return null;
   const { value, before, updating } = forecastForBuild();
   if (!value) {
@@ -250,7 +252,6 @@ export function BuildForecastStrip() {
   // minute), the panel width and the font, so other frames leave it as it is.
   const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
   const inputs = [value, before, updating, game.save.speed, ui.layout.panel, fonts];
-  const shown = useRef<unknown[]>([]);
   const same = inputs.every((x, i) => x === shown.current[i]);
   shown.current = inputs;
   return (

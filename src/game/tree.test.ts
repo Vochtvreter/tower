@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SKILLS, SKILL_ROWS, TOWERS, TREE_RESET_PER_LEVEL, classSkills, rowOf, xpToNext } from './data';
+import { CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TREE_RESET_PER_LEVEL, classSkills, rowOf, xpToNext } from './data';
 import { buildKey } from './forecast';
 import {
   applyBuild,
@@ -55,7 +55,7 @@ function inFight(g: Game) {
 
 describe('the skill tree', () => {
   it('is a row per job for each class: its own skill at the trunk, then pairs that open with levels', () => {
-    for (const classId of ['knight', 'spellwright'] as const) {
+    for (const classId of CLASS_IDS) {
       const rows = SKILL_ROWS[classId];
       expect(rows[0]).toMatchObject({ level: 1, skills: [classSkills(classId)[0].id] });
       rows.slice(1).forEach((row, i) => {

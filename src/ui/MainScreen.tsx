@@ -1,7 +1,8 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
 import { changeCount, doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
+import type { Camera } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
@@ -66,9 +67,9 @@ function Hud() {
 
 /**
  * Time a camera layer needs to finish zooming out of view, in ms. After it
- * the layer is `visibility: hidden` (see `.layer` in styles.css), so there is
- * nothing to gain from keeping it up to date: it is held (no redraws) and
- * asleep (the browser skips its styles, animations and paint).
+ * the layer is out of sight (see `.layer` in styles.css), so there is nothing
+ * to gain from keeping it up to date: it is held (no redraws) and asleep (the
+ * browser skips its styles, animations, paint and clicks).
  */
 const LAYER_OUT_MS = 1000;
 
@@ -80,8 +81,26 @@ export function MainScreen() {
   const moved = useRef({ cam, at: 0 });
   if (moved.current.cam !== cam) moved.current = { cam, at: performance.now() };
   const settled = performance.now() - moved.current.at > LAYER_OUT_MS;
-  const towerAsleep = settled && cam !== 'tower';
-  const roomAsleep = settled && cam !== 'room';
+  // The page is not redrawn while nothing happens (waiting at the gate), so
+  // come back once the layer has left, to put it to sleep.
+  const [, wake] = useState(0);
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => wake((n) => n + 1), moved.current.at + LAYER_OUT_MS + 20 - performance.now());
+    return () => clearTimeout(timer);
+  });
+  // A layer the camera is about to move to wakes up out of view, a step a
+  // frame (WakeStep in store.ts): it is drawn while still asleep (the browser
+  // skips its styles and paint), then shown at opacity 0 (`.warm` paints it
+  // there) and held, so the frame the zoom starts in has little left to do.
+  const layer = (to: Camera) => {
+    const out = settled && cam !== to;
+    const step = ui.waking?.to === to ? ui.waking.step : 'asleep';
+    const shown = step === 'shown' || step === 'stale' || step === 'redrawn';
+    return { asleep: out && !shown, held: out && step !== 'drawn' && step !== 'redrawn', warm: cam !== to && shown };
+  };
+  const tower = layer('tower');
+  const room = layer('room');
   return (
     <div class="screen main">
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
@@ -90,13 +109,13 @@ export function MainScreen() {
       </Keep>
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
-          <div class={`layer layer-tower ${towerAsleep ? 'asleep' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
-            <Hold hold={towerAsleep}>
+          <div class={`layer layer-tower ${tower.asleep ? 'asleep' : ''} ${tower.warm ? 'warm' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
+            <Hold hold={tower.held}>
               <TowerView />
             </Hold>
           </div>
-          <div class={`layer layer-room ${roomAsleep ? 'asleep' : ''}`} aria-hidden={cam !== 'room'}>
-            <Hold hold={roomAsleep}>
+          <div class={`layer layer-room ${room.asleep ? 'asleep' : ''} ${room.warm ? 'warm' : ''}`} aria-hidden={cam !== 'room'}>
+            <Hold hold={room.held}>
               <RoomView />
             </Hold>
           </div>

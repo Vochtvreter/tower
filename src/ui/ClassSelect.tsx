@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, STAT_INFO, classSkills } from '../game/data';
+import { CLASSES, CLASS_IDS, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
 import { game, go, pickClass } from '../store';
@@ -7,40 +7,33 @@ import { HeroFigure } from './HeroFigure';
 import { Sprite } from './sprites';
 import { css } from './css';
 
-/** The moves each climber shows off on their pedestal, in order. */
-const SHOWCASE: Record<ClassId, string[]> = {
-  knight: ['attack', 'attack-b', 'cleave', 'attack', 'bash'],
-  spellwright: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
-};
-
 /** Step through a class's moves on a timer (not at all if the player asked for less motion). */
 function useShowcase(classId: ClassId): { act: string | null; actId: number } {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let timer: ReturnType<typeof setInterval> | undefined;
-    // The two cards start out of step so they do not move in unison.
+    // The cards start out of step so they do not move in unison.
     const start = setTimeout(
       () => {
         setN(1);
         timer = setInterval(() => setN((v) => v + 1), 1700);
       },
-      classId === 'knight' ? 700 : 1500,
+      700 + 800 * CLASS_IDS.indexOf(classId),
     );
     return () => {
       clearTimeout(start);
       clearInterval(timer);
     };
   }, [classId]);
-  const moves = SHOWCASE[classId];
+  const moves = CLASSES[classId].showcase;
   return { act: n ? moves[(n - 1) % moves.length] : null, actId: n };
 }
 
-/** How each class plays, in two words, so the choice is about feel rather than numbers. */
-const PLAY_STYLE: Record<ClassId, string> = { knight: 'Steady and tough', spellwright: 'Fast and fragile' };
-
-/** What each class's item types are called on the card. */
-const GEAR_KIND: Record<string, string> = { sword: 'Blades, greataxes and maces', shield: 'Tower shields or bucklers', mail: "Plate or a berserker's harness", grimoire: 'Grimoires, folios and psalters', codex: 'Ward codices or focus orbs', robe: 'Robes or windcloaks' };
+/** A small count as a word, for a sentence. */
+function countWord(n: number): string {
+  return ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] ?? String(n);
+}
 
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];
@@ -59,7 +52,7 @@ function ClassCard({ classId }: { classId: ClassId }) {
       <div class="stack6">
         <div class="row-between baseline">
           <h2 class="class-name" style={css({ color: cls.accent })}>{cls.name}</h2>
-          <span class="style-tag">{PLAY_STYLE[classId]}</span>
+          <span class="style-tag">{cls.playStyle}</span>
         </div>
         <div class="class-tag">{cls.tagline}</div>
       </div>
@@ -83,13 +76,13 @@ function ClassCard({ classId }: { classId: ClassId }) {
             return (
               <div class="gear-line" key={slot}>
                 <Sprite name={base} size={24} />
-                {GEAR_KIND[base]}
+                {cls.gearText[slot]}
               </div>
             );
           })}
           <div class="gear-line">
             <Sprite name={first.id} size={24} />
-            {classId === 'knight' ? 'First skill' : 'First spell'}: {first.name}
+            First {cls.skillWord}: {first.name}
           </div>
         </div>
       </div>
@@ -106,11 +99,12 @@ export function ClassSelect() {
       <div class="hall-floor" />
       <div class="title-block">
         <h1>Choose your climber</h1>
-        <div>Two ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
+        <div>{countWord(CLASS_IDS.length)} ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
       </div>
       <div class="class-row">
-        <ClassCard classId="knight" />
-        <ClassCard classId="spellwright" />
+        {CLASS_IDS.map((id) => (
+          <ClassCard classId={id} key={id} />
+        ))}
       </div>
       <div class="class-note">You can switch climber at any time. Each keeps their own level; gold and items are shared.</div>
       {game.save.classId && game.run && (

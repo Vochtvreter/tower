@@ -1,5 +1,6 @@
 import { clip, still } from './anim';
 import type { Clip, Ease, Key, Pivot } from './anim';
+import type { ClassId } from '../game/types';
 import { apply, drawBits, drawPart, EDGE_OFFSETS, run, since } from './figure';
 import type { Bits, Slot, Tint } from './figure';
 
@@ -490,7 +491,8 @@ const spellwright: HeroRig = {
   },
 };
 
-export const HERO_RIGS: Record<string, HeroRig> = { knight, spellwright };
+/** Every class's climber. A new class missing here does not compile. */
+export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright };
 
 /** The bulwark shield's guard, held still when the player asks for less motion. */
 const GUARD_STILL = still({ x: 0.3, y: -0.06, s: 1.3 });

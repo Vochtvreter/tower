@@ -50,10 +50,28 @@ hitters, venom), and item costs that leave a hole for points to fill. The
 item costs are the natural lever (the item session is tuning them against the
 stat jobs). Measure with the quarter-split sweep, not by feel.
 
-Kits can do it too. Since Iron Will holds the Knight's armor against big hits
-and halves poison, his best split in the Fangs leans on health (2101 or 2200),
-and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
-21.2; Fangs F8: 17.0 against 16.2).
+`npm run balance` warns about this at every checkpoint: after the Fangs'
+second knee, the best split beats even by 0.0 to 0.9 rooms for both classes
+(seed 7919). Second Wind coming back with damage took away most of the
+Knight's lean on health in the Fangs (top: best 3100 beat even by 1.6 rooms
+before, 2101 by 0.6 after; F8: even is best).
+
+The bot's own Spellwright spread (2:1:2:1, `ORDER` in `bot.ts`) is 1.7 rooms
+behind an even split at the top of the Fangs (20.8 against 22.4), and about
+level with it elsewhere.
+
+Kits can do it too: Iron Will (armor held against big hits, poison halved)
+made health the Knight's best stat in the Fangs for a while.
+
+Forecast depth is not the whole story. Giving the bot's Knight a
+health-heavy order (about 2:1:½:½, what the sweeps rated best) made it
+slower, not faster: Spire 107 to 120 minutes, Fangs 157 to 192 (30 seeds).
+Power and speed also earn XP and gold faster, which a forecast of one climb
+does not see. Skills show the same: in forecasts every Knight tree skill
+rates above Cleave (Unbroken in its place: +0.4 to +0.6 rooms), but a bot
+that swaps Cleave for Unbroken from level 10 clears the Spire in 111 minutes
+instead of 101 (60 seeds). Judge offense by climbs played, not by one
+forecast.
 
 ## A climber whose points go unspent stops growing
 
@@ -65,54 +83,75 @@ automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the Tree
 and Build tabs and the gate card call it out instead.
 
-## Progress in tower II comes in lumps
+## The Knight's Spire leans on floor 9
 
-Found 2026-12-02, after fixing the Knight's Fang Root wall (Iron Will now holds
-armor against big hits and halves poison; Shield Bash starts an enemy's fury
-over). Six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
-Fangs in 134 to 194 minutes and spends 8 to 63 on Fang Root, level with the
-Spellwright (137 to 180, and 23 to 61 on Fang Root). But on two of the six
-seeds one floor still takes 43 to 46% of his climb (the test's ceiling is 40%;
-its own seed is at 27%), against at most 35% for the Spellwright. It is not a
-wall on one floor: when he first reaches floor 11 or 12, most of his climbs
-still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
-him through two floors at once. The bot's point split also leaves about 2
-rooms on the table there (see above), so a player who builds well gets through
-sooner than the bot.
+Found 2026-12-02, after the top-of-tower ease made the Spire's last two floors
+gentler. On 60 seeds floor 9 takes a median 26% of the Knight's Spire (23%
+before) and 5 seeds spend 40% or more there (2 before); the Spellwright's
+floor 9 takes 21%. Floor 9 is where the pool turns to Bone Guards and Lantern
+Wraiths only.
 
-Since the slower levels it hits both classes: over seeds 1 to 6, one floor
-takes over 40% of the climb on about one seed in six for each (Knight 48%,
-Spellwright 49% with one point a level; 46% and 51% with three). The seed the
-pacing test used landed on one, so the test now looks at three seeds: the
-median under 40% and none over 55%.
+## Levels carry most of every tower
 
-With the skill tree as rows of two (merged on top of the slower levels), seeds
-1 to 6 show no floor over 40% for either class: Knight Spire 102 to 124
-minutes (biggest step 23 to 26%), Fangs 123 to 180 (20 to 37%); Spellwright
-Spire 108 to 138 (23 to 33%), Fangs 161 to 207 (23 to 32%). That rests on the
-bot taking Glacial Tomb over Frost Script: with Frost Script the Bell Warden
-held one Spellwright seed in three at 42 to 45% of her Spire climb. Six seeds
-is a small sample for something one seed in six showed before, so this stays
-open until more seeds agree.
+Found 2026-12-02 with the power check in `npm run balance` (forecast depth at
+each tower's top floor, then with the levels or the gear gained in that tower
+put back as they were on entry; first three seeds). Levels carry 64% of the
+Spire's progress for both classes and 74 to 76% of the Fangs'; gear 19 to
+31%. The line is 65%. The owner's aim is that stat points never make the other
+systems pointless, and that gear matters through its tier, not through lucky
+rarity: a climber keeping nothing above rare clears both towers on every seed,
+5 to 16% slower, which is as it should be.
 
-## Gold has little to buy
+Tempering (gold improves an owned item a quality or rarity step at a time,
+up to epic) gave gold a use (57 to 91% of it spent in every tower, against 1
+to 22%) and shortened the waits for a new floor a little, but did not move
+these shares: levels 66 to 76%,
+gear 12 to 23% (30 seeds, power on 8). Climbers now enter the Fangs on
+tempered tier I gear, so the Fangs add less gear on top.
 
-Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
-sells rare at most and only what the collection would keep, so once a
-climber holds rares of their kinds the shop has nothing for them. A
-bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
-still pays for new stock, but nothing meaningful scales with it. Needs a new
-use for gold (one that does not bring back an item score or an equip-best).
-With five towers it only grows: the bot holds about 1 million gold after the
-Beacon, 3 million after the Ziggurat and 10 to 20 million after the Needle,
-while a rare tier V item costs about 280,000.
+A retune on top of tempering reaches the shares (items 1.6x bigger, with
+TIER_SCALE [1.6, 3.52, 7.74, 17.03], a unique multiplier of 3.4 to keep the
+tier rule, points 0.6x for health, armor and power and 0.27 for speed;
+tempering 10/45/120): levels 45 to 61%, gear 31 to 53%, rare-only at most
+1.3x slower. It was not applied, for what it costs (30 seeds):
+- the waits for a new floor grow (Fangs median 54 to 67 minutes, against 35
+  to 43), because gear comes in finds and tempering steps rather than every
+  level;
+- the Spellwright's Fang Root (floor 11) stalls on 7 of 30 seeds, and a
+  typical seed of the pacing test's spends 42 to 46% of her Fangs on one
+  floor, which the test pins under 40%;
+- the early Spire goes 2 to 3 climbs quicker (floor 6 on climb 7 or 8,
+  against 10), under the pacing test's floor of 8;
+- with points smaller, putting every point in speed sits right at the line
+  of beating an even split for the Spellwright at Fangs F8 (speed points at
+  0.3 cross it; 0.27 stays 0.5 rooms under).
+Harder easing at the top of the towers (0.3 instead of 0.5) made the
+Spellwright's Fang Root worse, not better (11 of 30 seeds).
 
-Tree resets are a use for gold now, but an occasional one: a bot-played
-Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
-level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
-the fourth bites. Measured income (before the slower levels, in game time):
-about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
-350,000 at the end of the Fangs.
+Retuning all five towers toward the shares (2026-12-02, after towers III to
+V; about 30 settings, 6 to 12 seeds each, none applied). Baseline: levels carry
+62 to 94% of each tower. The levers move the shares as expected in the first
+towers: items 1.5x with a 2.0x tier step (unique multiplier 3.1 for the tier
+rule), health and armor points 0.6x, power 0.85x, speed 0.3, the Ziggurat and
+Needle one depth deeper: levels 53 to 72% in towers I to III, tower order kept
+(both classes 3.7 / 5.7 / 8.9 / 9.4 / 10.3 hours). What blocks it is the late
+towers' class balance, which rests on each tower's rule:
+- the Spellwright's Needle runs 1.5 to 2 hours longer than on main's numbers
+  and, keeping nothing above rare, 3 of 12 seeds do not clear it in 12 hours.
+  Her Needle build is speed and power from points, so smaller points cost her
+  there more than bigger gear gives; how fast she clears the Ziggurat (the
+  Weighing pays her lean) decides how many levels she brings, so the two move
+  together;
+- the Knight's Needle gets shorter (2.1 to 3.4 hours) as his armor-heavy gear
+  grows; making the usual hit grow faster against armor (`HIT_GROWTH` 1.09 to
+  1.10) lengthens his Ziggurat to 8 to 10 hours long before it touches his
+  Needle; less Glass Shard armor speeds his Needle up more than hers;
+- a per-class lever (the Spellwright's item kinds growing 5 to 15% faster per
+  tier) evens her Needle but speeds her Spire and Ziggurat.
+So the retune needs the late towers' class balance reworked with it (how
+each rule meets each class, and the Spellwright's late gear), not only the
+shared numbers. Echoes with no heal echo is not it: without Second Wind's
+echo the Knight's Needle got quicker, not slower.
 
 ## The classes take the later towers at different speeds
 
@@ -191,20 +230,29 @@ the Spellwright on seeds 1 and 2 first reached the Needle's top floor at about
 under 45% and every step under 75% (with the tower rules one Needle climb
 came to 67%).
 
-## Text widths are cached forever
+`npm run balance`'s wall rule (a typical seed's biggest floor under 40%) fails
+for the late towers on main's own tuning. 24 seeds per class, seeds with 40%+
+of a tower on one floor (main's tuning / with this branch's changes, which
+leave towers III to V as tuned apart from tempering): Knight Ziggurat 9 / 11,
+Needle 16 / 14; Spellwright Ziggurat 11 / 13, Needle 11 / 20 (a typical seed
+40% / 54%). The Spellwright's Needle shifts with nothing that touches it: with
+tempering off as well it is 19 of 24, so her path through towers I and II
+moves which climbs of the Needle get lucky. Her floors 11 and 12 take about
+29% each either way. The progression test checks the first two towers only
+until this is settled.
 
-Found 2026-12-02. `textWidths` in `src/render/fx.ts:90` keys every distinct
-floating number by font and text and never lets one go, so it grows for as
-long as the tab is open, faster with the bigger numbers of later towers.
+## The camera's zoom can restart the gate countdown under a resting mouse
 
-## A forecast of a tower the climber cannot enter throws
-
-Found 2026-12-02. `forecast.ts:166-171` calls `enterTower` and then
-`beginClimb` and reads `g.run!` without checking that `enterTower` let the
-climber in (tower locked, no class chosen): a TypeError in the worker.
-
-## `useRef` after early returns in the forecast strip
-
-Found 2026-12-02. `BuildForecastStrip` (`ForecastView.tsx:239-253`) returns
-early twice before calling `useRef`. It works only because it is the
-component's one hook; a second hook added above the returns would break it.
+Found 2026-12-02. After a climb the camera zooms back out to the tower map,
+and the map's rooms sweep under the mouse pointer even when it does not
+move. The browser sends them hover events, so an element with a tip that
+ends up under the pointer opens its tip, and `showTip` calls `touchGate`:
+the auto-climb countdown starts over at 12 s, as if the player were busy.
+Measured with the pointer resting at the top-left corner, auto-climb on,
+4x speed, recording the countdown every frame: it went back to 12 about
+0.8 s in on 2 of 20 climbs (current main), with the event log showing
+`mouseover` on the scene, the tower grid and then rooms during the zoom and
+nothing from the test itself. Harmless beyond a delay of a few seconds, but
+a tip opened by the camera is not the player being busy. A fix would ignore
+hover tips while the camera is moving, or only count a tip as busy after a
+real pointer move.

@@ -1,5 +1,7 @@
 import type { Character, Enemy, HeroStats, Run } from '../game/types';
 import type { Move } from '../render/hero';
+import { foeLook } from '../render/looks';
+import { skillNumbers, uses } from '../game/sim';
 
 /**
  * How the climb looks at this moment, worked out from the run alone: where
@@ -63,7 +65,7 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
     moving: timed,
     cheer: leveled || run.phase === 'victory',
     bulwark: run.bulwark,
-    ironwill: fighting && c.skills.includes('ironwill') && run.hp > 0 && run.hp < stats.maxHp * 0.5,
+    ironwill: fighting && uses(c, 'ironwill') && run.hp > 0 && run.hp < stats.maxHp * skillNumbers().ironwillBelow,
     leveled,
   };
 }
@@ -71,11 +73,11 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
 /** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */
 export function foePlace(e: Enemy | null): { left: number; feet: number } {
   const left = 200 + ((e ? (e.boss ? 416 : e.elite ? 447 : ENEMY_X) : ENEMY_X) - HERO_X) * AUTHORED;
-  const feet = e && e.type === 'bat' ? 150 + 54 * AUTHORED : 150;
+  const feet = 150 + (e ? foeLook(e.type).lift ?? 0 : 0) * AUTHORED;
   return { left, feet };
 }
 
 /** Height of the middle of an enemy above the bottom of the authored space, where effects aim. */
 export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): number {
-  return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (e.type === 'bat' ? 80 : 0);
+  return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (foeLook(e.type).lift ?? 0) * AUTHORED;
 }

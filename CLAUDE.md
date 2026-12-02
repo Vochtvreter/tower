@@ -11,7 +11,10 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 
 ## Commands
 
-- `npm run dev` / `npm run build` / `npm test` / `npm run typecheck`
+- `npm run dev` / `npm run build` / `npm test` / `npm run typecheck` / `npm run lint`
+  (oxlint: hook order and plain mistakes; typescript-eslint cannot run on
+  TypeScript 7). The Check workflow runs all four on every pull request and
+  branch push; the deploy runs them on `main`.
 - `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
@@ -21,6 +24,19 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
   canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
   emulates a dense screen; the canvas's cost grows with its pixel count.
+- `npm run balance` plays every class through every tower on 12 seeds with
+  the balance bot and checks the progression curve (every seed clears, no
+  floor is a wall, classes keep pace with each other, the point split still
+  matters, every skill is worth choosing somewhere, something new comes along
+  often enough, later towers take longer, gold gets used, no one system
+  carries a tower, no tower needs a lucky find). It also reports each tower's
+  time at 1x and 4x, the gold earned, spent and held, how much of each tower's
+  progress its levels and its gear carry, and the clear time keeping nothing
+  above rare. Prints a Markdown report and
+  exits with 1 when a rule fails. Save the figures with `--json before.json`
+  before a balance change and pass `--compare before.json` after it. Takes
+  about two minutes on four cores; `--sweep off` skips the point-split sweeps
+  and `--skills off` the skill-row swaps.
 
 ## Deploying
 
@@ -63,7 +79,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
   higher up a tower, a little better from bosses, uniques only from bosses;
-  the shop never sells above rare. A tower's uniques must outrank the next
+  the shop never sells above rare. Gold can temper an item in the
+  collection a step at a time (`temperStep`): its quality up by
+  `QUALITY_STEP` to `QUALITY_MAX`, then a rarity up to `TEMPER_MAX` (epic),
+  at `temperPrice` (`TEMPER_COST`, `QUALITY_STEP_COST` in `data.ts`), through
+  `storeItem` like any find, so the id stays and worn copies follow; the bot
+  tempers what lifts its build most per gold. A tower's uniques must outrank the next
   tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
@@ -135,6 +156,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
   its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
   `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
+- Looks: how an enemy stands in the room (flying height, plate and stun-star
+  positions, whose attack effect it borrows) and what each move does to the
+  room (when its blow jolts it, whether Siphon Verse draws through it) are
+  records in `src/render/looks.ts`, read by the canvas, `RoomView`,
+  `climbView` and the stylesheet. Add a field there; never branch on an enemy
+  or move name. How a class presents itself (skill and attack words, play
+  style, gear in words, the class screen's showcase) is in `CLASSES`.
 - Rigs: a rig has the same layers the CSS enemies had (root flinch,
   entrance/death, attack/wind-up, idle, then each part's idle, flinch and
   move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
@@ -206,6 +234,19 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   never says what to build. The bot has its own point spread (`ORDER`) and
   picks (`BOT_PICKS`) per tower; when a rule changes, check them against
   forecasts and the pacing test. Tower I stays raw.
+- Progression across classes and towers is checked by
+  `src/game/progression.ts` (rules in `RULES`, run by `npm run balance` and,
+  on fewer seeds, by `progression.test.ts` and `splits.test.ts`). It reads
+  classes from `CLASSES` and towers from `TOWER_ORDER`, so a new class or
+  tower is covered as soon as the bot can play it: a new class needs its
+  entries in `ORDER` and `BOT_PICKS` in `bot.ts` (`botGaps` says what is
+  missing). Run it after any change to stats, items, enemies, towers or the
+  tree, and log what it warns about in `ISSUES.md`. Its skill-row tables try
+  the other skill of every row the bot has chosen in, and judge by forecast
+  depth and XP per minute together: depth alone undervalues offense (faster
+  kills level faster). One cell is one seed and one checkpoint, so read them
+  for patterns, and settle a close call with journeys (the bot playing it),
+  not one forecast.
 - Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
   class: the class's own skill first, then rows of two skills that do the same
   job in different ways, each opening at a level. The climber uses one skill
@@ -225,9 +266,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
   `ActKind`, pose, effect and `Sfx` like any other skill. The two skills of a
   row should stay close in forecasts overall and differ by situation (tower,
-  build): after changing their numbers, forecast both against each other and
-  against an empty row at a few checkpoints in both towers, then rerun the
-  pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
+  build): after changing their numbers, read the skill-row tables in
+  `npm run balance` (both skills of each row at checkpoints in every tower),
+  then rerun the pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
@@ -250,6 +291,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `tuneFor` picks a tower's tune by its theme, so a new tower needs a tune
   named like its theme. Effects and music share
   the context in `src/audio.ts`; route new audio through its buses.
+- Content tables: a table that needs an entry for every skill, enemy, class
+  or move is keyed by its id type (`SkillId`, `CooldownSkillId`, `EnemyType`,
+  `BossType` in `data.ts`, `ClassId`, `ActKind`), so a new one missing from
+  it does not compile; a switch that must name every case ends in
+  `unhandled()` (`sim.ts`). The lookup tables (`SKILLS`, `ENEMIES`) stay
+  `Record<string, …>` because saves hold plain strings. What the compiler
+  cannot check (icons, rig clips, tower tiers, tunes, theme styles) is
+  checked from the data in `src/content.test.ts` and the render tests; loop
+  over `CLASS_IDS` and `classMoves`, never a hand-written list.
 - Saves: `src/persist.ts` reads the save and `migrateSave` upgrades it. Raise
   `SAVE_VERSION` (and `Save['version']`) with every migration. Nothing may
   write over a save the game could not read: it is backed up first, and a
@@ -280,6 +330,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   filter every frame at the zoomed size (5x for the tower), even with nothing
   animating inside it. The tower's ink outline is a static copy behind it for
   this (`TowerInk`, `.tower-ink`); a drop-shadow outline there halved the frame
-  rate of the zoom.
+  rate of the zoom. The frame a zoom starts in must stay light: move the
+  camera with `moveCamera` in `store.ts`, which wakes the layer it goes to
+  out of view a step a frame (`WakeStep`: drawn while still asleep, then
+  painted at opacity 0) before the zoom starts, and change nothing inherited
+  (`visibility`, `pointer-events`) on a layer when the camera moves (the layer
+  in view takes clicks by being on top): either one restyled and repainted
+  both views in that frame, which made the end of a climb stutter.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

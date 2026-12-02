@@ -16,7 +16,17 @@ export interface ClassDef {
   pips: Record<StatId, number>;
   /** The item type this class uses in each slot. Climbers start with nothing equipped. */
   gear: Partial<Record<Slot, string>>;
+  /** What the kinds of gear in each slot are, for the class select card. */
+  gearText: Partial<Record<Slot, string>>;
   attackVerb: string;
+  /** What its skills are called: "skill" or "spell". */
+  skillWord: string;
+  /** What its plain attack is called on the room's timer ("Next swing"). */
+  attackWord: string;
+  /** How it plays, in a few words, so the choice is about feel rather than numbers. */
+  playStyle: string;
+  /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
+  showcase: string[];
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
@@ -29,7 +39,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
+    gearText: { weapon: 'Blades, greataxes and maces', offhand: 'Tower shields or bucklers', armor: "Plate or a berserker's harness" },
     attackVerb: 'slashes',
+    skillWord: 'skill',
+    attackWord: 'swing',
+    playStyle: 'Steady and tough',
+    showcase: ['attack', 'attack-b', 'cleave', 'attack', 'bash'],
   },
   spellwright: {
     id: 'spellwright',
@@ -40,9 +55,17 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
+    gearText: { weapon: 'Grimoires, folios and psalters', offhand: 'Ward codices or focus orbs', armor: 'Robes or windcloaks' },
     attackVerb: 'blasts',
+    skillWord: 'spell',
+    attackWord: 'cast',
+    playStyle: 'Fast and fragile',
+    showcase: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
   },
 };
+
+/** Every class, in the order they are shown. */
+export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
 
 /** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
@@ -171,13 +194,13 @@ export interface SkillDef {
   nth?: number;
 }
 
-export const SKILLS: Record<string, SkillDef> = {
+const SKILL_DEFS = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 260% power.', kind: 'nth', nth: 4 },
   bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 140% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", kind: 'cooldown', cooldown: 8 },
   warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', desc: 'Every 12s: a roar that makes the enemy deal 40% less damage for 8s.', kind: 'cooldown', cooldown: 12 },
   ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 60% higher.', kind: 'passive' },
   riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', desc: '25% of enemy hits are parried: you take 50% less from them and strike back for 180% power.', kind: 'passive' },
-  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 35% of your health. 20s cooldown.', kind: 'cooldown', cooldown: 20 },
+  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 35% of your health. Comes back after 120s, or sooner as you are hurt: hits that take 67% of your health in all bring it back at once.', kind: 'cooldown', cooldown: 120 },
   unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', desc: 'While below half health, regain 2% of your health every second.', kind: 'passive' },
   bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', kind: 'cooldown', cooldown: 10 },
   laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', desc: 'Once per floor, a blow that would fell you leaves you standing with 35% of your health.', kind: 'passive' },
@@ -195,7 +218,18 @@ export const SKILLS: Record<string, SkillDef> = {
   lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', desc: 'Healing you receive is 25% stronger, and healing past full health becomes a ward of up to 30% of your health.', kind: 'passive' },
   wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', desc: '+12% crit chance, and crits set the enemy burning for another 60% of their damage over 3s. Burning ignores armor.', kind: 'passive' },
   quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', desc: 'All your skill cooldowns are 25% shorter.', kind: 'passive' },
-};
+} satisfies Record<string, SkillDef>;
+
+/** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
+export type SkillId = keyof typeof SKILL_DEFS;
+type SkillOfKind<K extends SkillDef['kind']> = { [Id in SkillId]: (typeof SKILL_DEFS)[Id]['kind'] extends K ? Id : never }[SkillId];
+/** Skills that fire on a cooldown (each needs a case in `fireSkills`). */
+export type CooldownSkillId = SkillOfKind<'cooldown'>;
+/** Skills that fire every so many hits. */
+export type NthSkillId = SkillOfKind<'nth'>;
+
+/** Skills by id. Looked up with any string (a save may hold anything), so it is typed loosely. */
+export const SKILLS: Record<string, SkillDef> = SKILL_DEFS;
 
 /* ------------------------------------------------------------------ */
 /* Skill tree                                                          */
@@ -233,6 +267,24 @@ export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
     { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
 };
+
+/**
+ * The moves a class's climber can make, as `ActKind`s and rig clips: the
+ * plain attack (and its second form, `attack-b`), every skill that fires, and
+ * the block a raised Bulwark makes. Each needs a pose; each but the second
+ * attack form and the raising of the shield needs an effect.
+ */
+export function classMoves(classId: ClassId): string[] {
+  const moves = ['attack', 'attack-b'];
+  for (const row of SKILL_ROWS[classId]) {
+    for (const id of row.skills) {
+      if (SKILLS[id].kind === 'passive') continue;
+      moves.push(id);
+      if (id === 'bulwark') moves.push('block');
+    }
+  }
+  return moves;
+}
 
 /** Where a skill sits in its class's tree. */
 export function rowOf(skillId: string): number {
@@ -376,6 +428,22 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
 /** What a common tier I item costs in the shop. */
 export const ITEM_PRICE = 45;
 
+/**
+ * Tempering: at the gate, gold improves an item in the collection one step at
+ * a time. An item with a quality (rare and up) first has it raised by
+ * `QUALITY_STEP` up to `QUALITY_MAX`; then, or straight away for commoner
+ * items, it goes one rarity up, to `TEMPER_MAX` at most (rarer has to be
+ * found). That makes it the steady way up a tower's gear, in small steps
+ * paced by gold rather than luck, so no tower needs a lucky find. Prices are
+ * in multiples of `ITEM_PRICE`, scaled by the tier like everything the shop
+ * sells: a rarity step by the rarity it reaches, a quality step by the
+ * item's rarity.
+ */
+export const TEMPER_MAX: Rarity = 'epic';
+export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 22, rare: 90, epic: 270 };
+export const QUALITY_STEP = 0.03;
+export const QUALITY_STEP_COST: Partial<Record<Rarity, number>> = { rare: 18, epic: 45, legendary: 90, unique: 150 };
+
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 /** Chance that an ordinary enemy drops an item. */
 export const DROP_CHANCE = 0.08;
@@ -403,7 +471,7 @@ export interface EnemyDef {
   venom?: boolean;
 }
 
-export const ENEMIES: Record<string, EnemyDef> = {
+const ENEMY_DEFS = {
   slime: { id: 'slime', name: 'Gloom Slime', hp: 1.0, power: 1.0, interval: 1.7, armor: [0, 0], xp: 1 },
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
   bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [12, 3], xp: 1.4 },
@@ -429,7 +497,15 @@ export const ENEMIES: Record<string, EnemyDef> = {
   eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
   herald: { id: 'herald', name: 'Star Herald', hp: 1.5, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
   eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.5, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
-};
+} satisfies Record<string, EnemyDef>;
+
+/** Every enemy's type. Tables that need an entry for every enemy are keyed by it. */
+export type EnemyType = keyof typeof ENEMY_DEFS;
+/** The enemies that are bosses. */
+export type BossType = { [T in EnemyType]: (typeof ENEMY_DEFS)[T] extends { boss: true } ? T : never }[EnemyType];
+
+/** Enemies by type, looked up with any string. */
+export const ENEMIES: Record<string, EnemyDef> = ENEMY_DEFS;
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */
 export const VENOM_SHARE = 0.05;
@@ -450,6 +526,18 @@ export const FLOOR_GOLD_GROWTH = 1.3;
  */
 export const DEPTH_KNEE = 7;
 export const DEPTH_SOFTEN = 0.86;
+/**
+ * The last floors of every tower ease further: the last `TOP_EASE_FLOORS`
+ * floors each grow by `TOP_EASE` of what the depth curve would give them.
+ * Gear stops improving near a tower's top and only levels are left, which buy
+ * a smaller share of a climber's strength the higher they get, so the same
+ * growth per floor took ever more levels (the Twin Fangs' last two floors took
+ * 41% of its climb). It is counted within each tower and does not carry into
+ * the next one: easing by depth instead halved enemy growth for every deeper
+ * tower and let towers III to V go by in under an hour each.
+ */
+export const TOP_EASE_FLOORS = 2;
+export const TOP_EASE = 0.58;
 
 /**
  * Past the top of the second tower enemies grow more gently again, and so do
@@ -483,6 +571,36 @@ export function depthSteps(depth: number): number {
   return knee + (late - knee) * DEPTH_SOFTEN + (d - late) * LATE_SOFTEN;
 }
 
+/** Growth steps for enemies on a floor (1-based) of a tower: its depth's, eased over the tower's last floors. */
+export function enemySteps(tower: TowerDef, floor: number): number {
+  let steps = depthSteps(floorDepth(tower, floor));
+  // Each of the last floors grows by TOP_EASE of what it otherwise would. Past LATE_KNEE the late knee
+  // eases everything instead, and the later towers were tuned without this.
+  for (let f = Math.max(2, tower.floors.length - TOP_EASE_FLOORS + 1); f <= floor && floorDepth(tower, f) <= LATE_KNEE; f++) {
+    steps -= (1 - TOP_EASE) * (depthSteps(floorDepth(tower, f)) - depthSteps(floorDepth(tower, f - 1)));
+  }
+  return steps;
+}
+
+/**
+ * An elite's health as a multiple of an ordinary enemy's of its type. For the
+ * same reason as the second knee, a fixed multiple would cost a deep climber
+ * many more levels than a shallow one, so from depth `ELITE_HP_FADE_FROM` to
+ * `LATE_KNEE` elites get a little lighter with every level of depth (Fang
+ * Root, depth 19: 1.78). Past it the late knee eases everything instead, and
+ * elites are back to full weight: the later towers were tuned with them.
+ */
+export const ELITE_HP = 2.2;
+export const ELITE_HP_FADE_FROM = 12;
+export const ELITE_HP_FADE = 0.06;
+export const ELITE_HP_MIN = 1.5;
+export const ELITE_POWER = 1.25;
+
+export function eliteHp(depth: number): number {
+  // Past LATE_KNEE the late knee eases everything instead, and the later towers were tuned with full elites.
+  if (depth > LATE_KNEE) return ELITE_HP;
+  return Math.max(ELITE_HP_MIN, ELITE_HP - ELITE_HP_FADE * Math.max(0, depth - ELITE_HP_FADE_FROM));
+}
 /** How many growth steps a depth is worth for the experience and gold enemies give. */
 export function rewardSteps(depth: number): number {
   const d = depth - 1;

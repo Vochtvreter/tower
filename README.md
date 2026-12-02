@@ -14,6 +14,7 @@ The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes.
 npm install
 npm run dev      # play at the printed local address
 npm test         # game rules + balance checks
+npm run balance  # every class through every tower: progression report
 npm run build    # type-check and build to dist/
 ```
 
@@ -144,6 +145,16 @@ climb keeps running while you manage things.
   comes around the time a tower is cleared, and a unique takes farming the
   boss. A tower's uniques stay ahead of the next tower's items up to rare;
   its epics are where the new tower takes over.
+- **Tempering.** At the gate, gold improves an item you own a step at a
+  time: an item with a quality (rare and up) has it raised 3% at a time up to
+  15%, then it goes a rarity up, to epic at most. A rarity step costs about
+  1,000, 4,000 and 12,000 gold for a tier I item (uncommon, rare, epic); a
+  quality step about 800 on a rare and 2,000 on an epic; more for later
+  tiers. Legendaries and uniques still have to be found, and their quality
+  can be raised too. It is the steady way up a tower's gear, in small steps
+  paced by how deep you climb rather than by luck: no tower needs a lucky
+  find. The Temper button is under each item you own in the build planner
+  (the shop's place); during a climb it shows what the next step costs.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of
@@ -240,8 +251,10 @@ climb keeps running while you manage things.
 
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
-fixed factor per floor up to a knee and more gently after it, so the top of a
-tower is a slope and not a wall. Each tower takes longer than the one before:
+fixed factor per floor up to a knee and more gently after it, and the last
+two floors of every tower grow more gently still, so the top of a tower is a
+slope and not a wall; elites deeper than depth 12 get a little lighter per
+floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
 about two hours, the Fangs in three, the Beacon in about three and a third,
 the Ziggurat in about four and the Needle in five and a quarter, some
@@ -253,7 +266,10 @@ tiers and levels can keep up without levels running into the hundreds: the
 climber is around level 11 at the Spire's top, 30 at the Fangs', and about
 55, 80 and 115 to 135 at the later three. A new tower starts fast (it overlaps the
 top of the last one, so the first climb gets several floors in) before it
-slows again.
+slows again. The aim is the first tower within a few hours and all five over
+a few days of play that is not all active (`towerHours` in
+`src/game/progression.ts`; `npm run balance` warns when a tower falls outside
+it).
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded

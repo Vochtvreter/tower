@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, HIT_SIZE, LATE_KNEE, TOWERS, TOWER_ORDER, hitSize, rewardSteps, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
+import { blockShare, CLASS_IDS, climbReward, CROOKED_SPIRE, DEPTH_KNEE, depthSteps, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, enemySteps, FLOOR_HP_BASE, FLOOR_POWER_BASE, floorDepth, HIT_SIZE, hitSize, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, T_GATE, TEMPER_MAX, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWER_ORDER, TOWERS, TWIN_FANGS, VENOM_TIME, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -9,6 +9,8 @@ import {
   owned,
   storeItem,
   skillCooldown,
+  skillNumbers,
+  skillText,
   applyBuild,
   beginClimb,
   buildCost,
@@ -38,6 +40,9 @@ import {
   unequipSlot,
   unspentPoints,
   wouldKeep,
+  temperItem,
+  temperPrice,
+  temperProblem,
 } from './sim';
 import type { Build, Game, Item } from './types';
 import { RARITIES, SLOTS, STAT_IDS } from './types';
@@ -231,6 +236,78 @@ describe('luck', () => {
   });
 });
 
+describe('tempering', () => {
+  it('raises an item one rarity for gold, keeping its id, and worn copies follow', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'common'));
+    g.save.gold = 1_000_000;
+    const price = temperPrice(g.save.collection[0])!;
+    expect(price).toBeGreaterThan(0);
+    const stored = temperItem(g, 7)!;
+    expect(stored.id).toBe(7);
+    expect(stored.rarity).toBe('uncommon');
+    expect(hero(g).equipment.weapon?.rarity).toBe('uncommon');
+    expect(g.save.gold).toBe(1_000_000 - price);
+    // Each step costs more than the one before.
+    expect(temperPrice(stored)!).toBeGreaterThan(price);
+  });
+
+  it('gives an item reaching rare the least quality, with no dice', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'uncommon'));
+    g.save.gold = 1_000_000;
+    const seed = g.save.seed;
+    const rare = temperItem(g, 7)!;
+    expect(rare.rarity).toBe('rare');
+    expect(rare.quality).toEqual({ stat: 'power', bonus: QUALITY_MIN });
+    expect(g.save.seed).toBe(seed);
+  });
+
+  it('raises a quality step by step to the most it can be, then the rarity, keeping the quality', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'rare', 1, { stat: 'speed', bonus: 0.08 }));
+    g.save.gold = 1_000_000;
+    const bonuses: number[] = [];
+    let it = g.save.collection[0];
+    while (it.rarity === 'rare') {
+      it = temperItem(g, 7)!;
+      bonuses.push(it.quality!.bonus);
+    }
+    expect(bonuses).toEqual([0.11, 0.14, QUALITY_MAX, QUALITY_MAX]);
+    expect(it.rarity).toBe('epic');
+    expect(it.quality).toEqual({ stat: 'speed', bonus: QUALITY_MAX });
+    // A quality step costs less than a rarity step.
+    const g2 = atGate();
+    wear(g2, item(8, 'sword', 'rare', 1, { stat: 'power', bonus: 0.05 }));
+    wear(g2, item(9, 'mail', 'uncommon'));
+    expect(temperPrice(g2.save.collection.find((i) => i.id === 8)!)!).toBeLessThan(temperPrice(g2.save.collection.find((i) => i.id === 9)!)!);
+  });
+
+  it(`stops at ${TEMPER_MAX} with the best quality: rarer has to be found`, () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', TEMPER_MAX, 1, { stat: 'power', bonus: QUALITY_MAX }));
+    g.save.gold = 1_000_000;
+    expect(temperPrice(g.save.collection[0])).toBeNull();
+    expect(temperProblem(g, 7)).toMatch(/has to be found/);
+    expect(temperItem(g, 7)).toBeNull();
+    // A found legendary can still have its quality raised.
+    wear(g, item(8, 'sword', 'legendary', 1, { stat: 'power', bonus: 0.04 }));
+    expect(temperItem(g, 8)?.quality?.bonus).toBeCloseTo(0.07, 9);
+  });
+
+  it('needs the gold, and the gate', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'common'));
+    g.save.gold = temperPrice(g.save.collection[0])! - 1;
+    expect(temperProblem(g, 7)).toMatch(/costs/);
+    g.save.gold += 1;
+    beginClimb(g);
+    expect(temperProblem(g, 7)).toMatch(/at the gate/);
+    expect(temperItem(g, 7)).toBeNull();
+    expect(temperProblem(g, 999)).toMatch(/collection/);
+  });
+});
+
 describe('items', () => {
   it('are not handed out at the start: a new climber wears nothing', () => {
     const g = atGate();
@@ -283,7 +360,7 @@ describe('items', () => {
   });
 
   it('gives every class at least three kinds to choose from in every slot', () => {
-    for (const classId of ['knight', 'spellwright']) {
+    for (const classId of CLASS_IDS) {
       for (const slot of SLOTS) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(3);
@@ -430,7 +507,7 @@ describe('items', () => {
   });
 
   it('gives every slot at least two kinds to choose between, for both classes', () => {
-    for (const classId of ['knight', 'spellwright'] as const) {
+    for (const classId of CLASS_IDS) {
       for (const slot of ['weapon', 'offhand', 'armor', 'trinket'] as const) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(2);
@@ -647,6 +724,34 @@ describe('building a character', () => {
     expect(allocate(g, 'speed', -1)).toBe(false);
     expect(unspentPoints(c)).toBe(1);
   });
+
+  it('brings Second Wind back sooner the harder the knight is hit', () => {
+    const g = atGate('knight');
+    const c = hero(g);
+    strengthen(g);
+    c.skills = ['secondwind'];
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && !!x.run!.enemy);
+    const run = g.run!;
+    const stats = heroStats(c);
+    const full = skillCooldown(stats, 'secondwind');
+    run.cds.secondwind = full;
+    const seq = run.heroHurtSeq;
+    let hp = run.hp;
+    let cd = full;
+    for (let t = 0; t < 30 && run.heroHurtSeq === seq; t += 0.05) {
+      hp = run.hp;
+      cd = run.cds.secondwind;
+      step(g, 0.05);
+    }
+    expect(run.heroHurtSeq).toBe(seq + 1);
+    const lost = hp - run.hp;
+    expect(lost).toBeGreaterThan(0);
+    // The clock ran for one step, and the hit took its share of health off the rest.
+    const recharge = skillNumbers().secondwindRecharge;
+    expect(run.cds.secondwind).toBeCloseTo(cd - 0.05 - (recharge * full * lost) / stats.maxHp, 5);
+    expect(skillText(c, 'secondwind')).toContain(`${Math.round(100 / recharge)}% of your health`);
+  });
 });
 
 describe('towers', () => {
@@ -656,10 +761,27 @@ describe('towers', () => {
     expect(step(2)).toBe(1);
     expect(step(DEPTH_KNEE + 2)).toBeLessThan(1);
     expect(step(DEPTH_KNEE + 2)).toBeGreaterThan(0);
-    expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
-    // Past the second tower's top, more gently again, and rewards too.
-    expect(step(LATE_KNEE + 2)).toBeLessThan(step(DEPTH_KNEE + 2));
-    expect(rewardSteps(LATE_KNEE + 2) - rewardSteps(LATE_KNEE + 1)).toBeLessThan(1);
+  });
+
+  it("ease over each tower's last floors, without carrying the ease into the next tower", () => {
+    for (const id of TOWER_ORDER) {
+      const tower = TOWERS[id];
+      const n = tower.floors.length;
+      // Past the late knee the towers were tuned without the ease.
+      if (floorDepth(tower, n) > LATE_KNEE) {
+        expect(enemySteps(tower, n)).toBe(depthSteps(floorDepth(tower, n)));
+        continue;
+      }
+      const plain = (f: number) => depthSteps(floorDepth(tower, f + 1)) - depthSteps(floorDepth(tower, f));
+      const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
+      // Below the top floors, enemies grow by depth as usual; over them, by TOP_EASE of that, but still up.
+      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
+      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1), 9);
+      expect(grow(n - 1)).toBeGreaterThan(0);
+      // The next tower starts from its depth as if this one had not eased.
+      const next = TOWERS[TOWER_ORDER[TOWER_ORDER.indexOf(id) + 1]];
+      if (next) expect(enemySteps(next, 1)).toBe(depthSteps(floorDepth(next, 1)));
+    }
   });
 
   it('weigh the usual hit against armor the same up to the second tower, and more after it', () => {
@@ -676,6 +798,15 @@ describe('towers', () => {
       expect(floorDepth(tower, 1)).toBeGreaterThan(floorDepth(before, 1));
       expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length));
     }
+  });
+
+  it('keep elites at full weight in the first tower and lighten them deeper down', () => {
+    for (let d = 1; d <= ELITE_HP_FADE_FROM; d++) expect(eliteHp(d)).toBe(ELITE_HP);
+    expect(eliteHp(floorDepth(CROOKED_SPIRE, CROOKED_SPIRE.floors.length))).toBe(ELITE_HP);
+    expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeLessThan(ELITE_HP);
+    expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeGreaterThan(ELITE_HP_MIN);
+    // Past the late knee elites are back to full weight: later towers keep the elites they were tuned with.
+    expect(eliteHp(LATE_KNEE + 1)).toBe(ELITE_HP);
   });
 
   it('keep the second tower shut until the first is cleared', () => {

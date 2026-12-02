@@ -1,0 +1,172 @@
+// Plays every class through every tower with the balance bot and checks the
+// progression curve: does every seed clear, is there a wall, do the classes
+// keep pace with each other, does the point split still matter?
+//
+//   npm run balance                        # 12 seeds, full split sweeps
+//   npm run balance -- --seeds 30 --sweep dumps --md report.md
+//   npm run balance -- --json before.json  # save, change something, then:
+//   npm run balance -- --compare before.json
+//
+// Options:
+//   --seeds N       journeys per class (default 12)
+//   --class a,b     only these classes (default: every class in CLASSES)
+//   --sweep MODE    full: every split in quarters (35 per checkpoint, the
+//                   slow part); dumps: even and the four single-stat dumps;
+//                   off: no sweeps (default full)
+//   --skills on|off every skill the class could use in every slot, at the
+//                   same checkpoints (default on; about as slow as a full
+//                   split sweep)
+//   --power on|off  where each tower's progress comes from: its levels or its
+//                   gear (default on; the first --power-seeds journeys, 3)
+//   --rare on|off   play every journey again keeping nothing above rare, to
+//                   check no tower needs a lucky find (default on)
+//   --climbs N      forecast climbs per split, skill swap or power check
+//                   (default 30)
+//   --workers N     threads (default: one per core)
+//   --md FILE       also write the report to FILE
+//   --json FILE     save the figures, for a later --compare
+//   --compare FILE  show how the figures moved since FILE
+//
+// The rules and the code live in src/game/progression.ts. Exits with 1 when a
+// rule fails, so it can gate a change.
+const { Worker, isMainThread, parentPort } = require('node:worker_threads');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const MODULE = path.join(__dirname, '..', 'src', 'game', 'progression.ts');
+
+async function load() {
+  const { runnerImport } = await import('vite');
+  return (await runnerImport(MODULE)).module;
+}
+
+if (!isMainThread) {
+  load().then((p) => {
+    parentPort.on('message', (job) => {
+      if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
+      else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
+      else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
+      else if (job.kind === 'capped') parentPort.postMessage(p.playJourney(job.classId, job.seed, undefined, { rarityCap: p.RULES.rareCap }));
+      else {
+        const splits = job.mode === 'dumps' ? [[1, 1, 1, 1], ...p.dumpSplits()] : p.quarterSplits();
+        parentPort.postMessage(p.sweepSplits(job.checkpoint, job.climbs, splits));
+      }
+    });
+    parentPort.postMessage('ready');
+  });
+} else {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(2);
+  });
+}
+
+function options() {
+  const args = process.argv.slice(2);
+  const opt = (name, dflt) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : dflt;
+  };
+  return {
+    seeds: +opt('--seeds', 12),
+    classes: opt('--class', null)?.split(','),
+    sweep: opt('--sweep', 'full'),
+    skills: opt('--skills', 'on'),
+    power: opt('--power', 'on'),
+    powerSeeds: +opt('--power-seeds', 3),
+    rare: opt('--rare', 'on'),
+    climbs: +opt('--climbs', 30),
+    workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
+    md: opt('--md', null),
+    json: opt('--json', null),
+    compare: opt('--compare', null),
+  };
+}
+
+/** Run jobs over a pool of workers, results in job order. */
+async function runAll(jobs, workers, onDone) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(
+    workers.map(
+      (w) =>
+        new Promise((resolve, reject) => {
+          const take = () => {
+            if (next >= jobs.length) return resolve();
+            const at = next++;
+            w.once('message', (r) => {
+              results[at] = r;
+              onDone();
+              take();
+            });
+            w.postMessage(jobs[at]);
+          };
+          w.once('error', reject);
+          take();
+        }),
+    ),
+  );
+  return results;
+}
+
+async function main() {
+  const o = options();
+  const p = await load();
+  const classIds = o.classes ?? p.CLASS_IDS;
+  for (const id of classIds) if (!p.CLASS_IDS.includes(id)) throw new Error(`No class "${id}". Classes: ${p.CLASS_IDS.join(', ')}`);
+  const started = Date.now();
+
+  const count = Math.max(1, Math.min(o.workers, o.seeds * classIds.length));
+  const workers = await Promise.all(
+    Array.from({ length: count }, () => new Promise((resolve) => {
+      const w = new Worker(__filename);
+      w.once('message', () => resolve(w));
+    })),
+  );
+  const progress = (label, total) => {
+    let done = 0;
+    return () => process.stderr.write(`\r${label} ${++done}/${total}`);
+  };
+
+  const journeyJobs = classIds.flatMap((classId) => Array.from({ length: o.seeds }, (_, n) => ({ kind: 'journey', classId, seed: p.journeySeed(n) })));
+  const journeys = await runAll(journeyJobs, workers, progress('journeys', journeyJobs.length));
+  process.stderr.write('\n');
+
+  let sweeps = [];
+  if (o.sweep !== 'off') {
+    const first = p.journeySeed(0);
+    const sweepJobs = journeys.filter((j) => j.seed === first).flatMap((j) => j.checkpoints.map((checkpoint) => ({ kind: 'sweep', checkpoint, climbs: o.climbs, mode: o.sweep })));
+    sweeps = await runAll(sweepJobs, workers, progress('split sweeps', sweepJobs.length));
+    process.stderr.write('\n');
+  }
+  let skillSweeps = [];
+  if (o.skills !== 'off') {
+    const first = p.journeySeed(0);
+    const skillJobs = journeys.filter((j) => j.seed === first).flatMap((j) => j.checkpoints.map((checkpoint) => ({ kind: 'skills', checkpoint, climbs: o.climbs })));
+    skillSweeps = await runAll(skillJobs, workers, progress('skill sweeps', skillJobs.length));
+    process.stderr.write('\n');
+  }
+  const extras = { power: [], capped: [] };
+  if (o.power !== 'off') {
+    const powerJobs = p.powerJobs(journeys, o.powerSeeds).map(([entry, top]) => ({ kind: 'power', entry, top, climbs: o.climbs }));
+    extras.power = await runAll(powerJobs, workers, progress('power checks', powerJobs.length));
+    process.stderr.write('\n');
+  }
+  if (o.rare !== 'off') {
+    const cappedJobs = journeyJobs.map((j) => ({ ...j, kind: 'capped' }));
+    extras.capped = await runAll(cappedJobs, workers, progress(`journeys keeping nothing above ${p.RULES.rareCap}`, cappedJobs.length));
+    process.stderr.write('\n');
+  }
+  await Promise.all(workers.map((w) => w.terminate()));
+
+  const findings = p.progressionChecks(journeys, sweeps, classIds, skillSweeps, extras);
+  let report = p.progressionReport(journeys, sweeps, findings, skillSweeps, extras);
+  const data = p.reportData(journeys, sweeps, findings, skillSweeps, extras);
+  if (o.compare) report += '\n\n' + p.compareReports(JSON.parse(fs.readFileSync(o.compare, 'utf8')), data);
+  console.log(report);
+  console.error(`\n${((Date.now() - started) / 1000).toFixed(0)}s`);
+  if (o.md) fs.writeFileSync(o.md, report + '\n');
+  if (o.json) fs.writeFileSync(o.json, JSON.stringify(data));
+  process.exitCode = findings.some((f) => f.level === 'fail') ? 1 : 0;
+}

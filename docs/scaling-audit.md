@@ -47,9 +47,9 @@ several of them stop working at that depth (see P2).
 > - **Catch-up:** it runs in 0.05 s steps within 8 ms a frame. Under a 4x CPU throttle, the longest frame after ten minutes away went from 1.8 s to 0.24 s.
 > - **Export and import:** these are in Settings.
 >
-> Still open:
-> - Validating `points`, `level` and `gold` on load (see P1, save migration).
-> - Hidden-tab progress is kept (up to ten minutes) as the intended behaviour.
+> Since then, loading also repairs `points`, `level`, `gold` and tower
+> progress. Hidden-tab progress (up to ten minutes) is kept as the intended
+> behaviour.
 
 ### Unreadable save is replaced and then overwritten [V]
 `store.ts:61` does `load() ?? freshSave()`. `load()` returns null in four cases:
@@ -108,6 +108,46 @@ cheaper to add but the total slower.
 ---
 
 ## P1: Make content data, and let the compiler find what is missing
+
+> **Partly fixed** on 2026-12-02 (steps 2 and 3 of the suggested order):
+> - **Ids typed from the data:** skill, cooldown-skill, enemy and boss ids
+>   now come from the data.
+> - **Exhaustive switches:** `skillText` and `fireSkills` must name every
+>   skill.
+> - **Tables keyed by id:**
+>   - move effects and sounds, by move;
+>   - enemy and boss attack sounds, by enemy (no more silent thump);
+>   - climber rigs, plain attacks and attack sounds, by class.
+> - **Coverage tests:** class lists come from `CLASS_IDS` and `classMoves`.
+>   `content.test.ts` checks skills, icons, tower order, tier tables, tunes
+>   and theme styles.
+> - **Saves:** they make and fill climbers from `CLASSES`, and repair bad
+>   numbers on load.
+> - **Tooling:** a Check workflow and oxlint (hook order) run on every branch.
+> - **Already done by the five-towers work:** tier tables, tunes and themes
+>   for every tower.
+>
+> **Mostly fixed** in a second pass on 2026-12-02 (step 4, without the split):
+> - **Skill checks:** combat asks `uses(c, id)` with a `SkillId`, so a
+>   misspelt skill does not compile. The echo switch must name every cooldown
+>   skill.
+> - **Skill numbers:** the stray ones (Frost Script's slow, Second Wind's
+>   trigger, the Iron Will and Unbroken thresholds) are in `skillNumbers`.
+>   Exact bot and forecast outcomes are unchanged.
+> - **Not done on purpose: skill hooks.** The checks are one-line formulas at
+>   points in combat whose order decides the dice. Hooks would move them away
+>   from their step without making a new skill less work.
+> - **Enemy and move looks:** they are records in `src/render/looks.ts`, read by
+>   the canvas, the room, the placement maths and the styles.
+> - **Class presentation:** how a class presents itself is in `CLASSES`. The
+>   class screen draws a card per class, and "X only" names the item's class.
+>
+> Still open:
+> - Splitting `sim.ts`. It is waiting until other sessions are not changing it
+>   at the same time; the split would turn their next merges into conflicts.
+> - Every boss uses the Bell Warden's land, slam and toll quake. That is a
+>   design choice the towers kept, not a branch on a name.
+
 
 ### What adding something touches today [V]
 

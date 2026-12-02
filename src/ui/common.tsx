@@ -1,7 +1,7 @@
-import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
+import { CLASSES, ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
 import { buyPrice, canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
-import type { BonusStat, Item, Run } from '../game/types';
+import type { BonusStat, ClassId, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { game, heroStatsNow, showTip, tipHandlers, tipProps, ui } from '../store';
 import { css } from './css';
@@ -66,10 +66,22 @@ export function tierText(item: Item): string {
   return `Tier ${TIER_NAME[item.tier - 1] ?? item.tier}`;
 }
 
+/** Which class an item is for, as said of one the climber cannot wear ("Spellwright only"). */
+export function onlyFor(item: Item): string {
+  const owner = ITEM_KINDS[item.base].classId;
+  return owner ? `${CLASSES[owner].name} only` : 'Anyone';
+}
+
+/** What a class calls its skills, as a heading ("Skills", "Spells"). */
+export function skillsTitle(classId: ClassId): string {
+  const word = CLASSES[classId].skillWord;
+  return `${word[0].toUpperCase()}${word.slice(1)}s`;
+}
+
 /** How an item relates to what is worn in its slot, in a few words. */
 export function versus(item: Item): string {
   const c = hero(game);
-  if (!canUse(item, c.classId)) return `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only`;
+  if (!canUse(item, c.classId)) return onlyFor(item);
   const worn = c.equipment[itemSlot(item)];
   const have = owned(game, item.base);
   if (worn?.id === item.id) return 'Equipped';
@@ -338,7 +350,7 @@ export function Tooltip() {
       <div class="tip-sub">
         {RARITY_NAME[item.rarity]} {SLOT_NAME[kind.slot].toLowerCase()} · {tierText(item)}
         {item.quality && ` · ${STAT_INFO[item.quality.stat].name} +${Math.round(item.quality.bonus * 100)}% quality`}
-        {!usable && <span class="warn"> · {c.classId === 'knight' ? 'Spellwright' : 'Knight'} only</span>}
+        {!usable && <span class="warn"> · {onlyFor(item)}</span>}
       </div>
       <StatLines item={item} against={usable ? worn : undefined} />
       <EffectLines item={item} against={usable ? worn : undefined} />

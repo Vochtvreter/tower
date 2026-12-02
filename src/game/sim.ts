@@ -2,6 +2,7 @@ import {
   BASE_CRIT,
   DROP_CHANCE,
   CLASSES,
+  CLASS_IDS,
   ENEMIES,
   ENEMY_HEAVY_CHANCE,
   ENEMY_HEAVY_MULT,
@@ -26,6 +27,10 @@ import {
   QUALITY_MAX,
   QUALITY_MIN,
   QUALITY_RARITIES,
+  TEMPER_COST,
+  TEMPER_MAX,
+  QUALITY_STEP,
+  QUALITY_STEP_COST,
   RARITY_MULT,
   RARITY_NAME,
   RARITY_WEIGHTS,
@@ -54,7 +59,9 @@ import {
   blockShare,
   furyOf,
   climbReward,
-  depthSteps,
+  enemySteps,
+  eliteHp,
+  ELITE_POWER,
   hitSize,
   rewardSteps,
   dropPityLimit,
@@ -73,7 +80,7 @@ import {
   VENOM_STACKS,
   WEIGH,
 } from './data';
-import type { DropSource, TowerDef, TowerRule } from './data';
+import type { CooldownSkillId, DropSource, SkillId, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   BonusStat,
@@ -96,6 +103,7 @@ import type {
   Run,
   RunResult,
   Save,
+  TowerProgress,
   Slot,
   StatId,
 } from './types';
@@ -248,7 +256,7 @@ function towerProgress(tower: TowerDef, floor: number): number {
 
 /** Roll a drop for a floor (1-based) of a tower: any kind, mostly ones the class can use. */
 function rollItem(g: Game, tower: TowerDef, floor: number, source: DropSource): Item {
-  const classId = g.save.classId ?? 'knight';
+  const classId = g.save.classId ?? CLASS_IDS[0];
   const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
   const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
@@ -349,9 +357,9 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   power *= keep('power') * weigh('power');
   speed *= keep('speed') * weigh('speed');
   // Quickened Ink works like the orb's haste, and shares its cap.
-  if (c.skills.includes('quicken')) fx.haste += skillNumbers().quicken;
+  if (uses(c, 'quicken')) fx.haste += skillNumbers().quicken;
   // Wildfire's crit chance is counted with the rest.
-  if (c.skills.includes('wildfire')) crit += skillNumbers().wildfireCrit;
+  if (uses(c, 'wildfire')) crit += skillNumbers().wildfireCrit;
   fx.avoid = Math.min(0.6, fx.avoid);
   fx.haste = Math.min(0.6, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
@@ -395,11 +403,21 @@ export function skillNumbers() {
     bash: 1.4,
     bashStun: 1.5,
     ironwill: 0.6,
+    /** Iron Will's armor bonus holds below this share of health. */
+    ironwillBelow: 0.5,
     /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
     ironwillMaxHit: 1.25,
     /** Share of poison an Iron Will knight shrugs off. */
     ironwillVenom: 0.5,
     secondwind: 0.35,
+    /** Second Wind fires below this share of health. */
+    secondwindBelow: 0.35,
+    /**
+     * Share of Second Wind's cooldown that each full health's worth of hits takes off it.
+     * Its slow clock alone suits long fights against slow hitters; this lets it keep pace
+     * with fast, hard ones (Spire Serpents) too.
+     */
+    secondwindRecharge: 1.5,
     rendCut: 1.5,
     rendOpen: 0.35,
     rendTime: 4,
@@ -412,12 +430,16 @@ export function skillNumbers() {
     riposte: 1.8,
     laststand: 0.35,
     unbroken: 0.02,
+    /** Unbroken mends below this share of health. */
+    unbrokenBelow: 0.5,
     ember: 2.2,
     ward: 0.16,
     /** Share of poison Ward Page turns aside. */
     wardVenom: 0.5,
     frost: 1.6,
     frostSlow: 0.5,
+    /** Seconds Frost Script's slow lasts. */
+    frostTime: 4,
     siphon: 0.05,
     storm: 1.9,
     meteor: 6,
@@ -435,21 +457,24 @@ export function skillNumbers() {
 
 const ordinal = (n: number) => `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** A share of health as words: "half" for one half, a percentage otherwise. */
+const share = (x: number) => (x === 0.5 ? 'half' : pct(x));
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with speed and worn items counted in. */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
-  switch (skillId) {
+  const id = skillId as SkillId;
+  switch (id) {
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
-      return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
+      return `When below ${pct(n.secondwindBelow)} health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
       return `Every ${cd}, raise your shield to block the next hit completely.`;
     case 'rend':
@@ -461,7 +486,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'laststand':
       return `Once per floor, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
     case 'unbroken':
-      return `While below half health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
+      return `While below ${share(n.unbrokenBelow)} health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
     case 'wildfire':
       return `+${n.wildfireCrit}% crit chance, and crits set the enemy burning for another ${pct(n.wildfire)} of their damage over 3s. Burning ignores armor.`;
     case 'mirror':
@@ -477,18 +502,34 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ward':
       return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
     case 'frost':
-      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for 4s.`;
+      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
     case 'siphon':
       return `Heal for ${Math.round(n.siphon * 1000) / 10}% of all damage you deal.`;
     case 'storm':
-      return `Every 5th hit echoes for another ${pct(n.storm)} power.`;
+      return `Every ${ordinal(SKILLS.storm.nth!)} hit echoes for another ${pct(n.storm)} power.`;
     case 'meteor':
       return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
     case 'tomb':
       return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
     default:
-      return SKILLS[skillId].desc;
+      // Every skill needs a case above: a new one left out does not compile.
+      return unhandled(id, SKILLS[skillId]?.desc ?? '');
   }
+}
+
+/** Whether a climber uses a skill. Takes a `SkillId`, so a misspelt skill does not compile. */
+export function uses(c: Pick<Character, 'skills'>, id: SkillId): boolean {
+  return c.skills.includes(id);
+}
+
+/**
+ * The default of a switch that must name every case. A case left out makes
+ * the value reaching here something other than `never`, which does not
+ * compile; at run time (a save naming a skill this code does not know) the
+ * fallback is used.
+ */
+function unhandled<T>(_value: never, fallback: T): T {
+  return fallback;
 }
 
 /** Whether a character can use a skill: its row of the tree is open at their level. */
@@ -622,8 +663,7 @@ export function newSave(seed = 12345): Save {
     pity: 0,
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
-  save.chars.knight = newCharacter('knight');
-  save.chars.spellwright = newCharacter('spellwright');
+  for (const id of CLASS_IDS) save.chars[id] = newCharacter(id);
   return save;
 }
 
@@ -666,12 +706,41 @@ function shrinkPoints(c: Character, oldBudget: number) {
   STAT_IDS.forEach((s, i) => (c.points[s] = points[i]));
 }
 
+/** A plain object (not null, not an array), keeping what the caller already knew of its type. */
+function isObject<T>(x: T): x is Exclude<T, null | undefined> & object {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+/** A whole number of at least `min`, or `min` for anything else. */
+function count(x: unknown, min: number): number {
+  return typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.floor(x)) : min;
+}
+
+/** Put right the numbers of a saved climber that a broken save could hold, before the migration steps read them. */
+function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
+  c.classId = classId;
+  if (typeof c.name !== 'string') c.name = CLASSES[classId].heroName;
+  c.level = count(c.level, 1);
+  c.xp = count(c.xp, 0);
+  const points = (isObject(c.points) ? c.points : {}) as Partial<Record<StatId, unknown>>;
+  c.points = { health: count(points.health, 0), armor: count(points.armor, 0), power: count(points.power, 0), speed: count(points.speed, 0) };
+  if (!isObject(c.equipment)) c.equipment = {};
+  return c as Character;
+}
+
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
   if (typeof save.version !== 'number' || save.version < 1 || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
-  if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
+  if (!isObject(save.chars) || !isObject(save.towers)) return null;
+  // Keep the climbers of the classes this code knows, each under its own class.
+  const chars: Partial<Record<ClassId, Character>> = {};
+  for (const id of CLASS_IDS) {
+    const c = (save.chars as Record<string, unknown>)[id];
+    if (isObject(c)) chars[id] = repairCharacter(c as Partial<Character>, id);
+  }
+  save.chars = chars as Record<ClassId, Character>;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
    * from before keeps its kind, rarity and tier; before version 3 it had a
@@ -707,6 +776,8 @@ export function migrateSave(raw: unknown): Save | null {
     // Versions 5 and 6 made levels slower and points fewer and bigger.
     if (save.version < 5) slowLevels(c);
     else if (save.version < 6) shrinkPoints(c, (c.level - 1) * 3);
+    // More points than the level gives (a broken save) shrink to fit, keeping the build's shape.
+    if (unspentPoints(c) < 0) shrinkPoints(c, STAT_IDS.reduce((n, stat) => n + c.points[stat], 0));
     // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill
     // points, on top of skill slots. Now it is rows of skills: keep what was in use where it fits.
     const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown };
@@ -727,9 +798,15 @@ export function migrateSave(raw: unknown): Save | null {
   save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
+  if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
+  // A class added since the save was made starts with a new climber.
+  for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
   save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
-  for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
+  for (const id of TOWER_ORDER) {
+    const t = save.towers[id] as Partial<TowerProgress> | undefined;
+    save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };
+  }
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
@@ -742,7 +819,7 @@ export function newGame(seed?: number): Game {
 }
 
 export function hero(g: Game): Character {
-  return g.save.chars[g.save.classId ?? 'knight'];
+  return g.save.chars[g.save.classId ?? CLASS_IDS[0]];
 }
 
 /* ------------------------------------------------------------------ */
@@ -813,14 +890,13 @@ export function towerOpen(g: Game, towerId: string): boolean {
 }
 
 /** Build an enemy for a depth (difficulty counted across towers). */
-function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy {
+function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean): Enemy {
   const def = ENEMIES[type];
   const boss = !!def.boss;
-  const steps = depthSteps(depth);
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
-  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? 2.2 : 1) * spread(g, ENEMY_HP_SPREAD)));
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD)));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? 3 : 1);
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
@@ -831,7 +907,7 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
+    power: powBase * def.power * (elite ? ELITE_POWER : 1) * spread(g, ENEMY_POWER_SPREAD),
     scale: powBase * USUAL_HIT,
     heft: hitSize(depth),
     age: 0,
@@ -855,7 +931,8 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const room = currentRoom(run);
   const depth = floorDepth(tower, run.floor + 1);
   const pool = floorEnemyPool(tower, run.floor + 1);
-  const normal = () => spawnEnemy(g, depth, pick(g, pool), false);
+  const steps = enemySteps(tower, run.floor + 1);
+  const normal = () => spawnEnemy(g, depth, steps, pick(g, pool), false);
   switch (room.type) {
     case 'gate':
     case 'bridge':
@@ -867,9 +944,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     case 'treasure':
       return [normal(), normal()];
     case 'elite':
-      return [normal(), spawnEnemy(g, depth, pick(g, pool), true)];
+      return [normal(), spawnEnemy(g, depth, steps, pick(g, pool), true)];
     case 'boss':
-      return [spawnEnemy(g, depth, tower.boss, false)];
+      return [spawnEnemy(g, depth, steps, tower.boss, false)];
   }
 }
 
@@ -933,7 +1010,7 @@ function shopDepth(g: Game): number {
  * of a kind already held, so everything on offer is worth a look.
  */
 export function restockShop(g: Game) {
-  const classId = g.save.classId ?? 'knight';
+  const classId = g.save.classId ?? CLASS_IDS[0];
   const tower = currentTower(g);
   const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
   const kinds = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
@@ -989,6 +1066,66 @@ function purchase(g: Game, itemId: number): Item | null {
   g.save.shop.splice(at, 1);
   g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
   return storeItem(g, item);
+}
+
+/** One step of tempering: a better quality, or the next rarity up. */
+export type TemperStep = { kind: 'quality'; bonus: number } | { kind: 'rarity'; rarity: Rarity };
+
+/** What tempering an item would do next, or null if gold cannot take it further. */
+export function temperStep(item: Item): TemperStep | null {
+  if (QUALITY_RARITIES.includes(item.rarity)) {
+    const bonus = item.quality?.bonus ?? 0;
+    if (bonus < QUALITY_MAX - 1e-9) return { kind: 'quality', bonus: Math.min(QUALITY_MAX, Math.round((bonus + QUALITY_STEP) * 100) / 100) };
+  }
+  const at = RARITIES.indexOf(item.rarity);
+  return at < RARITIES.indexOf(TEMPER_MAX) ? { kind: 'rarity', rarity: RARITIES[at + 1] } : null;
+}
+
+/** What the next step of tempering an item costs, or null if it cannot be tempered. */
+export function temperPrice(item: Item): number | null {
+  const step = temperStep(item);
+  if (!step) return null;
+  const cost = step.kind === 'quality' ? QUALITY_STEP_COST[item.rarity] : TEMPER_COST[step.rarity];
+  return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * (cost ?? 0));
+}
+
+/**
+ * The item one step on. A quality it has stays through a rarity step; an
+ * item reaching a rarity with quality gets the least of it, on its first
+ * stat, so tempering never rolls dice.
+ */
+export function tempered(item: Item): Item {
+  const step = temperStep(item);
+  if (!step) return { ...item };
+  if (step.kind === 'quality') {
+    const stat = item.quality?.stat ?? BONUS_STATS.find((s) => ITEM_KINDS[item.base].stats[s] !== undefined)!;
+    return { ...item, quality: { stat, bonus: step.bonus } };
+  }
+  const out: Item = { ...item, rarity: step.rarity };
+  if (!out.quality && QUALITY_RARITIES.includes(step.rarity)) {
+    const stat = BONUS_STATS.find((s) => ITEM_KINDS[item.base].stats[s] !== undefined)!;
+    out.quality = { stat, bonus: QUALITY_MIN };
+  }
+  return out;
+}
+
+/** Why an item in the collection cannot be tempered now, in words for the player, or null if it can. */
+export function temperProblem(g: Game, itemId: number): string | null {
+  const item = g.save.collection.find((i) => i.id === itemId);
+  if (!item) return 'Only items in your collection can be tempered.';
+  const price = temperPrice(item);
+  if (price === null) return `Gold takes an item up to ${TEMPER_MAX} at the best quality. Rarer has to be found.`;
+  if (!shopOpen(g)) return 'Tempering is done at the gate, while the shop is open.';
+  if (g.save.gold < price) return `It costs ${price.toLocaleString('en')} gold; you have ${Math.floor(g.save.gold).toLocaleString('en')}.`;
+  return null;
+}
+
+/** Temper an item in the collection one step on for gold. Worn copies follow it. Returns the item as stored. */
+export function temperItem(g: Game, itemId: number): Item | null {
+  if (temperProblem(g, itemId)) return null;
+  const item = g.save.collection.find((i) => i.id === itemId)!;
+  g.save.gold -= temperPrice(item)!;
+  return storeItem(g, tempered(item));
 }
 
 /** The order standing for a shop item, if there is one. */
@@ -1150,7 +1287,7 @@ function enterRoom(g: Game, run: Run) {
   run.timer = 0;
   const stats = statsAt(g);
   // The Ward Codex and Mirror Page put up a ward as the room begins.
-  const roomWard = stats.fx.roomWard + (hero(g).skills.includes('mirror') ? skillNumbers().mirrorWard : 0);
+  const roomWard = stats.fx.roomWard + (uses(hero(g), 'mirror') ? skillNumbers().mirrorWard : 0);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, `Floor ${run.floor + 1} · ${room.name}.`);
 }
@@ -1221,7 +1358,7 @@ function gainXp(g: Game, run: Run, amount: number) {
 
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
 function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
-  const bind = hero(g).skills.includes('lifebind');
+  const bind = uses(hero(g), 'lifebind');
   const n = skillNumbers();
   if (bind) amount *= 1 + n.lifebindHeal;
   const over = run.hp + amount - stats.maxHp;
@@ -1240,7 +1377,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const crit = rand(g) * 100 < stats.crit;
   // Fury: the less health is left, the harder the hit.
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
-  const execute = c.skills.includes('executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
+  const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
@@ -1248,9 +1385,9 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  const leech = (c.skills.includes('siphon') ? n.siphon : 0) + stats.fx.leech;
+  const leech = (uses(c, 'siphon') ? n.siphon : 0) + stats.fx.leech;
   if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
-  if (crit && e.hp > 0 && c.skills.includes('wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
+  if (crit && e.hp > 0 && uses(c, 'wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
   if (e.hp <= 0) enemyDies(g, run);
 }
 
@@ -1309,7 +1446,7 @@ function tickEnemy(g: Game, run: Run, dt: number): boolean {
  * standing instead. Returns true if it did.
  */
 function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
-  if (run.lastStand || !hero(g).skills.includes('laststand')) return false;
+  if (run.lastStand || !uses(hero(g), 'laststand')) return false;
   run.lastStand = true;
   run.hp = Math.round(stats.maxHp * skillNumbers().laststand);
   pushFx(run, 'hero', 'heal', 'Last Stand');
@@ -1375,9 +1512,9 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     return;
   }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
-  const parried = c.skills.includes('riposte') && rand(g) < n.riposteChance;
+  const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
-  if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1 + n.ironwill;
+  if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + n.ironwill;
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(e.age ?? 0);
@@ -1387,7 +1524,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const heft = e.heft ?? HIT_SIZE;
   let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
-  if (c.skills.includes('ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
+  if (uses(c, 'ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   if (run.glassGuard) {
     run.glassGuard = false;
@@ -1409,6 +1546,10 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     }
   }
   run.hp -= taken;
+  // Second Wind comes back faster the harder the climber is pressed.
+  if (c.skills.includes('secondwind') && run.cds.secondwind) {
+    run.cds.secondwind = Math.max(0, run.cds.secondwind - n.secondwindRecharge * skillCooldown(stats, 'secondwind') * (taken / stats.maxHp));
+  }
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
@@ -1455,7 +1596,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
 
 /** Mirror Page: a ward that breaks bursts against the enemy that broke it. */
 function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
-  if (!run.enemy || run.phase !== 'fight' || !hero(g).skills.includes('mirror')) return;
+  if (!run.enemy || run.phase !== 'fight' || !uses(hero(g), 'mirror')) return;
   heroDeals(g, run, stats, skillNumbers().mirror, 'Mirror Page');
 }
 
@@ -1474,11 +1615,11 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (!p) return;
   const c = hero(g);
   const n = skillNumbers();
-  const will = c.skills.includes('ironwill') ? 1 - n.ironwillVenom : 1;
-  const warded = c.skills.includes('ward') ? 1 - n.wardVenom : 1;
+  const will = uses(c, 'ironwill') ? 1 - n.ironwillVenom : 1;
+  const warded = uses(c, 'ward') ? 1 - n.wardVenom : 1;
   let hurt = p.dps * (1 - stats.fx.antivenom) * will * warded * dt;
   // Ward Page: what poison is left is soaked up by a ward while one holds.
-  if (run.ward > 0 && c.skills.includes('ward')) {
+  if (run.ward > 0 && uses(c, 'ward')) {
     const soaked = Math.min(run.ward, hurt);
     run.ward -= soaked;
     hurt -= soaked;
@@ -1514,7 +1655,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     const spell = 1 + stats.fx.spellPower;
     const n = skillNumbers();
     const seq = run.actSeq;
-    switch (id) {
+    const fired = id as CooldownSkillId;
+    switch (fired) {
       case 'bash':
         run.cds[id] = full;
         run.enemy.stun = n.bashStun;
@@ -1554,7 +1696,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'frost':
         run.cds[id] = full;
-        run.enemy.slow = 4;
+        run.enemy.slow = n.frostTime;
         pushAct(run, 'frost');
         heroDeals(g, run, stats, n.frost * spell, 'Frost Script');
         break;
@@ -1574,7 +1716,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         }
         break;
       case 'secondwind':
-        if (run.hp < stats.maxHp * 0.35) {
+        if (run.hp < stats.maxHp * n.secondwindBelow) {
           run.cds[id] = full;
           const heal = Math.round(stats.maxHp * n.secondwind);
           healHero(g, run, stats, heal);
@@ -1590,6 +1732,9 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
           pushAct(run, 'bulwark');
         }
         break;
+      default:
+        // Every cooldown skill needs a case above, or it would count down and never fire.
+        unhandled(fired, undefined);
     }
     // Anything that fired echoes in the Needle.
     if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);
@@ -1619,7 +1764,8 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
       pushAct(run, x.skill as ActKind, true);
       heroDeals(g, run, stats, mult * half, name);
     };
-    switch (x.skill) {
+    const echoed = x.skill as CooldownSkillId;
+    switch (echoed) {
       case 'bash':
         if (e) {
           e.stun = Math.max(e.stun, n.bashStun * half);
@@ -1649,7 +1795,7 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         break;
       case 'frost':
         if (e) {
-          e.slow = Math.max(e.slow, 4 * half);
+          e.slow = Math.max(e.slow, n.frostTime * half);
           strike(n.frost * spell);
         }
         break;
@@ -1679,6 +1825,9 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         run.glassGuard = true;
         pushAct(run, 'bulwark', true);
         break;
+      default:
+        // Every cooldown skill echoes: a new one needs a case above.
+        unhandled(echoed, undefined);
     }
   }
 }
@@ -1713,13 +1862,13 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    if (c.skills.includes('cleave') && run.hits % cleaveEvery(stats) === 0) {
+    if (uses(c, 'cleave') && run.hits % cleaveEvery(stats) === 0) {
       mult = n.cleave;
       label = 'Cleave';
     }
     pushAct(run, label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
-    if (run.enemy && c.skills.includes('storm') && run.hits % SKILLS.storm.nth! === 0) {
+    if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
       heroDeals(g, run, stats, n.storm, 'Storm Canto');
     }
@@ -1743,13 +1892,22 @@ function stepFight(g: Game, run: Run, dt: number) {
 }
 
 /** Advance the simulation by dt seconds (use small fixed steps). */
+/**
+ * True while a step changes nothing: waiting at the gate with no countdown
+ * running. The gate only counts down once there is a finished climb to show
+ * and auto-climb is on.
+ */
+export function idleAtGate(g: Game): boolean {
+  const run = g.run;
+  return !!run && run.phase === 'gate' && !(run.result && g.save.autoClimb);
+}
+
 export function step(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
 
   if (run.phase === 'gate') {
-    // Only count down once there is a finished climb to show, and auto-climb is on.
-    if (run.result && g.save.autoClimb) {
+    if (!idleAtGate(g)) {
       run.timer -= dt;
       if (run.timer <= 0) beginClimb(g);
     }
@@ -1761,7 +1919,7 @@ export function step(g: Game, dt: number) {
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.
-    if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers().unbroken;
+    if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
     if (run.hp <= 0) return;
@@ -1930,7 +2088,7 @@ export function applyBuild(g: Game, build: Build): boolean {
   const c = hero(g);
   c.points = { ...build.points };
   c.skills = tidySkills(c.classId, c.level, build.skills);
-  if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
+  if (!uses(c, 'bulwark') && g.run) g.run.bulwark = false;
   const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
   for (const item of wanted) {
     if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);

@@ -1,9 +1,13 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, pointsText, rowOf, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, QUALITY_MAX, TOWERS, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
+  temperItem,
+  temperPrice,
+  temperProblem,
+  temperStep,
   applyBuild,
   buildCost,
   buildProblem,
@@ -34,7 +38,7 @@ import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
 import { act, changeCount, closePlanner, currentPlan, game, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
-import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
+import { Coin, ItemTile, SkillTile, fmt, skillsTitle, statSummary } from './common';
 import { css } from './css';
 import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
 import { Hold } from './Hold';
@@ -106,10 +110,48 @@ function listNames(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/** Buy or order a shop item straight from the planner. Items already yours only say where they are. */
+/**
+ * Temper an item you own one step on for gold, at the gate: its quality up a
+ * little, or its rarity up one. During a climb it only says what the next step
+ * would cost.
+ */
+function TemperButton({ item }: { item: Item }) {
+  const step = temperStep(item);
+  const price = temperPrice(item);
+  if (!step || price === null) return null;
+  const problem = temperProblem(game, item.id);
+  const stat = item.quality ? STAT_INFO[item.quality.stat].name.toLowerCase() : '';
+  const what =
+    step.kind === 'quality'
+      ? { title: `Temper: better ${stat}`, short: `${stat} quality ${Math.round((item.quality?.bonus ?? 0) * 100)}% → ${Math.round(step.bonus * 100)}%`, color: RARITY_COLOR[item.rarity], mark: '★' }
+      : { title: `Temper to ${RARITY_NAME[step.rarity]}`, short: `${RARITY_NAME[step.rarity].toLowerCase()}`, color: RARITY_COLOR[step.rarity], mark: '+' };
+  const why = `Gold improves an item you own a step at a time: its quality up to ${Math.round(QUALITY_MAX * 100)}%, then a rarity, up to ${RARITY_NAME[TEMPER_MAX].toLowerCase()}; rarer has to be found. It keeps its place in your plans and on you.`;
+  return (
+    <button
+      type="button"
+      class="btn tiny"
+      aria-label={`Temper: ${what.short}, for ${fmt(price)} gold`}
+      disabled={!!problem}
+      onClick={() =>
+        act(() => {
+          if (temperItem(game, item.id)) toast(`Tempered ${itemName(item)}: ${what.short}.`);
+        })
+      }
+      {...tipProps(what.title, problem ? `${problem} ${why}` : `${what.short[0].toUpperCase()}${what.short.slice(1)} for ${fmt(price)} gold. ${why}`)}
+    >
+      <span style={css({ color: what.color })} aria-hidden="true">
+        {what.mark}
+      </span>
+      <Coin size={12} />
+      {fmt(price)}
+    </button>
+  );
+}
+
+/** Buy or order a shop item straight from the planner. Items already yours say where they are and can be tempered. */
 function OptionAction({ item, where, plan }: { item: Item; where: 'worn' | 'owned' | 'shop'; plan: Plan }) {
-  if (where === 'worn') return <span class="plan-option-tag">Worn</span>;
-  if (where === 'owned') return <span class="plan-option-tag">Yours</span>;
+  if (where === 'worn' || where === 'owned')
+    return temperStep(item) ? <TemperButton item={item} /> : <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
   const price = buyPrice(item);
   if (!wouldKeep(game, item)) return <span class="plan-option-tag" {...tipProps(itemName(item), 'You have one of this kind as good or better now, so the shop item is no use to you.')}>Have better</span>;
   if (shopOpen(game)) {
@@ -221,7 +263,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
       <div class="plan-options">
         {options.map(({ item, where }) => (
           <div class="plan-option" key={item.id}>
-            <ItemTile item={item} where={where} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
+            <ItemTile item={item} where={where} worn={where === 'worn'} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
             <OptionAction item={item} where={where} plan={plan} />
           </div>
         ))}
@@ -326,7 +368,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const cls = CLASSES[c.classId];
   const build = planBuild(plan);
   const draft: Character = { ...c, ...build };
-  const towerId = game.run?.towerId ?? 'crooked';
+  const towerId = game.run?.towerId ?? game.save.towerId;
   // The stats as the tower will count them (the Ziggurat weighs the points).
   const nowStats = heroStats(c, TOWERS[towerId]?.rule);
   const planStats = heroStats(draft, TOWERS[towerId]?.rule);
@@ -402,7 +444,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
             </section>
             <section class="block">
               <div class="row-between">
-                <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
+                <h2>{skillsTitle(c.classId)}</h2>
                 <span class="muted fs14">Try either; a chosen row changes only with a tree reset</span>
               </div>
               <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>
