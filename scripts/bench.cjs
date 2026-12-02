@@ -27,6 +27,11 @@ const traceOut = opt('--trace', null);
 // Extra CSS put on the page, to try out a change without rebuilding.
 const extraCss = opt('--css', null);
 const only = opt('--only', null);
+// Which climber to pick on a new save: knight or spellwright.
+const climber = opt('--class', 'knight');
+// A save to start from instead of a new game (a JSON file, as the game stores it).
+const saveFile = opt('--save', null);
+const saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
 // Script run on the page once the climb is under way, to try out a change without rebuilding.
 const extraJs = opt('--js', null);
 
@@ -72,11 +77,12 @@ async function scenario(browser, name, camera, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1420, height: 800 } });
   const page = await ctx.newPage();
   await page.addInitScript(pinLuck);
+  if (saveJson) await page.addInitScript((save) => localStorage.getItem('tower-save-v1') || localStorage.setItem('tower-save-v1', save), saveJson);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   if (extraCss) await page.addStyleTag({ content: extraCss });
-  await page.getByRole('button', { name: /Climb as Knight/ }).click();
+  if (!saveJson) await page.getByRole('button', { name: new RegExp(`Climb as ${climber}`, 'i') }).click();
   await page.getByRole('button', { name: /Start the climb/ }).waitFor();
   await page.getByRole('button', { name: 'Speed 4x' }).click();
   // Keep climbing on its own so the stretch measured is all play.

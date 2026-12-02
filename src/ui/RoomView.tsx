@@ -1,8 +1,8 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES, SLOT_UNLOCKS, TOWERS, floorRuns, skillSlots } from '../game/data';
-import { currentRoom, hero, heroStats } from '../game/sim';
+import { currentRoom, hero } from '../game/sim';
 import type { Fx } from '../game/types';
-import { game, setCamera, ui } from '../store';
+import { game, heroStatsNow, setCamera, ui } from '../store';
 import { ROOM_H, ROOM_W } from './stage';
 import { ClassFx } from './ClassFx';
 import { FoeFx } from './FoeFx';
@@ -108,7 +108,7 @@ export function RoomView() {
   const floor = tower.floors[run.floor];
   const room = currentRoom(run);
   const c = hero(game);
-  const stats = heroStats(c);
+  const stats = heroStatsNow();
   const speed = game.save.speed;
   const e = run.enemy;
 

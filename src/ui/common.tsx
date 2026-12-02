@@ -1,8 +1,8 @@
 import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, heroStats, itemEffect, itemName, itemSlot, itemStats, outranks, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
+import { buyPrice, canUse, cleaveEvery, hero, itemEffect, itemName, itemSlot, itemStats, outranks, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
-import { game, showTip, tipHandlers, tipProps, ui } from '../store';
+import { game, heroStatsNow, showTip, tipHandlers, tipProps, ui } from '../store';
 import { css } from './css';
 import { Sprite } from './sprites';
 
@@ -202,7 +202,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
   }
   const skill = SKILLS[id];
   // Worn items can shorten cooldowns and bring Cleave round sooner, so the timing comes from the build.
-  const stats = heroStats(hero(game));
+  const stats = heroStatsNow();
   let overlay = null;
   let ready = false;
   if (run && run.phase !== 'gate' && skill.kind === 'cooldown') {

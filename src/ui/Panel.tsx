@@ -6,7 +6,6 @@ import {
   equipItem,
   findItem,
   hero,
-  heroStats,
   itemName,
   itemSlot,
   sellItem,
@@ -26,7 +25,7 @@ import {
 } from '../game/sim';
 import type { BonusStat, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
-import { act, changeCount, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
+import { act, changeCount, game, go, heroStatsNow, resetProgress, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, tierText, versus, wornFor } from './common';
 import { css } from './css';
@@ -82,7 +81,7 @@ function HeroHeader() {
   const run = game.run!;
   const c = hero(game);
   const cls = CLASSES[c.classId];
-  const stats = heroStats(c);
+  const stats = heroStatsNow();
   const need = xpToNext(c.level);
   // While the room is on screen the health over the climber is the one to read, so this bar steps back.
   const inRoom = ui.camera === 'room' && run.phase !== 'gate';
@@ -157,7 +156,7 @@ const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 15
 
 function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const c = hero(game);
-  const stats = heroStats(c);
+  const stats = heroStatsNow();
   const info = STAT_INFO[stat];
   const value = stat === 'health' ? stats.maxHp : stats[stat];
   const spare = unspentPoints(c);
@@ -501,22 +500,35 @@ function ItemsTab() {
 
 /* ------------------------------------------------------------------ */
 
-export function Panel() {
+interface TabInfo {
+  id: Tab;
+  label: string;
+  badge?: string;
+  tone?: string;
+}
+
+/** The tabs and what their badges say: points to spend, something to buy in the tree, better items. */
+function panelTabs(): TabInfo[] {
   const c = hero(game);
   const spare = unspentPoints(c);
   const upgrades = game.save.backpack.filter(isUpgrade).length;
   const skillPoints = unspentSkillPoints(c);
-  const tabs: { id: Tab; label: string; badge?: string; tone?: string }[] = [
+  return [
     { id: 'build', label: 'Build', badge: spare > 0 ? String(spare) : undefined },
     { id: 'tree', label: 'Tree', badge: skillPoints > 0 ? String(skillPoints) : treeReady(c) ? '+' : undefined, tone: skillPoints > 0 ? undefined : 'good' },
     { id: 'items', label: 'Items', badge: upgrades > 0 ? String(upgrades) : undefined, tone: 'good' },
   ];
+}
+
+export function Panel() {
   // The tabs show the save and the panel's own state, never the climb, so while a
   // climb moves they only redraw when the save, the layout or the UI changed.
+  // Their badges come from the save too (checking the whole tree is not cheap).
   const inputs = `${changeCount()}|${JSON.stringify(ui.layout)}|${JSON.stringify(game.save)}`;
-  const shown = useRef('');
-  const same = shown.current === inputs;
-  shown.current = inputs;
+  const shown = useRef<{ inputs: string; tabs: TabInfo[] } | null>(null);
+  const same = shown.current?.inputs === inputs;
+  const tabs = same ? shown.current!.tabs : panelTabs();
+  shown.current = { inputs, tabs };
   return (
     <aside class="panel">
       <HeroHeader />

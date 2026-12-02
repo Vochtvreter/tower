@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
-import type { ClassId, Game, Item, Save, Slot, StatId } from './game/types';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { claimMilestones } from './milestones';
 import type { Milestone } from './milestones';
@@ -105,8 +105,25 @@ export function changeCount(): number {
   return changes;
 }
 
+/** Counts every redraw, so something worked out for one redraw can be reused within it. */
+let draws = 0;
+
 function redraw() {
+  draws++;
   for (const fn of listeners) fn();
+}
+
+let statsShown: { draw: number; hero: Character; stats: HeroStats } | null = null;
+
+/**
+ * The climber's stats as they stand, worked out once per redraw however many
+ * parts of the page show them. Nothing changes the climber between redraws:
+ * the climb's steps and every player action are followed by one.
+ */
+export function heroStatsNow(): HeroStats {
+  const c = hero(game);
+  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c) };
+  return statsShown.stats;
 }
 
 /** Redraw everything after something other than the climb has changed. */
