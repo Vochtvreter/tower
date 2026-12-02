@@ -1,6 +1,6 @@
-import { SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
+import { SKILLS, SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
 import type { TowerRule } from './data';
-import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
+import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -87,8 +87,8 @@ function fillTree(g: Game) {
 export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: TowerRule): number {
   const s = heroStats(c, rule);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
-  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
-  if (c.skills.includes('storm')) hits *= 1 + skillNumbers().storm / 5;
+  if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
+  if (uses(c, 'storm')) hits *= 1 + skillNumbers().storm / SKILLS.storm.nth!;
   let spells = 0;
   const hit = spellHits(skillNumbers());
   for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);

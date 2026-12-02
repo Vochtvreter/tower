@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero } from '../game/sim';
+import { currentRoom, hero, uses } from '../game/sim';
 import type { Run } from '../game/types';
 import { game, heroStatsNow, ui } from '../store';
 import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -163,7 +163,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
   if (sceneKey !== s.scene.key) s.scene = { key: sceneKey, at: now };
   if (!spawn) return;
-  const siphon = c.skills.includes('siphon');
+  const siphon = uses(c, 'siphon');
   for (const a of newActs) {
     const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && DRAINS.has(a.kind), still });
     // An echo (the Needle's rule) replays the effect in violet glass, a little fainter.
