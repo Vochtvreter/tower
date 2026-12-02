@@ -381,6 +381,12 @@ export function skillNumbers(stats: HeroStats) {
     /** Share of poison an Iron Will knight shrugs off. */
     ironwillVenom: 0.5,
     secondwind: 0.3 + b('deepbreath'),
+    /**
+     * Share of Second Wind's cooldown that each full health's worth of hits takes off it.
+     * Its slow clock alone suits long fights against slow hitters; this lets it keep pace
+     * with fast, hard ones (Spire Serpents) too.
+     */
+    secondwindRecharge: 1.5,
     rendCut: 1.2,
     rendOpen: 0.3 + b('deepcuts'),
     rendTime: 4,
@@ -426,7 +432,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ironwill':
       return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, HIT_SIZE * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
-      return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
+      return `When below 35% health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
       return `Every ${cd}, raise your shield to block the next hit completely.`;
     case 'rend':
@@ -1302,6 +1308,10 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     }
   }
   run.hp -= taken;
+  // Second Wind comes back faster the harder the climber is pressed.
+  if (c.skills.includes('secondwind') && run.cds.secondwind) {
+    run.cds.secondwind = Math.max(0, run.cds.secondwind - n.secondwindRecharge * skillCooldown(stats, 'secondwind') * (taken / stats.maxHp));
+  }
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);

@@ -9,6 +9,8 @@ import {
   owned,
   storeItem,
   skillCooldown,
+  skillNumbers,
+  skillText,
   applyBuild,
   beginClimb,
   buildCost,
@@ -660,6 +662,34 @@ describe('building a character', () => {
     expect(toggleSkill(g, 'ember')).toBe(false);
     expect(toggleSkill(g, 'cleave')).toBe(true);
     expect(c.skills).toEqual(['bash']);
+  });
+
+  it('brings Second Wind back sooner the harder the knight is hit', () => {
+    const g = atGate('knight');
+    const c = hero(g);
+    strengthen(g);
+    c.skills = ['secondwind'];
+    beginClimb(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && !!x.run!.enemy);
+    const run = g.run!;
+    const stats = heroStats(c);
+    const full = skillCooldown(stats, 'secondwind');
+    run.cds.secondwind = full;
+    const seq = run.heroHurtSeq;
+    let hp = run.hp;
+    let cd = full;
+    for (let t = 0; t < 30 && run.heroHurtSeq === seq; t += 0.05) {
+      hp = run.hp;
+      cd = run.cds.secondwind;
+      step(g, 0.05);
+    }
+    expect(run.heroHurtSeq).toBe(seq + 1);
+    const lost = hp - run.hp;
+    expect(lost).toBeGreaterThan(0);
+    // The clock ran for one step, and the hit took its share of health off the rest.
+    const recharge = skillNumbers(stats).secondwindRecharge;
+    expect(run.cds.secondwind).toBeCloseTo(cd - 0.05 - (recharge * full * lost) / stats.maxHp, 5);
+    expect(skillText(c, 'secondwind')).toContain(`${Math.round(100 / recharge)}% of your health`);
   });
 });
 

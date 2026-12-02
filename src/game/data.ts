@@ -155,7 +155,7 @@ export const SKILLS: Record<string, SkillDef> = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 220% power.', unlock: 1, kind: 'nth', nth: 4 },
   bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 100% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", unlock: 3, kind: 'cooldown', cooldown: 8 },
   ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 40% higher.', unlock: 5, kind: 'passive' },
-  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 30% of your health. 20s cooldown.', unlock: 8, kind: 'cooldown', cooldown: 20 },
+  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 30% of your health. Comes back after 120s, or sooner as you are hurt: hits that take 67% of your health in all bring it back at once.', unlock: 8, kind: 'cooldown', cooldown: 120 },
   bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', unlock: 10, kind: 'cooldown', cooldown: 10 },
 
   ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', desc: 'Every 6s: burn the enemy for 180% power.', unlock: 1, kind: 'cooldown', cooldown: 6 },

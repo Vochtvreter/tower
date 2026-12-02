@@ -45,13 +45,19 @@ stat jobs). Measure with the quarter-split sweep, not by feel.
 
 `npm run balance` warns about this at every checkpoint. On 12 seeds the
 Spellwright's best split is exactly even (1111) at three of four
-checkpoints, and the Knight's best beats even by 0.4 to 0.8 rooms except at
-the Fangs' top (3100: 24.1 against 22.5).
+checkpoints. The Knight's best beats even by 0.1 to 0.6 rooms; Second Wind
+coming back with damage took away most of his lean on health in the Fangs
+(top: best 3100 beat even by 1.6 rooms before, 0.6 after; F8: even is now
+best).
 
-Kits can do it too. Since Iron Will holds the Knight's armor against big hits
-and halves poison, his best split in the Fangs leans on health (2101 or 2200),
-and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
-21.2; Fangs F8: 17.0 against 16.2).
+Kits can do it too: Iron Will (armor held against big hits, poison halved)
+made health the Knight's best stat in the Fangs for a while.
+
+Forecast depth is not the whole story. Giving the bot's Knight a
+health-heavy order (about 2:1:½:½, what the sweeps rated best) made it
+slower, not faster: Spire 107 to 120 minutes, Fangs 157 to 192 (30 seeds).
+Power and speed also earn XP and gold faster, which a forecast of one climb
+does not see.
 
 ## A climber whose points go unspent stops growing
 
@@ -61,24 +67,34 @@ gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
 
-## The Knight's progress in tower II comes in lumps
+## The top of the Twin Fangs stalls both classes
 
-Found 2026-12-02, after fixing the Knight's Fang Root wall (Iron Will now holds
-armor against big hits and halves poison; Shield Bash starts an enemy's fury
-over). Six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
-Fangs in 134 to 194 minutes and spends 8 to 63 on Fang Root, level with the
-Spellwright (137 to 180, and 23 to 61 on Fang Root). But on two of the six
-seeds one floor still takes 43 to 46% of his climb (the test's ceiling is 40%;
-its own seed is at 27%), against at most 35% for the Spellwright. It is not a
-wall on one floor: when he first reaches floor 11 or 12, most of his climbs
-still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
-him through two floors at once. The bot's point split also leaves about 2
-rooms on the table there (see above), so a player who builds well gets through
-sooner than the bot.
+Found 2026-12-02, while fixing the Knight's lumps there (Second Wind now comes
+back sooner the harder he is hit; see git history). On 100 seeds
+(`npm run balance -- --seeds 100 --sweep off`), 11 Knight seeds and 16
+Spellwright seeds spend 40% or more of the Fangs on one floor, always floor 11
+(Fang Root) or 12 (the boss); worst 48% and 51%. In the Spire it is 0 and 1
+seed in 100. Floor 11 takes a median 23 to 25% of the Fangs, against at most
+20% for any Spire floor.
 
-`npm run balance` (12 seeds) shows the same: 5 of 12 Knight seeds spend 40%+
-of the Fangs on floor 11 or 12 (worst 46%), against none over 40% for the
-Spellwright; typical clears are level (Knight 166 min, Spellwright 176).
+Why: from floor 9 on, both climbers wear tier II rares and grow only by
+levels. The Knight needs about 5 levels per floor up to floor 11, then about 8
+to get past it; the Spellwright the same. In the Spire the last floors take 2
+to 3 levels each. Part of it is by design: floors 1 to 6 of a second tower go
+on the first climb or two, so floors 7 to 12 carry the whole climb. Candidates:
+a gentler step from floor 10 to 11 (Fang Root is a normal and an elite from
+the hardest pool, Spire Serpents and Stone Gargoyles), or something to find
+between floor 9 and the boss. Adding spiders to floor 10's pool made no clear
+difference on 30 seeds.
+
+## Unbroken is weaker than every skill it could replace
+
+Found 2026-12-02. Forecasts from the Knight's saves on first reaching Fangs
+floor 11 (12 seeds, 30 climbs each, bot's build: 20.5 rooms): Unbroken in
+place of Bulwark 18.8 rooms, of Second Wind 19.0, of Shield Bash 16.8.
+Regaining 1.5% of health a second below half health is too little to matter
+against the hits there (about a quarter of the Knight's health each). The bot
+rarely has it anyway: it sits behind three ranks of Deep Breath (87,000 XP).
 
 ## Gold has little to buy
 
