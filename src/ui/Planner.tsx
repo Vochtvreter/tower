@@ -326,7 +326,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const cls = CLASSES[c.classId];
   const build = planBuild(plan);
   const draft: Character = { ...c, ...build };
-  const towerId = game.run?.towerId ?? 'crooked';
+  const towerId = game.run?.towerId ?? game.save.towerId;
   // The stats as the tower will count them (the Ziggurat weighs the points).
   const nowStats = heroStats(c, TOWERS[towerId]?.rule);
   const planStats = heroStats(draft, TOWERS[towerId]?.rule);

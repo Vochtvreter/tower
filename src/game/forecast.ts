@@ -1,4 +1,4 @@
-import { T_GATE, TOWERS } from './data';
+import { T_GATE, TOWERS, TOWER_ORDER } from './data';
 import { beginClimb, enterTower, hero, statsAt, step, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { SLOTS, STAT_IDS } from './types';
@@ -141,7 +141,7 @@ function add(sum: Sum, value: number) {
 
 /** Play a batch of climbs from the gate. The save passed in is not changed. */
 export function simulate(save: Save, options: SimulateOptions = {}): Tally {
-  const towerId = options.towerId ?? 'crooked';
+  const towerId = options.towerId ?? TOWER_ORDER[0];
   const from = options.from ?? 0;
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
@@ -163,7 +163,8 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     const goldBefore = g.save.gold;
     const xpBefore = xpEarned(c.level, c.xp);
 
-    enterTower(g, towerId);
+    // The UI only asks about the tower the climber stands at; anything else is a mistake to report plainly.
+    if (!enterTower(g, towerId)) throw new Error(`Cannot forecast ${towerId}: no class chosen, or the tower is not open yet.`);
     beginClimb(g);
     let t = 0;
     // The run is wiped once the climber is back at the gate, so note how it ended as it happens.
