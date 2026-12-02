@@ -16,7 +16,17 @@ export interface ClassDef {
   pips: Record<StatId, number>;
   /** The item type this class uses in each slot. Climbers start with nothing equipped. */
   gear: Partial<Record<Slot, string>>;
+  /** What the kinds of gear in each slot are, for the class select card. */
+  gearText: Partial<Record<Slot, string>>;
   attackVerb: string;
+  /** What its skills are called: "skill" or "spell". */
+  skillWord: string;
+  /** What its plain attack is called on the room's timer ("Next swing"). */
+  attackWord: string;
+  /** How it plays, in a few words, so the choice is about feel rather than numbers. */
+  playStyle: string;
+  /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
+  showcase: string[];
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
@@ -29,7 +39,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
+    gearText: { weapon: 'Blades, greataxes and maces', offhand: 'Tower shields or bucklers', armor: "Plate or a berserker's harness" },
     attackVerb: 'slashes',
+    skillWord: 'skill',
+    attackWord: 'swing',
+    playStyle: 'Steady and tough',
+    showcase: ['attack', 'attack-b', 'cleave', 'attack', 'bash'],
   },
   spellwright: {
     id: 'spellwright',
@@ -40,7 +55,12 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
+    gearText: { weapon: 'Grimoires, folios and psalters', offhand: 'Ward codices or focus orbs', armor: 'Robes or windcloaks' },
     attackVerb: 'blasts',
+    skillWord: 'spell',
+    attackWord: 'cast',
+    playStyle: 'Fast and fragile',
+    showcase: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
   },
 };
 

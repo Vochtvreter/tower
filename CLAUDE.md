@@ -156,6 +156,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
   its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
   `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
+- Looks: how an enemy stands in the room (flying height, plate and stun-star
+  positions, whose attack effect it borrows) and what each move does to the
+  room (when its blow jolts it, whether Siphon Verse draws through it) are
+  records in `src/render/looks.ts`, read by the canvas, `RoomView`,
+  `climbView` and the stylesheet. Add a field there; never branch on an enemy
+  or move name. How a class presents itself (skill and attack words, play
+  style, gear in words, the class screen's showcase) is in `CLASSES`.
 - Rigs: a rig has the same layers the CSS enemies had (root flinch,
   entrance/death, attack/wind-up, idle, then each part's idle, flinch and
   move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, SKILLS, SKILL_ROWS, TIER_GOLD, TIER_NAME, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, towerTier } from './game/data';
+import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TIER_GOLD, TIER_NAME, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, classMoves, towerTier } from './game/data';
 import { TUNES } from './tunes';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
@@ -12,6 +12,18 @@ import css from './styles.css?raw';
  * ones that cannot be keyed that way are checked here, from the data, so a
  * new class, skill or tower is covered without editing this file.
  */
+
+describe('every class', () => {
+  it('shows off only moves it makes, and names the gear of every slot it starts with', () => {
+    for (const classId of CLASS_IDS) {
+      const cls = CLASSES[classId];
+      const moves = classMoves(classId);
+      for (const move of cls.showcase) expect(moves, `${classId} showcase ${move}`).toContain(move);
+      for (const slot of Object.keys(cls.gear)) expect(cls.gearText[slot as keyof typeof cls.gearText], `${classId} ${slot}`).toBeTruthy();
+      expect(cls.skillWord && cls.attackWord && cls.playStyle, classId).toBeTruthy();
+    }
+  });
+});
 
 describe('every skill', () => {
   it('sits in exactly one row of its own class, which names it', () => {

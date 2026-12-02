@@ -357,9 +357,9 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   power *= keep('power') * weigh('power');
   speed *= keep('speed') * weigh('speed');
   // Quickened Ink works like the orb's haste, and shares its cap.
-  if (c.skills.includes('quicken')) fx.haste += skillNumbers().quicken;
+  if (uses(c, 'quicken')) fx.haste += skillNumbers().quicken;
   // Wildfire's crit chance is counted with the rest.
-  if (c.skills.includes('wildfire')) crit += skillNumbers().wildfireCrit;
+  if (uses(c, 'wildfire')) crit += skillNumbers().wildfireCrit;
   fx.avoid = Math.min(0.6, fx.avoid);
   fx.haste = Math.min(0.6, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
@@ -403,11 +403,15 @@ export function skillNumbers() {
     bash: 1.4,
     bashStun: 1.5,
     ironwill: 0.6,
+    /** Iron Will's armor bonus holds below this share of health. */
+    ironwillBelow: 0.5,
     /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
     ironwillMaxHit: 1.25,
     /** Share of poison an Iron Will knight shrugs off. */
     ironwillVenom: 0.5,
     secondwind: 0.35,
+    /** Second Wind fires below this share of health. */
+    secondwindBelow: 0.35,
     /**
      * Share of Second Wind's cooldown that each full health's worth of hits takes off it.
      * Its slow clock alone suits long fights against slow hitters; this lets it keep pace
@@ -426,12 +430,16 @@ export function skillNumbers() {
     riposte: 1.8,
     laststand: 0.35,
     unbroken: 0.02,
+    /** Unbroken mends below this share of health. */
+    unbrokenBelow: 0.5,
     ember: 2.2,
     ward: 0.16,
     /** Share of poison Ward Page turns aside. */
     wardVenom: 0.5,
     frost: 1.6,
     frostSlow: 0.5,
+    /** Seconds Frost Script's slow lasts. */
+    frostTime: 4,
     siphon: 0.05,
     storm: 1.9,
     meteor: 6,
@@ -449,6 +457,8 @@ export function skillNumbers() {
 
 const ordinal = (n: number) => `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** A share of health as words: "half" for one half, a percentage otherwise. */
+const share = (x: number) => (x === 0.5 ? 'half' : pct(x));
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with speed and worn items counted in. */
@@ -462,9 +472,9 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
-      return `When below 35% health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
+      return `When below ${pct(n.secondwindBelow)} health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
       return `Every ${cd}, raise your shield to block the next hit completely.`;
     case 'rend':
@@ -476,7 +486,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'laststand':
       return `Once per floor, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
     case 'unbroken':
-      return `While below half health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
+      return `While below ${share(n.unbrokenBelow)} health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
     case 'wildfire':
       return `+${n.wildfireCrit}% crit chance, and crits set the enemy burning for another ${pct(n.wildfire)} of their damage over 3s. Burning ignores armor.`;
     case 'mirror':
@@ -492,11 +502,11 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ward':
       return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
     case 'frost':
-      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for 4s.`;
+      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
     case 'siphon':
       return `Heal for ${Math.round(n.siphon * 1000) / 10}% of all damage you deal.`;
     case 'storm':
-      return `Every 5th hit echoes for another ${pct(n.storm)} power.`;
+      return `Every ${ordinal(SKILLS.storm.nth!)} hit echoes for another ${pct(n.storm)} power.`;
     case 'meteor':
       return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
     case 'tomb':
@@ -505,6 +515,11 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, SKILLS[skillId]?.desc ?? '');
   }
+}
+
+/** Whether a climber uses a skill. Takes a `SkillId`, so a misspelt skill does not compile. */
+export function uses(c: Pick<Character, 'skills'>, id: SkillId): boolean {
+  return c.skills.includes(id);
 }
 
 /**
@@ -1272,7 +1287,7 @@ function enterRoom(g: Game, run: Run) {
   run.timer = 0;
   const stats = statsAt(g);
   // The Ward Codex and Mirror Page put up a ward as the room begins.
-  const roomWard = stats.fx.roomWard + (hero(g).skills.includes('mirror') ? skillNumbers().mirrorWard : 0);
+  const roomWard = stats.fx.roomWard + (uses(hero(g), 'mirror') ? skillNumbers().mirrorWard : 0);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, `Floor ${run.floor + 1} · ${room.name}.`);
 }
@@ -1343,7 +1358,7 @@ function gainXp(g: Game, run: Run, amount: number) {
 
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
 function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
-  const bind = hero(g).skills.includes('lifebind');
+  const bind = uses(hero(g), 'lifebind');
   const n = skillNumbers();
   if (bind) amount *= 1 + n.lifebindHeal;
   const over = run.hp + amount - stats.maxHp;
@@ -1362,7 +1377,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const crit = rand(g) * 100 < stats.crit;
   // Fury: the less health is left, the harder the hit.
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
-  const execute = c.skills.includes('executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
+  const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
@@ -1370,9 +1385,9 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  const leech = (c.skills.includes('siphon') ? n.siphon : 0) + stats.fx.leech;
+  const leech = (uses(c, 'siphon') ? n.siphon : 0) + stats.fx.leech;
   if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
-  if (crit && e.hp > 0 && c.skills.includes('wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
+  if (crit && e.hp > 0 && uses(c, 'wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
   if (e.hp <= 0) enemyDies(g, run);
 }
 
@@ -1431,7 +1446,7 @@ function tickEnemy(g: Game, run: Run, dt: number): boolean {
  * standing instead. Returns true if it did.
  */
 function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
-  if (run.lastStand || !hero(g).skills.includes('laststand')) return false;
+  if (run.lastStand || !uses(hero(g), 'laststand')) return false;
   run.lastStand = true;
   run.hp = Math.round(stats.maxHp * skillNumbers().laststand);
   pushFx(run, 'hero', 'heal', 'Last Stand');
@@ -1497,9 +1512,9 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     return;
   }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
-  const parried = c.skills.includes('riposte') && rand(g) < n.riposteChance;
+  const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
-  if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1 + n.ironwill;
+  if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + n.ironwill;
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(e.age ?? 0);
@@ -1509,7 +1524,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const heft = e.heft ?? HIT_SIZE;
   let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
-  if (c.skills.includes('ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
+  if (uses(c, 'ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   if (run.glassGuard) {
     run.glassGuard = false;
@@ -1581,7 +1596,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
 
 /** Mirror Page: a ward that breaks bursts against the enemy that broke it. */
 function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
-  if (!run.enemy || run.phase !== 'fight' || !hero(g).skills.includes('mirror')) return;
+  if (!run.enemy || run.phase !== 'fight' || !uses(hero(g), 'mirror')) return;
   heroDeals(g, run, stats, skillNumbers().mirror, 'Mirror Page');
 }
 
@@ -1600,11 +1615,11 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (!p) return;
   const c = hero(g);
   const n = skillNumbers();
-  const will = c.skills.includes('ironwill') ? 1 - n.ironwillVenom : 1;
-  const warded = c.skills.includes('ward') ? 1 - n.wardVenom : 1;
+  const will = uses(c, 'ironwill') ? 1 - n.ironwillVenom : 1;
+  const warded = uses(c, 'ward') ? 1 - n.wardVenom : 1;
   let hurt = p.dps * (1 - stats.fx.antivenom) * will * warded * dt;
   // Ward Page: what poison is left is soaked up by a ward while one holds.
-  if (run.ward > 0 && c.skills.includes('ward')) {
+  if (run.ward > 0 && uses(c, 'ward')) {
     const soaked = Math.min(run.ward, hurt);
     run.ward -= soaked;
     hurt -= soaked;
@@ -1681,7 +1696,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'frost':
         run.cds[id] = full;
-        run.enemy.slow = 4;
+        run.enemy.slow = n.frostTime;
         pushAct(run, 'frost');
         heroDeals(g, run, stats, n.frost * spell, 'Frost Script');
         break;
@@ -1701,7 +1716,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         }
         break;
       case 'secondwind':
-        if (run.hp < stats.maxHp * 0.35) {
+        if (run.hp < stats.maxHp * n.secondwindBelow) {
           run.cds[id] = full;
           const heal = Math.round(stats.maxHp * n.secondwind);
           healHero(g, run, stats, heal);
@@ -1749,7 +1764,8 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
       pushAct(run, x.skill as ActKind, true);
       heroDeals(g, run, stats, mult * half, name);
     };
-    switch (x.skill) {
+    const echoed = x.skill as CooldownSkillId;
+    switch (echoed) {
       case 'bash':
         if (e) {
           e.stun = Math.max(e.stun, n.bashStun * half);
@@ -1779,7 +1795,7 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         break;
       case 'frost':
         if (e) {
-          e.slow = Math.max(e.slow, 4 * half);
+          e.slow = Math.max(e.slow, n.frostTime * half);
           strike(n.frost * spell);
         }
         break;
@@ -1809,6 +1825,9 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         run.glassGuard = true;
         pushAct(run, 'bulwark', true);
         break;
+      default:
+        // Every cooldown skill echoes: a new one needs a case above.
+        unhandled(echoed, undefined);
     }
   }
 }
@@ -1843,13 +1862,13 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    if (c.skills.includes('cleave') && run.hits % cleaveEvery(stats) === 0) {
+    if (uses(c, 'cleave') && run.hits % cleaveEvery(stats) === 0) {
       mult = n.cleave;
       label = 'Cleave';
     }
     pushAct(run, label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
-    if (run.enemy && c.skills.includes('storm') && run.hits % SKILLS.storm.nth! === 0) {
+    if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
       heroDeals(g, run, stats, n.storm, 'Storm Canto');
     }
@@ -1900,7 +1919,7 @@ export function step(g: Game, dt: number) {
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.
-    if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers().unbroken;
+    if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
     if (run.hp <= 0) return;
@@ -2069,7 +2088,7 @@ export function applyBuild(g: Game, build: Build): boolean {
   const c = hero(g);
   c.points = { ...build.points };
   c.skills = tidySkills(c.classId, c.level, build.skills);
-  if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
+  if (!uses(c, 'bulwark') && g.run) g.run.bulwark = false;
   const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
   for (const item of wanted) {
     if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);

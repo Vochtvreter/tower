@@ -10,6 +10,7 @@ import { useReplay } from './replay';
 import { FOE_PARTS, Sprite, iconOf } from './sprites';
 import { css } from './css';
 import { CROWD } from '../render/flags';
+import { MOVE_LOOKS, foeLook, shakingMove } from '../render/looks';
 import { SceneLayer } from './SceneLayer';
 import { FxLayer } from './FxLayer';
 import { WINDUP, enemySizeOf, heroView } from './climbView';
@@ -94,6 +95,24 @@ function Minimap() {
   );
 }
 
+
+/* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
+/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom). */
+function liftStyle(type: string) {
+  const lift = foeLook(type).lift;
+  return lift ? css({ bottom: 60 + lift }) : undefined;
+}
+/** Where its name plate sits, if not the usual 100% + 10px over it. */
+function plateStyle(type: string) {
+  const plate = foeLook(type).plate;
+  return plate ? { bottom: `calc(${plate[0] * 100}% + ${plate[1]}px)` } : {};
+}
+/** Its shadow stays on the floor under a flyer (the usual shadow is 8px under the box). */
+function shadowStyle(type: string) {
+  const lift = foeLook(type).lift;
+  return lift ? { bottom: -8 - lift } : {};
+}
+
 export function RoomView() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
@@ -125,7 +144,7 @@ export function RoomView() {
   const fighting = run.phase === 'fight';
 
   // Heavy moves jolt the room (the canvas moves the enemies with it, see FxLayer).
-  const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm' || a.kind === 'meteor' || a.kind === 'tomb') : undefined;
+  const heavy = shakingMove(run);
   const shaker = useRef<HTMLDivElement>(null);
   useReplay(shaker, 'data-shake', heavy ? heavy.kind : null, heavy ? heavy.id : 0);
 
@@ -195,7 +214,7 @@ export function RoomView() {
         <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
           <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
             <SceneLayer>
-            <div class="shaker" ref={shaker}>
+            <div class="shaker" ref={shaker} style={heavy ? css({ '--shake-delay': `${MOVE_LOOKS[heavy.kind].shake}s` }) : undefined}>
               <div class="quaker" ref={quaker}>
                 <div class="scene" key={sceneKey}>
                   {/* The scenery only changes with the room (and the chest, once opened). */}
@@ -255,8 +274,8 @@ export function RoomView() {
                   </Keep>
 
                   {e && (
-                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
-                      <div class="plate" style={css({ width: e.boss ? 176 : 124 })}>
+                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`} style={liftStyle(e.type)}>
+                      <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
                         <div class="row-between plate-text shadowed">
                           <span>{e.name}</span>
                           <span>{Math.max(0, Math.ceil(e.hp))}</span>
@@ -264,7 +283,7 @@ export function RoomView() {
                         <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
                         {foeStatus.length > 0 && <div class="plate-text shadowed status-tag">{foeStatus.join(' · ')}</div>}
                       </div>
-                      <div class="shadow" style={css({ width: enemySize * 0.8 })} />
+                      <div class="shadow" style={css({ width: enemySize * 0.8, ...shadowStyle(e.type) })} />
                       <FoeFigure type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                     </div>
                   )}
@@ -278,7 +297,7 @@ export function RoomView() {
                     </div>
                   )}
                   {run.dying && (
-                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`} style={liftStyle(run.dying.type)}>
                       <FoeFigure type={run.dying.type} size={enemySizeOf(run.dying)} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
                     </div>
                   )}
@@ -352,7 +371,7 @@ export function RoomView() {
                 <i />
                 <span class="pix12">Auto-battle</span>
               </div>
-              <div class="soft">{c.classId === 'knight' ? 'Next swing' : 'Next cast'}</div>
+              <div class="soft">Next {CLASSES[c.classId].attackWord}</div>
               <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
             </div>
             <div class="skill-row">

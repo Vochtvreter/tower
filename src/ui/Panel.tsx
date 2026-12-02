@@ -22,7 +22,7 @@ import type { BonusStat, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { act, changeCount, game, go, heroStatsNow, resetProgress, saveShown, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
-import { Bar, EffectLines, ItemTile, KindTile, SkillTile, StatLines, fmt, gradeText, isUpgrade, statSummary, tierText, wornFor } from './common';
+import { Bar, EffectLines, ItemTile, KindTile, SkillTile, StatLines, fmt, gradeText, isUpgrade, onlyFor, skillsTitle, statSummary, tierText, wornFor } from './common';
 import { css } from './css';
 import { BuildForecastStrip } from './ForecastView';
 import { Hold } from './Hold';
@@ -225,7 +225,7 @@ function BuildTab() {
 
       <section class="block">
         <div class="row-between">
-          <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
+          <h2>{skillsTitle(c.classId)}</h2>
           {waiting > 0 ? (
             <button type="button" class="points link" onClick={() => act(() => focusRow(unchosenRows(c)[0]))}>
               {waiting === 1 ? 'A skill to choose' : `${waiting} skills to choose`} in the tree
@@ -341,7 +341,7 @@ function ItemDetail({ item, where }: { item: Item; where: 'worn' | 'owned' }) {
           </button>
         ) : (
           <button type="button" class="btn good grow" disabled={!usable} onClick={() => act(() => equipItem(game, item.id))}>
-            {usable ? `Wear as ${SLOT_NAME[slot].toLowerCase()}` : `${c.classId === 'knight' ? 'Spellwright' : 'Knight'} only`}
+            {usable ? `Wear as ${SLOT_NAME[slot].toLowerCase()}` : onlyFor(item)}
           </button>
         )}
       </div>
