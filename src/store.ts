@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, idleAtGate, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { claimMilestones } from './milestones';
@@ -462,9 +462,10 @@ function advance() {
   let changed = false;
   while (acc >= DT && game.run) {
     const before = game.run.phase;
+    // Waiting at the gate a step changes nothing, so there is nothing to redraw.
+    if (!idleAtGate(game)) changed = true;
     step(game, DT);
     acc -= DT;
-    changed = true;
     const after = game.run.phase;
     if (after !== before) {
       // The gate is shown on the tower; once a climb is under way the player's default view follows it.
