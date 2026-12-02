@@ -182,8 +182,9 @@ climb keeps running while you manage things.
   Ziggurat, an upside-down sandstone pyramid hung on chains under a dusk sky,
   entered at its point and widening up to a throne that spans its top; and
   the Needle, a spike of black glass in a sky with hardly a star left, with
-  glass islands reached on bridges of starlight. Ideas for a rule of its own
-  in each tower are in `docs/tower-mechanics.md`.
+  glass islands reached on bridges of starlight. The Spire stays plain; ideas for a
+  rule in each later tower that changes how to build for it are in
+  `docs/tower-mechanics.md`.
 - **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
   marked in gold on the floor ruler, the floor pips and the room minimap, and a
   dashed gold line flagged "Best" runs above the highest one. The line stays
@@ -254,7 +255,7 @@ when loaded. There is no offline progress yet.
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |
 | `src/ui/towers/` | The later towers' monsters as Lantern-lit figures, one file per tower |
 | `src/render/towers/` | Their rigs and attack effects, one file per tower, written with `rigKit.ts` and `fxKit.ts` |
-| `docs/tower-mechanics.md` | Brainstorm: a rule of its own for each tower |
+| `docs/tower-mechanics.md` | Brainstorm: a rule for each later tower that changes how to build for it |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
 | `src/ui/HeroSprite.tsx` | The old DOM climber (for `?draw=dom`); the drawn one is `src/render/hero.ts` |
