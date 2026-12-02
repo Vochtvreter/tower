@@ -110,6 +110,22 @@ before) and 5 seeds spend 40% or more there (2 before); the Spellwright's
 floor 9 takes 21%. Floor 9 is where the pool turns to Bone Guards and Lantern
 Wraiths only.
 
+## Levels carry most of every tower
+
+Found 2026-12-02 with the power check in `npm run balance` (forecast depth at
+each tower's top floor, then with the levels or the gear gained in that tower
+put back as they were on entry; first three seeds). Levels carry 64% of the
+Spire's progress for both classes and 74 to 76% of the Fangs'; gear 19 to
+31%. The line is 65%. The owner's aim is that stat points never make the other
+systems pointless, and that gear matters through its tier, not through lucky
+rarity: a climber keeping nothing above rare clears both towers on every seed,
+5 to 16% slower, which is as it should be.
+
+Levers, none tried yet: a bigger step between gear tiers (`TIER_SCALE`, x1.85
+now), reachable through the tier itself (drops and the shop up to rare); fewer
+levels per tower (see "levels balloon" above); and skill rows that keep
+opening past level 14, so the tree grows with every tower too.
+
 ## Gold has little to buy
 
 Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop

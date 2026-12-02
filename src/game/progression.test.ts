@@ -16,9 +16,12 @@ import {
   quarterSplits,
   splitName,
   splitPoints,
+  powerShares,
   sweepSkills,
   sweepSplits,
 } from './progression';
+import type { PowerSweep } from './progression';
+import { RARITIES } from './types';
 import type { ClassId } from './types';
 
 /** A made-up tower leg: `shares` is the share of the climb spent on each floor. */
@@ -41,7 +44,7 @@ const smooth = Array(12).fill(1 / 12);
 function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
   return CLASS_IDS.flatMap((classId) =>
     // Tower n takes 1.5 times as long as the one before, inside the pacing targets.
-    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.5 ** i * (1 + n / 50), smooth)) })),
+    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.5 ** i * (1 + n / 50), smooth)) })),
   );
 }
 
@@ -253,5 +256,50 @@ describe('pacing and gold checks', () => {
     expect(leg1.quiet).toBeLessThanOrEqual(leg1.dry + 1e-9);
     expect(leg1.dry).toBeCloseTo(Math.max(...leg1.steps) * leg1.minutes, 6);
     expect(leg1.level).toBeGreaterThan(leg1.levelStart);
+  });
+});
+
+describe('power and luck checks', () => {
+  const power = (towerId: string, noLevels: number, noGear: number): PowerSweep => ({ classId: CLASS_IDS[0], seed: 1, towerId, now: 20, noLevels, noGear, neither: 10 });
+
+  it('share out what a tower added between its levels and its gear', () => {
+    expect(powerShares(power('crooked', 15, 15))).toEqual({ levels: 0.5, gear: 0.5 });
+    expect(powerShares({ ...power('crooked', 15, 15), neither: 20 }).levels).toBeNaN();
+  });
+
+  it('warn when one system carries a tower, and only then', () => {
+    const found = (p: PowerSweep[]) => progressionChecks(fine(), [], CLASS_IDS, [], { power: p }).filter((f) => f.topic === 'power');
+    expect(found([power('crooked', 14, 15)])).toEqual([]);
+    const warned = found([power('crooked', 12, 18)]);
+    expect(warned.map((f) => [f.classId, f.towerId])).toEqual([[CLASS_IDS[0], 'crooked']]);
+    expect(warned[0].text).toContain('its levels carry 80%');
+  });
+
+  it('fail a tower a climber without lucky finds cannot clear, and warn when it is much slower', () => {
+    const lucky = fine();
+    const found = (capped: Journey[]) => progressionChecks(lucky, [], CLASS_IDS, [], { capped }).filter((f) => f.topic === 'rarity');
+    const same = fine();
+    expect(found(same)).toEqual([]);
+    const slow = fine();
+    for (const j of slow.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes *= RULES.rareSlack + 0.3;
+    expect(found(slow).map((f) => f.level)).toEqual(['warn']);
+    const stuck = fine();
+    for (const j of stuck.filter((j) => j.classId === CLASS_IDS[0])) {
+      j.legs[1].cleared = false;
+      j.legs.length = 2;
+    }
+    expect(found(stuck).map((f) => f.level)).toContain('fail');
+  });
+
+  it('keep a capped journey from holding anything rarer than the cap', () => {
+    const j = playJourney(CLASS_IDS[0], journeySeed(1), [TOWER_ORDER[0]], { rarityCap: 'uncommon' });
+    expect(j.capped).toBe('uncommon');
+    expect(j.legs[0].cleared).toBe(true);
+    const top = RARITIES.indexOf('uncommon');
+    for (const cp of [...j.checkpoints, ...j.entries]) {
+      const save = JSON.parse(cp.save);
+      for (const item of save.collection) expect(RARITIES.indexOf(item.rarity)).toBeLessThanOrEqual(top);
+    }
+    expect(j.entries.map((e) => [e.towerId, e.floor])).toEqual([[TOWER_ORDER[0], 0]]);
   });
 });

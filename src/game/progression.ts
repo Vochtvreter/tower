@@ -2,8 +2,8 @@ import { autoplay, botGaps } from './bot';
 import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { canUse, chooseClass, enterTower, hero, heroStats, itemRank, newGame } from './sim';
-import type { Build, ClassId, Save, StatId } from './types';
-import { STAT_IDS } from './types';
+import type { Build, ClassId, Game, Rarity, Save, StatId } from './types';
+import { RARITIES, STAT_IDS } from './types';
 
 /**
  * Progression checks: does every class climb every tower at a sensible pace,
@@ -92,6 +92,17 @@ export const RULES = {
   /** Gold should have a use: over a whole journey, at least this share of the gold earned gets spent. */
   goldUse: 0.25,
   /**
+   * No one system carries a tower: of what a tower's levels and gear add together (forecast depth
+   * at its top against the climber as it entered), neither may account for more than this share.
+   */
+  powerShareMax: 0.65,
+  /**
+   * Luck helps but is never needed: a climber who never keeps anything above `rareCap` must
+   * clear every tower on every seed, in at most this many times the typical time.
+   */
+  rareCap: 'rare' as Rarity,
+  rareSlack: 1.5,
+  /**
    * What one skill swap at one checkpoint must gain, in rooms and XP per minute, to count as
    * better than the bot's skills. Replayed on other dice, a swap's figures move by about 0.2
    * rooms and 2% (up to 0.8 and 10%), so a single checkpoint needs a clear margin. "Never
@@ -158,6 +169,20 @@ export interface Journey {
   /** One per tower played, in order. A journey stops at the first tower it cannot clear. */
   legs: TowerLeg[];
   checkpoints: Checkpoint[];
+  /** The save as each tower began (floor 0). */
+  entries: Checkpoint[];
+  /** Set when the journey never kept anything rarer than this. */
+  capped?: Rarity;
+}
+
+/** Bring every item the game holds down to `cap` at most: a climber who never got luckier than that. */
+function capRarity(g: Game, cap: Rarity) {
+  const top = RARITIES.indexOf(cap);
+  const clamp = (item: { rarity: Rarity }) => {
+    if (RARITIES.indexOf(item.rarity) > top) item.rarity = cap;
+  };
+  g.save.collection.forEach(clamp);
+  for (const c of Object.values(g.save.chars)) for (const item of Object.values(c.equipment)) if (item) clamp(item);
 }
 
 /** The floors a split sweep looks at in a tower: two thirds of the way up, and the top. */
@@ -177,11 +202,12 @@ function steps(reached: Record<number, FloorMark>, floors: number, total: number
 }
 
 /** A fresh climber of one class plays every tower in order. */
-export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER): Journey {
+export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER, options: { rarityCap?: Rarity } = {}): Journey {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
-  const journey: Journey = { classId, seed, legs: [], checkpoints: [] };
+  const cap = options.rarityCap;
+  const journey: Journey = { classId, seed, legs: [], checkpoints: [], entries: [], ...(cap ? { capped: cap } : {}) };
   // What the player can see change: their level, what they wear, and the best item of each kind they can use.
   const worn = () => JSON.stringify(hero(g).equipment);
   const owned = () => Object.fromEntries(g.save.collection.filter((i) => canUse(i, classId)).map((i) => [i.base, itemRank(i)]));
@@ -194,15 +220,19 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
     let kit = owned();
     let wearing = worn();
     let goldIn = 0;
+    journey.entries.push({ classId, seed, towerId, floor: 0, save: JSON.stringify(g.save) });
     const r = autoplay(
       g,
       TOWER_BUDGET_HOURS * 3600,
       towerId,
       (floor, at) => {
+        if (cap) capRarity(at, cap);
         if (marks.includes(floor)) journey.checkpoints.push({ classId, seed, towerId, floor, save: JSON.stringify(at.save) });
       },
       (at, seconds, moment) => {
         const minute = seconds / 60;
+        // Finds rarer than the cap are brought down before the climber gets any use of them at the gate.
+        if (cap) capRarity(at, cap);
         if (moment === 'arrive') {
           goldIn = at.save.gold;
           const now = owned();
@@ -419,6 +449,45 @@ export function bestSwap(sw: SkillSweep, skill: string): SkillSwap | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* Where the power comes from                                          */
+/* ------------------------------------------------------------------ */
+
+export interface PowerSweep {
+  classId: ClassId;
+  seed: number;
+  towerId: string;
+  /** Forecast depth at the tower's top floor as the climber stands there, then with what they had entering the tower put back: levels (points, level and skills), gear, or both. */
+  now: number;
+  noLevels: number;
+  noGear: number;
+  neither: number;
+}
+
+/**
+ * How much of a tower's progress came from the levels gained in it and how much
+ * from the gear: forecast the climber at the tower's top with each put back to
+ * how it was when they entered.
+ */
+export function sweepPower(entry: Checkpoint, top: Checkpoint, climbs: number): PowerSweep {
+  const before = (JSON.parse(entry.save) as Save).chars[entry.classId];
+  const depth = (levels: boolean, gear: boolean) => {
+    const save = JSON.parse(top.save) as Save;
+    const c = save.chars[top.classId];
+    if (levels) Object.assign(c, { level: before.level, xp: before.xp, points: { ...before.points }, skills: [...before.skills] });
+    if (gear) c.equipment = JSON.parse(JSON.stringify(before.equipment));
+    return summarize(simulate(save, { towerId: top.towerId, climbs })).depth;
+  };
+  return { classId: top.classId, seed: top.seed, towerId: top.towerId, now: depth(false, false), noLevels: depth(true, false), noGear: depth(false, true), neither: depth(true, true) };
+}
+
+/** The shares of a tower's progress that its levels and its gear account for. */
+export function powerShares(p: PowerSweep): { levels: number; gear: number } {
+  const gained = p.now - p.neither;
+  if (gained <= 0) return { levels: NaN, gear: NaN };
+  return { levels: (p.now - p.noLevels) / gained, gear: (p.now - p.noGear) / gained };
+}
+
+/* ------------------------------------------------------------------ */
 /* Summaries                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -527,7 +596,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
 export interface Finding {
   /** A fail breaks a rule outright; a warn is worth a look; info is context. */
   level: 'fail' | 'warn' | 'info';
-  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'gold' | 'build' | 'skill';
+  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'rarity' | 'pace' | 'gold' | 'power' | 'build' | 'skill';
   classId?: ClassId;
   towerId?: string;
   text: string;
@@ -538,7 +607,13 @@ const towerName = (id: string) => TOWERS[id].name;
 const className = (id: ClassId) => CLASSES[id].name;
 
 /** Rule by rule, what is wrong with the curves and the sweeps. */
-export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = []): Finding[] {
+/** Measurements beyond the journeys and sweeps: where the power comes from, and journeys with no luck. */
+export interface Extras {
+  power?: PowerSweep[];
+  capped?: Journey[];
+}
+
+export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
   const found: Finding[] = [];
   const add = (f: Finding) => found.push(f);
 
@@ -627,6 +702,33 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ level: 'warn', topic: 'gold', classId, text: `${className(classId)}: only ${pct(spent / earned)} of the gold earned gets spent (${Math.round(spent).toLocaleString('en')} of ${Math.round(earned).toLocaleString('en')}, medians over the towers; line ${pct(RULES.goldUse)}). Gold piles up with nothing to buy.` });
   }
 
+  // Power: a tower's progress should not rest on one system.
+  for (const classId of classIds) {
+    for (const towerId of TOWER_ORDER) {
+      const here = (extras.power ?? []).filter((p) => p.classId === classId && p.towerId === towerId).map(powerShares).filter((s) => !Number.isNaN(s.levels));
+      if (!here.length) continue;
+      const levels = median(here.map((s) => s.levels));
+      const gear = median(here.map((s) => s.gear));
+      for (const [name, share] of [['levels', levels], ['gear', gear]] as const)
+        if (share > RULES.powerShareMax)
+          add({ level: 'warn', topic: 'power', classId, towerId, text: `${className(classId)}, ${towerName(towerId)}: its ${name} carry ${pct(share)} of the tower's progress (levels ${pct(levels)}, gear ${pct(gear)}; line ${pct(RULES.powerShareMax)}). One system is doing the work of all.` });
+    }
+  }
+
+  // Luck: a climber who never keeps anything above the cap must still get through, not much slower.
+  if (extras.capped?.length) {
+    const capped = summarizeLegs(extras.capped);
+    for (const lean of capped) {
+      const full = legs.find((l) => l.classId === lean.classId && l.towerId === lean.towerId);
+      const who = `${className(lean.classId)}, ${towerName(lean.towerId)}`;
+      const base = { classId: lean.classId, towerId: lean.towerId };
+      if (lean.cleared < lean.seeds)
+        add({ ...base, level: 'fail', topic: 'rarity', text: `${who}: with nothing above ${RULES.rareCap} kept, ${lean.seeds - lean.cleared} of ${lean.seeds} seeds do not clear in ${TOWER_BUDGET_HOURS}h. A tower must not need a lucky find.` });
+      else if (full && lean.minutes.median > full.minutes.median * RULES.rareSlack)
+        add({ ...base, level: 'warn', topic: 'rarity', text: `${who}: with nothing above ${RULES.rareCap} kept it takes ${(lean.minutes.median / full.minutes.median).toFixed(2)}x as long (${lean.minutes.median.toFixed(0)} against ${full.minutes.median.toFixed(0)} min; line ${RULES.rareSlack}x). Rare finds matter too much.` });
+    }
+  }
+
   // Builds: each stat keeps its own job, so dumping everything in one stat must never be best,
   // and how the points are spent should matter.
   for (const sw of sweeps) {
@@ -690,7 +792,7 @@ function table(head: string[], rows: (string | number)[][]): string {
 }
 
 /** The whole report as Markdown: findings first, then the curves, then the sweeps. */
-export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = []): string {
+export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): string {
   const out: string[] = [];
   const seeds = [...new Set(journeys.map((j) => j.seed))];
   out.push(`# Progression report`, '', `${seeds.length} seeds per class (${seeds.slice(0, 4).join(', ')}${seeds.length > 4 ? ', ...' : ''}), every tower in order, played by the balance bot.`, '');
@@ -755,6 +857,39 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     );
   }
   out.push('');
+
+  if (extras.power?.length || extras.capped?.length) {
+    out.push(
+      '## Where the power comes from',
+      '',
+      `Forecast depth at each tower's top floor, then with the levels or the gear gained in that tower put back as they were on entering it (rooms; medians over the first seeds). The shares are how much of the tower's progress each one carries. "Nothing above ${RULES.rareCap}" is the same journeys keeping no find rarer than that: the clear time without luck.`,
+      '',
+    );
+    const capped = extras.capped?.length ? summarizeLegs(extras.capped) : [];
+    out.push(
+      table(
+        ['Tower', 'Class', 'At the top', 'Without its levels', 'Without its gear', 'Without both', 'Levels share', 'Gear share', `Nothing above ${RULES.rareCap}: minutes, cleared`],
+        legs.map((l) => {
+          const ps = (extras.power ?? []).filter((p) => p.classId === l.classId && p.towerId === l.towerId);
+          const m = (f: (p: PowerSweep) => number) => (ps.length ? fmt(median(ps.map(f)), 1) : '-');
+          const shares = ps.map(powerShares).filter((s) => !Number.isNaN(s.levels));
+          const c = capped.find((x) => x.classId === l.classId && x.towerId === l.towerId);
+          return [
+            TOWERS[l.towerId].numeral,
+            className(l.classId),
+            m((p) => p.now),
+            m((p) => p.noLevels),
+            m((p) => p.noGear),
+            m((p) => p.neither),
+            shares.length ? pct(median(shares.map((s) => s.levels))) : '-',
+            shares.length ? pct(median(shares.map((s) => s.gear))) : '-',
+            c ? `${fmt(c.minutes.median)} (${(c.minutes.median / l.minutes.median).toFixed(2)}x), ${c.cleared}/${c.seeds}` : '-',
+          ];
+        }),
+      ),
+      '',
+    );
+  }
 
   for (const towerId of TOWER_ORDER) {
     const here = legs.filter((l) => l.towerId === towerId);
@@ -834,17 +969,31 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
 }
 
 /** Everything the checks need, played in one go. The CLI does the same in parallel. */
-export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[]; skillClimbs?: number }) {
+export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[]; skillClimbs?: number; powerClimbs?: number; powerSeeds?: number; rareCheck?: boolean }) {
   const classIds = options.classIds ?? CLASS_IDS;
   const journeys = classIds.flatMap((classId) => Array.from({ length: options.seeds }, (_, n) => playJourney(classId, journeySeed(n))));
   // Sweeps use the first seed's checkpoints, like the hand-made tables in ISSUES.md.
-  const sweeps = options.sweepClimbs
-    ? journeys.filter((j) => j.seed === journeySeed(0)).flatMap((j) => j.checkpoints.map((cp) => sweepSplits(cp, options.sweepClimbs!, options.splits)))
-    : [];
-  const skillSweeps = options.skillClimbs
-    ? journeys.filter((j) => j.seed === journeySeed(0)).flatMap((j) => j.checkpoints.map((cp) => sweepSkills(cp, options.skillClimbs!)))
-    : [];
-  return { journeys, sweeps, skillSweeps, findings: progressionChecks(journeys, sweeps, classIds, skillSweeps) };
+  const first = journeys.filter((j) => j.seed === journeySeed(0));
+  const sweeps = options.sweepClimbs ? first.flatMap((j) => j.checkpoints.map((cp) => sweepSplits(cp, options.sweepClimbs!, options.splits))) : [];
+  const skillSweeps = options.skillClimbs ? first.flatMap((j) => j.checkpoints.map((cp) => sweepSkills(cp, options.skillClimbs!))) : [];
+  const extras: Extras = {
+    power: options.powerClimbs ? powerJobs(journeys, options.powerSeeds ?? 3).map(([entry, top]) => sweepPower(entry, top, options.powerClimbs!)) : [],
+    capped: options.rareCheck ? classIds.flatMap((classId) => Array.from({ length: options.seeds }, (_, n) => playJourney(classId, journeySeed(n), TOWER_ORDER, { rarityCap: RULES.rareCap }))) : [],
+  };
+  return { journeys, sweeps, skillSweeps, extras, findings: progressionChecks(journeys, sweeps, classIds, skillSweeps, extras) };
+}
+
+/** For the first `seeds` journeys of each class: every tower's entry and its top-floor checkpoint, paired for `sweepPower`. */
+export function powerJobs(journeys: Journey[], seeds: number): [Checkpoint, Checkpoint][] {
+  const firstSeeds = Array.from({ length: seeds }, (_, n) => journeySeed(n));
+  return journeys
+    .filter((j) => firstSeeds.includes(j.seed))
+    .flatMap((j) =>
+      j.entries.flatMap((entry) => {
+        const top = j.checkpoints.find((cp) => cp.towerId === entry.towerId && cp.floor === TOWERS[entry.towerId].floors.length);
+        return top ? [[entry, top] as [Checkpoint, Checkpoint]] : [];
+      }),
+    );
 }
 
 /* ------------------------------------------------------------------ */
@@ -855,13 +1004,16 @@ export function checkProgression(options: { seeds: number; classIds?: ClassId[];
 export interface ReportData {
   legs: LegSummary[];
   sweeps: Sweep[];
+  /** Missing from reports saved before these were measured. */
+  power?: PowerSweep[];
+  cappedLegs?: LegSummary[];
   /** Missing from reports saved before skill sweeps existed. */
   skillSweeps?: SkillSweep[];
   findings: Finding[];
 }
 
-export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = []): ReportData {
-  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, findings };
+export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): ReportData {
+  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, power: extras.power ?? [], cappedLegs: extras.capped?.length ? summarizeLegs(extras.capped) : [], findings };
 }
 
 /** How a report moved since an earlier one: typical clear times, and the sweeps' best and even splits. */
@@ -927,7 +1079,8 @@ export function compareReports(before: ReportData, after: ReportData): string {
   }
   const key = (f: Finding) => `${f.level}|${f.topic}|${f.classId}|${f.towerId}`;
   // A run without sweeps has nothing to say about builds or skills, so their findings have not gone anywhere.
-  const measured = (f: Finding) => (f.topic === 'build' ? after.sweeps.length > 0 : f.topic === 'skill' ? (after.skillSweeps?.length ?? 0) > 0 : true);
+  const measured = (f: Finding) =>
+    f.topic === 'build' ? after.sweeps.length > 0 : f.topic === 'skill' ? (after.skillSweeps?.length ?? 0) > 0 : f.topic === 'power' ? (after.power?.length ?? 0) > 0 : f.topic === 'rarity' ? (after.cappedLegs?.length ?? 0) > 0 : true;
   const gone = before.findings.filter((f) => f.level !== 'info' && measured(f) && !after.findings.some((a) => key(a) === key(f)));
   const fresh = after.findings.filter((f) => f.level !== 'info' && !before.findings.some((b) => key(b) === key(f)));
   for (const f of fresh) out.push(`- new **${f.level}**: ${f.text}`);
