@@ -210,7 +210,14 @@ again.
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
-when loaded. There is no offline progress yet.
+when loaded. A save the game cannot read is never written over: it is kept as
+a backup and the game says so, and a save from a newer version is left alone
+until the page is reloaded. Only one tab plays at a time; another tab offers
+to take over. Settings has **Copy save** and **Load a save** for keeping
+progress safe or moving it to another browser. There is no offline progress
+yet: a tab in the background keeps climbing, and up to ten minutes away (a
+sleeping laptop) are made up for on return, quickly but without freezing the
+page.
 
 ## Code map
 
@@ -221,6 +228,9 @@ when loaded. There is no offline progress yet.
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
+| `src/persist.ts` | Reading the save: upgrading it, backing up one that cannot be read, leaving a newer one alone |
+| `src/tabLock.ts` | One tab plays at a time (a Web Lock); another tab can take over |
+| `src/ui/Notice.tsx` | What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary |
 | `src/settings.ts` | Browser preferences (sound, music, default view) and which view follows a climb |
 | `src/audio.ts` | The one audio context, shared by effects and music, woken on the first click |
 | `src/sound.ts` | Sound effects, synthesized with Web Audio: a recipe of tones and noise for each |

@@ -110,3 +110,21 @@ level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
 the fourth bites. Measured income (before the slower levels, in game time):
 about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
 350,000 at the end of the Fangs.
+
+## Text widths are cached forever
+
+Found 2026-12-02. `textWidths` in `src/render/fx.ts:90` keys every distinct
+floating number by font and text and never lets one go, so it grows for as
+long as the tab is open, faster with the bigger numbers of later towers.
+
+## A forecast of a tower the climber cannot enter throws
+
+Found 2026-12-02. `forecast.ts:166-171` calls `enterTower` and then
+`beginClimb` and reads `g.run!` without checking that `enterTower` let the
+climber in (tower locked, no class chosen): a TypeError in the worker.
+
+## `useRef` after early returns in the forecast strip
+
+Found 2026-12-02. `BuildForecastStrip` (`ForecastView.tsx:239-253`) returns
+early twice before calling `useRef`. It works only because it is the
+component's one hook; a second hook added above the returns would break it.
