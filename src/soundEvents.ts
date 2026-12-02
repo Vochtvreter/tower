@@ -1,4 +1,5 @@
-import type { Game, Run } from './game/types';
+import type { BossType, EnemyType } from './game/data';
+import type { ActKind, ClassId, Game, Run } from './game/types';
 
 /** Every sound effect in the game. Each one has a recipe in sound.ts. */
 export type Sfx =
@@ -56,14 +57,16 @@ export type Sfx =
   | 'good'
   | 'bad';
 
-/** The sound of each enemy's attack; anything not listed thumps. */
-const FOE_ATTACK: Record<string, Sfx> = {
+/** The sound of each class's plain attack. */
+const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast' };
+
+/** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
+const FOE_ATTACK: Record<Exclude<EnemyType, BossType>, Sfx> = {
   slime: 'squelch',
   bat: 'screech',
   bones: 'clack',
   wraith: 'wisp',
   spider: 'bite',
-  matriarch: 'bite',
   serpent: 'hiss',
   gargoyle: 'slam',
   crab: 'snip',
@@ -78,14 +81,17 @@ const FOE_ATTACK: Record<string, Sfx> = {
 };
 
 /** Bosses alternate two attacks: the sound of the first (odd) and the second (even). */
-const BOSS_ATTACK: Record<string, [Sfx, Sfx]> = {
+const BOSS_ATTACK: Record<BossType, [Sfx, Sfx]> = {
   warden: ['slam', 'toll'],
+  // Her bite and her stab sound alike.
+  matriarch: ['bite', 'bite'],
   keeper: ['beam', 'splash'],
   king: ['chain', 'beam'],
   eclipse: ['beam', 'slam'],
 };
 
-const MOVE: Record<string, Sfx> = {
+/** The sound of each of the climber's moves besides the plain attack. */
+const MOVE: Record<Exclude<ActKind, 'attack'>, Sfx> = {
   cleave: 'cleave',
   bash: 'bash',
   bulwark: 'bulwark',
@@ -162,7 +168,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
 
   for (const act of run.acts) {
     if (act.id <= prev.actSeq) continue;
-    if (act.kind === 'attack') out.push(g.save.classId === 'spellwright' ? 'cast' : 'swing');
+    if (act.kind === 'attack') out.push(g.save.classId ? ATTACK[g.save.classId] : 'swing');
     else out.push(MOVE[act.kind]);
   }
 
@@ -170,9 +176,10 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   const sameFoe = foe !== '' && foe === prev.foe;
   if (run.enemy && foe !== prev.foe && run.enemy.boss) out.push('boss');
   if (run.enemy && run.enemyAttackSeq > (sameFoe ? prev.foeAttacks : 0)) {
-    const alt = BOSS_ATTACK[run.enemy.type];
+    // An enemy type from outside this code (an old save, say) thumps.
+    const alt = (BOSS_ATTACK as Partial<Record<string, [Sfx, Sfx]>>)[run.enemy.type];
     if (alt) out.push(alt[run.enemyAttackSeq % 2 ? 0 : 1]);
-    else out.push(FOE_ATTACK[run.enemy.type] ?? 'thump');
+    else out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.enemy.type] ?? 'thump');
   }
 
   if (run.kills > prev.kills) out.push(run.dying?.boss ? 'bosskill' : 'kill');

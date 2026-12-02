@@ -223,6 +223,8 @@ export function textWidth(g: CanvasRenderingContext2D, text: string, font: strin
   const key = `${font}|${text}`;
   let w = textWidths.get(key);
   if (w === undefined) {
+    // Every number that ever floated would stay here otherwise; past a few hundred, start again.
+    if (textWidths.size > 500) textWidths.clear();
     g.font = font;
     w = g.measureText(text).width;
     textWidths.set(key, w);

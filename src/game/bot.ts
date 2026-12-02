@@ -67,7 +67,7 @@ export const BOT_PICKS: Record<string, Record<string, string[]>> = {
  * wants other picks than the ones made is worth a tree reset, as a sensible
  * player would pay for one on arriving there.
  */
-function useTree(g: Game) {
+function fillTree(g: Game) {
   const c = hero(g);
   const towerId = g.run?.towerId ?? g.save.towerId;
   const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId].crooked;
@@ -143,7 +143,7 @@ function wearWhatSuits(g: Game) {
 /** What a sensible player does at the gate: spend points, wear what suits, shop. */
 export function manage(g: Game) {
   const c = hero(g);
-  useTree(g);
+  fillTree(g);
   // Spread every point the way this tower's order says (points move freely).
   const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);
   const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);

@@ -11,7 +11,10 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 
 ## Commands
 
-- `npm run dev` / `npm run build` / `npm test` / `npm run typecheck`
+- `npm run dev` / `npm run build` / `npm test` / `npm run typecheck` / `npm run lint`
+  (oxlint: hook order and plain mistakes; typescript-eslint cannot run on
+  TypeScript 7). The Check workflow runs all four on every pull request and
+  branch push; the deploy runs them on `main`.
 - `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
@@ -250,6 +253,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `tuneFor` picks a tower's tune by its theme, so a new tower needs a tune
   named like its theme. Effects and music share
   the context in `src/audio.ts`; route new audio through its buses.
+- Content tables: a table that needs an entry for every skill, enemy, class
+  or move is keyed by its id type (`SkillId`, `CooldownSkillId`, `EnemyType`,
+  `BossType` in `data.ts`, `ClassId`, `ActKind`), so a new one missing from
+  it does not compile; a switch that must name every case ends in
+  `unhandled()` (`sim.ts`). The lookup tables (`SKILLS`, `ENEMIES`) stay
+  `Record<string, …>` because saves hold plain strings. What the compiler
+  cannot check (icons, rig clips, tower tiers, tunes, theme styles) is
+  checked from the data in `src/content.test.ts` and the render tests; loop
+  over `CLASS_IDS` and `classMoves`, never a hand-written list.
 - Saves: `src/persist.ts` reads the save and `migrateSave` upgrades it. Raise
   `SAVE_VERSION` (and `Save['version']`) with every migration. Nothing may
   write over a save the game could not read: it is backed up first, and a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, HIT_SIZE, LATE_KNEE, TOWERS, TOWER_ORDER, hitSize, rewardSteps, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
+import { CLASS_IDS, CROOKED_SPIRE, DEPTH_KNEE, HIT_SIZE, LATE_KNEE, TOWERS, TOWER_ORDER, hitSize, rewardSteps, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -283,7 +283,7 @@ describe('items', () => {
   });
 
   it('gives every class at least three kinds to choose from in every slot', () => {
-    for (const classId of ['knight', 'spellwright']) {
+    for (const classId of CLASS_IDS) {
       for (const slot of SLOTS) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(3);
@@ -430,7 +430,7 @@ describe('items', () => {
   });
 
   it('gives every slot at least two kinds to choose between, for both classes', () => {
-    for (const classId of ['knight', 'spellwright'] as const) {
+    for (const classId of CLASS_IDS) {
       for (const slot of ['weapon', 'offhand', 'armor', 'trinket'] as const) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(2);

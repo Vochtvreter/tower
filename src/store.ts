@@ -212,12 +212,22 @@ export function notifySoon() {
   notifyPending = true;
 }
 
+/**
+ * A redraw skipped while the tab was in the background. The climb goes on
+ * there, a few steps twice a second, but nobody sees the page, and an idle
+ * game can sit in a background tab for hours: it is drawn once when it is
+ * back in view.
+ */
+let missedRedraw = false;
+
 /** Redraw for this frame: a full one if anything but the climb changed. */
 function redrawFrame(climbMoved: boolean) {
   if (notifyPending) {
     notifyPending = false;
-    notify();
-  } else if (climbMoved) redraw();
+    changes++;
+  } else if (!climbMoved) return;
+  if (document.hidden) missedRedraw = true;
+  else redraw();
 }
 
 /** Re-render the calling component whenever the game or UI state changes. */
@@ -718,5 +728,9 @@ export function startLoop() {
   window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveNow();
+    else if (missedRedraw) {
+      missedRedraw = false;
+      redraw();
+    }
   });
 }

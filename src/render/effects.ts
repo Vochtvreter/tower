@@ -1,3 +1,5 @@
+import { ENEMIES } from '../game/data';
+import type { ActKind, ClassId } from '../game/types';
 import { clip } from './anim';
 import type { FxNode } from './fx';
 import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
@@ -77,7 +79,10 @@ function spellBolt(p: MoveFxParams): FxNode {
 const ARC: Keys = [[0, { o: 0, sx: -0.7, sy: 0.7, rot: 70 }], [0.2, { o: 1 }], [0.55, { o: 1, sx: -1.15, sy: 1.15, rot: -10 }], [1, { o: 0, sx: -1.3, sy: 1.3, rot: -45 }]];
 const GASH = (m: number): Keys => [[0, { o: 0, sx: -0.5, sy: 0.5 * m, rot: 30 }], [0.3, { o: 1 }], [0.7, { o: 1, sx: -1, sy: m, rot: 0 }], [1, { o: 0, sx: -1.05, sy: 1.05 * m, rot: -6 }]];
 
-const MOVES: Partial<Record<string, (p: MoveFxParams) => FxNode>> = {
+/** The effect of each of the climber's moves besides the plain attack, or null for a move that has none. A new move missing here does not compile. */
+const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | null> = {
+  // Raising the shield shows on the climber's rig, not as an effect.
+  bulwark: null,
   /* ---- knight ---- */
   cleave: (p) =>
     at(...AT.enemy(p.ey), [
@@ -243,9 +248,13 @@ function siphon(p: MoveFxParams): FxNode {
   );
 }
 
+/** Each class's plain attack. */
+const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt };
+
 /** The effect for one of the climber's moves, or null if it has none. */
 export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode | null {
-  const body = kind === 'attack' ? (classId === 'knight' ? knightSlash(p) : spellBolt(p)) : MOVES[kind]?.(p) ?? null;
+  const make = kind === 'attack' ? (ATTACKS as Partial<Record<string, (p: MoveFxParams) => FxNode>>)[classId] : (MOVES as Partial<Record<string, ((p: MoveFxParams) => FxNode) | null>>)[kind];
+  const body = make ? make(p) : null;
   if (!body) return null;
   return p.drain ? at(0, 0, [body, siphon(p)]) : body;
 }
@@ -256,7 +265,6 @@ export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode |
 const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];
 /** Enemies that borrow another enemy's effect: bites look like claw marks, stone fists like a club. */
 const LOOK: Record<string, string> = { spider: 'bat', serpent: 'bat', matriarch: 'bat', gargoyle: 'bones' };
-const VENOMOUS = new Set(['spider', 'serpent', 'matriarch', 'jelly']);
 
 export type { FoeFxParams };
 
@@ -324,7 +332,7 @@ export function foeFx(p: FoeFxParams): FxNode | null {
       kids = make(p);
     }
   }
-  return at(...FOE_AT, kids, VENOMOUS.has(p.type) ? { tone: 'venom' } : {});
+  return at(...FOE_AT, kids, ENEMIES[p.type]?.venom ? { tone: 'venom' } : {});
 }
 
 /* ================================================================== */
