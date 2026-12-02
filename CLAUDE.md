@@ -187,8 +187,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
   `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
-  seeds, both classes: about 45 seconds): each tower takes longer than the
-  one before. Retune there, with the bot, not by feel, and look at more seeds
+  seeds, both classes: about 50 seconds): each tower takes longer than the
+  one before, counting both classes together.
+- Tower rules: every tower after the first has one (`rule` on `TowerDef`,
+  described in `TOWER_RULES`, numbers next to it in `data.ts`): stacking
+  venom in the Fangs, the sea mends in the Beacon, the Weighing in the
+  Ziggurat, echoes in the Needle (`docs/tower-mechanics.md`). Each bends how
+  a climber is best built, and they live in the simulation, so forecasts and
+  the planner count them with no special case (a test checks a forecast of
+  each tower matches a real climb, and that taking a rule away changes it).
+  The Weighing changes stats, so `heroStats(c, rule)` takes the tower's rule:
+  combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
+  stats for a tower must pass its rule. The UI states a rule (gate card,
+  Towers screen, the tag by the map key, the Build tab's weighed stats) and
+  never says what to build. The bot has its own point spread (`ORDER`) and
+  picks (`BOT_PICKS`) per tower; when a rule changes, check them against
+  forecasts and the pacing test. Tower I stays raw. Retune there, with the bot, not by feel, and look at more seeds
   than the test does.
 - Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
   class: the class's own skill first, then rows of two skills that do the same
@@ -199,7 +213,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
   off at each tower's first clear, counted in `c.treeResets`). Nothing else
   may change a chosen row: `chooseSkill` only fills empty rows and
-  `buildProblem` refuses a plan that swaps one. The bot never resets.
+  `buildProblem` refuses a plan that swaps one. The bot resets only on
+  arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
+  player would for a tower rule.
   `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
   change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it

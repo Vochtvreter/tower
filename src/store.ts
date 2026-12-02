@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, migrateSave, ruleHere, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { claimMilestones } from './milestones';
@@ -135,7 +135,7 @@ let statsShown: { draw: number; hero: Character; stats: HeroStats } | null = nul
  */
 export function heroStatsNow(): HeroStats {
   const c = hero(game);
-  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c) };
+  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c, ruleHere(game)) };
   return statsShown.stats;
 }
 

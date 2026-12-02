@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
+import { CLASSES, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWER_RULES, WEIGH, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
@@ -7,6 +7,8 @@ import {
   findItem,
   hero,
   hitHere,
+  ruleHere,
+  weighedStats,
   itemName,
   itemSlot,
   owned,
@@ -161,6 +163,9 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const spare = unspentPoints(c);
   const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
   const hint = stat === 'armor' ? armorText(stats.armor) : stat === 'speed' ? speedText(stats) : info.hint;
+  // The Ziggurat's scales: the heaviest stat counts more, the lightest less.
+  const scales = ruleHere(game) === 'weighing' ? weighedStats(c.points) : null;
+  const weighed = scales?.heavy === stat ? 1 : scales?.light.includes(stat) ? -1 : 0;
   return (
     <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />
@@ -169,6 +174,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
           <span class="fs17">
             {info.name}
             {c.points[stat] > 0 && <span class="spent"> +{c.points[stat]} {c.points[stat] === 1 ? 'pt' : 'pts'}</span>}
+            {weighed !== 0 && <span class={`weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}> {weighed > 0 ? '+' : '−'}{Math.round(WEIGH * 100)}%</span>}
           </span>
           <span class="stat-value">{statText(stat, value)}</span>
         </div>

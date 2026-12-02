@@ -1,4 +1,5 @@
-import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
+import { tipProps } from '../store';
 import { climbing, hero, towerOpen } from '../game/sim';
 import { game, go, travel } from '../store';
 import { Bar } from './common';
@@ -164,6 +165,9 @@ export function TowerSelect() {
                     {here ? ' · you are here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
+                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text) : {})}>
+                    {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : 'No tower rule'}
+                  </div>
                   {open ? (
                     <>
                       <div class="row10 center">

@@ -1,17 +1,41 @@
 import { SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
-import { allocate, beginClimb, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
+import type { TowerRule } from './data';
+import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
 import type { Character, Game, Item, StatId } from './types';
-import { SLOTS } from './types';
+import { SLOTS, STAT_IDS } from './types';
 
 /**
- * How the bot spreads its points, round and round. Checked against forecasts of
- * every split in quarters: the knight does best spread evenly, the spellwright
- * leaning on power with some speed for her spells.
+ * How the bot spreads its points, round and round, by tower (towers it does not
+ * name use the first tower's). Checked against forecasts of every split in
+ * quarters: the knight does best spread evenly, the spellwright leaning on
+ * power with some speed for her spells. In the Ziggurat the scales reward a
+ * lean, so there each class leans on one stat and gives one up (checked by
+ * playing the tower with each lean: the right one beats an even split by
+ * about a third, the wrong one takes three times as long).
  */
-const ORDER: Record<string, StatId[]> = {
-  knight: ['health', 'power', 'armor', 'speed', 'health', 'power'],
-  spellwright: ['power', 'health', 'speed', 'power', 'health', 'armor'],
+const ORDER: Record<string, Record<string, StatId[]>> = {
+  knight: {
+    crooked: ['health', 'power', 'armor', 'speed', 'health', 'power'],
+    // Armor up, power given up: giving up speed instead costs him most of his hits and the climb.
+    ziggurat: ['armor', 'health', 'speed', 'armor', 'health', 'speed', 'armor', 'armor'],
+  },
+  spellwright: {
+    crooked: ['power', 'health', 'speed', 'power', 'health', 'armor'],
+    // Speed up, armor given up: her spells come round fast enough to end fights before they turn.
+    ziggurat: ['speed', 'power', 'health', 'speed', 'power', 'speed'],
+  },
 };
+
+function orderFor(classId: string, towerId: string): StatId[] {
+  return ORDER[classId][towerId] ?? ORDER[classId].crooked;
+}
+
+/** Points the order hands each stat out of `total`. */
+function spreadOf(order: StatId[], total: number): Record<StatId, number> {
+  const out: Record<StatId, number> = { health: 0, armor: 0, power: 0, speed: 0 };
+  for (let i = 0; i < total; i++) out[order[i % order.length]]++;
+  return out;
+}
 
 /** Damage of the timed skills, as a multiple of power. */
 function spellHits(n: ReturnType<typeof skillNumbers>): Record<string, number> {
@@ -32,14 +56,23 @@ export const BOT_PICKS: Record<string, Record<string, string[]>> = {
     // Glacial Tomb over Frost Script: freezing the Bell Warden keeps the Spire's boss from becoming a wall.
     crooked: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
     fangs: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
+    // The sea mends unless the enemy burns: Wildfire's burns hold it off.
+    beacon: ['siphon', 'tomb', 'storm', 'lifebind', 'wildfire'],
+    // The Needle's echoes lift every row; forecasts still put Siphon Verse (echoed hits leech too) and Storm Canto ahead.
   },
 };
 
-/** Choose a skill in every open row of the tree that has none yet. */
+/**
+ * Choose a skill in every open row of the tree that has none yet. A tower that
+ * wants other picks than the ones made is worth a tree reset, as a sensible
+ * player would pay for one on arriving there.
+ */
 function useTree(g: Game) {
   const c = hero(g);
   const towerId = g.run?.towerId ?? g.save.towerId;
   const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId].crooked;
+  const differs = c.skills.some((id) => SKILL_ROWS[c.classId].some((r, i) => i > 0 && r.skills.includes(id) && wanted.find((w) => r.skills.includes(w)) !== id));
+  if (differs) resetTree(g);
   // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
   const rest = SKILL_ROWS[c.classId].map((r) => r.skills[0]);
   c.skills = tidySkills(c.classId, c.level, [...c.skills, ...wanted, ...rest]);
@@ -51,8 +84,8 @@ function useTree(g: Game) {
  * "better". It is a rule of thumb for a sensible player, not something the
  * game shows anyone.
  */
-export function buildWorth(c: Character, venom: boolean, heft?: number): number {
-  const s = heroStats(c);
+export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: TowerRule): number {
+  const s = heroStats(c, rule);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
   if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
   if (c.skills.includes('storm')) hits *= 1 + skillNumbers().storm / 5;
@@ -71,6 +104,10 @@ function venomous(g: Game): boolean {
   return TOWERS[g.run?.towerId ?? g.save.towerId].theme === 'fangs';
 }
 
+function ruleOfTower(g: Game): TowerRule | undefined {
+  return TOWERS[g.run?.towerId ?? g.save.towerId].rule;
+}
+
 /** How big the usual hit counts against armor around the middle of the tower the bot is climbing. */
 function heftOf(g: Game): number {
   return hitSize(floorDepth(TOWERS[g.run?.towerId ?? g.save.towerId], 7));
@@ -79,7 +116,7 @@ function heftOf(g: Game): number {
 /** The build's worth with `item` worn in its slot. */
 function worthWith(g: Game, item: Item): number {
   const c = hero(g);
-  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g), heftOf(g));
+  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g), heftOf(g), ruleOfTower(g));
 }
 
 /** Put on whatever in the collection makes the build worth most, slot by slot. */
@@ -89,7 +126,7 @@ function wearWhatSuits(g: Game) {
   for (let pass = 0; pass < 2; pass++) {
     for (const slot of SLOTS) {
       let best: Item | null = null;
-      let worth = buildWorth(c, venomous(g), heftOf(g));
+      let worth = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
       for (const item of g.save.collection) {
         if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
         const w = worthWith(g, item);
@@ -107,16 +144,15 @@ function wearWhatSuits(g: Game) {
 export function manage(g: Game) {
   const c = hero(g);
   useTree(g);
-  let n = c.points.health + c.points.armor + c.points.power + c.points.speed;
-  while (unspentPoints(c) > 0) {
-    const order = ORDER[c.classId];
-    allocate(g, order[n % order.length], 1);
-    n++;
-  }
+  // Spread every point the way this tower's order says (points move freely).
+  const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);
+  const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);
+  for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
+  for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   wearWhatSuits(g);
   // Buy the offers that lift the build most for their price, as long as one clearly does.
   for (let guard = 0; guard < 6; guard++) {
-    const now = buildWorth(c, venomous(g), heftOf(g));
+    const now = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
     const offers = g.save.shop
       .filter((item) => canUse(item, c.classId) && buyPrice(item) <= g.save.gold)
       .map((item) => ({ item, gain: worthWith(g, item) / now - 1 }))

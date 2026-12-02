@@ -415,10 +415,10 @@ export const ENEMIES: Record<string, EnemyDef> = {
   priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
   king: { id: 'king', name: 'The Hanged King', hp: 4.2, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 
-  glass: { id: 'glass', name: 'Glass Shard', hp: 1.2, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
-  eye: { id: 'eye', name: 'Void Eye', hp: 0.7, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
-  herald: { id: 'herald', name: 'Star Herald', hp: 1.2, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
-  eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.0, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+  glass: { id: 'glass', name: 'Glass Shard', hp: 1.45, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
+  eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
+  herald: { id: 'herald', name: 'Star Herald', hp: 1.5, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
+  eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.5, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 };
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */
@@ -481,6 +481,38 @@ export function rewardSteps(depth: number): number {
 }
 
 /* ------------------------------------------------------------------ */
+/* Tower rules                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Every tower after the first bends how a climber is best built, each a
+ * different way (docs/tower-mechanics.md): the Fangs leans on health, the
+ * Beacon on power, the Ziggurat on how points are split and the Needle on
+ * skills. Rules live in the simulation, so forecasts and the planner count
+ * them like anything else.
+ */
+export type TowerRule = 'stacking' | 'mending' | 'weighing' | 'echoes';
+
+export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
+  stacking: { name: 'Stacking venom', text: 'Poison stacks: up to 3 bites at once, each running its own course. A parried bite leaves no poison, nor does one that is dodged, blocked or warded.' },
+  mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph, burning or wounded by Rend.' },
+  weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. A tie for most tips nothing, and an even split is left as it is.' },
+  echoes: { name: 'Echoes', text: 'Every skill on a timer echoes a moment later at half strength: half the damage, stun, slow, ward or heal. Skills that come with hits (Cleave, Storm Canto) and skills that never fire do not.' },
+};
+
+/** Stacking venom: most poisons running at once. */
+export const VENOM_STACKS = 3;
+/** The sea mends: share of an enemy's health regained per second; a boss mends half as fast. */
+export const MEND_RATE = 0.05;
+/** Seconds an Ember Glyph sears an enemy, holding off its mending. */
+export const SEAR_TIME = 2;
+/** The Weighing: how much more the heaviest stat counts, and less the lightest. */
+export const WEIGH = 0.25;
+/** Echoes: strength of an echo, and how long after the skill it comes. */
+export const ECHO_SHARE = 0.5;
+export const ECHO_DELAY = 0.6;
+
+/* ------------------------------------------------------------------ */
 /* Towers                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -521,6 +553,8 @@ export interface TowerDef {
   pools: { from: number; types: string[] }[];
   /** The tower that must be cleared before this one opens. */
   requires?: string;
+  /** The tower's own rule (TOWER_RULES), if it has one. The first tower has none. */
+  rule?: TowerRule;
   /** Floors from the ground up. */
   floors: FloorDef[];
 }
@@ -564,6 +598,7 @@ export const CROOKED_SPIRE: TowerDef = {
  */
 export const TWIN_FANGS: TowerDef = {
   id: 'fangs',
+  rule: 'stacking',
   numeral: 'II',
   name: 'The Twin Fangs',
   blurb: 'Two thin spires joined by rope bridges. Its dwellers bite, and the bites are poisoned.',
@@ -601,12 +636,13 @@ export const TWIN_FANGS: TowerDef = {
  */
 export const DROWNED_BEACON: TowerDef = {
   id: 'beacon',
+  rule: 'mending',
   numeral: 'III',
   name: 'The Drowned Beacon',
   blurb: 'A lighthouse half sunk in a stormy sea. Its lamp still burns, and something still keeps it.',
   theme: 'beacon',
   columns: 9,
-  baseDepth: 18,
+  baseDepth: 19,
   boss: 'keeper',
   requires: 'fangs',
   pools: [
@@ -639,12 +675,13 @@ export const DROWNED_BEACON: TowerDef = {
  */
 export const HANGING_ZIGGURAT: TowerDef = {
   id: 'ziggurat',
+  rule: 'weighing',
   numeral: 'IV',
   name: 'The Hanging Ziggurat',
   blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
   theme: 'ziggurat',
   columns: 9,
-  baseDepth: 27,
+  baseDepth: 29,
   boss: 'king',
   requires: 'beacon',
   pools: [
@@ -676,12 +713,13 @@ export const HANGING_ZIGGURAT: TowerDef = {
  */
 export const STARLESS_NEEDLE: TowerDef = {
   id: 'needle',
+  rule: 'echoes',
   numeral: 'V',
   name: 'The Starless Needle',
   blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
   theme: 'needle',
   columns: 9,
-  baseDepth: 35,
+  baseDepth: 36,
   boss: 'eclipse',
   requires: 'ziggurat',
   pools: [

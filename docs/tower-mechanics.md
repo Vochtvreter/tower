@@ -1,6 +1,8 @@
-# A rule for each tower (brainstorm)
+# A rule for each tower
 
-Ideas, not built yet.
+The four recommended rules are built (see "What was built" at the end, which
+also says where the numbers ended up and what forecasts showed). The
+alternatives below are still only ideas.
 
 ## The idea
 
@@ -18,8 +20,8 @@ last two towers ask for a rebuild rather than a nudge:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | II Twin Fangs | Venom (stacking) | Health | Armor | Mossweave Robe, Antivenom Vial, Buckler, Windcloak | Tower Shield, Runed Aegis | Iron Will, Siphon Verse, Second Wind | Riposte, Ward Page |
 | III Drowned Beacon | The sea mends | Power | Health | Greataxe, Runed Aegis, Ember Grimoire | Ward Codex, Mossweave Robe | Rend, Wildfire, Meteor Verse | Executioner, Quickened Ink |
-| IV Hanging Ziggurat | The Weighing | The stat you put most points in | The stat you put fewest in | Kinds whose cost falls on the stat you give up | Kinds that cost the stat you lean on | (none: it weighs points) | |
-| V Starless Needle | Echoes | Speed | Crit (relatively) | War Horn, Focus Orb, Ember Grimoire, Quick Band, Greataxe | Storm Folio | Second Wind, Bulwark, Ward Page, Meteor Verse, Rend | Unbroken, Last Stand, Siphon Verse, Storm Canto, Executioner |
+| IV Hanging Ziggurat | The Weighing | The stat you put most points in | Every stat you put fewest in | Kinds whose cost falls on the stat you give up | Kinds that cost the stat you lean on | (none: it weighs points) | |
+| V Starless Needle | Echoes | Speed | Crit (relatively) | War Horn, Focus Orb, Ember Grimoire, Quick Band | Storm Folio | Timed skills, a little (Meteor Verse) | Storm Canto, a little |
 
 Each rule needs more than one answer: a stat, an item kind and a skill pick
 should each help, so a player can lean into the tower without throwing away
@@ -80,19 +82,20 @@ tower. Only stat points are weighed, not gear:
 
 - The stat with the **most** points counts **25% more**, in full (items
   included).
-- The stat with the **fewest** points counts **25% less**.
-- Where stats tie for most or fewest, the scales do not tip: an even split
-  gets nothing and loses nothing.
+- Every stat that shares the **fewest** points counts **25% less**.
+- A tie for most tips nothing, and an even split is left as it is. Leaning on
+  one stat and spreading the rest evenly weighs all the rest down, so a lean
+  means choosing what to give up.
 
 What it does to a build:
 - The even split, which is never far from the best anywhere else (ISSUES.md),
   is the one build that gets nothing here. Every other build has to answer
   two questions: what do I lean on, and what do I give up?
-- Both classes have real answers. A Knight can lean on armor and give up
-  speed (Tower Shield's cost then lands on a stat he no longer cares about),
-  or lean on health for the Fangs' habits. A Spellwright can lean on power
-  and give up armor, which also makes the Ember Grimoire's, Storm Folio's and
-  Windcloak's costs cheap.
+- Both classes have real answers, and they differ (measured, see "What was
+  built"): the Knight does best leaning on armor and giving up power, the
+  Spellwright leaning on speed and giving up armor (which also makes the
+  Ember Grimoire's, Storm Folio's and Windcloak's costs cheap). Giving up
+  speed is a disaster for either.
 - Item costs become part of the plan: put the costs on the stat you give up.
 - Points move freely, so this is a rebuild at the gate, not a new climber.
   The Build tab shows which stat the scales favour and which they weigh down,
@@ -114,19 +117,21 @@ Alternatives:
 
 The black glass echoes. Every skill on a timer fires a second time, a moment
 later, at half strength: half the damage, half the stun or slow, half the
-ward or heal. Passive skills, which never fire, do not echo. Cleave (every
-4th hit) counts as a timed strike here, so the Knight's own skill echoes as
-the Spellwright's Ember Glyph does.
+ward or heal. Passive skills, which never fire, do not echo, and neither do
+skills that come with hits (Cleave, Storm Canto): echoing Cleave on top of
+the Knight's cooldown skills made the Needle a stroll for him.
 
 What it does to a build:
 - Skills are worth half as much again, so whatever brings them back sooner
   is too: speed (through `tempo`), War Horn, Focus Orb, Quickened Ink, and
   the Ember Grimoire's spell power.
-- Most skill rows have one timed and one passive skill, so the Needle tips
-  them: Second Wind over Unbroken, Bulwark over Last Stand, Rend over
-  Executioner, Ward Page over Siphon Verse, Meteor Verse over Storm Canto.
+- Most skill rows have one timed and one passive skill, so the Needle was
+  meant to tip them towards the timed one. Measured, it mostly lifts every
+  build instead: Meteor Verse closes on Storm Canto, but Siphon Verse stays
+  ahead of Ward Page (echoed hits leech too) and Second Wind's lead over
+  Unbroken does not grow.
 - Gear that only makes basic hits better (Storm Folio's crits) falls behind
-  skill gear. The Greataxe holds up: a faster Cleave echoes more often.
+  skill gear.
 - A spectacle for the last tower: every skill's effect replays in violet
   glass a beat later.
 
@@ -142,29 +147,56 @@ Alternatives:
   climb, lost when you fall. Momentum inside a climb; it changes the feel
   more than the build, so it could ride along with either rule.
 
-## How it would fit the code
+## What was built
 
-- A `rule` id on `TowerDef` in `data.ts`, read by combat in `sim.ts`. It is
-  tower data, so forecasts and the planner pick it up with no changes, and
-  the simulation stays repeatable for a seed.
-- The rule is stated plainly on the gate card and the Towers screen ("Healing
-  is halved for a while after a mummy's hit; wards are not healing"). The UI
-  states the rule and never says what to build: choosing is the player's job
-  (CLAUDE.md, Items).
-- The bot gets a per-tower stat order and per-tower picks (`BOT_PICKS` already
-  has a slot per tower), and needs to reset the tree on reaching a new tower,
-  or it will play every tower with its Spire build and the pacing test will
-  hide what the rules do.
-- After each rule: the quarter-split sweep for that tower (the best split
-  should lean to its stat), both skills of each row against each other in
-  that tower, and the pacing test.
+All four recommended rules, as `rule` on each tower and `TOWER_RULES` in
+`src/game/data.ts`, played in `src/game/sim.ts`, so forecasts, the planner and
+the balance bot all see them. The Spire has none.
 
-## Order to try them in
+- **Stacking venom (Fangs).** Up to `VENOM_STACKS` (3) poisons at once, each
+  with its own timer; a parried bite leaves none (dodged, blocked and warded
+  ones never did).
+- **The sea mends (Beacon).** `MEND_RATE` (5%) of an enemy's health a second,
+  half for a boss; held off by an open wound (Rend), a burn (Wildfire), or
+  `SEAR_TIME` (2 s) after an Ember Glyph. 3% with a 3 s sear barely slowed
+  anyone, since Ember Glyph and Rend hold it off most of the time.
+- **The Weighing (Ziggurat).** The stat with the most points counts `WEIGH`
+  (25%) more if no other stat ties it, and every stat that shares the fewest
+  counts 25% less; an even split is left alone. The first version only
+  weighed down a lone lightest stat, which let "one stat up, the rest even"
+  dodge the cost.
+- **Echoes (Needle).** Every skill on a cooldown echoes `ECHO_DELAY` (0.6 s)
+  later at `ECHO_SHARE` (half) strength; Bulwark's block echoes as a glass
+  shield that halves the next hit. Cleave was meant to echo too, but on top
+  of the Knight's many cooldown skills it made him clear the Needle in half
+  the Spellwright's time, so skills that come with hits (Cleave, Storm Canto)
+  do not echo.
 
-1. **Stacking venom (II).** Small, and the answers already exist.
-2. **The Weighing (IV).** A few lines in `heroStats`, plus showing it on the
-   Build tab; the most direct hit on the even-split issue.
-3. **The sea mends (III).** Needs the burn and wound checks in combat.
-4. **Echoes (V).** A queue of half-strength repeats in combat, and an echo
-   for each skill's effect on the canvas: the most work, and the most to
-   watch.
+What forecasts show (bot-played saves, 60 climbs each, depth in rooms, the
+rule on / off):
+
+| Where | Choice | Rule on | Rule off |
+| --- | --- | --- | --- |
+| Beacon, Knight | Rend / Executioner | 6.1 / 2.3 | 6.3 / 5.8 |
+| Beacon, Spellwright | Wildfire / Quickened Ink | 8.3 / 5.3 | 8.2 / 8.0 |
+| Needle, Spellwright | Ward Page / Siphon Verse | 4.6 / 7.1 | 3.8 / 6.0 |
+| Needle, Spellwright | Meteor Verse / Storm Canto | 6.9 / 7.1 | 5.0 / 6.0 |
+| Needle, Knight | Second Wind / Unbroken | 12.3 / 10.9 | 6.6 / 4.7 |
+| Fangs, Knight | even / health-heavy / armor-heavy split | 8.7 / 8.7 / 5.5 | 9.1 / 9.0 / 5.7 |
+
+And playing the Ziggurat with each lean (bot, two seeds, minutes to clear):
+the Knight takes 270 to 320 with an even split, 160 to 200 leaning on armor
+and giving up power, and over 720 if he gives up speed; the Spellwright 320
+to 440 even, 140 to 170 leaning on speed and giving up armor, and over 720 if
+she gives up speed.
+
+So:
+- The Beacon and the Ziggurat do what they were meant to: one skill in a row,
+  or one lean, decides the tower.
+- The Needle's echoes mostly lift every build (2 to 6 rooms) rather than
+  tipping rows: Siphon Verse stays ahead of Ward Page, because echoed hits
+  leech too. Meteor Verse does close on Storm Canto.
+- Stacking venom makes the Fangs harder (about 20 minutes a class) but barely
+  moves the best point split.
+
+ISSUES.md has these as open items.

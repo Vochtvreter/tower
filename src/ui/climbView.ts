@@ -49,8 +49,10 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
   const timed = run.phase === 'walk' || run.phase === 'climb';
   const fighting = run.phase === 'fight';
   // A skill holds its pose for a moment, so the next basic hit does not cut it short.
-  const skillAct = fighting ? [...run.acts].reverse().find((a) => a.kind !== 'attack' && run.time - a.at < SKILL_POSE) : undefined;
-  const lastAct = skillAct ?? (fighting ? run.acts[run.acts.length - 1] : undefined);
+  // Echoes (the Needle's rule) replay a move's effect, not the climber's pose.
+  const moves = run.acts.filter((a) => !a.echo);
+  const skillAct = fighting ? [...moves].reverse().find((a) => a.kind !== 'attack' && run.time - a.at < SKILL_POSE) : undefined;
+  const lastAct = skillAct ?? (fighting ? moves[moves.length - 1] : undefined);
   const pose = lastAct ? (lastAct.kind === 'attack' && lastAct.id % 2 ? 'attack-b' : lastAct.kind) : null;
   const leveled = run.time - run.leveledAt < 2.2;
   return {

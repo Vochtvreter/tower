@@ -986,3 +986,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .t-glow.void { background: radial-gradient(ellipse at 50% 40%, rgba(166, 91, 255, .22) 0, transparent 66%); }
 .needle-star { position: absolute; left: 50%; top: 10px; z-index: 1; width: 20px; height: 20px; transform: translateX(-50%); background: #f6f0ff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 .needle-star.out { background: #45377a; }
+
+/* tower rules: the tag under the floor plate, the line on the gate card, the Weighing on the Build tab */
+.rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
+.rule-line { color: var(--soft); line-height: 1.15; }
+.rule-line b { color: var(--amber); }
+.weighed { font-size: 14px; cursor: help; }
+.weighed.up { color: #8be05c; }
+.weighed.down { color: #ff5d6c; }

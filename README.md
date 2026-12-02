@@ -182,8 +182,29 @@ climb keeps running while you manage things.
   Ziggurat, an upside-down sandstone pyramid hung on chains under a dusk sky,
   entered at its point and widening up to a throne that spans its top; and
   the Needle, a spike of black glass in a sky with hardly a star left, with
-  glass islands reached on bridges of starlight. The Spire stays plain; ideas for a
-  rule in each later tower that changes how to build for it are in
+  glass islands reached on bridges of starlight.
+- **Tower rules.** The Spire is plain. Every later tower has a rule that
+  changes how to build for it, shown on the Towers screen, on the gate card
+  and next to the map key:
+  - **Twin Fangs, stacking venom.** Up to three poisons run at once, each on
+    its own timer; a parried bite leaves none. Health, regen and Iron Will
+    carry you.
+  - **Drowned Beacon, the sea mends.** Enemies regain 5% of their health a
+    second unless seared by Ember Glyph, burning (Wildfire) or wounded
+    (Rend). A Knight without Rend or a Spellwright without Wildfire stalls.
+  - **Hanging Ziggurat, the Weighing.** The stat with the most points counts
+    25% more, every stat with the fewest 25% less; an even split is left as
+    it is. The Build tab marks what the scales do. Which lean works differs
+    by class, and the wrong one is ruinous.
+  - **Starless Needle, echoes.** Every skill on a cooldown fires again a
+    moment later at half strength (half the damage, stun, slow, ward or
+    heal), replayed in violet glass; Bulwark's block echoes as a glass shield
+    that halves the next hit.
+
+  Rules are part of the simulation, so forecasts and the build planner count
+  them: try a build for a tower in the planner before climbing it. A tree
+  reset is cheaper after each tower's first clear, which is the moment to
+  rebuild. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
 - **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
   marked in gold on the floor ruler, the floor pips and the room minimap, and a
@@ -218,13 +239,15 @@ climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
 tower is a slope and not a wall. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in two and a half, the Beacon in about three and a
-quarter, the Ziggurat in four and a half and the Needle in five and a half,
-some eighteen hours of climbing in all. Past the second tower enemies and
+about two hours, the Fangs in three, the Beacon in about three and a third,
+the Ziggurat in about four and the Needle in five and a quarter, some
+seventeen and a half hours of climbing in all (both classes averaged: a
+tower's rule can suit one class better, so one class can find a later tower
+about as quick as the one before). Past the second tower enemies and
 rewards both grow more gently per floor (`LATE_KNEE` in `data.ts`), so gear
 tiers and levels can keep up without levels running into the hundreds: the
-climber is around level 11 at the Spire's top, 28 at the Fangs', and about
-50, 80 and 115 at the later three. A new tower starts fast (it overlaps the
+climber is around level 11 at the Spire's top, 30 at the Fangs', and about
+55, 80 and 115 to 135 at the later three. A new tower starts fast (it overlaps the
 top of the last one, so the first climb gets several floors in) before it
 slows again.
 `src/game/balance.test.ts` pins all of this down.

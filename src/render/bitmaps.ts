@@ -64,6 +64,9 @@ function applyMatrix(m: Matrix, rgb: number[]): number[] {
   return [0, 1, 2].map((r) => Math.min(1, Math.max(0, m[r * 3] * rgb[0] + m[r * 3 + 1] * rgb[1] + m[r * 3 + 2] * rgb[2])));
 }
 
+/** An echo in the Needle's glass: everything violet. */
+const ECHO = [sepia(), hueRotate(220), saturate(3), brightness(1.1)];
+
 /** `.chilled`: sepia(1) hue-rotate(160deg) saturate(1.9) brightness(1.08), one step after another. */
 const CHILL = [sepia(), hueRotate(160), saturate(1.9), brightness(1.08)];
 
@@ -105,6 +108,7 @@ export function toned(fill: string, tone: Tone): string {
 function tonedNow(fill: string, tone: Tone): string {
   if (fill === 'transparent') return fill;
   if (tone === 'venom') return through(fill, VENOM);
+  if (tone === 'echo') return through(fill, ECHO);
   if (tone === 'ghost') return through(fill, GHOST);
   if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);

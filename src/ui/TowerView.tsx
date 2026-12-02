@@ -1,6 +1,6 @@
 import { Component } from 'preact';
 import type { CSSProperties } from 'preact';
-import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
+import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unchosenRows, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
@@ -473,7 +473,14 @@ function GateCard() {
                 </li>
               </ul>
             ) : (
-              <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+              <>
+                <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+                {tower.rule && (
+                  <span class="fs14 rule-line">
+                    <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
+                  </span>
+                )}
+              </>
             )}
           </>
         )}
@@ -588,6 +595,11 @@ export function TowerView() {
       </button>}
 
       <div class="legend-wrap">
+        {tower.rule && (
+          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text)}>
+            Tower rule: {TOWER_RULES[tower.rule].name}
+          </div>
+        )}
         {legendOpen && (
           <div class="legend" id="map-key">
             <div><i class="sw lit" />Cleared</div>

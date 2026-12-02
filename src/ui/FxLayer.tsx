@@ -154,7 +154,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   s.foeKey = foeKey;
   // the room's motion, restarted the way useReplay restarted it in the DOM
   const fighting = run.phase === 'fight';
-  const heavy = fighting ? [...run.acts].reverse().find((a) => HEAVY.has(a.kind)) : undefined;
+  const heavy = fighting ? [...run.acts].reverse().find((a) => HEAVY.has(a.kind) && !a.echo) : undefined;
   const shakeKey = heavy ? `${heavy.id}` : '';
   if (shakeKey !== s.shake.key) s.shake = { key: shakeKey, kind: heavy ? (heavy.kind === 'storm' || heavy.kind === 'meteor' ? heavy.kind : 'heavy') : '', at: now };
   const quake = e && e.boss ? (run.enemyAttackSeq === 0 ? 'land' : run.enemyAttackSeq % 2 ? 'slam' : 'toll') : '';
@@ -166,7 +166,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const siphon = c.skills.includes('siphon');
   for (const a of newActs) {
     const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && DRAINS.has(a.kind), still });
-    if (node) s.moves.push(startFx(node, now, speed));
+    // An echo (the Needle's rule) replays the effect in violet glass, a little fainter.
+    if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.8 } } : node, now, speed));
   }
   if (newFoe && e) {
     const { left, feet } = foePlace(e);

@@ -147,32 +147,67 @@ more than a pick should decide. If Ward Page should hold its own there, the
 lever is something wards do about poison, not a bigger ward: a bigger ward
 also lifts it in the Spire, where it is even now.
 
-## The Spellwright is slower than the Knight in the later towers, most in the Beacon
+## The classes take the later towers at different speeds
 
-Found 2026-12-02, with towers III to V. Bot-played, seeds 1 to 4 (× 7919),
-median minutes to clear each tower (Knight / Spellwright): Spire 114 / 126,
-Fangs 132 / 183, Beacon 148 / 245, Ziggurat 246 / 303, Needle 289 / 363.
-The gap was about 2x before the usual hit started to count for more against
-armor past the second tower (`hitSize`): with armor measured against a fixed
-100, late-game armor blocked over 90% of usual hits and Iron Will (which caps
-hits at the usual size) made the knight nearly untouchable. What is left is
-largest in the Beacon. Two things there cost the Spellwright most: the Brine
-Crab's armor (at [20, 2] instead of [60, 10] her median drops to about 200
-minutes, the Knight's barely moves) and the Storm Jelly's poison (without it,
-about 250 → 200 as well). Both stay because they are the Beacon's character
-(armored crabs, stinging jellies); if the gap should close, look at what the
-Spellwright has against armor and against poison, not at the tower. The bot
-also never resets the tree, so it plays every tower with the picks it made
-in the Spire.
+Found 2026-12-02, with towers III to V and their rules. Bot-played, seeds 1
+to 4 (× 7919), median minutes to clear (Knight / Spellwright): Spire 114 /
+126, Fangs 156 / 206, Beacon 184 / 218, Ziggurat 271 / 190, Needle 268 /
+368. Both classes together take longer tower by tower (that is what the
+pacing test checks), but each class has a flat spot: the Knight takes about
+as long in the Needle as in the Ziggurat, and the Spellwright clears the
+Ziggurat faster than the Beacon, because her best lean under the Weighing
+(speed up, armor down) pays her more than his (armor up, power down) pays
+him. The Spellwright is also slower than the Knight everywhere but the
+Ziggurat; before the usual hit counted for more against armor past the
+second tower (`hitSize`), the gap was about 2x. In the Beacon the Brine
+Crab's armor and the Storm Jelly's poison cost her most (a measurement from
+before the rules: at crab armor [20, 2] her median dropped from about 245 to
+200 minutes). Luck between seeds is large in the late towers (one Needle
+climb took 48 minutes, another 549), so look at four or more seeds.
 
-## Levels run to about 115 by the last tower
+## The Needle's echoes lift every build more than they reshape it
+
+Found 2026-12-02, with the tower rules. Forecasts on bot-played saves (60
+climbs, depth in rooms, rule on / off): Spellwright Ward Page / Siphon Verse
+4.6 / 7.1 against 3.8 / 6.0; Meteor Verse / Storm Canto 6.9 / 7.1 against 5.0
+/ 6.0; Knight Second Wind / Unbroken 12.3 / 10.9 against 6.6 / 4.7. Echoes add
+1 to 6 rooms to everything; only Meteor Verse against Storm Canto narrows
+much. Siphon Verse stays ahead of Ward Page because echoed hits leech too.
+The Needle's enemies have more health to make up for the lift. If the Needle
+should ask for a different build, an echo that only repeats damage and
+control (not leech, heals or wards), or a weaker echo with a bigger share for
+skills that fire rarely (Meteor Verse, Glacial Tomb), would tip the rows
+more; measure with the same forecasts.
+
+## Stacking venom barely moves the best build in the Fangs
+
+Found 2026-12-02, with the tower rules. It makes the Fangs about 20 minutes
+longer for each class, but the best split of points hardly changes: Knight
+at the Spire's top, Fangs forecasts (rooms, rule on / off): even split 8.7 /
+9.1, health-heavy 8.7 / 9.0, armor-heavy 5.5 / 5.7. Poison is small next to a
+bite (`VENOM_SHARE`), so even three stacks do not shift health against armor.
+A bigger share in the Fangs only, or a poison that grows with each stack,
+would; retune the Fangs' pacing after.
+
+## The Weighing punishes giving up speed very hard
+
+Found 2026-12-02. Playing the Ziggurat with each lean (bot, two seeds,
+minutes to clear): any lean that puts the fewest points in speed takes over
+12 hours for either class, against 2.5 to 5 for the others. Speed feeds hits,
+skills (`tempo`) and through them how fast fights end, so a quarter less of
+it compounds with fury. It is a real lesson for the tower, but a player
+testing leans at the gate could read it as broken. The planner's forecast
+shows it before the climb.
+
+## Levels run past 100 by the last tower
 
 Found 2026-12-02, with towers III to V. Levels give only points, so they are
 one of the two engines that carry a climber up (gear tiers are the other, and
 can only step about 1.85x a tower). With experience growing more gently past
-the second tower (`REWARD_SOFTEN`), the bot is around level 50 at the Beacon's
-top, 80 at the Ziggurat's and 105 to 125 at the Needle's (it was 300 before
-that). That is 20 to 35 levels a tower where the first two take about a dozen,
+the second tower (`REWARD_SOFTEN`), the bot is around level 50 to 65 at the
+Beacon's top, 65 to 125 at the Ziggurat's and 90 to 145 at the Needle's (it
+was 300 before that; a long tower brings more levels into the next one, which
+then goes faster). That is 20 to 35 levels a tower where the first two take about a dozen,
 and with flat points (225 health each) a late point means less. The skill
 tree is full by level 14, so nothing new arrives with those levels. If later
 levels should feel like events again, the lever is fewer, bigger points late
@@ -186,4 +221,5 @@ lucky climb can reach a floor early and make the next step look like a wall:
 the Spellwright on seeds 1 and 2 first reached the Needle's top floor at about
 40% of her climb, then took the rest to clear it, dying mostly on floors 6 to
 11, not to the Eclipse (2 of 79 climbs). The pacing test holds the median step
-under 45% and every step under 65%.
+under 45% and every step under 75% (with the tower rules one Needle climb
+came to 67%).
