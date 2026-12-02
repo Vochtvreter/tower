@@ -62,3 +62,12 @@ the test's 40% ceiling for any one floor; on the other five seeds his
 biggest floor is 23 to 35%. His deaths there are mostly big Serpent and
 Wraith hits, which armor stops less of now. Levers: the Knight's tower II
 kinds, `USUAL_HIT`, or Fang Root's mix. Rerun six seeds after any of them.
+
+## Gold has little to buy
+
+Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
+sells rare at most and only what the collection would keep, so once a
+climber holds rares of their kinds the shop has nothing for them. A
+bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
+still pays for new stock, but nothing meaningful scales with it. Needs a new
+use for gold (one that does not bring back an item score or an equip-best).

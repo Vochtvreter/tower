@@ -56,8 +56,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   needs at least three kinds in every slot. Do not add a single "item score"
   or an equip-best to the game: choosing kinds is the player's job. The
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
-  and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`; the shop
-  never sells above rare. After changing item or stat numbers, run the pacing
+  and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
+  higher up a tower, a little better from bosses, uniques only from bosses;
+  the shop never sells above rare. A tower's uniques must outrank the next
+  tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
+  and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
   against hit size (`blockShare(armor, size)`; an enemy hit counts as 100 when
