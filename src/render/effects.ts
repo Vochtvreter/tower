@@ -1,6 +1,7 @@
 import { ENEMIES } from '../game/data';
 import type { ActKind, ClassId } from '../game/types';
 import { clip } from './anim';
+import { foeLook } from './looks';
 import type { FxNode } from './fx';
 import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
 import type { FoeFxParams, Keys } from './fxKit';
@@ -263,8 +264,6 @@ export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode |
 /* What each enemy attack does to the climber                           */
 /* ================================================================== */
 const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];
-/** Enemies that borrow another enemy's effect: bites look like claw marks, stone fists like a club. */
-const LOOK: Record<string, string> = { spider: 'bat', serpent: 'bat', matriarch: 'bat', gargoyle: 'bones' };
 
 export type { FoeFxParams };
 
@@ -272,7 +271,7 @@ export type { FoeFxParams };
 const TOWER_FOE_FX: Partial<Record<string, (p: FoeFxParams) => FxNode[]>> = { ...BEACON_FOE_FX, ...ZIGGURAT_FOE_FX, ...NEEDLE_FOE_FX };
 
 export function foeFx(p: FoeFxParams): FxNode | null {
-  const type = LOOK[p.type] ?? p.type;
+  const type = foeLook(p.type).attackLike ?? p.type;
   let kids: FxNode[];
   switch (type) {
     case 'slime':
@@ -422,7 +421,8 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
   }
   if (s.stunned && !s.frozen) {
     // stunOrbit: seeing stars
-    const top = type === 'slime' ? w * 0.24 : type === 'bat' ? w * 0.06 : -4;
+    const stars = foeLook(type).stars;
+    const top = stars !== undefined ? w * stars : -4;
     out.push(
       at(
         w * 0.5,

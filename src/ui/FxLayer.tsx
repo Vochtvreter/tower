@@ -8,6 +8,7 @@ import type { FxRun } from '../render/fx';
 import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
+import { MOVE_LOOKS, shakingMove } from '../render/looks';
 import { clip, play } from '../render/anim';
 import type { Clip } from '../render/anim';
 import { SceneContext } from './SceneLayer';
@@ -26,16 +27,19 @@ const AUTHORED_TOP = 380 - (594 * 2) / 3;
  */
 const SHAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.15, { x: 6, y: -3 }], [0.3, { x: -6, y: 3 }], [0.45, { x: 4, y: 2 }], [0.6, { x: -3, y: -2 }], [0.8, { x: 2, y: 1 }], [1, { x: 0, y: 0 }]];
 const QUAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.12, { x: 0, y: 6 }], [0.28, { x: -4, y: -4 }], [0.44, { x: 3, y: 3 }], [0.6, { x: -2, y: -2 }], [0.8, { x: 1, y: 1 }], [1, { x: 0, y: 0 }]];
-const SHAKE: Record<string, Clip> = {
-  heavy: clip(0.3, 'linear', SHAKE_KEYS, { delay: 0.2 }),
-  storm: clip(0.3, 'linear', SHAKE_KEYS, { delay: 0.1 }),
-  meteor: clip(0.3, 'linear', SHAKE_KEYS, { delay: 0.32 }),
+/** A jolt from one of the climber's moves, started as its blow lands (`MOVE_LOOKS`). */
+const shakes = new Map<number, Clip>();
+function shakeClip(delay: number): Clip {
+  let c = shakes.get(delay);
+  if (!c) shakes.set(delay, (c = clip(0.3, 'linear', SHAKE_KEYS, { delay })));
+  return c;
+}
+const QUAKE: Record<string, Clip> = {
   land: clip(0.4, 'linear', QUAKE_KEYS, { delay: 0.34, scaled: false }),
   slam: clip(0.36, 'linear', QUAKE_KEYS, { delay: 0.16 }),
   toll: clip(0.5, 'linear', [[0, { x: 0 }], [0.2, { x: 3 }], [0.4, { x: -3 }], [0.6, { x: 2 }], [0.8, { x: -1 }], [1, { x: 0 }]], { delay: 0.1 }),
 };
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
-const HEAVY = new Set(['cleave', 'bash', 'storm', 'meteor', 'tomb']);
 
 /**
  * The most pixels the canvas's backing store may have. The canvas is redrawn
@@ -54,9 +58,6 @@ function maxScale(): number {
   return Math.sqrt((coarse?.matches ? PIXEL_BUDGET.touch : PIXEL_BUDGET.fine) / (ROOM_W * ROOM_H));
 }
 
-/** Moves whose effect also draws health back with Siphon Verse. */
-const DRAINS = new Set(['attack', 'ember', 'frost', 'storm', 'meteor', 'tomb']);
-
 /** Everything the layer remembers between frames: what it has already started, and what is playing. */
 interface FxState {
   run: Run | null;
@@ -74,7 +75,7 @@ interface FxState {
   foes: FxRun[];
   floats: FxRun[];
   /** The room's motion: which jolt, quake and room started when. */
-  shake: { key: string; kind: string; at: number };
+  shake: { key: string; clip: Clip | null; at: number };
   quake: { key: string; kind: string; at: number };
   scene: { key: string; at: number };
 }
@@ -153,10 +154,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
   // the room's motion, restarted when the DOM's shake and quake restart (useReplay in RoomView)
-  const fighting = run.phase === 'fight';
-  const heavy = fighting ? [...run.acts].reverse().find((a) => HEAVY.has(a.kind) && !a.echo) : undefined;
+  const heavy = shakingMove(run);
   const shakeKey = heavy ? `${heavy.id}` : '';
-  if (shakeKey !== s.shake.key) s.shake = { key: shakeKey, kind: heavy ? (heavy.kind === 'storm' || heavy.kind === 'meteor' ? heavy.kind : 'heavy') : '', at: now };
+  if (shakeKey !== s.shake.key) s.shake = { key: shakeKey, clip: heavy ? shakeClip(MOVE_LOOKS[heavy.kind].shake!) : null, at: now };
   const quake = e && e.boss ? (run.enemyAttackSeq === 0 ? 'land' : run.enemyAttackSeq % 2 ? 'slam' : 'toll') : '';
   const quakeKey = quake ? `${run.roomIndex}-${run.enemyAttackSeq}` : '';
   if (quakeKey !== s.quake.key) s.quake = { key: quakeKey, kind: quake, at: now };
@@ -165,7 +165,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
-    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && DRAINS.has(a.kind), still });
+    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still });
     // An echo (the Needle's rule) replays the effect in violet glass, a little fainter.
     if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.8 } } : node, now, speed));
   }
@@ -209,7 +209,7 @@ export function FxLayer() {
     moves: [],
     foes: [],
     floats: [],
-    shake: { key: '', kind: '', at: 0 },
+    shake: { key: '', clip: null, at: 0 },
     quake: { key: '', kind: '', at: 0 },
     scene: { key: '', at: 0 },
   });
@@ -253,9 +253,9 @@ export function FxLayer() {
       const dusty = currentRoom(run).type !== 'bridge';
       if (dusty || (scene && scene.figures.size > 0)) {
         const speed = game.save.speed;
-        const at = (m: { kind: string; at: number }) => (m.kind && !still ? play(SHAKE[m.kind], (now - m.at) / 1000, speed) : null);
-        const jolt = at(s.shake);
-        const quake = at(s.quake);
+        const at = (c: Clip | null | undefined, since: number) => (c && !still ? play(c, (now - since) / 1000, speed) : null);
+        const jolt = at(s.shake.clip, s.shake.at);
+        const quake = at(QUAKE[s.quake.kind], s.quake.at);
         const slide = play(SCENE_IN, (now - s.scene.at) / 1000, 1);
         const dx = (jolt?.x ?? 0) + (quake?.x ?? 0) + (slide?.x ?? 0);
         const dy = (jolt?.y ?? 0) + (quake?.y ?? 0);
