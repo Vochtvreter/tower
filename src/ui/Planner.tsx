@@ -36,7 +36,7 @@ import { act, changeCount, closePlanner, currentPlan, game, saveShown, tipProps,
 import type { Plan } from '../store';
 import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
 import { css } from './css';
-import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
+import { Diff, averageEnd, readings } from './ForecastView';
 import { Hold } from './Hold';
 import { Sprite } from './sprites';
 
@@ -238,6 +238,99 @@ function share(part: number, whole: number): string {
 /** "31% · 155 of 500" */
 function clearText(f: Forecast): string {
   return `${share(f.clears, f.climbs)} · ${fmt(f.clears)} of ${fmt(f.climbs)}`;
+}
+
+/**
+ * A change from now to the plan, drawn from the middle: right is more, left
+ * is less. The ticks either side of the middle mark how far luck alone moves
+ * it (about two standard errors), and a bar that stays inside them is grey. Lengths grow with
+ * the square root of the change, so small changes still show and big ones
+ * still fit; the tip has the numbers.
+ */
+interface Change {
+  /** Planned minus now, in the row's own unit. */
+  d: number;
+  /** The difference luck alone could make, in the same unit. */
+  luck: number;
+  /** The difference that fills one side. */
+  full: number;
+  /** 1 when more is better, -1 when less is, 0 when neither. */
+  good: 1 | -1 | 0;
+  tip: string;
+}
+
+const LUCK_NOTE = 'The two ticks around the middle mark how far luck alone moves this between one batch of runs and the next; a grey bar inside them may be no change at all.';
+
+function ChangeBar({ title, c }: { title: string; c: Change }) {
+  const reach = (x: number) => Math.min(1, Math.sqrt(Math.abs(x) / c.full));
+  const real = c.d !== 0 && Math.abs(c.d) > c.luck;
+  const tone = !real ? '' : c.good === 0 ? 'even' : c.good * c.d > 0 ? 'up' : 'down';
+  const tip = `${c.tip} ${LUCK_NOTE}`;
+  return (
+    <span class={`plan-change ${tone}`} tabIndex={0} aria-label={`${title}: ${c.tip}`} {...tipProps(title, tip)}>
+      <i class="luck" style={css({ left: `${50 - reach(c.luck) * 50}%`, width: `${reach(c.luck) * 100}%` })} />
+      <i class="bar" style={css({ transform: `scaleX(${Math.sign(c.d) * reach(c.d)})` })} />
+      <i class="mid" />
+    </span>
+  );
+}
+
+const pair = (a: number, b: number) => 2 * Math.sqrt(a * a + b * b);
+
+function clearChange(now: Forecast, planned: Forecast): Change {
+  const a = planned.clears / planned.climbs;
+  const b = now.clears / now.climbs;
+  const errorOf = (p: number, n: number) => Math.sqrt((p * (1 - p)) / n);
+  const d = a - b;
+  const points = Math.round(Math.abs(d) * 100);
+  const tip =
+    planned.clears === 0 && now.clears === 0
+      ? 'Neither build cleared the tower in any of the runs.'
+      : points === 0
+        ? `Both builds clear about as often (${share(planned.clears, planned.climbs)} planned, ${share(now.clears, now.climbs)} now).`
+        : `The plan clears the tower in ${points}% ${d > 0 ? 'more' : 'fewer'} of the runs (${share(planned.clears, planned.climbs)} against ${share(now.clears, now.climbs)} now).`;
+  return { d, luck: pair(errorOf(a, planned.climbs), errorOf(b, now.climbs)), full: 0.5, good: 1, tip };
+}
+
+function depthChange(now: Forecast, planned: Forecast): Change {
+  const d = planned.depth - now.depth;
+  const a = Math.abs(d);
+  const top = now.totalRooms;
+  let tip: string;
+  if (planned.depth >= top && now.depth >= top) {
+    tip = Math.round(a * 100) === 0 ? 'Both builds beat the boss with about the same health left.' : `The plan's average run beats the boss with ${Math.round(a * 100)}% ${d > 0 ? 'more' : 'less'} health left.`;
+  } else {
+    const size = a < 0.95 ? `${Math.round(a * 100)}% of a room` : `${a.toFixed(1)} ${a.toFixed(1) === '1.0' ? 'room' : 'rooms'}`;
+    tip = Math.round(a * 100) === 0 ? 'Both builds\' average runs end in about the same place.' : `The plan's average run ends ${size} ${d > 0 ? 'higher' : 'lower'} than now.`;
+  }
+  return { d, luck: pair(planned.depthError, now.depthError), full: 2, good: 1, tip };
+}
+
+function timeChange(now: Forecast, planned: Forecast): Change {
+  const s = Math.round(planned.seconds) - Math.round(now.seconds);
+  const bothClear = planned.clears === planned.climbs && now.clears === now.climbs;
+  const tip =
+    s === 0
+      ? 'Runs take about as long either way.'
+      : `Planned runs last ${Math.abs(s)}s ${s > 0 ? 'longer' : 'less'}.${bothClear ? '' : ' Shorter is not better on its own: a run that falls early is short too.'}`;
+  // Measured against the run as it is now, so one bar means the same for a short and a long tower.
+  return { d: (planned.seconds - now.seconds) / now.seconds, luck: pair(planned.secondsError, now.secondsError) / now.seconds, full: 0.25, good: bothClear ? -1 : 0, tip };
+}
+
+function rateChange(unit: string, now: number, planned: number, nowError: number, planError: number): Change {
+  // Per real minute, as the values beside it are.
+  const speed = game.save.speed;
+  const d = Math.round(planned * speed) - Math.round(now * speed);
+  const tip = d === 0 ? `About the same ${unit} a minute either way.` : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${unit} a minute with the plan.`;
+  const base = Math.max(now, 1e-9);
+  return { d: (planned - now) / base, luck: pair(planError, nowError) / base, full: 0.25, good: 1, tip };
+}
+
+function changeOf(id: 'reach' | 'time' | 'gold' | 'xp', now: Forecast, planned: Forecast): Change {
+  if (id === 'time') return timeChange(now, planned);
+  if (id === 'gold') return rateChange('gold', now.goldPerMinute, planned.goldPerMinute, now.goldError, planned.goldError);
+  if (id === 'xp') return rateChange('XP', now.xpPerMinute, planned.xpPerMinute, now.xpError, planned.xpError);
+  return depthChange(now, planned);
 }
 
 /** Where the simulated runs ended, room by room from the top of the tower down, for both builds. */
@@ -482,27 +575,30 @@ function PlannerBody({ plan }: { plan: Plan }) {
                     <span />
                     <span class="plan-th">Now</span>
                     <span class="plan-th">Planned</span>
-                    <span />
-                    <span class="muted" {...tipProps('Tower clears', 'How many of the simulated runs beat the boss. ≈ means the difference is smaller than luck; more runs narrow that down.')}>
+                    <span class="plan-th plan-change-th">
+                      <span>Less</span>
+                      <span>More</span>
+                    </span>
+                    <span class="muted" {...tipProps('Tower clears', 'How many of the simulated runs beat the boss. More runs narrow down how much of a difference is luck.')}>
                       Clears
                     </span>
                     <span>{clearText(now)}</span>
                     <b>{clearText(planned)}</b>
-                    <Diff r={clearDiff(planned, now)} />
+                    <ChangeBar title="Tower clears" c={clearChange(now, planned)} />
                     <span class="muted" {...tipProps('Average run', 'Where a run ends on average: the room, and how much of it gets beaten. Once the average run beats the boss, the health left at the end.')}>
                       Average
                     </span>
                     <span class="clip">{averageEnd(now)}</span>
                     <b class="clip">{averageEnd(planned)}</b>
-                    <Diff r={depthDiff(planned, now)} />
+                    <ChangeBar title="Average run" c={depthChange(now, planned)} />
                     {planLines.slice(1).map((r, i) => (
                       <Fragment key={r.id}>
-                        <span class="muted" {...tipProps(r.label, r.hint)}>
+                        <span class="muted" {...tipProps(r.label, nowLines[i + 1].hint)}>
                           {r.label}
                         </span>
                         <span class="clip">{nowLines[i + 1].value}</span>
                         <b class="clip">{r.value}</b>
-                        <Diff r={r} />
+                        <ChangeBar title={r.label} c={changeOf(r.id, now, planned)} />
                       </Fragment>
                     ))}
                   </div>

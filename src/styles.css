@@ -314,6 +314,17 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .plan-runs button:hover { background: var(--line); color: var(--text); }
 .plan-runs button.on { background: var(--amber); color: var(--night); font-weight: 700; }
 .plan-th { white-space: nowrap; }
+/* The change column: a bar from the middle, more to the right, less to the left; the ticks either side of the middle mark what luck alone could do. */
+.plan-change { position: relative; display: block; width: 92px; height: 14px; align-self: center; background: #ffffff0b; cursor: help; }
+.plan-change i { position: absolute; top: 0; bottom: 0; }
+.plan-change .luck { top: -1px; bottom: -1px; box-shadow: inset 1px 0 0 #8a84b0, inset -1px 0 0 #8a84b0; }
+.plan-change .bar { top: 3px; bottom: 3px; left: 50%; width: 50%; background: #6e6894; transform-origin: left; transition: transform .25s ease; }
+.plan-change .mid { left: calc(50% - 1px); width: 2px; top: -2px; bottom: -2px; background: var(--muted); }
+.plan-change.up .bar { background: #a5ec7c; }
+.plan-change.down .bar { background: #ff8087; }
+.plan-change.even .bar { background: var(--soft); }
+.plan-change:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.plan-change-th { display: flex; justify-content: space-between; width: 92px; align-self: end; font-size: 8px; color: var(--muted); }
 /* Where runs ended: two thin bars per room. Blue is the build as it is, amber the plan; both pass a colour-blind check on this background. */
 .ends { --now: #6c9bf0; --planned: #cf8226; display: flex; flex-direction: column; gap: 5px; padding: 8px; background: var(--night); }
 .ends-legend { display: flex; gap: 14px; font-size: 17px; color: var(--soft); }
