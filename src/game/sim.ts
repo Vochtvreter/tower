@@ -372,8 +372,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with the tree's upgrades and worn items counted in. */
-export function skillText(c: Character, skillId: string): string {
-  const stats = heroStats(c);
+export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c)): string {
   const n = skillNumbers(stats);
   const cd = sec(skillCooldown(stats, skillId));
   switch (skillId) {
