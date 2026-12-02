@@ -3,8 +3,7 @@ import type { TowerDef } from '../game/data';
 import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, setCamera, setTab, startClimb, toggleAuto, toggleLegend, ui } from '../store';
-import type { Tab } from '../store';
+import { game, go, openPlanner, setCamera, setTab, startClimb, toggleAuto, toggleLegend, ui } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
@@ -257,9 +256,10 @@ function bestText(tower: TowerDef, reached: number, beaten: number): string {
   return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
 }
 
-/** A thing worth doing at the gate before the next climb, with the tab that does it. */
+/** A thing worth doing at the gate before the next climb, and how to get to where it is done. */
 interface Chore {
-  tab: Tab;
+  id: string;
+  open: () => void;
   icon: string;
   text: string;
 }
@@ -268,11 +268,11 @@ function chores(): Chore[] {
   const c = hero(game);
   const out: Chore[] = [];
   const points = unspentPoints(c);
-  if (points > 0) out.push({ tab: 'build', icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
+  if (points > 0) out.push({ id: 'points', open: () => setTab('build'), icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
   const better = game.save.backpack.filter(isUpgrade).length;
-  if (better > 0) out.push({ tab: 'items', icon: 'armor', text: `${better} better ${better === 1 ? 'item' : 'items'} in your pack` });
+  if (better > 0) out.push({ id: 'pack', open: () => setTab('items'), icon: 'armor', text: `${better} better ${better === 1 ? 'item' : 'items'} in your pack` });
   const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
-  if (deals > 0) out.push({ tab: 'shop', icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
+  if (deals > 0) out.push({ id: 'shop', open: openPlanner, icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
   return out;
 }
 
@@ -366,7 +366,7 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
           {todo.map((t) => (
-            <button type="button" key={t.tab} class="chore" onClick={() => setTab(t.tab)}>
+            <button type="button" key={t.id} class="chore" onClick={t.open}>
               <Sprite name={t.icon} size={20} />
               <span>{t.text}</span>
               <i aria-hidden="true">›</i>

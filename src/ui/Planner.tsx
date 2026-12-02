@@ -22,6 +22,8 @@ import {
   orderItem,
   orderedBuild,
   ordersCost,
+  rerollCost,
+  rerollShop,
   sellItem,
   sellValue,
   shopOpen,
@@ -171,24 +173,41 @@ function OptionAction({ item, where }: { item: Item; where: 'worn' | 'pack' | 's
   );
 }
 
-/** Gold in hand and what is on order. */
-function Purse() {
+/** The gate shop: gold in hand, whether it is open, what is on order, and new stock. Its offers are in the slots above. */
+function ShopBar() {
   const gold = game.save.gold;
+  const open = shopOpen(game);
   const orders = game.save.orders.filter((o) => game.save.shop.some((i) => i.id === o.itemId));
   const owed = ordersCost(game);
+  const reroll = rerollCost(game);
+  const status =
+    orders.length > 0
+      ? `${orders.length} on order for ${fmt(owed)} gold${owed > gold ? `, ${fmt(owed - gold)} more than you have now` : ''}. Bought back at the gate.`
+      : game.save.shop.length === 0
+        ? `Sold out. New stock arrives after your next climb${open ? ', or buy it now' : ''}.`
+        : open
+          ? 'Buy what the shop offers in each slot above, sell from your backpack. New stock arrives after every climb.'
+          : 'Closed while you climb. Order items now and they are bought when you are back at the gate.';
   return (
-    <div class="plan-purse">
-      <span class="plan-purse-gold">
-        <Coin size={16} />
-        {fmt(gold)}
-      </span>
-      <span class={owed > gold ? 'warn' : ''}>
-        {orders.length === 0
-          ? shopOpen(game)
-            ? 'The shop is open: buy and sell here.'
-            : 'The shop is closed: order items to buy back at the gate.'
-          : `${orders.length} on order for ${fmt(owed)} gold${owed > gold ? `, ${fmt(owed - gold)} more than you have now` : ''}. Bought back at the gate.`}
-      </span>
+    <div class={`plan-shop ${open ? 'open' : 'closed'}`}>
+      <div class="plan-shop-head">
+        <span class="pix13">{open ? 'Gate shop · open' : 'Gate shop · closed'}</span>
+        <span class="plan-purse-gold" {...tipProps('Gold', 'What you have to spend in the shop and on upgrades.')}>
+          <Coin size={16} />
+          {fmt(gold)}
+        </span>
+        <button
+          type="button"
+          class="btn tiny"
+          disabled={!open || gold < reroll}
+          onClick={() => act(() => { if (rerollShop(game)) toast('New stock is in.'); })}
+          {...tipProps('New stock', open ? `Pay ${fmt(reroll)} gold to swap every offer for a fresh one right now.${gold < reroll ? ` You have ${fmt(gold)} gold.` : ''}` : 'The shop only restocks at the gate. It gets new stock by itself after every climb.')}
+        >
+          New stock <Coin size={12} />
+          {fmt(reroll)}
+        </button>
+      </div>
+      <span class={`plan-shop-status ${owed > gold ? 'warn' : ''}`}>{status}</span>
     </div>
   );
 }
@@ -436,7 +455,7 @@ export function Planner() {
                   <SlotPicker key={slot} plan={plan} slot={slot} build={build} />
                 ))}
               </div>
-              <Purse />
+              <ShopBar />
             </section>
           </div>
 

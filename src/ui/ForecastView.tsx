@@ -207,7 +207,7 @@ function ForecastStrip({ value, before, updating }: { value: Forecast; before?: 
           </span>
         );
       })}
-      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything.')}>
+      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything. The gate shop is in here too.')}>
         Plan
       </button>
     </div>

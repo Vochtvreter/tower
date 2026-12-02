@@ -1,3 +1,4 @@
+import { liveAudio, noiseBuffer, restAudio, wakeAudio } from './audio';
 import type { Sfx } from './soundEvents';
 
 /*
@@ -5,8 +6,8 @@ import type { Sfx } from './soundEvents';
  * files to load. Each effect is a short recipe of pitched tones and filtered
  * noise bursts, in the square-and-triangle voice of an old console.
  *
- * Browsers only allow sound after the player has clicked or pressed a key, so
- * the audio context is made on the first such gesture (see `initSound`).
+ * They play on the audio context in audio.ts, which only starts after the
+ * player has clicked or pressed a key.
  */
 
 interface ToneSpec {
@@ -251,24 +252,6 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
   },
 };
 
-const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
-
-/** One second of white noise, made once per context. The values are fixed, not random, so renders repeat. */
-function noiseBuffer(ac: BaseAudioContext): AudioBuffer {
-  let buffer = noiseBuffers.get(ac);
-  if (!buffer) {
-    buffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-    let seed = 22222;
-    for (let i = 0; i < data.length; i++) {
-      seed = (seed * 16807) % 2147483647;
-      data[i] = (seed / 2147483647) * 2 - 1;
-    }
-    noiseBuffers.set(ac, buffer);
-  }
-  return buffer;
-}
-
 /** How long after its marked end a part takes to fade to nothing. */
 const TAIL = 0.015;
 
@@ -332,13 +315,10 @@ export function render(name: Sfx, ac: BaseAudioContext, out: AudioNode, t0: numb
 const MIN_GAP = 45;
 
 let enabled = true;
-let ctx: AudioContext | null = null;
-let master: AudioNode | null = null;
 const lastPlayed = new Map<Sfx, number>();
-
 const buses = new Map<number, GainNode>();
 
-/** A quieter way into the master volume, shared by every effect played at that level. */
+/** A quieter way into the effects volume, shared by every effect played at that level. */
 function quietBus(ac: AudioContext, into: AudioNode, level: number): GainNode {
   let bus = buses.get(level);
   if (!bus) {
@@ -350,54 +330,28 @@ function quietBus(ac: AudioContext, into: AudioNode, level: number): GainNode {
   return bus;
 }
 
-/** Make (or wake) the audio context. Only works from inside a click or key press. */
-function unlock() {
-  if (!enabled) return;
-  try {
-    if (!ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      ctx = new Ctor();
-      // A limiter, so a pile-up of effects at 4x speed never clips.
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -14;
-      limiter.ratio.value = 8;
-      const volume = ctx.createGain();
-      volume.gain.value = 0.7;
-      volume.connect(limiter).connect(ctx.destination);
-      master = volume;
-    }
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    /* no audio on this device: the game is simply silent */
-  }
-}
-
-/** Turn all sound on or off. Turning it on from a click also wakes the audio. */
+/** Turn sound effects on or off. Turning them on from a click also wakes the audio. */
 export function setSoundEnabled(on: boolean) {
   enabled = on;
-  if (on) unlock();
-  else if (ctx && ctx.state === 'running') void ctx.suspend();
+  if (on) wakeAudio();
+  else restAudio();
 }
 
 /** Play an effect now. `speed` is the game speed: faster games get shorter, quieter effects. */
 export function play(name: Sfx, speed = 1) {
-  if (!enabled || !ctx || !master || ctx.state !== 'running' || document.hidden) return;
+  const live = enabled && !document.hidden ? liveAudio() : null;
+  if (!live) return;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < MIN_GAP) return;
   lastPlayed.set(name, now);
-  if (speed <= 1) {
-    render(name, ctx, master, ctx.currentTime + 0.005);
-    return;
-  }
-  render(name, ctx, quietBus(ctx, master, speed >= 4 ? 0.6 : 0.8), ctx.currentTime + 0.005, Math.sqrt(speed));
+  const { ctx, sfx } = live;
+  if (speed <= 1) render(name, ctx, sfx, ctx.currentTime + 0.005);
+  else render(name, ctx, quietBus(ctx, sfx, speed >= 4 ? 0.6 : 0.8), ctx.currentTime + 0.005, Math.sqrt(speed));
 }
 
-/** Wire sound to the page: wake the audio on the first gesture, and tick on every button press. */
+/** Tick on every button press. */
 export function initSound(on: boolean) {
   enabled = on;
-  document.addEventListener('pointerdown', unlock, true);
-  document.addEventListener('keydown', unlock, true);
   document.addEventListener(
     'click',
     (e) => {
