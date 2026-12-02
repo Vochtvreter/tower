@@ -109,6 +109,31 @@ cheaper to add but the total slower.
 
 ## P1: Make content data, and let the compiler find what is missing
 
+> **Partly fixed** on 2026-12-02 (steps 2 and 3 of the suggested order):
+> - **Ids typed from the data:** skill, cooldown-skill, enemy and boss ids
+>   now come from the data.
+> - **Exhaustive switches:** `skillText` and `fireSkills` must name every
+>   skill.
+> - **Tables keyed by id:**
+>   - move effects and sounds, by move;
+>   - enemy and boss attack sounds, by enemy (no more silent thump);
+>   - climber rigs, plain attacks and attack sounds, by class.
+> - **Coverage tests:** class lists come from `CLASS_IDS` and `classMoves`.
+>   `content.test.ts` checks skills, icons, tower order, tier tables, tunes
+>   and theme styles.
+> - **Saves:** they make and fill climbers from `CLASSES`, and repair bad
+>   numbers on load.
+> - **Tooling:** a Check workflow and oxlint (hook order) run on every branch.
+> - **Already done by the five-towers work:** tier tables, tunes and themes
+>   for every tower.
+>
+> Still open:
+> - skill hooks instead of `skills.includes` checks;
+> - per-enemy and per-class look records;
+> - the UI's two-class assumptions;
+> - splitting `sim.ts`.
+
+
 ### What adding something touches today [V]
 
 | Adding | Places to edit (beyond its own art and data) |

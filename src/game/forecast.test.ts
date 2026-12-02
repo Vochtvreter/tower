@@ -164,6 +164,13 @@ describe('forecast', () => {
     const g = atGate();
     expect(simulate(g.save, { from: 10 })).not.toEqual(simulate(g.save, { from: 0 }));
   });
+  it('says plainly when asked about a tower the climber cannot enter', () => {
+    const g = newGame(1);
+    chooseClass(g, 'knight');
+    expect(() => simulate(g.save, { towerId: 'fangs', climbs: 1 })).toThrow(/not open/);
+    expect(() => simulate(newGame(1).save, { climbs: 1 })).toThrow(/no class/);
+  });
+
 });
 
 describe('differs', () => {

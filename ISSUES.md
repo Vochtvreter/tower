@@ -190,25 +190,6 @@ the Spellwright on seeds 1 and 2 first reached the Needle's top floor at about
 11, not to the Eclipse (2 of 79 climbs). The pacing test holds the median step
 under 45% and every step under 75% (with the tower rules one Needle climb
 came to 67%).
-
-## Text widths are cached forever
-
-Found 2026-12-02. `textWidths` in `src/render/fx.ts:90` keys every distinct
-floating number by font and text and never lets one go, so it grows for as
-long as the tab is open, faster with the bigger numbers of later towers.
-
-## A forecast of a tower the climber cannot enter throws
-
-Found 2026-12-02. `forecast.ts:166-171` calls `enterTower` and then
-`beginClimb` and reads `g.run!` without checking that `enterTower` let the
-climber in (tower locked, no class chosen): a TypeError in the worker.
-
-## `useRef` after early returns in the forecast strip
-
-Found 2026-12-02. `BuildForecastStrip` (`ForecastView.tsx:239-253`) returns
-early twice before calling `useRef`. It works only because it is the
-component's one hook; a second hook added above the returns would break it.
-
 ## The camera's zoom can restart the gate countdown under a resting mouse
 
 Found 2026-12-02. After a climb the camera zooms back out to the tower map,

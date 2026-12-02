@@ -44,9 +44,33 @@ describe('reading the save', () => {
     expect(parseSave('{not json').kind).toBe('broken');
     expect(parseSave('null').kind).toBe('broken');
     expect(parseSave('{"version": 6}').kind).toBe('broken');
-    // A climber that is not an object makes the old level migration throw.
-    const odd = { ...newSave(1), version: 1, chars: { knight: 5, spellwright: 5 } };
-    expect(parseSave(JSON.stringify(odd)).kind).toBe('broken');
+    expect(parseSave(JSON.stringify({ ...newSave(1), chars: 'nobody' })).kind).toBe('broken');
+    expect(parseSave(JSON.stringify({ ...newSave(1), towers: [] })).kind).toBe('broken');
+  });
+
+  it('gives a class the save has no climber for a new one, and mends a climber it can read', () => {
+    const save = newSave(1) as unknown as Record<string, unknown>;
+    save.chars = { knight: { level: 'x', xp: -5, points: { health: 2, armor: 'lots' }, skills: ['cleave'] }, spellwright: 5 };
+    save.gold = null;
+    save.towers = { crooked: { best: 3, cleared: 'yes' } };
+    const read = parseSave(JSON.stringify(save));
+    expect(read.kind).toBe('ok');
+    if (read.kind !== 'ok') return;
+    const { knight, spellwright } = read.save.chars;
+    // Level 1 has no points to spend, so the two in health go.
+    expect(knight).toMatchObject({ classId: 'knight', level: 1, xp: 0, points: { health: 0, armor: 0, power: 0, speed: 0 } });
+    expect(spellwright).toMatchObject({ classId: 'spellwright', level: 1, xp: 0 });
+    expect(read.save.gold).toBe(0);
+    expect(read.save.towers.crooked).toEqual({ best: 3, cleared: false, lastDeath: null });
+    expect(read.save.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
+  });
+
+  it('shrinks more points than the level gives to fit, keeping their shape', () => {
+    const save = newSave(1);
+    save.chars.knight.level = 3;
+    save.chars.knight.points = { health: 40, armor: 20, power: 0, speed: 0 };
+    const read = parseSave(JSON.stringify(save));
+    expect(read.kind === 'ok' && read.save.chars.knight.points).toEqual({ health: 1, armor: 1, power: 0, speed: 0 });
   });
 
   it('forgets a class it does not know instead of failing on it later', () => {

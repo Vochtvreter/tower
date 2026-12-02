@@ -218,16 +218,13 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
   g.globalAlpha = 1;
 }
 
-/**
- * The width of a line of text in a font, measured once. Floating numbers are
- * nearly all different, so over hours of play the list would only grow: it
- * starts over when it gets long, as the glyph cache does.
- */
+/** The width of a line of text in a font, measured once. */
 export function textWidth(g: CanvasRenderingContext2D, text: string, font: string): number {
   const key = `${font}|${text}`;
   let w = textWidths.get(key);
   if (w === undefined) {
-    if (textWidths.size > 2000) textWidths.clear();
+    // Every number that ever floated would stay here otherwise; past a few hundred, start again.
+    if (textWidths.size > 500) textWidths.clear();
     g.font = font;
     w = g.measureText(text).width;
     textWidths.set(key, w);

@@ -44,6 +44,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
+/** Every class, in the order they are shown. */
+export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+
 /** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
   health: 225,
@@ -171,7 +174,7 @@ export interface SkillDef {
   nth?: number;
 }
 
-export const SKILLS: Record<string, SkillDef> = {
+const SKILL_DEFS = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 260% power.', kind: 'nth', nth: 4 },
   bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 140% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", kind: 'cooldown', cooldown: 8 },
   warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', desc: 'Every 12s: a roar that makes the enemy deal 40% less damage for 8s.', kind: 'cooldown', cooldown: 12 },
@@ -195,7 +198,18 @@ export const SKILLS: Record<string, SkillDef> = {
   lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', desc: 'Healing you receive is 25% stronger, and healing past full health becomes a ward of up to 30% of your health.', kind: 'passive' },
   wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', desc: '+12% crit chance, and crits set the enemy burning for another 60% of their damage over 3s. Burning ignores armor.', kind: 'passive' },
   quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', desc: 'All your skill cooldowns are 25% shorter.', kind: 'passive' },
-};
+} satisfies Record<string, SkillDef>;
+
+/** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
+export type SkillId = keyof typeof SKILL_DEFS;
+type SkillOfKind<K extends SkillDef['kind']> = { [Id in SkillId]: (typeof SKILL_DEFS)[Id]['kind'] extends K ? Id : never }[SkillId];
+/** Skills that fire on a cooldown (each needs a case in `fireSkills`). */
+export type CooldownSkillId = SkillOfKind<'cooldown'>;
+/** Skills that fire every so many hits. */
+export type NthSkillId = SkillOfKind<'nth'>;
+
+/** Skills by id. Looked up with any string (a save may hold anything), so it is typed loosely. */
+export const SKILLS: Record<string, SkillDef> = SKILL_DEFS;
 
 /* ------------------------------------------------------------------ */
 /* Skill tree                                                          */
@@ -233,6 +247,24 @@ export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
     { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
 };
+
+/**
+ * The moves a class's climber can make, as `ActKind`s and rig clips: the
+ * plain attack (and its second form, `attack-b`), every skill that fires, and
+ * the block a raised Bulwark makes. Each needs a pose; each but the second
+ * attack form and the raising of the shield needs an effect.
+ */
+export function classMoves(classId: ClassId): string[] {
+  const moves = ['attack', 'attack-b'];
+  for (const row of SKILL_ROWS[classId]) {
+    for (const id of row.skills) {
+      if (SKILLS[id].kind === 'passive') continue;
+      moves.push(id);
+      if (id === 'bulwark') moves.push('block');
+    }
+  }
+  return moves;
+}
 
 /** Where a skill sits in its class's tree. */
 export function rowOf(skillId: string): number {
@@ -403,7 +435,7 @@ export interface EnemyDef {
   venom?: boolean;
 }
 
-export const ENEMIES: Record<string, EnemyDef> = {
+const ENEMY_DEFS = {
   slime: { id: 'slime', name: 'Gloom Slime', hp: 1.0, power: 1.0, interval: 1.7, armor: [0, 0], xp: 1 },
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
   bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [12, 3], xp: 1.4 },
@@ -429,7 +461,15 @@ export const ENEMIES: Record<string, EnemyDef> = {
   eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
   herald: { id: 'herald', name: 'Star Herald', hp: 1.5, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
   eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.5, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
-};
+} satisfies Record<string, EnemyDef>;
+
+/** Every enemy's type. Tables that need an entry for every enemy are keyed by it. */
+export type EnemyType = keyof typeof ENEMY_DEFS;
+/** The enemies that are bosses. */
+export type BossType = { [T in EnemyType]: (typeof ENEMY_DEFS)[T] extends { boss: true } ? T : never }[EnemyType];
+
+/** Enemies by type, looked up with any string. */
+export const ENEMIES: Record<string, EnemyDef> = ENEMY_DEFS;
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */
 export const VENOM_SHARE = 0.05;

@@ -4,10 +4,11 @@ import type { FxNode } from './fx';
 import { lifeOf } from './fx';
 import { HERO_RIGS } from './hero';
 import { ART, FOE_PARTS } from '../ui/sprites';
-import { ENEMIES, TOWERS } from '../game/data';
+import { CLASS_IDS, ENEMIES, TOWERS, classMoves } from '../game/data';
 import { FOE_RIGS } from './foes';
 
-const MOVES = { knight: ['attack', 'cleave', 'bash', 'block', 'rend', 'warcry', 'secondwind'], spellwright: ['attack', 'ember', 'frost', 'meteor', 'tomb', 'ward', 'storm'] };
+/** Every class's moves that show an effect: all but the second attack form and the raising of the shield. */
+const MOVES = Object.fromEntries(CLASS_IDS.map((c) => [c, classMoves(c).filter((m) => m !== 'attack-b' && m !== 'bulwark')]));
 const params = { ey: 222, alt: false, drain: false, still: false };
 
 /** Every sprite a tree paints. */
@@ -87,8 +88,8 @@ describe('climber rigs', () => {
   it('draw parts that exist, with a clip for every move the class makes', () => {
     for (const [cls, rig] of Object.entries(HERO_RIGS)) {
       for (const p of rig.parts) expect(ART[p.art], p.art).toBeDefined();
-      for (const kind of MOVES[cls as keyof typeof MOVES]) expect(rig.acts[kind], `${cls} ${kind}`).toBeDefined();
-      expect(rig.acts['attack-b']).toBeDefined();
+      expect(ART[cls], cls).toBeDefined();
+      for (const kind of classMoves(cls as (typeof CLASS_IDS)[number])) if (kind !== 'bulwark') expect(rig.acts[kind], `${cls} ${kind}`).toBeDefined();
     }
   });
 });

@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // content.test.ts reads the stylesheet's text (?raw) to check every tower has a look.
+    css: { include: [/styles\.css/] },
   },
 });

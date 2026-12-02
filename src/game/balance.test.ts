@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { autoplay } from './bot';
 import type { BotResult } from './bot';
-import { TOWER_ORDER, dropPityLimit } from './data';
+import { CLASS_IDS, TOWER_ORDER, dropPityLimit } from './data';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step } from './sim';
 import type { ClassId, Game } from './types';
-
-const CLASSES: ClassId[] = ['knight', 'spellwright'];
 
 function fresh(classId: ClassId, seed: number): Game {
   const g = newGame(seed);
@@ -42,7 +40,7 @@ function biggestStep(r: BotResult, floors: number): number {
 }
 
 describe('pacing', () => {
-  for (const classId of CLASSES) {
+  for (const classId of CLASS_IDS) {
     it(`a ${classId} with no gear usually falls on floor 1 and never gets past floor 2`, () => {
       const floors = Array.from({ length: 30 }, (_, i) => climbOnce(fresh(classId, (i + 1) * 104729)));
       expect(Math.max(...floors)).toBeLessThanOrEqual(2);
@@ -115,7 +113,7 @@ describe('pacing', () => {
     const minutes: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
     const steps: number[] = [];
     let level = 0;
-    for (const classId of CLASSES) {
+    for (const classId of CLASS_IDS) {
       for (const seed of [1, 2, 3]) {
         const g = fresh(classId, seed * 7919);
         for (const id of TOWER_ORDER) {
