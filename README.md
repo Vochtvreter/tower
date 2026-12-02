@@ -68,7 +68,7 @@ climb keeps running while you manage things.
     root of how much faster you are than your class's base speed.
 
   After the first 5 seconds of a fight, enemies hit 3% harder for every
-  second it lasts, so ending fights
+  second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of

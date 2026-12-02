@@ -62,10 +62,12 @@ export const POINTS_PER_LEVEL = 4;
  */
 export const ENEMY_FURY = 0.03;
 export const FURY_GRACE = 5;
+/** Fury stops growing here: an enemy never hits more than this many times as hard. */
+export const FURY_MAX = 2;
 
 /** How much harder an enemy hits after fighting for `age` seconds. */
 export function furyOf(age: number): number {
-  return 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE);
+  return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
 }
 
 export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
@@ -113,6 +115,12 @@ export function xpToNext(level: number): number {
  * they deal.
  */
 export const HIT_SIZE = 100;
+/**
+ * The usual enemy hit at a depth, as a share of that depth's base enemy power:
+ * the enemies that roam deep floors (Bone Guards, Serpents, Gargoyles) hit a
+ * bit above the base. Bats and spiders come in under it, wraiths and bosses over.
+ */
+export const USUAL_HIT = 1.2;
 
 /**
  * Share of a hit that armor blocks, 0..1. The bigger the hit, the less of it

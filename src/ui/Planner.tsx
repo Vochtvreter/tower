@@ -397,7 +397,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
             <section class="block">
               <div class="row-between">
                 <h2>Stat points</h2>
-                <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? '3 points every level' : 'Shift-click moves 5'}</span>
+                <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? `${POINTS_PER_LEVEL} points every level` : 'Shift-click moves 5'}</span>
               </div>
               {STAT_IDS.map((stat) => (
                 <PointRow key={stat} plan={plan} stat={stat} left={left} />

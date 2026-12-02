@@ -59,6 +59,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`; the shop
   never sells above rare. After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
+- Stats: each of the four has a job (README "Stats"). Armor is weighed
+  against hit size (`blockShare(armor, size)`; an enemy hit counts as 100 when
+  it is `USUAL_HIT` times its depth's base power), enemy armor against the
+  hit's damage, speed also shortens cooldowns through `tempo`, and fury
+  (`furyOf`) makes long fights costly, which is the one thing health cannot
+  fix. Levels give only points (`POINTS_PER_LEVEL`). Keep the roles sharp: a
+  change that makes one stat good at everything flattens the build choice
+  again. Judge stat changes by forecasting every split of the points in
+  quarters at a few checkpoints, not only by the pacing test.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end

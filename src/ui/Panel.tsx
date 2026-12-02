@@ -220,7 +220,7 @@ function BuildTab() {
               {spare} {spare === 1 ? 'point' : 'points'} to spend
             </span>
           ) : (
-            <span class="muted fs14">3 points every level · move them freely</span>
+            <span class="muted fs14">{POINTS_PER_LEVEL} points every level · move them freely</span>
           )}
         </div>
         {STAT_IDS.map((stat) => (
