@@ -46,7 +46,7 @@ interface Segment {
 }
 
 /** Runs of columns in a..b that are missing from `cols`. */
-function gaps(a: number, b: number, cols: Set<number>): [number, number][] {
+function gaps(a: number, b: number, cols: ReadonlySet<number>): [number, number][] {
   const out: [number, number][] = [];
   for (let c = a; c <= b; c++) {
     if (cols.has(c)) continue;
@@ -456,7 +456,7 @@ function GateCard() {
         )}
       </div>
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
-        {counting && <span class="climb-fill" style={css({ width: `${(1 - run.timer / run.phaseDuration) * 100}%` })} />}
+        {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
         <span>{r ? 'Climb again' : 'Start the climb'}</span>
         {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
       </button>

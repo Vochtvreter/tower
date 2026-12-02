@@ -4,6 +4,7 @@ import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { game, openPlanner, tipProps, ui } from '../store';
 import { fmt } from './common';
+import { Hold } from './Hold';
 import { Sprite } from './sprites';
 
 type Tone = 'up' | 'down' | '';
@@ -223,5 +224,16 @@ export function BuildForecastStrip() {
       </div>
     );
   }
-  return <ForecastStrip value={value} before={before} updating={updating} />;
+  // The strip only changes with the forecasts, the game speed (gold is per real
+  // minute), the panel width and the font, so other frames leave it as it is.
+  const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
+  const inputs = [value, before, updating, game.save.speed, ui.layout.panel, fonts];
+  const shown = useRef<unknown[]>([]);
+  const same = inputs.every((x, i) => x === shown.current[i]);
+  shown.current = inputs;
+  return (
+    <Hold hold={same}>
+      <ForecastStrip value={value} before={before} updating={updating} />
+    </Hold>
+  );
 }

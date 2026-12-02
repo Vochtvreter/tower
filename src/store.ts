@@ -111,6 +111,25 @@ export function notify() {
   redraw();
 }
 
+let notifyPending = false;
+
+/**
+ * Like `notify`, but the redraw waits for the next frame, where it joins the
+ * one the climb makes anyway. For news that can arrive many times between
+ * two frames, such as forecast batches.
+ */
+export function notifySoon() {
+  notifyPending = true;
+}
+
+/** Redraw for this frame: a full one if anything but the climb changed. */
+function redrawFrame(climbMoved: boolean) {
+  if (notifyPending) {
+    notifyPending = false;
+    notify();
+  } else if (climbMoved) redraw();
+}
+
 /** Re-render the calling component whenever the game or UI state changes. */
 export function useGame() {
   const [, setVersion] = useState(0);
@@ -397,6 +416,7 @@ function advance() {
   setTune(tuneFor(ui.screen, game.run));
   if (ui.screen !== 'main' || !game.run) {
     heard = soundSnap(game);
+    redrawFrame(false);
     return;
   }
 
@@ -429,7 +449,7 @@ function advance() {
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
   if (settings.sound && !document.hidden && elapsed < 0.5) for (const name of sounds) play(name, game.save.speed);
-  if (changed) redraw();
+  redrawFrame(changed);
 }
 
 export function startLoop() {

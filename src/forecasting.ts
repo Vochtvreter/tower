@@ -4,7 +4,7 @@ import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './g
 import type { Forecast, Tally } from './game/forecast';
 import { hero } from './game/sim';
 import type { Build, Save } from './game/types';
-import { game, notify } from './store';
+import { game, notify, notifySoon } from './store';
 
 /**
  * Forecasts for the UI. Components ask for one while rendering. A first batch
@@ -59,7 +59,8 @@ function getWorker(): Worker | null {
         known.set(key, { tally: total, value: summarize(total) });
       }
       startNext();
-      notify();
+      // Batches come quickly while forecasts refine: redraw once a frame at most.
+      notifySoon();
     };
     worker.onerror = () => {
       // Forecasts are an extra: without the worker the game simply shows none.

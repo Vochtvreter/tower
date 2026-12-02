@@ -67,7 +67,8 @@ function Hud() {
 /**
  * Time a camera layer needs to finish zooming out of view, in ms. After it
  * the layer is `visibility: hidden` (see `.layer` in styles.css), so there is
- * nothing to gain from keeping it up to date.
+ * nothing to gain from keeping it up to date: it is held (no redraws) and
+ * asleep (the browser skips its styles, animations and paint).
  */
 const LAYER_OUT_MS = 1000;
 
@@ -79,18 +80,20 @@ export function MainScreen() {
   const moved = useRef({ cam, at: 0 });
   if (moved.current.cam !== cam) moved.current = { cam, at: performance.now() };
   const settled = performance.now() - moved.current.at > LAYER_OUT_MS;
+  const towerAsleep = settled && cam !== 'tower';
+  const roomAsleep = settled && cam !== 'room';
   return (
     <div class="screen main">
       <Hud />
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
-          <div class="layer layer-tower" style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
-            <Hold hold={settled && cam !== 'tower'}>
+          <div class={`layer layer-tower ${towerAsleep ? 'asleep' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
+            <Hold hold={towerAsleep}>
               <TowerView />
             </Hold>
           </div>
-          <div class="layer layer-room" aria-hidden={cam !== 'room'}>
-            <Hold hold={settled && cam !== 'room'}>
+          <div class={`layer layer-room ${roomAsleep ? 'asleep' : ''}`} aria-hidden={cam !== 'room'}>
+            <Hold hold={roomAsleep}>
               <RoomView />
             </Hold>
           </div>

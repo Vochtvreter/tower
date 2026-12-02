@@ -444,28 +444,44 @@ export function floorExtent(floor: FloorDef): [number, number] {
   return [a, b];
 }
 
+/*
+ * Floor shapes are worked out once per floor: the tower map and the minimap
+ * ask for them on every frame, and towers never change shape.
+ */
+const columnsOf = new WeakMap<FloorDef, ReadonlySet<number>>();
+const runsOf = new WeakMap<FloorDef, readonly (readonly [number, number])[]>();
+const NO_COLUMNS: ReadonlySet<number> = new Set();
+
 /** Columns of a floor that hold masonry: rooms and scenery, but not open-air bridges. */
-export function floorColumns(floor: FloorDef | undefined): Set<number> {
-  const cols = new Set<number>();
-  if (!floor) return cols;
-  for (const r of floor.rooms) {
-    if (r.type === 'bridge') continue;
-    for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
+export function floorColumns(floor: FloorDef | undefined): ReadonlySet<number> {
+  if (!floor) return NO_COLUMNS;
+  let cols = columnsOf.get(floor);
+  if (!cols) {
+    const out = new Set<number>();
+    for (const r of floor.rooms) {
+      if (r.type === 'bridge') continue;
+      for (let c = r.cols[0]; c <= r.cols[1]; c++) out.add(c);
+    }
+    for (const s of floor.scenery ?? []) for (let c = s.cols[0]; c <= s.cols[1]; c++) out.add(c);
+    columnsOf.set(floor, (cols = out));
   }
-  for (const s of floor.scenery ?? []) for (let c = s.cols[0]; c <= s.cols[1]; c++) cols.add(c);
   return cols;
 }
 
 /** Every stretch of a floor that shows on a map (rooms, bridges and scenery), merged into runs. */
-export function floorRuns(floor: FloorDef): [number, number][] {
-  const cols = floorColumns(floor);
-  for (const r of floor.rooms) for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
-  const sorted = [...cols].sort((a, b) => a - b);
-  const runs: [number, number][] = [];
-  for (const c of sorted) {
-    const last = runs[runs.length - 1];
-    if (last && last[1] === c - 1) last[1] = c;
-    else runs.push([c, c]);
+export function floorRuns(floor: FloorDef): readonly (readonly [number, number])[] {
+  let runs = runsOf.get(floor);
+  if (!runs) {
+    const cols = new Set(floorColumns(floor));
+    for (const r of floor.rooms) for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
+    const sorted = [...cols].sort((a, b) => a - b);
+    const out: [number, number][] = [];
+    for (const c of sorted) {
+      const last = out[out.length - 1];
+      if (last && last[1] === c - 1) last[1] = c;
+      else out.push([c, c]);
+    }
+    runsOf.set(floor, (runs = out));
   }
   return runs;
 }

@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useLayoutEffect } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
@@ -31,11 +31,12 @@ import {
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
-import { act, closePlanner, currentPlan, game, tipProps, toast, ui } from '../store';
+import { act, changeCount, closePlanner, currentPlan, game, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
 import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
 import { css } from './css';
 import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
+import { Hold } from './Hold';
 import { Sprite } from './sprites';
 
 /** Turn the planner's draft into a build, falling back to what is worn for items that are gone. */
@@ -315,7 +316,21 @@ export function Planner() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
+  // The planner shows the save, its own draft and forecasts, never the climb itself
+  // (only whether the shop is open), so it only redraws when one of those changed.
+  const inputs = plan ? `${changeCount()}|${shopOpen(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns, game.save])}` : '';
+  const shown = useRef('');
+  const same = shown.current === inputs;
+  shown.current = inputs;
   if (!plan) return null;
+  return (
+    <Hold hold={same}>
+      <PlannerBody plan={plan} />
+    </Hold>
+  );
+}
+
+function PlannerBody({ plan }: { plan: Plan }) {
   const c = hero(game);
   const cls = CLASSES[c.classId];
   const build = planBuild(plan);

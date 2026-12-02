@@ -113,10 +113,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
 - Performance: the whole page redraws every frame while a climb moves, so
-  keep per-frame work small. The camera layer out of view and the panel tabs
-  are held with `Hold` (`src/ui/Hold.tsx`); the tabs redraw only when the
-  save, the layout or `changeCount()` changes, so they must never show the
-  climb itself. Animate bars and sweeps with `transform`, not `width` or
+  keep per-frame work small. Parts that do not show the climb are held with
+  `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
+  so the browser skips it), the panel tabs, the build planner and the
+  forecast strip. They redraw only when their inputs change: the save, the
+  layout and `changeCount()`, which every `notify()` bumps but the climb's
+  own per-frame redraw does not. So a held part must never show the climb
+  itself, and UI state must change through `act()` / `notify()`. News that
+  can arrive many times a frame (forecast batches) uses `notifySoon()`. Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).
