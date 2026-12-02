@@ -117,11 +117,12 @@ climb keeps running while you manage things.
   **common, uncommon, rare, epic, legendary or unique**, and its stats are
   fixed by kind, tier and rarity. Rare and better items also have a
   **quality**: one of their stats is 3% to 15% bigger. Every rarity beats the
-  best quality of the one below. Rare turns up within a few climbs; epic takes
-  many, legendary most of a tower, and unique is something to farm for. Higher
-  floors, elites, chests and bosses find rarer items. A tower's best items
-  stay ahead of the next tower's commonest ones, so each tower has its own
-  gear to find before moving on.
+  best quality of the one below. Higher floors find rarer items, elites and
+  chests more so, and a boss a little more again; **uniques drop only from
+  bosses**. Rare turns up within a few climbs, epic takes many, legendary
+  comes around the time a tower is cleared, and a unique takes farming the
+  boss. A tower's uniques stay ahead of the next tower's items up to rare;
+  its epics are where the new tower takes over.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of

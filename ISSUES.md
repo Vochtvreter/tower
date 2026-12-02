@@ -79,3 +79,12 @@ sooner than the bot.
 `npm run balance` (12 seeds) shows the same: 5 of 12 Knight seeds spend 40%+
 of the Fangs on floor 11 or 12 (worst 46%), against none over 40% for the
 Spellwright; typical clears are level (Knight 166 min, Spellwright 176).
+
+## Gold has little to buy
+
+Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
+sells rare at most and only what the collection would keep, so once a
+climber holds rares of their kinds the shop has nothing for them. A
+bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
+still pays for new stock, but nothing meaningful scales with it. Needs a new
+use for gold (one that does not bring back an item score or an equip-best).

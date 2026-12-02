@@ -364,9 +364,11 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
 export const TIER_NAME = ['I', 'II', 'III', 'IV'];
 /**
  * How big an item's stats are in each tier (index 0 is tier I). Speed and crit
- * multiply everything else, so they grow on the gentler scale.
+ * multiply everything else, so they grow on the gentler scale. Every step is
+ * the same 1.85x, which with RARITY_MULT keeps a tower's uniques ahead of the
+ * next tower's items up to rare and behind its epics (a test checks this).
  */
-export const TIER_SCALE = [1, 1.85, 3.2, 5.4];
+export const TIER_SCALE = [1, 1.85, 3.42, 6.33];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9];
 /** How much more gold a tier's items cost to buy. */
 export const TIER_GOLD = [1, 7, 45, 280];
@@ -376,7 +378,7 @@ export const TIER_GOLD = [1, 7, 45, 280];
  * quality can add, so a rarer item always beats a commoner one of the same
  * kind and tier.
  */
-export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.2, rare: 1.42, epic: 1.68, legendary: 1.98, unique: 2.34 };
+export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.2, rare: 1.42, epic: 1.68, legendary: 2.2, unique: 2.85 };
 export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3.6, epic: 6.5, legendary: 12, unique: 22 };
 export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff', legendary: '#ff9a3c', unique: '#ff5f7e' };
 export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', unique: 'Unique' };
@@ -390,17 +392,19 @@ export const QUALITY_MAX = 0.15;
 /**
  * Chances of each rarity, as weights, for each way an item can turn up. The
  * first number is at the bottom of a tower and the second at the top; floors
- * in between mix the two. Rare comes within a few climbs; epic takes many,
- * legendary most of a tower, and unique is something to farm for.
+ * in between mix the two, so higher floors find rarer items. A boss is a
+ * little better than the top floor's elites, and is the only source of
+ * uniques. Rare comes within a few climbs; epic takes many, legendary most of
+ * a tower, and unique is something to farm bosses for.
  */
 export type DropSource = 'normal' | 'good' | 'best' | 'shop';
 export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
   /* Ordinary enemies */
-  normal: { common: [70, 44], uncommon: [24, 34], rare: [5.4, 16], epic: [0.3, 2.4], legendary: [0.02, 0.3], unique: [0, 0.025] },
+  normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
   /* Elites and chests */
-  good: { common: [36, 16], uncommon: [40, 36], rare: [20, 33], epic: [2.2, 6.5], legendary: [0.15, 1], unique: [0.01, 0.08] },
-  /* Bosses */
-  best: { common: [0, 0], uncommon: [0, 0], rare: [64, 62], epic: [29, 30], legendary: [6.4, 7.2], unique: [0.6, 0.8] },
+  good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
+  /* Bosses: the only source of uniques */
+  best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
   /* The gate shop, by the best floor reached: rare at most, so anything rarer has to be found */
   shop: { common: [58, 30], uncommon: [34, 46], rare: [8, 24], epic: [0, 0], legendary: [0, 0], unique: [0, 0] },
 };

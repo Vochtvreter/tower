@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -363,10 +363,20 @@ describe('items', () => {
     expect(outranks(item(1, 'sword', 'common'), item(2, 'sword', 'common'))).toBe(false);
     expect(outranks(item(1, 'axe', 'epic', 2), item(2, 'sword', 'common', 1))).toBe(false);
     expect(outranks(item(1, 'sword', 'rare', 1, { stat: 'power', bonus: 0.1 }), item(2, 'sword', 'rare', 1, { stat: 'crit', bonus: 0.05 }))).toBe(true);
-    // A tower's best items stay ahead of the next tower's commonest ones...
-    expect(outranks(item(1, 'sword', 'unique', 1), item(2, 'sword', 'common', 2))).toBe(true);
-    // ...but not of its rarer ones.
-    expect(outranks(item(1, 'sword', 'rare', 2), item(2, 'sword', 'unique', 1))).toBe(true);
+  });
+
+  it('keep a unique from one tower ahead of the next tower\'s items up to rare, and behind its epics', () => {
+    const lowest = { stat: 'power' as const, bonus: QUALITY_MIN };
+    const highest = { stat: 'power' as const, bonus: QUALITY_MAX };
+    for (let tier = 1; tier < TIER_SCALE.length; tier++) {
+      for (const kind of Object.keys(ITEM_KINDS)) {
+        const unique = (q: typeof lowest) => item(1, kind, 'unique', tier, q);
+        for (const rarity of ['common', 'uncommon', 'rare'] as const) {
+          expect(outranks(unique(lowest), item(2, kind, rarity, tier + 1, highest))).toBe(true);
+        }
+        expect(outranks(item(2, kind, 'epic', tier + 1, lowest), unique(highest))).toBe(true);
+      }
+    }
   });
 
   it('make each rarity from rare up rarer than the one before, from every source; the shop sells rare at most', () => {
@@ -377,6 +387,27 @@ describe('items', () => {
       }
     }
     for (const r of ['epic', 'legendary', 'unique'] as const) expect(RARITY_WEIGHTS.shop[r]).toEqual([0, 0]);
+  });
+
+  it('find rarer items higher up a tower, a little rarer still from bosses, and uniques only from bosses', () => {
+    for (const source of ['normal', 'good'] as const) {
+      expect(RARITY_WEIGHTS[source].unique).toEqual([0, 0]);
+      const share = (end: 0 | 1) => {
+        const w = RARITY_WEIGHTS[source];
+        const total = Object.values(w).reduce((n, x) => n + x[end], 0);
+        return (w.rare[end] + w.epic[end] + w.legendary[end]) / total;
+      };
+      expect(share(1)).toBeGreaterThan(share(0) * 2.5);
+    }
+    expect(RARITY_WEIGHTS.best.unique[1]).toBeGreaterThan(0);
+    // A boss beats the top floor's elites, but only by a little.
+    const rareUp = (source: 'good' | 'best') => {
+      const w = RARITY_WEIGHTS[source];
+      const total = Object.values(w).reduce((n, x) => n + x[1], 0);
+      return (w.epic[1] + w.legendary[1] + w.unique[1]) / total;
+    };
+    expect(rareUp('best')).toBeGreaterThan(rareUp('good'));
+    expect(rareUp('best')).toBeLessThan(rareUp('good') * 1.8);
   });
 
   it('come in tiers: the next tower\'s gear is bigger and dearer, but does the same thing', () => {
