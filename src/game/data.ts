@@ -120,8 +120,18 @@ export function statText(stat: BonusStat, value: number): string {
  * levels, 4 points each a twelfth the size) gave from level 5 on.
  */
 export function xpToNext(level: number): number {
+  if (level === 1) return FIRST_LEVEL_XP;
   return Math.round(260 * Math.pow(level, 1.7));
 }
+
+/**
+ * The first level comes cheap, around the fourth climb (third to seventh),
+ * so a new climber has a point to spend and a skill row open early; the
+ * curve would ask 260, about the sixth. Cheaper rushes the first floors: the
+ * first point opens floor 3, and at 30 XP floor 6 came on climb 8 instead of
+ * about 10.
+ */
+export const FIRST_LEVEL_XP = 100;
 
 /**
  * How big a hit counts as for armor when it is the usual size for its depth.
