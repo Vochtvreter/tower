@@ -39,6 +39,11 @@ export interface HeroPart {
   /** While fallen (instead of any stance). */
   fallen?: Clip;
   acts?: Partial<Record<string, Clip>>;
+  /**
+   * The arm's motion during a move, about the shoulder (each clip carries that pivot). It is applied
+   * before the part's own move, so a held sword is carried on the arm's arc and turns in the hand on top.
+   */
+  swing?: Partial<Record<string, Clip>>;
   /** Drawn in front of the others during these moves, or while guarding (`z-index: 2`). */
   front?: { acts: string[]; bulwark: boolean };
 }
@@ -94,18 +99,47 @@ const SETTLE: Ease = [0.22, 0.75, 0.3, 1];
 /** The shield is pulled in as the sword arm drives through, and swings back out after. */
 const tuck = (dur: number, hit: number) =>
   move(dur, 'ease-out', [[0, { x: 0 }], [hit * 0.6, { x: 0.02, ease: SNAP }], [hit, { x: -0.06, rot: -4 }], [hit + 0.14, { x: -0.06, rot: -4, ease: SETTLE }], [1, { x: 0 }]]);
-/** The basic strike, both ways: coil, a lunge with the body stretched forward, a held hit, a settle. Impact at 0.15s. */
+/** The knight's sword shoulder, in his box. */
+const SHOULDER: Pivot = [0.656, 0.39];
+const arm = (dur: number, keys: [number, Key][]) => move(dur, 'ease-out', keys, undefined, SHOULDER);
+/**
+ * The sword arm, swung from the shoulder; the sword is carried on it and turns in the hand on top
+ * (its `acts`). At rest the forearm hangs forward and down; negative raises it.
+ */
+const SWING: Partial<Record<string, Clip>> = {
+  // raised high, then brought down and forward through the hit, and on past it
+  attack: arm(0.42, [[0, { rot: 0, ease: COIL }], [0.22, { rot: -108, ease: SNAP }], [0.36, { rot: -24 }], [0.5, { rot: 8, ease: SETTLE }], [0.82, { rot: 2 }], [1, { rot: 0 }]]),
+  // low and back, then up and forward
+  'attack-b': arm(0.42, [[0, { rot: 0, ease: COIL }], [0.22, { rot: 26, ease: SNAP }], [0.36, { rot: -72 }], [0.5, { rot: -76, ease: SETTLE }], [0.82, { rot: -4 }], [1, { rot: 0 }]]),
+  cleave: arm(0.6, [[0, { rot: 0, ease: COIL }], [0.28, { rot: -122, ease: SNAP }], [0.45, { rot: -8 }], [0.6, { rot: 18, ease: SETTLE }], [0.86, { rot: -3 }], [1, { rot: 0 }]]),
+  bash: arm(0.52, [[0, { rot: 0, ease: COIL }], [0.2, { rot: -30 }], [0.62, { rot: -28, ease: SETTLE }], [1, { rot: 0 }]]),
+  rend: arm(0.52, [[0, { rot: 0, ease: COIL }], [0.16, { rot: -62, ease: SNAP }], [0.32, { rot: -16 }], [0.4, { rot: -16, ease: SNAP }], [0.52, { rot: -70 }], [0.6, { rot: -66, ease: SETTLE }], [0.85, { rot: 2 }], [1, { rot: 0 }]]),
+  // thrust straight up, and shaken
+  warcry: arm(0.8, [
+    [0, { rot: 0, ease: COIL }],
+    [0.22, { rot: 10 }],
+    [0.36, { rot: -106 }],
+    [0.44, { rot: -99 }],
+    [0.52, { rot: -108 }],
+    [0.6, { rot: -101 }],
+    [0.75, { rot: -104 }],
+    [1, { rot: 0 }],
+  ]),
+};
+/** The basic strike, both ways: he rears back as the arm goes up, then steps in leaning over the cut. Impact at 0.15s. */
 const LUNGE = move(0.42, 'ease-out', [
   [0, { x: 0, ease: COIL }],
-  [0.22, { x: -0.05, y: 0.01, rot: -3, sx: 1.04, sy: 0.95, ease: SNAP }],
-  [0.36, { x: 0.28, rot: 4, sx: 1.05, sy: 0.97 }],
-  [0.5, { x: 0.27, rot: 4, sx: 1.02, sy: 0.99, ease: SETTLE }],
+  [0.22, { x: -0.06, y: 0.01, rot: -5, sx: 0.98, sy: 1.03, ease: SNAP }],
+  [0.36, { x: 0.3, rot: 7, sx: 1.05, sy: 0.95 }],
+  [0.5, { x: 0.29, rot: 7, sx: 1.03, sy: 0.97, ease: SETTLE }],
   [0.82, { x: -0.012, rot: -1 }],
   [1, { x: 0 }],
 ]);
 const knight: HeroRig = {
   parts: [
     { art: 'knightBody', pivot: [0.5, 0.5], stance: {} },
+    // the sword arm swings from the shoulder; the sword rides on it (`swing`)
+    { art: 'knightArm', pivot: SHOULDER, stance: {}, swing: SWING },
     {
       art: 'knightShield',
       pivot: [0.219, 0.531],
@@ -150,24 +184,25 @@ const knight: HeroRig = {
       // sent spinning, and it bounces once
       fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.1, y: -0.7, rot: -260 }], [0.8, { x: -0.42, y: -0.3, rot: -455 }], [0.9, { x: -0.45, y: -0.37, rot: -462 }], [1, { x: -0.46, y: -0.34, rot: -470 }]]),
       acts: {
-        // drawn back over the shoulder, cut down through the hit, carried past it, brought back up
+        // In the hand, on top of the arm's swing: cocked up and back over the helm on the wind-up, snapped
+        // through the hit (the blade reads as the arm's angle plus this), carried past it.
         attack: move(0.42, 'ease-out', [
-          [0, { rot: -8, ease: COIL }],
-          [0.22, { rot: -74, ease: SNAP }],
+          [0, { rot: -6, ease: COIL }],
+          [0.22, { rot: 36, ease: SNAP }],
           [0.3, { b: 1 }],
-          [0.36, { rot: 116, b: 1.8 }],
-          [0.5, { rot: 104, b: 1.2, ease: SETTLE }],
-          [0.82, { rot: -7 }],
+          [0.36, { rot: 124, b: 1.8 }],
+          [0.5, { rot: 112, b: 1.2, ease: SETTLE }],
+          [0.82, { rot: -4 }],
           [1, { rot: 0 }],
         ]),
-        // the backhand: up from below
+        // the backhand: the blade starts low and forward and rises through the hit
         'attack-b': move(0.42, 'ease-out', [
-          [0, { rot: 12, ease: COIL }],
-          [0.22, { rot: 142, ease: SNAP }],
+          [0, { rot: 10, ease: COIL }],
+          [0.22, { rot: 120, ease: SNAP }],
           [0.3, { b: 1 }],
-          [0.36, { rot: -46, b: 1.8 }],
-          [0.5, { rot: -34, b: 1.2, ease: SETTLE }],
-          [0.82, { rot: 6 }],
+          [0.36, { rot: 26, b: 1.8 }],
+          [0.5, { rot: 40, b: 1.2, ease: SETTLE }],
+          [0.82, { rot: 4 }],
           [1, { rot: 0 }],
         ]),
         // a wide glowing sweep: wound right back, carried round past the hit. Impact at 0.27s.
@@ -176,43 +211,35 @@ const knight: HeroRig = {
           'ease-out',
           [
             [0, { rot: 0, s: 1, ease: COIL }],
-            [0.28, { rot: -122, s: 1.16, b: 1.4, glow: 6, ease: SNAP }],
-            [0.45, { rot: 162, s: 1.46, b: 2.3, glow: 14 }],
-            [0.6, { rot: 178, s: 1.32, b: 1.5, glow: 7, ease: SETTLE }],
-            [0.86, { rot: -9, s: 1, glow: 2 }],
+            [0.28, { rot: 30, s: 1.16, b: 1.4, glow: 6, ease: SNAP }],
+            [0.45, { rot: 172, s: 1.46, b: 2.3, glow: 14 }],
+            [0.6, { rot: 160, s: 1.32, b: 1.5, glow: 7, ease: SETTLE }],
+            [0.86, { rot: -6, s: 1, glow: 2 }],
             [1, { rot: 0, s: 1 }],
           ],
           '#ffc94a',
         ),
-        bash: move(0.52, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.2, { rot: -78 }], [0.62, { rot: -72, ease: SETTLE }], [1, { rot: 0 }]]),
+        bash: move(0.52, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.2, { rot: -48 }], [0.62, { rot: -44, ease: SETTLE }], [1, { rot: 0 }]]),
         // two fast cuts, down and back up, each held for a beat. Hits at 0.17s and 0.27s.
         rend: move(
           0.52,
           'ease-out',
           [
             [0, { rot: 0, ease: COIL }],
-            [0.16, { rot: -80, ease: SNAP }],
-            [0.32, { rot: 118, b: 1.6, glow: 7 }],
-            [0.4, { rot: 110, b: 1.2, glow: 5, ease: SNAP }],
-            [0.52, { rot: -44, b: 1.6, glow: 7 }],
-            [0.6, { rot: -36, b: 1.2, glow: 4, ease: SETTLE }],
-            [0.85, { rot: 8 }],
+            [0.16, { rot: -20, ease: SNAP }],
+            [0.32, { rot: 133, b: 1.6, glow: 7 }],
+            [0.4, { rot: 125, b: 1.2, glow: 5, ease: SNAP }],
+            [0.52, { rot: 26, b: 1.6, glow: 7 }],
+            [0.6, { rot: 29, b: 1.2, glow: 4, ease: SETTLE }],
+            [0.85, { rot: 6 }],
             [1, { rot: 0 }],
           ],
           '#ff5d6c',
         ),
-        // raised high and shaken
-        warcry: move(0.8, 'ease-out', [
-          [0, { rot: 0, ease: COIL }],
-          [0.22, { y: 0.02, rot: 10 }],
-          [0.36, { y: -0.18, rot: -66 }],
-          [0.44, { y: -0.17, rot: -60 }],
-          [0.52, { y: -0.18, rot: -68 }],
-          [0.6, { y: -0.17, rot: -61 }],
-          [0.75, { y: -0.17, rot: -64 }],
-          [1, { rot: 0 }],
-        ]),
+        // held up, point to the sky
+        warcry: move(0.8, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.22, { rot: 0 }], [0.36, { rot: 40 }], [0.75, { rot: 40 }], [1, { rot: 0 }]]),
       },
+      swing: SWING,
     },
   ],
   pivot: [0.5, 1],
@@ -524,6 +551,7 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     else if (l.bulwark && part.stance.bulwark) pose = run(still ? GUARD_STILL : part.stance.bulwark, stanceT, speed);
     else if (!still) pose = run(part.stance[l.stance] ?? part.stance.idle, stanceT, speed);
     apply(g, pose, part.pivot, size, t);
+    apply(g, run(l.act ? part.swing?.[l.act] : undefined, since(l.actAt, now), speed), part.pivot, size, t);
     const actClip = l.act ? part.acts?.[l.act] : undefined;
     const act = run(actClip, since(l.actAt, now), speed);
     apply(g, act, part.pivot, size, t);

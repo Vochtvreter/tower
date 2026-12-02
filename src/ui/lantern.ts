@@ -65,9 +65,9 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '............dmimdd',
       '.........lvlidmimilvli',
       '.........liimmilimillid',
-      '.........lmmdfrrRdmmdlid',
-      '..........mmdfroRimd.ilmd',
-      '..........mmdfoyommd..imd',
+      '.........lmmdfrrRdmmd',
+      '..........mmdfroRimd',
+      '..........mmdfoyommd',
       '..........mmdfroRimd',
       '..........dmdrrRRmdd',
       '..........dKKkokKKKd',
@@ -84,6 +84,29 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '..........mmdd..mddk',
       '..........dmmdk.dmddk',
       '.........kkddkK.kkddkK',
+    ],
+  },
+  // The sword arm, apart from the body so it can swing from the shoulder (see hero.ts).
+  knightArm: {
+    rim: null,
+    palette: KNIGHT_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.....................lid',
+      '.....................ilmd',
+      '......................imd',
     ],
   },
   knightSword: {
@@ -1214,7 +1237,7 @@ function build(): Record<string, LanternArt> {
     art[name] = toArt(CLIMBER_SIZE, ...grids);
     return grids;
   };
-  const knight = climber('knight', ['knightBody', 'knightShield', 'knightSword']);
+  const knight = climber('knight', ['knightBody', 'knightArm', 'knightShield', 'knightSword']);
   climber('spellwright', ['spellwrightBody', 'spellwrightBook', 'spellwrightSpark']);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
 
