@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
 import { ART, FOE_PARTS } from '../ui/sprites';
+import { ENEMIES } from '../game/data';
 
 describe('easing', () => {
   it('matches the CSS curves at their ends and middle', () => {
@@ -92,12 +93,13 @@ describe('CSS timing features', () => {
 describe('canvas rigs', () => {
   it('cover every enemy', () => {
     expect(Object.keys(FOE_RIGS).sort()).toEqual(Object.keys(FOE_PARTS).sort());
+    for (const type of Object.keys(ENEMIES)) expect(FOE_RIGS[type], type).toBeDefined();
   });
 
-  it('draw only parts that exist, in the same order as the CSS version', () => {
+  it('draw only parts that exist, back to front as FOE_PARTS lists them', () => {
     for (const [type, rig] of Object.entries(FOE_RIGS)) {
-      for (const part of rig!.parts) expect(ART[part.art], part.art).toBeDefined();
-      expect(rig!.parts.map((p) => p.art)).toEqual(FOE_PARTS[type].map((p) => `${type}${p}`));
+      for (const part of rig.parts) expect(ART[part.art], part.art).toBeDefined();
+      expect(rig.parts.map((p) => p.art)).toEqual(FOE_PARTS[type].map((p) => `${type}${p}`));
     }
   });
 });

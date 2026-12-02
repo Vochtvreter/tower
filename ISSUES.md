@@ -55,17 +55,6 @@ and halves poison, his best split in the Fangs leans on health (2101 or 2200),
 and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
 21.2; Fangs F8: 17.0 against 16.2).
 
-## The first level-up comes late
-
-Found 2026-12-02, after levels were made slower (`xpToNext` in
-`src/game/data.ts`). The bot's first level-up now comes on climb 5 to 11
-(seeds 1 to 6, both classes), where it came on climb 2 or 3, and the second
-skill (Shield Bash, Ward Page) comes with it. After that a level comes about
-every five climbs. Until then a new player has no points to spend. Gear
-still arrives within three climbs (pacing test). If the start feels empty,
-a cheaper first level (only `xpToNext(1)`) would fix it without moving the
-rest of the curve.
-
 ## A climber whose points go unspent stops growing
 
 Found 2026-12-02. Levels give only points now, with no automatic health or
