@@ -43,6 +43,11 @@ hitters, venom), and item costs that leave a hole for points to fill. The
 item costs are the natural lever (the item session is tuning them against the
 stat jobs). Measure with the quarter-split sweep, not by feel.
 
+Kits can do it too. Since Iron Will holds the Knight's armor against big hits
+and halves poison, his best split in the Fangs leans on health (2101 or 2200),
+and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
+21.2; Fangs F8: 17.0 against 16.2).
+
 ## A climber whose points go unspent stops growing
 
 Found 2026-12-02. Levels give only points now, with no automatic health or
@@ -51,17 +56,20 @@ gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
 
-## The Knight is the slower class in tower II, and Fang Root can stall him
+## The Knight's progress in tower II comes in lumps
 
-`balance.test.ts` plays tower II on one seed per class. After the item cost
-retune, six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
-Fangs in 199 to 255 minutes, the Spellwright in 137 to 180, and all twelve
-clear. The test's own seed passes, but on seed 2 the Knight spends 45% of the
-Fangs on floor 11 (Fang Root, an elite room of Serpents and Gargoyles), over
-the test's 40% ceiling for any one floor; on the other five seeds his
-biggest floor is 23 to 35%. His deaths there are mostly big Serpent and
-Wraith hits, which armor stops less of now. Levers: the Knight's tower II
-kinds, `USUAL_HIT`, or Fang Root's mix. Rerun six seeds after any of them.
+Found 2026-12-02, after fixing the Knight's Fang Root wall (Iron Will now holds
+armor against big hits and halves poison; Shield Bash starts an enemy's fury
+over). Six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
+Fangs in 134 to 194 minutes and spends 8 to 63 on Fang Root, level with the
+Spellwright (137 to 180, and 23 to 61 on Fang Root). But on two of the six
+seeds one floor still takes 43 to 46% of his climb (the test's ceiling is 40%;
+its own seed is at 27%), against at most 35% for the Spellwright. It is not a
+wall on one floor: when he first reaches floor 11 or 12, most of his climbs
+still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
+him through two floors at once. The bot's point split also leaves about 2
+rooms on the table there (see above), so a player who builds well gets through
+sooner than the bot.
 
 ## Gold has little to buy
 

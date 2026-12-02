@@ -376,6 +376,10 @@ export function skillNumbers(stats: HeroStats) {
     bash: 1 + b('heavyrim'),
     bashStun: 1.5 + 0.1 * (stats.ranks.heavyrim ?? 0),
     ironwill: 0.4 + b('ironhide'),
+    /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
+    ironwillMaxHit: 1.25,
+    /** Share of poison an Iron Will knight shrugs off. */
+    ironwillVenom: 0.5,
     secondwind: 0.3 + b('deepbreath'),
     rendCut: 1.2,
     rendOpen: 0.3 + b('deepcuts'),
@@ -418,9 +422,9 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power and stun the enemy for ${sec(n.bashStun)}.`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, HIT_SIZE * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
       return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
     case 'bulwark':
@@ -1280,7 +1284,9 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
-  const size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  let size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  // Iron Will: the knight's armor holds against big hits.
+  if (c.skills.includes('ironwill')) size = Math.min(size, HIT_SIZE * n.ironwillMaxHit);
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   const blocked = Math.max(0, raw - taken);
   let broke = false;
@@ -1349,7 +1355,8 @@ function heroFalls(g: Game, run: Run, killer: string) {
 function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const p = run.poison;
   if (!p) return;
-  run.hp -= p.dps * (1 - stats.fx.antivenom) * dt;
+  const will = hero(g).skills.includes('ironwill') ? 1 - skillNumbers(stats).ironwillVenom : 1;
+  run.hp -= p.dps * (1 - stats.fx.antivenom) * will * dt;
   p.time -= dt;
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
@@ -1372,6 +1379,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
       case 'bash':
         run.cds[id] = full;
         run.enemy.stun = n.bashStun;
+        // Knocked back: the enemy's fury starts over.
+        run.enemy.age = 0;
         pushAct(run, 'bash');
         heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
         break;
