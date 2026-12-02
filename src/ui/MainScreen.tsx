@@ -1,7 +1,9 @@
+import { useRef } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
 import { doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
+import { Hold } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
 import { Planner } from './Planner';
@@ -62,20 +64,35 @@ function Hud() {
   );
 }
 
+/**
+ * Time a camera layer needs to finish zooming out of view, in ms. After it
+ * the layer is `visibility: hidden` (see `.layer` in styles.css), so there is
+ * nothing to gain from keeping it up to date.
+ */
+const LAYER_OUT_MS = 1000;
+
 export function MainScreen() {
   const run = game.run!;
   const center = roomCenter(run);
   const cam = ui.camera;
+  // When the camera last moved, so the layer it left can be held once it is out of view.
+  const moved = useRef({ cam, at: 0 });
+  if (moved.current.cam !== cam) moved.current = { cam, at: performance.now() };
+  const settled = performance.now() - moved.current.at > LAYER_OUT_MS;
   return (
     <div class="screen main">
       <Hud />
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
           <div class="layer layer-tower" style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
-            <TowerView />
+            <Hold hold={settled && cam !== 'tower'}>
+              <TowerView />
+            </Hold>
           </div>
           <div class="layer layer-room" aria-hidden={cam !== 'room'}>
-            <RoomView />
+            <Hold hold={settled && cam !== 'room'}>
+              <RoomView />
+            </Hold>
           </div>
           <nav class="camera" aria-label="Camera">
             <button type="button" class={cam === 'tower' ? 'on' : ''} aria-pressed={cam === 'tower'} onClick={() => setCamera('tower')}>

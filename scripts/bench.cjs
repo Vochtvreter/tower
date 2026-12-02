@@ -1,0 +1,196 @@
+// Plays the built game in a real browser and measures how hard it works.
+//
+//   npm run build && npx vite preview --port 4173 &
+//   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4]
+//
+// For each scenario it picks the Knight, starts a climb at 4x speed and records,
+// over a fixed stretch of play: frame times (requestAnimationFrame deltas),
+// and Chrome's own totals for script, style recalculation and layout time.
+// The CPU is throttled (default 4x) so a laptop-class machine is what is
+// measured, not the CI box. Luck is pinned so every run plays the same climb.
+// Needs Playwright with Chromium (not a project dependency).
+const { chromium } = require('playwright');
+const fs = require('fs');
+
+const args = process.argv.slice(2);
+const opt = (name, dflt) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : dflt;
+};
+const url = args.find((a) => /^https?:/.test(a)) || 'http://localhost:4173/';
+const seconds = +opt('--seconds', 20);
+const throttle = +opt('--throttle', 4);
+const profileOut = opt('--profile', null);
+// Each scenario is played this many times; the table shows the median of each figure.
+const runs = +opt('--runs', 1);
+const traceOut = opt('--trace', null);
+// Extra CSS put on the page, to try out a change without rebuilding.
+const extraCss = opt('--css', null);
+const only = opt('--only', null);
+// Script run on the page once the climb is under way, to try out a change without rebuilding.
+const extraJs = opt('--js', null);
+
+// Pinned luck: the save seed comes from Date.now and Math.random, so both are fixed before the page loads.
+const pinLuck = () => {
+  let s = 12345;
+  Math.random = () => {
+    s = (s * 1103515245 + 12345) >>> 0;
+    return s / 4294967296;
+  };
+  const realNow = Date.now;
+  const start = realNow();
+  Date.now = () => 1_700_000_000_000 + (realNow() - start);
+};
+
+// Collects rAF deltas inside the page.
+const frameProbe = () => {
+  window.__frames = [];
+  let last = performance.now();
+  const tick = (t) => {
+    window.__frames.push(t - last);
+    last = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
+
+function stats(deltas) {
+  const d = [...deltas].sort((a, b) => a - b);
+  const pct = (p) => d[Math.min(d.length - 1, Math.floor((p / 100) * d.length))];
+  const total = deltas.reduce((a, b) => a + b, 0);
+  return {
+    frames: d.length,
+    fps: +((d.length / total) * 1000).toFixed(1),
+    p50: +pct(50).toFixed(1),
+    p95: +pct(95).toFixed(1),
+    p99: +pct(99).toFixed(1),
+    over33: d.filter((x) => x > 33.4).length,
+  };
+}
+
+async function scenario(browser, name, camera, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1420, height: 800 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(pinLuck);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url, { waitUntil: 'networkidle' });
+  if (extraCss) await page.addStyleTag({ content: extraCss });
+  await page.getByRole('button', { name: /Climb as Knight/ }).click();
+  await page.getByRole('button', { name: /Start the climb/ }).waitFor();
+  await page.getByRole('button', { name: 'Speed 4x' }).click();
+  // Keep climbing on its own so the stretch measured is all play.
+  const auto = page.getByRole('button', { name: /Auto-climb off/ });
+  if (await auto.count()) await auto.click();
+  await page.getByRole('button', { name: /Start the climb/ }).click();
+  await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: camera === 'room' ? 'Room' : 'Tower', exact: true }).click();
+
+  if (extraJs) await page.evaluate(extraJs);
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  if (opts.profile) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+    await cdp.send('Profiler.start');
+  }
+  const metric = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const before = await metric();
+  await page.evaluate(frameProbe);
+  if (opts.trace) await browser.startTracing(page, { path: opts.trace, categories: (process.env.TRACE_CATS || 'devtools.timeline,disabled-by-default-devtools.timeline,toplevel').split(',') });
+  await page.waitForTimeout(seconds * 1000);
+  if (opts.trace) await browser.stopTracing();
+  const deltas = await page.evaluate(() => window.__frames.slice(1));
+  const after = await metric();
+  let profile = null;
+  if (opts.profile) profile = (await cdp.send('Profiler.stop')).profile;
+  const per = (k) => +(((after[k] - before[k]) / seconds) * 1000).toFixed(1);
+  // Per drawn frame: a faster page draws more frames a second, so per second alone hides gains.
+  const perFrame = (k) => +(((after[k] - before[k]) / deltas.length) * 1000).toFixed(2);
+  await ctx.close();
+  return {
+    name,
+    ...stats(deltas),
+    // Milliseconds of each kind of work per second of wall time, and per frame.
+    scriptMsPerS: per('ScriptDuration'),
+    styleMsPerS: per('RecalcStyleDuration'),
+    layoutMsPerS: per('LayoutDuration'),
+    taskMsPerS: per('TaskDuration'),
+    scriptMsPerFrame: perFrame('ScriptDuration'),
+    taskMsPerFrame: perFrame('TaskDuration'),
+    errors: errors.length,
+    profile,
+  };
+}
+
+/** The median of every numeric figure across repeated runs of one scenario. */
+function median(all) {
+  const out = { ...all[0] };
+  for (const k of Object.keys(out)) {
+    if (typeof out[k] !== 'number') continue;
+    const v = all.map((r) => r[k]).sort((a, b) => a - b);
+    out[k] = v[Math.floor(v.length / 2)];
+  }
+  return out;
+}
+
+function topFunctions(profile, n = 25) {
+  const byId = new Map(profile.nodes.map((x) => [x.id, x]));
+  const self = new Map();
+  const dt = profile.timeDeltas;
+  profile.samples.forEach((id, i) => self.set(id, (self.get(id) || 0) + (dt[i] || 0)));
+  const agg = new Map();
+  let total = 0;
+  for (const [id, us] of self) {
+    const cf = byId.get(id).callFrame;
+    total += us;
+    if (cf.functionName === '(idle)' || cf.functionName === '(program)') continue;
+    const key = `${cf.functionName || '(anon)'} ${cf.url.split('/').pop()}:${cf.lineNumber + 1}:${cf.columnNumber + 1}`;
+    agg.set(key, (agg.get(key) || 0) + us);
+  }
+  return [...agg.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([k, us]) => `${((us / total) * 100).toFixed(1).padStart(5)}%  ${(us / 1000).toFixed(0).padStart(6)}ms  ${k}`);
+}
+
+/** Total time per kind of event on the page's main thread, from a Chrome trace. */
+function traceSummary(file, n = 15) {
+  const events = JSON.parse(fs.readFileSync(file, 'utf8')).traceEvents;
+  const main = events.find((e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain');
+  const total = new Map();
+  for (const e of events) {
+    if (e.ph !== 'X' || !main || e.pid !== main.pid || e.tid !== main.tid) continue;
+    total.set(e.name, (total.get(e.name) || 0) + e.dur);
+  }
+  return [...total.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([k, us]) => `${(us / 1000 / seconds).toFixed(1).padStart(7)} ms/s  ${k}`);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const results = [];
+  for (const [name, cam] of [
+    ['room view', 'room'],
+    ['tower view', 'tower'],
+  ]) {
+    if (only && only !== cam) continue;
+    const trace = traceOut && traceOut.replace(/\.json$/, `-${cam}.json`);
+    const all = [];
+    for (let i = 0; i < runs; i++) all.push(await scenario(browser, name, cam, { profile: !!profileOut && i === 0, trace: i === 0 ? trace : null }));
+    const r = median(all);
+    if (trace) console.log(`\nBusiest main-thread work, ${name}:\n${traceSummary(trace).join('\n')}`);
+    if (profileOut) {
+      fs.writeFileSync(profileOut.replace(/\.json$/, `-${cam}.cpuprofile`), JSON.stringify(r.profile));
+      console.log(`\nTop self time, ${name}:\n${topFunctions(r.profile).join('\n')}`);
+    }
+    delete r.profile;
+    results.push(r);
+  }
+  await browser.close();
+  console.log(`\n${url}  ${seconds}s per scenario, median of ${runs}, CPU throttle ${throttle}x, game speed 4x`);
+  console.table(results);
+})();

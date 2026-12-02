@@ -96,8 +96,9 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3
 
 /* ---- bars ---- */
 .bar { position: relative; height: 10px; background: var(--ink); overflow: hidden; }
-.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: width .16s ease-out; }
-.bar-ghost { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; opacity: .6; transition: width .55s ease-in .22s; }
+/* Fills are full width and scaled from the left (see Bar in common.tsx). */
+.bar-fill { position: absolute; inset: 0; transform-origin: 0 50%; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: transform .16s ease-out; }
+.bar-ghost { position: absolute; inset: 0; transform-origin: 0 50%; background: #fff; opacity: .6; transition: transform .55s ease-in .22s; }
 .bar.thin { height: 8px; }
 .bar.mid { height: 12px; box-shadow: 0 0 0 2px var(--line); overflow: visible; }
 .bar.tall { height: 22px; box-shadow: 0 0 0 2px var(--line); }
@@ -131,7 +132,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .item-card .effect-line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-card .row-between.baseline > .muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .tile-up { position: absolute; left: 4px; top: 4px; width: 0; height: 0; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #8be05c; filter: drop-shadow(0 0 3px rgba(139, 224, 92, .9)); animation: nudge 1.2s ease-in-out infinite; }
-.cd { position: absolute; left: 0; right: 0; top: 0; background: rgba(11, 10, 20, .78); transition: height .1s linear; }
+.cd { position: absolute; inset: 0; transform-origin: 50% 0; background: rgba(11, 10, 20, .78); transition: transform .1s linear; }
 .cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
 .pips { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; gap: 2px; }
 .pips i { flex: 1; height: 4px; background: var(--line); transition: background .15s ease; }
@@ -427,7 +428,18 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .ruler .beaten { color: #e0b267; }
 /* Room colours for the tower's theme, shared by the tower grid and its legend. */
 .tower-view { --wall: #7d76a6; --wall-dark: #5b5580; --lit: #5a3550; --dim: #211d3d; --beaten: #452f50; --here: #7a4458; --solid: #4a4470; }
-.tower-grid { display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(255, 170, 70, .16)); }
+/* The ink outline is a filter, so it follows every merlon and roof step. The glow around it is a separate layer (.tower-glow). */
+.tower-grid { display: grid; gap: 4px; filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)); }
+.tower-body { position: relative; }
+/*
+ * The tower's glow: a soft shadow around every block, behind the tower. Each
+ * block reaches half way across the 4px gap, so neighbours meet without
+ * overlapping and the glow stays even along a wall.
+ */
+.tower-glow { --glow: rgba(255, 170, 70, .16); position: absolute; inset: 0; display: grid; gap: 4px; pointer-events: none; }
+.tower-glow > i { position: relative; margin: -2px; box-shadow: 0 0 30px 0 var(--glow); }
+.tower-glow .spire > div { background: none !important; box-shadow: 0 0 30px 0 var(--glow); }
+.tower-glow .pole { display: none; }
 
 .room { position: relative; box-shadow: 0 0 0 4px var(--wall); display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 button.room { border: 0; padding: 0; cursor: pointer; }
@@ -732,7 +744,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    Tower themes and Tower II's extra pieces
    ------------------------------------------------------------------ */
 .tower-view.theme-fangs { --wall: #6f93a3; --wall-dark: #4b6b7a; --lit: #2f5560; --dim: #16252e; --beaten: #244550; --here: #3f7480; --solid: #2b4450; }
-.tower-grid.theme-fangs { filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(0 0 30px rgba(63, 224, 197, .14)); }
+.theme-fangs .tower-glow { --glow: rgba(63, 224, 197, .14); }
 .tower-view.theme-fangs { background: linear-gradient(180deg, #0c121c 0 18%, #0f1a26 18% 36%, #122431 36% 54%, #162f3c 54% 70%, #1b3c48 70% 84%, #234b55 84% 100%); }
 .tower-view.theme-fangs .hills.far { background: #12222c; }
 .tower-view.theme-fangs .hills.near { background: #0d1a22; }

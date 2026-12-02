@@ -1,3 +1,5 @@
+import { Component } from 'preact';
+import type { CSSProperties } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
@@ -208,6 +210,36 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
       {icon}
     </div>
   );
+}
+
+/**
+ * The warm light the tower gives off into the night, drawn behind it: a soft
+ * shadow around every block and roof, which the tower then covers. It used to
+ * be a blurred drop-shadow filter on the tower itself, but the game redraws
+ * the screen every frame and the browser has to blur the whole tower again
+ * each time. A box-shadow is painted once and kept. It only depends on the
+ * tower's layout, so it never needs to redraw.
+ */
+class TowerGlow extends Component<{ tower: TowerDef; template: CSSProperties }> {
+  shouldComponentUpdate(next: { tower: TowerDef }) {
+    // The grid template is worked out from the tower, so the tower alone decides.
+    return next.tower !== this.props.tower;
+  }
+  render() {
+    const { tower, template } = this.props;
+    const block = (key: string, fi: number, [a, b]: [number, number], roofed: boolean) => (
+      <i key={key} style={gridPlace(tower, fi, a, b)}>
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+      </i>
+    );
+    const last = tower.floors.length - 1;
+    return (
+      <div class="tower-glow" style={template} aria-hidden="true">
+        {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((sc, si) => block(`s${fi}-${si}`, fi, sc.cols, !!sc.roof)))}
+        {tower.floors.map((floor, fi) => floor.rooms.map((room, ri) => block(`${fi}-${ri}`, fi, room.cols, fi === last && room.type !== 'bridge')))}
+      </div>
+    );
+  }
 }
 
 /** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
@@ -453,6 +485,7 @@ export function TowerView() {
   const room = currentRoom(run);
   const focus = focusText(run);
   const e = run.enemy;
+  const template = css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` });
 
   return (
     <div class={`tower-view theme-${tower.theme}`}>
@@ -495,9 +528,12 @@ export function TowerView() {
               </div>
             ))}
         </div>
-        <div class={`tower-grid theme-${tower.theme}`} style={css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` })}>
-          {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
-          {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+        <div class="tower-body">
+          <TowerGlow tower={tower} template={template} />
+          <div class={`tower-grid theme-${tower.theme}`} style={template}>
+            {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
+            {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+          </div>
         </div>
         <RecordLine tower={tower} run={run} />
       </div>

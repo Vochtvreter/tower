@@ -1,6 +1,7 @@
 import { CLASSES, CROOKED_SPIRE, LOCKED_TOWERS, TOWERS, TOWER_ORDER, floorExtent } from '../game/data';
 import { climbing, hero, towerOpen } from '../game/sim';
 import { game, go, travel } from '../store';
+import { Bar } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -143,9 +144,7 @@ export function TowerSelect() {
                   {open ? (
                     <>
                       <div class="row10 center">
-                        <div class="bar thin grow" aria-hidden="true">
-                          <div class="bar-fill" style={css({ width: `${(progress.cleared ? 1 : progress.best / count) * 100}%`, background: '#ffb84a' })} />
-                        </div>
+                        <Bar value={progress.cleared ? count : progress.best} max={count} color="#ffb84a" class="thin grow" />
                         <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
                       </div>
                       {here ? (

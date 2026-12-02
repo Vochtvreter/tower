@@ -90,8 +90,25 @@ export const ui = {
 
 const listeners = new Set<() => void>();
 
-export function notify() {
+/**
+ * Counts redraws for any reason but the climb moving on by a frame: player
+ * actions, tips, toasts, arriving forecasts. Parts of the page that do not
+ * show the climb itself can skip a redraw while it stays the same.
+ */
+let changes = 0;
+
+export function changeCount(): number {
+  return changes;
+}
+
+function redraw() {
   for (const fn of listeners) fn();
+}
+
+/** Redraw everything after something other than the climb has changed. */
+export function notify() {
+  changes++;
+  redraw();
 }
 
 /** Re-render the calling component whenever the game or UI state changes. */
@@ -412,7 +429,7 @@ function advance() {
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
   if (settings.sound && !document.hidden && elapsed < 0.5) for (const name of sounds) play(name, game.save.speed);
-  if (changed) notify();
+  if (changed) redraw();
 }
 
 export function startLoop() {
