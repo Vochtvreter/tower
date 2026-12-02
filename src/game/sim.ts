@@ -61,6 +61,7 @@ import {
   skillSlots,
   maxRank,
   rankCost,
+  rankToOpen,
   classTree,
   SKILL_POINT_EVERY,
   xpToNext,
@@ -448,11 +449,15 @@ export function unspentSkillPoints(c: Character): number {
   return skillPointsEarned(c) - spent;
 }
 
-/** Whether what comes before a node is in place. */
+/** Whether a node's parent has grown far enough for it to open. */
+export function parentReady(c: Character, node: TreeNode): boolean {
+  if (!node.parent) return true;
+  return (c.tree[node.parent] ?? 0) >= rankToOpen(TREE[node.parent]);
+}
+
+/** Whether what comes before a node is in place: its parent, and for a minor the skill it improves. */
 export function nodeOpen(c: Character, node: TreeNode): boolean {
-  const req = node.requires;
-  if ('skill' in req) return skillKnown(c, req.skill);
-  return (c.tree[req.node] ?? 0) >= req.rank;
+  return parentReady(c, node) && (node.kind === 'skill' || skillKnown(c, node.skill));
 }
 
 /** Why the next rank of a node cannot be bought, in words for the player, or null if it can. */
@@ -461,12 +466,11 @@ export function rankProblem(c: Character, nodeId: string): string | null {
   if (!node || node.classId !== c.classId) return 'That is not in your tree.';
   const rank = c.tree[nodeId] ?? 0;
   if (rank >= maxRank(node)) return node.kind === 'skill' ? 'Already unlocked.' : 'Fully upgraded.';
-  if (!nodeOpen(c, node)) {
-    const req = node.requires;
-    if ('skill' in req) return `Needs ${SKILLS[req.skill].name}, which unlocks at level ${SKILLS[req.skill].unlock}.`;
-    const before = TREE[req.node];
-    return before.kind === 'skill' ? `Unlock ${before.name} first.` : `Needs ${before.name} at rank ${req.rank}.`;
+  if (!parentReady(c, node)) {
+    const before = TREE[node.parent!];
+    return before.kind === 'skill' ? `Unlock ${before.name} first.` : `Needs ${before.name} at rank ${rankToOpen(before)}.`;
   }
+  if (!nodeOpen(c, node)) return `Needs ${SKILLS[node.skill].name}, which unlocks at level ${SKILLS[node.skill].unlock}.`;
   if (node.kind === 'skill') {
     if (unspentSkillPoints(c) <= 0) {
       const next = (Math.floor(c.level / SKILL_POINT_EVERY) + 1) * SKILL_POINT_EVERY;

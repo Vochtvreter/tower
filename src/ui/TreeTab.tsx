@@ -1,6 +1,6 @@
-import { SKILLS, SKILL_POINT_EVERY, TREE_BRANCHES, TREE_GATE, classTree, maxRank, rankCost, skillSlots } from '../game/data';
+import { SKILLS, SKILL_POINT_EVERY, TREE_GATE, classTree, maxRank, rankCost, skillSlots } from '../game/data';
 import type { TreeNode } from '../game/data';
-import { buyRank, hero, nodeOpen, rankProblem, resetTree, skillText, toggleSkill, treeSpent, unspentSkillPoints } from '../game/sim';
+import { buyRank, hero, nodeOpen, parentReady, rankProblem, resetTree, skillText, toggleSkill, treeSpent, unspentSkillPoints } from '../game/sim';
 import type { Character } from '../game/types';
 import { act, game, tipProps, toast, ui } from '../store';
 import { fmt } from './common';
@@ -8,10 +8,10 @@ import { css } from './css';
 import { Sprite } from './sprites';
 
 /*
- * The skill tree. Each class has three branches, read top to bottom: a minor
- * upgrade for a skill the class already has, the new skill it leads to, a
- * second minor upgrade, and a last new skill. Minor upgrades are bought rank
- * by rank with XP; new skills are unlocked with a skill point.
+ * The skill tree. Each class has one tree, drawn growing upward from its
+ * trunk: every node sits above the node it grows out of, and a node with two
+ * children forks. Minor upgrades are bought rank by rank with XP; new skills
+ * are unlocked with a skill point.
  */
 
 /** Something in the tree that can be bought right now. Shown as a badge on the tab. */
@@ -33,13 +33,32 @@ function nodeState(c: Character, node: TreeNode): NodeState {
   return nodeOpen(c, node) ? 'open' : 'locked';
 }
 
-/** Whether the line from a node's prerequisite down to it is lit. */
-function linkLit(c: Character, node: TreeNode): boolean {
-  const req = node.requires;
-  return 'node' in req && (c.tree[req.node] ?? 0) >= req.rank;
+/** Where a node is drawn: its column (in leaf widths, from the left) and its height above the trunk. */
+interface Spot {
+  x: number;
+  depth: number;
 }
 
-function NodeTile({ node, height }: { node: TreeNode; height: number }) {
+/**
+ * Lay a tree out: leaves side by side in the order they are listed, and every
+ * other node centred over its children, so forks spread out evenly.
+ */
+function layoutTree(nodes: TreeNode[]): { spots: Record<string, Spot>; columns: number; rows: number } {
+  const spots: Record<string, Spot> = {};
+  let leaves = 0;
+  let rows = 0;
+  const place = (node: TreeNode, depth: number): number => {
+    rows = Math.max(rows, depth + 1);
+    const xs = nodes.filter((n) => n.parent === node.id).map((child) => place(child, depth + 1));
+    const x = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : leaves++;
+    spots[node.id] = { x, depth };
+    return x;
+  };
+  for (const trunk of nodes.filter((n) => !n.parent)) place(trunk, 0);
+  return { spots, columns: Math.max(1, leaves), rows };
+}
+
+function NodeTile({ node, height, place }: { node: TreeNode; height: number; place: Record<string, string | number> }) {
   const c = hero(game);
   const rank = c.tree[node.id] ?? 0;
   const state = nodeState(c, node);
@@ -50,7 +69,7 @@ function NodeTile({ node, height }: { node: TreeNode; height: number }) {
     <button
       type="button"
       class={`tnode ${node.kind} ${state} ${selected ? 'selected' : ''} ${inUse ? 'in-use' : ''}`}
-      style={css({ height })}
+      style={css({ height, ...place })}
       aria-pressed={selected}
       aria-label={label}
       onClick={() =>
@@ -143,7 +162,7 @@ function NodeDetail({ node }: { node: TreeNode }) {
         {!owned && <div class="next">{rank > 0 ? 'Next rank' : 'Rank 1'}: {skillText(withRank(c, node), node.skill)}</div>}
       </div>
       <div class="tdetail-foot">
-        <span class="muted fs14">{owned ? 'Fully upgraded.' : problem ?? (rank + 1 === TREE_GATE ? 'This rank opens the next node in the branch.' : 'Spends XP from the pool above. Your level stays.')}</span>
+        <span class="muted fs14">{owned ? 'Fully upgraded.' : problem ?? (rank + 1 === TREE_GATE ? 'This rank opens what grows out of it.' : 'Spends XP from the pool above. Your level stays.')}</span>
         {!owned && (
           <button type="button" class="btn small primary" disabled={!!problem} onClick={() => act(() => buyRank(game, node.id))}>
             Rank {rank + 1} · {fmt(cost)} XP
@@ -154,45 +173,80 @@ function NodeDetail({ node }: { node: TreeNode }) {
   );
 }
 
-/** Height of a node in the smallest layout. A taller panel makes the nodes roomier, up to NODE_GROW. */
-const NODE_H = 56;
-const NODE_GROW = 36;
+/** Height of a node, and the gap between two rows, in the smallest layout. A taller panel makes the nodes roomier, up to NODE_GROW. */
+const NODE_H = 50;
+const ROW_GAP = 12;
+const NODE_GROW = 30;
 
 export function TreeTab({ spare }: { spare: number }) {
   const c = hero(game);
   const nodes = classTree(c.classId);
   const points = unspentSkillPoints(c);
-  const branches = TREE_BRANCHES[c.classId];
   const selected = nodes.find((n) => n.id === ui.selectedNode) ?? nodes.find((n) => nodeState(c, n) === 'ready') ?? nodes[0];
   const spent = treeSpent(c);
   const nextPoint = (Math.floor(c.level / SKILL_POINT_EVERY) + 1) * SKILL_POINT_EVERY;
-  const nodeH = NODE_H + Math.max(0, Math.min(NODE_GROW, Math.floor(spare / 4)));
+  const { spots, columns, rows } = layoutTree(nodes);
+  const nodeH = NODE_H + Math.max(0, Math.min(NODE_GROW, Math.floor(spare / rows)));
+  const height = rows * nodeH + (rows - 1) * ROW_GAP;
+  // Node centres across the tree in percent, and heights from its top in pixels.
+  const across = (id: string) => ((spots[id].x + 0.5) / columns) * 100;
+  const bottomOf = (id: string) => height - spots[id].depth * (nodeH + ROW_GAP);
+  // The counters sit in the top left when the top row leaves that corner free, and above the tree otherwise.
+  const cornerFree = nodes.every((n) => spots[n.id].depth < rows - 1 || spots[n.id].x >= columns / 2);
+  const links = nodes.filter((n) => n.parent).sort((a, b) => Number(parentReady(c, a)) - Number(parentReady(c, b)));
+
+  const counters = (
+    <div class={`tree-head ${cornerFree ? 'corner' : ''}`}>
+      <span
+        class={`tree-cur ${points > 0 ? 'hot' : ''}`}
+        tabIndex={0}
+        {...tipProps('Skill points', `One every ${SKILL_POINT_EVERY} levels. Each unlocks a new skill in the tree. The next comes at level ${nextPoint}.`)}
+      >
+        <Sprite name="star" size={16} />
+        {points} skill {points === 1 ? 'point' : 'points'}
+      </span>
+      <span class="tree-cur" tabIndex={0} {...tipProps('XP to spend', 'Every XP you earn also lands here, to buy ranks of minor upgrades. Spending it never costs you a level.')}>
+        <Sprite name="regen" size={16} />
+        {fmt(Math.floor(c.treeXp))} XP
+      </span>
+    </div>
+  );
+
   return (
     <div class="tab-body tree-tab">
-      <div class="tree-head">
-        <span
-          class={`tree-cur ${points > 0 ? 'hot' : ''}`}
-          tabIndex={0}
-          {...tipProps('Skill points', `One every ${SKILL_POINT_EVERY} levels. Each unlocks a new skill in the tree. The next comes at level ${nextPoint}.`)}
-        >
-          <Sprite name="star" size={16} />
-          {points} skill {points === 1 ? 'point' : 'points'}
-        </span>
-        <span class="tree-cur" tabIndex={0} {...tipProps('XP to spend', 'Every XP you earn also lands here, to buy ranks of minor upgrades. Spending it never costs you a level.')}>
-          <Sprite name="regen" size={16} />
-          {fmt(Math.floor(c.treeXp))} XP to spend
-        </span>
-        <button
-          type="button"
-          class="btn small"
-          disabled={Object.keys(c.tree).length === 0}
-          onClick={() => act(() => { ui.confirmTreeReset = true; })}
-          {...tipProps('Reset the tree', 'Take back every rank and skill for a full refund of XP and skill points, to spend them another way.')}
-        >
-          Reset
-        </button>
+      {!cornerFree && counters}
+      <div class="tree" role="group" aria-label="Skill tree">
+        <div class="tree-grow" style={css({ height })}>
+          <svg class="tree-links" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+            {links.map((node) => {
+              const parent = node.parent!;
+              const top = bottomOf(parent) - nodeH;
+              const bottom = bottomOf(node.id);
+              const mid = Math.round((top + bottom) / 2);
+              return <path key={node.id} class={parentReady(c, node) ? 'lit' : ''} d={`M${across(parent)} ${top}V${mid}H${across(node.id)}V${bottom}`} />;
+            })}
+          </svg>
+          {nodes.map((node) => (
+            <NodeTile
+              key={node.id}
+              node={node}
+              height={nodeH}
+              place={{ left: `${across(node.id)}%`, top: bottomOf(node.id) - nodeH, width: `calc(${100 / columns}% - 8px)` }}
+            />
+          ))}
+          {cornerFree && counters}
+          <button
+            type="button"
+            class="btn small tree-reset"
+            disabled={Object.keys(c.tree).length === 0}
+            onClick={() => act(() => { ui.confirmTreeReset = true; })}
+            {...tipProps('Reset the tree', 'Take back every rank and skill for a full refund of XP and skill points, to spend them another way.')}
+          >
+            Reset
+          </button>
+        </div>
       </div>
-      {ui.confirmTreeReset && (
+      {ui.confirmTreeReset ? (
         <div class="tree-confirm">
           <span>Refund {fmt(spent)} XP and every skill point, and take the tree's skills out of their slots?</span>
           <button type="button" class="btn small danger" onClick={() => act(() => { resetTree(game); ui.confirmTreeReset = false; toast('Skill tree reset. Everything was refunded.'); })}>
@@ -202,24 +256,9 @@ export function TreeTab({ spare }: { spare: number }) {
             Keep
           </button>
         </div>
+      ) : (
+        <NodeDetail node={selected} />
       )}
-      <div class="tree" role="group" aria-label="Skill tree">
-        {branches.map((name, b) => (
-          <div class="tree-col" key={name}>
-            <h2>{name}</h2>
-            {nodes
-              .filter((n) => n.branch === b)
-              .sort((x, y) => x.row - y.row)
-              .map((node) => (
-                <div class="tree-cell" key={node.id}>
-                  {node.row > 0 && <i class={`tlink ${linkLit(c, node) ? 'lit' : ''}`} />}
-                  <NodeTile node={node} height={nodeH} />
-                </div>
-              ))}
-          </div>
-        ))}
-      </div>
-      <NodeDetail node={selected} />
     </div>
   );
 }

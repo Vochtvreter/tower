@@ -22,15 +22,15 @@ const SKILL_ORDER: Record<string, string[]> = {
   spellwright: ['ember', 'ward', 'frost', 'siphon', 'storm', 'lifebind', 'tomb', 'quicken', 'meteor', 'wildfire', 'mirror'],
 };
 
-/** The order the bot walks its tree in: the branch its favourite skills come from first. */
-const BRANCH_ORDER: Record<string, number[]> = { knight: [0, 2, 1], spellwright: [0, 2, 1] };
 
 /** Spend skill points and tree XP, then fill the skill slots in the bot's order. */
 function useTree(g: Game) {
   const c = hero(g);
-  const nodes = classTree(c.classId).sort((a, b) => BRANCH_ORDER[c.classId].indexOf(a.branch) - BRANCH_ORDER[c.classId].indexOf(b.branch) || a.row - b.row);
+  const nodes = classTree(c.classId);
+  // Skill points go to the open skill the bot rates highest; XP to the cheapest rank on offer.
+  const rated = nodes.filter((n) => n.kind === 'skill').sort((a, b) => SKILL_ORDER[c.classId].indexOf(a.id) - SKILL_ORDER[c.classId].indexOf(b.id));
   for (let guard = 0; guard < 100; guard++) {
-    const skill = nodes.find((n) => n.kind === 'skill' && !rankProblem(c, n.id));
+    const skill = rated.find((n) => !rankProblem(c, n.id));
     if (skill) {
       buyRank(g, skill.id);
       continue;

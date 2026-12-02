@@ -174,26 +174,32 @@ export function skillPointsAt(level: number): number {
   return Math.floor(level / SKILL_POINT_EVERY);
 }
 
-/** XP for each rank of a minor upgrade, by the row it sits on (rows 0 and 2 hold minors). */
-export const MINOR_COSTS: Record<number, number[]> = {
-  0: [400, 1000, 2200, 4500, 8000],
+/**
+ * XP for each rank of a minor upgrade. Tier 1 minors sit near the trunk and
+ * fill up during the first tower; tier 2 minors are the second tower's sink.
+ */
+export const MINOR_COSTS: Record<1 | 2, number[]> = {
+  1: [400, 1000, 2200, 4500, 8000],
   2: [12000, 25000, 50000, 90000, 150000],
 };
-/** Ranks a minor upgrade needs before the skill below it can be unlocked. */
+/** Ranks a minor upgrade needs before the nodes growing out of it open. */
 export const TREE_GATE = 3;
 
 /**
  * A node in a class's skill tree. A minor upgrade has ranks bought with XP and
  * makes one skill a little better per rank; a skill node is unlocked once,
  * with a skill point, and adds a new skill to choose for a slot.
+ *
+ * Each class has one tree: a trunk node that forks into branches, which fork
+ * again. A node opens once its parent has TREE_GATE ranks (a minor) or is
+ * unlocked (a skill), and a minor also needs the skill it improves to be known.
  */
 export interface TreeNode {
   id: string;
   classId: ClassId;
-  /** Column (0..2) and row (0..3). Rows alternate: minor, skill, minor, skill. */
-  branch: number;
-  row: number;
   kind: 'minor' | 'skill';
+  /** The node this one grows out of; null for the trunk. */
+  parent: string | null;
   /** The skill this node is about: the one a minor improves, or the one a skill node unlocks. */
   skill: string;
   name: string;
@@ -201,68 +207,68 @@ export interface TreeNode {
   desc: string;
   /** How much one rank adds; what it adds to is noted with each node. */
   per: number;
-  /** What must come first: a skill known (by level or tree), or a node at a rank. */
-  requires: { skill: string } | { node: string; rank: number };
+  /** Which row of MINOR_COSTS a minor's ranks cost. */
+  tier: 1 | 2;
 }
 
-export const TREE_BRANCHES: Record<ClassId, string[]> = {
-  knight: ['Blade', 'Shield', 'Endurance'],
-  spellwright: ['Flame', 'Frost', 'Storm'],
-};
+const minor = (classId: ClassId, parent: string | null, tier: 1 | 2, id: string, skill: string, name: string, desc: string, per: number): TreeNode => ({ id, classId, kind: 'minor', parent, skill, name, desc, per, tier });
+const skillNode = (classId: ClassId, parent: string, id: string): TreeNode => ({ id, classId, kind: 'skill', parent, skill: id, name: SKILLS[id].name, desc: SKILLS[id].desc, per: 0, tier: 1 });
 
-const minor = (classId: ClassId, branch: number, row: number, id: string, skill: string, name: string, desc: string, per: number, requires: TreeNode['requires']): TreeNode => ({ id, classId, branch, row, kind: 'minor', skill, name, desc, per, requires });
-const skillNode = (classId: ClassId, branch: number, row: number, id: string, after: string): TreeNode => ({ id, classId, branch, row, kind: 'skill', skill: id, name: SKILLS[id].name, desc: SKILLS[id].desc, per: 0, requires: { node: after, rank: TREE_GATE } });
-
+/*
+ * Listed depth first, so each node's children follow it in the order they are
+ * drawn, left to right. The left half of each tree is offense, the right half
+ * holding on.
+ */
 export const TREE: Record<string, TreeNode> = Object.fromEntries(
   [
-    /* Knight · Blade */
-    minor('knight', 0, 0, 'honed', 'cleave', 'Honed Edge', 'Cleave hits for 12% more of your power.', 0.12, { skill: 'cleave' }),
-    skillNode('knight', 0, 1, 'rend', 'honed'),
-    minor('knight', 0, 2, 'deepcuts', 'rend', 'Deep Cuts', "Rend's open wound makes the enemy take a further 5% more damage.", 0.05, { node: 'rend', rank: 1 }),
-    skillNode('knight', 0, 3, 'executioner', 'deepcuts'),
-    /* Knight · Shield */
-    minor('knight', 1, 0, 'heavyrim', 'bash', 'Heavy Rim', 'Shield Bash hits for 15% more of your power and stuns 0.1s longer.', 0.15, { skill: 'bash' }),
-    skillNode('knight', 1, 1, 'warcry', 'heavyrim'),
-    minor('knight', 1, 2, 'shieldwall', 'bulwark', 'Shield Wall', 'Bulwark comes back 0.6s sooner.', 0.6, { node: 'warcry', rank: 1 }),
-    skillNode('knight', 1, 3, 'riposte', 'shieldwall'),
-    /* Knight · Endurance */
-    minor('knight', 2, 0, 'ironhide', 'ironwill', 'Iron Hide', 'Iron Will raises your armor by a further 10%.', 0.1, { skill: 'ironwill' }),
-    skillNode('knight', 2, 1, 'laststand', 'ironhide'),
-    minor('knight', 2, 2, 'deepbreath', 'secondwind', 'Deep Breath', 'Second Wind heals 3% more of your health.', 0.03, { node: 'laststand', rank: 1 }),
-    skillNode('knight', 2, 3, 'unbroken', 'deepbreath'),
+    /* Knight */
+    minor('knight', null, 1, 'honed', 'cleave', 'Honed Edge', 'Cleave hits for 12% more of your power.', 0.12),
+    skillNode('knight', 'honed', 'rend'),
+    minor('knight', 'rend', 2, 'deepcuts', 'rend', 'Deep Cuts', "Rend's open wound makes the enemy take a further 5% more damage.", 0.05),
+    skillNode('knight', 'deepcuts', 'executioner'),
+    minor('knight', 'rend', 1, 'heavyrim', 'bash', 'Heavy Rim', 'Shield Bash hits for 15% more of your power and stuns 0.1s longer.', 0.15),
+    skillNode('knight', 'heavyrim', 'warcry'),
+    minor('knight', 'honed', 1, 'ironhide', 'ironwill', 'Iron Hide', 'Iron Will raises your armor by a further 10%.', 0.1),
+    skillNode('knight', 'ironhide', 'laststand'),
+    minor('knight', 'laststand', 2, 'deepbreath', 'secondwind', 'Deep Breath', 'Second Wind heals 3% more of your health.', 0.03),
+    skillNode('knight', 'deepbreath', 'unbroken'),
+    minor('knight', 'ironhide', 2, 'shieldwall', 'bulwark', 'Shield Wall', 'Bulwark comes back 0.6s sooner.', 0.6),
+    skillNode('knight', 'shieldwall', 'riposte'),
 
-    /* Spellwright · Flame */
-    minor('spellwright', 0, 0, 'kindling', 'ember', 'Kindling', 'Ember Glyph burns for 12% more of your power.', 0.12, { skill: 'ember' }),
-    skillNode('spellwright', 0, 1, 'meteor', 'kindling'),
-    minor('spellwright', 0, 2, 'pyre', 'meteor', 'Pyre', 'Meteor Verse hits for 25% more of your power.', 0.25, { node: 'meteor', rank: 1 }),
-    skillNode('spellwright', 0, 3, 'wildfire', 'pyre'),
-    /* Spellwright · Frost */
-    minor('spellwright', 1, 0, 'rime', 'frost', 'Bitter Rime', 'Frost Script slows the enemy by a further 5%.', 0.05, { skill: 'frost' }),
-    skillNode('spellwright', 1, 1, 'tomb', 'rime'),
-    minor('spellwright', 1, 2, 'vellum', 'ward', 'Thick Vellum', 'Ward Page absorbs 2% more of your health.', 0.02, { node: 'tomb', rank: 1 }),
-    skillNode('spellwright', 1, 3, 'mirror', 'vellum'),
-    /* Spellwright · Storm */
-    minor('spellwright', 2, 0, 'thunder', 'storm', 'Rolling Thunder', 'Storm Canto echoes for 15% more of your power.', 0.15, { skill: 'storm' }),
-    skillNode('spellwright', 2, 1, 'quicken', 'thunder'),
-    minor('spellwright', 2, 2, 'hunger', 'siphon', 'Hungry Script', 'Siphon Verse heals for 0.8% more of the damage you deal.', 0.008, { node: 'quicken', rank: 1 }),
-    skillNode('spellwright', 2, 3, 'lifebind', 'hunger'),
+    /* Spellwright */
+    minor('spellwright', null, 1, 'kindling', 'ember', 'Kindling', 'Ember Glyph burns for 12% more of your power.', 0.12),
+    skillNode('spellwright', 'kindling', 'meteor'),
+    minor('spellwright', 'meteor', 2, 'pyre', 'meteor', 'Pyre', 'Meteor Verse hits for 25% more of your power.', 0.25),
+    skillNode('spellwright', 'pyre', 'wildfire'),
+    minor('spellwright', 'meteor', 1, 'thunder', 'storm', 'Thunderclap', 'Storm Canto echoes for 15% more of your power.', 0.15),
+    skillNode('spellwright', 'thunder', 'quicken'),
+    minor('spellwright', 'kindling', 1, 'rime', 'frost', 'Bitter Rime', 'Frost Script slows the enemy by a further 5%.', 0.05),
+    skillNode('spellwright', 'rime', 'tomb'),
+    minor('spellwright', 'tomb', 2, 'vellum', 'ward', 'Thick Vellum', 'Ward Page absorbs 2% more of your health.', 0.02),
+    skillNode('spellwright', 'vellum', 'mirror'),
+    minor('spellwright', 'rime', 2, 'hunger', 'siphon', 'Hungry Script', 'Siphon Verse heals for 0.8% more of the damage you deal.', 0.008),
+    skillNode('spellwright', 'hunger', 'lifebind'),
   ].map((n) => [n.id, n]),
 );
 
 /** Ranks a node can take: five for a minor upgrade, one for a skill. */
 export function maxRank(node: TreeNode): number {
-  return node.kind === 'minor' ? MINOR_COSTS[node.row].length : 1;
+  return node.kind === 'minor' ? MINOR_COSTS[node.tier].length : 1;
 }
 
 /** XP the next rank of a minor costs, given the rank it has now. */
 export function rankCost(node: TreeNode, rank: number): number {
-  return MINOR_COSTS[node.row]?.[rank] ?? Infinity;
+  return MINOR_COSTS[node.tier][rank] ?? Infinity;
 }
 
+/** Ranks a node needs before its children open: a minor's gate, or a skill unlocked. */
+export function rankToOpen(node: TreeNode): number {
+  return node.kind === 'minor' ? TREE_GATE : 1;
+}
+
+/** A class's tree, trunk first and depth first, in the order it is drawn. */
 export function classTree(classId: ClassId): TreeNode[] {
-  return Object.values(TREE)
-    .filter((n) => n.classId === classId)
-    .sort((a, b) => a.row - b.row || a.branch - b.branch);
+  return Object.values(TREE).filter((n) => n.classId === classId);
 }
 
 /* ------------------------------------------------------------------ */

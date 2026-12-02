@@ -64,20 +64,21 @@ climb keeps running while you manage things.
 - **Skills.** Up to five slots, opening at levels 1, 3, 6, 10 and 20. Skills
   fire on their own in battle. Each class learns five skills by level; the
   skill tree adds six more.
-- **Skill tree.** The Tree tab holds three branches per class (the Knight's
-  Blade, Shield and Endurance; the Spellwright's Flame, Frost and Storm), each
-  read top to bottom: a minor upgrade, a new skill, a second minor upgrade and
-  a last new skill. Minor upgrades have five ranks and make one skill a little
-  better per rank (Cleave hits for 12% more of your power, Second Wind heals 3%
-  more, Bulwark comes back 0.6s sooner and so on); three ranks open the skill
-  below. New skills cost a skill point, one every ten levels. Ranks cost XP:
-  every XP earned also lands in a pool to spend in the tree, so spending it
-  never costs a level. The new skills are Rend, War Cry, Last Stand,
-  Executioner, Riposte and Unbroken for the Knight, and Meteor Verse, Glacial
-  Tomb, Quickened Ink, Wildfire, Mirror Page and Lifebind for the Spellwright.
-  They compete with the level skills for slots. The tree can be reset at any
-  time for a full refund, and skill descriptions everywhere show the numbers
-  with the tree counted in.
+- **Skill tree.** The Tree tab holds one tree per class, drawn growing up
+  from its trunk. The trunk is a minor upgrade to the class's first skill
+  (Cleave, Ember Glyph); it forks into an attacking half and a holding-on
+  half, and those fork again, out to four tips. Minor upgrades have five
+  ranks and make one skill a little better per rank (Cleave hits for 12% more
+  of your power, Second Wind heals 3% more, Bulwark comes back 0.6s sooner
+  and so on); three ranks open what grows out of them. New skills cost a skill
+  point, one every ten levels, and open the minor upgrades above them. Ranks
+  cost XP: every XP earned also lands in a pool to spend in the tree, so
+  spending it never costs a level. The new skills are Rend, War Cry, Last
+  Stand, Executioner, Riposte and Unbroken for the Knight, and Meteor Verse,
+  Glacial Tomb, Quickened Ink, Wildfire, Mirror Page and Lifebind for the
+  Spellwright. They compete with the level skills for slots. The tree can be
+  reset at any time for a full refund, and skill descriptions everywhere show
+  the numbers with the tree counted in.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
   equipped: gear drops from enemies (with a guarantee after a dry spell) or is
   bought at the gate. Every slot has several **kinds**, and a kind only ever

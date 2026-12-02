@@ -59,15 +59,26 @@ function inFight(g: Game) {
 }
 
 describe('the skill tree', () => {
-  it('has three branches for each class: minor, skill, minor, skill', () => {
+  it('is one tree for each class: a trunk that forks, with every skill growing out of a minor upgrade', () => {
     for (const classId of ['knight', 'spellwright'] as const) {
       const nodes = classTree(classId);
       expect(nodes).toHaveLength(12);
-      for (const node of nodes) {
-        expect(node.kind).toBe(node.row % 2 === 0 ? 'minor' : 'skill');
+      const trunk = nodes.filter((n) => n.parent === null);
+      expect(trunk).toHaveLength(1);
+      expect(trunk[0].kind).toBe('minor');
+      // Listed depth first: every node comes after its parent, which is in the same tree.
+      nodes.forEach((node, i) => {
+        if (node.parent) expect(nodes.findIndex((n) => n.id === node.parent)).toBeLessThan(i);
         expect(SKILLS[node.skill].classId).toBe(classId);
-        if (node.kind === 'skill') expect(SKILLS[node.id].tree).toBe(true);
-      }
+        if (node.kind === 'skill') {
+          expect(SKILLS[node.id].tree).toBe(true);
+          expect(TREE[node.parent!].kind).toBe('minor');
+        }
+      });
+      // It branches: some nodes have two children, and it fans out to several leaves.
+      const children = (id: string) => nodes.filter((n) => n.parent === id).length;
+      expect(nodes.filter((n) => children(n.id) >= 2).length).toBeGreaterThanOrEqual(2);
+      expect(nodes.filter((n) => children(n.id) === 0).length).toBeGreaterThanOrEqual(4);
     }
   });
 
@@ -87,12 +98,12 @@ describe('the skill tree', () => {
     c.treeXp = 1000;
     const { level, xp } = c;
     expect(buyRank(g, 'honed')).toBe(true);
-    expect(c.treeXp).toBe(1000 - MINOR_COSTS[0][0]);
+    expect(c.treeXp).toBe(1000 - MINOR_COSTS[1][0]);
     expect([c.level, c.xp]).toEqual([level, xp]);
   });
 
   it('sells minor ranks for XP, each dearer than the last, up to five', () => {
-    const g = leveled('knight', 5, MINOR_COSTS[0][0] + MINOR_COSTS[0][1] - 1);
+    const g = leveled('knight', 5, MINOR_COSTS[1][0] + MINOR_COSTS[1][1] - 1);
     expect(buyRank(g, 'honed')).toBe(true);
     expect(rankProblem(hero(g), 'honed')).toMatch(/Needs .* XP/);
     expect(buyRank(g, 'honed')).toBe(false);
@@ -101,9 +112,11 @@ describe('the skill tree', () => {
     expect(rankProblem(hero(g), 'honed')).toBe('Fully upgraded.');
   });
 
-  it('opens a minor upgrade only once the skill it improves is known', () => {
+  it('opens a minor upgrade once its parent has three ranks and the skill it improves is known', () => {
     const g = leveled('knight', 4);
-    expect(rankProblem(hero(g), 'ironhide')).toMatch(/level 5/);
+    expect(rankProblem(hero(g), 'ironhide')).toMatch(/Honed Edge at rank 3/);
+    rankUp(g, 'honed', TREE_GATE);
+    expect(rankProblem(hero(g), 'ironhide')).toMatch(/Iron Will, which unlocks at level 5/);
     hero(g).level = 5;
     expect(rankProblem(hero(g), 'ironhide')).toBeNull();
   });
@@ -119,8 +132,9 @@ describe('the skill tree', () => {
     // The next skill needs another point, even with its minor ready.
     rankUp(g, 'ironhide', TREE_GATE);
     expect(rankProblem(hero(g), 'laststand')).toMatch(/skill point.*level 20/);
-    // The minor below a skill opens once that skill is unlocked.
+    // Both minors growing out of a skill open once that skill is unlocked.
     expect(rankProblem(hero(g), 'deepcuts')).toBeNull();
+    expect(rankProblem(hero(g), 'heavyrim')).toBeNull();
     expect(rankProblem(hero(g), 'deepbreath')).toMatch(/Unlock Last Stand first/);
   });
 
@@ -173,9 +187,8 @@ describe('the skill tree', () => {
     rankUp(g, 'honed', 2);
     expect(skillNumbers(heroStats(c)).cleave).toBeCloseTo(2.2 + 2 * TREE.honed.per);
     expect(skillText(c, 'cleave')).toContain(`${Math.round((2.2 + 2 * TREE.honed.per) * 100)}%`);
-    rankUp(g, 'heavyrim', 3);
+    rankUp(g, 'honed', 3);
     rankUp(g, 'ironhide', 3);
-    buyRank(g, 'warcry');
     rankUp(g, 'shieldwall', 2);
     expect(skillCooldown(heroStats(c), 'bulwark')).toBeCloseTo(10 - 2 * TREE.shieldwall.per);
   });
