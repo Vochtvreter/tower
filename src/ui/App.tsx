@@ -3,6 +3,7 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
+import { ErrorBoundary, NoticeLayer } from './Notice';
 import { SettingsButton, SettingsWindow } from './Settings';
 import { computeLayout } from './stage';
 import type { Layout } from './stage';
@@ -28,11 +29,14 @@ export function App() {
   return (
     <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
       <div class="viewport" style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
-        {screen === 'class' && <ClassSelect />}
-        {screen === 'towers' && <TowerSelect />}
-        {screen === 'main' && <MainScreen />}
-        {screen !== 'main' && <SettingsButton label />}
-        <SettingsWindow />
+        <ErrorBoundary>
+          {screen === 'class' && <ClassSelect />}
+          {screen === 'towers' && <TowerSelect />}
+          {screen === 'main' && <MainScreen />}
+          {screen !== 'main' && <SettingsButton label />}
+          <SettingsWindow />
+        </ErrorBoundary>
+        <NoticeLayer />
       </div>
     </div>
   );

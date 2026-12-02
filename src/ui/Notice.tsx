@@ -1,0 +1,123 @@
+import { Component } from 'preact';
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { crash, startOverFromBroken, storedSaveText, ui } from '../store';
+import { takeTab } from '../tabLock';
+
+function focusOnce(el: HTMLElement | null) {
+  if (!el || el.dataset.focused) return;
+  el.dataset.focused = '1';
+  el.focus();
+}
+
+/**
+ * A button that copies some text (a save) to the clipboard. Where the
+ * clipboard is out of reach it shows the text, selected, to copy by hand.
+ */
+export function CopyButton({ label, text, primary }: { label: string; text: () => string; primary?: boolean }) {
+  const [state, setState] = useState<'idle' | 'copied' | { manual: string }>('idle');
+  const copy = () => {
+    const value = text();
+    const manual = () => setState({ manual: value });
+    if (!navigator.clipboard?.writeText) return manual();
+    navigator.clipboard.writeText(value).then(() => setState('copied'), manual);
+  };
+  return (
+    <>
+      <button type="button" class={`btn small ${primary ? 'primary' : ''}`} onClick={copy}>
+        {state === 'copied' ? 'Copied' : label}
+      </button>
+      {typeof state === 'object' && (
+        <textarea class="save-text" readOnly value={state.manual} aria-label="Save to copy" ref={(el) => el?.select()} />
+      )}
+    </>
+  );
+}
+
+/** Catches an error while drawing the page and stops the game with a notice, instead of leaving it half drawn. */
+export class ErrorBoundary extends Component<{ children: ComponentChildren }, { failed: boolean }> {
+  state = { failed: false };
+
+  componentDidCatch(error: unknown) {
+    this.setState({ failed: true });
+    crash(error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function Card({ title, children, actions }: { title: string; children: ComponentChildren; actions: ComponentChildren }) {
+  return (
+    <div class="notice-back">
+      <section class="notice" role="alertdialog" aria-modal="true" aria-label={title}>
+        <h1>{title}</h1>
+        <div class="notice-body">{children}</div>
+        <div class="notice-actions">{actions}</div>
+      </section>
+    </div>
+  );
+}
+
+/** Whatever stops the game until the player deals with it (see `Notice` in the store), over everything else. */
+export function NoticeLayer() {
+  const n = ui.notice;
+  if (!n) return null;
+  const reload = (
+    <button type="button" class="btn small primary" onClick={() => location.reload()} ref={focusOnce}>
+      Reload
+    </button>
+  );
+  if (n.kind === 'newer') {
+    return (
+      <Card title="Your save is from a newer version" actions={<>{reload}<CopyButton label="Copy save" text={() => n.raw} /></>}>
+        <p>This browser holds progress saved by a newer version of the game than this page, which may be an old copy kept by the browser. Reload to get the newer version.</p>
+        <p class="muted">Until then nothing is saved here, so your progress is safe.</p>
+      </Card>
+    );
+  }
+  if (n.kind === 'broken') {
+    return (
+      <Card
+        title="Your save could not be read"
+        actions={
+          <>
+            <CopyButton label="Copy old save" text={() => n.raw} />
+            <button type="button" class="btn small danger" onClick={startOverFromBroken}>
+              Start over
+            </button>
+          </>
+        }
+      >
+        <p>The progress stored in this browser is not something this version of the game can load.</p>
+        <p class="muted">
+          {n.backupKey
+            ? 'A copy of it is kept in this browser as a backup. Copy it somewhere safe too if you want to keep it, then start over with a new climber.'
+            : 'It could not be backed up, so it stays as it is until you start over. Copy it somewhere safe first if you want to keep it.'}
+        </p>
+      </Card>
+    );
+  }
+  if (n.kind === 'elsewhere') {
+    return (
+      <Card
+        title="The game is open in another tab"
+        actions={
+          <button type="button" class="btn small primary" onClick={takeTab} ref={focusOnce}>
+            Play here
+          </button>
+        }
+      >
+        <p>Only one tab plays at a time, so neither can save over the other's progress.</p>
+        <p class="muted">Playing here stops the other tab, after it saves.</p>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Something went wrong" actions={<>{reload}<CopyButton label="Copy save" text={storedSaveText} /></>}>
+      <p>The game hit an error and has stopped. Your progress is kept up to the last save, a few seconds ago. Reload to carry on.</p>
+      <p class="muted notice-error">{n.message}</p>
+    </Card>
+  );
+}

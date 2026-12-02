@@ -39,6 +39,18 @@ several of them stop working at that depth (see P2).
 
 ## P0: Do not lose progress, and do not freeze
 
+> **Fixed** on 2026-12-02, apart from the parts noted below:
+> - **Unreadable save:** it is backed up and the player is told (`src/persist.ts`).
+> - **Newer save:** it is never written over.
+> - **Two tabs:** one tab plays at a time (`src/tabLock.ts`).
+> - **Crashes:** both loops survive a throw, and an error boundary and notice stop the game cleanly (`src/ui/Notice.tsx`).
+> - **Catch-up:** it runs in 0.05 s steps within 8 ms a frame. Under a 4x CPU throttle, the longest frame after ten minutes away went from 1.8 s to 0.24 s.
+> - **Export and import:** these are in Settings.
+>
+> Still open:
+> - Validating `points`, `level` and `gold` on load (see P1, save migration).
+> - Hidden-tab progress is kept (up to ten minutes) as the intended behaviour.
+
 ### Unreadable save is replaced and then overwritten [V]
 `store.ts:61` does `load() ?? freshSave()`. `load()` returns null in four cases:
 the JSON is bad, the version is not 1–6 (`sim.ts:641`), the save lacks
