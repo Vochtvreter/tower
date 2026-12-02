@@ -9,16 +9,17 @@ baseline where the four stats do exactly what the README says, and where a
 new player learns them. A spread-out build works fine there, and that is
 right for a first tower.
 
-**Towers II to V each bend one stat's job**, so the best way to build moves
-from tower to tower. Each later tower champions a different stat, weakens
-another, and lifts some item kinds and skills over others:
+**Towers II to V each change how you build, one layer at a time.** The Fangs
+and the Beacon each bend one stat's job (health, then power). The Ziggurat
+changes how stat points work, and the Needle changes how skills work, so the
+last two towers ask for a rebuild rather than a nudge:
 
 | Tower | Rule | Stat it favours | Stat it weakens | Items up | Items down | Skills up | Skills down |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | II Twin Fangs | Venom (stacking) | Health | Armor | Mossweave Robe, Antivenom Vial, Buckler, Windcloak | Tower Shield, Runed Aegis | Iron Will, Siphon Verse, Second Wind | Riposte, Ward Page |
 | III Drowned Beacon | The sea mends | Power | Health | Greataxe, Runed Aegis, Ember Grimoire | Ward Codex, Mossweave Robe | Rend, Wildfire, Meteor Verse | Executioner, Quickened Ink |
-| IV Hanging Ziggurat | Embalming, and swarms | Armor | Health (healing) | Tower Shield, Runed Aegis, Ward Codex | Blood Psalter, Mossweave Robe | Ward Page, Mirror Page, Bulwark, Last Stand | Siphon Verse, Second Wind, Lifebind |
-| V Starless Needle | Starless, and glass | Speed | Power (big hits) | Quick Band, War Horn, Buckler | Storm Folio, Greataxe | Storm Canto, Quickened Ink, Frost Script | Meteor Verse, Wildfire's crit, Executioner |
+| IV Hanging Ziggurat | The Weighing | The stat you put most points in | The stat you put fewest in | Kinds whose cost falls on the stat you give up | Kinds that cost the stat you lean on | (none: it weighs points) | |
+| V Starless Needle | Echoes | Speed | Crit (relatively) | War Horn, Focus Orb, Ember Grimoire, Quick Band, Greataxe | Storm Folio | Second Wind, Bulwark, Ward Page, Meteor Verse, Rend | Unbroken, Last Stand, Siphon Verse, Storm Canto, Executioner |
 
 Each rule needs more than one answer: a stat, an item kind and a skill pick
 should each help, so a player can lean into the tower without throwing away
@@ -72,50 +73,74 @@ tide the crabs' armor is halved. Speed gets unreliable, so power is the
 steady answer. It is the same direction and more to show in the room, so try
 the mending first.
 
-## IV. The Hanging Ziggurat: armor. Embalming, and swarms
+## IV. The Hanging Ziggurat: points. The Weighing
 
-- **Embalming.** A Chained Mummy's hit binds you in wrappings: healing
-  received is halved for 4 seconds. Wards are not healing and are untouched.
-- **Swarms.** Gilded Scarabs come in bigger groups: a room with scarabs holds
-  one more enemy, and each scarab hits a quarter softer. Many small hits are
-  exactly what armor is for.
+The Ziggurat weighs your heart, on scales that hang upside down like the
+tower. Only stat points are weighed, not gear:
 
-What it does to a build:
-- Armor and wards carry this tower: Tower Shield (reflect pays out on every
-  blocked bite), Runed Aegis, Ward Codex (a ward on entering each fight),
-  Plate Harness.
-- Healing builds struggle: Blood Psalter, Mossweave Robe, Siphon Verse,
-  Second Wind and Lifebind all lose half their worth while you are wrapped.
-- Ward Page gets its own tower. It is the mirror of the Fangs, where Siphon
-  leads Ward Page by about 2 rooms (ISSUES.md), so the protection row ends up
-  balanced over the whole game, each skill with a home. Mirror Page, Bulwark
-  and Last Stand lead their rows for the same reason.
-
-Alternative: **Sun and shade.** Rooms alternate between sunlit (Sun Priests
-hit harder, burns last longer) and shaded (mummies hit harder), marked on the
-tower map. More about the room than the build, so the second choice.
-
-## V. The Starless Needle: speed. Starless, and glass
-
-- **Starless.** The needle has drunk the light: no crits land here. Crit
-  chance counts for nothing, so crit damage counts for nothing either.
-- **Glass.** A Glass Shard throws back part of any single hit bigger than a
-  tenth of its health. Many small hits break it safely; a few huge ones cut
-  the climber.
+- The stat with the **most** points counts **25% more**, in full (items
+  included).
+- The stat with the **fewest** points counts **25% less**.
+- Where stats tie for most or fewest, the scales do not tip: an even split
+  gets nothing and loses nothing.
 
 What it does to a build:
-- Speed is the stat: more hits, skills back sooner (`tempo`), and haste
-  (War Horn, Focus Orb's haste still works, Quickened Ink).
-- Crit builds lose their main trick: Storm Folio, Focus Orb's crit, and
-  Wildfire's crit half are dead weight. Big single hits (Greataxe, Meteor
-  Verse, Executioner) get thrown back by the glass.
-- Rows split: Storm Canto over Meteor Verse, Quickened Ink over Wildfire,
-  Frost Script (a slow that lasts) over Glacial Tomb, Rend over Executioner.
+- The even split, which is never far from the best anywhere else (ISSUES.md),
+  is the one build that gets nothing here. Every other build has to answer
+  two questions: what do I lean on, and what do I give up?
+- Both classes have real answers. A Knight can lean on armor and give up
+  speed (Tower Shield's cost then lands on a stat he no longer cares about),
+  or lean on health for the Fangs' habits. A Spellwright can lean on power
+  and give up armor, which also makes the Ember Grimoire's, Storm Folio's and
+  Windcloak's costs cheap.
+- Item costs become part of the plan: put the costs on the stat you give up.
+- Points move freely, so this is a rebuild at the gate, not a new climber.
+  The Build tab shows which stat the scales favour and which they weigh down,
+  as a fact about the tower, not as advice.
 
-Optional extra for the last tower: **Freed Stars.** Every kill frees a star,
-+1% power for the rest of that climb, lost when you fall. That gives
-momentum inside a climb, a fitting end-game feel. It favours whatever keeps
-you alive, so it does not change the tower's lean.
+Alternatives:
+- **Upside down.** The tower hangs upside down, and so does fury: enemies
+  arrive at full fury and calm down over the fight. The opening seconds are
+  the danger, so a ward on entering (Ward Codex), Bulwark, Shield Bash,
+  Glacial Tomb, armor and health win; racing to a quick kill matters less,
+  and regen works again because long fights get safer. A strong second
+  choice: it flips the game's core rule for one tower.
+- **Offerings.** Altars at the gate take gold for a blessing that lasts one
+  climb, each a trade like an item kind: +20% power for −10% armor, and so on.
+  A fifth "slot" to build, and a use for the gold that piles up (ISSUES.md).
+  Could also become a feature of every later tower rather than one rule.
+
+## V. The Starless Needle: skills. Echoes
+
+The black glass echoes. Every skill on a timer fires a second time, a moment
+later, at half strength: half the damage, half the stun or slow, half the
+ward or heal. Passive skills, which never fire, do not echo. Cleave (every
+4th hit) counts as a timed strike here, so the Knight's own skill echoes as
+the Spellwright's Ember Glyph does.
+
+What it does to a build:
+- Skills are worth half as much again, so whatever brings them back sooner
+  is too: speed (through `tempo`), War Horn, Focus Orb, Quickened Ink, and
+  the Ember Grimoire's spell power.
+- Most skill rows have one timed and one passive skill, so the Needle tips
+  them: Second Wind over Unbroken, Bulwark over Last Stand, Rend over
+  Executioner, Ward Page over Siphon Verse, Meteor Verse over Storm Canto.
+- Gear that only makes basic hits better (Storm Folio's crits) falls behind
+  skill gear. The Greataxe holds up: a faster Cleave echoes more often.
+- A spectacle for the last tower: every skill's effect replays in violet
+  glass a beat later.
+
+Alternatives:
+- **The void's pull.** Everything you carry weighs double: every item kind's
+  cost is doubled (still capped at half a stat). Wearing four kinds with
+  effects gets expensive, so it becomes a choice between fewer effects and
+  piling all the costs on one stat you give up. Strong, simple and tied to
+  items, the natural lever. It pushes towards leaning on one stat like the
+  Weighing does, so it suits the Needle only if the Ziggurat gets another
+  rule.
+- **Freed Stars.** Every kill frees a star, +1% power for the rest of that
+  climb, lost when you fall. Momentum inside a climb; it changes the feel
+  more than the build, so it could ride along with either rule.
 
 ## How it would fit the code
 
@@ -136,9 +161,10 @@ you alive, so it does not change the tower's lean.
 
 ## Order to try them in
 
-1. **Embalming (IV).** The smallest change; it fixes a known imbalance (Ward
-   Page against Siphon Verse) and makes armor the Ziggurat's stat.
-2. **Stacking venom (II).** Small, and the answers already exist.
+1. **Stacking venom (II).** Small, and the answers already exist.
+2. **The Weighing (IV).** A few lines in `heroStats`, plus showing it on the
+   Build tab; the most direct hit on the even-split issue.
 3. **The sea mends (III).** Needs the burn and wound checks in combat.
-4. **Starless and glass (V).** Touches crit everywhere it is counted, so the
-   most to check.
+4. **Echoes (V).** A queue of half-strength repeats in combat, and an echo
+   for each skill's effect on the canvas: the most work, and the most to
+   watch.
