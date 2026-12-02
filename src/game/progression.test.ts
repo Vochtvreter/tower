@@ -40,7 +40,8 @@ const smooth = Array(12).fill(1 / 12);
 /** Journeys for every class, every tower, on a few seeds, that pass every rule unless changed. */
 function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
   return CLASS_IDS.flatMap((classId) =>
-    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], legs: TOWER_ORDER.map((t) => leg(t, (minutes[classId] ?? 100) * (1 + n / 50), smooth)) })),
+    // Tower n takes 1.5 times as long as the one before, inside the pacing targets.
+    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.5 ** i * (1 + n / 50), smooth)) })),
   );
 }
 
@@ -105,7 +106,7 @@ describe('the checks catch what they are for', () => {
 
   it('fails a class that takes far longer than another', () => {
     if (CLASS_IDS.length < 2) return;
-    const found = fails(fine({ [CLASS_IDS[1]]: 100 * (RULES.parityFail + 0.2) })).filter((f) => f.topic === 'parity');
+    const found = fails(fine({ [CLASS_IDS[1]]: 120 * (RULES.parityFail + 0.2) })).filter((f) => f.topic === 'parity');
     expect(found.length).toBe(TOWER_ORDER.length);
     expect(found[0].classId).toBe(CLASS_IDS[1]);
   });
@@ -218,10 +219,19 @@ describe('pacing and gold checks', () => {
     expect(found(dry, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('wait for a new floor')]);
   });
 
-  it('warn when a later tower goes faster than the one before', () => {
+  it('warn when a later tower does not take clearly longer than the one before', () => {
     const js = fine();
-    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes = j.legs[0].minutes * 0.8;
-    expect(found(js, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('should not go faster')]);
+    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes = j.legs[0].minutes;
+    expect(found(js, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('should take clearly longer')]);
+  });
+
+  it('warn when a tower is quicker or slower than its target', () => {
+    const js = fine();
+    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0].minutes = RULES.towerHours[0][0] * 60 * 0.5;
+    expect(found(js, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('Too quick')]);
+    const slow = fine();
+    for (const j of slow.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0].minutes = RULES.towerHours[0][1] * 60 * 1.2;
+    expect(found(slow, 'pace').some((f) => f.text.includes('Too slow'))).toBe(true);
   });
 
   it('warn when gold piles up unspent', () => {

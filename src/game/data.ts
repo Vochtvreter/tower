@@ -436,22 +436,29 @@ export const FLOOR_GOLD_GROWTH = 1.3;
 export const DEPTH_KNEE = 7;
 export const DEPTH_SOFTEN = 0.86;
 /**
- * Past a second knee it eases further. Levels give a fixed number of points,
- * so each one is a smaller share of a deep climber's strength, and the same
- * growth per floor would take ever more levels to match (the top of the Twin
- * Fangs used to take twice as long per floor as the floors below it).
+ * The last floors of every tower ease further: from `TOP_EASE_FLOORS` below
+ * its top, each floor adds `TOP_SOFTEN` of a step instead of `DEPTH_SOFTEN`.
+ * Gear stops improving near a tower's top and only levels are left, which buy
+ * a smaller share of a climber's strength the higher they get, so the same
+ * growth per floor took ever more levels (the Twin Fangs' last two floors took
+ * 41% of its climb). It is counted within each tower and does not carry into
+ * the next one: easing by depth instead halved enemy growth for every deeper
+ * tower and let towers III to V go by in under an hour each.
  */
-export const DEPTH_KNEE_2 = 18;
-export const DEPTH_SOFTEN_2 = 0.5;
+export const TOP_EASE_FLOORS = 2;
+export const TOP_SOFTEN = 0.5;
 
 /** How many growth steps a depth is worth for enemy health and power. */
 export function depthSteps(depth: number): number {
   const d = depth - 1;
   const knee = DEPTH_KNEE - 1;
-  const knee2 = DEPTH_KNEE_2 - 1;
-  if (d <= knee) return d;
-  if (d <= knee2) return knee + (d - knee) * DEPTH_SOFTEN;
-  return knee + (knee2 - knee) * DEPTH_SOFTEN + (d - knee2) * DEPTH_SOFTEN_2;
+  return d <= knee ? d : knee + (d - knee) * DEPTH_SOFTEN;
+}
+
+/** Growth steps for enemies on a floor (1-based) of a tower: its depth's, eased over the tower's last floors. */
+export function enemySteps(tower: TowerDef, floor: number): number {
+  const eased = Math.max(0, Math.min(TOP_EASE_FLOORS, floor - (tower.floors.length - TOP_EASE_FLOORS)));
+  return depthSteps(floorDepth(tower, floor)) - eased * Math.max(0, DEPTH_SOFTEN - TOP_SOFTEN);
 }
 
 /**

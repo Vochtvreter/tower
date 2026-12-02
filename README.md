@@ -202,13 +202,16 @@ climb keeps running while you manage things.
 
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
-fixed factor per floor up to a knee and more gently after it, and more gently
-still past a second knee (depth 18), and elites deeper than depth 12 get a
-little lighter per floor: a level is a smaller share of a deep climber's
-strength, so the same growth would take ever more levels. The top of a tower
-is a slope and not a wall: an efficient player who uses the skill tree
-clears the Spire in about two hours and the Fangs in two and a half to three
-and a half more. A new
+fixed factor per floor up to a knee and more gently after it. The last two
+floors of every tower ease further, and elites deeper than depth 12 get a
+little lighter per floor: near a tower's top gear stops improving and only
+levels are left, which buy a smaller share of a climber's strength the higher
+they get. The top of a tower is a slope and not a wall: an efficient player
+who uses the skill tree clears the Spire in under two hours and the Fangs in
+two to three more. The aim for five towers is the first within a few hours
+and all five over a few days of play that is not all active (`towerHours` in
+`src/game/progression.ts`; `npm run balance` warns when a tower falls outside
+it). A new
 tower starts fast (the first climb gets several floors in) before it slows
 again.
 `src/game/balance.test.ts` pins all of this down.

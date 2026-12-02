@@ -54,7 +54,7 @@ import {
   blockShare,
   furyOf,
   climbReward,
-  depthSteps,
+  enemySteps,
   eliteHp,
   ELITE_POWER,
   dropPityLimit,
@@ -769,10 +769,9 @@ export function towerOpen(g: Game, towerId: string): boolean {
 }
 
 /** Build an enemy for a depth (difficulty counted across towers). */
-function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy {
+function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean): Enemy {
   const def = ENEMIES[type];
   const boss = !!def.boss;
-  const steps = depthSteps(depth);
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
@@ -810,7 +809,8 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const room = currentRoom(run);
   const depth = floorDepth(tower, run.floor + 1);
   const pool = floorEnemyPool(tower, run.floor + 1);
-  const normal = () => spawnEnemy(g, depth, pick(g, pool), false);
+  const steps = enemySteps(tower, run.floor + 1);
+  const normal = () => spawnEnemy(g, depth, steps, pick(g, pool), false);
   switch (room.type) {
     case 'gate':
     case 'bridge':
@@ -822,9 +822,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     case 'treasure':
       return [normal(), normal()];
     case 'elite':
-      return [normal(), spawnEnemy(g, depth, pick(g, pool), true)];
+      return [normal(), spawnEnemy(g, depth, steps, pick(g, pool), true)];
     case 'boss':
-      return [spawnEnemy(g, depth, tower.boss, false)];
+      return [spawnEnemy(g, depth, steps, tower.boss, false)];
   }
 }
 

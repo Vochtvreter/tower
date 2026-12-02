@@ -75,7 +75,20 @@ export const RULES = {
   quietMinutes: 15,
   dryMinutes: 60,
   /** ...and every tower should take at least this many times as long as the one before it. */
-  towerGrowth: 1,
+  towerGrowth: 1.1,
+  /**
+   * How long each tower should take the bot, in game hours at 1x, in `TOWER_ORDER`: the first
+   * within a few hours, all five over a few days of play that is not all active. Players are
+   * slower than the bot, which knows what it wants, so these are for an efficient player.
+   * Towers past the end of the list are held to the growth rule only.
+   */
+  towerHours: [
+    [1.5, 3],
+    [2, 4.5],
+    [3, 7],
+    [4.5, 10],
+    [6, 14],
+  ] as [number, number][],
   /** Gold should have a use: over a whole journey, at least this share of the gold earned gets spent. */
   goldUse: 0.25,
   /**
@@ -596,10 +609,16 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
   }
   for (const classId of classIds) {
     const mine = TOWER_ORDER.map((t) => legs.find((l) => l.classId === classId && l.towerId === t)).filter((l): l is LegSummary => !!l && l.cleared > 0);
+    for (const leg of mine) {
+      const band = RULES.towerHours[TOWER_ORDER.indexOf(leg.towerId)];
+      const hours = leg.minutes.median / 60;
+      if (band && (hours < band[0] || hours > band[1]))
+        add({ level: 'warn', topic: 'pace', classId, towerId: leg.towerId, text: `${className(classId)}: ${towerName(leg.towerId)} takes ${hours.toFixed(1)} game hours at 1x (${(hours / TOP_SPEED).toFixed(1)} at ${TOP_SPEED}x); the target is ${band[0]} to ${band[1]}. ${hours < band[0] ? 'Too quick: it can be blasted through.' : 'Too slow: it will drag.'}` });
+    }
     for (let i = 1; i < mine.length; i++) {
       const [before, now] = [mine[i - 1], mine[i]];
       if (now.minutes.median < before.minutes.median * RULES.towerGrowth)
-        add({ level: 'warn', topic: 'pace', classId, towerId: now.towerId, text: `${className(classId)}: ${towerName(now.towerId)} takes ${now.minutes.median.toFixed(0)} game minutes, less than ${towerName(before.towerId)} before it (${before.minutes.median.toFixed(0)}). A later tower should not go faster.` });
+        add({ level: 'warn', topic: 'pace', classId, towerId: now.towerId, text: `${className(classId)}: ${towerName(now.towerId)} takes ${now.minutes.median.toFixed(0)} game minutes, under ${RULES.towerGrowth}x ${towerName(before.towerId)} before it (${before.minutes.median.toFixed(0)}). Each tower should take clearly longer than the last.` });
     }
     // Gold: over the whole journey, a fair share of what is earned should find a use.
     const earned = mine.reduce((n, l) => n + l.gold.earned, 0);
@@ -730,7 +749,10 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   );
   for (const classId of [...new Set(legs.map((l) => l.classId))]) {
     const total = legs.filter((l) => l.classId === classId).reduce((n, l) => n + l.minutes.median, 0);
-    out.push(`- ${className(classId)}, every tower: ${fmt(total)} game minutes (${fmt(total / 60, 1)} h), ${fmt(total / TOP_SPEED)} minutes at ${TOP_SPEED}x.`);
+    const targets = RULES.towerHours.slice(0, TOWER_ORDER.length);
+    out.push(
+      `- ${className(classId)}, every tower: ${fmt(total)} game minutes (${fmt(total / 60, 1)} h), ${fmt(total / TOP_SPEED)} minutes at ${TOP_SPEED}x. Target for these ${targets.length}: ${fmt(targets.reduce((n, b) => n + b[0], 0), 1)} to ${fmt(targets.reduce((n, b) => n + b[1], 0), 1)} h; for all five planned: ${fmt(RULES.towerHours.reduce((n, b) => n + b[0], 0))} to ${fmt(RULES.towerHours.reduce((n, b) => n + b[1], 0))} h.`,
+    );
   }
   out.push('');
 

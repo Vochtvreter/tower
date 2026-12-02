@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_KNEE_2, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_SOFTEN, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, enemySteps, floorDepth, TOP_EASE_FLOORS, TOP_SOFTEN, POINTS_PER_LEVEL, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -686,9 +686,20 @@ describe('towers', () => {
     expect(step(2)).toBe(1);
     expect(step(DEPTH_KNEE + 2)).toBeLessThan(1);
     expect(step(DEPTH_KNEE + 2)).toBeGreaterThan(0);
-    // Past the second knee it eases further still.
-    expect(step(DEPTH_KNEE_2 + 1)).toBeLessThan(step(DEPTH_KNEE_2 - 2));
-    expect(step(DEPTH_KNEE_2 + 1)).toBeGreaterThan(0);
+  });
+
+  it("ease over each tower's last floors, without carrying the ease into the next tower", () => {
+    for (const tower of [CROOKED_SPIRE, TWIN_FANGS]) {
+      const n = tower.floors.length;
+      const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
+      // Below the top floors, enemies grow by depth as usual; over them, more gently, but still up.
+      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
+      expect(grow(n - 1)).toBeCloseTo(TOP_SOFTEN, 9);
+      expect(grow(n - 1)).toBeLessThan(DEPTH_SOFTEN);
+      expect(grow(n - 1)).toBeGreaterThan(0);
+    }
+    // The next tower starts from its depth as if the one before had not eased.
+    expect(enemySteps(TWIN_FANGS, 1)).toBe(depthSteps(floorDepth(TWIN_FANGS, 1)));
     expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
   });
 

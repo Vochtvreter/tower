@@ -83,20 +83,32 @@ automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the Tree
 and Build tabs and the gate card call it out instead.
 
-## The Bell Warden holds the Spellwright at the top of the Spire
+## Towers III to V: levels balloon with depth
 
-Found 2026-12-02 on 60 seeds per class (`npm run balance -- --seeds 60
---sweep off --skills off`), after merging the slower levels and the tree of
-rows into the progression checks. 10 of 60 Spellwright seeds spend 40% or
-more of the Spire on floor 12 (worst 48%); the boss takes a median 27% of her
-Spire, against 16% for the Knight. Main's own note already pointed at it: it
-rests on the bot taking Glacial Tomb over Frost Script, and with Frost Script
-the Warden held one seed in three.
+Found 2026-12-02 by previewing towers III to V as copies of the Twin Fangs
+placed at base depths 20, 32 and 44 (tier III to V gear; 3 seeds per class,
+the bot playing all five in a row). XP grows by 36% per level of depth with
+no knee, while the cost of a level grows by a power of the level, so the
+climber's level runs away: about 11 after the Spire, 25 to 27 after the Fangs,
+then about 100, 250 to 310 and 720 to 740 after III, IV and V. Times are in
+range (game hours at 1x, Knight / Spellwright): III 5.8 / 6.5, IV 5.8 / 9.3,
+V 7.3 / 3.9, with one Spellwright seed not clearing V in 12 hours; all five
+in about 23 to 26 hours. With the top ease counted by depth instead of per
+tower, III, IV and V went by in 80 to 90, 40 and 18 minutes.
 
-The Twin Fangs are smooth for both now: 4 and 5 seeds in 60 over 40%, spread
-over floors 8 to 12. Without the second depth knee, the lighter deep elites
-and Second Wind's recharge, the Spellwright's Fang Root went back to 26% of
-her climb and 13 seeds in 60 over 40% (Fangs 181 minutes against 149).
+For whoever builds the towers: level numbers in the hundreds, hundreds of
+points to place one at a time, and the elites' health settling at its floor
+of 1.5x from depth 22 (`eliteHp`) are worth deciding on before tuning
+`baseDepth`. Run `npm run balance` with each new tower: it holds every tower
+to `towerHours` and to taking longer than the one before.
+
+## The Knight's Spire leans on floor 9
+
+Found 2026-12-02, after the top-of-tower ease made the Spire's last two floors
+gentler. On 60 seeds floor 9 takes a median 26% of the Knight's Spire (23%
+before) and 5 seeds spend 40% or more there (2 before); the Spellwright's
+floor 9 takes 21%. Floor 9 is where the pool turns to Bone Guards and Lantern
+Wraiths only.
 
 ## Gold has little to buy
 
