@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, statText, xpToNext } from '../game/data';
+import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
@@ -79,7 +79,7 @@ function HeroHeader() {
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   const nextRow = SKILL_ROWS[c.classId].find((r) => r.level === nextLevel);
-  const nextUp = nextRow ? `Level ${nextLevel}: ${nextRow.skills.map((id) => SKILLS[id].name).join(' or ')}` : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
+  const nextUp = nextRow ? `Level ${nextLevel}: ${nextRow.skills.map((id) => SKILLS[id].name).join(' or ')}` : `Level ${nextLevel}: +${pointsText(POINTS_PER_LEVEL)}`;
   const big = !!nextRow;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
@@ -166,7 +166,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
         <div class="row-between baseline">
           <span class="fs17">
             {info.name}
-            {c.points[stat] > 0 && <span class="spent"> +{c.points[stat]} pts</span>}
+            {c.points[stat] > 0 && <span class="spent"> +{c.points[stat]} {c.points[stat] === 1 ? 'pt' : 'pts'}</span>}
           </span>
           <span class="stat-value">{statText(stat, value)}</span>
         </div>
@@ -207,7 +207,7 @@ function BuildTab() {
               {spare} {spare === 1 ? 'point' : 'points'} to spend
             </span>
           ) : (
-            <span class="muted fs14">{POINTS_PER_LEVEL} points every level · move them freely</span>
+            <span class="muted fs14">{POINTS_PER_LEVEL === 1 ? 'A point' : `${POINTS_PER_LEVEL} points`} every level · move them freely</span>
           )}
         </div>
         {STAT_IDS.map((stat) => (

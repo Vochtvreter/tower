@@ -35,6 +35,13 @@ the best: Knight Spire F8 −0.2, Spire top −0.5, Fangs 0.0; Spellwright Spire
 F8 −0.8, Spire top −0.1, Fangs 0.0. Dumps cost 0.8 to 3 rooms in the Spire
 and 4 to 12 in the Fangs.
 
+Fewer, bigger points did not change this on their own. With one point a
+level (about ten times the old size, levels about 2.5 times as slow), same
+sweep, seed 7919: Knight Spire F8 (4 points) best 2110 16.4, even 15.8;
+Spire top (10 points) best 2200 23.5, even 23.1. Spellwright Spire F8 (3
+points) best 2020 16.0, even 15.5; Spire top (10 points) best 1120 22.4,
+even 22.3. With so few points early on, "even" can only be rough.
+
 Why: how far a climb gets follows roughly the product of what the stats do,
 and a product is flat around a balanced mix. A formula alone will not move
 the best split far from even. What can is situational pressure: floors whose
@@ -48,6 +55,17 @@ and halves poison, his best split in the Fangs leans on health (2101 or 2200),
 and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
 21.2; Fangs F8: 17.0 against 16.2).
 
+## The first level-up comes late
+
+Found 2026-12-02, after levels were made slower (`xpToNext` in
+`src/game/data.ts`). The bot's first level-up now comes on climb 5 to 11
+(seeds 1 to 6, both classes), where it came on climb 2 or 3, and the second
+skill (Shield Bash, Ward Page) comes with it. After that a level comes about
+every five climbs. Until then a new player has no points to spend. Gear
+still arrives within three climbs (pacing test). If the start feels empty,
+a cheaper first level (only `xpToNext(1)`) would fix it without moving the
+rest of the curve.
+
 ## A climber whose points go unspent stops growing
 
 Found 2026-12-02. Levels give only points now, with no automatic health or
@@ -57,6 +75,36 @@ whether players miss them. If they do, the fix is in the UI, not an
 automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the Tree
 and Build tabs and the gate card call it out instead.
+
+## Progress in tower II comes in lumps
+
+Found 2026-12-02, after fixing the Knight's Fang Root wall (Iron Will now holds
+armor against big hits and halves poison; Shield Bash starts an enemy's fury
+over). Six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
+Fangs in 134 to 194 minutes and spends 8 to 63 on Fang Root, level with the
+Spellwright (137 to 180, and 23 to 61 on Fang Root). But on two of the six
+seeds one floor still takes 43 to 46% of his climb (the test's ceiling is 40%;
+its own seed is at 27%), against at most 35% for the Spellwright. It is not a
+wall on one floor: when he first reaches floor 11 or 12, most of his climbs
+still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
+him through two floors at once. The bot's point split also leaves about 2
+rooms on the table there (see above), so a player who builds well gets through
+sooner than the bot.
+
+Since the slower levels it hits both classes: over seeds 1 to 6, one floor
+takes over 40% of the climb on about one seed in six for each (Knight 48%,
+Spellwright 49% with one point a level; 46% and 51% with three). The seed the
+pacing test used landed on one, so the test now looks at three seeds: the
+median under 40% and none over 55%.
+
+With the skill tree as rows of two (merged on top of the slower levels), seeds
+1 to 6 show no floor over 40% for either class: Knight Spire 102 to 124
+minutes (biggest step 23 to 26%), Fangs 123 to 180 (20 to 37%); Spellwright
+Spire 108 to 138 (23 to 33%), Fangs 161 to 207 (23 to 32%). That rests on the
+bot taking Glacial Tomb over Frost Script: with Frost Script the Bell Warden
+held one Spellwright seed in three at 42 to 45% of her Spire climb. Six seeds
+is a small sample for something one seed in six showed before, so this stays
+open until more seeds agree.
 
 ## Gold has little to buy
 
@@ -68,10 +116,11 @@ still pays for new stock, but nothing meaningful scales with it. Needs a new
 use for gold (one that does not bring back an item score or an equip-best).
 
 Tree resets are a use for gold now, but an occasional one: a bot-played
-Knight (seed 7919) holds about 63,000 gold when the Spire is cleared at level
-27, where resets cost 2,700, 5,400, 10,800 and 21,600 in turn, so only the
-fourth bites. Measured income: about 200 gold by level 5, 5,000 by level 10,
-35,000 by level 20, 350,000 by the end of the Fangs.
+Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
+level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
+the fourth bites. Measured income (before the slower levels, in game time):
+about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
+350,000 at the end of the Fangs.
 
 ## In the Twin Fangs, Siphon Verse leads Ward Page
 

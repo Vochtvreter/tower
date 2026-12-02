@@ -44,16 +44,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
-/** What one spent stat point buys. */
+/** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
-  health: 22,
-  armor: 3.9,
-  power: 2.3,
-  speed: 0.03,
+  health: 225,
+  armor: 40,
+  power: 24,
+  speed: 0.3,
 };
 
-/** Every level gives this many points; it is all a level gives, so how they are spent is the build. */
-export const POINTS_PER_LEVEL = 4;
+/**
+ * Every level gives this many points; it is all a level gives, so how they are
+ * spent is the build. Levels are slow (`xpToNext`), so each one is an event.
+ */
+export const POINTS_PER_LEVEL = 1;
 
 /**
  * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
@@ -95,6 +98,11 @@ export const ENEMY_HEAVY_MULT = 1.75;
 export const BASE_CRIT = 5;
 export const MAX_CRIT = 75;
 
+/** "1 stat point", "3 stat points". */
+export function pointsText(n: number): string {
+  return `${n} stat ${n === 1 ? 'point' : 'points'}`;
+}
+
 /** Format a stat value the way the UI shows it. */
 export function statText(stat: BonusStat, value: number): string {
   if (stat === 'speed') return value.toFixed(2);
@@ -105,8 +113,14 @@ export function statText(stat: BonusStat, value: number): string {
   return String(Math.round(value));
 }
 
+/**
+ * XP from one level to the next. A tower takes about a dozen levels: the first
+ * is cleared around level 11, the second around 27. Fitted so that, for the
+ * same XP, the stat points add up to what the old curve (2.5 times as many
+ * levels, 4 points each a twelfth the size) gave from level 5 on.
+ */
 export function xpToNext(level: number): number {
-  return Math.round(30 * Math.pow(level, 1.62));
+  return Math.round(260 * Math.pow(level, 1.7));
 }
 
 /**
@@ -194,19 +208,19 @@ export interface SkillRow {
 export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
   knight: [
     { level: 1, role: 'Weapon', skills: ['cleave'] },
-    { level: 3, role: 'Control', skills: ['bash', 'warcry'] },
-    { level: 6, role: 'Guard', skills: ['ironwill', 'riposte'] },
-    { level: 10, role: 'Recovery', skills: ['secondwind', 'unbroken'] },
-    { level: 20, role: 'Last line', skills: ['bulwark', 'laststand'] },
-    { level: 35, role: 'Finisher', skills: ['rend', 'executioner'] },
+    { level: 2, role: 'Control', skills: ['bash', 'warcry'] },
+    { level: 3, role: 'Guard', skills: ['ironwill', 'riposte'] },
+    { level: 4, role: 'Recovery', skills: ['secondwind', 'unbroken'] },
+    { level: 8, role: 'Last line', skills: ['bulwark', 'laststand'] },
+    { level: 14, role: 'Finisher', skills: ['rend', 'executioner'] },
   ],
   spellwright: [
     { level: 1, role: 'Spell', skills: ['ember'] },
-    { level: 3, role: 'Protection', skills: ['ward', 'siphon'] },
-    { level: 6, role: 'Control', skills: ['frost', 'tomb'] },
-    { level: 10, role: 'Power', skills: ['storm', 'meteor'] },
-    { level: 20, role: 'Binding', skills: ['mirror', 'lifebind'] },
-    { level: 35, role: 'Mastery', skills: ['wildfire', 'quicken'] },
+    { level: 2, role: 'Protection', skills: ['ward', 'siphon'] },
+    { level: 3, role: 'Control', skills: ['frost', 'tomb'] },
+    { level: 4, role: 'Power', skills: ['storm', 'meteor'] },
+    { level: 8, role: 'Binding', skills: ['mirror', 'lifebind'] },
+    { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
 };
 
@@ -226,7 +240,7 @@ export function skillLevel(skillId: string): number {
  * gold: this much per climber level, doubled for every earlier reset. The
  * first clear of each tower takes one doubling back off.
  */
-export const TREE_RESET_PER_LEVEL = 100;
+export const TREE_RESET_PER_LEVEL = 250;
 
 export function treeResetCost(level: number, resets: number): number {
   return TREE_RESET_PER_LEVEL * level * 2 ** Math.max(0, resets);

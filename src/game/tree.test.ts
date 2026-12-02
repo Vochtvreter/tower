@@ -75,9 +75,9 @@ describe('the skill tree', () => {
     expect(c.skills).toEqual(['cleave']);
     expect(unchosenRows(c)).toEqual([]);
     expect(skillKnown(c, 'bash')).toBe(false);
-    expect(chooseProblem(c, 'bash')).toMatch(/level 3/);
+    expect(chooseProblem(c, 'bash')).toMatch(/level 2/);
     expect(chooseSkill(g, 'bash')).toBe(false);
-    c.level = 3;
+    c.level = 2;
     expect(skillKnown(c, 'bash')).toBe(true);
     expect(skillKnown(c, 'warcry')).toBe(true);
     expect(skillKnown(c, 'ember')).toBe(false);
@@ -85,7 +85,7 @@ describe('the skill tree', () => {
   });
 
   it('uses one skill per row, and keeps it until the tree is reset', () => {
-    const g = leveled('knight', 10);
+    const g = leveled('knight', 4);
     expect(chooseSkill(g, 'warcry')).toBe(true);
     expect(chooseSkill(g, 'secondwind')).toBe(true);
     expect(hero(g).skills).toEqual(['cleave', 'warcry', 'secondwind']);
@@ -100,12 +100,12 @@ describe('the skill tree', () => {
   });
 
   it('resets for gold: every row empties, and each reset doubles the next', () => {
-    const g = leveled('knight', 10);
+    const g = leveled('knight', 4);
     const c = hero(g);
     expect(resetProblem(g)).toMatch(/Nothing is chosen/);
     chooseSkill(g, 'warcry');
     chooseSkill(g, 'riposte');
-    expect(resetCost(c)).toBe(TREE_RESET_PER_LEVEL * 10);
+    expect(resetCost(c)).toBe(TREE_RESET_PER_LEVEL * 4);
     g.save.gold = resetCost(c) - 1;
     expect(resetProblem(g)).toMatch(/costs 1,000 gold/);
     expect(resetTree(g)).toBe(false);
@@ -119,7 +119,7 @@ describe('the skill tree', () => {
     expect(resetTree(g)).toBe(true);
     expect(resetCost(c)).toBe(4000);
     // The price grows with the climber's level too.
-    c.level = 20;
+    c.level = 8;
     expect(resetCost(c)).toBe(8000);
   });
 
@@ -145,20 +145,20 @@ describe('the skill tree', () => {
   });
 
   it('keeps any list of skills fit to use', () => {
-    expect(tidySkills('knight', 6, ['riposte', 'ironwill', 'bulwark', 'ember', 'nothing', 'warcry'])).toEqual(['cleave', 'warcry', 'riposte']);
+    expect(tidySkills('knight', 3, ['riposte', 'ironwill', 'bulwark', 'ember', 'nothing', 'warcry'])).toEqual(['cleave', 'warcry', 'riposte']);
     expect(tidySkills('spellwright', 1, [])).toEqual(['ember']);
   });
 
   it('says in the log when a new row opens', () => {
-    const g = leveled('knight', 2);
-    hero(g).xp = xpToNext(2) - 1;
+    const g = leveled('knight', 1);
+    hero(g).xp = xpToNext(1) - 1;
     beginClimb(g);
-    runUntil(g, (x) => hero(x).level > 2, 600);
+    runUntil(g, (x) => hero(x).level > 1, 600);
     expect(g.run!.log.some((l) => l.text.includes('choose Shield Bash or War Cry'))).toBe(true);
   });
 
   it('will not apply a build with two skills from one row, or a row not open yet', () => {
-    const g = leveled('knight', 6);
+    const g = leveled('knight', 3);
     const c = hero(g);
     const build = { points: c.points, skills: ['cleave', 'bash', 'riposte'], equipment: c.equipment };
     expect(buildProblem(g, build)).toBeNull();
@@ -173,7 +173,7 @@ describe('the skill tree', () => {
   });
 
   it('counts the skills chosen in the forecast key', () => {
-    const g = leveled('knight', 6);
+    const g = leveled('knight', 3);
     chooseSkill(g, 'ironwill');
     const before = buildKey(hero(g), 'crooked');
     g.save.gold = 1e6;
@@ -303,7 +303,7 @@ describe('the newer skills in a fight', () => {
   });
 
   it('Wildfire raises crit chance, and its crits leave the enemy burning', () => {
-    const g = leveled('spellwright', 20);
+    const g = leveled('spellwright', 8);
     const before = heroStats(hero(g)).crit;
     hero(g).skills = ['wildfire'];
     expect(heroStats(hero(g)).crit).toBe(before + skillNumbers().wildfireCrit);
@@ -353,7 +353,7 @@ describe('the newer skills in a fight', () => {
   });
 
   it('Quickened Ink shortens cooldowns like haste', () => {
-    const g = leveled('spellwright', 20);
+    const g = leveled('spellwright', 8);
     const before = skillCooldown(heroStats(hero(g)), 'ember');
     hero(g).skills = ['ember', 'quicken'];
     expect(skillCooldown(heroStats(hero(g)), 'ember')).toBeCloseTo(before * (1 - skillNumbers().quicken));

@@ -20,6 +20,7 @@ import {
   ITEM_PRICE,
   MAX_CRIT,
   POINTS_PER_LEVEL,
+  pointsText,
   POINT_VALUE,
   MAX_COST,
   QUALITY_MAX,
@@ -563,7 +564,7 @@ function newCharacter(classId: ClassId): Character {
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 4,
+    version: 6,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -585,11 +586,50 @@ export function newSave(seed = 12345): Save {
   return save;
 }
 
+/** XP from one level to the next before version 5, when levels came about 2.5 times as often. */
+function oldXpToNext(level: number): number {
+  return Math.round(30 * Math.pow(level, 1.62));
+}
+
+/**
+ * Version 5 made levels slower and their points fewer and bigger. A climber
+ * keeps every XP they earned and is levelled again on the new curve; their
+ * points shrink to the new budget (`shrinkPoints`). Skills whose row the new
+ * level has not opened are put down when the skills are tidied.
+ */
+function slowLevels(c: Character) {
+  let xp = c.xp;
+  for (let l = 1; l < c.level; l++) xp += oldXpToNext(l);
+  const oldBudget = (c.level - 1) * 4;
+  c.level = 1;
+  while (xp >= xpToNext(c.level)) xp -= xpToNext(c.level++);
+  c.xp = xp;
+  shrinkPoints(c, oldBudget);
+}
+
+/**
+ * Fit a climber's points into this level's budget when points have grown
+ * fewer and bigger (versions 5 and 6), in the same proportions so the build
+ * keeps its shape.
+ */
+function shrinkPoints(c: Character, oldBudget: number) {
+  const budget = (c.level - 1) * POINTS_PER_LEVEL;
+  const spent = STAT_IDS.reduce((n, s) => n + (c.points[s] ?? 0), 0);
+  const share = oldBudget > 0 ? budget / oldBudget : 0;
+  const keep = Math.min(budget, Math.round(spent * share));
+  const exact = STAT_IDS.map((s) => (c.points[s] ?? 0) * share);
+  const points = exact.map(Math.floor);
+  // Largest remainders first, so rounding does not quietly drop a stat.
+  const order = STAT_IDS.map((_, i) => i).sort((a, b) => exact[b] - points[b] - (exact[a] - points[a]));
+  for (let i = 0, left = keep - points.reduce((a, b) => a + b, 0); left > 0; i++, left--) points[order[i % order.length]]++;
+  STAT_IDS.forEach((s, i) => (c.points[s] = points[i]));
+}
+
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3, 4].includes(save.version)) return null;
+  if (![1, 2, 3, 4, 5, 6].includes(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
@@ -623,6 +663,9 @@ export function migrateSave(raw: unknown): Save | null {
   save.collection = collection;
   delete save.backpack;
   for (const c of Object.values(save.chars)) {
+    // Versions 5 and 6 made levels slower and points fewer and bigger.
+    if (save.version < 5) slowLevels(c);
+    else if (save.version < 6) shrinkPoints(c, (c.level - 1) * 3);
     // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill
     // points, on top of skill slots. Now it is rows of skills: keep what was in use where it fits.
     const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown };
@@ -648,7 +691,7 @@ export function migrateSave(raw: unknown): Save | null {
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 4;
+  save.version = 6;
   return save as Save;
 }
 
@@ -1102,7 +1145,7 @@ function gainXp(g: Game, run: Run, amount: number) {
     c.level++;
     run.hp += heroStats(c).maxHp - before;
     run.leveledAt = run.time;
-    pushLog(run, `Level ${c.level}! ${POINTS_PER_LEVEL} stat points to spend.`, 'good');
+    pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
     const row = SKILL_ROWS[c.classId].find((r) => r.level === c.level);
     if (row) pushLog(run, `A new row in the skill tree: choose ${row.skills.map((id) => SKILLS[id].name).join(' or ')}.`, 'good');
   }

@@ -29,8 +29,9 @@ export const BOT_PICKS: Record<string, Record<string, string[]>> = {
     fangs: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
   },
   spellwright: {
-    crooked: ['siphon', 'frost', 'storm', 'lifebind', 'quicken'],
-    fangs: ['siphon', 'frost', 'storm', 'lifebind', 'quicken'],
+    // Glacial Tomb over Frost Script: freezing the Bell Warden keeps the Spire's boss from becoming a wall.
+    crooked: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
+    fangs: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
   },
 };
 

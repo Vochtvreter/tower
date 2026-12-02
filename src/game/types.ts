@@ -109,7 +109,7 @@ export interface TowerProgress {
 }
 
 export interface Save {
-  version: 4;
+  version: 6;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
