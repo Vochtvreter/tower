@@ -24,7 +24,9 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 - `npm run balance` plays every class through every tower on 12 seeds with
   the balance bot and checks the progression curve (every seed clears, no
   floor is a wall, classes keep pace with each other, the point split still
-  matters, every skill is worth choosing somewhere). Prints a Markdown report and
+  matters, every skill is worth choosing somewhere, something new comes along
+  often enough, later towers take longer, gold gets used). It also reports
+  each tower's time at 1x and 4x and the gold earned, spent and held. Prints a Markdown report and
   exits with 1 when a rule fails. Save the figures with `--json before.json`
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps

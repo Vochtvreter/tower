@@ -145,9 +145,17 @@ export interface BotResult {
 
 /**
  * Play one tower until it is cleared or the time budget runs out. `onReach` is
- * called the moment a floor is first reached, with the game as it stands.
+ * called the moment a floor is first reached, with the game as it stands;
+ * `onGate` at every visit to the gate, on arrival (before the bot manages
+ * anything) and on leaving, with the seconds played in this tower so far.
  */
-export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId, onReach?: (floor: number, g: Game) => void): BotResult {
+export function autoplay(
+  g: Game,
+  maxSeconds: number,
+  towerId = g.save.towerId,
+  onReach?: (floor: number, g: Game) => void,
+  onGate?: (g: Game, seconds: number, moment: 'arrive' | 'leave') => void,
+): BotResult {
   const dt = 0.05;
   let t = 0;
   const startRuns = g.save.runCount;
@@ -156,7 +164,9 @@ export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId, 
   const reached: BotResult['reached'] = {};
   while (t < maxSeconds && !progress.cleared) {
     if (g.run!.phase === 'gate') {
+      onGate?.(g, t, 'arrive');
       manage(g);
+      onGate?.(g, t, 'leave');
       beginClimb(g);
     }
     step(g, dt);

@@ -26,10 +26,14 @@ function leg(towerId: string, minutes: number, shares: number[], cleared = true)
   const reached: TowerLeg['reached'] = {};
   let at = 0;
   shares.forEach((s, i) => {
-    reached[i + 1] = { run: i + 1, minutes: at * minutes, level: i + 1 };
+    // The first climb gets three floors up; after that a floor a climb.
+    reached[i + 1] = { run: Math.max(1, i - 1), minutes: at * minutes, level: i + 1 };
     at += s;
   });
-  return { towerId, cleared, minutes, runs: 40, level: 20, stats: { health: 1, armor: 1, power: 1, speed: 1 }, reached, steps: shares };
+  return {
+    towerId, cleared, minutes, runs: 40, level: 20, stats: { health: 1, armor: 1, power: 1, speed: 1 }, reached, steps: shares,
+    levelStart: 1, quiet: 8, dry: Math.max(...shares) * minutes, gold: { start: 0, earned: 1000, spent: 500, end: 500 },
+  };
 }
 
 const smooth = Array(12).fill(1 / 12);
@@ -194,5 +198,50 @@ describe('skill checks', () => {
     expect(sw.skills).toEqual(c.skills);
     expect(sw.swaps.map((s) => [s.out, s.skill]).sort()).toEqual(rows.map((r) => (c.skills.includes(r.skills[0]) ? r.skills : [r.skills[1], r.skills[0]])).sort());
     expect(sw.base.xpPerMinute).toBeGreaterThan(0);
+  });
+});
+
+describe('pacing and gold checks', () => {
+  const found = (js: Journey[], topic: string) => progressionChecks(js).filter((f) => f.topic === topic);
+
+  it('pass a climb with something new every few minutes and gold that gets used', () => {
+    expect(found(fine(), 'pace')).toEqual([]);
+    expect(found(fine(), 'gold')).toEqual([]);
+  });
+
+  it('warn when nothing new happens for too long, or a floor takes too long to come', () => {
+    const quiet = fine();
+    for (const j of quiet.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0].quiet = RULES.quietMinutes + 5;
+    expect(found(quiet, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['warn', CLASS_IDS[0], TOWER_ORDER[0]]]);
+    const dry = fine();
+    for (const j of dry.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].dry = RULES.dryMinutes + 10;
+    expect(found(dry, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('wait for a new floor')]);
+  });
+
+  it('warn when a later tower goes faster than the one before', () => {
+    const js = fine();
+    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes = j.legs[0].minutes * 0.8;
+    expect(found(js, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('should not go faster')]);
+  });
+
+  it('warn when gold piles up unspent', () => {
+    const js = fine();
+    for (const j of js) for (const l of j.legs) l.gold = { start: 0, earned: 100000, spent: 2000, end: 98000 };
+    const warns = found(js, 'gold');
+    expect(warns).toHaveLength(CLASS_IDS.length);
+    expect(warns[0].text).toContain('only 2% of the gold earned gets spent');
+  });
+
+  it('measure a real journey consistently', () => {
+    const [leg1] = playJourney(CLASS_IDS[0], journeySeed(0), [TOWER_ORDER[0]]).legs;
+    const { start, earned, spent, end } = leg1.gold;
+    expect(end).toBe(start + earned - spent);
+    expect(spent).toBeGreaterThanOrEqual(0);
+    expect(earned).toBeGreaterThan(spent);
+    // A new floor is something new, so the quiet stretches are no longer than the waits for a floor.
+    expect(leg1.quiet).toBeGreaterThan(0);
+    expect(leg1.quiet).toBeLessThanOrEqual(leg1.dry + 1e-9);
+    expect(leg1.dry).toBeCloseTo(Math.max(...leg1.steps) * leg1.minutes, 6);
+    expect(leg1.level).toBeGreaterThan(leg1.levelStart);
   });
 });

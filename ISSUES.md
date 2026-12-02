@@ -114,6 +114,11 @@ the fourth bites. Measured income (before the slower levels, in game time):
 about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
 350,000 at the end of the Fangs.
 
+`npm run balance` now measures it and warns (12 seeds, medians): the bot
+spends 1 to 2% of the gold it earns. Knight: 57,000 earned in the Spire,
+1,100 spent; 212,000 in the Fangs, 4,900 spent. Spellwright: 84,000 and
+760; 297,000 and 4,900. Its line is 25% over a whole journey.
+
 ## In the Twin Fangs, Siphon Verse leads Ward Page
 
 Found 2026-12-02, with the skill tree as rows of two. Each row's two skills

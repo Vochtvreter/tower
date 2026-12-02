@@ -1,7 +1,7 @@
 import { autoplay, botGaps } from './bot';
 import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
-import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
+import { canUse, chooseClass, enterTower, hero, heroStats, itemRank, newGame } from './sim';
 import type { Build, ClassId, Save, StatId } from './types';
 import { STAT_IDS } from './types';
 
@@ -34,6 +34,9 @@ export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
 /** Game time a tower may take before a journey gives up on it. */
 export const TOWER_BUDGET_HOURS = 12;
 
+/** The fastest game speed a player can pick (the 1x/2x/4x buttons): real time is game time over this. */
+export const TOP_SPEED = 4;
+
 /** Seed of the nth journey. The first matches the pacing test's seed. */
 export function journeySeed(n: number): number {
   return (n + 1) * 7919;
@@ -64,6 +67,17 @@ export const RULES = {
   noise: 0.3,
   /** The same for XP per minute, as a share. */
   xpNoise: 0.03,
+  /**
+   * Pacing. On a typical seed, the longest stretch of a tower with nothing new for the player
+   * (no new floor, level, gear change, or new or better item they can use) may last this many
+   * game minutes, and the longest without a new floor this many...
+   */
+  quietMinutes: 15,
+  dryMinutes: 60,
+  /** ...and every tower should take at least this many times as long as the one before it. */
+  towerGrowth: 1,
+  /** Gold should have a use: over a whole journey, at least this share of the gold earned gets spent. */
+  goldUse: 0.25,
   /**
    * What one skill swap at one checkpoint must gain, in rooms and XP per minute, to count as
    * better than the bot's skills. Replayed on other dice, a swap's figures move by about 0.2
@@ -96,6 +110,24 @@ export interface TowerLeg {
   reached: Record<number, FloorMark>;
   /** Share of the leg's minutes spent between first reaching each floor and the next one (or the clear). Index 0 is floor 1. */
   steps: number[];
+  /** Level when the leg began. */
+  levelStart: number;
+  /** Longest stretch, in game minutes, with nothing new for the player, and with no new floor. */
+  quiet: number;
+  dry: number;
+  /** Gold held when the leg began and ended, and what was earned and spent along the way. */
+  gold: { start: number; earned: number; spent: number; end: number };
+}
+
+/** The longest gap between moments, counting from 0 and up to `end`. */
+function longestGap(moments: number[], end: number): number {
+  let last = 0;
+  let gap = 0;
+  for (const m of [...moments].sort((a, b) => a - b).concat(end)) {
+    gap = Math.max(gap, m - last);
+    last = Math.max(last, m);
+  }
+  return gap;
 }
 
 /** The save at a point along a journey, kept as JSON so it travels to a worker as it is. */
@@ -137,13 +169,46 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
   chooseClass(g, classId);
   enterTower(g);
   const journey: Journey = { classId, seed, legs: [], checkpoints: [] };
+  // What the player can see change: their level, what they wear, and the best item of each kind they can use.
+  const worn = () => JSON.stringify(hero(g).equipment);
+  const owned = () => Object.fromEntries(g.save.collection.filter((i) => canUse(i, classId)).map((i) => [i.base, itemRank(i)]));
   for (const towerId of towers) {
     const marks = checkpointFloors(towerId);
-    const r = autoplay(g, TOWER_BUDGET_HOURS * 3600, towerId, (floor, at) => {
-      if (marks.includes(floor)) journey.checkpoints.push({ classId, seed, towerId, floor, save: JSON.stringify(at.save) });
-    });
+    const news: number[] = [];
+    const levelStart = hero(g).level;
+    const gold = { start: g.save.gold, earned: 0, spent: 0, end: 0 };
+    let level = levelStart;
+    let kit = owned();
+    let wearing = worn();
+    let goldIn = 0;
+    const r = autoplay(
+      g,
+      TOWER_BUDGET_HOURS * 3600,
+      towerId,
+      (floor, at) => {
+        if (marks.includes(floor)) journey.checkpoints.push({ classId, seed, towerId, floor, save: JSON.stringify(at.save) });
+      },
+      (at, seconds, moment) => {
+        const minute = seconds / 60;
+        if (moment === 'arrive') {
+          goldIn = at.save.gold;
+          const now = owned();
+          if (hero(at).level > level || Object.entries(now).some(([k, rank]) => kit[k] === undefined || rank > kit[k])) news.push(minute);
+          level = hero(at).level;
+          kit = now;
+        } else {
+          gold.spent += Math.max(0, goldIn - at.save.gold);
+          kit = owned();
+          if (worn() !== wearing) news.push(minute);
+          wearing = worn();
+        }
+      },
+    );
     const s = heroStats(hero(g));
     const minutes = r.seconds / 60;
+    const floorsAt = Object.entries(r.reached).filter(([f]) => +f > 1).map(([, m]) => m.minutes);
+    gold.end = g.save.gold;
+    gold.earned = gold.end - gold.start + gold.spent;
     journey.legs.push({
       towerId,
       cleared: r.cleared,
@@ -153,6 +218,10 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
       stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed },
       reached: r.reached,
       steps: steps(r.reached, TOWERS[towerId].floors.length, minutes),
+      levelStart,
+      quiet: longestGap([...news, ...floorsAt], minutes),
+      dry: longestGap(floorsAt, minutes),
+      gold,
     });
     if (!r.cleared) break;
   }
@@ -378,6 +447,13 @@ export interface LegSummary {
   firstClimb: number;
   /** The floor that takes the biggest share of the climb on each seed. */
   walls: { seed: number; floor: number; share: number }[];
+  /** Levels gained in the tower, median. */
+  levelsGained: number;
+  /** Longest stretch with nothing new, and with no new floor, in game minutes: median and worst seed. */
+  quiet: { median: number; worst: number };
+  dry: { median: number; worst: number };
+  /** Gold earned and spent in the tower, and held at its end: medians. */
+  gold: { earned: number; spent: number; held: number };
   floors: FloorSummary[];
 }
 
@@ -403,6 +479,10 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         runs: median(done.map((l) => l.leg.runs)),
         level: median(done.map((l) => l.leg.level)),
         stats: Object.fromEntries(STAT_IDS.map((s) => [s, median(done.map((l) => l.leg.stats[s]))])) as Record<StatId, number>,
+        levelsGained: median(done.map((l) => l.leg.level - l.leg.levelStart)),
+        quiet: { median: median(done.map((l) => l.leg.quiet)), worst: Math.max(...done.map((l) => l.leg.quiet)) },
+        dry: { median: median(done.map((l) => l.leg.dry)), worst: Math.max(...done.map((l) => l.leg.dry)) },
+        gold: { earned: median(done.map((l) => l.leg.gold.earned)), spent: median(done.map((l) => l.leg.gold.spent)), held: median(done.map((l) => l.leg.gold.end)) },
         firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),
         walls: cleared.map(({ seed, leg }) => {
           const share = Math.max(...leg.steps);
@@ -434,7 +514,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
 export interface Finding {
   /** A fail breaks a rule outright; a warn is worth a look; info is context. */
   level: 'fail' | 'warn' | 'info';
-  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'build' | 'skill';
+  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'gold' | 'build' | 'skill';
   classId?: ClassId;
   towerId?: string;
   text: string;
@@ -503,6 +583,29 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
     const text = `${towerName(towerId)}: the ${className(slow.classId)} takes ${ratio.toFixed(2)}x as long as the ${className(fast.classId)} (${slow.minutes.median.toFixed(0)} against ${fast.minutes.median.toFixed(0)} min, medians)`;
     if (ratio > RULES.parityFail) add({ level: 'fail', topic: 'parity', towerId, classId: slow.classId, text: `${text}; line ${RULES.parityFail}x.` });
     else if (ratio > RULES.parityWarn) add({ level: 'warn', topic: 'parity', towerId, classId: slow.classId, text: `${text}; worth a look past ${RULES.parityWarn}x.` });
+  }
+
+  // Pacing: no long stretch with nothing new, no long wait for a floor, and no tower quicker than the one before.
+  for (const leg of legs) {
+    const who = `${className(leg.classId)}, ${towerName(leg.towerId)}`;
+    const base = { classId: leg.classId, towerId: leg.towerId };
+    if (leg.quiet.median > RULES.quietMinutes)
+      add({ ...base, level: 'warn', topic: 'pace', text: `${who}: on a typical seed nothing new happens for ${leg.quiet.median.toFixed(0)} game minutes at a stretch (worst ${leg.quiet.worst.toFixed(0)}; line ${RULES.quietMinutes}): no floor, level, gear change or better item.` });
+    if (leg.dry.median > RULES.dryMinutes)
+      add({ ...base, level: 'warn', topic: 'pace', text: `${who}: on a typical seed the longest wait for a new floor is ${leg.dry.median.toFixed(0)} game minutes (worst ${leg.dry.worst.toFixed(0)}; line ${RULES.dryMinutes}).` });
+  }
+  for (const classId of classIds) {
+    const mine = TOWER_ORDER.map((t) => legs.find((l) => l.classId === classId && l.towerId === t)).filter((l): l is LegSummary => !!l && l.cleared > 0);
+    for (let i = 1; i < mine.length; i++) {
+      const [before, now] = [mine[i - 1], mine[i]];
+      if (now.minutes.median < before.minutes.median * RULES.towerGrowth)
+        add({ level: 'warn', topic: 'pace', classId, towerId: now.towerId, text: `${className(classId)}: ${towerName(now.towerId)} takes ${now.minutes.median.toFixed(0)} game minutes, less than ${towerName(before.towerId)} before it (${before.minutes.median.toFixed(0)}). A later tower should not go faster.` });
+    }
+    // Gold: over the whole journey, a fair share of what is earned should find a use.
+    const earned = mine.reduce((n, l) => n + l.gold.earned, 0);
+    const spent = mine.reduce((n, l) => n + l.gold.spent, 0);
+    if (mine.length && earned > 0 && spent / earned < RULES.goldUse)
+      add({ level: 'warn', topic: 'gold', classId, text: `${className(classId)}: only ${pct(spent / earned)} of the gold earned gets spent (${Math.round(spent).toLocaleString('en')} of ${Math.round(earned).toLocaleString('en')}, medians over the towers; line ${pct(RULES.goldUse)}). Gold piles up with nothing to buy.` });
   }
 
   // Builds: each stat keeps its own job, so dumping everything in one stat must never be best,
@@ -603,6 +706,33 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     ),
     '',
   );
+
+  out.push(
+    '## Pacing and gold',
+    '',
+    `Medians over seeds, in game minutes; real time at the top speed (${TOP_SPEED}x) in brackets. "Nothing new" is the longest stretch without a new floor, level, gear change, or new or better item the climber can use.`,
+    '',
+    table(
+      ['Tower', 'Class', 'Minutes', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
+      legs.map((l) => [
+        TOWERS[l.towerId].numeral,
+        className(l.classId),
+        `${fmt(l.minutes.median)} (${fmt(l.minutes.median / TOP_SPEED)})`,
+        fmt(l.levelsGained),
+        `${fmt(l.quiet.median)}, ${fmt(l.quiet.worst)}`,
+        `${fmt(l.dry.median)}, ${fmt(l.dry.worst)}`,
+        Math.round(l.gold.earned).toLocaleString('en'),
+        `${Math.round(l.gold.spent).toLocaleString('en')} (${l.gold.earned > 0 ? pct(l.gold.spent / l.gold.earned) : '-'})`,
+        Math.round(l.gold.held).toLocaleString('en'),
+      ]),
+    ),
+    '',
+  );
+  for (const classId of [...new Set(legs.map((l) => l.classId))]) {
+    const total = legs.filter((l) => l.classId === classId).reduce((n, l) => n + l.minutes.median, 0);
+    out.push(`- ${className(classId)}, every tower: ${fmt(total)} game minutes (${fmt(total / 60, 1)} h), ${fmt(total / TOP_SPEED)} minutes at ${TOP_SPEED}x.`);
+  }
+  out.push('');
 
   for (const towerId of TOWER_ORDER) {
     const here = legs.filter((l) => l.towerId === towerId);
@@ -734,6 +864,26 @@ export function compareReports(before: ReportData, after: ReportData): string {
     ),
     '',
   );
+  const paced = after.legs
+    .map((l) => ({ l, o: before.legs.find((b) => b.classId === l.classId && b.towerId === l.towerId) }))
+    .filter((p): p is { l: LegSummary; o: LegSummary } => !!p.o?.quiet && !!p.o?.gold);
+  if (paced.length) {
+    const share = (x: LegSummary) => (x.gold.earned > 0 ? pct(x.gold.spent / x.gold.earned) : '-');
+    out.push(
+      table(
+        ['Tower', 'Class', 'Nothing new (median)', 'No new floor (median)', 'Gold spent', 'Gold held'],
+        paced.map(({ l, o }) => [
+          TOWERS[l.towerId].numeral,
+          className(l.classId),
+          `${fmt(o.quiet.median)} → ${fmt(l.quiet.median)}`,
+          `${fmt(o.dry.median)} → ${fmt(l.dry.median)}`,
+          `${share(o)} → ${share(l)}`,
+          `${Math.round(o.gold.held).toLocaleString('en')} → ${Math.round(l.gold.held).toLocaleString('en')}`,
+        ]),
+      ),
+      '',
+    );
+  }
   const pairs = after.sweeps
     .map((s) => ({ s, o: before.sweeps.find((b) => b.classId === s.classId && b.towerId === s.towerId && b.floor === s.floor) }))
     .filter((p): p is { s: Sweep; o: Sweep } => !!p.o);
