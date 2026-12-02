@@ -44,6 +44,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
+/** Every class, in the order they are shown. */
+export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+
 /** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
   health: 225,
@@ -244,6 +247,24 @@ export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
     { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
 };
+
+/**
+ * The moves a class's climber can make, as `ActKind`s and rig clips: the
+ * plain attack (and its second form, `attack-b`), every skill that fires, and
+ * the block a raised Bulwark makes. Each needs a pose; each but the second
+ * attack form and the raising of the shield needs an effect.
+ */
+export function classMoves(classId: ClassId): string[] {
+  const moves = ['attack', 'attack-b'];
+  for (const row of SKILL_ROWS[classId]) {
+    for (const id of row.skills) {
+      if (SKILLS[id].kind === 'passive') continue;
+      moves.push(id);
+      if (id === 'bulwark') moves.push('block');
+    }
+  }
+  return moves;
+}
 
 /** Where a skill sits in its class's tree. */
 export function rowOf(skillId: string): number {
