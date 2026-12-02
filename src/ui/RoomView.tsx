@@ -1,22 +1,18 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, floorRuns } from '../game/data';
 import { chosenIn, currentRoom, hero } from '../game/sim';
-import type { Fx } from '../game/types';
 import { changeCount, game, heroStatsNow, setCamera, ui } from '../store';
 import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
-import { ClassFx } from './ClassFx';
-import { FoeFx } from './FoeFx';
-import { FoeSprite } from './FoeSprite';
+import { FoeFigure } from './FoeFigure';
 import { Bar, SkillTile, fmt } from './common';
-import { HeroSprite, useReplay } from './HeroSprite';
+import { useReplay } from './replay';
 import { FOE_PARTS, Sprite, iconOf } from './sprites';
 import { css } from './css';
-import { CANVAS, CROWD } from '../render/flags';
-import { FOE_RIGS } from '../render/foes';
+import { CROWD } from '../render/flags';
 import { SceneLayer } from './SceneLayer';
 import { FxLayer } from './FxLayer';
-import { AUTHORED, ENEMY_X, HERO_SIZE, HERO_X, WINDUP, aimAt, enemySizeOf, foePlace, heroState as heroStateOf, heroView } from './climbView';
+import { WINDUP, enemySizeOf, heroView } from './climbView';
 
 /**
  * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
@@ -25,12 +21,11 @@ import { AUTHORED, ENEMY_X, HERO_SIZE, HERO_X, WINDUP, aimAt, enemySizeOf, foePl
  * and only get wider. Characters are drawn at whole multiples of their pixel
  * grid (32 units) so every pixel stays square.
  *
- * The climber and the class effects are authored at 1.5x this scale (a 144px
- * climber, see heroes.css) and drawn inside `.authored`, which shrinks them
- * to fit: AUTHORED converts a size in the room to that space.
+ * The climber is authored at 1.5x this scale (a 144px climber) and its
+ * plate and shadow sit inside `.authored`, which shrinks them to fit. Every
+ * figure, effect and floating number is painted on the room's one canvas
+ * (FxLayer); the DOM here is the scenery, the plates and the shadows.
  */
-/** Enemies drawn on the scene canvas rather than from CSS parts (their wrap stacks differently, see foes.css). */
-const drawn = (type: string) => CANVAS && !!FOE_RIGS[type];
 /** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
 const CROWD_TYPES = Object.keys(FOE_PARTS);
 
@@ -66,18 +61,6 @@ function Torch({ left, top = 150 }: { left: number; top?: number }) {
         <div class="stem" />
       </div>
     </>
-  );
-}
-
-function FloatText({ fx }: { fx: Fx }) {
-  const jitter = (fx.id * 37) % 48;
-  const base = fx.target === 'hero' ? HERO_X - 6 : ENEMY_X + 12;
-  const top = fx.kind === 'block' || fx.kind === 'ward' || fx.kind === 'poison' || fx.kind === 'status' ? 300 : fx.kind === 'burn' ? 266 : fx.kind === 'gold' ? 318 : 236;
-  const left = fx.kind === 'block' ? HERO_X - 104 : base + jitter;
-  return (
-    <div class={`float ${fx.kind}`} style={css({ left, top: top - (fx.id % 3) * 10 })}>
-      {fx.kind === 'hurt' ? `-${fx.text}` : fx.text}
-    </div>
   );
 }
 
@@ -135,15 +118,8 @@ export function RoomView() {
   const enemySize = e ? enemySizeOf(e) : 96;
   const leveled = view.leveled;
   const fighting = run.phase === 'fight';
-  const pose = view.pose;
-  const heroState = heroStateOf(view);
 
-  // Effects aim at the middle of the enemy, and stay there while it dies.
-  const target = e ?? run.dying;
-  const aim = useRef(222);
-  if (target) aim.current = aimAt(target);
-
-  // Heavy moves jolt the room.
+  // Heavy moves jolt the room (the canvas moves the enemies with it, see FxLayer).
   const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm' || a.kind === 'meteor' || a.kind === 'tomb') : undefined;
   const shaker = useRef<HTMLDivElement>(null);
   useReplay(shaker, 'data-shake', heavy ? heavy.kind : null, heavy ? heavy.id : 0);
@@ -153,11 +129,9 @@ export function RoomView() {
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // What is being done to the enemy, for the line under its health.
   const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : ''].filter(Boolean);
-  // (frozen, burning and wounded are for the canvas, which draws the ice, flames and drips on the enemy itself)
+  // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
-  // Where the enemy stands, in the authored space its attack effects are drawn in.
-  const { left: foeLeft, feet: foeFeet } = foePlace(e);
 
   // The Bell Warden shakes the room: when it lands, slams and tolls.
   const quaker = useRef<HTMLDivElement>(null);
@@ -232,7 +206,6 @@ export function RoomView() {
                     )}
                     {!bridge && <div class="ceiling" />}
                     {!bridge && <div class="floor" />}
-                    {!bridge && !CANVAS && <div class="motes" />}
                     {bridge ? null : corridor ? (
                       <Torch left={410} top={190} />
                     ) : (
@@ -277,7 +250,7 @@ export function RoomView() {
                   </Keep>
 
                   {e && (
-                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''} ${drawn(e.type) ? 'drawn' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
+                    <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
                       <div class="plate" style={css({ width: e.boss ? 176 : 124 })}>
                         <div class="row-between plate-text shadowed">
                           <span>{e.name}</span>
@@ -287,48 +260,21 @@ export function RoomView() {
                         {foeStatus.length > 0 && <div class="plate-text shadowed status-tag">{foeStatus.join(' · ')}</div>}
                       </div>
                       <div class="shadow" style={css({ width: enemySize * 0.8 })} />
-                      <div class={e.slow > 0 ? 'chilled' : ''}>
-                        <FoeSprite type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
-                      </div>
-                      {!drawn(e.type) && (e.stun > 0 || e.slow > 0 || e.open > 0 || e.burn) && (
-                        <div class="enemy-fx">
-                          {e.frozen > 0 && <div class="ice-block" />}
-                          {e.open > 0 && <div class="wound-drip" />}
-                          {e.burn && (
-                            <div class="burn-flames">
-                              {[0, 1, 2].map((i) => (
-                                <div key={i} class={`flame f${i}`}>
-                                  <Sprite name="flame" size={i === 1 ? 40 : 32} />
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {e.stun > 0 && e.frozen <= 0 && (
-                            <div class="stun-stars">
-                              {[0, 1, 2].map((i) => (
-                                <div key={i} class={`orbit o${i}`}>
-                                  <Sprite name="star" size={30} />
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {e.slow > 0 && <div class="chill-flakes" />}
-                        </div>
-                      )}
+                      <FoeFigure type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                     </div>
                   )}
                   {e && CROWD > 0 && (
                     <div class="crowd" aria-hidden="true">
                       {Array.from({ length: CROWD }, (_, i) => (
                         <div key={i} class="crowd-one" style={css({ left: 20 + ((i * 67) % 760), top: 10 + Math.floor((i * 67) / 760) * 64 })}>
-                          <FoeSprite type={CROWD_TYPES[i % CROWD_TYPES.length]} size={96} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
+                          <FoeFigure type={CROWD_TYPES[i % CROWD_TYPES.length]} size={96} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                         </div>
                       ))}
                     </div>
                   )}
                   {run.dying && (
-                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''} ${drawn(run.dying.type) ? 'drawn' : ''}`} key={`d${run.dying.id}`}>
-                      <FoeSprite type={run.dying.type} size={enemySizeOf(run.dying)} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
+                    <div class={`enemy-wrap dying ${run.dying.type} ${run.dying.elite ? 'elite' : ''} ${run.dying.boss ? 'boss' : ''}`} key={`d${run.dying.id}`}>
+                      <FoeFigure type={run.dying.type} size={enemySizeOf(run.dying)} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
                     </div>
                   )}
                 </div>
@@ -347,31 +293,12 @@ export function RoomView() {
                   {run.poison && <div class="plate-text shadowed poison-tag">Poisoned</div>}
                 </div>
                 <div class="shadow" style={css({ width: 112 })} />
-                {!CANVAS && run.ward > 0 && (
-                  <div class="aura-ward">
-                    <div class="glyph">
-                      <Sprite name="rune" size={210} />
-                    </div>
-                    <div class="veil" />
-                  </div>
-                )}
-                {CANVAS ? (
-                  // drawn on the canvas (FxLayer); this box only names it
-                  <div class="hero-box" role="img" aria-label={`${c.name} the ${CLASSES[c.classId].name}`} />
-                ) : (
-                  <HeroSprite classId={c.classId} size={HERO_SIZE} label={`${c.name} the ${CLASSES[c.classId].name}`} state={heroState} act={pose} actId={view.actId} hurtId={run.heroHurtSeq} />
-                )}
-                {!CANVAS && run.bulwark && (
-                  <div class="aura-bulwark">
-                    <Sprite name="bulwark" size={132} />
-                  </div>
-                )}
+                {/* drawn on the canvas (FxLayer); this box only names it */}
+                <div class="hero-box" role="img" aria-label={`${c.name} the ${CLASSES[c.classId].name}`} />
                 {leveled && <div class="level-up">Level up!</div>}
               </div>
-              {!CANVAS && <ClassFx classId={c.classId} acts={run.acts} siphon={c.skills.includes('siphon')} enemyY={aim.current} />}
-              {!CANVAS && e && fighting && <FoeFx type={e.type} seq={attacks} who={`${sceneKey}-${run.roomIndex}`} left={foeLeft} size={enemySize * AUTHORED} feet={foeFeet} />}
             </div>
-            {CANVAS ? <FxLayer /> : run.fx.map((fx) => <FloatText key={fx.id} fx={fx} />)}
+            <FxLayer />
             {run.phase === 'dead' && (
               <div class="banner-text fallen">
                 Fallen

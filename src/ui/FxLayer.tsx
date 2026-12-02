@@ -20,9 +20,9 @@ const AUTHORED_LEFT = 250 - (200 * 2) / 3;
 const AUTHORED_TOP = 380 - (594 * 2) / 3;
 /**
  * The room's own motion, which the enemies on this canvas follow as the DOM
- * scene does: heavy moves jolt it (`shake` in heroes.css), the Bell Warden
- * shakes it (`quake`, `quakeSoft` in foes.css), and each room slides in
- * (`sceneIn` in styles.css). Offsets are room pixels.
+ * scene does: heavy moves jolt it (`shake`), the Bell Warden shakes it
+ * (`quake`, `quakeSoft`) and each room slides in (`sceneIn`), with the same
+ * keys as those keyframes in styles.css. Offsets are room pixels.
  */
 const SHAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.15, { x: 6, y: -3 }], [0.3, { x: -6, y: 3 }], [0.45, { x: 4, y: 2 }], [0.6, { x: -3, y: -2 }], [0.8, { x: 2, y: 1 }], [1, { x: 0, y: 0 }]];
 const QUAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.12, { x: 0, y: 6 }], [0.28, { x: -4, y: -4 }], [0.44, { x: 3, y: 3 }], [0.6, { x: -2, y: -2 }], [0.8, { x: 1, y: 1 }], [1, { x: 0, y: 0 }]];
@@ -79,7 +79,7 @@ interface FxState {
   scene: { key: string; at: number };
 }
 
-/** Where a floating number starts in the room (FloatText's old rule). */
+/** Where a floating number starts in the room. */
 function floatAt(kind: string, target: string, id: number): [number, number] {
   const jitter = (id * 37) % 48;
   const base = target === 'hero' ? HERO_X - 6 : ENEMY_X + 12;
@@ -152,7 +152,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  // the room's motion, restarted the way useReplay restarted it in the DOM
+  // the room's motion, restarted when the DOM's shake and quake restart (useReplay in RoomView)
   const fighting = run.phase === 'fight';
   const heavy = fighting ? [...run.acts].reverse().find((a) => HEAVY.has(a.kind)) : undefined;
   const shakeKey = heavy ? `${heavy.id}` : '';

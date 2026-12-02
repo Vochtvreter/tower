@@ -3,7 +3,7 @@ import { CLASSES, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
 import { game, go, pickClass } from '../store';
-import { HeroSprite } from './HeroSprite';
+import { HeroFigure } from './HeroFigure';
 import { Sprite } from './sprites';
 import { css } from './css';
 
@@ -52,7 +52,7 @@ function ClassCard({ classId }: { classId: ClassId }) {
     <section class="class-card" style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
-        <HeroSprite classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
+        <HeroFigure classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
         <div class="slab a" />
         <div class="slab b" />
       </div>

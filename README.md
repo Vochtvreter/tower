@@ -231,17 +231,12 @@ when loaded. There is no offline progress yet.
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
-| `src/ui/HeroSprite.tsx` | The old DOM climber (for `?draw=dom`); the drawn one is `src/render/hero.ts` |
-| `src/ui/ClassFx.tsx` | The old DOM move effects (for `?draw=dom`); the drawn ones are in `src/render/effects.ts` |
-| `src/heroes.css` | The old CSS class animation (for `?draw=dom`), and the room's shake |
-| `src/ui/FoeSprite.tsx` | An enemy in the room: hands enemies with a canvas rig to FoeFigure; the old CSS parts version stays for `?draw=dom` |
-| `src/ui/FoeFx.tsx` | The old DOM enemy attack effects (for `?draw=dom`); the drawn ones are `foeFx` in `src/render/effects.ts` |
-| `src/foes.css` | The room's quake, and the old CSS enemy animation and effects (for `?draw=dom`) |
 | `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), enemy rigs and drawing (`figure.ts`, `foes.ts`), the climbers (`hero.ts`), effects as trees of boxes (`fx.ts`) and every effect (`effects.ts`), the scene's figures (`scene.ts`) and the frame loop (`loop.ts`) |
 | `src/ui/FxLayer.tsx` | The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run |
 | `src/ui/SceneLayer.tsx` | Holds the room's enemies for the canvas to paint |
 | `src/ui/climbView.ts` | What the climber shows and where things stand, worked out from the run for the canvas and the DOM alike |
-| `src/ui/FoeFigure.tsx` | An enemy with a canvas rig: notes when its moves start, and leaves an empty box in the room for its plate and shadow |
+| `src/ui/FoeFigure.tsx` | An enemy in the room: notes when its moves start, and leaves an empty box for its plate and shadow while the canvas draws it |
+| `src/ui/HeroFigure.tsx` | A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own |
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,
