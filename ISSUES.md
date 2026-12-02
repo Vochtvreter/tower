@@ -35,6 +35,12 @@ the best: Knight Spire F8 −0.2, Spire top −0.5, Fangs 0.0; Spellwright Spire
 F8 −0.8, Spire top −0.1, Fangs 0.0. Dumps cost 0.8 to 3 rooms in the Spire
 and 4 to 12 in the Fangs.
 
+Fewer, bigger points (3 per level, about 3.45 times the old size, levels
+about 2.5 times as slow) did not change this on their own. Same sweep, seed
+7919: Knight Spire F8 (12 points) best 2110 16.5, even 16.0; Spire top (27
+points) best 2200 23.2, even 22.8. Spellwright Spire F8 (9 points) best 2020
+15.8, even 15.1; Spire top (30 points) best 1021 22.3, even 22.0.
+
 Why: how far a climb gets follows roughly the product of what the stats do,
 and a product is flat around a balanced mix. A formula alone will not move
 the best split far from even. What can is situational pressure: floors whose
@@ -47,6 +53,17 @@ Kits can do it too. Since Iron Will holds the Knight's armor against big hits
 and halves poison, his best split in the Fangs leans on health (2101 or 2200),
 and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
 21.2; Fangs F8: 17.0 against 16.2).
+
+## The first level-up comes late
+
+Found 2026-12-02, after levels were made slower (`xpToNext` in
+`src/game/data.ts`). The bot's first level-up now comes on climb 5 to 11
+(seeds 1 to 6, both classes), where it came on climb 2 or 3, and the second
+skill (Shield Bash, Ward Page) comes with it. After that a level comes about
+every five climbs. Until then a new player has no points to spend. Gear
+still arrives within three climbs (pacing test). If the start feels empty,
+a cheaper first level (only `xpToNext(1)`) would fix it without moving the
+rest of the curve.
 
 ## A climber whose points go unspent stops growing
 

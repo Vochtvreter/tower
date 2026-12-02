@@ -4,7 +4,7 @@ import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame
 import type { Game } from './types';
 
 /** A knight at the gate with points spent, so fights last a while. */
-function knight(level = 20, armorPoints = 0): Game {
+function knight(level = 8, armorPoints = 0): Game {
   const g = newGame(4242);
   chooseClass(g, 'knight');
   enterTower(g);
@@ -36,8 +36,8 @@ describe('what each stat is for', () => {
   it('levels bring points and nothing else', () => {
     const g = knight(1);
     const low = heroStats(hero(g));
-    hero(g).level = 30;
-    expect(unspentPoints(hero(g))).toBe(29 * POINTS_PER_LEVEL);
+    hero(g).level = 12;
+    expect(unspentPoints(hero(g))).toBe(11 * POINTS_PER_LEVEL);
     expect(heroStats(hero(g)).maxHp).toBe(low.maxHp);
     expect(heroStats(hero(g)).power).toBe(low.power);
     expect(allocate(g, 'health', 1)).toBe(true);
@@ -51,7 +51,7 @@ describe('what each stat is for', () => {
     expect(blockShare(100)).toBe(0.5);
 
     // In a fight: an enemy at half strength gets through with well under half the damage.
-    const g = knight(20, 40);
+    const g = knight(8, 12);
     intoFight(g);
     const weak = copy(g);
     weak.run!.enemy!.power /= 2;
@@ -66,7 +66,7 @@ describe('what each stat is for', () => {
   });
 
   it('enemies hit harder the longer a fight lasts', () => {
-    const g = knight(60, 0);
+    const g = knight(25, 0);
     intoFight(g);
     // Big hits, so rounding to whole health does not blur the comparison.
     g.run!.enemy!.power *= 20;
@@ -83,7 +83,7 @@ describe('what each stat is for', () => {
   });
 
   it('speed brings skills back sooner, half as strongly as it speeds up hits', () => {
-    const g = knight(20, 0);
+    const g = knight(8, 0);
     const slow = heroStats(hero(g));
     const c = hero(g);
     c.points = { health: 0, armor: 0, power: 0, speed: 0 };
@@ -98,7 +98,7 @@ describe('what each stat is for', () => {
 
 describe("the knight's answers to tower II", () => {
   it('Iron Will keeps big hits from slipping past armor', () => {
-    const g = knight(40, 60);
+    const g = knight(16, 17);
     hero(g).skills = ['cleave'];
     intoFight(g);
     // A slam three times the usual size.
@@ -116,7 +116,7 @@ describe("the knight's answers to tower II", () => {
 
   it('Iron Will halves poison', () => {
     const lost = (skills: string[]) => {
-      const g = knight(30, 0);
+      const g = knight(12, 0);
       hero(g).skills = skills;
       intoFight(g);
       const run = g.run!;
@@ -133,7 +133,7 @@ describe("the knight's answers to tower II", () => {
   });
 
   it("Shield Bash starts the enemy's fury over", () => {
-    const g = knight(20, 0);
+    const g = knight(8, 0);
     hero(g).skills = ['cleave', 'bash'];
     intoFight(g);
     const e = g.run!.enemy!;

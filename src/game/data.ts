@@ -44,16 +44,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
-/** What one spent stat point buys. */
+/** What one spent stat point buys. Points are few, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
-  health: 22,
-  armor: 3.9,
-  power: 2.3,
-  speed: 0.03,
+  health: 75,
+  armor: 13.5,
+  power: 8,
+  speed: 0.1,
 };
 
-/** Every level gives this many points; it is all a level gives, so how they are spent is the build. */
-export const POINTS_PER_LEVEL = 4;
+/**
+ * Every level gives this many points; it is all a level gives, so how they are
+ * spent is the build. Levels are slow (`xpToNext`), so each one is an event.
+ */
+export const POINTS_PER_LEVEL = 3;
 
 /**
  * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
@@ -105,8 +108,14 @@ export function statText(stat: BonusStat, value: number): string {
   return String(Math.round(value));
 }
 
+/**
+ * XP from one level to the next. A tower takes about a dozen levels: the first
+ * is cleared around level 11, the second around 27. Fitted so that, for the
+ * same XP, the stat points add up to what the old curve (2.5 times as many
+ * levels, 4 smaller points each) gave from level 5 on.
+ */
 export function xpToNext(level: number): number {
-  return Math.round(30 * Math.pow(level, 1.62));
+  return Math.round(260 * Math.pow(level, 1.7));
 }
 
 /**
@@ -153,16 +162,16 @@ export interface SkillDef {
 
 export const SKILLS: Record<string, SkillDef> = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 220% power.', unlock: 1, kind: 'nth', nth: 4 },
-  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 100% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", unlock: 3, kind: 'cooldown', cooldown: 8 },
-  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 40% higher.', unlock: 5, kind: 'passive' },
-  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 30% of your health. 20s cooldown.', unlock: 8, kind: 'cooldown', cooldown: 20 },
-  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', unlock: 10, kind: 'cooldown', cooldown: 10 },
+  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 100% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", unlock: 2, kind: 'cooldown', cooldown: 8 },
+  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 40% higher.', unlock: 3, kind: 'passive' },
+  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 30% of your health. 20s cooldown.', unlock: 4, kind: 'cooldown', cooldown: 20 },
+  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', unlock: 5, kind: 'cooldown', cooldown: 10 },
 
   ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', desc: 'Every 6s: burn the enemy for 180% power.', unlock: 1, kind: 'cooldown', cooldown: 6 },
-  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 10% of your health.', unlock: 3, kind: 'cooldown', cooldown: 14 },
-  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 120% power and slow the enemy by 40% for 4s.', unlock: 5, kind: 'cooldown', cooldown: 9 },
-  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 7% of all damage you deal.', unlock: 8, kind: 'passive' },
-  storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', desc: 'Every 5th hit echoes for another 120% power.', unlock: 10, kind: 'nth', nth: 5 },
+  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 10% of your health.', unlock: 2, kind: 'cooldown', cooldown: 14 },
+  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 120% power and slow the enemy by 40% for 4s.', unlock: 3, kind: 'cooldown', cooldown: 9 },
+  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 7% of all damage you deal.', unlock: 4, kind: 'passive' },
+  storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', desc: 'Every 5th hit echoes for another 120% power.', unlock: 5, kind: 'nth', nth: 5 },
 
   /* Tree skills: unlocked with skill points (see TREE). */
   rend: { id: 'rend', classId: 'knight', name: 'Rend', desc: 'Every 6s: cut for 120% power and leave the wound open: the enemy takes 30% more damage for 4s.', unlock: 0, kind: 'cooldown', cooldown: 6, tree: true },
@@ -188,7 +197,7 @@ export function classSkills(classId: ClassId): SkillDef[] {
 }
 
 /** Levels at which skill slots 1..5 open. */
-export const SLOT_UNLOCKS = [1, 3, 6, 10, 20];
+export const SLOT_UNLOCKS = [1, 2, 3, 4, 8];
 
 export function skillSlots(level: number): number {
   return SLOT_UNLOCKS.filter((l) => level >= l).length;
@@ -199,7 +208,7 @@ export function skillSlots(level: number): number {
 /* ------------------------------------------------------------------ */
 
 /** A skill point is earned every this many levels. */
-export const SKILL_POINT_EVERY = 10;
+export const SKILL_POINT_EVERY = 4;
 
 export function skillPointsAt(level: number): number {
   return Math.floor(level / SKILL_POINT_EVERY);

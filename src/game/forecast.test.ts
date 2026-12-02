@@ -79,8 +79,8 @@ describe('forecast', () => {
   it('forecasts a build tried on the same as actually having it', () => {
     const g = atGate();
     const c = hero(g);
-    c.level = 5;
-    const build: Build = { points: { health: 4, armor: 0, power: 6, speed: 2 }, skills: ['bash'], equipment: { weapon: sword(5) } };
+    c.level = 3;
+    const build: Build = { points: { health: 1, armor: 0, power: 3, speed: 1 }, skills: ['bash'], equipment: { weapon: sword(5) } };
     const tried = forecast(g.save, { build });
     expect(tried).not.toEqual(forecast(g.save));
     c.points = build.points;
@@ -98,17 +98,17 @@ describe('forecast', () => {
   it('counts a clear as every room plus the health left at the end', () => {
     const g = atGate();
     const c = hero(g);
-    c.level = 60;
-    c.points.power = 200;
-    c.points.health = 200;
-    c.points.armor = 120;
+    c.level = 25;
+    c.points.power = 58;
+    c.points.health = 58;
+    c.points.armor = 35;
     const f = forecast(g.save, { climbs: 3 });
     expect(f.clears).toBe(3);
     expect(f.totalRooms).toBe(ROOMS);
     expect(f.depth).toBeGreaterThan(ROOMS);
     expect(f.depth).toBeLessThanOrEqual(ROOMS + 1);
     // A sturdier climber finishes with more health, so the forecast is deeper still.
-    c.points.health += 60;
+    c.points.health += 18;
     expect(forecast(g.save, { climbs: 3 }).depth).toBeGreaterThan(f.depth);
   });
 
@@ -124,10 +124,10 @@ describe('forecast', () => {
     expect(weak.depth).toBeGreaterThanOrEqual(first);
     expect(weak.depth).toBeLessThan(last + 1);
     const c = hero(g);
-    c.level = 60;
-    c.points.power = 200;
-    c.points.health = 200;
-    c.points.armor = 120;
+    c.level = 25;
+    c.points.power = 58;
+    c.points.health = 58;
+    c.points.armor = 35;
     const strong = forecast(g.save, { climbs: 3 });
     expect(strong.ends[ROOMS]).toBe(3);
   });

@@ -595,7 +595,7 @@ function newCharacter(classId: ClassId): Character {
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 4,
+    version: 5,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -617,11 +617,49 @@ export function newSave(seed = 12345): Save {
   return save;
 }
 
+/** XP from one level to the next before version 5, when levels came about 2.5 times as often. */
+function oldXpToNext(level: number): number {
+  return Math.round(30 * Math.pow(level, 1.62));
+}
+
+/**
+ * Version 5 made levels slower and their points fewer and bigger. A climber
+ * keeps every XP they earned and is levelled again on the new curve; their
+ * points shrink to the new budget in the same proportions, so the build keeps
+ * its shape. Skills the new level does not reach yet, and tree skills bought
+ * with skill points the new level has not earned, are handed back.
+ */
+function slowLevels(c: Character) {
+  let xp = c.xp;
+  for (let l = 1; l < c.level; l++) xp += oldXpToNext(l);
+  if (typeof c.treeXp !== 'number') c.treeXp = xp;
+  const oldBudget = (c.level - 1) * 4;
+  c.level = 1;
+  while (xp >= xpToNext(c.level)) xp -= xpToNext(c.level++);
+  c.xp = xp;
+  const budget = (c.level - 1) * POINTS_PER_LEVEL;
+  const spent = STAT_IDS.reduce((n, s) => n + (c.points[s] ?? 0), 0);
+  const share = oldBudget > 0 ? budget / oldBudget : 0;
+  const keep = Math.min(budget, Math.round(spent * share));
+  const exact = STAT_IDS.map((s) => (c.points[s] ?? 0) * share);
+  const points = exact.map(Math.floor);
+  // Largest remainders first, so rounding does not quietly drop a stat.
+  const order = STAT_IDS.map((_, i) => i).sort((a, b) => exact[b] - points[b] - (exact[a] - points[a]));
+  for (let i = 0, left = keep - points.reduce((a, b) => a + b, 0); left > 0; i++, left--) points[order[i % order.length]]++;
+  STAT_IDS.forEach((s, i) => (c.points[s] = points[i]));
+  const treeSkills = classTree(c.classId).filter((n) => n.kind === 'skill' && (c.tree[n.id] ?? 0) > 0);
+  if (treeSkills.length > skillPointsAt(c.level)) {
+    c.treeXp += treeSpent(c);
+    c.tree = {};
+  }
+  c.skills = c.skills.filter((id) => skillKnown(c, id)).slice(0, skillSlots(c.level));
+}
+
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3, 4].includes(save.version)) return null;
+  if (![1, 2, 3, 4, 5].includes(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
@@ -657,6 +695,7 @@ export function migrateSave(raw: unknown): Save | null {
   for (const c of Object.values(save.chars)) {
     // The skill tree came later: an older climber gets every XP they ever earned to spend in it.
     if (!c.tree || typeof c.tree !== 'object') c.tree = {};
+    if (save.version < 5) slowLevels(c);
     if (typeof c.treeXp !== 'number') c.treeXp = xpEarned(c.level, c.xp);
     c.skills = c.skills.filter((id) => SKILLS[id] && SKILLS[id].classId === c.classId && (!SKILLS[id].tree || (c.tree[id] ?? 0) > 0));
     // A worn item is a copy of the collection's item of its kind.
@@ -677,7 +716,7 @@ export function migrateSave(raw: unknown): Save | null {
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 4;
+  save.version = 5;
   return save as Save;
 }
 

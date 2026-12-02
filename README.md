@@ -52,9 +52,10 @@ climb keeps running while you manage things.
 - **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
-- **Stats.** Four stats, each with its own job. Every level gives 4 points to
-  spend and nothing else, so the climber is what you make of them; points can
-  be moved around freely.
+- **Stats.** Four stats, each with its own job. Levels are slow (a tower
+  takes about a dozen) and each gives 3 points to spend and nothing else, so
+  the climber is what you make of them. A point is big: 75 health, 13.5
+  armor, 8 power or 0.10 speed. Points can be moved around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.
   - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
@@ -76,8 +77,8 @@ climb keeps running while you manage things.
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills.** Up to five slots, opening at levels 1, 3, 6, 10 and 20. Skills
-  fire on their own in battle. Each class learns five skills by level; the
+- **Skills.** Up to five slots, opening at levels 1, 2, 3, 4 and 8. Skills
+  fire on their own in battle. Each class learns five skills by level, one at each of levels 1 to 5; the
   skill tree adds six more.
 - **Skill tree.** The Tree tab holds one tree per class, drawn growing up
   from its trunk. The trunk is a minor upgrade to the class's first skill
@@ -86,7 +87,7 @@ climb keeps running while you manage things.
   ranks and make one skill a little better per rank (Cleave hits for 12% more
   of your power, Second Wind heals 3% more, Bulwark comes back 0.6s sooner
   and so on); three ranks open what grows out of them. New skills cost a skill
-  point, one every ten levels, and open the minor upgrades above them. Ranks
+  point, one every four levels, and open the minor upgrades above them. Ranks
   cost XP: every XP earned also lands in a pool to spend in the tree, so
   spending it never costs a level. The new skills are Rend, War Cry, Last
   Stand, Executioner, Riposte and Unbroken for the Knight, and Meteor Verse,
