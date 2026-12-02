@@ -6,7 +6,7 @@ import type { FoeRig } from './figure';
  * Every enemy, drawn on the scene canvas. Each rig is the motion that used
  * to be the enemy's block in foes.css, written as clips (see anim.ts) on the
  * same layers (see figure.ts). The comments name the CSS keyframes each clip
- * came from, so `?foes=dom` can still be compared with it.
+ * came from, so `?draw=dom` can still be compared with it.
  *
  * Translations are fractions of the enemy's box, angles degrees. Clips run at
  * the game speed unless `scaled: false` (idle loops and entrances).

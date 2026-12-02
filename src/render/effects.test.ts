@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { floatFx, foeFx, foeStatusFx, moveFx } from './effects';
+import type { FxNode } from './fx';
+import { lifeOf } from './fx';
+import { HERO_RIGS } from './hero';
+import { ART, FOE_PARTS } from '../ui/sprites';
+
+const MOVES = { knight: ['attack', 'cleave', 'bash', 'block', 'rend', 'warcry', 'secondwind'], spellwright: ['attack', 'ember', 'frost', 'meteor', 'tomb', 'ward', 'storm'] };
+const params = { ey: 222, alt: false, drain: false, still: false };
+
+/** Every sprite a tree paints. */
+function sprites(n: FxNode, out: string[] = []): string[] {
+  if (n.paint && 'sprite' in n.paint) out.push(n.paint.sprite);
+  for (const k of n.kids ?? []) sprites(k, out);
+  return out;
+}
+
+describe('canvas effects', () => {
+  it('give every move of every class an effect that ends', () => {
+    for (const [cls, kinds] of Object.entries(MOVES)) {
+      for (const kind of kinds) {
+        const node = moveFx(cls, kind, params);
+        expect(node, `${cls} ${kind}`).not.toBeNull();
+        const life = lifeOf(node!);
+        expect(life, `${cls} ${kind}`).toBeGreaterThan(0.1);
+        expect(life, `${cls} ${kind}`).toBeLessThan(1.5);
+        for (const s of sprites(node!)) expect(ART[s], s).toBeDefined();
+      }
+    }
+  });
+
+  it('add the siphon motes to a draining move', () => {
+    const plain = sprites(moveFx('spellwright', 'frost', params)!).length;
+    const drain = moveFx('spellwright', 'frost', { ...params, drain: true })!;
+    expect(drain.kids).toHaveLength(2);
+    expect(sprites(drain).length).toBe(plain);
+  });
+
+  it('give every enemy an attack effect, the warden two', () => {
+    for (const type of Object.keys(FOE_PARTS)) {
+      for (const seq of [1, 2]) expect(foeFx({ type, seq, left: 500, size: 144, feet: 150 }), `${type} ${seq}`).not.toBeNull();
+    }
+    const fist = foeFx({ type: 'warden', seq: 1, left: 500, size: 288, feet: 150 })!;
+    const toll = foeFx({ type: 'warden', seq: 2, left: 500, size: 288, feet: 150 })!;
+    expect(fist.kids!.length).not.toBe(toll.kids!.length);
+    expect(foeFx({ type: 'spider', seq: 1, left: 500, size: 144, feet: 150 })!.tone).toBe('venom');
+  });
+
+  it('draw status effects only for what is being done, and stars not through ice', () => {
+    const none = { stunned: false, frozen: false, slowed: false, burning: false, wounded: false };
+    expect(foeStatusFx(none, 'slime', 144, false)).toHaveLength(0);
+    expect(foeStatusFx({ ...none, stunned: true }, 'slime', 144, false)).toHaveLength(1);
+    expect(foeStatusFx({ ...none, stunned: true, frozen: true }, 'slime', 144, false)).toHaveLength(1);
+    expect(foeStatusFx({ ...none, slowed: true }, 'slime', 144, true)).toHaveLength(0);
+  });
+
+  it('float numbers up and away', () => {
+    const n = floatFx('crit', '64!', 300, 200);
+    expect(n.paint && 'text' in n.paint && n.paint.text).toBe('64!');
+    expect(lifeOf(n)).toBeCloseTo(1.3);
+  });
+});
+
+describe('climber rigs', () => {
+  it('draw parts that exist, with a clip for every move the class makes', () => {
+    for (const [cls, rig] of Object.entries(HERO_RIGS)) {
+      for (const p of rig.parts) expect(ART[p.art], p.art).toBeDefined();
+      for (const kind of MOVES[cls as keyof typeof MOVES]) expect(rig.acts[kind], `${cls} ${kind}`).toBeDefined();
+      expect(rig.acts['attack-b']).toBeDefined();
+    }
+  });
+});

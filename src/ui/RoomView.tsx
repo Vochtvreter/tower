@@ -2,7 +2,8 @@ import { useRef } from 'preact/hooks';
 import { CLASSES, SLOT_UNLOCKS, TOWERS, floorRuns, skillSlots } from '../game/data';
 import { currentRoom, hero } from '../game/sim';
 import type { Fx } from '../game/types';
-import { game, heroStatsNow, setCamera, ui } from '../store';
+import { changeCount, game, heroStatsNow, setCamera, ui } from '../store';
+import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
 import { ClassFx } from './ClassFx';
 import { FoeFx } from './FoeFx';
@@ -11,9 +12,11 @@ import { Bar, SkillTile, fmt } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
 import { FOE_PARTS, Sprite, iconOf } from './sprites';
 import { css } from './css';
-import { CANVAS_FOES, CROWD } from '../render/flags';
+import { CANVAS, CROWD } from '../render/flags';
 import { FOE_RIGS } from '../render/foes';
 import { SceneLayer } from './SceneLayer';
+import { FxLayer } from './FxLayer';
+import { AUTHORED, ENEMY_X, HERO_SIZE, HERO_X, WINDUP, aimAt, enemySizeOf, foePlace, heroState as heroStateOf, heroView } from './climbView';
 
 /**
  * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
@@ -26,24 +29,10 @@ import { SceneLayer } from './SceneLayer';
  * climber, see heroes.css) and drawn inside `.authored`, which shrinks them
  * to fit: AUTHORED converts a size in the room to that space.
  */
-const HERO_X = 250;
-const ENEMY_X = 463;
-const AUTHORED = 1.5;
-const HERO_SIZE = 96 * AUTHORED;
-
-/** Run seconds a skill's pose is held before a basic attack may replace it. */
-const SKILL_POSE = 0.45;
-/** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
-const WINDUP = 0.45;
-
 /** Enemies drawn on the scene canvas rather than from CSS parts (their wrap stacks differently, see foes.css). */
-const drawn = (type: string) => CANVAS_FOES && !!FOE_RIGS[type];
+const drawn = (type: string) => CANVAS && !!FOE_RIGS[type];
 /** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
 const CROWD_TYPES = Object.keys(FOE_PARTS);
-
-function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
-  return e.boss ? 192 : e.elite ? 128 : 96;
-}
 
 function Window({ left, moon }: { left: number; moon?: boolean }) {
   return (
@@ -131,31 +120,20 @@ export function RoomView() {
   const defeated = run.roomTotal - remaining;
   const cleared = run.roomTotal > 0 && remaining === 0;
 
-  let heroMove = '';
-  if (run.phase === 'walk' || run.phase === 'intro' || run.phase === 'gate') heroMove = run.phase === 'walk' ? `walk-out ${(run.floor + run.room) % 2 ? 'alt' : ''}` : '';
-  else if (run.phase === 'climb') heroMove = 'climb-up';
-  else if (run.phase === 'dead') heroMove = 'fallen';
-  else heroMove = `arrive-${(run.floor + run.room) % 2 ? 'a' : 'b'}`;
-  const timed = run.phase === 'walk' || run.phase === 'climb';
-
+  const view = heroView(run, c, stats);
+  const heroMove = view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
+  const timed = view.timed;
   const enemySize = e ? enemySizeOf(e) : 96;
   const slots = skillSlots(c.level);
-  const leveled = run.time - run.leveledAt < 2.2;
-
-  // The climber's current move and standing state pick the class animation.
+  const leveled = view.leveled;
   const fighting = run.phase === 'fight';
-  // A skill holds its pose for a moment, so the next basic hit does not cut it short.
-  const skillAct = fighting ? [...run.acts].reverse().find((a) => a.kind !== 'attack' && run.time - a.at < SKILL_POSE) : undefined;
-  const lastAct = skillAct ?? (fighting ? run.acts[run.acts.length - 1] : undefined);
-  const pose = lastAct ? (lastAct.kind === 'attack' && lastAct.id % 2 ? 'attack-b' : lastAct.kind) : null;
-  const ironWill = fighting && c.skills.includes('ironwill') && run.hp > 0 && run.hp < stats.maxHp * 0.5;
-  const heroState = [timed ? 'moving' : '', leveled || run.phase === 'victory' ? 'cheer' : '', run.bulwark ? 'bulwark' : '', ironWill ? 'ironwill' : ''].join(' ');
+  const pose = view.pose;
+  const heroState = heroStateOf(view);
 
   // Effects aim at the middle of the enemy, and stay there while it dies.
-  // The height is measured from the bottom of the authored space, whose floor is at 150.
   const target = e ?? run.dying;
   const aim = useRef(222);
-  if (target) aim.current = 150 + (enemySizeOf(target) * AUTHORED) / 2 + (target.type === 'bat' ? 80 : 0);
+  if (target) aim.current = aimAt(target);
 
   // Heavy moves jolt the room.
   const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm' || a.kind === 'meteor' || a.kind === 'tomb') : undefined;
@@ -167,11 +145,11 @@ export function RoomView() {
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // What is being done to the enemy, for the line under its health.
   const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : ''].filter(Boolean);
-  const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : ''].join(' ') : '';
+  // (frozen, burning and wounded are for the canvas, which draws the ice, flames and drips on the enemy itself)
+  const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
   // Where the enemy stands, in the authored space its attack effects are drawn in.
-  const foeLeft = 200 + ((e ? (e.boss ? 416 : e.elite ? 447 : ENEMY_X) : ENEMY_X) - HERO_X) * AUTHORED;
-  const foeFeet = e && e.type === 'bat' ? 150 + 54 * AUTHORED : 150;
+  const { left: foeLeft, feet: foeFeet } = foePlace(e);
 
   // The Bell Warden shakes the room: when it lands, slams and tolls.
   const quaker = useRef<HTMLDivElement>(null);
@@ -195,94 +173,100 @@ export function RoomView() {
   return (
     <div class={`room-view type-${room.type} theme-${tower.theme}`} style={css({ '--gs': String(speed) })}>
       <div class="room-board" style={css({ width: ROOM_W * zoom })}>
-        <div class="room-plate">
-          <div class="room-title">
-            <span class="pix16b shadowed">
-              Floor {run.floor + 1} · {room.name}
-            </span>
-            <span class="room-steps" role="img" aria-label={`Room ${run.room + 1} of ${floor.rooms.length} on this floor`}>
-              {floor.rooms.map((_, i) => (
-                <i key={i} class={i < run.room ? 'done' : i === run.room ? 'now' : ''} />
-              ))}
-              <b class={run.floor === tower.floors.length - 1 ? 'boss' : ''}>{run.floor === tower.floors.length - 1 ? 'Top floor' : `then floor ${run.floor + 2}`}</b>
-            </span>
+        {/* The title, steps and pips change with the room and each kill, not every frame. */}
+        <Keep deps={[sceneKey, run.roomTotal, defeated, e ? e.type : '', run.queue.map((q) => q.type).join(), status, changeCount()]}>
+          <div class="room-plate">
+            <div class="room-title">
+              <span class="pix16b shadowed">
+                Floor {run.floor + 1} · {room.name}
+              </span>
+              <span class="room-steps" role="img" aria-label={`Room ${run.room + 1} of ${floor.rooms.length} on this floor`}>
+                {floor.rooms.map((_, i) => (
+                  <i key={i} class={i < run.room ? 'done' : i === run.room ? 'now' : ''} />
+                ))}
+                <b class={run.floor === tower.floors.length - 1 ? 'boss' : ''}>{run.floor === tower.floors.length - 1 ? 'Top floor' : `then floor ${run.floor + 2}`}</b>
+              </span>
+            </div>
+            <div class="enemy-pips">
+              {run.roomTotal > 0 &&
+                Array.from({ length: run.roomTotal }, (_, i) => {
+                  const done = i < defeated;
+                  const now = !done && i === defeated && !!e;
+                  const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
+                  const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
+                  return (
+                    <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
+                      <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />
+                    </div>
+                  );
+                })}
+              <span class="soft">{status}</span>
+            </div>
           </div>
-          <div class="enemy-pips">
-            {run.roomTotal > 0 &&
-              Array.from({ length: run.roomTotal }, (_, i) => {
-                const done = i < defeated;
-                const now = !done && i === defeated && !!e;
-                const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
-                const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
-                return (
-                  <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
-                    <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />
-                  </div>
-                );
-              })}
-            <span class="soft">{status}</span>
-          </div>
-        </div>
+        </Keep>
 
         <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
           <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
+            <SceneLayer>
             <div class="shaker" ref={shaker}>
               <div class="quaker" ref={quaker}>
                 <div class="scene" key={sceneKey}>
-                  <SceneLayer width={ROOM_W} height={ROOM_H}>
-                  {bridge && (
-                    <>
-                      <div class="bridge-sky" />
-                      <div class="bridge-spire left" />
-                      <div class="bridge-spire right" />
-                      <div class="bridge-rope" />
-                      <div class="bridge-deck" />
-                    </>
-                  )}
-                  {!bridge && <div class="ceiling" />}
-                  {!bridge && <div class="floor" />}
-                  {!bridge && <div class="motes" />}
-                  {bridge ? null : corridor ? (
-                    <Torch left={410} top={190} />
-                  ) : (
-                    <>
-                      {/* The boss stands taller than the torches, so they move out to the sides. */}
-                      <Torch left={room.type === 'boss' ? 148 : 340} />
-                      <Torch left={room.type === 'boss' ? 668 : 480} />
-                      <Window left={210} />
-                      <Window left={558} moon={room.type !== 'boss'} />
-                      {bell ? (
-                        <div class="hung-bell">
-                          <div class="rope" />
-                          <Sprite name="bell" size={96} />
-                        </div>
-                      ) : (
-                        <>
-                          <div class="banner-rod" />
-                          <div class="banner">
-                            <Sprite name={tower.theme === 'fangs' ? 'fang' : 'logo'} size={32} />
+                  {/* The scenery only changes with the room (and the chest, once opened). */}
+                  <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
+                    {bridge && (
+                      <>
+                        <div class="bridge-sky" />
+                        <div class="bridge-spire left" />
+                        <div class="bridge-spire right" />
+                        <div class="bridge-rope" />
+                        <div class="bridge-deck" />
+                      </>
+                    )}
+                    {!bridge && <div class="ceiling" />}
+                    {!bridge && <div class="floor" />}
+                    {!bridge && <div class="motes" />}
+                    {bridge ? null : corridor ? (
+                      <Torch left={410} top={190} />
+                    ) : (
+                      <>
+                        {/* The boss stands taller than the torches, so they move out to the sides. */}
+                        <Torch left={room.type === 'boss' ? 148 : 340} />
+                        <Torch left={room.type === 'boss' ? 668 : 480} />
+                        <Window left={210} />
+                        <Window left={558} moon={room.type !== 'boss'} />
+                        {bell ? (
+                          <div class="hung-bell">
+                            <div class="rope" />
+                            <Sprite name="bell" size={96} />
                           </div>
-                        </>
-                      )}
-                    </>
-                  )}
-                  {!bridge && <div class="pillar left" />}
-                  {!bridge && <div class="pillar right" />}
-                  {!bridge && <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />}
-                  {bridge ? null : hasLadder ? (
-                    <>
-                      <div class="hatch" />
-                      <div class="room-ladder" />
-                      <div class="sign">To floor {run.floor + 2}</div>
-                    </>
-                  ) : (
-                    room.type !== 'boss' && <div class="doorway exit" />
-                  )}
-                  {room.type === 'treasure' && (
-                    <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
-                      <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={64} />
-                    </div>
-                  )}
+                        ) : (
+                          <>
+                            <div class="banner-rod" />
+                            <div class="banner">
+                              <Sprite name={tower.theme === 'fangs' ? 'fang' : 'logo'} size={32} />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {!bridge && <div class="pillar left" />}
+                    {!bridge && <div class="pillar right" />}
+                    {!bridge && <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />}
+                    {bridge ? null : hasLadder ? (
+                      <>
+                        <div class="hatch" />
+                        <div class="room-ladder" />
+                        <div class="sign">To floor {run.floor + 2}</div>
+                      </>
+                    ) : (
+                      room.type !== 'boss' && <div class="doorway exit" />
+                    )}
+                    {room.type === 'treasure' && (
+                      <div class={`big-chest ${run.phase === 'fight' ? '' : 'open'}`}>
+                        <Sprite name={run.phase === 'fight' ? 'chest' : 'chestOpen'} size={64} />
+                      </div>
+                    )}
+                  </Keep>
 
                   {e && (
                     <div class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${e.stun > 0 ? 'stunned' : ''} ${drawn(e.type) ? 'drawn' : ''}`} key={`${sceneKey}-${run.roomIndex}`}>
@@ -298,7 +282,7 @@ export function RoomView() {
                       <div class={e.slow > 0 ? 'chilled' : ''}>
                         <FoeSprite type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                       </div>
-                      {(e.stun > 0 || e.slow > 0 || e.open > 0 || e.burn) && (
+                      {!drawn(e.type) && (e.stun > 0 || e.slow > 0 || e.open > 0 || e.burn) && (
                         <div class="enemy-fx">
                           {e.frozen > 0 && <div class="ice-block" />}
                           {e.open > 0 && <div class="wound-drip" />}
@@ -339,7 +323,6 @@ export function RoomView() {
                       <FoeSprite type={run.dying.type} size={enemySizeOf(run.dying)} state={`dying ${run.dying.elite ? 'elite' : ''}`} />
                     </div>
                   )}
-                  </SceneLayer>
                 </div>
               </div>
             </div>
@@ -356,7 +339,7 @@ export function RoomView() {
                   {run.poison && <div class="plate-text shadowed poison-tag">Poisoned</div>}
                 </div>
                 <div class="shadow" style={css({ width: 112 })} />
-                {run.ward > 0 && (
+                {!CANVAS && run.ward > 0 && (
                   <div class="aura-ward">
                     <div class="glyph">
                       <Sprite name="rune" size={210} />
@@ -364,20 +347,23 @@ export function RoomView() {
                     <div class="veil" />
                   </div>
                 )}
-                <HeroSprite classId={c.classId} size={HERO_SIZE} label={`${c.name} the ${CLASSES[c.classId].name}`} state={heroState} act={pose} actId={lastAct ? lastAct.id : 0} hurtId={run.heroHurtSeq} />
-                {run.bulwark && (
+                {CANVAS ? (
+                  // drawn on the canvas (FxLayer); this box only names it
+                  <div class="hero-box" role="img" aria-label={`${c.name} the ${CLASSES[c.classId].name}`} />
+                ) : (
+                  <HeroSprite classId={c.classId} size={HERO_SIZE} label={`${c.name} the ${CLASSES[c.classId].name}`} state={heroState} act={pose} actId={view.actId} hurtId={run.heroHurtSeq} />
+                )}
+                {!CANVAS && run.bulwark && (
                   <div class="aura-bulwark">
                     <Sprite name="bulwark" size={132} />
                   </div>
                 )}
                 {leveled && <div class="level-up">Level up!</div>}
               </div>
-              <ClassFx classId={c.classId} acts={run.acts} siphon={c.skills.includes('siphon')} enemyY={aim.current} />
-              {e && fighting && <FoeFx type={e.type} seq={attacks} who={`${sceneKey}-${run.roomIndex}`} left={foeLeft} size={enemySize * AUTHORED} feet={foeFeet} />}
+              {!CANVAS && <ClassFx classId={c.classId} acts={run.acts} siphon={c.skills.includes('siphon')} enemyY={aim.current} />}
+              {!CANVAS && e && fighting && <FoeFx type={e.type} seq={attacks} who={`${sceneKey}-${run.roomIndex}`} left={foeLeft} size={enemySize * AUTHORED} feet={foeFeet} />}
             </div>
-            {run.fx.map((fx) => (
-              <FloatText key={fx.id} fx={fx} />
-            ))}
+            {CANVAS ? <FxLayer /> : run.fx.map((fx) => <FloatText key={fx.id} fx={fx} />)}
             {run.phase === 'dead' && (
               <div class="banner-text fallen">
                 Fallen
@@ -386,36 +372,39 @@ export function RoomView() {
             )}
             {run.phase === 'victory' && <div class="banner-text good">Tower cleared!</div>}
             <div class="vignette" />
+            </SceneLayer>
           </div>
         </div>
 
         <div class="room-hud">
-          <div class="climb-feed" aria-live="off">
-            <div class="feed-tally">
-              <span class="pix12 muted">This climb</span>
-              <span>
-                <Sprite name="coin" size={16} />
-                <b style={css({ color: '#ffe9a8' })}>+{fmt(run.gold)}</b>
-              </span>
-              <span>
-                <Sprite name="star" size={16} />
-                <b style={css({ color: '#c9f7a8' })}>+{fmt(run.xp)}</b>
-              </span>
-              <span>
-                <Sprite name="skull" size={16} />
-                <b>{run.kills}</b>
-              </span>
+          <Keep deps={[run.gold, run.xp, run.kills, highlights.map((l) => l.id).join(), changeCount()]}>
+            <div class="climb-feed" aria-live="off">
+              <div class="feed-tally">
+                <span class="pix12 muted">This climb</span>
+                <span>
+                  <Sprite name="coin" size={16} />
+                  <b style={css({ color: '#ffe9a8' })}>+{fmt(run.gold)}</b>
+                </span>
+                <span>
+                  <Sprite name="star" size={16} />
+                  <b style={css({ color: '#c9f7a8' })}>+{fmt(run.xp)}</b>
+                </span>
+                <span>
+                  <Sprite name="skull" size={16} />
+                  <b>{run.kills}</b>
+                </span>
+              </div>
+              {highlights.length > 0 ? (
+                highlights.map((line) => (
+                  <div key={line.id} class={`feed-line log-${line.tone}`}>
+                    {line.text}
+                  </div>
+                ))
+              ) : (
+                <div class="feed-empty">Finds, level-ups and close calls will show here.</div>
+              )}
             </div>
-            {highlights.length > 0 ? (
-              highlights.map((line) => (
-                <div key={line.id} class={`feed-line log-${line.tone}`}>
-                  {line.text}
-                </div>
-              ))
-            ) : (
-              <div class="feed-empty">Finds, level-ups and close calls will show here.</div>
-            )}
-          </div>
+          </Keep>
 
           <div class="action-bar">
             <div class="swing">
@@ -435,7 +424,9 @@ export function RoomView() {
             </div>
           </div>
 
-          <Minimap />
+          <Keep deps={[run.floor, run.room, run.beatenBefore, run.towerId, changeCount()]}>
+              <Minimap />
+          </Keep>
         </div>
       </div>
     </div>

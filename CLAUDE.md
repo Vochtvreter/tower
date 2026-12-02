@@ -55,27 +55,40 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   does (see `simulate`).
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
+- Drawing the room: everything that moves in the room (the climber, the
+  enemies, every effect and the floating numbers) is painted on one canvas,
+  `FxLayer`, from data in `src/render/`. The DOM keeps the scenery, plates,
+  bars, shadows and text. Nothing in `src/render/` uses Preact: the canvas
+  loop (`render/loop.ts`) paints every frame straight from the run, so a new
+  move, flinch or effect is noticed from the run's ids and counters, not from
+  a re-render. Keep it to one canvas: every canvas costs the browser a
+  full-size image each frame. `?draw=dom` draws the room the old way (DOM
+  parts and the CSS in `heroes.css`, `foes.css`, `ClassFx.tsx`, `FoeFx.tsx`),
+  kept only to compare and measure against; do not add to it.
 - Class animations: the simulation only reports what happened (`run.acts`, one
-  entry per move). How it looks is CSS in `src/heroes.css`, keyed off the class
-  name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
-  `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
-  class. Divide move durations by `--gs` so they keep up with the game speed.
+  entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
+  a clip per move, walking, falling), and each move's effect is a tree in
+  `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
+  for its pose and an effect. Clips that run at the game speed are `scaled`.
+  `src/ui/climbView.ts` works out what the climber shows; the canvas and the
+  old DOM both read it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
   multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
-  square. A part's pivot in `heroes.css` / `foes.css` is its hand, neck or
-  shoulder as a percentage of the grid, so moving a part in the art means
-  moving its `transform-origin`.
+  square. A part's pivot in its rig is its hand, neck or shoulder as a
+  fraction of the grid, so moving a part in the art means moving its pivot.
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is painted on one canvas over the room scene (`SceneLayer`), from its
-  rig in `FOE_RIGS` (`src/render/foes.ts`); `FoeSprite` hands it to
-  `FoeFigure`, which notes when each move starts and leaves an empty box in
-  the room for the plate, shadow and status effects. The effect on the climber
-  is still DOM, in `FoeFx.tsx`. A new enemy needs its art split into parts (in
-  `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a rig.
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`); `FoeSprite` hands it to
+  `FoeFigure`, which notes when each move starts, joins the room's scene
+  (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
+  moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
+  stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
+  `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
+  needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
+  `sprites.tsx`), a rig, and an attack effect.
 - Rigs: a rig has the same layers the CSS enemies had (root flinch,
   entrance/death, attack/wind-up, idle, then each part's idle, flinch and
   move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
@@ -86,23 +99,29 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   brightness, grayscale and a glow in the part's colour; a key that sets one
   clears the others, as a CSS filter list does. `attackB` / `windupB` are the
   second attack form, `NONE` is `animation: none`, `still()` a pose held while
-  it applies. The art is unchanged: `bitmaps.ts` paints a sprite's text art
-  into an image once and reuses it, also for tinted versions (frost, gray, the
-  elite outline). Nothing in `src/render/` uses Preact; the canvas loop
-  (`render/loop.ts`) paints every frame.
-- The enemy blocks in `src/foes.css` are the old CSS version, kept only so
-  `?foes=dom` can be compared with the canvas; do not add to them. `?crowd=40`
-  adds 40 enemies of every kind to the room for measuring how drawing scales;
-  run the bench with both.
+  it applies, `scaleFirst` the CSS order `scale() rotate()`. A glow is a CSS
+  drop-shadow: on canvas its `shadowBlur` is twice the radius. The art is
+  unchanged: `bitmaps.ts` paints a sprite's text art into an image once and
+  reuses it, also for tinted versions (frost, gray, venom, the elite outline)
+  and with an `ink` for sprites drawn in `currentColor`.
+- Effects (`src/render/fx.ts`) are small trees of boxes written the way the
+  CSS effects were: each node is a box in its parent's coordinates, turns
+  about its own origin, may have a clip and paints one thing (a sprite, a
+  fill or gradient, a ring, box-shadow squares, or text). `both` is
+  `animation-fill-mode: both`. Text is stamped from cached glyph images, as
+  setting a canvas font and drawing text are slow. Trees drawn every frame
+  (auras, status) are built once and reused; building clips costs.
+- `?crowd=40` adds 40 enemies of every kind to the room for measuring how
+  drawing scales; run the bench with and without `?draw=dom`.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
   1920x1080.
-- The room scene is 840x440. The climber and everything in `heroes.css`,
-  `ClassFx.tsx` and `FoeFx.tsx` are authored 1.5x larger (144px climber, floor
-  at 150 from the bottom) and drawn inside `.authored`, which shrinks them to
-  fit. Enemies (`FoeSprite`, `foes.css`) are drawn in the scene at its own
-  scale, so their motion is written in percentages of the sprite.
+- The room scene is 840x440. The climber and its effects, and the enemies'
+  attack effects, are authored 1.5x larger (144px climber, floor at 150 from
+  the bottom of a 900x744 space) and drawn scaled by 2/3 (the canvas does
+  what `.authored` does in the DOM). Enemies are drawn at the scene's own
+  scale, so their motion is written in fractions of the sprite.
 - Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
   order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
@@ -157,7 +176,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own per-frame redraw does not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that
-  can arrive many times a frame (forecast batches) uses `notifySoon()`. Animate bars and sweeps with `transform`, not `width` or
+  can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
+  of the room that only change with a few inputs (the scenery, the title and
+  pips, the feed, the minimap, the top bar) are wrapped in `Keep` with those
+  inputs and `changeCount()`. Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).

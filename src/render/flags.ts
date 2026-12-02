@@ -3,15 +3,16 @@
  * address. They are for comparing and measuring (scripts/bench.cjs), not
  * player settings:
  *
- *   ?foes=dom    draw every enemy from CSS parts, as before the canvas rigs
+ *   ?draw=dom    draw the enemies, the climber and the effects the old way,
+ *                from DOM parts and CSS (`?foes=dom` does the same)
  *   ?crowd=40    put 40 extra enemies in the room, one of each kind in turn,
  *                moving with the current enemy, to see how drawing scales with
  *                many animated figures
  */
 const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
 
-/** Draw enemies that have a canvas rig (render/foes.ts) on a canvas. */
-export const CANVAS_FOES = params.get('foes') !== 'dom';
+/** Draw the room's figures and effects on the canvas; `?draw=dom` (or the older `?foes=dom`) uses the old DOM and CSS. */
+export const CANVAS = params.get('draw') !== 'dom' && params.get('foes') !== 'dom';
 
 /** Extra enemies drawn in the room. */
 export const CROWD = Math.max(0, Math.min(200, Math.floor(Number(params.get('crowd')) || 0)));

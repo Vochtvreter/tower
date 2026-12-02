@@ -50,6 +50,9 @@ export interface Key {
   ease?: Ease;
 }
 
+/** A transform-origin: fractions of the box for figures, design pixels for effects (see figure.ts / fx.ts). */
+export type Pivot = [number, number];
+
 type Group = 't' | 'o' | 'f';
 type Values = number[];
 interface Point {
@@ -71,8 +74,16 @@ export interface Clip {
   hold: boolean;
   /** Runs at the game speed (calc(... / var(--gs))). Idle loops and entrances do not. */
   scaled: boolean;
-  /** Seconds before it starts (animation-delay); nothing shows until then. */
+  /** Seconds before it starts (animation-delay; negative starts part way in); nothing shows until then unless `backwards`. */
   delay: number;
+  /** Show the first frame during the delay (animation-fill-mode: backwards; with `hold`, `both`). */
+  backwards: boolean;
+  /** Its own transform-origin, where it differs from the layer's (a rule that sets transform-origin with the animation). */
+  pivot?: Pivot;
+  /** Scale before rotating, for keyframes written `scale(...) rotate(...)` where the scale is uneven or mirrored. */
+  scaleFirst: boolean;
+  /** Colour of the glow its keys set (the colour in its drop-shadow). */
+  glowColor?: string;
   /** The keys of each property, worked out once. */
   tracks: Record<Group, Point[]>;
 }
@@ -83,6 +94,12 @@ export interface ClipOptions {
   hold?: boolean;
   scaled?: boolean;
   delay?: number;
+  backwards?: boolean;
+  /** `both`: hold and backwards. */
+  both?: boolean;
+  pivot?: Pivot;
+  scaleFirst?: boolean;
+  glowColor?: string;
 }
 
 export function clip(dur: number, e: Ease, keys: [number, Key][], opts: ClipOptions = {}): Clip {
@@ -92,9 +109,13 @@ export function clip(dur: number, e: Ease, keys: [number, Key][], opts: ClipOpti
     keys,
     loop: opts.loop ?? false,
     alternate: opts.alternate ?? false,
-    hold: opts.hold ?? false,
+    hold: opts.hold ?? opts.both ?? false,
     scaled: opts.scaled ?? true,
     delay: opts.delay ?? 0,
+    backwards: opts.backwards ?? opts.both ?? false,
+    pivot: opts.pivot,
+    scaleFirst: opts.scaleFirst ?? false,
+    glowColor: opts.glowColor,
     tracks: { t: track(keys, e, 't'), o: track(keys, e, 'o'), f: track(keys, e, 'f') },
   };
 }
@@ -119,6 +140,12 @@ export interface Pose {
   b: number;
   glow: number;
   gray: number;
+  /** The clip's own transform-origin, if it has one. */
+  pivot?: Pivot;
+  /** Scale before rotating (see Clip). */
+  scaleFirst?: boolean;
+  /** Colour of the glow, if the clip says. */
+  glowColor?: string;
 }
 
 export const REST: Readonly<Pose> = { x: 0, y: 0, rot: 0, skew: 0, sx: 1, sy: 1, o: 1, b: 1, glow: 0, gray: 0 };
@@ -202,7 +229,8 @@ export function progress(c: Clip, elapsed: number, speed: number): number | null
   const k = c.scaled ? speed : 1;
   const dur = c.dur / k;
   const t = elapsed - c.delay / k;
-  if (t < 0) return c.delay > 0 ? null : 0;
+  // A frame can start a moment before the move was noted: that still counts as its start.
+  if (t < 0) return c.backwards || c.delay <= 0 ? 0 : null;
   if (c.loop) {
     const round = Math.floor(t / dur);
     const p = (t - round * dur) / dur;
@@ -216,7 +244,7 @@ export function progress(c: Clip, elapsed: number, speed: number): number | null
 export function poseAt(c: Clip, p: number): Pose {
   const [x, y, rot, skew, sx, sy] = sample(c, 't', p);
   const [b, glow, gray] = sample(c, 'f', p);
-  return { x, y, rot, skew, sx, sy, o: sample(c, 'o', p)[0], b, glow, gray };
+  return { x, y, rot, skew, sx, sy, o: sample(c, 'o', p)[0], b, glow, gray, pivot: c.pivot, scaleFirst: c.scaleFirst, glowColor: c.glowColor };
 }
 
 /** The pose a clip gives `elapsed` seconds after it was started, or null if it shows nothing then. */

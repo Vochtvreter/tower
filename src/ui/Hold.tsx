@@ -15,3 +15,20 @@ export class Hold extends Component<{ hold: boolean; children: ComponentChildren
     return this.props.children;
   }
 }
+
+/**
+ * Keeps its children as they were until one of `deps` changes (compared with
+ * `===`), like Hold for parts that only depend on a few inputs: the room's
+ * scenery, the minimap, the feed. Put `changeCount()` in `deps` so player
+ * actions and tips still reach it.
+ */
+export class Keep extends Component<{ deps: unknown[]; children: ComponentChildren }> {
+  shouldComponentUpdate(next: { deps: unknown[] }) {
+    const a = this.props.deps;
+    const b = next.deps;
+    return a.length !== b.length || a.some((v, i) => v !== b[i]);
+  }
+  render() {
+    return this.props.children;
+  }
+}

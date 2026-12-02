@@ -1,7 +1,8 @@
 import { playAll, REST } from './anim';
-import type { Clip, Pose } from './anim';
-import { bitmap, cellFor, chilled } from './bitmaps';
+import type { Clip, Pivot, Pose } from './anim';
+import { bitmap, cellFor, chilled, gridOf, PAD } from './bitmaps';
 import type { Tone } from './bitmaps';
+import type { FoeStatus } from './effects';
 
 /**
  * A figure drawn on a canvas from loose parts, each moving about its own
@@ -25,8 +26,8 @@ import type { Tone } from './bitmaps';
  * into any 2D context whose origin is the top-left of the figure's box and
  * whose unit is one design pixel.
  */
-export type Pivot = [number, number];
-type Slot = Clip | Clip[];
+export type { Pivot };
+export type Slot = Clip | Clip[];
 
 export interface RigPart {
   /** Sprite name (see ART in ui/sprites.tsx). */
@@ -47,8 +48,8 @@ export interface RigPart {
 export interface Bits {
   /** Where they start, as a fraction of the box. */
   at: Pivot;
-  /** Side of a square, design pixels. */
-  size: number;
+  /** Side of a square, or its width and height, design pixels. */
+  size: number | [number, number];
   /** Each square: offset from `at` in design pixels, and colour. */
   squares: [number, number, string][];
   clip: Clip;
@@ -83,6 +84,8 @@ const STUN_TILT = 7;
  */
 export interface FoeLook {
   rig: FoeRig;
+  /** Enemy type id (slime, bat...): some effects sit differently on some enemies. */
+  type: string;
   /** Box size, design pixels. */
   size: number;
   /** Game speed: moves that run at the game speed are divided by it. */
@@ -101,13 +104,24 @@ export interface FoeLook {
   elite: boolean;
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
+  /** What is being done to it, for the effects drawn on it (ice, flames, stars...). */
+  status: FoeStatus;
+  /** When the ice formed round it. */
+  frozenAt: number | null;
   /** Idle loops pause while stunned: total time spent paused, and when the current pause began. */
   pausedFor: number;
   pausedSince: number | null;
 }
 
-export function newLook(rig: FoeRig, size: number, now: number): FoeLook {
-  return { rig, size, speed: 1, enterAt: now, actAt: null, actB: false, windupAt: null, alt: false, hurtAt: null, dyingAt: null, stunned: false, elite: false, chilled: false, pausedFor: 0, pausedSince: null };
+/** The moment a move started, in seconds before `now`. */
+export const since = (at: number | null, now: number) => (at === null ? null : (now - at) / 1000);
+
+export function run(c: Slot | undefined, elapsed: number | null, speed: number): Pose | null {
+  return c && elapsed !== null ? playAll(c, elapsed, speed) : null;
+}
+
+export function newLook(rig: FoeRig, size: number, now: number, type = ''): FoeLook {
+  return { rig, type, size, speed: 1, enterAt: now, actAt: null, actB: false, windupAt: null, alt: false, hurtAt: null, dyingAt: null, stunned: false, elite: false, chilled: false, status: { stunned: false, frozen: false, slowed: false, burning: false, wounded: false }, frozenAt: null, pausedFor: 0, pausedSince: null };
 }
 
 /** Seconds of idle motion so far: wall time since the entrance, less any time stunned. */
@@ -116,33 +130,34 @@ function idleClock(l: FoeLook, now: number): number {
   return (now - l.enterAt - paused) / 1000;
 }
 
-const since = (at: number | null, now: number) => (at === null ? null : (now - at) / 1000);
-
-function run(c: Slot | undefined, elapsed: number | null, speed: number): Pose | null {
-  return c && elapsed !== null ? playAll(c, elapsed, speed) : null;
-}
-
 /** Filters and opacity carried down the layers: opacity and brightness multiply, glow and grayscale take the strongest. */
-interface Tint {
+export interface Tint {
   o: number;
   b: number;
   glow: number;
   gray: number;
+  /** Colour of the glow, when a layer above gave one. */
+  glowColor?: string;
 }
 
 /** Apply one layer's pose about its pivot, the way a CSS transform with transform-origin does. */
-function apply(g: CanvasRenderingContext2D, p: Pose | null, pivot: Pivot, size: number, tint: Tint) {
+export function apply(g: CanvasRenderingContext2D, p: Pose | null, pivot: Pivot, size: number, tint: Tint) {
   if (!p) return;
-  const ox = pivot[0] * size;
-  const oy = pivot[1] * size;
+  const at = p.pivot ?? pivot;
+  const ox = at[0] * size;
+  const oy = at[1] * size;
   g.translate(ox + p.x * size, oy + p.y * size);
+  if (p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
   if (p.rot) g.rotate((p.rot * Math.PI) / 180);
   if (p.skew) g.transform(1, 0, Math.tan((p.skew * Math.PI) / 180), 1, 0, 0);
-  if (p.sx !== 1 || p.sy !== 1) g.scale(p.sx, p.sy);
+  if (!p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
   g.translate(-ox, -oy);
   tint.o *= p.o;
   tint.b *= p.b;
-  tint.glow = Math.max(tint.glow, p.glow);
+  if (p.glow > tint.glow) {
+    tint.glow = p.glow;
+    if (p.glowColor) tint.glowColor = p.glowColor;
+  }
   tint.gray = Math.max(tint.gray, p.gray);
 }
 
@@ -152,46 +167,68 @@ function apply(g: CanvasRenderingContext2D, p: Pose | null, pivot: Pivot, size: 
  * silhouette over it; grayscale lays the gray version over it; a glow is the
  * canvas shadow (a drop-shadow with no offset).
  */
-function drawPart(g: CanvasRenderingContext2D, art: string, size: number, px: number, tint: Tint, tone: Tone, glowColor: string | null) {
+export function drawPart(g: CanvasRenderingContext2D, art: string, size: number, px: number, tint: Tint, tone: Tone, glow: string | null, ink?: string) {
   const o = Math.min(1, tint.o);
   if (o <= 0) return;
+  const glowColor = tint.glowColor ?? glow;
   const cell = cellFor(art, size * px);
-  const img = bitmap(art, cell, tone);
+  const img = bitmap(art, cell, tone, ink);
+  // The image has a margin of PAD cells all round; the art's own grid fills `size`.
+  const m = (PAD * size) / gridOf(art);
+  const blit = (im: CanvasImageSource) => g.drawImage(im, -m, -m, size + 2 * m, size + 2 * m);
   g.globalAlpha = o;
   if (glowColor && tint.glow > 0.1) {
-    // The shadow is measured in device pixels, whatever the transform: scale the radius by it.
-    const m = g.getTransform();
+    // The shadow is measured in device pixels, whatever the transform: scale the radius by it. A CSS
+    // drop-shadow blurs by its radius (as the standard deviation), canvas by half of shadowBlur: hence twice.
+    const t = g.getTransform();
     g.shadowColor = glowColor;
-    g.shadowBlur = tint.glow * Math.hypot(m.a, m.b);
-    g.drawImage(img, 0, 0, size, size);
+    g.shadowBlur = 2 * tint.glow * Math.hypot(t.a, t.b);
+    blit(img);
     g.shadowColor = 'transparent';
     g.shadowBlur = 0;
-  } else g.drawImage(img, 0, 0, size, size);
-  if (tint.gray > 0.01 && (tone === 'plain' || tone === 'chill')) {
+  } else blit(img);
+  if (tint.gray > 0.01 && tone !== 'gray' && tone !== 'chill-gray' && !tone.startsWith('#') && !tone.startsWith('rgb')) {
     g.globalAlpha = o * Math.min(1, tint.gray);
-    g.drawImage(bitmap(art, cell, tone === 'chill' ? 'chill-gray' : 'gray'), 0, 0, size, size);
+    blit(bitmap(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink));
   }
   let extra = tint.b - 1;
   if (extra > 0.01) {
     g.globalCompositeOperation = 'lighter';
     while (extra > 0.01) {
       g.globalAlpha = o * Math.min(1, extra);
-      g.drawImage(img, 0, 0, size, size);
+      blit(img);
       extra -= 1;
     }
     g.globalCompositeOperation = 'source-over';
   } else if (extra < -0.01) {
     g.globalAlpha = o * Math.min(1, -extra);
-    g.drawImage(bitmap(art, cell, '#000000'), 0, 0, size, size);
+    blit(bitmap(art, cell, '#000000', ink));
   }
   g.globalAlpha = 1;
+}
+
+/** Paint little squares (CSS box-shadow copies of one box) around a point, under one pose: the drops off a slime, sparks off steel. */
+export function drawBits(g: CanvasRenderingContext2D, bits: Bits, pose: Pose, size: number, alpha: number, tone: Tone) {
+  if (pose.o * alpha <= 0) return;
+  const [w, h] = typeof bits.size === 'number' ? [bits.size, bits.size] : bits.size;
+  g.save();
+  // the box's centre, moved by the pose, is where every copy is measured from
+  g.translate(bits.at[0] * size + w / 2 + pose.x, bits.at[1] * size + h / 2 + pose.y);
+  if (pose.rot) g.rotate((pose.rot * Math.PI) / 180);
+  g.scale(pose.sx, pose.sy);
+  g.globalAlpha = Math.min(1, pose.o * alpha);
+  for (const [dx, dy, color] of bits.squares) {
+    g.fillStyle = tone === 'plain' ? color : chilled(color);
+    g.fillRect(dx - w / 2, dy - h / 2, w, h);
+  }
+  g.restore();
 }
 
 /** The elite outline: `.foe.elite` in foes.css, three chained red drop-shadows, drawn as offset silhouettes. */
 const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
-/** Each chained drop-shadow also shadows the ones before it, so the corners fill in too. */
-const ELITE_OFFSETS: [number, number][] = [
+/** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
+export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
   [-3, -3],
   [0, -3],
@@ -251,9 +288,9 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
  * one design pixel covers, which picks how sharp the part images are.
  * `still` stops the idle loops (reduced motion).
  */
-export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean) {
+export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, alpha = 1) {
   const { rig, size, speed } = l;
-  const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  const tint: Tint = { o: alpha, b: 1, glow: 0, gray: 0 };
 
   g.save();
   // root: the flinch
@@ -261,7 +298,7 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
 
   if (l.elite) {
     const edge = l.chilled ? chilled(ELITE_EDGE) : ELITE_EDGE;
-    for (const [dx, dy] of ELITE_OFFSETS) {
+    for (const [dx, dy] of EDGE_OFFSETS) {
       g.save();
       g.translate(dx, dy);
       drawBody(g, l, now, px, still, edge, { ...tint, o: tint.o * ELITE_ALPHA }, true);
@@ -271,18 +308,7 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   drawBody(g, l, now, px, still, l.chilled ? 'chill' : 'plain', tint, false);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
-  const bits = rig.bits;
-  const bitsPose = bits ? run(bits.clip, since(l.hurtAt, now), speed) : null;
-  if (bits && bitsPose && bitsPose.o * tint.o > 0) {
-    const cx = bits.at[0] * size + bits.size / 2 + bitsPose.x;
-    const cy = bits.at[1] * size + bits.size / 2 + bitsPose.y;
-    const s = bitsPose.sx;
-    g.globalAlpha = Math.min(1, bitsPose.o * tint.o);
-    for (const [dx, dy, color] of bits.squares) {
-      g.fillStyle = l.chilled ? chilled(color) : color;
-      g.fillRect(cx + dx * s - (bits.size * s) / 2, cy + dy * s - (bits.size * s) / 2, bits.size * s, bits.size * s);
-    }
-    g.globalAlpha = 1;
-  }
+  const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;
+  if (rig.bits && bitsPose) drawBits(g, rig.bits, bitsPose, size, tint.o, l.chilled ? 'chill' : 'plain');
   g.restore();
 }

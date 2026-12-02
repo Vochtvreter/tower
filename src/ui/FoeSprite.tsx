@@ -5,7 +5,7 @@ import { css } from './css';
 import { FoeFigure } from './FoeFigure';
 import { SceneContext } from './SceneLayer';
 import { FOE_RIGS } from '../render/foes';
-import { CANVAS_FOES } from '../render/flags';
+import { CANVAS } from '../render/flags';
 
 interface FoeSpriteProps {
   /** Enemy type id: slime, bat, bones, wraith, warden. */
@@ -26,7 +26,7 @@ interface FoeSpriteProps {
  * attack, flinch, entrance and death. Every enemy has a canvas rig
  * (render/foes.ts) and is handed to FoeFigure to be painted on the scene's
  * canvas. FoeParts below is the old CSS version (motion in foes.css), drawn
- * only for ?foes=dom or outside a scene.
+ * only for ?draw=dom or outside a scene.
  *
  * Layers, outside in: the root flinches (data-hurt), .fs-enter plays the
  * entrance and the death, .fs-all the attack and wind-up, .fs-idle the idle
@@ -34,9 +34,9 @@ interface FoeSpriteProps {
  * (svg).
  */
 export function FoeSprite(props: FoeSpriteProps) {
-  // Inside a scene with a canvas, enemies that have a rig are drawn on it (unless ?foes=dom asks for the CSS version).
+  // Inside a scene with a canvas, enemies that have a rig are drawn on it (unless ?draw=dom asks for the CSS version).
   const scene = useContext(SceneContext);
-  const rig = CANVAS_FOES && scene ? FOE_RIGS[props.type] : undefined;
+  const rig = CANVAS && scene ? FOE_RIGS[props.type] : undefined;
   if (rig) return <FoeFigure rig={rig} type={props.type} size={props.size} label={props.label} state={props.state ?? ''} act={props.act ?? null} actId={props.actId ?? 0} hurtId={props.hurtId ?? 0} />;
   return <FoeParts {...props} />;
 }

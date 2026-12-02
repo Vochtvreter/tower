@@ -11,7 +11,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words, as for FoeSprite: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`. */
+  /** State words, as for FoeSprite: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
   state: string;
   act: string | null;
   actId: number;
@@ -19,7 +19,7 @@ interface FoeFigureProps {
 }
 
 /**
- * An enemy drawn on the scene's canvas (SceneLayer) from its rig
+ * An enemy drawn on the room's canvas (FxLayer, through SceneLayer) from its rig
  * (render/foes.ts) instead of from CSS parts. It takes the same props as
  * FoeSprite and leaves an empty box of the same size where the enemy stands,
  * so the plate, shadow and status effects around it in the room stay where
@@ -39,7 +39,7 @@ export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }:
 
   if (!seen.current) {
     // On arrival, a move already under way plays from the start, as a CSS replay does.
-    const look = newLook(rig, size, now);
+    const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
     seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId };
@@ -74,6 +74,9 @@ export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }:
   look.stunned = stunned;
   look.elite = words.includes('elite');
   look.chilled = words.includes('slowed');
+  const frozen = words.includes('frozen');
+  if (frozen && !look.status.frozen) look.frozenAt = now;
+  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded') };
 
   // Where the box sits in the scene. It does not move once placed (all motion is drawn),
   // so it is measured when it arrives or changes size, not every frame.

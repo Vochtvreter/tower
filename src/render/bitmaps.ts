@@ -15,8 +15,11 @@ import { spriteArt } from '../ui/sprites';
  * heroes.css), `gray` is filter: grayscale(1) (on its own or over the frost),
  * and any colour string paints a flat silhouette in it.
  */
+/** A painted sprite. The image has one empty cell all round, for the outline refined sprites draw just outside their grid. */
 export type Bitmap = HTMLCanvasElement;
-export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | string;
+export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | string;
+/** Cells of margin round every bitmap. */
+export const PAD = 1;
 
 const cache = new Map<string, Bitmap>();
 const RECT = /M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g;
@@ -48,6 +51,13 @@ function saturate(v: number): Matrix {
 
 const brightness = (v: number): Matrix => [v, 0, 0, 0, v, 0, 0, 0, v];
 
+/** `.foe-fx.venom`: hue-rotate(100deg) saturate(1.3), the poisoned bites. */
+const VENOM = [hueRotate(100), saturate(1.3)];
+/** `.k-cleave .arc.ghost`: brightness(.9) sepia(1) saturate(3), the arc's afterimage. */
+const GHOST = [brightness(0.9), sepia(), saturate(3)];
+/** `.w-tomb .seal`: sepia(1) hue-rotate(160deg) saturate(3). */
+const ICESEAL = [sepia(), hueRotate(160), saturate(3)];
+
 const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
 
 function applyMatrix(m: Matrix, rgb: number[]): number[] {
@@ -75,11 +85,28 @@ function through(color: string, steps: Matrix[]): string {
 
 /** A colour through the frost filter. */
 export function chilled(color: string): string {
-  return through(color, CHILL);
+  return toned(color, 'chill');
 }
 
-function toned(fill: string, tone: Tone): string {
+const tones = new Map<string, string>();
+
+/** A colour in a tone: through a filter, or replaced by the tone's own colour for a silhouette. Cached. */
+export function toned(fill: string, tone: Tone): string {
   if (tone === 'plain') return fill;
+  const key = `${fill}|${tone}`;
+  let out = tones.get(key);
+  if (out === undefined) {
+    out = tonedNow(fill, tone);
+    tones.set(key, out);
+  }
+  return out;
+}
+
+function tonedNow(fill: string, tone: Tone): string {
+  if (fill === 'transparent') return fill;
+  if (tone === 'venom') return through(fill, VENOM);
+  if (tone === 'ghost') return through(fill, GHOST);
+  if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);
   if (tone === 'gray') return through(fill, [GRAY]);
   if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
@@ -89,25 +116,26 @@ function toned(fill: string, tone: Tone): string {
 /* ------------------------------------------------------------------ */
 /* Painting                                                             */
 /* ------------------------------------------------------------------ */
-function paint(name: string, cell: number, tone: Tone): Bitmap {
+function paint(name: string, cell: number, tone: Tone, ink: string): Bitmap {
   const art = spriteArt(name);
   const canvas = document.createElement('canvas');
-  canvas.width = art.size * cell;
-  canvas.height = art.size * cell;
+  canvas.width = (art.size + 2 * PAD) * cell;
+  canvas.height = (art.size + 2 * PAD) * cell;
   const g = canvas.getContext('2d')!;
   for (const [fill, d] of art.layers) {
-    g.fillStyle = toned(fill, tone);
-    for (const m of d.matchAll(RECT)) g.fillRect(+m[1] * cell, +m[2] * cell, +m[3] * cell, +m[4] * cell);
+    // effect sprites drawn in `currentColor` take the colour of the effect they are part of
+    g.fillStyle = toned(fill === 'currentColor' ? ink : fill, tone);
+    for (const m of d.matchAll(RECT)) g.fillRect((+m[1] + PAD) * cell, (+m[2] + PAD) * cell, +m[3] * cell, +m[4] * cell);
   }
   return canvas;
 }
 
-/** A sprite painted at `cell` image pixels per art pixel, in a tone. */
-export function bitmap(name: string, cell: number, tone: Tone = 'plain'): Bitmap {
-  const key = `${name}@${cell}:${tone}`;
+/** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
+export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap {
+  const key = `${name}@${cell}:${tone}:${ink}`;
   let b = cache.get(key);
   if (!b) {
-    b = paint(name, cell, tone);
+    b = paint(name, cell, tone, ink);
     cache.set(key, b);
   }
   return b;
