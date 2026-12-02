@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks';
 import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_POINT_EVERY, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
@@ -25,11 +26,12 @@ import {
 } from '../game/sim';
 import type { BonusStat, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
-import { act, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
+import { act, changeCount, game, go, resetProgress, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, tierText, versus, wornFor } from './common';
 import { css } from './css';
 import { BuildForecastStrip } from './ForecastView';
+import { Hold } from './Hold';
 import { Sprite } from './sprites';
 import { TreeTab, treeReady } from './TreeTab';
 
@@ -509,6 +511,12 @@ export function Panel() {
     { id: 'tree', label: 'Tree', badge: skillPoints > 0 ? String(skillPoints) : treeReady(c) ? '+' : undefined, tone: skillPoints > 0 ? undefined : 'good' },
     { id: 'items', label: 'Items', badge: upgrades > 0 ? String(upgrades) : undefined, tone: 'good' },
   ];
+  // The tabs show the save and the panel's own state, never the climb, so while a
+  // climb moves they only redraw when the save, the layout or the UI changed.
+  const inputs = `${changeCount()}|${JSON.stringify(ui.layout)}|${JSON.stringify(game.save)}`;
+  const shown = useRef('');
+  const same = shown.current === inputs;
+  shown.current = inputs;
   return (
     <aside class="panel">
       <HeroHeader />
@@ -520,9 +528,11 @@ export function Panel() {
           </button>
         ))}
       </div>
-      {ui.tab === 'build' && <BuildTab />}
-      {ui.tab === 'tree' && <TreeTab spare={spareHeight('tree')} />}
-      {ui.tab === 'items' && <ItemsTab />}
+      <Hold hold={same}>
+        {ui.tab === 'build' && <BuildTab />}
+        {ui.tab === 'tree' && <TreeTab spare={spareHeight('tree')} />}
+        {ui.tab === 'items' && <ItemsTab />}
+      </Hold>
     </aside>
   );
 }

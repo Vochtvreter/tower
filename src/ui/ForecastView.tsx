@@ -3,6 +3,7 @@ import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { game, openPlanner, tipProps, ui } from '../store';
+import { fmt } from './common';
 import { Sprite } from './sprites';
 
 type Tone = 'up' | 'down' | '';
@@ -18,10 +19,6 @@ export interface Reading {
   shortDiff?: string;
   tone: Tone;
   hint: string;
-}
-
-function fmt(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
 }
 
 /** A large number to three figures: 20,349 as 20.3k. */

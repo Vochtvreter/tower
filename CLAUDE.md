@@ -6,6 +6,10 @@ and where the code lives.
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm test` / `npm run typecheck`
+- `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
+  first) and reports frame rate and main-thread work under a 4x CPU throttle.
+  Compare against the previous build before and after anything that could
+  cost frames.
 
 ## Deploying
 
@@ -119,5 +123,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
+- Performance: the whole page redraws every frame while a climb moves, so
+  keep per-frame work small. The camera layer out of view and the panel tabs
+  are held with `Hold` (`src/ui/Hold.tsx`); the tabs redraw only when the
+  save, the layout or `changeCount()` changes, so they must never show the
+  climb itself. Animate bars and sweeps with `transform`, not `width` or
+  `height`. Never put a blurred `filter` over a large area that has anything
+  animating inside or near it: the browser redoes the blur every frame
+  (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.

@@ -6,8 +6,15 @@ import { game, showTip, tipHandlers, tipProps, ui } from '../store';
 import { css } from './css';
 import { Sprite } from './sprites';
 
+/**
+ * One shared formatter: `toLocaleString` builds a new one on every call, and
+ * the HUD formats numbers every frame.
+ */
+const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** A whole number with thousands separators: 20349 as 20,349. */
 export function fmt(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return WHOLE.format(Math.round(n));
 }
 
 export function clock(seconds: number): string {
@@ -16,13 +23,18 @@ export function clock(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** A bar whose lost portion lingers briefly in a pale colour, so changes read clearly. */
+/**
+ * A bar whose lost portion lingers briefly in a pale colour, so changes read clearly.
+ * The fill is scaled rather than resized: bars change every frame during a
+ * fight, and a transform needs no layout and animates off the main thread.
+ */
 export function Bar({ value, max, color, class: cls, ghost }: { value: number; max: number; color: string; class?: string; ghost?: boolean }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  const fill = `scaleX(${share})`;
   return (
     <div class={`bar ${cls ?? ''}`} aria-hidden="true">
-      {ghost && <div class="bar-ghost" style={css({ width: `${pct}%` })} />}
-      <div class="bar-fill" style={css({ width: `${pct}%`, background: color })} />
+      {ghost && <div class="bar-ghost" style={css({ transform: fill })} />}
+      <div class="bar-fill" style={css({ transform: fill, background: color })} />
     </div>
   );
 }
@@ -199,7 +211,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     if (left > 0.05) {
       overlay = (
         <>
-          <span class="cd" style={css({ height: `${Math.min(100, (left / full) * 100)}%` })} />
+          <span class="cd" style={css({ transform: `scaleY(${Math.min(1, left / full)})` })} />
           <span class="cd-text">{Math.ceil(left)}</span>
         </>
       );
