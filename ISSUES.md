@@ -110,3 +110,52 @@ level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
 the fourth bites. Measured income (before the slower levels, in game time):
 about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
 350,000 at the end of the Fangs.
+
+## A save that fails to load is replaced and then overwritten
+
+Found 2026-12-02 (scaling audit, `docs/scaling-audit.md`). `store.ts:61` is
+`load() ?? freshSave()`, and `load()` returns null for bad JSON, a version
+other than 1 to 6 (`sim.ts:641`), a save missing either climber or the
+Crooked Spire (`sim.ts:642`), or a migration that throws. The fresh save is
+written over the old key within 5 seconds, on any click or on unload. A
+rollback after a deploy that raised the save version would wipe everyone who
+loaded the newer build. Nothing is backed up, and there is no export.
+
+## Two open tabs overwrite each other's progress
+
+Found 2026-12-02. Nothing coordinates tabs (no `storage` listener, lock or
+BroadcastChannel): both climb and both save every 5 seconds, and the last
+write wins.
+
+## One thrown error stops the climb or the canvas until reload
+
+Found 2026-12-02. The game loop (`store.ts:498-501`) and the canvas loop
+(`render/loop.ts:17-18`) schedule their next frame after doing the work, so
+one exception ends them for good; the canvas loop also leaves `running` set,
+so it never restarts. There is no error boundary in `App.tsx`. A class
+missing from `HERO_RIGS` is one way in: `drawHero` reads `rig.wrap` on
+undefined (`hero.ts:371`).
+
+## Catch-up after a long sleep runs up to 144,000 steps in one frame
+
+Found 2026-12-02. `advance()` caps catch-up at 600 seconds, times the game
+speed (up to 4), stepped at 1/60 s. Measured in Node on a mid-Spire save:
+144,000 steps take 0.74 s, so several seconds of frozen page on a phone.
+
+## Text widths are cached forever
+
+Found 2026-12-02. `textWidths` in `src/render/fx.ts:90` keys every distinct
+floating number by font and text and never lets one go, so it grows for as
+long as the tab is open, faster with the bigger numbers of later towers.
+
+## A forecast of a tower the climber cannot enter throws
+
+Found 2026-12-02. `forecast.ts:166-171` calls `enterTower` and then
+`beginClimb` and reads `g.run!` without checking that `enterTower` let the
+climber in (tower locked, no class chosen): a TypeError in the worker.
+
+## `useRef` after early returns in the forecast strip
+
+Found 2026-12-02. `BuildForecastStrip` (`ForecastView.tsx:239-253`) returns
+early twice before calling `useRef`. It works only because it is the
+component's one hook; a second hook added above the returns would break it.
