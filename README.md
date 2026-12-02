@@ -37,8 +37,9 @@ climb keeps running while you manage things.
   cuts with his sword and charges shield-first; the Spellwright hovers, glides,
   blinks into rooms and throws spells from a book that floats beside her. Every
   skill has its own animation (a wide gold arc for Cleave, a ring of flame for
-  Ember Glyph, lightning for Storm Canto and so on), and so do getting hurt,
-  levelling up and falling.
+  Ember Glyph, lightning for Storm Canto, a falling star for Meteor Verse, a
+  block of ice for Glacial Tomb and so on), and so do getting hurt, levelling
+  up and falling.
 - **Enemies.** Each kind has its own way of moving and fighting too, and winds
   up visibly just before it strikes. The **Gloom Slime** drops from the
   ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
@@ -60,8 +61,24 @@ climb keeps running while you manage things.
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills.** Up to four slots, opening at levels 1, 3, 6 and 10. Skills fire
-  on their own in battle.
+- **Skills.** Up to five slots, opening at levels 1, 3, 6, 10 and 20. Skills
+  fire on their own in battle. Each class learns five skills by level; the
+  skill tree adds six more.
+- **Skill tree.** The Tree tab holds one tree per class, drawn growing up
+  from its trunk. The trunk is a minor upgrade to the class's first skill
+  (Cleave, Ember Glyph); it forks into an attacking half and a holding-on
+  half, and those fork again, out to four tips. Minor upgrades have five
+  ranks and make one skill a little better per rank (Cleave hits for 12% more
+  of your power, Second Wind heals 3% more, Bulwark comes back 0.6s sooner
+  and so on); three ranks open what grows out of them. New skills cost a skill
+  point, one every ten levels, and open the minor upgrades above them. Ranks
+  cost XP: every XP earned also lands in a pool to spend in the tree, so
+  spending it never costs a level. The new skills are Rend, War Cry, Last
+  Stand, Executioner, Riposte and Unbroken for the Knight, and Meteor Verse,
+  Glacial Tomb, Quickened Ink, Wildfire, Mirror Page and Lifebind for the
+  Spellwright. They compete with the level skills for slots. The tree can be
+  reset at any time for a full refund, and skill descriptions everywhere show
+  the numbers with the tree counted in.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
   equipped: gear drops from enemies (with a guarantee after a dry spell) or is
   bought at the gate. Every slot has several **kinds**, and a kind only ever
@@ -146,9 +163,10 @@ climb keeps running while you manage things.
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
-tower is a slope and not a wall: an efficient player clears the Spire in two to
-three hours and the Fangs in about three more. A new tower starts fast (the
-first climb gets several floors in) before it slows again.
+tower is a slope and not a wall: an efficient player who uses the skill tree
+clears the Spire in about two hours and the Fangs in three to four more. A new
+tower starts fast (the first climb gets several floors in) before it slows
+again.
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
@@ -172,6 +190,7 @@ when loaded. There is no offline progress yet.
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
+| `src/ui/TreeTab.tsx` | The skill tree tab: the three branches, the node being looked at, buying ranks and skills |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |

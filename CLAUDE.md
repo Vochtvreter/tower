@@ -87,6 +87,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+- Skill tree: the nodes are `TREE` in `src/game/data.ts`, one tree per class.
+  Each node names its `parent` and the list is depth first; `TreeTab.tsx`
+  lays the tree out from that alone (leaves side by side, parents centred over
+  their children), so reshaping the tree is a data change. A node opens when
+  its parent has `rankToOpen` ranks, and a minor also needs its skill known.
+  What every skill does with the tree counted in comes from `skillNumbers` in `src/game/sim.ts`:
+  combat, `skillText` (the descriptions the UI shows) and the bot all read it
+  there, so a minor upgrade is one line in `skillNumbers`. A new tree skill is a
+  `SkillDef` with `tree: true`, a node, its numbers, a 12-grid icon in
+  `sprites.tsx`, and, if it fires as a move, an `ActKind`, pose, effect and
+  `Sfx` like any other skill. Tree XP is a separate pool (`treeXp`) filled by
+  every XP earned; spending it never touches the level. The balance bot walks
+  the tree and picks skills by `SKILL_ORDER` in `bot.ts`; after changing tree
+  numbers, compare skills with forecasts and rerun the pacing test.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.

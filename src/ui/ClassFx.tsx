@@ -86,6 +86,28 @@ function ActFx({ classId, act, siphon }: { classId: ClassId; act: Act; siphon: b
         </div>
       );
       break;
+    case 'rend':
+      body = (
+        <div class="fx at-enemy k-rend">
+          {[0, 1, 2].map((i) => (
+            <div key={i} class={`gash g${i}`}>
+              <Bit name="gash" size={150} />
+            </div>
+          ))}
+          <div class="drops" />
+        </div>
+      );
+      break;
+    case 'warcry':
+      body = (
+        <div class="fx at-head k-cry">
+          {[0, 1, 2].map((i) => (
+            <i key={i} class={`wave w${i}`} />
+          ))}
+          <div class="breath" />
+        </div>
+      );
+      break;
     case 'secondwind':
       body = (
         <div class="fx at-feet k-wind">
@@ -131,6 +153,31 @@ function ActFx({ classId, act, siphon }: { classId: ClassId; act: Act; siphon: b
         </div>
       );
       break;
+    case 'meteor':
+      body = (
+        <div class="fx at-enemy w-meteor">
+          <div class="fall">
+            <div class="trail" />
+            <Bit name="flame" size={120} class="rock" />
+          </div>
+          <Bit name="impact" size={210} class="boom" />
+          <div class="embers" />
+        </div>
+      );
+      break;
+    case 'tomb':
+      body = (
+        <div class="fx at-enemy w-tomb">
+          <Bit name="rune" size={200} class="seal" />
+          <div class="slab" />
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} class={`shard s${i}`}>
+              <Sprite name="shard" size={48} />
+            </div>
+          ))}
+        </div>
+      );
+      break;
     case 'ward':
       body = (
         <div class="fx at-feet w-ward">
@@ -163,7 +210,7 @@ function ActFx({ classId, act, siphon }: { classId: ClassId; act: Act; siphon: b
     default:
       return null;
   }
-  const drains = siphon && (act.kind === 'attack' || act.kind === 'ember' || act.kind === 'frost' || act.kind === 'storm');
+  const drains = siphon && (act.kind === 'attack' || act.kind === 'ember' || act.kind === 'frost' || act.kind === 'storm' || act.kind === 'meteor' || act.kind === 'tomb');
   return (
     <>
       {body}

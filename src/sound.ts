@@ -98,6 +98,36 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.noise({ type: 'lowpass', f: 2600, to: 120, dur: 0.6, vol: 0.4 });
     v.tone({ wave: 'sawtooth', f: 70, to: 40, dur: 0.5, vol: 0.1, at: 0.05 });
   },
+  rend: (v) => {
+    // Two quick cuts, the second one tearing.
+    v.noise({ type: 'bandpass', f: 1800, to: 5000, q: 1.5, dur: 0.09, vol: 0.22 });
+    v.noise({ type: 'bandpass', f: 2400, to: 900, q: 1.2, dur: 0.14, vol: 0.24, at: 0.11 });
+    v.tone({ wave: 'sawtooth', f: 180, to: 90, dur: 0.12, vol: 0.06, at: 0.12 });
+  },
+  warcry: (v) => {
+    // A roar: a growling low voice with a rasp on top.
+    v.tone({ wave: 'sawtooth', f: 120, to: 150, dur: 0.3, vol: 0.12, attack: 0.04 });
+    v.tone({ wave: 'sawtooth', f: 150, to: 95, dur: 0.35, vol: 0.12, at: 0.28 });
+    v.tone({ wave: 'square', f: 240, to: 190, dur: 0.5, vol: 0.04, attack: 0.05 });
+    v.noise({ type: 'bandpass', f: 900, q: 1.5, dur: 0.6, vol: 0.12, attack: 0.08 });
+  },
+  meteor: (v) => {
+    // A falling whistle, then the impact.
+    v.tone({ wave: 'sine', f: 1900, to: 280, dur: 0.32, vol: 0.07 });
+    v.noise({ type: 'highpass', f: 3000, dur: 0.06, vol: 0.12, at: 0.3 });
+    v.tone({ wave: 'sine', f: 110, to: 35, dur: 0.6, vol: 0.3, at: 0.3 });
+    v.noise({ type: 'lowpass', f: 1400, to: 90, dur: 0.6, vol: 0.38, at: 0.3 });
+  },
+  tomb: (v) => {
+    // Ice closing in: a run of cracks, a thud and a cold ring.
+    for (const at of [0, 0.05, 0.09, 0.14, 0.2]) v.noise({ type: 'highpass', f: 5000, dur: 0.025, vol: 0.14, at });
+    v.tone({ wave: 'triangle', f: 160, to: 70, dur: 0.22, vol: 0.16, at: 0.22 });
+    notes(v, [1568, 2093], 0.08, { wave: 'sine', dur: 0.5, vol: 0.05 }, 0.24);
+  },
+  laststand: (v) => {
+    v.tone({ wave: 'square', f: 98, to: 196, dur: 0.3, vol: 0.12 });
+    notes(v, [392, 494, 587, 784], 0.08, { wave: 'triangle', dur: 0.3, vol: 0.09 }, 0.1);
+  },
 
   /* ---- enemy attacks ---- */
   squelch: (v) => {

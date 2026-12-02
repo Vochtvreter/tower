@@ -31,6 +31,7 @@ import {
   ROOM_HEAL,
   SHOP_SIZE,
   SKILLS,
+  TREE,
   TIER_GOLD,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -56,10 +57,16 @@ import {
   floorDepth,
   floorEnemyPool,
   towerTier,
+  skillPointsAt,
   skillSlots,
+  maxRank,
+  rankCost,
+  rankToOpen,
+  classTree,
+  SKILL_POINT_EVERY,
   xpToNext,
 } from './data';
-import type { TowerDef } from './data';
+import type { TowerDef, TreeNode } from './data';
 import type {
   ActKind,
   Affix,
@@ -67,6 +74,7 @@ import type {
   Build,
   Character,
   ClassId,
+  Dot,
   Effects,
   Enemy,
   FxKind,
@@ -278,6 +286,10 @@ export function heroStats(c: Character): HeroStats {
     const effect = itemEffect(item);
     if (effect) fx[effect.id] += effect.value;
   }
+  // Quickened Ink works like the orb's haste, and shares its cap.
+  if (c.skills.includes('quicken')) fx.haste += 0.2;
+  // Wildfire's crit chance is counted with the rest.
+  if (c.skills.includes('wildfire')) crit += 10;
   fx.avoid = Math.min(0.6, fx.avoid);
   fx.haste = Math.min(0.6, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
@@ -290,6 +302,7 @@ export function heroStats(c: Character): HeroStats {
     crit: Math.min(MAX_CRIT, Math.round(crit)),
     regen: Math.round(regen * 10) / 10,
     fx,
+    ranks: c.tree,
   };
 }
 
@@ -298,9 +311,223 @@ export function cleaveEvery(stats: HeroStats): number {
   return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
 }
 
-/** A timed skill's cooldown in seconds, with what is worn. */
+/** A timed skill's cooldown in seconds, with what is worn and the tree. */
 export function skillCooldown(stats: HeroStats, skillId: string): number {
-  return (SKILLS[skillId].cooldown ?? 0) * (1 - stats.fx.haste);
+  const base = (SKILLS[skillId].cooldown ?? 0) - (skillId === 'bulwark' ? treeBonus(stats, 'shieldwall') : 0);
+  return base * (1 - stats.fx.haste);
+}
+
+/* ------------------------------------------------------------------ */
+/* Skill tree                                                          */
+/* ------------------------------------------------------------------ */
+
+/** What the ranks bought in a minor upgrade add up to (0 if none are bought). */
+export function treeBonus(stats: HeroStats, nodeId: string): number {
+  return (stats.ranks[nodeId] ?? 0) * TREE[nodeId].per;
+}
+
+/**
+ * The numbers each skill works with once the tree is counted. Everything that
+ * fights, describes or rates a skill reads them from here.
+ */
+export function skillNumbers(stats: HeroStats) {
+  const b = (id: string) => treeBonus(stats, id);
+  return {
+    cleave: 2.2 + b('honed'),
+    bash: 1 + b('heavyrim'),
+    bashStun: 1.5 + 0.1 * (stats.ranks.heavyrim ?? 0),
+    ironwill: 0.4 + b('ironhide'),
+    secondwind: 0.3 + b('deepbreath'),
+    rendCut: 1.2,
+    rendOpen: 0.3 + b('deepcuts'),
+    rendTime: 4,
+    warcry: 0.35,
+    warcryTime: 6,
+    executeBelow: 0.4,
+    execute: 0.6,
+    riposteChance: 0.2,
+    riposteSoften: 0.5,
+    riposte: 1.5,
+    laststand: 0.25,
+    unbroken: 0.015,
+    ember: 1.8 + b('kindling'),
+    ward: 0.1 + b('vellum'),
+    frost: 1.2,
+    frostSlow: 0.4 + b('rime'),
+    siphon: 0.07 + b('hunger'),
+    storm: 1.2 + b('thunder'),
+    meteor: 4 + b('pyre'),
+    wildfireCrit: 10,
+    wildfire: 0.5,
+    tomb: 1.5,
+    tombStun: 2.5,
+    mirror: 3,
+    lifebind: 0.2,
+    lifebindHeal: 0.25,
+  };
+}
+
+const ordinal = (n: number) => `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
+
+/** A skill's description with the tree's upgrades and worn items counted in. */
+export function skillText(c: Character, skillId: string): string {
+  const stats = heroStats(c);
+  const n = skillNumbers(stats);
+  const cd = sec(skillCooldown(stats, skillId));
+  switch (skillId) {
+    case 'cleave':
+      return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
+    case 'bash':
+      return `Every ${cd}: hit for ${pct(n.bash)} power and stun the enemy for ${sec(n.bashStun)}.`;
+    case 'ironwill':
+      return `While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+    case 'secondwind':
+      return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
+    case 'bulwark':
+      return `Every ${cd}, raise your shield to block the next hit completely.`;
+    case 'rend':
+      return `Every ${cd}: cut for ${pct(n.rendCut)} power and leave the wound open: the enemy takes ${pct(n.rendOpen)} more damage for ${sec(n.rendTime)}.`;
+    case 'executioner':
+      return `Your hits deal ${pct(n.execute)} more damage to enemies below ${pct(n.executeBelow)} health.`;
+    case 'riposte':
+      return `${pct(n.riposteChance)} of enemy hits are parried: you take ${pct(n.riposteSoften)} less from them and strike back for ${pct(n.riposte)} power.`;
+    case 'laststand':
+      return `Once per climb, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
+    case 'unbroken':
+      return `While below half health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
+    case 'wildfire':
+      return `+${n.wildfireCrit}% crit chance, and crits set the enemy burning for another ${pct(n.wildfire)} of their damage over 3s. Burning ignores armor.`;
+    case 'mirror':
+      return `When one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
+    case 'quicken':
+      return 'All your skill cooldowns are 20% shorter.';
+    case 'lifebind':
+      return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind)} of your health.`;
+    case 'warcry':
+      return `Every ${cd}: a roar that makes the enemy deal ${pct(n.warcry)} less damage for ${sec(n.warcryTime)}.`;
+    case 'ember':
+      return `Every ${cd}: burn the enemy for ${pct(n.ember)} power.`;
+    case 'ward':
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health.`;
+    case 'frost':
+      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for 4s.`;
+    case 'siphon':
+      return `Heal for ${Math.round(n.siphon * 1000) / 10}% of all damage you deal.`;
+    case 'storm':
+      return `Every 5th hit echoes for another ${pct(n.storm)} power.`;
+    case 'meteor':
+      return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
+    case 'tomb':
+      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
+    default:
+      return SKILLS[skillId].desc;
+  }
+}
+
+/** Whether a character can put a skill in a slot: unlocked by level, or with a skill point in the tree. */
+export function skillKnown(c: Character, skillId: string): boolean {
+  const skill = SKILLS[skillId];
+  if (!skill || skill.classId !== c.classId) return false;
+  return skill.tree ? (c.tree[skillId] ?? 0) > 0 : skill.unlock <= c.level;
+}
+
+/** The class's level skills (known or not) followed by the tree skills it has unlocked. */
+export function skillChoices(c: Character): string[] {
+  const own = classSkills(c.classId).map((s) => s.id);
+  return [...own, ...classTree(c.classId).filter((n) => n.kind === 'skill' && skillKnown(c, n.id)).map((n) => n.id)];
+}
+
+/** Skill points earned so far, one every SKILL_POINT_EVERY levels. */
+export function skillPointsEarned(c: Character): number {
+  return skillPointsAt(c.level);
+}
+
+export function unspentSkillPoints(c: Character): number {
+  const spent = classTree(c.classId).filter((n) => n.kind === 'skill' && (c.tree[n.id] ?? 0) > 0).length;
+  return skillPointsEarned(c) - spent;
+}
+
+/** Whether a node's parent has grown far enough for it to open. */
+export function parentReady(c: Character, node: TreeNode): boolean {
+  if (!node.parent) return true;
+  return (c.tree[node.parent] ?? 0) >= rankToOpen(TREE[node.parent]);
+}
+
+/** Whether what comes before a node is in place: its parent, and for a minor the skill it improves. */
+export function nodeOpen(c: Character, node: TreeNode): boolean {
+  return parentReady(c, node) && (node.kind === 'skill' || skillKnown(c, node.skill));
+}
+
+/** Why the next rank of a node cannot be bought, in words for the player, or null if it can. */
+export function rankProblem(c: Character, nodeId: string): string | null {
+  const node = TREE[nodeId];
+  if (!node || node.classId !== c.classId) return 'That is not in your tree.';
+  const rank = c.tree[nodeId] ?? 0;
+  if (rank >= maxRank(node)) return node.kind === 'skill' ? 'Already unlocked.' : 'Fully upgraded.';
+  if (!parentReady(c, node)) {
+    const before = TREE[node.parent!];
+    return before.kind === 'skill' ? `Unlock ${before.name} first.` : `Needs ${before.name} at rank ${rankToOpen(before)}.`;
+  }
+  if (!nodeOpen(c, node)) return `Needs ${SKILLS[node.skill].name}, which unlocks at level ${SKILLS[node.skill].unlock}.`;
+  if (node.kind === 'skill') {
+    if (unspentSkillPoints(c) <= 0) {
+      const next = (Math.floor(c.level / SKILL_POINT_EVERY) + 1) * SKILL_POINT_EVERY;
+      return `Needs a skill point. The next one comes at level ${next}.`;
+    }
+    return null;
+  }
+  const cost = rankCost(node, rank);
+  if (c.treeXp < cost) return `Needs ${cost.toLocaleString('en-US')} XP to spend. You have ${Math.floor(c.treeXp).toLocaleString('en-US')}.`;
+  return null;
+}
+
+/**
+ * Buy the next rank of a tree node: XP for a minor upgrade, a skill point for
+ * a skill. A newly unlocked skill goes straight into a free slot if there is one.
+ */
+export function buyRank(g: Game, nodeId: string): boolean {
+  const c = hero(g);
+  if (rankProblem(c, nodeId)) return false;
+  const node = TREE[nodeId];
+  const rank = c.tree[nodeId] ?? 0;
+  if (node.kind === 'minor') c.treeXp -= rankCost(node, rank);
+  c.tree[nodeId] = rank + 1;
+  if (node.kind === 'skill' && c.skills.length < skillSlots(c.level)) c.skills.push(node.skill);
+  clampHp(g);
+  return true;
+}
+
+/** XP a node's bought ranks cost. */
+function spentOn(node: TreeNode, rank: number): number {
+  let total = 0;
+  if (node.kind === 'minor') for (let r = 0; r < rank; r++) total += rankCost(node, r);
+  return total;
+}
+
+/** XP the whole tree has had spent on it. */
+export function treeSpent(c: Character): number {
+  return classTree(c.classId).reduce((n, node) => n + spentOn(node, c.tree[node.id] ?? 0), 0);
+}
+
+/** Take back everything bought in the tree: all XP and skill points are returned, and tree skills leave their slots. */
+export function resetTree(g: Game): boolean {
+  const c = hero(g);
+  if (Object.keys(c.tree).length === 0) return false;
+  c.treeXp += treeSpent(c);
+  c.tree = {};
+  c.skills = c.skills.filter((id) => !SKILLS[id].tree);
+  if (g.run && !c.skills.includes('bulwark')) g.run.bulwark = false;
+  clampHp(g);
+  return true;
+}
+
+/** All the XP it took to reach a level and progress, for giving older saves their tree XP. */
+export function xpEarned(level: number, xp: number): number {
+  let total = xp;
+  for (let l = 1; l < level; l++) total += xpToNext(l);
+  return total;
 }
 
 export function unspentPoints(c: Character): number {
@@ -319,6 +546,8 @@ function newCharacter(classId: ClassId): Character {
     points: { health: 0, armor: 0, power: 0, speed: 0 },
     skills: [classSkills(classId)[0].id],
     equipment: {},
+    tree: {},
+    treeXp: 0,
   };
 }
 
@@ -368,6 +597,10 @@ export function migrateSave(raw: unknown): Save | null {
   };
   const known = (item: Item | undefined) => !!item && !!ITEM_KINDS[item.base];
   for (const c of Object.values(save.chars)) {
+    // The skill tree came later: an older climber gets every XP they ever earned to spend in it.
+    if (!c.tree || typeof c.tree !== 'object') c.tree = {};
+    if (typeof c.treeXp !== 'number') c.treeXp = xpEarned(c.level, c.xp);
+    c.skills = c.skills.filter((id) => SKILLS[id] && SKILLS[id].classId === c.classId && (!SKILLS[id].tree || (c.tree[id] ?? 0) > 0));
     for (const slot of SLOTS) {
       if (!known(c.equipment[slot])) delete c.equipment[slot];
       fix(c.equipment[slot]);
@@ -469,6 +702,10 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     stun: 0,
     slow: 0,
     venom: !!def.venom,
+    weak: 0,
+    open: 0,
+    frozen: 0,
+    burn: null,
     xp: Math.max(1, Math.round(xp)),
     gold: Math.max(1, Math.round(gold)),
   };
@@ -514,6 +751,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     hits: 0,
     cds: {},
     bulwark: false,
+    lastStand: false,
     enemy: null,
     dying: null,
     queue: [],
@@ -763,8 +1001,7 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   const floor = tower.floors[run.floor];
   if (heal) {
     const stats = heroStats(hero(g));
-    const amount = Math.round(stats.maxHp * ROOM_HEAL);
-    run.hp = Math.min(stats.maxHp, run.hp + amount);
+    healHero(g, run, stats, Math.round(stats.maxHp * ROOM_HEAL));
   }
   run.enemy = null;
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
@@ -793,6 +1030,7 @@ function addLoot(g: Game, run: Run, item: Item) {
 function gainXp(g: Game, run: Run, amount: number) {
   const c = hero(g);
   c.xp += amount;
+  c.treeXp += amount;
   run.xp += amount;
   while (c.xp >= xpToNext(c.level)) {
     c.xp -= xpToNext(c.level);
@@ -801,6 +1039,7 @@ function gainXp(g: Game, run: Run, amount: number) {
     run.hp += heroStats(c).maxHp - before;
     run.leveledAt = run.time;
     pushLog(run, `Level ${c.level}! ${POINTS_PER_LEVEL} stat points to spend.`, 'good');
+    if (c.level % SKILL_POINT_EVERY === 0) pushLog(run, 'A skill point to spend in the skill tree.', 'good');
     for (const skill of classSkills(c.classId)) {
       if (skill.unlock === c.level) pushLog(run, `New skill: ${skill.name}.`, 'good');
       if (skill.unlock <= c.level && !c.skills.includes(skill.id) && c.skills.length < skillSlots(c.level)) {
@@ -814,23 +1053,88 @@ function gainXp(g: Game, run: Run, amount: number) {
 /* Combat                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
+function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
+  const bind = hero(g).skills.includes('lifebind');
+  const n = skillNumbers(stats);
+  if (bind) amount *= 1 + n.lifebindHeal;
+  const over = run.hp + amount - stats.maxHp;
+  run.hp = Math.min(stats.maxHp, run.hp + amount);
+  if (over > 0 && bind) {
+    const cap = stats.maxHp * n.lifebind;
+    if (run.ward < cap) run.ward = Math.min(cap, run.ward + over);
+  }
+}
+
 function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null) {
   const e = run.enemy;
   if (!e) return;
   const c = hero(g);
+  const n = skillNumbers(stats);
   const crit = rand(g) * 100 < stats.crit;
   // Fury: the less health is left, the harder the hit.
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
-  const raw = stats.power * fury * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
+  const execute = c.skills.includes('executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
+  const open = e.open > 0 ? 1 + n.rendOpen : 1;
+  const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  const leech = (c.skills.includes('siphon') ? 0.07 : 0) + stats.fx.leech;
-  if (leech > 0) run.hp = Math.min(stats.maxHp, run.hp + Math.max(1, Math.round(dmg * leech)));
+  const leech = (c.skills.includes('siphon') ? n.siphon : 0) + stats.fx.leech;
+  if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
+  if (crit && e.hp > 0 && c.skills.includes('wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
   if (e.hp <= 0) enemyDies(g, run);
 }
+
+/**
+ * Set the enemy burning: damage that lands once a second and ignores armor.
+ * A new burn adds what the old one had left and starts the count again.
+ */
+function addBurn(run: Run, e: Enemy, total: number, ticks: number) {
+  const now = e.burn;
+  if (!now) pushFx(run, 'enemy', 'status', 'Burning');
+  const left = now ? now.dmg * now.ticks : 0;
+  e.burn = { dmg: Math.max(1, Math.round((left + total) / ticks)), ticks, next: now?.next ?? 1 };
+}
+
+/** The enemy in front burns, and its wounds close. Returns true if the burning finished it. */
+function tickEnemy(g: Game, run: Run, dt: number): boolean {
+  const e = run.enemy;
+  if (!e) return false;
+  if (e.open > 0) e.open -= dt;
+  const burn: Dot | null = e.burn;
+  if (!burn) return false;
+  burn.next -= dt;
+  while (burn.next <= 0 && burn.ticks > 0) {
+    burn.next += 1;
+    burn.ticks--;
+    e.hp -= burn.dmg;
+    pushFx(run, 'enemy', 'burn', `${burn.dmg}`);
+    if (e.hp <= 0) {
+      enemyDies(g, run);
+      return true;
+    }
+  }
+  if (burn.ticks <= 0) e.burn = null;
+  return false;
+}
+
+/**
+ * Last Stand: once per climb, a blow that would fell the climber leaves them
+ * standing instead. Returns true if it did.
+ */
+function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
+  if (run.lastStand || !hero(g).skills.includes('laststand')) return false;
+  run.lastStand = true;
+  run.hp = Math.round(stats.maxHp * skillNumbers(stats).laststand);
+  pushFx(run, 'hero', 'heal', 'Last Stand');
+  pushLog(run, `${hero(g).name} refuses to fall. Last Stand!`, 'good');
+  return true;
+}
+
+
 
 function enemyDies(g: Game, run: Run) {
   const e = run.enemy;
@@ -872,6 +1176,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (!e) return;
   const c = hero(g);
   run.enemyAttackSeq++;
+  const n = skillNumbers(stats);
   if (run.bulwark) {
     run.bulwark = false;
     run.cds.bulwark = skillCooldown(stats, 'bulwark');
@@ -885,18 +1190,23 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     pushFx(run, 'hero', 'block', 'Avoided');
     return;
   }
+  // Riposte: some blows are parried, softening them and opening the attacker to a counter.
+  const parried = c.skills.includes('riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
-  if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1.4;
+  if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1 + n.ironwill;
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
-  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1));
+  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor))));
   const blocked = Math.max(0, raw - taken);
+  let broke = false;
   if (run.ward > 0) {
     const absorbed = Math.min(run.ward, taken);
     run.ward -= absorbed;
     taken -= absorbed;
+    broke = absorbed > 0 && run.ward <= 0;
     if (taken === 0) {
       pushFx(run, 'hero', 'ward', 'Warded');
+      if (broke) mirrorBurst(g, run, stats);
       return;
     }
   }
@@ -905,14 +1215,15 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
   if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
-  if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
+  if (parried) pushFx(run, 'hero', 'block', 'Parried');
+  else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   if (e.venom) {
     // Poison ignores armor and is refreshed, not stacked, by each bite.
     const dps = Math.max(1, Math.round(e.power * VENOM_SHARE));
     if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
     run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
   }
-  if (run.hp <= 0) {
+  if (run.hp <= 0 && !lastStand(g, run, stats)) {
     heroFalls(g, run, e.name);
     return;
   }
@@ -922,8 +1233,22 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     e.hp -= back;
     run.enemyHurtSeq++;
     pushFx(run, 'enemy', 'dmg', `${back}`);
-    if (e.hp <= 0) enemyDies(g, run);
+    if (e.hp <= 0) {
+      enemyDies(g, run);
+      return;
+    }
   }
+  if (broke) mirrorBurst(g, run, stats);
+  if (parried && run.enemy === e) {
+    pushAct(run, 'attack');
+    heroDeals(g, run, stats, n.riposte, 'Riposte');
+  }
+}
+
+/** Mirror Page: a ward that breaks bursts against the enemy that broke it. */
+function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
+  if (!run.enemy || run.phase !== 'fight' || !hero(g).skills.includes('mirror')) return;
+  heroDeals(g, run, stats, skillNumbers(stats).mirror, 'Mirror Page');
 }
 
 function heroFalls(g: Game, run: Run, killer: string) {
@@ -941,7 +1266,7 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (!p) return;
   run.hp -= p.dps * (1 - stats.fx.antivenom) * dt;
   p.time -= dt;
-  if (run.hp <= 0) {
+  if (run.hp <= 0 && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
     heroFalls(g, run, `${p.from}'s venom`);
   } else if (p.time <= 0) run.poison = null;
@@ -957,28 +1282,58 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
     const spell = 1 + stats.fx.spellPower;
+    const n = skillNumbers(stats);
     switch (id) {
       case 'bash':
         run.cds[id] = full;
-        run.enemy.stun = 1.5;
+        run.enemy.stun = n.bashStun;
         pushAct(run, 'bash');
-        heroDeals(g, run, stats, 1 * spell, 'Shield Bash');
+        heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
+        break;
+      case 'rend': {
+        run.cds[id] = full;
+        const e = run.enemy;
+        pushAct(run, 'rend');
+        heroDeals(g, run, stats, n.rendCut * spell, 'Rend');
+        if (run.enemy === e && e.hp > 0) {
+          if (e.open <= 0) pushFx(run, 'enemy', 'status', 'Wounded');
+          e.open = n.rendTime;
+        }
+        break;
+      }
+      case 'warcry':
+        run.cds[id] = full;
+        run.enemy.weak = n.warcryTime;
+        pushAct(run, 'warcry');
+        pushFx(run, 'enemy', 'status', 'Cowed');
         break;
       case 'ember':
         run.cds[id] = full;
         pushAct(run, 'ember');
-        heroDeals(g, run, stats, 1.8 * spell, 'Ember Glyph');
+        heroDeals(g, run, stats, n.ember * spell, 'Ember Glyph');
+        break;
+      case 'meteor':
+        run.cds[id] = full;
+        pushAct(run, 'meteor');
+        heroDeals(g, run, stats, n.meteor * spell, 'Meteor Verse');
         break;
       case 'frost':
         run.cds[id] = full;
         run.enemy.slow = 4;
         pushAct(run, 'frost');
-        heroDeals(g, run, stats, 1.2 * spell, 'Frost Script');
+        heroDeals(g, run, stats, n.frost * spell, 'Frost Script');
+        break;
+      case 'tomb':
+        run.cds[id] = full;
+        run.enemy.stun = Math.max(run.enemy.stun, n.tombStun);
+        run.enemy.frozen = n.tombStun;
+        pushAct(run, 'tomb');
+        heroDeals(g, run, stats, n.tomb * spell, 'Glacial Tomb');
         break;
       case 'ward':
         if (run.ward <= 0) {
           run.cds[id] = full;
-          run.ward = Math.round(stats.maxHp * 0.1);
+          run.ward = Math.round(stats.maxHp * n.ward);
           pushAct(run, 'ward');
           pushFx(run, 'hero', 'ward', 'Ward');
         }
@@ -986,8 +1341,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
       case 'secondwind':
         if (run.hp < stats.maxHp * 0.35) {
           run.cds[id] = full;
-          const heal = Math.round(stats.maxHp * 0.3);
-          run.hp = Math.min(stats.maxHp, run.hp + heal);
+          const heal = Math.round(stats.maxHp * n.secondwind);
+          healHero(g, run, stats, heal);
           pushAct(run, 'secondwind');
           pushFx(run, 'hero', 'heal', `+${heal}`);
           pushLog(run, `Second Wind restores ${heal} health.`, 'good');
@@ -1021,7 +1376,9 @@ function stepFight(g: Game, run: Run, dt: number) {
 
   fireSkills(g, run, stats, dt);
   if (run.phase !== 'fight' || !run.enemy) return;
+  if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
+  const n = skillNumbers(stats);
   run.swing += dt * stats.speed;
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
@@ -1029,25 +1386,27 @@ function stepFight(g: Game, run: Run, dt: number) {
     let mult = 1;
     let label: string | null = null;
     if (c.skills.includes('cleave') && run.hits % cleaveEvery(stats) === 0) {
-      mult = 2.2;
+      mult = n.cleave;
       label = 'Cleave';
     }
     pushAct(run, label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
     if (run.enemy && c.skills.includes('storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
-      heroDeals(g, run, stats, 1.2, 'Storm Canto');
+      heroDeals(g, run, stats, n.storm, 'Storm Canto');
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;
 
   const e: Enemy = run.enemy;
   if (e.slow > 0) e.slow -= dt;
+  if (e.weak > 0) e.weak -= dt;
+  if (e.frozen > 0) e.frozen -= dt;
   if (e.stun > 0) {
     e.stun -= dt;
     return;
   }
-  e.timer -= dt * (e.slow > 0 ? 0.6 : 1);
+  e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1);
   if (e.timer <= 0) {
     e.timer += e.interval;
     enemyHits(g, run, stats);
@@ -1071,7 +1430,10 @@ export function step(g: Game, dt: number) {
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
     const stats = heroStats(hero(g));
-    if (stats.regen > 0 && run.hp > 0) run.hp = Math.min(stats.maxHp, run.hp + stats.regen * dt);
+    let regen = stats.regen;
+    // Unbroken: a knight below half health pulls himself back together.
+    if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers(stats).unbroken;
+    if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
     if (run.hp <= 0) return;
   }
@@ -1247,7 +1609,7 @@ export function buildProblem(g: Game, build: Build): string | null {
   if (new Set(build.skills).size !== build.skills.length || build.skills.length > skillSlots(c.level)) return 'That uses more skill slots than you have.';
   for (const id of build.skills) {
     const skill = SKILLS[id];
-    if (!skill || skill.classId !== c.classId || skill.unlock > c.level) return 'One of those skills is not unlocked.';
+    if (!skill || !skillKnown(c, id)) return 'One of those skills is not unlocked.';
   }
   let cost = 0;
   let packed = g.save.backpack.length;
@@ -1337,7 +1699,8 @@ export function toggleSkill(g: Game, skillId: string): boolean {
     if (skillId === 'bulwark' && g.run) g.run.bulwark = false;
     return true;
   }
-  if (skill.unlock > c.level || c.skills.length >= skillSlots(c.level)) return false;
+  if (!skillKnown(c, skillId) || c.skills.length >= skillSlots(c.level)) return false;
   c.skills.push(skillId);
+  clampHp(g);
   return true;
 }

@@ -1,5 +1,5 @@
 import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, heroStats, itemEffect, itemName, itemSlot, itemStats, outranks, sellValue, skillCooldown } from '../game/sim';
+import { buyPrice, canUse, cleaveEvery, hero, heroStats, itemEffect, itemName, itemSlot, itemStats, outranks, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { game, showTip, tipHandlers, tipProps, ui } from '../store';
@@ -234,16 +234,18 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
       {overlay}
     </>
   );
-  const tip = tipProps(skill.name, skill.desc);
+  // Once the climber has the skill, describe it with their tree upgrades and gear counted in.
+  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id) : skill.desc;
+  const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (
-      <div class={cls} style={css({ height: size })} role="img" aria-label={`${skill.name}: ${skill.desc}`} tabIndex={0} {...tip}>
+      <div class={cls} style={css({ height: size })} role="img" aria-label={`${skill.name}: ${desc}`} tabIndex={0} {...tip}>
         {body}
       </div>
     );
   }
   return (
-    <button type="button" class={cls} style={css({ height: size })} onClick={onClick} aria-label={`${skill.name}: ${skill.desc}`} {...tip}>
+    <button type="button" class={cls} style={css({ height: size })} onClick={onClick} aria-label={`${skill.name}: ${desc}`} {...tip}>
       {body}
     </button>
   );

@@ -19,7 +19,7 @@ const DT = 1 / 60;
 
 export type Screen = 'main' | 'class' | 'towers';
 export type Camera = View;
-export type Tab = 'build' | 'items';
+export type Tab = 'build' | 'tree' | 'items';
 
 /** A build being tried out in the planner. Items are kept by id so a sold or upgraded item stays in step. */
 export interface Plan {
@@ -67,6 +67,10 @@ export const ui = {
   tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
+  /** The skill tree node shown in the Tree tab's detail card. */
+  selectedNode: null as string | null,
+  /** Asking before the skill tree is taken back. */
+  confirmTreeReset: false,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
@@ -241,6 +245,7 @@ export function setTab(tab: Tab) {
   act(() => {
     ui.tab = tab;
     ui.tip = null;
+    ui.confirmTreeReset = false;
   });
 }
 
@@ -251,6 +256,7 @@ export function pickClass(classId: ClassId) {
       enterTower(game);
       ui.selectedItem = null;
       ui.selectedSkill = null;
+      ui.selectedNode = null;
       ui.camera = 'tower';
     }
     ui.planner = null;
@@ -331,6 +337,8 @@ export function resetProgress() {
   ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
+  ui.selectedNode = null;
+  ui.confirmTreeReset = false;
   ui.tip = null;
   ui.confirmReset = false;
   ui.milestones = [];

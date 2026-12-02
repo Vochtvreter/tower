@@ -1,5 +1,5 @@
-import { TOWERS, blockShare } from './data';
-import { allocate, beginClimb, buyItem, buyPrice, canUpgrade, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, sellItem, skillCooldown, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
+import { TOWERS, blockShare, classTree, rankCost, skillSlots } from './data';
+import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUpgrade, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, rankProblem, sellItem, skillChoices, skillKnown, skillCooldown, skillNumbers, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
@@ -8,8 +8,42 @@ const ORDER: Record<string, StatId[]> = {
   spellwright: ['power', 'health', 'power', 'health', 'armor', 'speed'],
 };
 
-/** Damage of the timed skills, as a multiple of power. */
-const SPELL_HIT: Record<string, number> = { bash: 1, ember: 1.8, frost: 1.2 };
+/** Damage of the timed skills, as a multiple of power, with the tree counted. */
+function spellHits(n: ReturnType<typeof skillNumbers>): Record<string, number> {
+  return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb };
+}
+
+/**
+ * Which skills the bot keeps in its slots, best first. A rule of thumb like
+ * buildWorth, checked against the pacing test rather than worked out.
+ */
+const SKILL_ORDER: Record<string, string[]> = {
+  knight: ['cleave', 'bash', 'ironwill', 'secondwind', 'unbroken', 'bulwark', 'laststand', 'warcry', 'rend', 'executioner', 'riposte'],
+  spellwright: ['ember', 'ward', 'frost', 'siphon', 'storm', 'lifebind', 'tomb', 'quicken', 'meteor', 'wildfire', 'mirror'],
+};
+
+
+/** Spend skill points and tree XP, then fill the skill slots in the bot's order. */
+function useTree(g: Game) {
+  const c = hero(g);
+  const nodes = classTree(c.classId);
+  // Skill points go to the open skill the bot rates highest; XP to the cheapest rank on offer.
+  const rated = nodes.filter((n) => n.kind === 'skill').sort((a, b) => SKILL_ORDER[c.classId].indexOf(a.id) - SKILL_ORDER[c.classId].indexOf(b.id));
+  for (let guard = 0; guard < 100; guard++) {
+    const skill = rated.find((n) => !rankProblem(c, n.id));
+    if (skill) {
+      buyRank(g, skill.id);
+      continue;
+    }
+    // The cheapest rank on offer, so XP is spread over the tree rather than hoarded.
+    const minors = nodes.filter((n) => n.kind === 'minor' && !rankProblem(c, n.id));
+    if (!minors.length) break;
+    minors.sort((a, b) => rankCost(a, c.tree[a.id] ?? 0) - rankCost(b, c.tree[b.id] ?? 0));
+    buyRank(g, minors[0].id);
+  }
+  const known = skillChoices(c);
+  c.skills = SKILL_ORDER[c.classId].filter((id) => known.includes(id) && skillKnown(c, id)).slice(0, skillSlots(c.level));
+}
 
 /**
  * A rough worth of a whole build: how fast it kills times how much it can take.
@@ -20,10 +54,11 @@ const SPELL_HIT: Record<string, number> = { bash: 1, ember: 1.8, frost: 1.2 };
 export function buildWorth(c: Character, venom: boolean): number {
   const s = heroStats(c);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
-  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + 2.2) / cleaveEvery(s);
-  if (c.skills.includes('storm')) hits *= 1 + 1.2 / 5;
+  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers(s).cleave) / cleaveEvery(s);
+  if (c.skills.includes('storm')) hits *= 1 + skillNumbers(s).storm / 5;
   let spells = 0;
-  for (const id of c.skills) if (SPELL_HIT[id]) spells += (SPELL_HIT[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
+  const hit = spellHits(skillNumbers(s));
+  for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
   const blocked = blockShare(s.armor);
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
   const offense = s.power * (hits + spells) * (1 + s.fx.fury * 0.35) * (1 + s.fx.reflect * blocked * 0.4);
@@ -66,6 +101,7 @@ function wearWhatSuits(g: Game) {
 /** What a sensible player does at the gate: spend points, wear what suits, shop, sell the rest, upgrade. */
 export function manage(g: Game) {
   const c = hero(g);
+  useTree(g);
   let n = c.points.health + c.points.armor + c.points.power + c.points.speed;
   while (unspentPoints(c) > 0) {
     const order = ORDER[c.classId];

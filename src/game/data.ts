@@ -109,11 +109,15 @@ export interface SkillDef {
   id: string;
   classId: ClassId;
   name: string;
+  /** What the skill does with no tree upgrades. The UI shows `skillText` from sim.ts, which counts them. */
   desc: string;
+  /** Level at which a class skill unlocks. Tree skills have none: a skill point unlocks them. */
   unlock: number;
   kind: 'nth' | 'cooldown' | 'passive';
   cooldown?: number;
   nth?: number;
+  /** Unlocked with a skill point in the skill tree rather than by level. */
+  tree?: boolean;
 }
 
 export const SKILLS: Record<string, SkillDef> = {
@@ -128,19 +132,143 @@ export const SKILLS: Record<string, SkillDef> = {
   frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 120% power and slow the enemy by 40% for 4s.', unlock: 5, kind: 'cooldown', cooldown: 9 },
   siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 7% of all damage you deal.', unlock: 8, kind: 'passive' },
   storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', desc: 'Every 5th hit echoes for another 120% power.', unlock: 10, kind: 'nth', nth: 5 },
+
+  /* Tree skills: unlocked with skill points (see TREE). */
+  rend: { id: 'rend', classId: 'knight', name: 'Rend', desc: 'Every 6s: cut for 120% power and leave the wound open: the enemy takes 30% more damage for 4s.', unlock: 0, kind: 'cooldown', cooldown: 6, tree: true },
+  executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', desc: 'Your hits deal 60% more damage to enemies below 40% health.', unlock: 0, kind: 'passive', tree: true },
+  warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', desc: 'Every 12s: a roar that makes the enemy deal 35% less damage for 6s.', unlock: 0, kind: 'cooldown', cooldown: 12, tree: true },
+  riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', desc: '20% of enemy hits are parried: you take 50% less from them and strike back for 150% power.', unlock: 0, kind: 'passive', tree: true },
+  laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', desc: 'Once per climb, a blow that would fell you leaves you standing with 25% of your health.', unlock: 0, kind: 'passive', tree: true },
+  unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', desc: 'While below half health, regain 1.5% of your health every second.', unlock: 0, kind: 'passive', tree: true },
+
+  meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', desc: 'Every 12s: call down a falling star for 400% power.', unlock: 0, kind: 'cooldown', cooldown: 12, tree: true },
+  wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', desc: '+10% crit chance, and crits set the enemy burning for another 50% of their damage over 3s. Burning ignores armor.', unlock: 0, kind: 'passive', tree: true },
+  tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', desc: 'Every 16s: freeze the enemy solid for 2.5s and hit for 150% power.', unlock: 0, kind: 'cooldown', cooldown: 16, tree: true },
+  mirror: { id: 'mirror', classId: 'spellwright', name: 'Mirror Page', desc: 'When one of your wards breaks, it bursts against the attacker for 300% power.', unlock: 0, kind: 'passive', tree: true },
+  quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', desc: 'All your skill cooldowns are 20% shorter.', unlock: 0, kind: 'passive', tree: true },
+  lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', desc: 'Healing you receive is 25% stronger, and healing past full health becomes a ward of up to 20% of your health.', unlock: 0, kind: 'passive', tree: true },
 };
 
+/** The skills a class unlocks by level, in unlock order. Tree skills are not listed. */
 export function classSkills(classId: ClassId): SkillDef[] {
   return Object.values(SKILLS)
-    .filter((s) => s.classId === classId)
+    .filter((s) => s.classId === classId && !s.tree)
     .sort((a, b) => a.unlock - b.unlock);
 }
 
-/** Levels at which skill slots 1..4 open. */
-export const SLOT_UNLOCKS = [1, 3, 6, 10];
+/** Levels at which skill slots 1..5 open. */
+export const SLOT_UNLOCKS = [1, 3, 6, 10, 20];
 
 export function skillSlots(level: number): number {
   return SLOT_UNLOCKS.filter((l) => level >= l).length;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skill tree                                                          */
+/* ------------------------------------------------------------------ */
+
+/** A skill point is earned every this many levels. */
+export const SKILL_POINT_EVERY = 10;
+
+export function skillPointsAt(level: number): number {
+  return Math.floor(level / SKILL_POINT_EVERY);
+}
+
+/**
+ * XP for each rank of a minor upgrade. Tier 1 minors sit near the trunk and
+ * fill up during the first tower; tier 2 minors are the second tower's sink.
+ */
+export const MINOR_COSTS: Record<1 | 2, number[]> = {
+  1: [400, 1000, 2200, 4500, 8000],
+  2: [12000, 25000, 50000, 90000, 150000],
+};
+/** Ranks a minor upgrade needs before the nodes growing out of it open. */
+export const TREE_GATE = 3;
+
+/**
+ * A node in a class's skill tree. A minor upgrade has ranks bought with XP and
+ * makes one skill a little better per rank; a skill node is unlocked once,
+ * with a skill point, and adds a new skill to choose for a slot.
+ *
+ * Each class has one tree: a trunk node that forks into branches, which fork
+ * again. A node opens once its parent has TREE_GATE ranks (a minor) or is
+ * unlocked (a skill), and a minor also needs the skill it improves to be known.
+ */
+export interface TreeNode {
+  id: string;
+  classId: ClassId;
+  kind: 'minor' | 'skill';
+  /** The node this one grows out of; null for the trunk. */
+  parent: string | null;
+  /** The skill this node is about: the one a minor improves, or the one a skill node unlocks. */
+  skill: string;
+  name: string;
+  /** What one rank of a minor does, in words. Skill nodes use the skill's own description. */
+  desc: string;
+  /** How much one rank adds; what it adds to is noted with each node. */
+  per: number;
+  /** Which row of MINOR_COSTS a minor's ranks cost. */
+  tier: 1 | 2;
+}
+
+const minor = (classId: ClassId, parent: string | null, tier: 1 | 2, id: string, skill: string, name: string, desc: string, per: number): TreeNode => ({ id, classId, kind: 'minor', parent, skill, name, desc, per, tier });
+const skillNode = (classId: ClassId, parent: string, id: string): TreeNode => ({ id, classId, kind: 'skill', parent, skill: id, name: SKILLS[id].name, desc: SKILLS[id].desc, per: 0, tier: 1 });
+
+/*
+ * Listed depth first, so each node's children follow it in the order they are
+ * drawn, left to right. The left half of each tree is offense, the right half
+ * holding on.
+ */
+export const TREE: Record<string, TreeNode> = Object.fromEntries(
+  [
+    /* Knight */
+    minor('knight', null, 1, 'honed', 'cleave', 'Honed Edge', 'Cleave hits for 12% more of your power.', 0.12),
+    skillNode('knight', 'honed', 'rend'),
+    minor('knight', 'rend', 2, 'deepcuts', 'rend', 'Deep Cuts', "Rend's open wound makes the enemy take a further 5% more damage.", 0.05),
+    skillNode('knight', 'deepcuts', 'executioner'),
+    minor('knight', 'rend', 1, 'heavyrim', 'bash', 'Heavy Rim', 'Shield Bash hits for 15% more of your power and stuns 0.1s longer.', 0.15),
+    skillNode('knight', 'heavyrim', 'warcry'),
+    minor('knight', 'honed', 1, 'ironhide', 'ironwill', 'Iron Hide', 'Iron Will raises your armor by a further 10%.', 0.1),
+    skillNode('knight', 'ironhide', 'laststand'),
+    minor('knight', 'laststand', 2, 'deepbreath', 'secondwind', 'Deep Breath', 'Second Wind heals 3% more of your health.', 0.03),
+    skillNode('knight', 'deepbreath', 'unbroken'),
+    minor('knight', 'ironhide', 2, 'shieldwall', 'bulwark', 'Shield Wall', 'Bulwark comes back 0.6s sooner.', 0.6),
+    skillNode('knight', 'shieldwall', 'riposte'),
+
+    /* Spellwright */
+    minor('spellwright', null, 1, 'kindling', 'ember', 'Kindling', 'Ember Glyph burns for 12% more of your power.', 0.12),
+    skillNode('spellwright', 'kindling', 'meteor'),
+    minor('spellwright', 'meteor', 2, 'pyre', 'meteor', 'Pyre', 'Meteor Verse hits for 25% more of your power.', 0.25),
+    skillNode('spellwright', 'pyre', 'wildfire'),
+    minor('spellwright', 'meteor', 1, 'thunder', 'storm', 'Thunderclap', 'Storm Canto echoes for 15% more of your power.', 0.15),
+    skillNode('spellwright', 'thunder', 'quicken'),
+    minor('spellwright', 'kindling', 1, 'rime', 'frost', 'Bitter Rime', 'Frost Script slows the enemy by a further 5%.', 0.05),
+    skillNode('spellwright', 'rime', 'tomb'),
+    minor('spellwright', 'tomb', 2, 'vellum', 'ward', 'Thick Vellum', 'Ward Page absorbs 2% more of your health.', 0.02),
+    skillNode('spellwright', 'vellum', 'mirror'),
+    minor('spellwright', 'rime', 2, 'hunger', 'siphon', 'Hungry Script', 'Siphon Verse heals for 0.8% more of the damage you deal.', 0.008),
+    skillNode('spellwright', 'hunger', 'lifebind'),
+  ].map((n) => [n.id, n]),
+);
+
+/** Ranks a node can take: five for a minor upgrade, one for a skill. */
+export function maxRank(node: TreeNode): number {
+  return node.kind === 'minor' ? MINOR_COSTS[node.tier].length : 1;
+}
+
+/** XP the next rank of a minor costs, given the rank it has now. */
+export function rankCost(node: TreeNode, rank: number): number {
+  return MINOR_COSTS[node.tier][rank] ?? Infinity;
+}
+
+/** Ranks a node needs before its children open: a minor's gate, or a skill unlocked. */
+export function rankToOpen(node: TreeNode): number {
+  return node.kind === 'minor' ? TREE_GATE : 1;
+}
+
+/** A class's tree, trunk first and depth first, in the order it is drawn. */
+export function classTree(classId: ClassId): TreeNode[] {
+  return Object.values(TREE).filter((n) => n.classId === classId);
 }
 
 /* ------------------------------------------------------------------ */
@@ -283,7 +411,7 @@ export const FLOOR_GOLD_GROWTH = 1.3;
  * then more gently, so the top of a tower is a slope rather than a wall.
  */
 export const DEPTH_KNEE = 7;
-export const DEPTH_SOFTEN = 0.7;
+export const DEPTH_SOFTEN = 0.86;
 
 /** How many growth steps a depth is worth for enemy health and power. */
 export function depthSteps(depth: number): number {

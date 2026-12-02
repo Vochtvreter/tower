@@ -80,13 +80,15 @@ function climbSeed(n: number): number {
 }
 
 /**
- * Identifies everything about a climber that changes a forecast. Experience is
- * left out on purpose so the forecast does not need redoing after every kill.
+ * Identifies everything about a climber that changes a forecast, the skill
+ * tree included. Experience (and the tree XP waiting to be spent) is left out
+ * on purpose so the forecast does not need redoing after every kill.
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and items are listed in a fixed order so the same build always gives the same key.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
+  const tree = Object.keys(c.tree).sort().map((id) => [id, c.tree[id]]);
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b), tree]);
 }
 
 /** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */
