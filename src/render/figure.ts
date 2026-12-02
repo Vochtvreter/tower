@@ -1,6 +1,6 @@
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
-import { bitmap, cellFor, chilled, gridOf, PAD } from './bitmaps';
+import { bitmap, cellFor, chilled, glowBitmap, gridOf, PAD } from './bitmaps';
 import type { Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
 
@@ -178,15 +178,15 @@ export function drawPart(g: CanvasRenderingContext2D, art: string, size: number,
   const blit = (im: CanvasImageSource) => g.drawImage(im, -m, -m, size + 2 * m, size + 2 * m);
   g.globalAlpha = o;
   if (glowColor && tint.glow > 0.1) {
-    // The shadow is measured in device pixels, whatever the transform: scale the radius by it. A CSS
-    // drop-shadow blurs by its radius (as the standard deviation), canvas by half of shadowBlur: hence twice.
-    const t = g.getTransform();
-    g.shadowColor = glowColor;
-    g.shadowBlur = 2 * tint.glow * Math.hypot(t.a, t.b);
-    blit(img);
-    g.shadowColor = 'transparent';
-    g.shadowBlur = 0;
-  } else blit(img);
+    // The glow is baked (see glowBitmap): a CSS drop-shadow of this radius in design pixels, measured
+    // in the image's own pixels, so it scales with the sprite like the rest of it.
+    const perImagePx = size / (gridOf(art) * cell);
+    const sigma = Math.max(1, Math.round(tint.glow / perImagePx));
+    const glowImg = glowBitmap(art, cell, tone, ink ?? '#ffffff', glowColor, sigma);
+    const e = glowImg.margin * perImagePx;
+    g.drawImage(glowImg.img, -m - e, -m - e, size + 2 * (m + e), size + 2 * (m + e));
+  }
+  blit(img);
   if (tint.gray > 0.01 && tone !== 'gray' && tone !== 'chill-gray' && !tone.startsWith('#') && !tone.startsWith('rgb')) {
     g.globalAlpha = o * Math.min(1, tint.gray);
     blit(bitmap(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink));

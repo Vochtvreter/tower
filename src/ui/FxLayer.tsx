@@ -1,8 +1,8 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { hero } from '../game/sim';
+import { currentRoom, hero } from '../game/sim';
 import type { Run } from '../game/types';
 import { game, heroStatsNow, ui } from '../store';
-import { bulwarkAura, floatFx, foeFx, moveFx, wardAura } from '../render/effects';
+import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
@@ -36,6 +36,23 @@ const SHAKE: Record<string, Clip> = {
 };
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
 const HEAVY = new Set(['cleave', 'bash', 'storm', 'meteor', 'tomb']);
+
+/**
+ * The most pixels the canvas's backing store may have. The canvas is redrawn
+ * in full every frame, so its cost grows with its pixel count, which grows
+ * with the square of the screen's pixel ratio and the room's zoom: a dense
+ * big screen would otherwise ask for 8 megapixels or more. Above the budget
+ * the canvas is drawn at a lower resolution and the browser scales it up
+ * pixelated, which pixel art survives well (an art pixel is still several
+ * device pixels). Touch devices get a smaller budget: their GPUs have the
+ * least fill rate to spare.
+ */
+const PIXEL_BUDGET = { fine: 2.5e6, touch: 2e6 };
+let coarse: MediaQueryList | null = null;
+function maxScale(): number {
+  if (!coarse && typeof matchMedia === 'function') coarse = matchMedia('(pointer: coarse)');
+  return Math.sqrt((coarse?.matches ? PIXEL_BUDGET.touch : PIXEL_BUDGET.fine) / (ROOM_W * ROOM_H));
+}
 
 /** Moves whose effect also draws health back with Siphon Verse. */
 const DRAINS = new Set(['attack', 'ember', 'frost', 'storm', 'meteor', 'tomb']);
@@ -219,7 +236,8 @@ export function FxLayer() {
       const still = reducedMotion();
       follow(s, run, now, still, started.current);
       started.current = true;
-      const px = (ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1);
+      // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
+      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale());
       const w = Math.round(ROOM_W * px);
       const h = Math.round(ROOM_H * px);
       if (el.width !== w || el.height !== h) {
@@ -230,8 +248,9 @@ export function FxLayer() {
       if (!g || !s.look) return;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, w, h);
-      // the enemies, moving with the room: its jolts and quakes, and its slide in
-      if (scene && scene.figures.size > 0) {
+      // the dust in the air and the enemies, moving with the room: its jolts and quakes, and its slide in
+      const dusty = currentRoom(run).type !== 'bridge';
+      if (dusty || (scene && scene.figures.size > 0)) {
         const speed = game.save.speed;
         const at = (m: { kind: string; at: number }) => (m.kind && !still ? play(SHAKE[m.kind], (now - m.at) / 1000, speed) : null);
         const jolt = at(s.shake);
@@ -240,7 +259,9 @@ export function FxLayer() {
         const dx = (jolt?.x ?? 0) + (quake?.x ?? 0) + (slide?.x ?? 0);
         const dy = (jolt?.y ?? 0) + (quake?.y ?? 0);
         g.setTransform(px, 0, 0, px, dx * px, dy * px);
-        scene.paint(g, now, px, still, slide?.o ?? 1);
+        const alpha = slide?.o ?? 1;
+        if (dusty) drawFx(g, motes(still), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
+        if (scene) scene.paint(g, now, px, still, alpha);
       }
       // the authored space: 1.5x, offset into the room
       const apx = (px * 2) / 3;

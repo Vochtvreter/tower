@@ -47,12 +47,21 @@ function Window({ left, moon }: { left: number; moon?: boolean }) {
   );
 }
 
+/**
+ * A torch on the wall. Its glow and flame animate, so each sits in a box that
+ * clips it: the browser then knows they cannot cover anything outside that
+ * box, and does not lift the rest of the room into layers of its own.
+ */
 function Torch({ left, top = 150 }: { left: number; top?: number }) {
   return (
     <>
-      <div class="glow" style={css({ left: left - 108, top: top - 108 })} />
+      <div class="glow-box" style={css({ left: left - 108, top: top - 108 })}>
+        <div class="glow" />
+      </div>
       <div class="wall-torch" style={css({ left, top })}>
-        <Sprite name="flame" size={32} class="flick" />
+        <div class="flame-box">
+          <Sprite name="flame" size={32} class="flick" />
+        </div>
         <div class="cup" />
         <div class="stem" />
       </div>
@@ -224,7 +233,7 @@ export function RoomView() {
                     )}
                     {!bridge && <div class="ceiling" />}
                     {!bridge && <div class="floor" />}
-                    {!bridge && <div class="motes" />}
+                    {!bridge && !CANVAS && <div class="motes" />}
                     {bridge ? null : corridor ? (
                       <Torch left={410} top={190} />
                     ) : (

@@ -130,15 +130,72 @@ function paint(name: string, cell: number, tone: Tone, ink: string): Bitmap {
   return canvas;
 }
 
-/** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
-export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap {
-  const key = `${name}@${cell}:${tone}:${ink}`;
-  let b = cache.get(key);
-  if (!b) {
-    b = paint(name, cell, tone, ink);
+/**
+ * The cache keeps the images drawn most recently and lets the oldest go once
+ * it holds more than this many. Images are small, but every sharpness, tone
+ * and glow is one more; iOS Safari counts all canvases against one memory
+ * budget and frees dropped ones slowly, so a dropped image is emptied first.
+ */
+const MAX_CACHED = 600;
+
+function remember(key: string, b: Bitmap) {
+  cache.set(key, b);
+  if (cache.size > MAX_CACHED) {
+    const oldest = cache.keys().next().value as string;
+    const gone = cache.get(oldest)!;
+    cache.delete(oldest);
+    gone.width = 0;
+    gone.height = 0;
+  }
+}
+
+function cached(key: string): Bitmap | undefined {
+  const b = cache.get(key);
+  if (b) {
+    // most recently used last, so the oldest is first in line to go
+    cache.delete(key);
     cache.set(key, b);
   }
   return b;
+}
+
+/** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
+export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap {
+  const key = `${name}@${cell}:${tone}:${ink}`;
+  let b = cached(key);
+  if (!b) {
+    b = paint(name, cell, tone, ink);
+    remember(key, b);
+  }
+  return b;
+}
+
+/**
+ * A sprite's glow on its own: its shape blurred in a colour, as a CSS
+ * drop-shadow draws it, painted once and drawn under the sprite. Blurring
+ * live every frame is the costliest thing a canvas does, and it grows with
+ * the screen's pixel density. `sigma` is the blur in image pixels, a whole
+ * number, so a glow that swells and fades uses a handful of images. The image
+ * reaches `margin` image pixels further than the sprite's own on every side.
+ */
+export function glowBitmap(name: string, cell: number, tone: Tone, ink: string, color: string, sigma: number): { img: Bitmap; margin: number } {
+  const margin = Math.ceil(sigma * 3);
+  const key = `${name}@${cell}:${tone}:${ink}:glow:${color}:${sigma}`;
+  let b = cached(key);
+  if (!b) {
+    const src = bitmap(name, cell, tone, ink);
+    b = document.createElement('canvas');
+    b.width = src.width + 2 * margin;
+    b.height = src.height + 2 * margin;
+    const g = b.getContext('2d')!;
+    // Draw the sprite far off the image so that only its shadow lands on it.
+    g.shadowColor = color;
+    g.shadowBlur = 2 * sigma;
+    g.shadowOffsetX = b.width + src.width;
+    g.drawImage(src, margin - b.width - src.width, margin);
+    remember(key, b);
+  }
+  return { img: b, margin };
 }
 
 /** The art grid size of a sprite (32 for most figures, 48 for a boss). */

@@ -478,6 +478,36 @@ export function eliteRoar(s: number): FxNode {
 }
 
 /* ================================================================== */
+/* The room                                                             */
+/* ================================================================== */
+/**
+ * Dust drifting in the torchlight (`.motes` in styles.css): nine specks
+ * that drift together. On the canvas so the room's DOM has nothing animated
+ * spread over it: a moving box-shadow that wide made the browser lift most of
+ * the room into layers of their own every frame.
+ */
+export function motes(still: boolean): FxNode {
+  return once(`motes|${still}`, () => ({
+    box: [0, 0, 2, 2],
+    rest: { o: 0.5 },
+    paint: {
+      squares: [
+        [0, 0, 'rgba(255, 233, 168, 0.5)'],
+        [130, 250, 'rgba(255, 233, 168, 0.35)'],
+        [270, 180, 'rgba(255, 233, 168, 0.45)'],
+        [380, 290, 'rgba(255, 233, 168, 0.3)'],
+        [510, 210, 'rgba(255, 233, 168, 0.5)'],
+        [640, 260, 'rgba(255, 233, 168, 0.3)'],
+        [720, 160, 'rgba(255, 233, 168, 0.4)'],
+        [220, 320, 'rgba(255, 233, 168, 0.3)'],
+        [460, 340, 'rgba(255, 233, 168, 0.35)'],
+      ],
+    },
+    clip: still ? undefined : clip(9, 'ease-in-out', [[0, { x: 0, y: 0, o: 0.5 }], [0.5, { o: 1 }], [1, { x: 18, y: -30, o: 0.4 }]], { loop: true, alternate: true, scaled: false }),
+  }));
+}
+
+/* ================================================================== */
 /* Numbers that float up from a hit (`.float` in styles.css)            */
 /* ================================================================== */
 const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [number, number, string] }> = {

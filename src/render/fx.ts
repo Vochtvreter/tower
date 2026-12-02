@@ -109,6 +109,11 @@ function glyph(ch: string, paint: Extract<Paint, { text: string }>, h: number, s
   const key = `${paint.font}|${paint.color}|${paint.shadow?.join(',')}|${tone}|${scale}|${ch}`;
   let gl = glyphs.get(key);
   if (!gl) {
+    // A few hundred glyphs cover every number in every style; past that, start again.
+    if (glyphs.size > 400) {
+      for (const old of glyphs.values()) old.img.width = old.img.height = 0;
+      glyphs.clear();
+    }
     measurer ??= document.createElement('canvas').getContext('2d')!;
     measurer.font = paint.font;
     const w = measurer.measureText(ch).width;

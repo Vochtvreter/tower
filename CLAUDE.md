@@ -13,7 +13,8 @@ and where the code lives.
   Cloud sessions have no GPU, so canvas drawing shows up there as a large
   "Commit" time that real graphics hardware mostly does not pay; add
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
-  canvas work on a machine with a GPU before trusting a frame rate.
+  canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
+  emulates a dense screen; the canvas's cost grows with its pixel count.
 
 ## Deploying
 
@@ -62,7 +63,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   loop (`render/loop.ts`) paints every frame straight from the run, so a new
   move, flinch or effect is noticed from the run's ids and counters, not from
   a re-render. Keep it to one canvas: every canvas costs the browser a
-  full-size image each frame. `?draw=dom` draws the room the old way (DOM
+  full-size image each frame. Its backing store is capped at a pixel budget
+  (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
+  pixelated above it, since a full redraw costs per pixel. Nothing animated
+  goes in the room's DOM spread over a large area: an animating element makes
+  the browser lift everything painted after it into layers (the dust motes
+  are on the canvas for this, and the torch glow and flame sit in boxes that
+  clip them). `?draw=dom` draws the room the old way (DOM
   parts and the CSS in `heroes.css`, `foes.css`, `ClassFx.tsx`, `FoeFx.tsx`),
   kept only to compare and measure against; do not add to it.
 - Class animations: the simulation only reports what happened (`run.acts`, one
@@ -100,10 +107,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   clears the others, as a CSS filter list does. `attackB` / `windupB` are the
   second attack form, `NONE` is `animation: none`, `still()` a pose held while
   it applies, `scaleFirst` the CSS order `scale() rotate()`. A glow is a CSS
-  drop-shadow: on canvas its `shadowBlur` is twice the radius. The art is
-  unchanged: `bitmaps.ts` paints a sprite's text art into an image once and
-  reuses it, also for tinted versions (frost, gray, venom, the elite outline)
-  and with an `ink` for sprites drawn in `currentColor`.
+  drop-shadow: sprite glows are baked once per sprite, colour and blur step
+  (`glowBitmap`), never blurred live; where a canvas blur is unavoidable its
+  `shadowBlur` is twice the CSS radius. The art is unchanged: `bitmaps.ts`
+  paints a sprite's text art into an image once and reuses it, also for
+  tinted versions (frost, gray, venom, the elite outline) and with an `ink`
+  for sprites drawn in `currentColor`. The cache keeps the most recently used
+  images and empties the ones it drops (iOS counts all canvases against one
+  memory budget).
 - Effects (`src/render/fx.ts`) are small trees of boxes written the way the
   CSS effects were: each node is a box in its parent's coordinates, turns
   about its own origin, may have a clip and paints one thing (a sprite, a
