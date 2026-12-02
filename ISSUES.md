@@ -43,6 +43,11 @@ hitters, venom), and item costs that leave a hole for points to fill. The
 item costs are the natural lever (the item session is tuning them against the
 stat jobs). Measure with the quarter-split sweep, not by feel.
 
+`npm run balance` warns about this at every checkpoint. On 12 seeds the
+Spellwright's best split is exactly even (1111) at three of four
+checkpoints, and the Knight's best beats even by 0.4 to 0.8 rooms except at
+the Fangs' top (3100: 24.1 against 22.5).
+
 Kits can do it too. Since Iron Will holds the Knight's armor against big hits
 and halves poison, his best split in the Fangs leans on health (2101 or 2200),
 and the even split falls about 2 rooms behind it (Fangs F11: best 23.2, even
@@ -70,3 +75,7 @@ still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
 him through two floors at once. The bot's point split also leaves about 2
 rooms on the table there (see above), so a player who builds well gets through
 sooner than the bot.
+
+`npm run balance` (12 seeds) shows the same: 5 of 12 Knight seeds spend 40%+
+of the Fangs on floor 11 or 12 (worst 46%), against none over 40% for the
+Spellwright; typical clears are level (Knight 166 min, Spellwright 176).

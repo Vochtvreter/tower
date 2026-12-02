@@ -1,6 +1,6 @@
-import { TOWERS, blockShare, classTree, rankCost, skillSlots } from './data';
+import { SKILLS, TOWERS, blockShare, classTree, rankCost, skillSlots } from './data';
 import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, rankProblem, skillChoices, skillKnown, skillCooldown, skillNumbers, step, unspentPoints } from './sim';
-import type { Character, Game, Item, StatId } from './types';
+import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
 /**
@@ -27,6 +27,14 @@ const SKILL_ORDER: Record<string, string[]> = {
   spellwright: ['ember', 'ward', 'frost', 'siphon', 'storm', 'lifebind', 'tomb', 'quicken', 'meteor', 'wildfire', 'mirror'],
 };
 
+/** What the bot would need to play a class well: an empty list means it knows the class. */
+export function botGaps(classId: ClassId): string[] {
+  const gaps: string[] = [];
+  if (!ORDER[classId]?.length) gaps.push('no point order');
+  const order = SKILL_ORDER[classId] ?? [];
+  for (const skill of Object.values(SKILLS)) if (skill.classId === classId && !order.includes(skill.id)) gaps.push(`skill ${skill.id} is not in SKILL_ORDER`);
+  return gaps;
+}
 
 /** Spend skill points and tree XP, then fill the skill slots in the bot's order. */
 function useTree(g: Game) {
@@ -134,12 +142,15 @@ export interface BotResult {
   runs: number;
   level: number;
   best: number;
-  /** Run number and minutes played when each floor was first reached. */
-  reached: Record<number, { run: number; minutes: number }>;
+  /** Run number, minutes played and level when each floor was first reached. */
+  reached: Record<number, { run: number; minutes: number; level: number }>;
 }
 
-/** Play one tower until it is cleared or the time budget runs out. */
-export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId): BotResult {
+/**
+ * Play one tower until it is cleared or the time budget runs out. `onReach` is
+ * called the moment a floor is first reached, with the game as it stands.
+ */
+export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId, onReach?: (floor: number, g: Game) => void): BotResult {
   const dt = 0.05;
   let t = 0;
   const startRuns = g.save.runCount;
@@ -153,7 +164,10 @@ export function autoplay(g: Game, maxSeconds: number, towerId = g.save.towerId):
     }
     step(g, dt);
     t += dt;
-    if (reached[progress.best] === undefined) reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60 };
+    if (reached[progress.best] === undefined) {
+      reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };
+      onReach?.(progress.best, g);
+    }
   }
   return { cleared: progress.cleared, seconds: t, runs: g.save.runCount - startRuns, level: hero(g).level, best: progress.best, reached };
 }

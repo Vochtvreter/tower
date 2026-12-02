@@ -1,0 +1,608 @@
+import { autoplay, botGaps } from './bot';
+import { CLASSES, TOWERS, TOWER_ORDER } from './data';
+import { simulate, summarize } from './forecast';
+import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
+import type { Build, ClassId, Save, StatId } from './types';
+import { STAT_IDS } from './types';
+
+/**
+ * Progression checks: does every class climb every tower at a sensible pace,
+ * and does every class's build choice still matter as it grows?
+ *
+ * Two measurements, both played by the balance bot (`bot.ts`):
+ *
+ * - Journeys. A fresh climber of each class plays every tower in
+ *   `TOWER_ORDER`, one after another, on many seeds. Each tower gives a curve:
+ *   the run, minute and level at which every floor was first reached.
+ * - Split sweeps. At checkpoints along a journey (two thirds of the way up a
+ *   tower and its top floor), the climber's points are spread in every split
+ *   in quarters and each split is forecast. This is how stat changes are
+ *   judged (CLAUDE.md, "Stats").
+ *
+ * `progressionChecks` turns both into findings against `RULES`. Everything
+ * here is plain data and DOM-free, so the test, the CLI
+ * (`scripts/balance.mjs`) and its workers all share it. Classes and towers
+ * come from the data, so a new one is covered without touching this file.
+ */
+
+export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+
+/** Game time a tower may take before a journey gives up on it. */
+export const TOWER_BUDGET_HOURS = 12;
+
+/** Seed of the nth journey. The first matches the pacing test's seed. */
+export function journeySeed(n: number): number {
+  return (n + 1) * 7919;
+}
+
+/**
+ * The lines the checks hold the curves to. Shapes and ratios, not absolute
+ * minutes: those are pinned per tower in `balance.test.ts`.
+ */
+export const RULES = {
+  /** No floor (the boss included) may take this share of a tower's climb on a typical seed... */
+  wallShare: 0.4,
+  /** ...and on most seeds it should not either. More seeds over the line than this share is a warning. */
+  wallSeeds: 0.25,
+  /** The slowest class's typical clear may take this many times the fastest's before it fails... */
+  parityFail: 1.5,
+  /** ...and this many times before it is worth a look. */
+  parityWarn: 1.25,
+  /** Luck between seeds: the slow tenth of clears against the fast tenth. */
+  spread: 2,
+  /** The first tower's first climbs should still be learning: a typical climber needs at least this many to reach its middle floor. */
+  earlyRuns: 4,
+  /** A tower after the first should start quickly: a typical first climb gets at least this many floors up. */
+  handoffFloor: 3,
+  /** A build choice "matters" when the best split beats the even one by at least this many rooms. */
+  choiceRooms: 1,
+  /** Depth (rooms) a split must lead by to count as better, rather than luck between forecasts. */
+  noise: 0.3,
+};
+
+/* ------------------------------------------------------------------ */
+/* Journeys                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface FloorMark {
+  run: number;
+  minutes: number;
+  level: number;
+}
+
+export interface TowerLeg {
+  towerId: string;
+  cleared: boolean;
+  minutes: number;
+  runs: number;
+  /** Level and stats when the leg ended. */
+  level: number;
+  stats: Record<StatId, number>;
+  /** When each floor was first reached. */
+  reached: Record<number, FloorMark>;
+  /** Share of the leg's minutes spent between first reaching each floor and the next one (or the clear). Index 0 is floor 1. */
+  steps: number[];
+}
+
+/** The save at a point along a journey, kept as JSON so it travels to a worker as it is. */
+export interface Checkpoint {
+  classId: ClassId;
+  seed: number;
+  towerId: string;
+  floor: number;
+  save: string;
+}
+
+export interface Journey {
+  classId: ClassId;
+  seed: number;
+  /** One per tower played, in order. A journey stops at the first tower it cannot clear. */
+  legs: TowerLeg[];
+  checkpoints: Checkpoint[];
+}
+
+/** The floors a split sweep looks at in a tower: two thirds of the way up, and the top. */
+export function checkpointFloors(towerId: string): number[] {
+  const floors = TOWERS[towerId].floors.length;
+  return [Math.ceil((floors * 2) / 3), floors];
+}
+
+function steps(reached: Record<number, FloorMark>, floors: number, total: number): number[] {
+  const out: number[] = [];
+  for (let f = 1; f <= floors; f++) {
+    const from = reached[f]?.minutes ?? total;
+    const to = f === floors ? total : (reached[f + 1]?.minutes ?? total);
+    out.push(total > 0 ? (to - from) / total : 0);
+  }
+  return out;
+}
+
+/** A fresh climber of one class plays every tower in order. */
+export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER): Journey {
+  const g = newGame(seed);
+  chooseClass(g, classId);
+  enterTower(g);
+  const journey: Journey = { classId, seed, legs: [], checkpoints: [] };
+  for (const towerId of towers) {
+    const marks = checkpointFloors(towerId);
+    const r = autoplay(g, TOWER_BUDGET_HOURS * 3600, towerId, (floor, at) => {
+      if (marks.includes(floor)) journey.checkpoints.push({ classId, seed, towerId, floor, save: JSON.stringify(at.save) });
+    });
+    const s = heroStats(hero(g));
+    const minutes = r.seconds / 60;
+    journey.legs.push({
+      towerId,
+      cleared: r.cleared,
+      minutes,
+      runs: r.runs,
+      level: r.level,
+      stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed },
+      reached: r.reached,
+      steps: steps(r.reached, TOWERS[towerId].floors.length, minutes),
+    });
+    if (!r.cleared) break;
+  }
+  return journey;
+}
+
+/* ------------------------------------------------------------------ */
+/* Split sweeps                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Quarters of the points for health, armor, power and speed, summing to 4. */
+export type Split = [number, number, number, number];
+
+export function splitName(split: Split): string {
+  return split.join('');
+}
+
+/** Every way to share the points out in quarters: 35 splits, 4000 to 0004. */
+export function quarterSplits(): Split[] {
+  const out: Split[] = [];
+  for (let h = 4; h >= 0; h--) for (let a = 4 - h; a >= 0; a--) for (let p = 4 - h - a; p >= 0; p--) out.push([h, a, p, 4 - h - a - p]);
+  return out;
+}
+
+/** The splits that put everything in one stat. */
+export function dumpSplits(): Split[] {
+  return STAT_IDS.map((_, i) => STAT_IDS.map((__, j) => (i === j ? 4 : 0)) as Split);
+}
+
+/** Points for a split of `total`, rounded so they add up to `total` exactly. */
+export function splitPoints(total: number, split: Split): Record<StatId, number> {
+  const exact = split.map((q) => (total * q) / 4);
+  const whole = exact.map(Math.floor);
+  let left = total - whole.reduce((a, b) => a + b, 0);
+  // Hand what rounding left over to the biggest remainders, first stat first on a tie.
+  const order = exact.map((x, i) => [x - whole[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of order) if (left-- > 0) whole[i]++;
+  return { health: whole[0], armor: whole[1], power: whole[2], speed: whole[3] };
+}
+
+/** The split in quarters nearest to a set of points. */
+export function nearestSplit(points: Record<StatId, number>): Split {
+  const total = STAT_IDS.reduce((n, s) => n + points[s], 0);
+  if (total === 0) return [1, 1, 1, 1];
+  let best: Split = [1, 1, 1, 1];
+  let gap = Infinity;
+  for (const split of quarterSplits()) {
+    const d = STAT_IDS.reduce((n, s, i) => n + Math.abs(points[s] / total - split[i] / 4), 0);
+    if (d < gap - 1e-9) [best, gap] = [split, d];
+  }
+  return best;
+}
+
+export interface SplitResult {
+  split: string;
+  /** Average forecast depth in rooms, and its standard error. */
+  depth: number;
+  error: number;
+  clears: number;
+}
+
+export interface Sweep {
+  classId: ClassId;
+  seed: number;
+  towerId: string;
+  floor: number;
+  level: number;
+  climbs: number;
+  /** Rooms in the tower. */
+  rooms: number;
+  /** The bot's own points, forecast the same way, and the quarter split nearest to them. */
+  bot: SplitResult & { points: Record<StatId, number>; nearest: string };
+  rows: SplitResult[];
+}
+
+function forecastPoints(save: Save, towerId: string, points: Record<StatId, number>, climbs: number) {
+  const c = save.chars[save.classId!];
+  const build: Build = { points, skills: c.skills, equipment: c.equipment };
+  // Every split plays the same dice (forecast climbs are seeded by index), so the differences are mostly the build's.
+  return summarize(simulate(save, { towerId, climbs, build }));
+}
+
+/** Forecast every split (or the ones given) of the climber's points at a checkpoint. */
+export function sweepSplits(cp: Checkpoint, climbs: number, splits: Split[] = quarterSplits()): Sweep {
+  const save = JSON.parse(cp.save) as Save;
+  const c = save.chars[save.classId!];
+  const total = (c.level - 1) * 4;
+  const row = (split: string, points: Record<StatId, number>): SplitResult => {
+    const f = forecastPoints(save, cp.towerId, points, climbs);
+    return { split, depth: f.depth, error: f.depthError, clears: f.clears };
+  };
+  const rows = splits.map((s) => row(splitName(s), splitPoints(total, s)));
+  const own = { ...c.points };
+  return {
+    classId: cp.classId,
+    seed: cp.seed,
+    towerId: cp.towerId,
+    floor: cp.floor,
+    level: c.level,
+    climbs,
+    rooms: TOWERS[cp.towerId].floors.reduce((n, f) => n + f.rooms.length, 0),
+    bot: { ...row('bot', own), points: own, nearest: splitName(nearestSplit(own)) },
+    rows,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Summaries                                                           */
+/* ------------------------------------------------------------------ */
+
+/** The q-quantile of some numbers (0.5 is the median), by linear interpolation. */
+export function quantile(values: number[], q: number): number {
+  if (!values.length) return NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * q;
+  const lo = Math.floor(at);
+  const hi = Math.ceil(at);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
+}
+
+const median = (values: number[]) => quantile(values, 0.5);
+
+export interface FloorSummary {
+  floor: number;
+  /** Medians over the seeds that reached the floor. */
+  run: number;
+  minutes: number;
+  level: number;
+  /** Share of the climb spent on this floor: median and worst seed. */
+  share: number;
+  worstShare: number;
+}
+
+export interface LegSummary {
+  classId: ClassId;
+  towerId: string;
+  seeds: number;
+  /** Seeds that got this far (cleared every tower before this one). */
+  played: number;
+  cleared: number;
+  minutes: { p10: number; median: number; p90: number };
+  runs: number;
+  level: number;
+  stats: Record<StatId, number>;
+  /** Highest floor the first climb reached, median over seeds. */
+  firstClimb: number;
+  /** The floor that takes the biggest share of the climb on each seed. */
+  walls: { seed: number; floor: number; share: number }[];
+  floors: FloorSummary[];
+}
+
+export function summarizeLegs(journeys: Journey[]): LegSummary[] {
+  const out: LegSummary[] = [];
+  const classes = [...new Set(journeys.map((j) => j.classId))];
+  for (const classId of classes) {
+    const mine = journeys.filter((j) => j.classId === classId);
+    for (const towerId of TOWER_ORDER) {
+      const legs = mine.flatMap((j) => j.legs.filter((l) => l.towerId === towerId).map((l) => ({ seed: j.seed, leg: l })));
+      if (!legs.length) continue;
+      const floors = TOWERS[towerId].floors.length;
+      const cleared = legs.filter((l) => l.leg.cleared);
+      const done = cleared.length ? cleared : legs;
+      const minutes = done.map((l) => l.leg.minutes);
+      out.push({
+        classId,
+        towerId,
+        seeds: mine.length,
+        played: legs.length,
+        cleared: cleared.length,
+        minutes: { p10: quantile(minutes, 0.1), median: median(minutes), p90: quantile(minutes, 0.9) },
+        runs: median(done.map((l) => l.leg.runs)),
+        level: median(done.map((l) => l.leg.level)),
+        stats: Object.fromEntries(STAT_IDS.map((s) => [s, median(done.map((l) => l.leg.stats[s]))])) as Record<StatId, number>,
+        firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),
+        walls: cleared.map(({ seed, leg }) => {
+          const share = Math.max(...leg.steps);
+          return { seed, floor: leg.steps.indexOf(share) + 1, share };
+        }),
+        floors: Array.from({ length: floors }, (_, i) => {
+          const f = i + 1;
+          const marks = legs.map((l) => l.leg.reached[f]).filter((m): m is FloorMark => !!m);
+          const shares = cleared.map((l) => l.leg.steps[i]);
+          return {
+            floor: f,
+            run: median(marks.map((m) => m.run)),
+            minutes: median(marks.map((m) => m.minutes)),
+            level: median(marks.map((m) => m.level)),
+            share: median(shares),
+            worstShare: shares.length ? Math.max(...shares) : NaN,
+          };
+        }),
+      });
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Checks                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface Finding {
+  /** A fail breaks a rule outright; a warn is worth a look; info is context. */
+  level: 'fail' | 'warn' | 'info';
+  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'build';
+  classId?: ClassId;
+  towerId?: string;
+  text: string;
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const towerName = (id: string) => TOWERS[id].name;
+const className = (id: ClassId) => CLASSES[id].name;
+
+/** Rule by rule, what is wrong with the curves and the sweeps. */
+export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS): Finding[] {
+  const found: Finding[] = [];
+  const add = (f: Finding) => found.push(f);
+
+  for (const classId of classIds) {
+    const gaps = botGaps(classId);
+    if (gaps.length) add({ level: 'fail', topic: 'bot', classId, text: `The balance bot cannot play the ${className(classId)} properly: ${gaps.join('; ')}.` });
+    if (!journeys.some((j) => j.classId === classId)) add({ level: 'fail', topic: 'bot', classId, text: `No journeys were played for the ${className(classId)}.` });
+  }
+
+  const legs = summarizeLegs(journeys);
+  for (const leg of legs) {
+    const who = `${className(leg.classId)}, ${towerName(leg.towerId)}`;
+    const base = { classId: leg.classId, towerId: leg.towerId };
+    // Every seed must get through: a tower one seed cannot clear in its budget is a wall for some player.
+    if (leg.cleared < leg.played)
+      add({ ...base, level: 'fail', topic: 'clear', text: `${who}: ${leg.played - leg.cleared} of ${leg.played} seeds did not clear in ${TOWER_BUDGET_HOURS}h of play.` });
+    if (leg.played < leg.seeds) add({ ...base, level: 'fail', topic: 'clear', text: `${who}: ${leg.seeds - leg.played} of ${leg.seeds} seeds never got here.` });
+
+    // Walls: a typical seed spending too much of a tower on one floor fails; too many unlucky seeds warn.
+    if (leg.walls.length) {
+      const typical = median(leg.walls.map((w) => w.share));
+      const over = leg.walls.filter((w) => w.share >= RULES.wallShare);
+      const floorsOver = [...new Set(over.map((w) => w.floor))].sort((a, b) => a - b);
+      if (typical >= RULES.wallShare) add({ ...base, level: 'fail', topic: 'wall', text: `${who}: on a typical seed one floor takes ${pct(typical)} of the climb (line: ${pct(RULES.wallShare)}). Floors: ${floorsOver.join(', ')}.` });
+      else if (over.length / leg.walls.length > RULES.wallSeeds)
+        add({ ...base, level: 'warn', topic: 'wall', text: `${who}: ${over.length} of ${leg.walls.length} seeds spend ${pct(RULES.wallShare)}+ of the climb on one floor (floor ${floorsOver.join(', ')}; worst ${pct(Math.max(...over.map((w) => w.share)))}).` });
+    }
+
+    // Luck: the same build should not finish a tower in wildly different times.
+    if (leg.cleared >= 4 && leg.minutes.p90 / leg.minutes.p10 > RULES.spread)
+      add({ ...base, level: 'warn', topic: 'luck', text: `${who}: the slow tenth of seeds takes ${(leg.minutes.p90 / leg.minutes.p10).toFixed(1)}x as long as the fast tenth (${leg.minutes.p10.toFixed(0)} to ${leg.minutes.p90.toFixed(0)} min; line ${RULES.spread}x).` });
+
+    // Pace: the first tower should not be rushed, later towers should not start at a standstill.
+    const first = leg.towerId === TOWER_ORDER[0];
+    if (first) {
+      const middle = leg.floors[Math.floor(leg.floors.length / 2) - 1];
+      if (middle && middle.run < RULES.earlyRuns)
+        add({ ...base, level: 'warn', topic: 'pace', text: `${who}: floor ${middle.floor} is reached on climb ${middle.run} on a typical seed; the early game is over before it starts (line: climb ${RULES.earlyRuns}).` });
+    } else if (leg.firstClimb < RULES.handoffFloor) {
+      add({ ...base, level: 'warn', topic: 'pace', text: `${who}: the first climb typically ends on floor ${leg.firstClimb}; a new tower should open with a quick few floors (line: ${RULES.handoffFloor}).` });
+    }
+    // Levels should keep coming all the way up, or late floors are a gear lottery.
+    const levels = leg.floors.map((f) => f.level).filter((l) => !Number.isNaN(l));
+    if (levels.length > 1 && levels[levels.length - 1] <= levels[0])
+      add({ ...base, level: 'warn', topic: 'pace', text: `${who}: the climber gains no levels between floor 1 and the top (level ${levels[0]}).` });
+  }
+
+  // Parity: every class should take about as long as the others for the same tower.
+  for (const towerId of TOWER_ORDER) {
+    const here = legs.filter((l) => l.towerId === towerId && l.cleared > 0);
+    if (here.length < 2) continue;
+    const slow = here.reduce((a, b) => (b.minutes.median > a.minutes.median ? b : a));
+    const fast = here.reduce((a, b) => (b.minutes.median < a.minutes.median ? b : a));
+    const ratio = slow.minutes.median / fast.minutes.median;
+    const text = `${towerName(towerId)}: the ${className(slow.classId)} takes ${ratio.toFixed(2)}x as long as the ${className(fast.classId)} (${slow.minutes.median.toFixed(0)} against ${fast.minutes.median.toFixed(0)} min, medians)`;
+    if (ratio > RULES.parityFail) add({ level: 'fail', topic: 'parity', towerId, classId: slow.classId, text: `${text}; line ${RULES.parityFail}x.` });
+    else if (ratio > RULES.parityWarn) add({ level: 'warn', topic: 'parity', towerId, classId: slow.classId, text: `${text}; worth a look past ${RULES.parityWarn}x.` });
+  }
+
+  // Builds: each stat keeps its own job, so dumping everything in one stat must never be best,
+  // and how the points are spent should matter.
+  for (const sw of sweeps) {
+    const where = `${className(sw.classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level})`;
+    const base = { classId: sw.classId, towerId: sw.towerId };
+    const best = sw.rows.reduce((a, b) => (b.depth > a.depth ? b : a));
+    const even = sw.rows.find((r) => r.split === '1111');
+    const dumps = dumpSplits().map(splitName);
+    const bestDump = sw.rows.filter((r) => dumps.includes(r.split)).reduce<SplitResult | null>((a, b) => (!a || b.depth > a.depth ? b : a), null);
+    if (bestDump && even && bestDump.depth > even.depth + RULES.noise)
+      add({ ...base, level: 'fail', topic: 'build', text: `${where}: putting every point in ${STAT_IDS[bestDump.split.indexOf('4')]} (${bestDump.depth.toFixed(1)} rooms) beats an even split (${even.depth.toFixed(1)}). One stat is doing every job.` });
+    if (even && sw.rows.length > dumps.length + 1 && best.depth - even.depth < RULES.choiceRooms) {
+      const how = best === even ? `the even split is the best one (${even.depth.toFixed(1)} rooms)` : `an even split is within ${(best.depth - even.depth).toFixed(1)} rooms of the best (${best.split}: ${best.depth.toFixed(1)})`;
+      add({ ...base, level: 'warn', topic: 'build', text: `${where}: ${how}, so the point split barely matters (line: ${RULES.choiceRooms} room).` });
+    }
+    if (sw.rows.length > dumps.length + 1 && best.depth - sw.bot.depth > RULES.choiceRooms)
+      add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (about ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
+  }
+  return found;
+}
+
+/* ------------------------------------------------------------------ */
+/* Report                                                              */
+/* ------------------------------------------------------------------ */
+
+const fmt = (x: number, digits = 0) => (Number.isNaN(x) ? '-' : x.toFixed(digits));
+
+function table(head: string[], rows: (string | number)[][]): string {
+  return [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+}
+
+/** The whole report as Markdown: findings first, then the curves, then the sweeps. */
+export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[]): string {
+  const out: string[] = [];
+  const seeds = [...new Set(journeys.map((j) => j.seed))];
+  out.push(`# Progression report`, '', `${seeds.length} seeds per class (${seeds.slice(0, 4).join(', ')}${seeds.length > 4 ? ', ...' : ''}), every tower in order, played by the balance bot.`, '');
+
+  const fails = findings.filter((f) => f.level === 'fail');
+  const warns = findings.filter((f) => f.level === 'warn');
+  out.push(`## Findings: ${fails.length} failed, ${warns.length} to look at`, '');
+  if (!findings.length) out.push('Nothing to report.');
+  for (const f of [...fails, ...warns, ...findings.filter((f) => f.level === 'info')]) out.push(`- **${f.level}** (${f.topic}) ${f.text}`);
+  out.push('');
+
+  const legs = summarizeLegs(journeys);
+  out.push('## Towers', '');
+  out.push(
+    table(
+      ['Tower', 'Class', 'Cleared', 'Minutes p10 / median / p90', 'Climbs', 'Level', 'Health / armor / power / speed', 'First climb', 'Biggest floor (median, worst)'],
+      legs.map((l) => {
+        const shares = l.walls.map((w) => w.share);
+        const worst = l.walls.reduce<(typeof l.walls)[number] | null>((a, b) => (!a || b.share > a.share ? b : a), null);
+        return [
+          TOWERS[l.towerId].numeral,
+          className(l.classId),
+          `${l.cleared}/${l.seeds}`,
+          `${fmt(l.minutes.p10)} / ${fmt(l.minutes.median)} / ${fmt(l.minutes.p90)}`,
+          fmt(l.runs),
+          fmt(l.level),
+          STAT_IDS.map((s) => fmt(l.stats[s], s === 'speed' ? 2 : 0)).join(' / '),
+          `F${fmt(l.firstClimb)}`,
+          worst ? `${pct(median(shares))}, ${pct(worst.share)} on F${worst.floor}` : '-',
+        ];
+      }),
+    ),
+    '',
+  );
+
+  for (const towerId of TOWER_ORDER) {
+    const here = legs.filter((l) => l.towerId === towerId);
+    if (!here.length) continue;
+    out.push(`## ${towerName(towerId)}: floor by floor`, '', 'When each floor is first reached (medians over seeds), and the share of the climb spent on it (median, worst seed).', '');
+    const head = ['Floor', ...here.flatMap((l) => [`${className(l.classId)} climb`, 'min', 'level', 'share'])];
+    const rows = here[0].floors.map((_, i) => [
+      `F${i + 1}`,
+      ...here.flatMap((l) => {
+        const f = l.floors[i];
+        const flag = f.worstShare >= RULES.wallShare ? ' !' : '';
+        return [fmt(f.run), fmt(f.minutes), fmt(f.level), `${pct(f.share)} (${pct(f.worstShare)})${flag}`];
+      }),
+    ]);
+    out.push(table(head, rows), '');
+  }
+
+  if (sweeps.length) {
+    out.push('## Point splits', '', 'Forecast depth in rooms for splits of the points in quarters (health/armor/power/speed), at checkpoints of one seed. "bot" is the bot\'s own spread.', '');
+    const named = ['best', '1111', ...dumpSplits().map(splitName)];
+    out.push(
+      table(
+        ['Checkpoint', 'Level', 'Rooms', 'Best', 'Even 1111', 'All health', 'All armor', 'All power', 'All speed', 'Bot'],
+        sweeps.map((sw) => {
+          const best = sw.rows.reduce((a, b) => (b.depth > a.depth ? b : a));
+          const at = (name: string) => sw.rows.find((r) => r.split === name);
+          const cell = (r?: SplitResult) => (r ? fmt(r.depth, 1) : '-');
+          return [
+            `${className(sw.classId)}, ${TOWERS[sw.towerId].numeral} F${sw.floor}`,
+            sw.level,
+            sw.rooms,
+            `${best.split}: ${fmt(best.depth, 1)}`,
+            ...named.slice(1).map((n) => cell(at(n))),
+            `~${sw.bot.nearest}: ${fmt(sw.bot.depth, 1)}`,
+          ];
+        }),
+      ),
+      '',
+    );
+    const full = sweeps.filter((sw) => sw.rows.length > named.length);
+    for (const sw of full) {
+      const top = [...sw.rows].sort((a, b) => b.depth - a.depth).slice(0, 5);
+      out.push(`- ${className(sw.classId)}, ${TOWERS[sw.towerId].numeral} F${sw.floor}, top five: ${top.map((r) => `${r.split} ${fmt(r.depth, 1)}`).join(', ')} (±${fmt(top[0].error, 1)})`);
+    }
+    if (full.length) out.push('');
+  }
+  return out.join('\n');
+}
+
+/** Everything the checks need, played in one go. The CLI does the same in parallel. */
+export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[] }) {
+  const classIds = options.classIds ?? CLASS_IDS;
+  const journeys = classIds.flatMap((classId) => Array.from({ length: options.seeds }, (_, n) => playJourney(classId, journeySeed(n))));
+  // Sweeps use the first seed's checkpoints, like the hand-made tables in ISSUES.md.
+  const sweeps = options.sweepClimbs
+    ? journeys.filter((j) => j.seed === journeySeed(0)).flatMap((j) => j.checkpoints.map((cp) => sweepSplits(cp, options.sweepClimbs!, options.splits)))
+    : [];
+  return { journeys, sweeps, findings: progressionChecks(journeys, sweeps, classIds) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Before and after                                                    */
+/* ------------------------------------------------------------------ */
+
+/** What the CLI keeps of a report so a later run can compare against it. */
+export interface ReportData {
+  legs: LegSummary[];
+  sweeps: Sweep[];
+  findings: Finding[];
+}
+
+export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[]): ReportData {
+  return { legs: summarizeLegs(journeys), sweeps, findings };
+}
+
+/** How a report moved since an earlier one: typical clear times, and the sweeps' best and even splits. */
+export function compareReports(before: ReportData, after: ReportData): string {
+  const out: string[] = ['## Against the earlier report', ''];
+  const sign = (x: number, digits = 0) => `${x >= 0 ? '+' : ''}${x.toFixed(digits)}`;
+  out.push(
+    table(
+      ['Tower', 'Class', 'Median minutes', 'Climbs', 'Level', 'Cleared'],
+      after.legs.map((l) => {
+        const o = before.legs.find((b) => b.classId === l.classId && b.towerId === l.towerId);
+        if (!o) return [TOWERS[l.towerId].numeral, className(l.classId), `${fmt(l.minutes.median)} (new)`, fmt(l.runs), fmt(l.level), `${l.cleared}/${l.seeds}`];
+        return [
+          TOWERS[l.towerId].numeral,
+          className(l.classId),
+          `${fmt(o.minutes.median)} → ${fmt(l.minutes.median)} (${sign(((l.minutes.median - o.minutes.median) / o.minutes.median) * 100)}%)`,
+          `${fmt(o.runs)} → ${fmt(l.runs)}`,
+          `${fmt(o.level)} → ${fmt(l.level)}`,
+          `${o.cleared}/${o.seeds} → ${l.cleared}/${l.seeds}`,
+        ];
+      }),
+    ),
+    '',
+  );
+  const pairs = after.sweeps
+    .map((s) => ({ s, o: before.sweeps.find((b) => b.classId === s.classId && b.towerId === s.towerId && b.floor === s.floor) }))
+    .filter((p): p is { s: Sweep; o: Sweep } => !!p.o);
+  if (pairs.length) {
+    const best = (sw: Sweep) => sw.rows.reduce((a, b) => (b.depth > a.depth ? b : a));
+    const even = (sw: Sweep) => sw.rows.find((r) => r.split === '1111')?.depth ?? NaN;
+    out.push(
+      table(
+        ['Checkpoint', 'Best split', 'Even', 'Best minus even'],
+        pairs.map(({ s, o }) => [
+          `${className(s.classId)}, ${TOWERS[s.towerId].numeral} F${s.floor}`,
+          `${best(o).split} ${fmt(best(o).depth, 1)} → ${best(s).split} ${fmt(best(s).depth, 1)}`,
+          `${fmt(even(o), 1)} → ${fmt(even(s), 1)}`,
+          `${fmt(best(o).depth - even(o), 1)} → ${fmt(best(s).depth - even(s), 1)}`,
+        ]),
+      ),
+      '',
+    );
+  }
+  const key = (f: Finding) => `${f.level}|${f.topic}|${f.classId}|${f.towerId}`;
+  // A run without sweeps has nothing to say about builds, so their findings have not gone anywhere.
+  const gone = before.findings.filter((f) => f.level !== 'info' && (after.sweeps.length || f.topic !== 'build') && !after.findings.some((a) => key(a) === key(f)));
+  const fresh = after.findings.filter((f) => f.level !== 'info' && !before.findings.some((b) => key(b) === key(f)));
+  for (const f of fresh) out.push(`- new **${f.level}**: ${f.text}`);
+  for (const f of gone) out.push(`- gone **${f.level}**: ${f.text}`);
+  if (!fresh.length && !gone.length) out.push('- The same findings as before.');
+  return out.join('\n');
+}

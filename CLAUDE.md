@@ -16,6 +16,13 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
   cost frames.
+- `npm run balance` plays every class through every tower on 12 seeds with
+  the balance bot and checks the progression curve (every seed clears, no
+  floor is a wall, classes keep pace with each other, the point split still
+  matters). Prints a Markdown report and exits with 1 when a rule fails. Save
+  the figures with `--json before.json` before a balance change and pass
+  `--compare before.json` after it. Takes about a minute on four cores;
+  `--sweep off` skips the split sweeps.
 
 ## Deploying
 
@@ -110,6 +117,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+- Progression across classes and towers is checked by
+  `src/game/progression.ts` (rules in `RULES`, run by `npm run balance` and,
+  on fewer seeds, by `progression.test.ts` and `splits.test.ts`). It reads
+  classes from `CLASSES` and towers from `TOWER_ORDER`, so a new class or
+  tower is covered as soon as the bot can play it: a new class needs its
+  entries in `ORDER` and `SKILL_ORDER` in `bot.ts` (`botGaps` says what is
+  missing). Run it after any change to stats, items, enemies, towers or the
+  tree, and log what it warns about in `ISSUES.md`.
 - Skill tree: the nodes are `TREE` in `src/game/data.ts`, one tree per class.
   Each node names its `parent` and the list is depth first; `TreeTab.tsx`
   lays the tree out from that alone (leaves side by side, parents centred over

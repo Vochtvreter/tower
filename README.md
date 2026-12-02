@@ -13,6 +13,7 @@ Spire, and The Twin Fangs, which opens once the Spire is cleared. Two classes.
 npm install
 npm run dev      # play at the printed local address
 npm test         # game rules + balance checks
+npm run balance  # every class through every tower: progression report
 npm run build    # type-check and build to dist/
 ```
 
