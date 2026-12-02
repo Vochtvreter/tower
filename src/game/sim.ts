@@ -73,7 +73,7 @@ import {
   VENOM_STACKS,
   WEIGH,
 } from './data';
-import type { DropSource, TowerDef, TowerRule } from './data';
+import type { CooldownSkillId, DropSource, SkillId, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   BonusStat,
@@ -441,7 +441,8 @@ const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
-  switch (skillId) {
+  const id = skillId as SkillId;
+  switch (id) {
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
@@ -487,8 +488,19 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'tomb':
       return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
     default:
-      return SKILLS[skillId].desc;
+      // Every skill needs a case above: a new one left out does not compile.
+      return unhandled(id, SKILLS[skillId]?.desc ?? '');
   }
+}
+
+/**
+ * The default of a switch that must name every case. A case left out makes
+ * the value reaching here something other than `never`, which does not
+ * compile; at run time (a save naming a skill this code does not know) the
+ * fallback is used.
+ */
+function unhandled<T>(_value: never, fallback: T): T {
+  return fallback;
 }
 
 /** Whether a character can use a skill: its row of the tree is open at their level. */
@@ -1514,7 +1526,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     const spell = 1 + stats.fx.spellPower;
     const n = skillNumbers();
     const seq = run.actSeq;
-    switch (id) {
+    const fired = id as CooldownSkillId;
+    switch (fired) {
       case 'bash':
         run.cds[id] = full;
         run.enemy.stun = n.bashStun;
@@ -1590,6 +1603,9 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
           pushAct(run, 'bulwark');
         }
         break;
+      default:
+        // Every cooldown skill needs a case above, or it would count down and never fire.
+        unhandled(fired, undefined);
     }
     // Anything that fired echoes in the Needle.
     if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);
