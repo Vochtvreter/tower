@@ -43,12 +43,15 @@ hitters, venom), and item costs that leave a hole for points to fill. The
 item costs are the natural lever (the item session is tuning them against the
 stat jobs). Measure with the quarter-split sweep, not by feel.
 
-`npm run balance` warns about this at every checkpoint. On 12 seeds the
-Spellwright's best split is exactly even (1111) at three of four
-checkpoints. The Knight's best beats even by 0.1 to 0.6 rooms; Second Wind
-coming back with damage took away most of his lean on health in the Fangs
-(top: best 3100 beat even by 1.6 rooms before, 0.6 after; F8: even is now
-best).
+`npm run balance` warns about this at every checkpoint: after the Fangs'
+second knee, the best split beats even by 0.0 to 0.9 rooms for both classes
+(seed 7919). Second Wind coming back with damage took away most of the
+Knight's lean on health in the Fangs (top: best 3100 beat even by 1.6 rooms
+before, 2101 by 0.6 after; F8: even is best).
+
+The bot's own Spellwright spread (2:1:2:1, `ORDER` in `bot.ts`) is 1.7 rooms
+behind an even split at the top of the Fangs (20.8 against 22.4), and about
+level with it elsewhere.
 
 Kits can do it too: Iron Will (armor held against big hits, poison halved)
 made health the Knight's best stat in the Fangs for a while.

@@ -15,6 +15,7 @@ import {
   quarterSplits,
   splitName,
   splitPoints,
+  sweepSplits,
 } from './progression';
 import type { ClassId } from './types';
 
@@ -126,4 +127,19 @@ describe('progression', () => {
     expect(broken.map((f) => f.text)).toEqual([]);
     for (const j of journeys) expect(j.legs.map((l) => l.towerId)).toEqual(TOWER_ORDER);
   }, 120_000);
+});
+
+describe('split sweeps', () => {
+  it('share out the points the climber has spent, so the bot is compared like for like', () => {
+    const journey = playJourney(CLASS_IDS[0], journeySeed(0), [TOWER_ORDER[0]]);
+    const cp = journey.checkpoints[0];
+    const save = JSON.parse(cp.save);
+    const c = save.chars[save.classId];
+    // Spent exactly evenly, with a few levels' points still waiting to be spent at the gate.
+    c.points = { health: 6, armor: 6, power: 6, speed: 6 };
+    c.level = 1 + 6 + 3;
+    const sweep = sweepSplits({ ...cp, save: JSON.stringify(save) }, 4, [[1, 1, 1, 1]]);
+    expect(sweep.bot.nearest).toBe('1111');
+    expect(sweep.rows[0].depth).toBe(sweep.bot.depth);
+  });
 });

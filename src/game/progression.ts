@@ -225,7 +225,10 @@ function forecastPoints(save: Save, towerId: string, points: Record<StatId, numb
 export function sweepSplits(cp: Checkpoint, climbs: number, splits: Split[] = quarterSplits()): Sweep {
   const save = JSON.parse(cp.save) as Save;
   const c = save.chars[save.classId!];
-  const total = (c.level - 1) * 4;
+  // The points the climber climbs with. Levels gained during the climb are only spent at the
+  // gate, and a forecast starts from the gate without spending them, so they are left out of
+  // every split just as they are from the bot's own.
+  const total = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
   const row = (split: string, points: Record<StatId, number>): SplitResult => {
     const f = forecastPoints(save, cp.towerId, points, climbs);
     return { split, depth: f.depth, error: f.depthError, clears: f.clears };
@@ -430,7 +433,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ ...base, level: 'warn', topic: 'build', text: `${where}: ${how}, so the point split barely matters (line: ${RULES.choiceRooms} room).` });
     }
     if (sw.rows.length > dumps.length + 1 && best.depth - sw.bot.depth > RULES.choiceRooms)
-      add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (about ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
+      add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (${STAT_IDS.map((s) => sw.bot.points[s]).join('/')}, nearest split ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
   }
   return found;
 }
