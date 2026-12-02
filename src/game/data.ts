@@ -44,19 +44,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
-/** What one spent stat point buys. Points are few, so each one should be felt. */
+/** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
-  health: 75,
-  armor: 13.5,
-  power: 8,
-  speed: 0.1,
+  health: 225,
+  armor: 40,
+  power: 24,
+  speed: 0.3,
 };
 
 /**
  * Every level gives this many points; it is all a level gives, so how they are
  * spent is the build. Levels are slow (`xpToNext`), so each one is an event.
  */
-export const POINTS_PER_LEVEL = 3;
+export const POINTS_PER_LEVEL = 1;
 
 /**
  * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
@@ -98,6 +98,11 @@ export const ENEMY_HEAVY_MULT = 1.75;
 export const BASE_CRIT = 5;
 export const MAX_CRIT = 75;
 
+/** "1 stat point", "3 stat points". */
+export function pointsText(n: number): string {
+  return `${n} stat ${n === 1 ? 'point' : 'points'}`;
+}
+
 /** Format a stat value the way the UI shows it. */
 export function statText(stat: BonusStat, value: number): string {
   if (stat === 'speed') return value.toFixed(2);
@@ -112,7 +117,7 @@ export function statText(stat: BonusStat, value: number): string {
  * XP from one level to the next. A tower takes about a dozen levels: the first
  * is cleared around level 11, the second around 27. Fitted so that, for the
  * same XP, the stat points add up to what the old curve (2.5 times as many
- * levels, 4 smaller points each) gave from level 5 on.
+ * levels, 4 points each a twelfth the size) gave from level 5 on.
  */
 export function xpToNext(level: number): number {
   return Math.round(260 * Math.pow(level, 1.7));

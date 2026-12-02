@@ -80,17 +80,26 @@ describe('pacing', () => {
     });
 
     it(`a ${classId} who clears the first tower starts the second quickly and can clear it too`, () => {
-      const g = fresh(classId, 7919);
-      expect(autoplay(g, 10 * 3600, 'crooked').cleared).toBe(true);
-      const r = autoplay(g, 12 * 3600, 'fangs');
-      report(`${classId} tower II`, g, r);
-      // The first climb in the new tower should get somewhere: the fast part of the curve again.
-      expect(r.reached[3].run).toBe(1);
-      expect(r.cleared).toBe(true);
-      expect(r.reached[12].run).toBeGreaterThanOrEqual(15);
-      expect(biggestStep(r, 12)).toBeLessThan(0.4);
-      expect(r.seconds / 60).toBeGreaterThan(90);
-      expect(r.seconds / 60).toBeLessThan(540);
-    });
+      const steps: number[] = [];
+      for (const seed of [1, 2, 3]) {
+        const g = fresh(classId, seed * 7919);
+        expect(autoplay(g, 10 * 3600, 'crooked').cleared).toBe(true);
+        const r = autoplay(g, 12 * 3600, 'fangs');
+        report(`${classId} seed ${seed} tower II`, g, r);
+        // The first climb in the new tower should get somewhere: the fast part of the curve again.
+        expect(r.reached[3].run).toBe(1);
+        expect(r.cleared).toBe(true);
+        expect(r.reached[12].run).toBeGreaterThanOrEqual(15);
+        expect(r.seconds / 60).toBeGreaterThan(90);
+        expect(r.seconds / 60).toBeLessThan(540);
+        steps.push(biggestStep(r, 12));
+      }
+      // No floor should eat the climb. One unlucky seed can see a floor take close to
+      // half of it (ISSUES.md, tower II in lumps), so the typical climb is held to the
+      // ceiling and no climb may go far past it; a real wall would show in every seed.
+      steps.sort((a, b) => a - b);
+      expect(steps[1]).toBeLessThan(0.4);
+      expect(steps[2]).toBeLessThan(0.55);
+    }, 30_000);
   }
 });

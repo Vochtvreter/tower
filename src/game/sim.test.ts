@@ -61,7 +61,7 @@ function climbing(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game
 function strengthen(g: Game) {
   const c = hero(g);
   c.level = 5;
-  c.points = { health: 4, armor: 2, power: 4, speed: 0 };
+  c.points = { health: 1, armor: 1, power: 2, speed: 0 };
   if (g.run) g.run.hp = heroStats(c).maxHp;
 }
 
@@ -637,7 +637,7 @@ describe('building a character', () => {
     const c = hero(g);
     expect(allocate(g, 'power', 1)).toBe(false);
     c.level = 3;
-    expect(unspentPoints(c)).toBe(6);
+    expect(unspentPoints(c)).toBe(2);
     const before = heroStats(c);
     expect(allocate(g, 'health', 1)).toBe(true);
     expect(allocate(g, 'armor', 1)).toBe(true);
@@ -646,7 +646,7 @@ describe('building a character', () => {
     expect(after.armor).toBeGreaterThan(before.armor);
     expect(allocate(g, 'health', -1)).toBe(true);
     expect(allocate(g, 'speed', -1)).toBe(false);
-    expect(unspentPoints(c)).toBe(5);
+    expect(unspentPoints(c)).toBe(1);
   });
 
   it('limits equipped skills to the unlocked slots', () => {
@@ -709,7 +709,7 @@ describe('towers', () => {
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 80;
-    c.points = { health: 58, armor: 29, power: 86, speed: 0 };
+    c.points = { health: 19, armor: 10, power: 29, speed: 0 };
     beginClimb(g);
     runUntil(g, (x) => currentRoom(x.run!).type === 'bridge' || x.run!.phase === 'gate');
     expect(currentRoom(g.run!).type).toBe('bridge');
@@ -730,7 +730,7 @@ describe('poison', () => {
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 16;
-    c.points = { health: 12, armor: 17, power: 5, speed: 0 };
+    c.points = { health: 4, armor: 6, power: 2, speed: 0 };
     beginClimb(g);
     runUntil(g, (x) => x.run!.poison !== null || x.run!.phase === 'gate');
     const p = g.run!.poison!;
@@ -823,7 +823,7 @@ describe('old saves', () => {
       { id: 904, base: 'band', rarity: 'common', tier: 1, plus: 5, affixes: [] },
     ];
     const save = migrateSave(old)!;
-    expect(save.version).toBe(5);
+    expect(save.version).toBe(6);
     // One item per kind, the biggest; upgrades and rolled stats are gone; kinds that no longer exist are dropped.
     expect(save.collection.map((i) => [i.id, i.base, i.rarity, i.tier]).sort()).toEqual([
       [900, 'band', 'rare', 1],
@@ -865,14 +865,24 @@ describe('old saves', () => {
     expect(c.xp).toBeLessThan(xpToNext(11));
     const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
     expect(spent).toBeLessThanOrEqual((c.level - 1) * POINTS_PER_LEVEL);
-    expect(unspentPoints(c)).toBe(1);
-    expect(c.points).toEqual({ health: 12, armor: 6, power: 9, speed: 2 });
+    expect(unspentPoints(c)).toBe(0);
+    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
     // Three tree skills, but level 11 has earned two skill points: the tree is handed back.
     expect(c.tree).toEqual({});
     expect(c.treeXp).toBeGreaterThan(1234);
     expect(c.skills).toEqual(['cleave', 'bash', 'ironwill', 'secondwind']);
     // Once upgraded, nothing changes on the next load.
     expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(old))))!.chars.knight).toEqual(c);
+  });
+
+  it('fit three points a level into one, three times the size', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 5;
+    Object.assign(old.chars.knight, { level: 11, points: { health: 12, armor: 6, power: 9, speed: 2 } });
+    const c = migrateSave(old)!.chars.knight;
+    expect(c.level).toBe(11);
+    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
   });
 
   it('come through a save and load unchanged once upgraded', () => {
@@ -903,7 +913,7 @@ describe('applying a whole build', () => {
     c.equipment.weapon = worn;
     g.save.shop = [offered];
     g.save.gold = 10_000;
-    return { g, packed, offered, build: { points: { health: 1, armor: 0, power: 3, speed: 1 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
+    return { g, packed, offered, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
   }
 
   it('sets points and skills and wears an item from the collection, keeping the old one there', () => {
@@ -913,7 +923,7 @@ describe('applying a whole build', () => {
     build.equipment.weapon = packed;
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
-    expect(c.points).toEqual({ health: 1, armor: 0, power: 3, speed: 1 });
+    expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0 });
     expect(c.skills).toEqual(['cleave', 'bash']);
     expect(c.equipment.weapon).toBe(packed);
     expect(g.save.collection).toContain(old);

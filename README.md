@@ -53,9 +53,9 @@ climb keeps running while you manage things.
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
 - **Stats.** Four stats, each with its own job. Levels are slow (a tower
-  takes about a dozen) and each gives 3 points to spend and nothing else, so
-  the climber is what you make of them. A point is big: 75 health, 13.5
-  armor, 8 power or 0.10 speed. Points can be moved around freely.
+  takes about a dozen) and each gives one point to spend and nothing else, so
+  the climber is what you make of them. A point is big: 225 health, 40
+  armor, 24 power or 0.30 speed. Points can be moved around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.
   - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
