@@ -2,13 +2,15 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
+import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unchosenRows, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
+import { SLOTS } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, openPlanner, setCamera, setTab, startClimb, toggleAuto, toggleLegend, ui } from '../store';
+import { act, game, go, openPlanner, setCamera, setTab, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
+import { focusRow } from './TreeTab';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -356,8 +358,10 @@ function chores(): Chore[] {
   const out: Chore[] = [];
   const points = unspentPoints(c);
   if (points > 0) out.push({ id: 'points', open: () => setTab('build'), icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
-  const better = game.save.backpack.filter(isUpgrade).length;
-  if (better > 0) out.push({ id: 'pack', open: () => setTab('items'), icon: 'armor', text: `${better} better ${better === 1 ? 'item' : 'items'} in your pack` });
+  const waiting = unchosenRows(c);
+  if (waiting.length > 0) out.push({ id: 'skills', open: () => act(() => focusRow(waiting[0])), icon: 'star', text: waiting.length === 1 ? 'A new skill to choose in the tree' : `${waiting.length} skills to choose in the tree` });
+  const empty = SLOTS.filter((slot) => !c.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
+  if (empty > 0) out.push({ id: 'empty', open: () => setTab('items'), icon: 'armor', text: `${empty} empty ${empty === 1 ? 'slot' : 'slots'} you have an item for` });
   const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
   if (deals > 0) out.push({ id: 'shop', open: openPlanner, icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
   return out;
@@ -372,6 +376,8 @@ function ResultBody({ r }: { r: RunResult }) {
   const tower = TOWERS[run.towerId];
   const c = hero(game);
   const levels = ui.climbStart ? c.level - ui.climbStart.level : 0;
+  const sold = r.loot.filter((item) => r.sold.includes(item.id));
+  const kept = r.loot.filter((item) => !r.sold.includes(item.id));
   const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
   const line =
     r.outcome === 'fell'
@@ -420,15 +426,21 @@ function ResultBody({ r }: { r: RunResult }) {
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
 
-      {r.loot.length > 0 && (
+      {kept.length > 0 && (
         <div class="gate-loot">
-          <span class="muted fs14">Found</span>
-          {r.loot.slice(-5).map((item) => (
+          <span class="muted fs14">Kept</span>
+          {kept.slice(-5).map((item) => (
             <div style={css({ width: 36 })} key={item.id}>
               <ItemTile item={item} where="loot" height={36} icon={24} />
             </div>
           ))}
-          {r.loot.length > 5 && <span class="muted fs14">+{r.loot.length - 5}</span>}
+          {kept.length > 5 && <span class="muted fs14">+{kept.length - 5}</span>}
+        </div>
+      )}
+      {sold.length > 0 && (
+        <div class="gate-sold muted fs14" {...tipProps('Finds you had already', 'Items of a kind you already have, no better than yours, are sold on the spot. The gold is counted in the climb\'s gold.')}>
+          {kept.length === 0 ? 'Found' : 'Also found'} {sold.length} {sold.length === 1 ? 'item' : 'items'} you had as good or better: sold for <Coin size={13} />
+          {fmt(sold.reduce((n, i) => n + sellValue(i), 0))}
         </div>
       )}
 
@@ -445,7 +457,7 @@ function ResultBody({ r }: { r: RunResult }) {
       )}
       {r.missed.length > 0 && (
         <div class="gate-missed">
-          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold or backpack room.
+          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold, or you found one as good on the way.
         </div>
       )}
 

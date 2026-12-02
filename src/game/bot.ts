@@ -1,48 +1,48 @@
-import { TOWERS, blockShare, classTree, rankCost, skillSlots } from './data';
-import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUpgrade, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, rankProblem, sellItem, skillChoices, skillKnown, skillCooldown, skillNumbers, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
+import { SKILL_ROWS, TOWERS, blockShare } from './data';
+import { allocate, beginClimb, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
+/**
+ * How the bot spreads its points, round and round. Checked against forecasts of
+ * every split in quarters: the knight does best spread evenly, the spellwright
+ * leaning on power with some speed for her spells.
+ */
 const ORDER: Record<string, StatId[]> = {
-  knight: ['power', 'health', 'armor', 'power', 'health', 'speed'],
-  spellwright: ['power', 'health', 'power', 'health', 'armor', 'speed'],
+  knight: ['health', 'power', 'armor', 'speed', 'health', 'power'],
+  spellwright: ['power', 'health', 'speed', 'power', 'health', 'armor'],
 };
 
-/** Damage of the timed skills, as a multiple of power, with the tree counted. */
+/** Damage of the timed skills, as a multiple of power. */
 function spellHits(n: ReturnType<typeof skillNumbers>): Record<string, number> {
   return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb };
 }
 
 /**
- * Which skills the bot keeps in its slots, best first. A rule of thumb like
- * buildWorth, checked against the pacing test rather than worked out.
+ * Which skill the bot chooses in each row of the tree, by tower: the first of
+ * a row's skills listed here wins. A rule of thumb like buildWorth, checked
+ * against forecasts of each row's two skills rather than worked out.
  */
-const SKILL_ORDER: Record<string, string[]> = {
-  knight: ['cleave', 'bash', 'ironwill', 'secondwind', 'unbroken', 'bulwark', 'laststand', 'warcry', 'rend', 'executioner', 'riposte'],
-  spellwright: ['ember', 'ward', 'frost', 'siphon', 'storm', 'lifebind', 'tomb', 'quicken', 'meteor', 'wildfire', 'mirror'],
+export const BOT_PICKS: Record<string, Record<string, string[]>> = {
+  knight: {
+    crooked: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
+    fangs: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
+  },
+  spellwright: {
+    // Glacial Tomb over Frost Script: freezing the Bell Warden keeps the Spire's boss from becoming a wall.
+    crooked: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
+    fangs: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
+  },
 };
 
-
-/** Spend skill points and tree XP, then fill the skill slots in the bot's order. */
+/** Choose a skill in every open row of the tree that has none yet. */
 function useTree(g: Game) {
   const c = hero(g);
-  const nodes = classTree(c.classId);
-  // Skill points go to the open skill the bot rates highest; XP to the cheapest rank on offer.
-  const rated = nodes.filter((n) => n.kind === 'skill').sort((a, b) => SKILL_ORDER[c.classId].indexOf(a.id) - SKILL_ORDER[c.classId].indexOf(b.id));
-  for (let guard = 0; guard < 100; guard++) {
-    const skill = rated.find((n) => !rankProblem(c, n.id));
-    if (skill) {
-      buyRank(g, skill.id);
-      continue;
-    }
-    // The cheapest rank on offer, so XP is spread over the tree rather than hoarded.
-    const minors = nodes.filter((n) => n.kind === 'minor' && !rankProblem(c, n.id));
-    if (!minors.length) break;
-    minors.sort((a, b) => rankCost(a, c.tree[a.id] ?? 0) - rankCost(b, c.tree[b.id] ?? 0));
-    buyRank(g, minors[0].id);
-  }
-  const known = skillChoices(c);
-  c.skills = SKILL_ORDER[c.classId].filter((id) => known.includes(id) && skillKnown(c, id)).slice(0, skillSlots(c.level));
+  const towerId = g.run?.towerId ?? g.save.towerId;
+  const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId].crooked;
+  // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
+  const rest = SKILL_ROWS[c.classId].map((r) => r.skills[0]);
+  c.skills = tidySkills(c.classId, c.level, [...c.skills, ...wanted, ...rest]);
 }
 
 /**
@@ -54,10 +54,10 @@ function useTree(g: Game) {
 export function buildWorth(c: Character, venom: boolean): number {
   const s = heroStats(c);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
-  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers(s).cleave) / cleaveEvery(s);
-  if (c.skills.includes('storm')) hits *= 1 + skillNumbers(s).storm / 5;
+  if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
+  if (c.skills.includes('storm')) hits *= 1 + skillNumbers().storm / 5;
   let spells = 0;
-  const hit = spellHits(skillNumbers(s));
+  const hit = spellHits(skillNumbers());
   for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
   const blocked = blockShare(s.armor);
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
@@ -77,7 +77,7 @@ function worthWith(g: Game, item: Item): number {
   return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g));
 }
 
-/** Put on whatever in the backpack makes the build worth most, slot by slot. */
+/** Put on whatever in the collection makes the build worth most, slot by slot. */
 function wearWhatSuits(g: Game) {
   const c = hero(g);
   // Twice over, because the best pick for one slot can depend on another (a mace wants armor).
@@ -85,7 +85,7 @@ function wearWhatSuits(g: Game) {
     for (const slot of SLOTS) {
       let best: Item | null = null;
       let worth = buildWorth(c, venomous(g));
-      for (const item of g.save.backpack) {
+      for (const item of g.save.collection) {
         if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
         const w = worthWith(g, item);
         if (w > worth * 1.001) {
@@ -98,7 +98,7 @@ function wearWhatSuits(g: Game) {
   }
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits, shop, sell the rest, upgrade. */
+/** What a sensible player does at the gate: spend points, wear what suits, shop. */
 export function manage(g: Game) {
   const c = hero(g);
   useTree(g);
@@ -119,13 +119,6 @@ export function manage(g: Game) {
       .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
     if (!offers.length || !buyItem(g, offers[0].item.id)) break;
     wearWhatSuits(g);
-  }
-  // The bot carries no spares: anything it did not put on is sold.
-  for (const item of [...g.save.backpack]) sellItem(g, item.id);
-  for (let guard = 0; guard < 50; guard++) {
-    const worn = SLOTS.map((s) => c.equipment[s]).filter((i): i is Item => !!i && canUpgrade(i));
-    worn.sort((a, b) => upgradeCost(a) - upgradeCost(b));
-    if (!worn.length || !upgradeItem(g, worn[0].id)) break;
   }
 }
 

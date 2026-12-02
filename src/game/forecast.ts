@@ -1,5 +1,5 @@
 import { T_GATE, TOWERS } from './data';
-import { beginClimb, enterTower, hero, heroStats, step } from './sim';
+import { beginClimb, enterTower, hero, heroStats, step, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -23,6 +23,7 @@ export interface Tally {
   depth: Sum;
   seconds: Sum;
   gold: Sum;
+  xp: Sum;
   /** Seconds the climbs took in all, counting the wait at the gate before each. */
   elapsed: number;
   /** How many climbs ended in each room, in climbing order, with clears counted in one extra slot at the end. */
@@ -46,12 +47,15 @@ export interface Forecast {
   seconds: number;
   /** Gold earned per minute of game time, counting the climb reward and the wait at the gate. */
   goldPerMinute: number;
+  /** Experience earned per minute of game time, counting the wait at the gate. */
+  xpPerMinute: number;
   /** How many climbs ended in each room, in climbing order; the last slot (index `totalRooms`) counts clears. */
   ends: number[];
-  /** Standard errors of the three averages above: how far luck alone could move them. */
+  /** Standard errors of the averages above: how far luck alone could move them. */
   depthError: number;
   secondsError: number;
   goldError: number;
+  xpError: number;
 }
 
 export interface SimulateOptions {
@@ -80,15 +84,13 @@ function climbSeed(n: number): number {
 }
 
 /**
- * Identifies everything about a climber that changes a forecast, the skill
- * tree included. Experience (and the tree XP waiting to be spent) is left out
- * on purpose so the forecast does not need redoing after every kill.
+ * Identifies everything about a climber that changes a forecast. Experience
+ * is left out on purpose so the forecast does not need redoing after every kill.
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and items are listed in a fixed order so the same build always gives the same key.
-  const tree = Object.keys(c.tree).sort().map((id) => [id, c.tree[id]]);
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b), tree]);
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
 }
 
 /** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */
@@ -144,7 +146,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
   const frozen = JSON.stringify(save);
-  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0) };
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0) };
 
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
@@ -159,6 +161,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       c.skills = [...options.build.skills];
     }
     const goldBefore = g.save.gold;
+    const xpBefore = xpEarned(c.level, c.xp);
 
     enterTower(g, towerId);
     beginClimb(g);
@@ -182,6 +185,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
     add(tally.gold, g.save.gold - goldBefore);
+    add(tally.xp, xpEarned(hero(g).level, hero(g).xp) - xpBefore);
     tally.elapsed += t + T_GATE;
   }
   return tally;
@@ -197,6 +201,7 @@ export function merge(a: Tally, b: Tally): Tally {
     depth: sum(a.depth, b.depth),
     seconds: sum(a.seconds, b.seconds),
     gold: sum(a.gold, b.gold),
+    xp: sum(a.xp, b.xp),
     elapsed: a.elapsed + b.elapsed,
     ends: a.ends.map((n, i) => n + b.ends[i]),
   };
@@ -219,10 +224,12 @@ export function summarize(t: Tally): Forecast {
     totalRooms: totalRooms(t.towerId),
     seconds: t.seconds[0] / t.climbs,
     goldPerMinute: t.gold[0] / t.climbs / minutesEach,
+    xpPerMinute: t.xp[0] / t.climbs / minutesEach,
     ends: t.ends,
     depthError: errorOf(t.depth, t.climbs),
     secondsError: errorOf(t.seconds, t.climbs),
     goldError: errorOf(t.gold, t.climbs) / minutesEach,
+    xpError: errorOf(t.xp, t.climbs) / minutesEach,
   };
 }
 

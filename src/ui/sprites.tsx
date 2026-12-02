@@ -26,7 +26,7 @@ const BURST_RAYS = 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2z
 const BURST_CORE = 'M4 4h4v4h-4z';
 
 /**
- * The loose parts of each enemy, back to front (see FoeSprite.tsx): a slime's
+ * The loose parts of each enemy, back to front (see render/foes.ts): a slime's
  * face slides around its body, a bat's wings beat, the bone guard's skull and
  * sword arm move on their own, the wraith swings its lantern and the Bell
  * Warden has arms and a bell for a head. The art for each part is in
@@ -93,6 +93,10 @@ export const ART: Record<string, Art> = {
   mantle: { size: 12, layers: [['#3fa7c9', 'M4 1h4v1h-4zM3 2h6v2h-6zM2 4h8v4h-8zM1 8h10v3h-10z'], ['#2a7a99', 'M4 5h1v6h-1zM7 5h1v6h-1z'], ['#ffc94a', 'M5 2h2v1h-2z']] },
   purse: { size: 12, layers: [['#8a5a3c', 'M4 1h4v1h-4zM5 2h2v2h-2zM3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z'], ['#c08a5c', 'M3 5h2v1h-2z'], ['#ffc94a', 'M4 3h4v1h-4zM5 6h2v3h-2z']] },
   vial: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#dbe4f0', 'M5 1h2v3h-2z'], ['#8be05c', 'M3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z'], ['#c9f7a8', 'M3 5h1v3h-1z']] },
+  horn: { size: 12, layers: [['#e8d7a8', 'M1 8h2v2h-2zM3 7h2v3h-2zM5 6h2v4h-2zM7 4h2v6h-2zM9 2h2v8h-2z'], ['#b39a68', 'M1 9h4v1h-4zM5 9h4v1h-4zM9 9h2v1h-2z'], ['#ffc94a', 'M4 7h1v3h-1zM8 4h1v6h-1z'], ['#5a3a24', 'M10 3h1v6h-1z'], ['#8a5a3c', 'M2 5h1v3h-1zM3 4h5v1h-5z']] },
+  pilgrim: { size: 12, layers: [['#8a7a5c', SHIRT], ['#c2b48f', 'M3 2h1v1h-1zM4 5h1v5h-1z'], ['#3fe0c5', 'M5 4h2v4h-2zM4 5h4v2h-4z'], ['#9ff7e6', 'M5 4h1v1h-1z']] },
+  aegis: { size: 12, layers: [['#9b7bf0', 'M1 1h10v1h-10z'], ['#5a3bb8', SHIELD], ['#3fe0c5', 'M5 3h2v1h-2zM4 4h1v2h-1zM7 4h1v2h-1zM5 6h2v1h-2zM5 7h2v2h-2z'], ['#9ff7e6', 'M5 4h2v2h-2z']] },
+  moss: { size: 12, layers: [['#4f8a3c', 'M3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM0 3h12v2h-12zM3 5h6v4h-6zM2 9h8v2h-8z'], ['#8be05c', 'M5 2h2v9h-2z'], ['#c9f7a8', 'M1 3h1v1h-1zM10 3h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1z']] },
 
   /* skills */
   cleave: { size: 12, layers: [['#ffe9a8', SLASH]] },
@@ -158,6 +162,11 @@ export const ART: Record<string, Art> = {
 };
 
 const cache = new Map<string, Refined>();
+
+/** A sprite's art as it is drawn: the final grid size and its colour layers. Also used for canvas images (render/bitmaps.ts). */
+export function spriteArt(name: string): Refined {
+  return refined(name);
+}
 
 function refined(name: string): Refined {
   let art = cache.get(name);

@@ -52,53 +52,90 @@ climb keeps running while you manage things.
 - **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
-- **Stats.** Health (you fall at 0), Armor (blocks `armor / (armor + 100)` of
-  every hit), Power (damage per hit) and Speed (hits per second). Each level
-  gives 3 points to spend; points can be moved around freely. Items can also
+- **Stats.** Four stats, each with its own job. Levels are slow (a tower
+  takes about a dozen) and each gives one point to spend and nothing else, so
+  the climber is what you make of them. A point is big: 225 health, 40
+  armor, 24 power or 0.30 speed. Points can be moved around freely.
+  - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
+    what carries you through big hits.
+  - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
+    usual size for its floor counts as 100. It shrugs off small, quick bites
+    (bats, spiders) and barely dents a boss's slam or a heavy blow.
+  - **Power**: damage per hit. Enemy armor works the same way against you, with
+    the hit's damage as its size, so big hits (power, crits, Cleave, Meteor
+    Verse) punch through Bone Guards, Gargoyles and bosses where quick small
+    hits glance off.
+  - **Speed**: hits per second, and skills come back sooner too, by the square
+    root of how much faster you are than your class's base speed.
+
+  After the first 5 seconds of a fight, enemies hit 3% harder for every
+  second it lasts, up to twice as hard, so ending fights
+  quickly is a defense of its own, one that health cannot buy. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills.** Up to five slots, opening at levels 1, 3, 6, 10 and 20. Skills
-  fire on their own in battle. Each class learns five skills by level; the
-  skill tree adds six more.
-- **Skill tree.** The Tree tab holds one tree per class, drawn growing up
-  from its trunk. The trunk is a minor upgrade to the class's first skill
-  (Cleave, Ember Glyph); it forks into an attacking half and a holding-on
-  half, and those fork again, out to four tips. Minor upgrades have five
-  ranks and make one skill a little better per rank (Cleave hits for 12% more
-  of your power, Second Wind heals 3% more, Bulwark comes back 0.6s sooner
-  and so on); three ranks open what grows out of them. New skills cost a skill
-  point, one every ten levels, and open the minor upgrades above them. Ranks
-  cost XP: every XP earned also lands in a pool to spend in the tree, so
-  spending it never costs a level. The new skills are Rend, War Cry, Last
-  Stand, Executioner, Riposte and Unbroken for the Knight, and Meteor Verse,
-  Glacial Tomb, Quickened Ink, Wildfire, Mirror Page and Lifebind for the
-  Spellwright. They compete with the level skills for slots. The tree can be
-  reset at any time for a full refund, and skill descriptions everywhere show
-  the numbers with the tree counted in.
+- **Skills and the skill tree.** A class's skills are its skill tree, on the
+  Tree tab: rows drawn growing up from a trunk. The trunk is the class's own
+  skill (Cleave, Ember Glyph), always in use. Every row above it opens at a
+  level (2, 3, 4, 8 and 14) and holds two skills that do the same job in
+  different ways. The climber uses one skill from each open row, and every
+  skill in use fights: there are no slots, no skill points and no XP to spend.
+  Choosing is one click, and the choice stays: the card under the tree sets a
+  row's two skills side by side with the numbers the climber would get, and
+  the planner can forecast either, so it pays to look before choosing.
+  - Knight: Shield Bash or War Cry (control), Iron Will or Riposte (guard),
+    Second Wind or Unbroken (recovery), Bulwark or Last Stand (last line),
+    Rend or Executioner (finisher).
+  - Spellwright: Ward Page or Siphon Verse (protection), Frost Script or
+    Glacial Tomb (control), Storm Canto or Meteor Verse (power), Mirror Page
+    or Lifebind (binding), Wildfire or Quickened Ink (mastery).
+
+  The two skills of a row are close overall and differ by situation: Iron
+  Will halves poison and is the pick in the Twin Fangs, where Riposte falls
+  behind; in the Spire they are even. Ward Page halves poison too, and a ward
+  soaks up the rest while it holds, so a Spellwright who wards (with Mirror
+  Page) keeps pace in the Fangs with one who heals (Siphon Verse with
+  Lifebind). Rows also work together: Mirror Page bursts the wards Ward Page
+  puts up, and Lifebind turns Siphon's healing into wards. A new row is named on the level bar
+  before it opens, then called out in the log, on the Tree tab's badge, on the
+  Build tab and on the gate card until something is chosen.
+- **Resetting the tree.** A reset empties every row (the class's own skill
+  stays) so they can be chosen again, for gold: 250 per climber level,
+  doubled for every earlier reset. The first clear of each tower takes one
+  doubling back off, so a new tower is a cheaper moment to rethink the build.
+  A level 4 climber pays 1,000 for a first reset and 2,000 for a second; at
+  level 11, about when the Spire is cleared, a first reset is 2,750.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
   equipped: gear drops from enemies (with a guarantee after a dry spell) or is
-  bought at the gate. Every slot has several **kinds**, and a kind only ever
-  gives things: what sets them apart is what each one does not give. A Tower
-  Shield is a lot of armor and throws blocked damage back; a Buckler is a
-  little armor, some speed and a chance to block a hit outright. Most kinds do
-  one thing that stats cannot (the Greataxe brings Cleave round sooner, the
-  Warden's Mace turns armor into power, the Blood Psalter heals from damage
-  dealt), so the kinds you wear shape the build your stat points pay for.
-  There is no best item and no "equip best": a green arrow only marks a bigger
-  version of a kind you already wear, or something for an empty slot.
-- **Tiers, rarity and upgrades.** Gear comes in **tiers**, one per tower: the
-  Spire drops and sells tier I, the Fangs tier II, with bigger stats and
-  prices. What a kind does is the same in every tier. Inside a tower, higher
-  floors drop rarer items (rarer items have bigger stats and roll more bonus
-  stats), and gold buys up to five upgrades for an item, each adding 18% of
-  its starting stats. A freshly found item of the next tier is not yet better
-  than a fully upgraded one of the last. Items can be sold one at a time, or
-  all the outclassed ones at once: wrong class, a smaller version of what you
-  wear, or weaker gear from an earlier tower.
+  bought at the gate. Every slot has at least three **kinds** for each class,
+  and every kind is a **trade-off**: it gives some stats and often one thing
+  stats cannot do, and it costs a share of one of your stats. A Tower Shield is
+  a lot of armor and throws blocked damage back, for 10% of your speed; a
+  Buckler is a little armor, some speed and a chance to block a hit outright,
+  for 6% of your health; a War Horn shortens skill cooldowns for 10% of your
+  armor. The cost is taken off the whole stat, so it bites harder the more of
+  that stat a build has. There is no best item and no "equip best": which kinds
+  to wear is the build's call.
+- **The collection.** You keep one item of every kind: the best one found. A
+  find of a kind you have only replaces it if it is better, and what you wear
+  of that kind is replaced with it at once; anything else is sold on the spot
+  for gold. A first item for an empty slot goes straight on. The Items tab
+  shows every kind for your class by slot, worn ones marked, kinds still to be
+  found in shadow. The other class's gear is collected too, for when it climbs.
+- **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
+  Spire drops and sells tier I, the Fangs tier II. Within a tower an item is
+  **common, uncommon, rare, epic, legendary or unique**, and its stats are
+  fixed by kind, tier and rarity. Rare and better items also have a
+  **quality**: one of their stats is 3% to 15% bigger. Every rarity beats the
+  best quality of the one below. Higher floors find rarer items, elites and
+  chests more so, and a boss a little more again; **uniques drop only from
+  bosses**. Rare turns up within a few climbs, epic takes many, legendary
+  comes around the time a tower is cleared, and a unique takes farming the
+  boss. A tower's uniques stay ahead of the next tower's items up to rare;
+  its epics are where the new tower takes over.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of
@@ -120,12 +157,14 @@ climb keeps running while you manage things.
 - **Orders.** While the shop is closed, shop items can still be ordered, from
   the planner: they are bought the moment the climber is back
   at the gate, before the shop restocks, with the gold the climb earned. Applying
-  a plan during a climb puts its points, skills and backpack items on at once
+  a plan during a climb puts its points, skills and collection items on at once
   and orders its shop items to be bought and worn on the way back in. An order
-  that cannot be paid for (or has no backpack room) is let go, and the gate says
-  so.
+  that cannot be paid for (or was beaten by a find on the way) is let go, and
+  the gate says so.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb, but takes orders.
+  It only stocks kinds you lack or bigger ones than yours, and never above
+  rare: anything rarer has to be found.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
@@ -164,7 +203,8 @@ climb keeps running while you manage things.
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
 tower is a slope and not a wall: an efficient player who uses the skill tree
-clears the Spire in about two hours and the Fangs in three to four more. A new
+clears the Spire in about two hours and the Fangs in two and a half to three
+and a half more. A new
 tower starts fast (the first climb gets several floors in) before it slows
 again.
 `src/game/balance.test.ts` pins all of this down.
@@ -190,17 +230,17 @@ when loaded. There is no offline progress yet.
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
-| `src/ui/TreeTab.tsx` | The skill tree tab: the three branches, the node being looked at, buying ranks and skills |
+| `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
-| `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
-| `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
-| `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
-| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and sword arm, lantern, bell and arms) |
-| `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
-| `src/foes.css` | All enemy animation: idle, wind-up, attack, flinch, entrance, death, elites |
+| `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), enemy rigs and drawing (`figure.ts`, `foes.ts`), the climbers (`hero.ts`), effects as trees of boxes (`fx.ts`) and every effect (`effects.ts`), the scene's figures (`scene.ts`) and the frame loop (`loop.ts`) |
+| `src/ui/FxLayer.tsx` | The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run |
+| `src/ui/SceneLayer.tsx` | Holds the room's enemies for the canvas to paint |
+| `src/ui/climbView.ts` | What the climber shows and where things stand, worked out from the run for the canvas and the DOM alike |
+| `src/ui/FoeFigure.tsx` | An enemy in the room: notes when its moves start, and leaves an empty box for its plate and shadow while the canvas draws it |
+| `src/ui/HeroFigure.tsx` | A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own |
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,

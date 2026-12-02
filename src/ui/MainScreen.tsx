@@ -1,9 +1,9 @@
 import { useRef } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
-import { doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
+import { changeCount, doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
-import { Hold } from './Hold';
+import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
 import { Planner } from './Planner';
@@ -84,7 +84,10 @@ export function MainScreen() {
   const roomAsleep = settled && cam !== 'room';
   return (
     <div class="screen main">
-      <Hud />
+      {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
+      <Keep deps={[game.save.gold, game.save.speed, game.save.autoClimb, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
+        <Hud />
+      </Keep>
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
           <div class={`layer layer-tower ${towerAsleep ? 'asleep' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>

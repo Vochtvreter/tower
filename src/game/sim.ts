@@ -1,6 +1,4 @@
 import {
-  AFFIX,
-  BACKPACK_SIZE,
   BASE_CRIT,
   DROP_CHANCE,
   CLASSES,
@@ -22,21 +20,23 @@ import {
   ITEM_PRICE,
   MAX_CRIT,
   POINTS_PER_LEVEL,
+  pointsText,
   POINT_VALUE,
-  MAX_PLUS,
-  PLUS_STEP,
-  RARITY_AFFIXES,
+  MAX_COST,
+  QUALITY_MAX,
+  QUALITY_MIN,
+  QUALITY_RARITIES,
   RARITY_MULT,
+  RARITY_NAME,
+  RARITY_WEIGHTS,
   RARITY_VALUE,
   ROOM_HEAL,
   SHOP_SIZE,
   SKILLS,
-  TREE,
+  SKILL_ROWS,
   TIER_GOLD,
   TIER_SCALE,
   TIER_SCALE_SOFT,
-  UPGRADE_GROWTH,
-  UPGRADE_PRICE,
   TOWERS,
   TOWER_ORDER,
   T_CLIMB,
@@ -49,27 +49,25 @@ import {
   T_WALK,
   VENOM_SHARE,
   VENOM_TIME,
+  HIT_SIZE,
+  USUAL_HIT,
   blockShare,
-  classSkills,
+  furyOf,
   climbReward,
   depthSteps,
   dropPityLimit,
   floorDepth,
   floorEnemyPool,
   towerTier,
-  skillPointsAt,
-  skillSlots,
-  maxRank,
-  rankCost,
-  rankToOpen,
-  classTree,
-  SKILL_POINT_EVERY,
+  rowOf,
+  rowsOpen,
+  skillLevel,
+  treeResetCost,
   xpToNext,
 } from './data';
-import type { TowerDef, TreeNode } from './data';
+import type { DropSource, TowerDef } from './data';
 import type {
   ActKind,
-  Affix,
   BonusStat,
   Build,
   Character,
@@ -85,6 +83,7 @@ import type {
   LogLine,
   Order,
   Outcome,
+  Quality,
   Rarity,
   Run,
   RunResult,
@@ -92,7 +91,7 @@ import type {
   Slot,
   StatId,
 } from './types';
-import { BONUS_STATS, SLOTS, STAT_IDS } from './types';
+import { BONUS_STATS, RARITIES, SLOTS, STAT_IDS } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Random numbers (deterministic from save.seed)                       */
@@ -131,23 +130,17 @@ function tierIndex(item: Item): number {
   return Math.min(TIER_SCALE.length - 1, Math.max(0, item.tier - 1));
 }
 
-/** Everything an item grants in stats: its kind's own lines plus its rolled bonus stats. */
+/** Everything an item grants in stats: its kind's own lines grown by tier, rarity and quality. */
 export function itemStats(item: Item): ItemStats {
   const kind = ITEM_KINDS[item.base];
   const t = tierIndex(item);
-  const grown = 1 + PLUS_STEP * item.plus;
-  const size = (stat: BonusStat) => (stat === 'speed' || stat === 'crit' ? TIER_SCALE_SOFT[t] : TIER_SCALE[t]) * grown;
-  const raw: ItemStats = {};
-  for (const stat of BONUS_STATS) {
-    const own = kind.stats[stat];
-    if (own !== undefined) raw[stat] = own * size(stat) * RARITY_MULT[item.rarity];
-  }
-  for (const affix of item.affixes) {
-    raw[affix.stat] = (raw[affix.stat] ?? 0) + AFFIX[affix.stat] * size(affix.stat) * affix.roll;
-  }
   const out: ItemStats = {};
   for (const stat of BONUS_STATS) {
-    if (raw[stat] !== undefined) out[stat] = roundStat(stat, raw[stat]!);
+    const own = kind.stats[stat];
+    if (own === undefined) continue;
+    const size = stat === 'speed' || stat === 'crit' ? TIER_SCALE_SOFT[t] : TIER_SCALE[t];
+    const quality = item.quality?.stat === stat ? 1 + item.quality.bonus : 1;
+    out[stat] = roundStat(stat, own * size * RARITY_MULT[item.rarity] * quality);
   }
   return out;
 }
@@ -157,12 +150,17 @@ export function itemEffect(item: Item) {
   return ITEM_KINDS[item.base].effect;
 }
 
+/** What wearing the item costs: a share of one stat's total. The same in every tier and rarity. */
+export function itemCost(item: Item) {
+  return ITEM_KINDS[item.base].cost;
+}
+
 export function noEffects(): Effects {
   return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0, goldFind: 0, antivenom: 0 };
 }
 
 export function itemName(item: Item): string {
-  return `${ITEM_KINDS[item.base].name}${item.plus > 0 ? ` +${item.plus}` : ''}`;
+  return ITEM_KINDS[item.base].name;
 }
 
 export function itemSlot(item: Item): Slot {
@@ -174,20 +172,21 @@ export function canUse(item: Item, classId: ClassId): boolean {
   return c === null || c === classId;
 }
 
-/** How big an item's own stat lines are next to a common, unupgraded tier I item of its kind. */
-function itemSize(item: Item): number {
-  return TIER_SCALE[tierIndex(item)] * RARITY_MULT[item.rarity] * (1 + PLUS_STEP * item.plus);
+/**
+ * How big an item is next to a common tier I item of its kind: tier, then
+ * rarity, then quality. A rarity step is bigger than any quality, and a tower's
+ * best items stay ahead of the next tower's commonest ones.
+ */
+export function itemRank(item: Item): number {
+  return TIER_SCALE[tierIndex(item)] * RARITY_MULT[item.rarity] * (1 + (item.quality?.bonus ?? 0) / 4);
 }
 
 /**
- * True when `item` is the same kind as `than` and plainly bigger as it stands,
- * counting tier, rarity and upgrades. A fresh item of the next tier does not
- * outrank a fully upgraded one of the last until it has upgrades of its own.
- * Different kinds never outrank one another; which of those to wear is the
- * player's call.
+ * True when `item` is the same kind as `than` and bigger. Different kinds
+ * never outrank one another; which of those to wear is the player's call.
  */
 export function outranks(item: Item, than: Item): boolean {
-  return item.base === than.base && itemSize(item) > itemSize(than) + 1e-9;
+  return item.base === than.base && itemRank(item) > itemRank(than) + 1e-9;
 }
 
 /** What the gate shop charges for an item. */
@@ -195,54 +194,43 @@ export function buyPrice(item: Item): number {
   return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * RARITY_VALUE[item.rarity]);
 }
 
+/** Gold paid for a find the collection already has as good or better. */
 export function sellValue(item: Item): number {
   return Math.max(1, Math.round(buyPrice(item) * 0.25));
 }
 
-const UPGRADE_RARITY: Record<Rarity, number> = { common: 0.8, uncommon: 1, rare: 1.25, epic: 1.6 };
-
-export function canUpgrade(item: Item): boolean {
-  return item.plus < MAX_PLUS;
-}
-
-export function upgradeCost(item: Item): number {
-  return Math.round(UPGRADE_PRICE * Math.pow(UPGRADE_GROWTH, item.plus) * TIER_GOLD[tierIndex(item)] * UPGRADE_RARITY[item.rarity]);
-}
-
-function rollAffixes(g: Game, rarity: Rarity): Affix[] {
-  const pool = [...BONUS_STATS];
-  const out: Affix[] = [];
-  for (let i = 0; i < RARITY_AFFIXES[rarity]; i++) {
-    const at = Math.floor(rand(g) * pool.length);
-    const stat = pool.splice(at, 1)[0];
-    out.push({ stat, roll: Math.round((0.7 + rand(g) * 0.3) * 100) / 100 });
-  }
-  return out;
+/** A rare or better item's quality: one of its kind's stats, a little bigger. */
+function rollQuality(g: Game, base: string, rarity: Rarity): Quality | undefined {
+  if (!QUALITY_RARITIES.includes(rarity)) return undefined;
+  const stats = BONUS_STATS.filter((s) => ITEM_KINDS[base].stats[s] !== undefined);
+  const stat = pick(g, stats);
+  return { stat, bonus: Math.round((QUALITY_MIN + rand(g) * (QUALITY_MAX - QUALITY_MIN)) * 100) / 100 };
 }
 
 function makeItem(g: Game, base: string, rarity: Rarity, tier: number): Item {
-  return { id: g.save.nextItemId++, base, rarity, tier, plus: 0, affixes: rollAffixes(g, rarity) };
+  const item: Item = { id: g.save.nextItemId++, base, rarity, tier };
+  const quality = rollQuality(g, base, rarity);
+  if (quality) item.quality = quality;
+  return item;
 }
 
-type Quality = 'normal' | 'good' | 'best' | 'shop';
-
 /**
- * Roll a rarity. `progress` is how far up the tower the item comes from, 0 at
- * the gate to 1 at the top: gear does not grow floor by floor inside a tower,
- * so the higher floors pay off in rarer finds instead.
+ * Roll a rarity from the weights for where the item comes from. `progress` is
+ * how far up the tower, 0 at the gate to 1 at the top: gear does not grow
+ * floor by floor inside a tower, so the higher floors pay off in rarer finds.
  */
-function rollRarity(g: Game, quality: Quality, progress: number): Rarity {
-  const r = rand(g) * (1 - 0.6 * Math.min(1, Math.max(0, progress)));
-  switch (quality) {
-    case 'best':
-      return r < 0.5 ? 'epic' : 'rare';
-    case 'good':
-      return r < 0.08 ? 'epic' : r < 0.35 ? 'rare' : r < 0.8 ? 'uncommon' : 'common';
-    case 'shop':
-      return r < 0.04 ? 'epic' : r < 0.18 ? 'rare' : r < 0.5 ? 'uncommon' : 'common';
-    default:
-      return r < 0.01 ? 'epic' : r < 0.07 ? 'rare' : r < 0.32 ? 'uncommon' : 'common';
+function rollRarity(g: Game, source: DropSource, progress: number): Rarity {
+  const p = Math.min(1, Math.max(0, progress));
+  const weights = RARITIES.map((r) => {
+    const [low, high] = RARITY_WEIGHTS[source][r];
+    return low + (high - low) * p;
+  });
+  let roll = rand(g) * weights.reduce((n, w) => n + w, 0);
+  for (let i = 0; i < RARITIES.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return RARITIES[i];
   }
+  return RARITIES[0];
 }
 
 /** How far up its tower a floor (1-based) is, 0..1. */
@@ -251,12 +239,49 @@ function towerProgress(tower: TowerDef, floor: number): number {
 }
 
 /** Roll a drop for a floor (1-based) of a tower: any kind, mostly ones the class can use. */
-function rollItem(g: Game, tower: TowerDef, floor: number, quality: Quality): Item {
+function rollItem(g: Game, tower: TowerDef, floor: number, source: DropSource): Item {
   const classId = g.save.classId ?? 'knight';
   const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
   const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
-  return makeItem(g, kind.id, rollRarity(g, quality, towerProgress(tower, floor)), towerTier(tower));
+  return makeItem(g, kind.id, rollRarity(g, source, towerProgress(tower, floor)), towerTier(tower));
+}
+
+/* ------------------------------------------------------------------ */
+/* The collection                                                      */
+/* ------------------------------------------------------------------ */
+
+/** The item the collection holds of a kind, if any. */
+export function owned(g: Game, base: string): Item | undefined {
+  return g.save.collection.find((i) => i.base === base);
+}
+
+/** True when the collection would take the item: a kind not held yet, or a bigger one of a held kind. */
+export function wouldKeep(g: Game, item: Item): boolean {
+  const have = owned(g, item.base);
+  return !have || outranks(item, have);
+}
+
+/**
+ * Put an item in the collection. A kind not held yet is added; a bigger one
+ * takes the place and the id of the one held, and every climber wearing that
+ * kind wears the new one. Anything else is not kept. Returns the item as
+ * stored, or null if it was not kept.
+ */
+export function storeItem(g: Game, item: Item): Item | null {
+  const have = owned(g, item.base);
+  if (have && !outranks(item, have)) return null;
+  const stored: Item = have ? { ...item, id: have.id } : { ...item };
+  if (have) g.save.collection[g.save.collection.indexOf(have)] = stored;
+  else g.save.collection.push(stored);
+  const slot = itemSlot(stored);
+  for (const c of Object.values(g.save.chars)) {
+    if (c.equipment[slot]?.base === stored.base) c.equipment[slot] = stored;
+  }
+  // A first item for an empty slot goes straight on.
+  const c = hero(g);
+  if (!have && !c.equipment[slot] && canUse(stored, c.classId)) c.equipment[slot] = stored;
+  return stored;
 }
 
 /* ------------------------------------------------------------------ */
@@ -265,14 +290,14 @@ function rollItem(g: Game, tower: TowerDef, floor: number, quality: Quality): It
 
 export function heroStats(c: Character): HeroStats {
   const cls = CLASSES[c.classId];
-  const lv = c.level - 1;
-  let health = cls.base.health + cls.perLevel.health * lv + c.points.health * POINT_VALUE.health;
+  let health = cls.base.health + c.points.health * POINT_VALUE.health;
   let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
-  let power = cls.base.power + cls.perLevel.power * lv + c.points.power * POINT_VALUE.power;
+  let power = cls.base.power + c.points.power * POINT_VALUE.power;
   let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
   let crit = BASE_CRIT;
   let regen = 0;
   const fx = noEffects();
+  const cost: Record<StatId, number> = { health: 0, armor: 0, power: 0, speed: 0 };
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (!item) continue;
@@ -285,24 +310,34 @@ export function heroStats(c: Character): HeroStats {
     regen += s.regen ?? 0;
     const effect = itemEffect(item);
     if (effect) fx[effect.id] += effect.value;
+    const paid = itemCost(item);
+    cost[paid.stat] += paid.share;
   }
+  // What the worn kinds cost comes off the totals, items included.
+  const keep = (stat: StatId) => 1 - Math.min(MAX_COST, cost[stat]);
+  health *= keep('health');
+  armor *= keep('armor');
+  power *= keep('power');
+  speed *= keep('speed');
   // Quickened Ink works like the orb's haste, and shares its cap.
-  if (c.skills.includes('quicken')) fx.haste += 0.2;
+  if (c.skills.includes('quicken')) fx.haste += skillNumbers().quicken;
   // Wildfire's crit chance is counted with the rest.
-  if (c.skills.includes('wildfire')) crit += 10;
+  if (c.skills.includes('wildfire')) crit += skillNumbers().wildfireCrit;
   fx.avoid = Math.min(0.6, fx.avoid);
   fx.haste = Math.min(0.6, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
   power += Math.round(armor) * fx.armorDamage;
+  speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
     armor: Math.round(armor),
     power: Math.round(power * 10) / 10,
-    speed: Math.round(speed * 100) / 100,
+    speed,
+    // Skills feel speed half as much as hits do (the square root), so a speed build cannot keep Bulwark up nonstop.
+    tempo: Math.sqrt(speed / cls.base.speed),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
     regen: Math.round(regen * 10) / 10,
     fx,
-    ranks: c.tree,
   };
 }
 
@@ -311,59 +346,61 @@ export function cleaveEvery(stats: HeroStats): number {
   return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
 }
 
-/** A timed skill's cooldown in seconds, with what is worn and the tree. */
+/** A timed skill's cooldown in seconds, with speed, what is worn and the tree. */
 export function skillCooldown(stats: HeroStats, skillId: string): number {
-  const base = (SKILLS[skillId].cooldown ?? 0) - (skillId === 'bulwark' ? treeBonus(stats, 'shieldwall') : 0);
-  return base * (1 - stats.fx.haste);
+  const base = SKILLS[skillId].cooldown ?? 0;
+  return (base * (1 - stats.fx.haste)) / Math.max(0.1, stats.tempo);
 }
 
 /* ------------------------------------------------------------------ */
-/* Skill tree                                                          */
+/* Skills and the skill tree                                           */
 /* ------------------------------------------------------------------ */
-
-/** What the ranks bought in a minor upgrade add up to (0 if none are bought). */
-export function treeBonus(stats: HeroStats, nodeId: string): number {
-  return (stats.ranks[nodeId] ?? 0) * TREE[nodeId].per;
-}
 
 /**
- * The numbers each skill works with once the tree is counted. Everything that
- * fights, describes or rates a skill reads them from here.
+ * The numbers each skill works with. Everything that fights, describes or
+ * rates a skill reads them from here, so retuning a skill is one line.
  */
-export function skillNumbers(stats: HeroStats) {
-  const b = (id: string) => treeBonus(stats, id);
+export function skillNumbers() {
   return {
-    cleave: 2.2 + b('honed'),
-    bash: 1 + b('heavyrim'),
-    bashStun: 1.5 + 0.1 * (stats.ranks.heavyrim ?? 0),
-    ironwill: 0.4 + b('ironhide'),
-    secondwind: 0.3 + b('deepbreath'),
-    rendCut: 1.2,
-    rendOpen: 0.3 + b('deepcuts'),
+    cleave: 2.6,
+    bash: 1.4,
+    bashStun: 1.5,
+    ironwill: 0.6,
+    /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
+    ironwillMaxHit: 1.25,
+    /** Share of poison an Iron Will knight shrugs off. */
+    ironwillVenom: 0.5,
+    secondwind: 0.35,
+    rendCut: 1.5,
+    rendOpen: 0.35,
     rendTime: 4,
-    warcry: 0.35,
-    warcryTime: 6,
-    executeBelow: 0.4,
-    execute: 0.6,
-    riposteChance: 0.2,
+    warcry: 0.4,
+    warcryTime: 8,
+    executeBelow: 0.5,
+    execute: 0.7,
+    riposteChance: 0.25,
     riposteSoften: 0.5,
-    riposte: 1.5,
-    laststand: 0.25,
-    unbroken: 0.015,
-    ember: 1.8 + b('kindling'),
-    ward: 0.1 + b('vellum'),
-    frost: 1.2,
-    frostSlow: 0.4 + b('rime'),
-    siphon: 0.07 + b('hunger'),
-    storm: 1.2 + b('thunder'),
-    meteor: 4 + b('pyre'),
-    wildfireCrit: 10,
-    wildfire: 0.5,
-    tomb: 1.5,
-    tombStun: 2.5,
-    mirror: 3,
-    lifebind: 0.2,
+    riposte: 1.8,
+    laststand: 0.35,
+    unbroken: 0.02,
+    ember: 2.2,
+    ward: 0.16,
+    /** Share of poison Ward Page turns aside. */
+    wardVenom: 0.5,
+    frost: 1.6,
+    frostSlow: 0.5,
+    siphon: 0.05,
+    storm: 1.9,
+    meteor: 6,
+    wildfireCrit: 12,
+    wildfire: 0.6,
+    tomb: 2.2,
+    tombStun: 2.75,
+    mirror: 4,
+    mirrorWard: 0.2,
+    lifebind: 0.3,
     lifebindHeal: 0.25,
+    quicken: 0.25,
   };
 }
 
@@ -371,17 +408,17 @@ const ordinal = (n: number) => `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
-/** A skill's description with the tree's upgrades and worn items counted in. */
+/** A skill's description with speed and worn items counted in. */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c)): string {
-  const n = skillNumbers(stats);
+  const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
   switch (skillId) {
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power and stun the enemy for ${sec(n.bashStun)}.`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, HIT_SIZE * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
       return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
     case 'bulwark':
@@ -393,15 +430,15 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'riposte':
       return `${pct(n.riposteChance)} of enemy hits are parried: you take ${pct(n.riposteSoften)} less from them and strike back for ${pct(n.riposte)} power.`;
     case 'laststand':
-      return `Once per climb, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
+      return `Once per floor, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
     case 'unbroken':
       return `While below half health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
     case 'wildfire':
       return `+${n.wildfireCrit}% crit chance, and crits set the enemy burning for another ${pct(n.wildfire)} of their damage over 3s. Burning ignores armor.`;
     case 'mirror':
-      return `When one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
+      return `Enter every room behind a ward worth ${pct(n.mirrorWard)} of your health. Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
     case 'quicken':
-      return 'All your skill cooldowns are 20% shorter.';
+      return `All your skill cooldowns are ${pct(n.quicken)} shorter.`;
     case 'lifebind':
       return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind)} of your health.`;
     case 'warcry':
@@ -409,7 +446,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ember':
       return `Every ${cd}: burn the enemy for ${pct(n.ember)} power.`;
     case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health.`;
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
     case 'frost':
       return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for 4s.`;
     case 'siphon':
@@ -425,104 +462,89 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
   }
 }
 
-/** Whether a character can put a skill in a slot: unlocked by level, or with a skill point in the tree. */
+/** Whether a character can use a skill: its row of the tree is open at their level. */
 export function skillKnown(c: Character, skillId: string): boolean {
   const skill = SKILLS[skillId];
   if (!skill || skill.classId !== c.classId) return false;
-  return skill.tree ? (c.tree[skillId] ?? 0) > 0 : skill.unlock <= c.level;
+  return c.level >= skillLevel(skillId);
 }
 
-/** The class's level skills (known or not) followed by the tree skills it has unlocked. */
-export function skillChoices(c: Character): string[] {
-  const own = classSkills(c.classId).map((s) => s.id);
-  return [...own, ...classTree(c.classId).filter((n) => n.kind === 'skill' && skillKnown(c, n.id)).map((n) => n.id)];
-}
-
-/** Skill points earned so far, one every SKILL_POINT_EVERY levels. */
-export function skillPointsEarned(c: Character): number {
-  return skillPointsAt(c.level);
-}
-
-export function unspentSkillPoints(c: Character): number {
-  const spent = classTree(c.classId).filter((n) => n.kind === 'skill' && (c.tree[n.id] ?? 0) > 0).length;
-  return skillPointsEarned(c) - spent;
-}
-
-/** Whether a node's parent has grown far enough for it to open. */
-export function parentReady(c: Character, node: TreeNode): boolean {
-  if (!node.parent) return true;
-  return (c.tree[node.parent] ?? 0) >= rankToOpen(TREE[node.parent]);
-}
-
-/** Whether what comes before a node is in place: its parent, and for a minor the skill it improves. */
-export function nodeOpen(c: Character, node: TreeNode): boolean {
-  return parentReady(c, node) && (node.kind === 'skill' || skillKnown(c, node.skill));
-}
-
-/** Why the next rank of a node cannot be bought, in words for the player, or null if it can. */
-export function rankProblem(c: Character, nodeId: string): string | null {
-  const node = TREE[nodeId];
-  if (!node || node.classId !== c.classId) return 'That is not in your tree.';
-  const rank = c.tree[nodeId] ?? 0;
-  if (rank >= maxRank(node)) return node.kind === 'skill' ? 'Already unlocked.' : 'Fully upgraded.';
-  if (!parentReady(c, node)) {
-    const before = TREE[node.parent!];
-    return before.kind === 'skill' ? `Unlock ${before.name} first.` : `Needs ${before.name} at rank ${rankToOpen(before)}.`;
+/**
+ * A list of skills made fit to use: only skills of the class whose row is
+ * open, at most one per row (the first listed wins), the class's own skill
+ * always in, in tree order.
+ */
+export function tidySkills(classId: ClassId, level: number, skills: readonly string[]): string[] {
+  const rows = SKILL_ROWS[classId];
+  const picked: (string | undefined)[] = rows.map((r) => (r.skills.length === 1 ? r.skills[0] : undefined));
+  for (const id of skills) {
+    const row = SKILLS[id]?.classId === classId ? rowOf(id) : -1;
+    if (row >= 0 && level >= rows[row].level && !picked[row]) picked[row] = id;
   }
-  if (!nodeOpen(c, node)) return `Needs ${SKILLS[node.skill].name}, which unlocks at level ${SKILLS[node.skill].unlock}.`;
-  if (node.kind === 'skill') {
-    if (unspentSkillPoints(c) <= 0) {
-      const next = (Math.floor(c.level / SKILL_POINT_EVERY) + 1) * SKILL_POINT_EVERY;
-      return `Needs a skill point. The next one comes at level ${next}.`;
-    }
-    return null;
-  }
-  const cost = rankCost(node, rank);
-  if (c.treeXp < cost) return `Needs ${cost.toLocaleString('en-US')} XP to spend. You have ${Math.floor(c.treeXp).toLocaleString('en-US')}.`;
+  return picked.filter((id): id is string => !!id);
+}
+
+/** The skill chosen in a row, if any. */
+export function chosenIn(c: { classId: ClassId; skills: readonly string[] }, row: number): string | undefined {
+  return SKILL_ROWS[c.classId][row].skills.find((id) => c.skills.includes(id));
+}
+
+/** Rows that are open but have nothing chosen in them yet. */
+export function unchosenRows(c: Character): number[] {
+  const rows: number[] = [];
+  for (let i = 0; i < rowsOpen(c.classId, c.level); i++) if (!chosenIn(c, i)) rows.push(i);
+  return rows;
+}
+
+/** Why a skill cannot be chosen, in words for the player, or null if it can (or already is). */
+export function chooseProblem(c: Character, skillId: string): string | null {
+  const skill = SKILLS[skillId];
+  if (!skill || skill.classId !== c.classId) return 'That is not in your tree.';
+  if (!skillKnown(c, skillId)) return `Opens at level ${skillLevel(skillId)}.`;
+  const chosen = chosenIn(c, rowOf(skillId));
+  if (chosen && chosen !== skillId) return `You chose ${SKILLS[chosen].name} in this row. Reset the tree to choose again.`;
+  return null;
+}
+
+/** Use a skill in a row that has nothing chosen yet. It stays until the tree is reset. */
+export function chooseSkill(g: Game, skillId: string): boolean {
+  const c = hero(g);
+  if (chooseProblem(c, skillId)) return false;
+  c.skills = tidySkills(c.classId, c.level, [...c.skills, skillId]);
+  clampHp(g);
+  return true;
+}
+
+/** Gold the next tree reset costs. */
+export function resetCost(c: Character): number {
+  return treeResetCost(c.level, c.treeResets);
+}
+
+/** Why the tree cannot be reset right now, in words for the player, or null if it can. */
+export function resetProblem(g: Game): string | null {
+  const c = hero(g);
+  if (c.skills.length <= 1) return 'Nothing is chosen in the tree yet.';
+  const cost = resetCost(c);
+  if (g.save.gold < cost) return `A reset costs ${cost.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
   return null;
 }
 
 /**
- * Buy the next rank of a tree node: XP for a minor upgrade, a skill point for
- * a skill. A newly unlocked skill goes straight into a free slot if there is one.
+ * Empty every row of the tree for gold, to choose again. The class's own
+ * skill stays. Each reset doubles the price of the next.
  */
-export function buyRank(g: Game, nodeId: string): boolean {
-  const c = hero(g);
-  if (rankProblem(c, nodeId)) return false;
-  const node = TREE[nodeId];
-  const rank = c.tree[nodeId] ?? 0;
-  if (node.kind === 'minor') c.treeXp -= rankCost(node, rank);
-  c.tree[nodeId] = rank + 1;
-  if (node.kind === 'skill' && c.skills.length < skillSlots(c.level)) c.skills.push(node.skill);
-  clampHp(g);
-  return true;
-}
-
-/** XP a node's bought ranks cost. */
-function spentOn(node: TreeNode, rank: number): number {
-  let total = 0;
-  if (node.kind === 'minor') for (let r = 0; r < rank; r++) total += rankCost(node, r);
-  return total;
-}
-
-/** XP the whole tree has had spent on it. */
-export function treeSpent(c: Character): number {
-  return classTree(c.classId).reduce((n, node) => n + spentOn(node, c.tree[node.id] ?? 0), 0);
-}
-
-/** Take back everything bought in the tree: all XP and skill points are returned, and tree skills leave their slots. */
 export function resetTree(g: Game): boolean {
+  if (resetProblem(g)) return false;
   const c = hero(g);
-  if (Object.keys(c.tree).length === 0) return false;
-  c.treeXp += treeSpent(c);
-  c.tree = {};
-  c.skills = c.skills.filter((id) => !SKILLS[id].tree);
-  if (g.run && !c.skills.includes('bulwark')) g.run.bulwark = false;
+  g.save.gold -= resetCost(c);
+  c.treeResets++;
+  c.skills = tidySkills(c.classId, c.level, []);
+  if (g.run) g.run.bulwark = false;
   clampHp(g);
   return true;
 }
 
-/** All the XP it took to reach a level and progress, for giving older saves their tree XP. */
+/** All the XP it took to reach a level and progress. */
 export function xpEarned(level: number, xp: number): number {
   let total = xp;
   for (let l = 1; l < level; l++) total += xpToNext(l);
@@ -543,20 +565,19 @@ function newCharacter(classId: ClassId): Character {
     level: 1,
     xp: 0,
     points: { health: 0, armor: 0, power: 0, speed: 0 },
-    skills: [classSkills(classId)[0].id],
+    skills: tidySkills(classId, 1, []),
     equipment: {},
-    tree: {},
-    treeXp: 0,
+    treeResets: 0,
   };
 }
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 3,
+    version: 6,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
-    backpack: [],
+    collection: [],
     nextItemId: 1,
     runCount: 0,
     towerId: TOWER_ORDER[0],
@@ -574,48 +595,112 @@ export function newSave(seed = 12345): Save {
   return save;
 }
 
+/** XP from one level to the next before version 5, when levels came about 2.5 times as often. */
+function oldXpToNext(level: number): number {
+  return Math.round(30 * Math.pow(level, 1.62));
+}
+
+/**
+ * Version 5 made levels slower and their points fewer and bigger. A climber
+ * keeps every XP they earned and is levelled again on the new curve; their
+ * points shrink to the new budget (`shrinkPoints`). Skills whose row the new
+ * level has not opened are put down when the skills are tidied.
+ */
+function slowLevels(c: Character) {
+  let xp = c.xp;
+  for (let l = 1; l < c.level; l++) xp += oldXpToNext(l);
+  const oldBudget = (c.level - 1) * 4;
+  c.level = 1;
+  while (xp >= xpToNext(c.level)) xp -= xpToNext(c.level++);
+  c.xp = xp;
+  shrinkPoints(c, oldBudget);
+}
+
+/**
+ * Fit a climber's points into this level's budget when points have grown
+ * fewer and bigger (versions 5 and 6), in the same proportions so the build
+ * keeps its shape.
+ */
+function shrinkPoints(c: Character, oldBudget: number) {
+  const budget = (c.level - 1) * POINTS_PER_LEVEL;
+  const spent = STAT_IDS.reduce((n, s) => n + (c.points[s] ?? 0), 0);
+  const share = oldBudget > 0 ? budget / oldBudget : 0;
+  const keep = Math.min(budget, Math.round(spent * share));
+  const exact = STAT_IDS.map((s) => (c.points[s] ?? 0) * share);
+  const points = exact.map(Math.floor);
+  // Largest remainders first, so rounding does not quietly drop a stat.
+  const order = STAT_IDS.map((_, i) => i).sort((a, b) => exact[b] - points[b] - (exact[a] - points[a]));
+  for (let i = 0, left = keep - points.reduce((a, b) => a + b, 0); left > 0; i++, left--) points[order[i % order.length]]++;
+  STAT_IDS.forEach((s, i) => (c.points[s] = points[i]));
+}
+
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
-  const save = raw as Omit<Save, 'version'> & { version: number };
+  const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3].includes(save.version)) return null;
+  if (![1, 2, 3, 4, 5, 6].includes(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
-  const fix = (item: Item | undefined) => {
-    if (!item) return;
-    if (!Array.isArray(item.affixes)) item.affixes = [];
-    // Before version 3 items had a level instead of a tier and upgrades. A high
-    // level becomes tier II, and the levels above a tier's start become upgrades.
-    const old = item as Item & { level?: number };
-    if (typeof old.tier !== 'number') {
-      const level = typeof old.level === 'number' ? old.level : 1;
-      old.tier = level >= 14 ? 2 : 1;
-      old.plus = Math.min(MAX_PLUS, Math.max(0, Math.floor((level - (old.tier === 2 ? 14 : 1)) / 3)));
-    }
-    if (typeof old.plus !== 'number') old.plus = 0;
-    delete old.level;
+  /**
+   * Items lost their upgrades and rolled bonus stats in version 4. An item
+   * from before keeps its kind, rarity and tier; before version 3 it had a
+   * level instead of a tier, and a high level becomes tier II.
+   */
+  const fix = (raw: unknown): Item | null => {
+    const old = raw as Partial<Item> & { level?: number; quality?: Partial<Quality> };
+    if (!old || typeof old !== 'object' || typeof old.id !== 'number' || !old.base || !ITEM_KINDS[old.base]) return null;
+    const tier = typeof old.tier === 'number' ? old.tier : (old.level ?? 1) >= 14 ? 2 : 1;
+    const item: Item = { id: old.id, base: old.base, rarity: RARITIES.includes(old.rarity as Rarity) ? (old.rarity as Rarity) : 'common', tier };
+    const q = old.quality;
+    if (q && typeof q.bonus === 'number' && q.stat && ITEM_KINDS[old.base].stats[q.stat] !== undefined) item.quality = { stat: q.stat, bonus: Math.min(QUALITY_MAX, Math.max(0, q.bonus)) };
+    return item;
   };
-  const known = (item: Item | undefined) => !!item && !!ITEM_KINDS[item.base];
-  for (const c of Object.values(save.chars)) {
-    // The skill tree came later: an older climber gets every XP they ever earned to spend in it.
-    if (!c.tree || typeof c.tree !== 'object') c.tree = {};
-    if (typeof c.treeXp !== 'number') c.treeXp = xpEarned(c.level, c.xp);
-    c.skills = c.skills.filter((id) => SKILLS[id] && SKILLS[id].classId === c.classId && (!SKILLS[id].tree || (c.tree[id] ?? 0) > 0));
-    for (const slot of SLOTS) {
-      if (!known(c.equipment[slot])) delete c.equipment[slot];
-      fix(c.equipment[slot]);
-    }
+  // Everything owned goes into the collection, keeping the biggest of each kind.
+  const all: Item[] = [];
+  const add = (raw: unknown) => {
+    const item = fix(raw);
+    if (item) all.push(item);
+  };
+  const carried = save.version < 4 ? save.backpack : save.collection;
+  if (Array.isArray(carried)) carried.forEach(add);
+  for (const c of Object.values(save.chars)) for (const slot of SLOTS) add(c.equipment?.[slot]);
+  const collection: Item[] = [];
+  for (const item of all) {
+    const at = collection.findIndex((i) => i.base === item.base);
+    if (at < 0) collection.push(item);
+    else if (outranks(item, collection[at])) collection[at] = item;
   }
-  save.backpack = (Array.isArray(save.backpack) ? save.backpack : []).filter(known);
-  save.backpack.forEach(fix);
-  save.shop = (Array.isArray(save.shop) ? save.shop : []).filter(known);
-  save.shop.forEach(fix);
+  save.collection = collection;
+  delete save.backpack;
+  for (const c of Object.values(save.chars)) {
+    // Versions 5 and 6 made levels slower and points fewer and bigger.
+    if (save.version < 5) slowLevels(c);
+    else if (save.version < 6) shrinkPoints(c, (c.level - 1) * 3);
+    // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill
+    // points, on top of skill slots. Now it is rows of skills: keep what was in use where it fits.
+    const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown };
+    delete old.tree;
+    delete old.treeXp;
+    c.skills = tidySkills(c.classId, c.level, Array.isArray(c.skills) ? c.skills : []);
+    if (typeof c.treeResets !== 'number') c.treeResets = 0;
+    // A worn item is a copy of the collection's item of its kind.
+    const equipment: Character['equipment'] = {};
+    for (const slot of SLOTS) {
+      const worn = c.equipment?.[slot] as Item | undefined;
+      const item = worn && ITEM_KINDS[worn.base] ? collection.find((i) => i.base === worn.base) : undefined;
+      if (item && itemSlot(item) === slot) equipment[slot] = item;
+    }
+    c.equipment = equipment;
+  }
+  save.shop = (Array.isArray(save.shop) ? save.shop : []).map(fix).filter((i): i is Item => !!i);
   save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
+  if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
+  save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 3;
+  save.version = 6;
   return save as Save;
 }
 
@@ -695,6 +780,8 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     hp: maxHp,
     maxHp,
     power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
+    scale: powBase * USUAL_HIT,
+    age: 0,
     armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
     timer: def.interval * (0.6 + rand(g) * 0.4),
@@ -761,6 +848,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     gold: 0,
     xp: 0,
     loot: [],
+    sold: [],
     log: [],
     fx: [],
     acts: [],
@@ -786,20 +874,31 @@ function shopDepth(g: Game): number {
 }
 
 /**
- * Fill the shop with fresh offers the current class can use: the tower's own
- * tier, one kind for every slot and then whatever else turns up.
+ * Fill the shop with fresh offers the current class can use, in the tower's
+ * own tier: one for every slot and then whatever else turns up. The shop only
+ * stocks what the collection would keep, a kind not found yet or a bigger one
+ * of a kind already held, so everything on offer is worth a look.
  */
 export function restockShop(g: Game) {
   const classId = g.save.classId ?? 'knight';
   const tower = currentTower(g);
   const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
-  const left = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
-  const take = (from: typeof left) => left.splice(left.indexOf(pick(g, from)), 1)[0];
+  const kinds = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const stock: Item[] = [];
-  for (const slot of SLOTS) {
-    if (stock.length < SHOP_SIZE) stock.push(makeItem(g, take(left.filter((k) => k.slot === slot)).id, rollRarity(g, 'shop', progress), towerTier(tower)));
-  }
-  while (stock.length < SHOP_SIZE && left.length > 0) stock.push(makeItem(g, take(left).id, rollRarity(g, 'shop', progress), towerTier(tower)));
+  /** An offer for one of `from`, if a few rolls turn one up that the collection would keep. */
+  const offer = (from: typeof kinds) => {
+    for (let tries = 0; tries < 6; tries++) {
+      const left = from.filter((k) => !stock.some((i) => i.base === k.id));
+      if (!left.length) return;
+      const item = makeItem(g, pick(g, left).id, rollRarity(g, 'shop', progress), towerTier(tower));
+      if (wouldKeep(g, item)) {
+        stock.push(item);
+        return;
+      }
+    }
+  };
+  for (const slot of SLOTS) if (stock.length < SHOP_SIZE) offer(kinds.filter((k) => k.slot === slot));
+  for (let n = 0; n < SHOP_SIZE && stock.length < SHOP_SIZE; n++) offer(kinds);
   g.save.shop = stock;
   // Orders were for the old stock.
   g.save.orders = [];
@@ -817,22 +916,26 @@ export function rerollShop(g: Game): boolean {
   return true;
 }
 
-export function buyItem(g: Game, itemId: number): boolean {
-  return shopOpen(g) && purchase(g, itemId);
+/** Buy a shop item into the collection. Returns the item as stored there, or null. */
+export function buyItem(g: Game, itemId: number): Item | null {
+  return shopOpen(g) ? purchase(g, itemId) : null;
 }
 
-/** Move a shop item into the backpack if the gold and room are there. Whether the shop is open is up to the caller. */
-function purchase(g: Game, itemId: number): boolean {
+/**
+ * Move a shop item into the collection if the gold is there and the
+ * collection would keep it. Whether the shop is open is up to the caller.
+ * Returns the item as stored, which keeps the id of the one it replaced.
+ */
+function purchase(g: Game, itemId: number): Item | null {
   const at = g.save.shop.findIndex((i) => i.id === itemId);
-  if (at < 0) return false;
+  if (at < 0) return null;
   const item = g.save.shop[at];
   const price = buyPrice(item);
-  if (g.save.gold < price || g.save.backpack.length >= BACKPACK_SIZE) return false;
+  if (g.save.gold < price || !wouldKeep(g, item)) return null;
   g.save.gold -= price;
   g.save.shop.splice(at, 1);
-  g.save.backpack.push(item);
   g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
-  return true;
+  return storeItem(g, item);
 }
 
 /** The order standing for a shop item, if there is one. */
@@ -876,12 +979,13 @@ function fillOrders(g: Game): { bought: Item[]; missed: Item[] } {
   for (const order of [...g.save.orders]) {
     const item = g.save.shop.find((i) => i.id === order.itemId);
     if (!item) continue;
-    if (!purchase(g, item.id)) {
+    const stored = purchase(g, item.id);
+    if (!stored) {
       missed.push(item);
       continue;
     }
     bought.push(item);
-    if (order.equip) equipItem(g, item.id);
+    if (order.equip) equipItem(g, stored.id);
   }
   g.save.orders = [];
   return { bought, missed };
@@ -949,6 +1053,7 @@ function finishRun(g: Game, outcome: Outcome) {
     gold: run.gold,
     reward,
     loot: run.loot,
+    sold: run.sold,
     ...fillOrders(g),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
@@ -991,7 +1096,9 @@ function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = heroStats(hero(g));
-  if (stats.fx.roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * stats.fx.roomWard));
+  // The Ward Codex and Mirror Page put up a ward as the room begins.
+  const roomWard = stats.fx.roomWard + (hero(g).skills.includes('mirror') ? skillNumbers().mirrorWard : 0);
+  if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, `Floor ${run.floor + 1} · ${room.name}.`);
 }
 
@@ -1006,30 +1113,40 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
-    g.save.towers[run.towerId].cleared = true;
-    g.save.towers[run.towerId].best = tower.floors.length;
+    const progress = g.save.towers[run.towerId];
+    const first = !progress.cleared;
+    progress.cleared = true;
+    progress.best = tower.floors.length;
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, `${tower.name} is cleared!`, 'gold');
+    // A first clear takes one doubling off the price of a tree reset.
+    const c = hero(g);
+    if (first && c.treeResets > 0) {
+      c.treeResets--;
+      pushLog(run, `Tree resets are cheaper again: the next costs ${resetCost(c).toLocaleString('en-US')} gold.`, 'gold');
+    }
   }
 }
 
+/** A find goes into the collection if it is new or bigger; otherwise it is sold on the spot. */
 function addLoot(g: Game, run: Run, item: Item) {
   run.loot.push(item);
-  if (g.save.backpack.length < BACKPACK_SIZE) {
-    g.save.backpack.push(item);
-    pushLog(run, `Found ${itemName(item)}.`, 'good');
-  } else {
-    const value = sellValue(item);
-    g.save.gold += value;
-    run.gold += value;
-    pushLog(run, `Backpack full. Sold ${itemName(item)} for ${value} gold.`, 'gold');
+  const name = `${RARITY_NAME[item.rarity]} ${itemName(item)}`;
+  const had = owned(g, item.base);
+  if (storeItem(g, item)) {
+    pushLog(run, had ? `Found a better ${itemName(item)}: ${name}.` : `Found ${name}. New in your collection.`, 'good');
+    return;
   }
+  const value = sellValue(item);
+  g.save.gold += value;
+  run.gold += value;
+  run.sold.push(item.id);
+  pushLog(run, `Found ${name}; yours is as good or better. Sold for ${value} gold.`, 'gold', true);
 }
 
 function gainXp(g: Game, run: Run, amount: number) {
   const c = hero(g);
   c.xp += amount;
-  c.treeXp += amount;
   run.xp += amount;
   while (c.xp >= xpToNext(c.level)) {
     c.xp -= xpToNext(c.level);
@@ -1037,14 +1154,9 @@ function gainXp(g: Game, run: Run, amount: number) {
     c.level++;
     run.hp += heroStats(c).maxHp - before;
     run.leveledAt = run.time;
-    pushLog(run, `Level ${c.level}! ${POINTS_PER_LEVEL} stat points to spend.`, 'good');
-    if (c.level % SKILL_POINT_EVERY === 0) pushLog(run, 'A skill point to spend in the skill tree.', 'good');
-    for (const skill of classSkills(c.classId)) {
-      if (skill.unlock === c.level) pushLog(run, `New skill: ${skill.name}.`, 'good');
-      if (skill.unlock <= c.level && !c.skills.includes(skill.id) && c.skills.length < skillSlots(c.level)) {
-        c.skills.push(skill.id);
-      }
-    }
+    pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
+    const row = SKILL_ROWS[c.classId].find((r) => r.level === c.level);
+    if (row) pushLog(run, `A new row in the skill tree: choose ${row.skills.map((id) => SKILLS[id].name).join(' or ')}.`, 'good');
   }
 }
 
@@ -1055,7 +1167,7 @@ function gainXp(g: Game, run: Run, amount: number) {
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
 function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
   const bind = hero(g).skills.includes('lifebind');
-  const n = skillNumbers(stats);
+  const n = skillNumbers();
   if (bind) amount *= 1 + n.lifebindHeal;
   const over = run.hp + amount - stats.maxHp;
   run.hp = Math.min(stats.maxHp, run.hp + amount);
@@ -1069,14 +1181,14 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const e = run.enemy;
   if (!e) return;
   const c = hero(g);
-  const n = skillNumbers(stats);
+  const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit;
   // Fury: the less health is left, the harder the hit.
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
   const execute = c.skills.includes('executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor))));
+  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
@@ -1127,7 +1239,7 @@ function tickEnemy(g: Game, run: Run, dt: number): boolean {
 function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
   if (run.lastStand || !hero(g).skills.includes('laststand')) return false;
   run.lastStand = true;
-  run.hp = Math.round(stats.maxHp * skillNumbers(stats).laststand);
+  run.hp = Math.round(stats.maxHp * skillNumbers().laststand);
   pushFx(run, 'hero', 'heal', 'Last Stand');
   pushLog(run, `${hero(g).name} refuses to fall. Last Stand!`, 'good');
   return true;
@@ -1175,7 +1287,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (!e) return;
   const c = hero(g);
   run.enemyAttackSeq++;
-  const n = skillNumbers(stats);
+  const n = skillNumbers();
   if (run.bulwark) {
     run.bulwark = false;
     run.cds.bulwark = skillCooldown(stats, 'bulwark');
@@ -1194,13 +1306,21 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   let armor = stats.armor;
   if (c.skills.includes('ironwill') && run.hp < stats.maxHp * 0.5) armor *= 1 + n.ironwill;
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
-  const raw = Math.round(e.power * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
-  let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor))));
+  // Fury: the longer the fight has lasted, the harder the enemy hits.
+  const fury = furyOf(e.age ?? 0);
+  const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
+  // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
+  // Fury is left out, so armor keeps its grip as a fight drags on.
+  let size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  // Iron Will: the knight's armor holds against big hits.
+  if (c.skills.includes('ironwill')) size = Math.min(size, HIT_SIZE * n.ironwillMaxHit);
+  let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   const blocked = Math.max(0, raw - taken);
   let broke = false;
   if (run.ward > 0) {
-    const absorbed = Math.min(run.ward, taken);
-    run.ward -= absorbed;
+    // Poison wears a ward down by fractions; a blow takes whole points, so what gets through stays whole.
+    const absorbed = Math.min(Math.ceil(run.ward), taken);
+    run.ward = Math.max(0, run.ward - absorbed);
     taken -= absorbed;
     broke = absorbed > 0 && run.ward <= 0;
     if (taken === 0) {
@@ -1247,7 +1367,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
 /** Mirror Page: a ward that breaks bursts against the enemy that broke it. */
 function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
   if (!run.enemy || run.phase !== 'fight' || !hero(g).skills.includes('mirror')) return;
-  heroDeals(g, run, stats, skillNumbers(stats).mirror, 'Mirror Page');
+  heroDeals(g, run, stats, skillNumbers().mirror, 'Mirror Page');
 }
 
 function heroFalls(g: Game, run: Run, killer: string) {
@@ -1263,7 +1383,22 @@ function heroFalls(g: Game, run: Run, killer: string) {
 function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const p = run.poison;
   if (!p) return;
-  run.hp -= p.dps * (1 - stats.fx.antivenom) * dt;
+  const c = hero(g);
+  const n = skillNumbers();
+  const will = c.skills.includes('ironwill') ? 1 - n.ironwillVenom : 1;
+  const warded = c.skills.includes('ward') ? 1 - n.wardVenom : 1;
+  let hurt = p.dps * (1 - stats.fx.antivenom) * will * warded * dt;
+  // Ward Page: what poison is left is soaked up by a ward while one holds.
+  if (run.ward > 0 && c.skills.includes('ward')) {
+    const soaked = Math.min(run.ward, hurt);
+    run.ward -= soaked;
+    hurt -= soaked;
+    if (run.ward <= 0) {
+      run.ward = 0;
+      mirrorBurst(g, run, stats);
+    }
+  }
+  run.hp -= hurt;
   p.time -= dt;
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
@@ -1281,11 +1416,13 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
     const spell = 1 + stats.fx.spellPower;
-    const n = skillNumbers(stats);
+    const n = skillNumbers();
     switch (id) {
       case 'bash':
         run.cds[id] = full;
         run.enemy.stun = n.bashStun;
+        // Knocked back: the enemy's fury starts over.
+        run.enemy.age = 0;
         pushAct(run, 'bash');
         heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
         break;
@@ -1377,7 +1514,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (run.phase !== 'fight' || !run.enemy) return;
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
-  const n = skillNumbers(stats);
+  const n = skillNumbers();
   run.swing += dt * stats.speed;
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
@@ -1398,6 +1535,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (run.phase !== 'fight' || !run.enemy) return;
 
   const e: Enemy = run.enemy;
+  e.age = (e.age ?? 0) + dt;
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
@@ -1431,7 +1569,7 @@ export function step(g: Game, dt: number) {
     const stats = heroStats(hero(g));
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.
-    if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers(stats).unbroken;
+    if (hero(g).skills.includes('unbroken') && run.hp < stats.maxHp * 0.5) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
     if (run.hp <= 0) return;
@@ -1457,6 +1595,8 @@ export function step(g: Game, dt: number) {
       if (run.timer <= 0) {
         run.floor++;
         run.room = 0;
+        // Last Stand is ready again on every floor.
+        run.lastStand = false;
         const progress = g.save.towers[run.towerId];
         progress.best = Math.max(progress.best, run.floor + 1);
         if (run.floor === run.beatenBefore + 1) pushLog(run, `New personal best: floor ${run.floor} beaten.`, 'gold');
@@ -1516,87 +1656,34 @@ export function allocate(g: Game, stat: StatId, delta: 1 | -1): boolean {
   return true;
 }
 
+/** Wear an item from the collection in its slot. Whatever was worn there stays in the collection. */
 export function equipItem(g: Game, itemId: number): boolean {
   const c = hero(g);
-  const index = g.save.backpack.findIndex((i) => i.id === itemId);
-  if (index < 0) return false;
-  const item = g.save.backpack[index];
-  if (!canUse(item, c.classId)) return false;
-  const slot = itemSlot(item);
-  const old = c.equipment[slot];
-  if (old) g.save.backpack[index] = old;
-  else g.save.backpack.splice(index, 1);
-  c.equipment[slot] = item;
+  const item = g.save.collection.find((i) => i.id === itemId);
+  if (!item || !canUse(item, c.classId)) return false;
+  c.equipment[itemSlot(item)] = item;
   clampHp(g);
   return true;
 }
 
 export function unequipSlot(g: Game, slot: Slot): boolean {
   const c = hero(g);
-  const item = c.equipment[slot];
-  if (!item || g.save.backpack.length >= BACKPACK_SIZE) return false;
+  if (!c.equipment[slot]) return false;
   delete c.equipment[slot];
-  g.save.backpack.push(item);
   clampHp(g);
   return true;
 }
 
-export function sellItem(g: Game, itemId: number): boolean {
-  const index = g.save.backpack.findIndex((i) => i.id === itemId);
-  if (index < 0) return false;
-  g.save.gold += sellValue(g.save.backpack[index]);
-  g.save.backpack.splice(index, 1);
-  return true;
-}
-
-/**
- * Backpack items there is no reason to keep: ones for the other class, ones
- * the worn item of the same kind outranks, and smaller ones from a tier below
- * what is worn in their slot. Items of another kind in the same tier are never
- * listed: they are a choice, not clutter.
- */
-export function outclassedItems(g: Game): Item[] {
-  const c = hero(g);
-  return g.save.backpack.filter((item) => {
-    if (!canUse(item, c.classId)) return true;
-    const worn = c.equipment[itemSlot(item)];
-    if (!worn) return false;
-    return outranks(worn, item) || (item.tier < worn.tier && itemSize(item) < itemSize(worn));
-  });
-}
-
-/** Sell everything `outclassedItems` lists. Returns the gold earned. */
-export function sellOutclassed(g: Game): number {
-  let total = 0;
-  for (const item of outclassedItems(g)) {
-    total += sellValue(item);
-    sellItem(g, item.id);
-  }
-  return total;
-}
-
-export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'pack' | 'shop' } | null {
+export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'owned' | 'shop' } | null {
   const c = hero(g);
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (item && item.id === itemId) return { item, where: 'worn' };
   }
-  const packed = g.save.backpack.find((i) => i.id === itemId);
-  if (packed) return { item: packed, where: 'pack' };
+  const have = g.save.collection.find((i) => i.id === itemId);
+  if (have) return { item: have, where: 'owned' };
   const offered = g.save.shop.find((i) => i.id === itemId);
   return offered ? { item: offered, where: 'shop' } : null;
-}
-
-export function upgradeItem(g: Game, itemId: number): boolean {
-  const found = findItem(g, itemId);
-  if (!found || found.where === 'shop') return false;
-  if (!canUpgrade(found.item)) return false;
-  const cost = upgradeCost(found.item);
-  if (g.save.gold < cost) return false;
-  g.save.gold -= cost;
-  found.item.plus++;
-  clampHp(g);
-  return true;
 }
 
 /** Why a build cannot be put on right now, in words for the player, or null if it can. */
@@ -1605,13 +1692,14 @@ export function buildProblem(g: Game, build: Build): string | null {
   const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
   if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
-  if (new Set(build.skills).size !== build.skills.length || build.skills.length > skillSlots(c.level)) return 'That uses more skill slots than you have.';
-  for (const id of build.skills) {
-    const skill = SKILLS[id];
-    if (!skill || !skillKnown(c, id)) return 'One of those skills is not unlocked.';
+  for (const id of build.skills) if (!skillKnown(c, id)) return 'One of those skills is not open yet.';
+  if (new Set(build.skills.map(rowOf)).size !== build.skills.length) return 'That uses two skills from the same row of the tree.';
+  // A row that has a choice in it keeps it (the class's own skill is always in, so its row is left out).
+  for (let row = 1; row < SKILL_ROWS[c.classId].length; row++) {
+    const chosen = chosenIn(c, row);
+    if (chosen && chosenIn({ classId: c.classId, skills: build.skills }, row) !== chosen) return `That changes a skill chosen in the tree (${SKILLS[chosen].name}). Reset the tree first.`;
   }
   let cost = 0;
-  let packed = g.save.backpack.length;
   const bought: Slot[] = [];
   for (const slot of SLOTS) {
     const wanted = build.equipment[slot];
@@ -1620,19 +1708,13 @@ export function buildProblem(g: Game, build: Build): string | null {
     if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
     if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
     if (found.where === 'shop') {
+      if (!wouldKeep(g, found.item)) return `You already have a ${itemName(found.item)} as good as the shop's.`;
       cost += buyPrice(found.item);
       bought.push(slot);
-    } else if (!c.equipment[slot]) packed--;
-  }
-  // While the shop is closed they are ordered instead, and gold and room are counted when they are bought.
-  if (bought.length > 0 && shopOpen(g)) {
-    if (cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
-    // A bought item passes through the backpack, and the item it replaces stays there.
-    for (const slot of bought) {
-      if (packed >= BACKPACK_SIZE) return 'Your backpack is too full to buy the shop items in this plan.';
-      if (c.equipment[slot]) packed++;
     }
   }
+  // While the shop is closed they are ordered instead, and gold is counted when they are bought.
+  if (bought.length > 0 && shopOpen(g) && cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
   return null;
 }
 
@@ -1655,18 +1737,20 @@ export function applyBuild(g: Game, build: Build): boolean {
   if (buildProblem(g, build)) return false;
   const c = hero(g);
   c.points = { ...build.points };
-  c.skills = [...build.skills];
+  c.skills = tidySkills(c.classId, c.level, build.skills);
   if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
-  // Backpack items first: they can only free up room for the ones that have to be bought.
   const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
   for (const item of wanted) {
-    if (g.save.backpack.some((i) => i.id === item.id)) equipItem(g, item.id);
+    if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);
   }
   const open = shopOpen(g);
   for (const item of wanted) {
     if (!g.save.shop.some((i) => i.id === item.id)) continue;
     if (!open) orderItem(g, item.id, true);
-    else if (buyItem(g, item.id)) equipItem(g, item.id);
+    else {
+      const stored = buyItem(g, item.id);
+      if (stored) equipItem(g, stored.id);
+    }
   }
   // A slot that goes back to what is worn no longer waits for an item on order.
   for (const order of g.save.orders) {
@@ -1686,20 +1770,4 @@ export function orderedBuild(g: Game): Build {
     if (order.equip && item && canUse(item, c.classId)) equipment[itemSlot(item)] = item;
   }
   return { points: { ...c.points }, skills: [...c.skills], equipment };
-}
-
-export function toggleSkill(g: Game, skillId: string): boolean {
-  const c = hero(g);
-  const skill = SKILLS[skillId];
-  if (!skill || skill.classId !== c.classId) return false;
-  const at = c.skills.indexOf(skillId);
-  if (at >= 0) {
-    c.skills.splice(at, 1);
-    if (skillId === 'bulwark' && g.run) g.run.bulwark = false;
-    return true;
-  }
-  if (!skillKnown(c, skillId) || c.skills.length >= skillSlots(c.level)) return false;
-  c.skills.push(skillId);
-  clampHp(g);
-  return true;
 }

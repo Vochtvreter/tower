@@ -3,6 +3,12 @@
 Idle auto-battler. Vite + TypeScript + Preact. See README.md for how it plays
 and where the code lives.
 
+## Known issues
+
+`ISSUES.md` is the running log of problems found and not yet fixed, with the
+evidence behind each. Read it at the start of a session. When you find an
+issue, add it there; when you fix one, remove its entry in the same commit.
+
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm test` / `npm run typecheck`
@@ -10,6 +16,11 @@ and where the code lives.
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
   cost frames.
+  Cloud sessions have no GPU, so canvas drawing shows up there as a large
+  "Commit" time that real graphics hardware mostly does not pay; add
+  `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
+  canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
+  emulates a dense screen; the canvas's cost grows with its pixel count.
 
 ## Deploying
 
@@ -38,48 +49,117 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   all luck comes from `rand(g)`, never `Math.random()`. Keep it that way so it
   stays testable and forecasts stay stable. How much luck there is lives in the
   spread constants in `src/game/data.ts`. UI state lives in `src/store.ts`.
-- Items: a kind (`ITEM_KINDS` in `src/game/data.ts`) only ever gives things,
-  stats or one effect, never a penalty. Trade-offs come from what the other
-  kinds in the slot give instead. Do not add a single "item score" or an
-  equip-best to the game: choosing kinds is the player's job. The balance bot
-  has its own rule of thumb (`buildWorth` in `src/game/bot.ts`) and nothing in
-  the UI may use it. After changing item or stat numbers, run the pacing test
-  and look at more than its three seeds: luck moves single floors a lot.
+- Items: every kind (`ITEM_KINDS` in `src/game/data.ts`) is a trade-off: stats
+  and at most one effect, against a `cost` that takes a share of one stat's
+  total. The cost does not grow with tier or rarity, so within a kind bigger is
+  always better and only kinds are a choice. Item stats are fixed by kind,
+  tier and rarity; the only roll is a rare-or-better item's quality (one stat,
+  up to `QUALITY_MAX`), and every rarity must beat the best quality of the one
+  below (a test checks this). The collection (`save.collection`) holds one item
+  per kind; `storeItem` in `sim.ts` is the only way in, and a better find keeps
+  the old item's id so worn items, plans and orders follow it. Every class
+  needs at least three kinds in every slot. Do not add a single "item score"
+  or an equip-best to the game: choosing kinds is the player's job. The
+  balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
+  and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
+  higher up a tower, a little better from bosses, uniques only from bosses;
+  the shop never sells above rare. A tower's uniques must outrank the next
+  tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
+  and `RARITY_MULT`). After changing item or stat numbers, run the pacing
+  test and look at more than its three seeds: luck moves single floors a lot.
+- Stats: each of the four has a job (README "Stats"). Armor is weighed
+  against hit size (`blockShare(armor, size)`; an enemy hit counts as 100 when
+  it is `USUAL_HIT` times its depth's base power), enemy armor against the
+  hit's damage, speed also shortens cooldowns through `tempo`, and fury
+  (`furyOf`) makes long fights costly, which is the one thing health cannot
+  fix. Levels give only points (`POINTS_PER_LEVEL`). Keep the roles sharp: a
+  change that makes one stat good at everything flattens the build choice
+  again. Judge stat changes by forecasting every split of the points in
+  quarters at a few checkpoints, not only by the pacing test.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
+- Drawing the room: everything that moves in the room (the climber, the
+  enemies, every effect and the floating numbers) is painted on one canvas,
+  `FxLayer`, from data in `src/render/`. The DOM keeps the scenery, plates,
+  bars, shadows and text. Nothing in `src/render/` uses Preact: the canvas
+  loop (`render/loop.ts`) paints every frame straight from the run, so a new
+  move, flinch or effect is noticed from the run's ids and counters, not from
+  a re-render. Keep it to one canvas: every canvas costs the browser a
+  full-size image each frame. Its backing store is capped at a pixel budget
+  (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
+  pixelated above it, since a full redraw costs per pixel. Nothing animated
+  goes in the room's DOM spread over a large area: an animating element makes
+  the browser lift everything painted after it into layers (the dust motes
+  are on the canvas for this, and the torch glow and flame sit in boxes that
+  clip them). The room's DOM motion that is left (plates and shadows
+  following their figures, the room's shake and quake) is in the last
+  section of `styles.css`. Outside the room, `HeroFigure` draws a climber
+  from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
-  entry per move). How it looks is CSS in `src/heroes.css`, keyed off the class
-  name and the `data-act` attribute on `HeroSprite`, plus a one-shot effect in
-  `ClassFx.tsx`. A new skill needs an `ActKind`, a pose and an effect for its
-  class. Divide move durations by `--gs` so they keep up with the game speed.
+  entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
+  a clip per move, walking, falling), and each move's effect is a tree in
+  `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
+  for its pose and an effect. Clips that run at the game speed are `scaled`.
+  `src/ui/climbView.ts` works out what the climber shows; the canvas and the
+  climber's plate and shadow both read it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
   multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
-  square. A part's pivot in `heroes.css` / `foes.css` is its hand, neck or
-  shoulder as a percentage of the grid, so moving a part in the art means
-  moving its `transform-origin`.
+  square. A part's pivot in its rig is its hand, neck or shoulder as a
+  fraction of the grid, so moving a part in the art means moving its pivot.
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
-  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
-  are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
-  on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
-  (in `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a block in
-  `foes.css`. In that file,
-  wind-up rules must come after attack rules.
+  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`) and is placed in the
+  room by `FoeFigure`, which notes when each move starts, joins the room's scene
+  (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
+  moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
+  stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
+  `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
+  needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
+  `sprites.tsx`), a rig, and an attack effect.
+- Rigs: a rig has the same layers the CSS enemies had (root flinch,
+  entrance/death, attack/wind-up, idle, then each part's idle, flinch and
+  move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
+  read like CSS keyframes: same percentages, per-key easing, `steps`,
+  `hold` for `forwards`, `loop` / `alternate`, `delay`, `scaled` for
+  durations divided by `--gs`. Translations are fractions of the figure's
+  box, angles degrees, applied as translate, rotate, skewX, scale. Filters are
+  brightness, grayscale and a glow in the part's colour; a key that sets one
+  clears the others, as a CSS filter list does. `attackB` / `windupB` are the
+  second attack form, `NONE` is `animation: none`, `still()` a pose held while
+  it applies, `scaleFirst` the CSS order `scale() rotate()`. A glow is a CSS
+  drop-shadow: sprite glows are baked once per sprite, colour and blur step
+  (`glowBitmap`), never blurred live; where a canvas blur is unavoidable its
+  `shadowBlur` is twice the CSS radius. The art is unchanged: `bitmaps.ts`
+  paints a sprite's text art into an image once and reuses it, also for
+  tinted versions (frost, gray, venom, the elite outline) and with an `ink`
+  for sprites drawn in `currentColor`. The cache keeps the most recently used
+  images and empties the ones it drops (iOS counts all canvases against one
+  memory budget).
+- Effects (`src/render/fx.ts`) are small trees of boxes written the way the
+  CSS effects were: each node is a box in its parent's coordinates, turns
+  about its own origin, may have a clip and paints one thing (a sprite, a
+  fill or gradient, a ring, box-shadow squares, or text). `both` is
+  `animation-fill-mode: both`. Text is stamped from cached glyph images, as
+  setting a canvas font and drawing text are slow. Trees drawn every frame
+  (auras, status) are built once and reused; building clips costs.
+- `?crowd=40` adds 40 enemies of every kind to the room for measuring how
+  drawing scales; run the bench with it before and after a drawing change.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
   1920x1080.
-- The room scene is 840x440. The climber and everything in `heroes.css`,
-  `ClassFx.tsx` and `FoeFx.tsx` are authored 1.5x larger (144px climber, floor
-  at 150 from the bottom) and drawn inside `.authored`, which shrinks them to
-  fit. Enemies (`FoeSprite`, `foes.css`) are drawn in the scene at its own
-  scale, so their motion is written in percentages of the sprite.
+- The room scene is 840x440. The climber and its effects, and the enemies'
+  attack effects, are authored 1.5x larger (144px climber, floor at 150 from
+  the bottom of a 900x744 space) and drawn scaled by 2/3 (the canvas does
+  what `.authored` does in the DOM). Enemies are drawn at the scene's own
+  scale, so their motion is written in fractions of the sprite.
 - Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
   order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
@@ -87,20 +167,26 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
-- Skill tree: the nodes are `TREE` in `src/game/data.ts`, one tree per class.
-  Each node names its `parent` and the list is depth first; `TreeTab.tsx`
-  lays the tree out from that alone (leaves side by side, parents centred over
-  their children), so reshaping the tree is a data change. A node opens when
-  its parent has `rankToOpen` ranks, and a minor also needs its skill known.
-  What every skill does with the tree counted in comes from `skillNumbers` in `src/game/sim.ts`:
+- Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
+  class: the class's own skill first, then rows of two skills that do the same
+  job in different ways, each opening at a level. The climber uses one skill
+  per open row (`c.skills`, kept in shape by `tidySkills` in `sim.ts`); every
+  skill in use fights. There are no slots and no skill points. A choice stays
+  until the tree is reset for gold (`resetTree`; the price is
+  `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
+  off at each tower's first clear, counted in `c.treeResets`). Nothing else
+  may change a chosen row: `chooseSkill` only fills empty rows and
+  `buildProblem` refuses a plan that swaps one. The bot never resets.
+  `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
+  change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
-  there, so a minor upgrade is one line in `skillNumbers`. A new tree skill is a
-  `SkillDef` with `tree: true`, a node, its numbers, a 12-grid icon in
-  `sprites.tsx`, and, if it fires as a move, an `ActKind`, pose, effect and
-  `Sfx` like any other skill. Tree XP is a separate pool (`treeXp`) filled by
-  every XP earned; spending it never touches the level. The balance bot walks
-  the tree and picks skills by `SKILL_ORDER` in `bot.ts`; after changing tree
-  numbers, compare skills with forecasts and rerun the pacing test.
+  there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
+  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
+  `ActKind`, pose, effect and `Sfx` like any other skill. The two skills of a
+  row should stay close in forecasts overall and differ by situation (tower,
+  build): after changing their numbers, forecast both against each other and
+  against an empty row at a few checkpoints in both towers, then rerun the
+  pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
@@ -134,7 +220,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own per-frame redraw does not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that
-  can arrive many times a frame (forecast batches) uses `notifySoon()`. Animate bars and sweeps with `transform`, not `width` or
+  can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
+  of the room that only change with a few inputs (the scenery, the title and
+  pips, the feed, the minimap, the top bar) are wrapped in `Keep` with those
+  inputs and `changeCount()`. Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).

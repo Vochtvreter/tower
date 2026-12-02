@@ -21,7 +21,7 @@ export type Screen = 'main' | 'class' | 'towers';
 export type Camera = View;
 export type Tab = 'build' | 'tree' | 'items';
 
-/** A build being tried out in the planner. Items are kept by id so a sold or upgraded item stays in step. */
+/** A build being tried out in the planner. Items are kept by id, and a better find of a kind keeps the id of the one it replaces. */
 export interface Plan {
   points: Record<StatId, number>;
   skills: string[];
@@ -30,7 +30,7 @@ export interface Plan {
 
 /** A floating hint shown next to whatever the pointer is over. */
 export type Tip =
-  | { kind: 'item'; item: Item; where: 'worn' | 'pack' | 'shop' | 'loot'; x: number; y: number; w: number; h: number }
+  | { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'shop' | 'loot'; x: number; y: number; w: number; h: number }
   | { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
 
 function load(): Save | null {
@@ -67,9 +67,9 @@ export const ui = {
   tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
-  /** The skill tree node shown in the Tree tab's detail card. */
-  selectedNode: null as string | null,
-  /** Asking before the skill tree is taken back. */
+  /** The row of the skill tree described under it, or null to let the tab pick one. */
+  treeRow: null as number | null,
+  /** Asking before the skill tree is reset for gold. */
   confirmTreeReset: false,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
@@ -286,7 +286,7 @@ export function pickClass(classId: ClassId) {
       enterTower(game);
       ui.selectedItem = null;
       ui.selectedSkill = null;
-      ui.selectedNode = null;
+      ui.treeRow = null;
       ui.camera = 'tower';
     }
     ui.planner = null;
@@ -367,7 +367,7 @@ export function resetProgress() {
   ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
-  ui.selectedNode = null;
+  ui.treeRow = null;
   ui.confirmTreeReset = false;
   ui.tip = null;
   ui.confirmReset = false;
@@ -380,7 +380,7 @@ export function resetProgress() {
 }
 
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
-export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'pack' | 'shop' | 'loot' } | { kind: 'text'; title: string; body: string }) {
+export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'shop' | 'loot' } | { kind: 'text'; title: string; body: string }) {
   const stage = document.querySelector('.viewport');
   if (!stage) return;
   const r = el.getBoundingClientRect();

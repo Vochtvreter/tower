@@ -1,0 +1,79 @@
+import type { Character, Enemy, HeroStats, Run } from '../game/types';
+import type { Move } from '../render/hero';
+
+/**
+ * How the climb looks at this moment, worked out from the run alone: where
+ * the climber and the enemy stand, which move and stance the climber shows.
+ * The room view uses it for the climber's plate and shadow, and the canvas
+ * (FxLayer) for the climber itself every frame, so both always agree.
+ *
+ * Room coordinates are design pixels of the 840x440 scene. The climber and
+ * the effects are authored at 1.5x (AUTHORED) and drawn in `.authored`.
+ */
+export const HERO_X = 250;
+export const ENEMY_X = 463;
+export const AUTHORED = 1.5;
+/** Run seconds a skill's pose is held before a basic attack may replace it. */
+export const SKILL_POSE = 0.45;
+/** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
+export const WINDUP = 0.45;
+
+export function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
+  return e.boss ? 192 : e.elite ? 128 : 96;
+}
+
+export interface HeroView {
+  /** The class on `.hero-wrap`: walking off, climbing, arriving or fallen. */
+  move: Move;
+  /** Which way the walk went (alternates by room). */
+  alt: boolean;
+  /** The walk and climb last the phase's duration. */
+  timed: boolean;
+  /** The move to show (`data-act`), and the id of the act it came from. */
+  pose: string | null;
+  actId: number;
+  moving: boolean;
+  cheer: boolean;
+  bulwark: boolean;
+  ironwill: boolean;
+  leveled: boolean;
+}
+
+export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
+  let move: Move = '';
+  if (run.phase === 'walk' || run.phase === 'intro' || run.phase === 'gate') move = run.phase === 'walk' ? 'walk-out' : '';
+  else if (run.phase === 'climb') move = 'climb-up';
+  else if (run.phase === 'dead') move = 'fallen';
+  else move = (run.floor + run.room) % 2 ? 'arrive-a' : 'arrive-b';
+  const timed = run.phase === 'walk' || run.phase === 'climb';
+  const fighting = run.phase === 'fight';
+  // A skill holds its pose for a moment, so the next basic hit does not cut it short.
+  const skillAct = fighting ? [...run.acts].reverse().find((a) => a.kind !== 'attack' && run.time - a.at < SKILL_POSE) : undefined;
+  const lastAct = skillAct ?? (fighting ? run.acts[run.acts.length - 1] : undefined);
+  const pose = lastAct ? (lastAct.kind === 'attack' && lastAct.id % 2 ? 'attack-b' : lastAct.kind) : null;
+  const leveled = run.time - run.leveledAt < 2.2;
+  return {
+    move,
+    alt: (run.floor + run.room) % 2 === 1,
+    timed,
+    pose,
+    actId: lastAct ? lastAct.id : 0,
+    moving: timed,
+    cheer: leveled || run.phase === 'victory',
+    bulwark: run.bulwark,
+    ironwill: fighting && c.skills.includes('ironwill') && run.hp > 0 && run.hp < stats.maxHp * 0.5,
+    leveled,
+  };
+}
+
+/** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */
+export function foePlace(e: Enemy | null): { left: number; feet: number } {
+  const left = 200 + ((e ? (e.boss ? 416 : e.elite ? 447 : ENEMY_X) : ENEMY_X) - HERO_X) * AUTHORED;
+  const feet = e && e.type === 'bat' ? 150 + 54 * AUTHORED : 150;
+  return { left, feet };
+}
+
+/** Height of the middle of an enemy above the bottom of the authored space, where effects aim. */
+export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): number {
+  return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (e.type === 'bat' ? 80 : 0);
+}
