@@ -600,9 +600,12 @@ function newCharacter(classId: ClassId): Character {
   };
 }
 
+/** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
+export const SAVE_VERSION = 6;
+
 export function newSave(seed = 12345): Save {
   const save: Save = {
-    version: 6,
+    version: SAVE_VERSION,
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
@@ -667,7 +670,7 @@ function shrinkPoints(c: Character, oldBudget: number) {
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
-  if (![1, 2, 3, 4, 5, 6].includes(save.version)) return null;
+  if (typeof save.version !== 'number' || save.version < 1 || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
   if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
@@ -728,8 +731,9 @@ export function migrateSave(raw: unknown): Save | null {
   save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
+  if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
-  save.version = 6;
+  save.version = SAVE_VERSION;
   return save as Save;
 }
 

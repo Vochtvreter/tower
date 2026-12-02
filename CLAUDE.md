@@ -250,6 +250,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `tuneFor` picks a tower's tune by its theme, so a new tower needs a tune
   named like its theme. Effects and music share
   the context in `src/audio.ts`; route new audio through its buses.
+- Saves: `src/persist.ts` reads the save and `migrateSave` upgrades it. Raise
+  `SAVE_VERSION` (and `Save['version']`) with every migration. Nothing may
+  write over a save the game could not read: it is backed up first, and a
+  save from a newer version is never touched. Saving and the climb run only
+  while `live()` in `store.ts` holds (this tab plays, no notice is up), so new
+  writes go through `saveNow()`. The loops ask for their next frame before
+  doing the work, so an error stops the game with a notice, not a freeze.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`

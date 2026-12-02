@@ -1,7 +1,9 @@
-import { useLayoutEffect } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
+import { parseSave } from '../persist';
 import type { Settings } from '../settings';
-import { closeSettings, openSettings, setSetting, settings, tipProps, ui } from '../store';
+import { closeSettings, openSettings, replaceSave, saveNow, setSetting, settings, storedSaveText, tipProps, ui } from '../store';
 import { css } from './css';
+import { CopyButton } from './Notice';
 import { Sprite } from './sprites';
 
 function focusOnce(el: HTMLElement | null) {
@@ -64,6 +66,64 @@ function Slider({ id, title, hint, off }: { id: 'musicVolume'; title: string; hi
   );
 }
 
+/**
+ * Taking progress out of the browser and bringing it back: the save as text
+ * to keep somewhere safe or move to another browser, and a box to paste one
+ * into. Loading one keeps a backup of the progress it replaces.
+ */
+function Progress() {
+  const [loading, setLoading] = useState(false);
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
+  const load = () => {
+    const read = parseSave(text.trim());
+    if (read.kind === 'ok') {
+      if (!replaceSave(read.save)) setProblem('The save could not be stored in this browser.');
+    } else if (read.kind === 'newer') setProblem('That save is from a newer version of the game. Reload to get it first.');
+    else setProblem('That is not a save this game can read.');
+  };
+  return (
+    <div class="setting progress">
+      <div class="setting-text">
+        <h2 id="setting-progress">Your progress</h2>
+        <div class="muted">Copy it to keep it safe or to move it to another browser.</div>
+      </div>
+      <div class="setting-actions" role="group" aria-labelledby="setting-progress">
+        <CopyButton
+          label="Copy save"
+          text={() => {
+            saveNow();
+            return storedSaveText();
+          }}
+        />
+        <button type="button" class={`btn small ${loading ? 'on' : ''}`} aria-expanded={loading} onClick={() => setLoading(!loading)}>
+          Load a save
+        </button>
+      </div>
+      {loading && (
+        <div class="save-load">
+          <textarea
+            class="save-text"
+            value={text}
+            placeholder="Paste a copied save here"
+            aria-label="Save to load"
+            onInput={(e) => {
+              setText((e.currentTarget as HTMLTextAreaElement).value);
+              setProblem('');
+            }}
+          />
+          <div class="row">
+            <button type="button" class="btn small danger" disabled={!text.trim()} onClick={load}>
+              Replace my progress
+            </button>
+            <span class={problem ? 'bad' : 'muted'}>{problem || 'The progress you have now is kept as a backup in this browser.'}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
   return (
@@ -122,7 +182,8 @@ export function SettingsWindow() {
             { value: 'room', label: 'Room' },
           ]}
         />
-        <div class="settings-foot muted">Kept in this browser. Resetting progress does not change them.</div>
+        <Progress />
+        <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>
       </section>
     </div>
   );
