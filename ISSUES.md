@@ -128,6 +128,31 @@ tempering 10/45/120): levels 45 to 61%, gear 31 to 53%, rare-only at most
 Harder easing at the top of the towers (0.3 instead of 0.5) made the
 Spellwright's Fang Root worse, not better (11 of 30 seeds).
 
+Retuning all five towers toward the shares (2026-12-02, after towers III to
+V; about 30 settings, 6 to 12 seeds each, none applied). Baseline: levels carry
+62 to 94% of each tower. The levers move the shares as expected in the first
+towers: items 1.5x with a 2.0x tier step (unique multiplier 3.1 for the tier
+rule), health and armor points 0.6x, power 0.85x, speed 0.3, the Ziggurat and
+Needle one depth deeper: levels 53 to 72% in towers I to III, tower order kept
+(both classes 3.7 / 5.7 / 8.9 / 9.4 / 10.3 hours). What blocks it is the late
+towers' class balance, which rests on each tower's rule:
+- the Spellwright's Needle runs 1.5 to 2 hours longer than on main's numbers
+  and, keeping nothing above rare, 3 of 12 seeds do not clear it in 12 hours.
+  Her Needle build is speed and power from points, so smaller points cost her
+  there more than bigger gear gives; how fast she clears the Ziggurat (the
+  Weighing pays her lean) decides how many levels she brings, so the two move
+  together;
+- the Knight's Needle gets shorter (2.1 to 3.4 hours) as his armor-heavy gear
+  grows; making the usual hit grow faster against armor (`HIT_GROWTH` 1.09 to
+  1.10) lengthens his Ziggurat to 8 to 10 hours long before it touches his
+  Needle; less Glass Shard armor speeds his Needle up more than hers;
+- a per-class lever (the Spellwright's item kinds growing 5 to 15% faster per
+  tier) evens her Needle but speeds her Spire and Ziggurat.
+So the retune needs the late towers' class balance reworked with it (how
+each rule meets each class, and the Spellwright's late gear), not only the
+shared numbers. Echoes with no heal echo is not it: without Second Wind's
+echo the Knight's Needle got quicker, not slower.
+
 ## The classes take the later towers at different speeds
 
 Found 2026-12-02, with towers III to V and their rules. Bot-played, seeds 1
