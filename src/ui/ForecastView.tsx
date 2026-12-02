@@ -10,7 +10,7 @@ import { Sprite } from './sprites';
 type Tone = 'up' | 'down' | '';
 
 export interface Reading {
-  id: 'reach' | 'time' | 'gold';
+  id: 'reach' | 'time' | 'gold' | 'xp';
   label: string;
   value: string;
   /** Change against the forecast it is compared with, if any. */
@@ -108,11 +108,11 @@ export function clearDiff(f: Forecast, than: Forecast): { diff: string; tone: To
 export function readings(f: Forecast, than?: Forecast): Reading[] {
   // Rates are shown per real minute, so they match the gold counter at the current speed.
   const speed = game.save.speed;
-  const gold = (): { diff?: string; shortDiff?: string; tone: Tone } => {
+  const rate = (a: number, b: number, errorA: number, errorB: number): { diff?: string; shortDiff?: string; tone: Tone } => {
     if (!than) return { tone: '' };
-    const d = Math.round(f.goldPerMinute * speed) - Math.round(than.goldPerMinute * speed);
-    if (f.goldPerMinute === than.goldPerMinute) return { diff: '=', tone: '' };
-    if (d === 0 || !differs(f.goldPerMinute, than.goldPerMinute, f.goldError, than.goldError)) return SAME;
+    const d = Math.round(a * speed) - Math.round(b * speed);
+    if (a === b) return { diff: '=', tone: '' };
+    if (d === 0 || !differs(a, b, errorA, errorB)) return SAME;
     return { diff: signed(d, fmt(Math.abs(d))), shortDiff: signed(d, compact(d)), tone: d > 0 ? 'up' : 'down' };
   };
   const time = (): { diff?: string; tone: Tone } => {
@@ -146,8 +146,16 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       label: 'Gold/min',
       value: fmt(f.goldPerMinute * speed),
       short: compact(f.goldPerMinute * speed),
-      ...gold(),
+      ...rate(f.goldPerMinute, than?.goldPerMinute ?? 0, f.goldError, than?.goldError ?? 0),
       hint: `Gold earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${close}`,
+    },
+    {
+      id: 'xp',
+      label: 'XP/min',
+      value: fmt(f.xpPerMinute * speed),
+      short: compact(f.xpPerMinute * speed),
+      ...rate(f.xpPerMinute, than?.xpPerMinute ?? 0, f.xpError, than?.xpError ?? 0),
+      hint: `Experience earned per minute at the current game speed, with the wait at the gate counted in.${close}`,
     },
   ];
 }
@@ -185,7 +193,8 @@ function useDensity(key: string) {
 }
 
 function ForecastStrip({ value, before, updating }: { value: Forecast; before?: Forecast; updating: boolean }) {
-  const shown = readings(value, before);
+  // The strip is one narrow line: experience is left to the build planner.
+  const shown = readings(value, before).filter((r) => r.id !== 'xp');
   // Measure again when the text, the panel or the font it is set in changes.
   const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
   const { strip, level } = useDensity(`${shown.map((r) => `${r.value} ${r.diff ?? ''}`).join('|')}|${ui.layout.panel}|${fonts}`);
