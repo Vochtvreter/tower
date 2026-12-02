@@ -160,6 +160,13 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       c.points = { ...options.build.points };
       c.skills = [...options.build.skills];
     }
+    // What is worn is the collection's one of its kind, so a find must beat it to take its place.
+    // A shop item tried on counts as bought; otherwise a lesser find of its kind would replace it.
+    for (const item of Object.values(c.equipment)) {
+      const at = g.save.collection.findIndex((i) => i.base === item.base);
+      if (at >= 0) g.save.collection[at] = item;
+      else g.save.collection.push(item);
+    }
     const goldBefore = g.save.gold;
     const xpBefore = xpEarned(c.level, c.xp);
 
