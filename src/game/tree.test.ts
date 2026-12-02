@@ -82,11 +82,11 @@ describe('the skill tree', () => {
     }
   });
 
-  it('gives a skill point every ten levels', () => {
-    expect(skillPointsAt(9)).toBe(0);
-    expect(skillPointsAt(10)).toBe(1);
-    expect(skillPointsAt(29)).toBe(2);
-    expect(unspentSkillPoints(hero(leveled('knight', 20)))).toBe(2);
+  it('gives a skill point every four levels', () => {
+    expect(skillPointsAt(3)).toBe(0);
+    expect(skillPointsAt(4)).toBe(1);
+    expect(skillPointsAt(11)).toBe(2);
+    expect(unspentSkillPoints(hero(leveled('knight', 8)))).toBe(2);
   });
 
   it('puts every XP earned into the pool to spend as well, without costing a level', () => {
@@ -103,7 +103,7 @@ describe('the skill tree', () => {
   });
 
   it('sells minor ranks for XP, each dearer than the last, up to five', () => {
-    const g = leveled('knight', 5, MINOR_COSTS[1][0] + MINOR_COSTS[1][1] - 1);
+    const g = leveled('knight', 3, MINOR_COSTS[1][0] + MINOR_COSTS[1][1] - 1);
     expect(buyRank(g, 'honed')).toBe(true);
     expect(rankProblem(hero(g), 'honed')).toMatch(/Needs .* XP/);
     expect(buyRank(g, 'honed')).toBe(false);
@@ -113,16 +113,16 @@ describe('the skill tree', () => {
   });
 
   it('opens a minor upgrade once its parent has three ranks and the skill it improves is known', () => {
-    const g = leveled('knight', 4);
+    const g = leveled('knight', 2);
     expect(rankProblem(hero(g), 'ironhide')).toMatch(/Honed Edge at rank 3/);
     rankUp(g, 'honed', TREE_GATE);
-    expect(rankProblem(hero(g), 'ironhide')).toMatch(/Iron Will, which unlocks at level 5/);
-    hero(g).level = 5;
+    expect(rankProblem(hero(g), 'ironhide')).toMatch(/Iron Will, which unlocks at level 3/);
+    hero(g).level = 3;
     expect(rankProblem(hero(g), 'ironhide')).toBeNull();
   });
 
   it('unlocks a new skill with a skill point once the minor above it has three ranks', () => {
-    const g = leveled('knight', 10);
+    const g = leveled('knight', 4);
     expect(rankProblem(hero(g), 'rend')).toMatch(/Honed Edge at rank 3/);
     rankUp(g, 'honed', TREE_GATE);
     expect(skillKnown(hero(g), 'rend')).toBe(false);
@@ -131,7 +131,7 @@ describe('the skill tree', () => {
     expect(unspentSkillPoints(hero(g))).toBe(0);
     // The next skill needs another point, even with its minor ready.
     rankUp(g, 'ironhide', TREE_GATE);
-    expect(rankProblem(hero(g), 'laststand')).toMatch(/skill point.*level 20/);
+    expect(rankProblem(hero(g), 'laststand')).toMatch(/skill point.*level 8/);
     // Both minors growing out of a skill open once that skill is unlocked.
     expect(rankProblem(hero(g), 'deepcuts')).toBeNull();
     expect(rankProblem(hero(g), 'heavyrim')).toBeNull();
@@ -139,7 +139,7 @@ describe('the skill tree', () => {
   });
 
   it('puts a newly unlocked skill in a free slot, and offers it for slots from then on', () => {
-    const g = leveled('knight', 10);
+    const g = leveled('knight', 4);
     hero(g).skills = ['cleave'];
     rankUp(g, 'honed', TREE_GATE);
     expect(skillChoices(hero(g))).not.toContain('rend');
@@ -152,21 +152,21 @@ describe('the skill tree', () => {
   });
 
   it('will not slot or plan a tree skill that is not unlocked', () => {
-    const g = leveled('knight', 20);
+    const g = leveled('knight', 8);
     expect(toggleSkill(g, 'warcry')).toBe(false);
     const c = hero(g);
     expect(buildProblem(g, { points: c.points, skills: ['warcry'], equipment: c.equipment })).toMatch(/not unlocked/);
   });
 
-  it('opens a fifth skill slot at level 20', () => {
-    const g = leveled('knight', 20);
+  it('opens a fifth skill slot at level 8', () => {
+    const g = leveled('knight', 8);
     hero(g).skills = ['cleave', 'bash', 'ironwill', 'secondwind'];
     expect(toggleSkill(g, 'bulwark')).toBe(true);
     expect(hero(g).skills).toHaveLength(5);
   });
 
   it('refunds everything on a reset and takes the tree skills out of their slots', () => {
-    const g = leveled('knight', 20, 50000);
+    const g = leveled('knight', 8, 50000);
     rankUp(g, 'honed', 5);
     buyRank(g, 'rend');
     expect(hero(g).skills).toContain('rend');
@@ -180,7 +180,7 @@ describe('the skill tree', () => {
   });
 
   it('makes each rank of a minor upgrade show in the skill it improves', () => {
-    const g = leveled('knight', 20);
+    const g = leveled('knight', 8);
     const c = hero(g);
     expect(skillNumbers(heroStats(c)).cleave).toBeCloseTo(2.2);
     expect(skillText(c, 'cleave')).toContain('220%');
@@ -194,7 +194,7 @@ describe('the skill tree', () => {
   });
 
   it('counts the tree in the forecast key, so buying a rank refreshes the forecast', () => {
-    const g = leveled('knight', 5);
+    const g = leveled('knight', 3);
     const before = buildKey(hero(g), 'crooked');
     buyRank(g, 'honed');
     expect(buildKey(hero(g), 'crooked')).not.toBe(before);
@@ -220,7 +220,7 @@ describe('the skill tree', () => {
 
 describe('tree skills in a fight', () => {
   it('Rend leaves a wound that makes the enemy take more damage', () => {
-    const g = leveled('knight', 10);
+    const g = leveled('knight', 4);
     hero(g).tree = { honed: 3, rend: 1 };
     hero(g).skills = ['rend'];
     const run = inFight(g);
@@ -245,7 +245,7 @@ describe('tree skills in a fight', () => {
 
   it('War Cry makes the enemy hit softer for a while', () => {
     const taken = (cry: boolean) => {
-      const g = leveled('knight', 10);
+      const g = leveled('knight', 4);
       hero(g).tree = { heavyrim: 3, warcry: 1 };
       hero(g).skills = cry ? ['warcry'] : [];
       const run = inFight(g);
@@ -267,7 +267,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Last Stand keeps the climber up once per climb', () => {
-    const g = leveled('knight', 20);
+    const g = leveled('knight', 8);
     hero(g).tree = { ironhide: 3, laststand: 1 };
     hero(g).skills = ['laststand'];
     const run = inFight(g);
@@ -283,7 +283,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Riposte parries some blows and strikes back', () => {
-    const g = leveled('knight', 40);
+    const g = leveled('knight', 16);
     hero(g).tree = { heavyrim: 3, warcry: 1, shieldwall: 3, riposte: 1 };
     hero(g).skills = ['riposte'];
     const run = inFight(g);
@@ -296,7 +296,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Glacial Tomb freezes the enemy in place', () => {
-    const g = leveled('spellwright', 20);
+    const g = leveled('spellwright', 8);
     hero(g).tree = { rime: 3, tomb: 1 };
     hero(g).skills = ['tomb'];
     const run = inFight(g);
@@ -307,7 +307,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Wildfire raises crit chance, and its crits leave the enemy burning', () => {
-    const g = leveled('spellwright', 20);
+    const g = leveled('spellwright', 8);
     const before = heroStats(hero(g)).crit;
     hero(g).tree = { kindling: 3, meteor: 1, pyre: 3, wildfire: 1 };
     hero(g).skills = ['wildfire'];
@@ -325,7 +325,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Mirror Page bursts when a ward breaks', () => {
-    const g = leveled('spellwright', 40);
+    const g = leveled('spellwright', 16);
     hero(g).tree = { rime: 3, tomb: 1, vellum: 3, mirror: 1 };
     hero(g).skills = ['mirror'];
     const run = inFight(g);
@@ -339,7 +339,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Lifebind turns healing past full health into a ward', () => {
-    const g = leveled('spellwright', 40);
+    const g = leveled('spellwright', 16);
     hero(g).tree = { thunder: 3, quicken: 1, hunger: 3, lifebind: 1 };
     hero(g).skills = ['siphon', 'lifebind'];
     const run = inFight(g);
@@ -353,7 +353,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Quickened Ink shortens cooldowns like haste', () => {
-    const g = leveled('spellwright', 20);
+    const g = leveled('spellwright', 8);
     const before = skillCooldown(heroStats(hero(g)), 'ember');
     hero(g).tree = { thunder: 3, quicken: 1 };
     hero(g).skills = ['ember', 'quicken'];
@@ -361,7 +361,7 @@ describe('tree skills in a fight', () => {
   });
 
   it('Unbroken heals a knight below half health', () => {
-    const g = leveled('knight', 40);
+    const g = leveled('knight', 16);
     hero(g).tree = { ironhide: 3, laststand: 1, deepbreath: 3, unbroken: 1 };
     hero(g).skills = ['unbroken'];
     beginClimb(g);
@@ -379,7 +379,7 @@ describe('tree skills in a fight', () => {
 describe('tree moves', () => {
   it('are reported so the room can animate them and play their sounds', () => {
     const seen = (classId: ClassId, tree: Record<string, number>, skills: string[]) => {
-      const g = leveled(classId, 40);
+      const g = leveled(classId, 16);
       hero(g).tree = tree;
       hero(g).skills = skills;
       hero(g).points = { health: 60, armor: 20, power: 37, speed: 0 };
