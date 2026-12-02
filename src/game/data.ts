@@ -330,23 +330,23 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
   /* Knight: weapons */
   sword: { id: 'sword', slot: 'weapon', classId: 'knight', name: "Duelist's Blade", stats: { power: 9.9, speed: 0.11, crit: 5 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'health', share: 0.08 } },
   axe: { id: 'axe', slot: 'weapon', classId: 'knight', name: 'Greataxe', stats: { power: 14 }, effect: { id: 'cleaveFaster', value: 1, text: 'Cleave swings every 3rd hit instead of every 4th' }, cost: { stat: 'armor', share: 0.12 } },
-  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 9 }, effect: { id: 'armorDamage', value: 0.12, text: 'Adds 12% of your armor to your power' }, cost: { stat: 'speed', share: 0.08 } },
+  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 11 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.06 } },
   /* Knight: off hand */
   shield: { id: 'shield', slot: 'offhand', classId: 'knight', name: 'Tower Shield', stats: { armor: 24 }, effect: { id: 'reflect', value: 0.4, text: 'Deals 40% of the damage your armor blocks back to the attacker' }, cost: { stat: 'speed', share: 0.1 } },
   buckler: { id: 'buckler', slot: 'offhand', classId: 'knight', name: 'Buckler', stats: { armor: 6.5, speed: 0.09 }, effect: { id: 'avoid', value: 0.12, text: '12% chance to block a hit completely' }, cost: { stat: 'health', share: 0.06 } },
   horn: { id: 'horn', slot: 'offhand', classId: 'knight', name: 'War Horn', stats: { health: 25, power: 3.6 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' }, cost: { stat: 'armor', share: 0.1 } },
   /* Knight: armor */
-  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 16, health: 54 }, cost: { stat: 'speed', share: 0.1 } },
-  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 29, power: 3.2 }, effect: { id: 'fury', value: 0.3, text: 'Up to 30% more power as your health runs out' }, cost: { stat: 'armor', share: 0.15 } },
-  pilgrim: { id: 'pilgrim', slot: 'armor', classId: 'knight', name: "Pilgrim's Mail", stats: { health: 40, armor: 7.2, regen: 1.6 }, effect: { id: 'leech', value: 0.03, text: 'Heals you for 3% of the damage you deal' }, cost: { stat: 'power', share: 0.06 } },
+  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 18, health: 60 }, cost: { stat: 'speed', share: 0.06 } },
+  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 29, power: 3.2 }, effect: { id: 'fury', value: 0.35, text: 'Up to 35% more power as your health runs out' }, cost: { stat: 'armor', share: 0.12 } },
+  pilgrim: { id: 'pilgrim', slot: 'armor', classId: 'knight', name: "Pilgrim's Mail", stats: { health: 38, armor: 6.5, regen: 1.4 }, effect: { id: 'leech', value: 0.02, text: 'Heals you for 2% of the damage you deal' }, cost: { stat: 'power', share: 0.08 } },
 
   /* Spellwright: weapons */
-  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 14 }, effect: { id: 'spellPower', value: 0.5, text: 'Spells that fire on a timer deal 50% more damage' }, cost: { stat: 'speed', share: 0.1 } },
+  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 15 }, effect: { id: 'spellPower', value: 0.75, text: 'Spells that fire on a timer deal 75% more damage' }, cost: { stat: 'armor', share: 0.12 } },
   folio: { id: 'folio', slot: 'weapon', classId: 'spellwright', name: 'Storm Folio', stats: { power: 12, speed: 0.14, crit: 6 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'armor', share: 0.15 } },
   psalter: { id: 'psalter', slot: 'weapon', classId: 'spellwright', name: 'Blood Psalter', stats: { power: 12 }, effect: { id: 'leech', value: 0.04, text: 'Heals you for 4% of the damage you deal' }, cost: { stat: 'health', share: 0.07 } },
   /* Spellwright: off hand */
-  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 34, armor: 6.8 }, effect: { id: 'roomWard', value: 0.08, text: 'Enter every fight behind a ward worth 8% of your health' }, cost: { stat: 'power', share: 0.05 } },
-  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 4.7, crit: 8 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' }, cost: { stat: 'health', share: 0.06 } },
+  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 34, armor: 6.8 }, effect: { id: 'roomWard', value: 0.12, text: 'Enter every fight behind a ward worth 12% of your health' }, cost: { stat: 'power', share: 0.04 } },
+  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 4.7, crit: 8 }, effect: { id: 'haste', value: 0.12, text: 'Skill cooldowns are 12% shorter' }, cost: { stat: 'health', share: 0.08 } },
   aegis: { id: 'aegis', slot: 'offhand', classId: 'spellwright', name: 'Runed Aegis', stats: { armor: 20 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.08 } },
   /* Spellwright: armor */
   robe: { id: 'robe', slot: 'armor', classId: 'spellwright', name: "Scribe's Robe", stats: { health: 64, armor: 12 }, cost: { stat: 'speed', share: 0.06 } },
@@ -355,7 +355,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
 
   /* Trinkets: either class */
   band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.18 }, cost: { stat: 'health', share: 0.05 } },
-  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 40, power: 3.2 }, cost: { stat: 'speed', share: 0.04 } },
+  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 40, power: 3.2 }, cost: { stat: 'armor', share: 0.06 } },
   purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 14 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' }, cost: { stat: 'power', share: 0.05 } },
   vial: { id: 'vial', slot: 'trinket', classId: null, name: 'Antivenom Vial', stats: { regen: 1.2 }, effect: { id: 'antivenom', value: 0.6, text: 'Poison hurts you 60% less' }, cost: { stat: 'power', share: 0.04 } },
 };

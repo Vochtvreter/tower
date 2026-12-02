@@ -188,7 +188,7 @@ climb keeps running while you manage things.
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
 tower is a slope and not a wall: an efficient player who uses the skill tree
-clears the Spire in about two hours and the Fangs in three to four more. A new
+clears the Spire in about two hours and the Fangs in three to four and a half more. A new
 tower starts fast (the first climb gets several floors in) before it slows
 again.
 `src/game/balance.test.ts` pins all of this down.

@@ -426,7 +426,7 @@ describe('what item kinds do', () => {
     const s = heroStats(hero(wearing('axe', 'buckler', 'harness', 'purse')));
     expect(s.fx.cleaveFaster).toBe(1);
     expect(s.fx.avoid).toBeCloseTo(0.12);
-    expect(s.fx.fury).toBeCloseTo(0.3);
+    expect(s.fx.fury).toBeCloseTo(ITEM_KINDS.harness.effect!.value);
     expect(s.fx.goldFind).toBeCloseTo(0.25);
     expect(cleaveEvery(s)).toBe(3);
     expect(cleaveEvery(bare)).toBe(4);
@@ -436,7 +436,7 @@ describe('what item kinds do', () => {
     const light = heroStats(hero(wearing('mace')));
     const heavy = heroStats(hero(wearing('mace', 'shield', 'mail')));
     const without = heroStats(hero(wearing('shield', 'mail')));
-    expect(heavy.power - light.power).toBeCloseTo((heavy.armor - light.armor) * 0.12, 0);
+    expect(heavy.power - light.power).toBeCloseTo((heavy.armor - light.armor) * ITEM_KINDS.mace.effect!.value, 0);
     expect(heavy.armor).toBe(without.armor);
   });
 
@@ -445,7 +445,7 @@ describe('what item kinds do', () => {
     const c = hero(g);
     const before = skillCooldown(heroStats(c), 'ember');
     wear(g, item(1, 'orb', 'common'));
-    expect(skillCooldown(heroStats(c), 'ember')).toBeCloseTo(before * 0.85);
+    expect(skillCooldown(heroStats(c), 'ember')).toBeCloseTo(before * (1 - ITEM_KINDS.orb.effect!.value));
   });
 
   it('throws blocked damage back with the tower shield', () => {
@@ -500,7 +500,7 @@ describe('what item kinds do', () => {
     wear(g, item(1, 'codex', 'common'));
     beginClimb(g);
     runUntil(g, (x) => x.run!.phase === 'fight');
-    expect(g.run!.ward).toBe(Math.round(heroStats(hero(g)).maxHp * 0.08));
+    expect(g.run!.ward).toBe(Math.round(heroStats(hero(g)).maxHp * ITEM_KINDS.codex.effect!.value));
   });
 
   it('never drops or sells a kind that does not exist, and stocks the shop with one kind per slot', () => {
