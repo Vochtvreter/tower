@@ -69,10 +69,40 @@ const WALK_OUT = timed([0.4, 0, 0.8, 0.6], [[0, { x: 0, o: 1 }], [0.78, { o: 1 }
 const CLIMB_UP = timed('ease-in-out', [[0, { x: 0 }], [0.42, { x: px(717) }], [1, { x: px(717), y: px(-600) }]]);
 const FALL: Ease = [0.5, 0, 0.9, 0.6];
 
+/*
+ * How the climbers move. Every blow is wound up, lands hard and settles:
+ *
+ *   coil      a short pull back and down, the body squashed (COIL into the next key)
+ *   strike    a fast drive into the hit, the body stretched along it (SNAP)
+ *   impact    the frame of the hit, held a beat (hit-stop) while the effect lands
+ *   recover   back to rest, overshooting a little and settling (SETTLE)
+ *
+ * Each move's impact falls when its effect in effects.ts lands; the comments
+ * give the time in seconds at game speed 1. The parts lag the body a little
+ * (their loops are offset), so the idle never moves in lockstep.
+ */
+/** Ease from rest into a coil. */
+const COIL: Ease = [0.45, 0, 0.55, 1];
+/** Accelerating into the hit. */
+const SNAP: Ease = [0.6, 0, 0.9, 0.45];
+/** Out of a held hit, decelerating into place. */
+const SETTLE: Ease = [0.22, 0.75, 0.3, 1];
+
 /* ================================================================== */
 /* Knight: planted, heavy, everything goes through sword and shield    */
 /* ================================================================== */
-const tuck = (dur: number) => move(dur, 'ease-out', [[0, { x: 0 }], [0.38, { x: -0.05 }], [1, { x: 0 }]]);
+/** The shield is pulled in as the sword arm drives through, and swings back out after. */
+const tuck = (dur: number, hit: number) =>
+  move(dur, 'ease-out', [[0, { x: 0 }], [hit * 0.6, { x: 0.02, ease: SNAP }], [hit, { x: -0.06, rot: -4 }], [hit + 0.14, { x: -0.06, rot: -4, ease: SETTLE }], [1, { x: 0 }]]);
+/** The basic strike, both ways: coil, a lunge with the body stretched forward, a held hit, a settle. Impact at 0.15s. */
+const LUNGE = move(0.42, 'ease-out', [
+  [0, { x: 0, ease: COIL }],
+  [0.22, { x: -0.05, y: 0.01, rot: -3, sx: 1.04, sy: 0.95, ease: SNAP }],
+  [0.36, { x: 0.28, rot: 4, sx: 1.05, sy: 0.97 }],
+  [0.5, { x: 0.27, rot: 4, sx: 1.02, sy: 0.99, ease: SETTLE }],
+  [0.82, { x: -0.012, rot: -1 }],
+  [1, { x: 0 }],
+]);
 const knight: HeroRig = {
   parts: [
     { art: 'knightBody', pivot: [0.5, 0.5], stance: {} },
@@ -80,24 +110,31 @@ const knight: HeroRig = {
       art: 'knightShield',
       pivot: [0.219, 0.531],
       stance: {
-        // kShieldIdle, kShieldCarry, kGuard, and in the cheer kShieldIdle again, faster
-        idle: loop(2.6, [[0, { y: 0 }], [0.5, { y: 0.025 }], [1, { y: 0 }]], { delay: -0.5 }),
-        moving: loop(0.46, [[0, { y: 0.03 }], [0.25, { y: -0.02 }], [0.5, { y: 0.03 }], [0.75, { y: -0.02 }], [1, { y: 0.03 }]], { scaled: true, ease: 'ease-out' }),
+        // rides the breath a beat behind it
+        idle: loop(2.8, [[0, { y: 0, rot: 0 }], [0.5, { y: 0.022, rot: -1.5 }], [1, { y: 0, rot: 0 }]], { delay: -0.45 }),
+        moving: loop(0.46, [[0, { y: 0.03, rot: 2 }], [0.25, { y: -0.02, rot: -1 }], [0.5, { y: 0.03, rot: 2 }], [0.75, { y: -0.02, rot: -1 }], [1, { y: 0.03, rot: 2 }]], { scaled: true, ease: 'ease-out' }),
         bulwark: loop(1.1, [[0, { x: 0.3, y: -0.06, s: 1.3 }], [0.5, { x: 0.32, y: -0.07, s: 1.36 }], [1, { x: 0.3, y: -0.06, s: 1.3 }]]),
-        cheer: loop(0.5, [[0, { y: 0 }], [0.5, { y: 0.025 }], [1, { y: 0 }]]),
+        cheer: loop(0.5, [[0, { y: 0, rot: 0 }], [0.5, { y: 0.03, rot: -4 }], [1, { y: 0, rot: 0 }]]),
       },
-      // kShieldLost: dropped as he goes over
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [1, { x: -0.06, y: 0.34, rot: 70 }]]),
+      // dropped as he goes over, and it skids
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.55, { x: -0.05, y: 0.34, rot: 76 }], [0.75, { x: -0.07, y: 0.31, rot: 66 }], [1, { x: -0.08, y: 0.34, rot: 70 }]]),
       acts: {
-        attack: tuck(0.36),
-        'attack-b': tuck(0.36),
-        cleave: tuck(0.54),
-        rend: tuck(0.5),
-        // kBashShield, kCryShield, kGlint, kBlockShield
-        bash: move(0.5, 'ease-out', [[0, { s: 1 }], [0.18, { x: 0.2, y: -0.02, s: 1.15 }], [0.44, { x: 0.56, y: -0.08, s: 1.55, b: 1.8 }], [0.62, { x: 0.52, y: -0.06, s: 1.45 }], [1, { s: 1 }]]),
-        warcry: move(0.8, 'ease-out', [[0, { x: 0 }], [0.3, { x: -0.08, y: 0.04, rot: -8 }], [0.75, { x: -0.08, y: 0.04, rot: -8 }], [1, { x: 0 }]]),
-        bulwark: move(0.4, 'ease-out', [[0, { b: 2.6, s: 1.12 }], [1, { s: 1 }]]),
-        block: move(0.36, 'ease-out', [[0, { x: 0.3, y: -0.06, s: 1.45, b: 2.8 }], [0.4, { x: 0.3, y: -0.06, s: 1.3, b: 1.4 }], [1, { s: 1 }]]),
+        attack: tuck(0.42, 0.36),
+        'attack-b': tuck(0.42, 0.36),
+        cleave: tuck(0.6, 0.45),
+        rend: tuck(0.52, 0.34),
+        // driven out ahead of him, squashed flat on the hit, then lowered. Impact at 0.22s.
+        bash: move(0.52, 'ease-out', [
+          [0, { s: 1, ease: COIL }],
+          [0.2, { x: 0.1, y: 0.01, s: 1.12, ease: SNAP }],
+          [0.42, { x: 0.6, y: -0.08, sx: 1.5, sy: 1.68, b: 2.2 }],
+          [0.5, { x: 0.54, y: -0.07, sx: 1.56, sy: 1.42, b: 1.4 }],
+          [0.64, { x: 0.52, y: -0.06, s: 1.46, ease: SETTLE }],
+          [1, { s: 1 }],
+        ]),
+        warcry: move(0.8, 'ease-out', [[0, { x: 0, ease: COIL }], [0.22, { x: -0.04, y: 0.05, rot: -4 }], [0.36, { x: -0.09, y: 0.03, rot: -10 }], [0.75, { x: -0.09, y: 0.04, rot: -9 }], [1, { x: 0 }]]),
+        bulwark: move(0.44, 'ease-out', [[0, { b: 2.6, s: 1.16 }], [0.35, { s: 0.96 }], [0.6, { s: 1.02 }], [1, { s: 1 }]]),
+        block: move(0.4, 'ease-out', [[0, { x: 0.3, y: -0.06, s: 1.5, b: 2.8 }], [0.16, { x: 0.27, y: -0.05, sx: 1.38, sy: 1.26, b: 1.6 }], [0.4, { x: 0.3, y: -0.06, s: 1.32, b: 1.2, ease: SETTLE }], [1, { s: 1 }]]),
       },
       front: { acts: ['bash', 'block'], bulwark: true },
     },
@@ -105,66 +142,154 @@ const knight: HeroRig = {
       art: 'knightSword',
       pivot: [0.797, 0.531],
       stance: {
-        // kSwordIdle, kSwordCarry, kSalute
-        idle: loop(2.6, [[0, { rot: -3 }], [0.5, { rot: 5 }], [1, { rot: -3 }]]),
-        moving: loop(0.46, [[0, { rot: -26 }], [0.25, { rot: -34 }], [0.5, { rot: -26 }], [0.75, { rot: -34 }], [1, { rot: -26 }]], { scaled: true, ease: 'ease-out' }),
-        cheer: loop(0.5, [[0, { y: -0.14, rot: -10 }], [0.5, { y: -0.28, rot: -4 }], [1, { y: -0.14, rot: -10 }]]),
+        // the tip drifts on its own, a little behind the breath
+        idle: loop(2.8, [[0, { rot: -3 }], [0.5, { rot: 4, y: -0.006 }], [1, { rot: -3 }]], { delay: -1.1 }),
+        moving: loop(0.46, [[0, { rot: -26 }], [0.25, { rot: -36 }], [0.5, { rot: -26 }], [0.75, { rot: -36 }], [1, { rot: -26 }]], { scaled: true, ease: 'ease-out' }),
+        cheer: loop(0.5, [[0, { y: -0.14, rot: -12 }], [0.5, { y: -0.3, rot: -2 }], [1, { y: -0.14, rot: -12 }]]),
       },
-      // kSwordLost: sent spinning
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.1, y: -0.7, rot: -260 }], [1, { x: -0.46, y: -0.34, rot: -470 }]]),
+      // sent spinning, and it bounces once
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.1, y: -0.7, rot: -260 }], [0.8, { x: -0.42, y: -0.3, rot: -455 }], [0.9, { x: -0.45, y: -0.37, rot: -462 }], [1, { x: -0.46, y: -0.34, rot: -470 }]]),
       acts: {
-        // kChop, kRise: chop down, then cut back up on the next hit
-        attack: move(0.36, 'ease-out', [[0, { rot: -55 }], [0.16, { rot: -64 }], [0.42, { rot: 108 }], [0.62, { rot: 96 }], [1, { rot: 0 }]]),
-        'attack-b': move(0.36, 'ease-out', [[0, { rot: 128 }], [0.16, { rot: 136 }], [0.42, { rot: -42 }], [0.62, { rot: -30 }], [1, { rot: 0 }]]),
-        // kCleaveSword: a wide glowing sweep
+        // drawn back over the shoulder, cut down through the hit, carried past it, brought back up
+        attack: move(0.42, 'ease-out', [
+          [0, { rot: -8, ease: COIL }],
+          [0.22, { rot: -74, ease: SNAP }],
+          [0.3, { b: 1 }],
+          [0.36, { rot: 116, b: 1.8 }],
+          [0.5, { rot: 104, b: 1.2, ease: SETTLE }],
+          [0.82, { rot: -7 }],
+          [1, { rot: 0 }],
+        ]),
+        // the backhand: up from below
+        'attack-b': move(0.42, 'ease-out', [
+          [0, { rot: 12, ease: COIL }],
+          [0.22, { rot: 142, ease: SNAP }],
+          [0.3, { b: 1 }],
+          [0.36, { rot: -46, b: 1.8 }],
+          [0.5, { rot: -34, b: 1.2, ease: SETTLE }],
+          [0.82, { rot: 6 }],
+          [1, { rot: 0 }],
+        ]),
+        // a wide glowing sweep: wound right back, carried round past the hit. Impact at 0.27s.
         cleave: move(
-          0.54,
+          0.6,
           'ease-out',
-          [[0, { rot: 0, s: 1 }], [0.24, { rot: -100, s: 1.2, b: 1.5, glow: 6 }], [0.5, { rot: 150, s: 1.4, b: 2, glow: 12 }], [0.72, { rot: 166, s: 1.25, b: 1.3, glow: 4 }], [1, { rot: 0, s: 1 }]],
+          [
+            [0, { rot: 0, s: 1, ease: COIL }],
+            [0.28, { rot: -122, s: 1.16, b: 1.4, glow: 6, ease: SNAP }],
+            [0.45, { rot: 162, s: 1.46, b: 2.3, glow: 14 }],
+            [0.6, { rot: 178, s: 1.32, b: 1.5, glow: 7, ease: SETTLE }],
+            [0.86, { rot: -9, s: 1, glow: 2 }],
+            [1, { rot: 0, s: 1 }],
+          ],
           '#ffc94a',
         ),
-        bash: move(0.5, 'ease-out', [[0, { rot: 0 }], [0.18, { rot: -72 }], [0.62, { rot: -72 }], [1, { rot: 0 }]]),
-        // kRendSword: two fast cuts, down and back up
-        rend: move(0.5, 'ease-out', [[0, { rot: 0 }], [0.14, { rot: -70 }], [0.34, { rot: 112, glow: 6 }], [0.52, { rot: -30, glow: 6 }], [0.7, { rot: 96 }], [1, { rot: 0 }]], '#ff5d6c'),
-        warcry: move(0.8, 'ease-out', [[0, { rot: 0 }], [0.3, { y: -0.16, rot: -62 }], [0.75, { y: -0.16, rot: -62 }], [1, { rot: 0 }]]),
+        bash: move(0.52, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.2, { rot: -78 }], [0.62, { rot: -72, ease: SETTLE }], [1, { rot: 0 }]]),
+        // two fast cuts, down and back up, each held for a beat. Hits at 0.17s and 0.27s.
+        rend: move(
+          0.52,
+          'ease-out',
+          [
+            [0, { rot: 0, ease: COIL }],
+            [0.16, { rot: -80, ease: SNAP }],
+            [0.32, { rot: 118, b: 1.6, glow: 7 }],
+            [0.4, { rot: 110, b: 1.2, glow: 5, ease: SNAP }],
+            [0.52, { rot: -44, b: 1.6, glow: 7 }],
+            [0.6, { rot: -36, b: 1.2, glow: 4, ease: SETTLE }],
+            [0.85, { rot: 8 }],
+            [1, { rot: 0 }],
+          ],
+          '#ff5d6c',
+        ),
+        // raised high and shaken
+        warcry: move(0.8, 'ease-out', [
+          [0, { rot: 0, ease: COIL }],
+          [0.22, { y: 0.02, rot: 10 }],
+          [0.36, { y: -0.18, rot: -66 }],
+          [0.44, { y: -0.17, rot: -60 }],
+          [0.52, { y: -0.18, rot: -68 }],
+          [0.6, { y: -0.17, rot: -61 }],
+          [0.75, { y: -0.17, rot: -64 }],
+          [1, { rot: 0 }],
+        ]),
       },
     },
   ],
   pivot: [0.5, 1],
   stance: {
-    // kBreath (faster while Iron Will holds), kMarch, kHop
-    idle: loop(2.6, [[0, { s: 1 }], [0.5, { sx: 1.012, sy: 1.03 }], [1, { s: 1 }]]),
-    ironwill: loop(1.3, [[0, { s: 1 }], [0.5, { sx: 1.012, sy: 1.03 }], [1, { s: 1 }]]),
-    moving: loop(0.46, [[0, { y: 0, rot: -3 }], [0.25, { y: -0.06, rot: 0 }], [0.5, { y: 0, rot: 3 }], [0.75, { y: -0.06, rot: 0 }], [1, { y: 0, rot: -3 }]], { scaled: true, ease: 'ease-out' }),
-    cheer: loop(0.5, [[0, { y: 0, sx: 1.03, sy: 0.97 }], [0.5, { y: -0.09, sx: 0.98, sy: 1.03 }], [1, { y: 0, sx: 1.03, sy: 0.97 }]]),
+    // breathing in lifts the chest; faster while Iron Will holds
+    idle: loop(2.8, [[0, { s: 1 }], [0.45, { sx: 1.014, sy: 1.032 }], [0.6, { sx: 1.012, sy: 1.03 }], [1, { s: 1 }]]),
+    ironwill: loop(1.3, [[0, { s: 1 }], [0.5, { sx: 1.016, sy: 1.036 }], [1, { s: 1 }]]),
+    // a heavy march: each footfall lands with a little squash
+    moving: loop(
+      0.46,
+      [[0, { y: 0, rot: -3, sx: 1.03, sy: 0.97 }], [0.25, { y: -0.06, rot: 0, sx: 0.99, sy: 1.02 }], [0.5, { y: 0, rot: 3, sx: 1.03, sy: 0.97 }], [0.75, { y: -0.06, rot: 0, sx: 0.99, sy: 1.02 }], [1, { y: 0, rot: -3, sx: 1.03, sy: 0.97 }]],
+      { scaled: true, ease: 'ease-out' },
+    ),
+    cheer: loop(0.5, [[0, { y: 0, sx: 1.04, sy: 0.95 }], [0.5, { y: -0.1, sx: 0.98, sy: 1.04 }], [1, { y: 0, sx: 1.04, sy: 0.95 }]]),
   },
   acts: {
-    // kLunge, kCleaveBody, kBashBody, kRendBody, kCryBody, kBrace, kBlockBody, kSecondWind
-    attack: move(0.36, EASE_OUT, [[0, { x: -0.03 }], [0.38, { x: 0.26, rot: 3 }], [1, { x: 0 }]]),
-    'attack-b': move(0.36, EASE_OUT, [[0, { x: -0.03 }], [0.38, { x: 0.26, rot: 3 }], [1, { x: 0 }]]),
-    cleave: move(0.54, 'ease-out', [[0, { x: 0 }], [0.24, { x: -0.1, rot: -6 }], [0.5, { x: 0.42, rot: 7 }], [0.72, { x: 0.38, rot: 4 }], [1, { x: 0 }]]),
-    bash: move(0.5, 'ease-out', [[0, { s: 1 }], [0.18, { x: -0.09, sx: 1.05, sy: 0.93 }], [0.44, { x: 0.72, s: 1 }], [0.62, { x: 0.64, s: 1 }], [1, { s: 1 }]]),
-    rend: move(0.5, 'ease-out', [[0, { s: 1 }], [0.18, { x: -0.06, sx: 1.04, sy: 0.94 }], [0.4, { x: 0.34, sx: 1.02, sy: 0.96, rot: 4 }], [0.7, { x: 0.3, s: 1, rot: -2 }], [1, { s: 1 }]]),
-    warcry: move(0.8, 'ease-out', [
-      [0, { s: 1 }],
-      [0.2, { x: -0.04, sx: 1.04, sy: 0.94, rot: -4 }],
-      [0.4, { x: 0.03, sx: 1.06, sy: 1.08, rot: 3, b: 1.3 }],
-      [0.75, { x: 0.02, sx: 1.04, sy: 1.05, rot: 2 }],
+    attack: LUNGE,
+    'attack-b': LUNGE,
+    // a deep coil and a turning lunge that carries him well forward. Impact at 0.27s.
+    cleave: move(0.6, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.28, { x: -0.12, y: 0.015, rot: -9, sx: 1.06, sy: 0.92, ease: SNAP }],
+      [0.45, { x: 0.45, rot: 8, sx: 1.06, sy: 0.96 }],
+      [0.6, { x: 0.43, rot: 6, sx: 1.03, sy: 0.98, ease: SETTLE }],
+      [0.86, { x: -0.015, rot: -2 }],
+      [1, { x: 0 }],
+    ]),
+    // he gathers himself behind the shield, charges, and the hit stops him dead. Impact at 0.22s.
+    bash: move(0.52, 'ease-out', [
+      [0, { s: 1, ease: COIL }],
+      [0.2, { x: -0.1, y: 0.01, rot: -4, sx: 1.07, sy: 0.91, ease: SNAP }],
+      [0.42, { x: 0.75, rot: 4, sx: 1.05, sy: 0.96 }],
+      [0.5, { x: 0.69, rot: 1, sx: 0.97, sy: 1.03 }],
+      [0.64, { x: 0.67, s: 1, ease: SETTLE }],
       [1, { s: 1 }],
     ]),
-    bulwark: move(0.4, 'ease-out', [[0, { s: 1 }], [0.3, { sx: 1.05, sy: 0.93 }], [1, { s: 1 }]]),
-    block: move(0.36, 'ease-out', [[0, { x: 0 }], [0.25, { x: -0.08 }], [1, { x: 0 }]]),
-    secondwind: move(0.9, 'ease-out', [[0, { s: 1 }], [0.2, { sx: 1.07, sy: 0.9 }], [0.5, { y: -0.1, sx: 0.96, sy: 1.09, b: 1.5, glow: 12 }], [1, { s: 1 }]], '#8be05c'),
+    // two cuts on two short hops
+    rend: move(0.52, 'ease-out', [
+      [0, { s: 1, ease: COIL }],
+      [0.16, { x: -0.06, y: 0.01, sx: 1.05, sy: 0.93, ease: SNAP }],
+      [0.32, { x: 0.3, rot: 4, sx: 1.03, sy: 0.97 }],
+      [0.4, { x: 0.28, rot: 3, sx: 1.02, sy: 0.98, ease: SNAP }],
+      [0.52, { x: 0.38, rot: -3, sx: 1.03, sy: 0.97 }],
+      [0.6, { x: 0.36, rot: -2, s: 1, ease: SETTLE }],
+      [1, { s: 1 }],
+    ]),
+    // he sinks, then rears up and roars, shaking with it
+    warcry: move(0.8, 'ease-out', [
+      [0, { s: 1, ease: COIL }],
+      [0.22, { x: -0.04, y: 0.01, sx: 1.06, sy: 0.92, rot: -4 }],
+      [0.36, { x: 0.03, sx: 1.05, sy: 1.1, rot: 3, b: 1.35 }],
+      [0.44, { x: 0.045, sx: 1.05, sy: 1.09, rot: 3.6 }],
+      [0.52, { x: 0.02, sx: 1.05, sy: 1.1, rot: 2.4 }],
+      [0.6, { x: 0.04, sx: 1.05, sy: 1.09, rot: 3.2, b: 1.15 }],
+      [0.75, { x: 0.02, sx: 1.04, sy: 1.06, rot: 2 }],
+      [1, { s: 1 }],
+    ]),
+    bulwark: move(0.44, 'ease-out', [[0, { s: 1 }], [0.3, { y: 0.008, sx: 1.06, sy: 0.92 }], [0.6, { sx: 0.99, sy: 1.02 }], [1, { s: 1 }]]),
+    // braced: the blow shoves him back a step, and he plants again
+    block: move(0.4, 'ease-out', [[0, { x: 0 }], [0.16, { x: -0.09, sx: 1.04, sy: 0.95 }], [0.45, { x: -0.07, s: 1, ease: SETTLE }], [1, { x: 0 }]]),
+    // down on one knee, then up with the green light
+    secondwind: move(
+      0.9,
+      'ease-out',
+      [[0, { s: 1, ease: COIL }], [0.2, { y: 0.02, sx: 1.08, sy: 0.88 }], [0.48, { y: -0.11, sx: 0.95, sy: 1.1, b: 1.6, glow: 14 }], [0.66, { y: -0.04, sx: 1.02, sy: 0.99, b: 1.2, glow: 8 }], [1, { s: 1 }]],
+      '#8be05c',
+    ),
   },
-  // kHurt: a short, hard shudder, and kSparks off the steel
-  hurt: move(0.3, 'ease-out', [[0, { b: 2.6, x: -0.05 }], [0.3, { x: 0.03 }], [0.6, { b: 1.2, x: -0.02 }], [1, { x: 0 }]]),
+  // a short, hard shudder, the steel flashing, and sparks off it
+  hurt: move(0.34, 'ease-out', [[0, { b: 2.8, x: -0.06, rot: -3, sx: 1.04, sy: 0.95 }], [0.22, { x: 0.03, rot: 1, s: 1 }], [0.46, { b: 1.2, x: -0.015 }], [0.7, { b: 1, x: 0.006 }], [1, { x: 0 }]]),
   hurtBits: {
     at: [0.22, 0.46],
     size: 6,
     squares: [[0, 0, '#ffffff'], [-18, -14, '#ffe9a8'], [14, -22, '#ffffff'], [-24, 12, '#ffe9a8'], [20, 16, '#ffffff']],
     clip: clip(0.3, 'ease-out', [[0, { o: 1, s: 0.4 }], [1, { o: 0, s: 2.1 }]], { hold: true }),
   },
-  // kSteel: glints round him while Iron Will holds
+  // glints round him while Iron Will holds
   ironwillBits: {
     at: [0.5, 0.4],
     size: 6,
@@ -174,11 +299,17 @@ const knight: HeroRig = {
   wrap: {
     'walk-out': WALK_OUT,
     'climb-up': CLIMB_UP,
-    // kStrideA / B: strides in and plants his feet
-    'arrive-a': once(0.5, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.55, { x: px(10), o: 1 }], [0.75, { x: px(6), y: px(-10) }], [1, { x: 0, o: 1 }]]),
-    'arrive-b': once(0.5, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.55, { x: px(10), o: 1 }], [0.75, { x: px(6), y: px(-10) }], [1, { x: 0, o: 1 }]]),
-    // fallDown: over backwards in a clatter
-    fallen: once(0.8, FALL, [[0, { x: 0, b: 2.5 }], [0.3, { x: px(-10), y: px(-16), rot: -12, b: 1 }], [1, { x: px(-36), y: px(26), rot: -90, gray: 1, b: 0.6 }]]),
+    // strides in and plants his feet: the last step lands with weight
+    'arrive-a': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    'arrive-b': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    // over backwards in a clatter, with one bounce
+    fallen: once(0.8, FALL, [
+      [0, { x: 0, b: 2.5 }],
+      [0.3, { x: px(-10), y: px(-16), rot: -12, b: 1 }],
+      [0.78, { x: px(-34), y: px(26), rot: -90, gray: 1, b: 0.6 }],
+      [0.88, { x: px(-35), y: px(20), rot: -86 }],
+      [1, { x: px(-36), y: px(26), rot: -90, gray: 1, b: 0.6 }],
+    ]),
   },
 };
 
@@ -187,9 +318,28 @@ const knight: HeroRig = {
 /* ================================================================== */
 const SPARK_ACT: Pivot = [0.828, 0.266];
 const SPARK_UP = (dur: number) => clip(dur, 'ease-out', [[0, { y: 0, s: 1.7, o: 1 }], [0.3, { y: -2.8, s: 0.6, o: 0 }], [0.7, { y: 0, s: 0, o: 0 }], [1, { y: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
-const FIRE = clip(0.34, 'ease-out', [[0, { x: 0, s: 1.9, o: 1 }], [0.25, { x: 0.45, s: 0.7, o: 0 }], [0.6, { x: 0, s: 0, o: 0 }], [1, { x: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
-const BLINK = once(0.5, 'ease-out', [[0, { sx: 0.06, sy: 1.8, o: 0, b: 4 }], [0.3, { sx: 0.06, sy: 1.8, o: 1, b: 4 }], [0.65, { sx: 1.14, sy: 0.9, b: 1.8 }], [1, { s: 1, o: 1, b: 1 }]]);
-const flip = (y: number, rot: number, x: number) => move(0.34, 'ease-out', [[0, { s: 1, b: 2.4 }], [0.3, { x, y, rot, s: 1.22, b: 1.5 }], [1, { s: 1 }]]);
+const FIRE = clip(0.38, 'ease-out', [[0, { x: 0, s: 2, o: 1 }], [0.22, { x: 0.45, s: 0.7, o: 0 }], [0.55, { x: 0, s: 0, o: 0 }], [0.8, { x: 0, s: 1.25, o: 1 }], [1, { x: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
+const BLINK = once(0.5, 'ease-out', [[0, { sx: 0.06, sy: 1.8, o: 0, b: 4 }], [0.3, { sx: 0.06, sy: 1.8, o: 1, b: 4 }], [0.6, { sx: 1.16, sy: 0.88, b: 1.8 }], [0.8, { sx: 0.97, sy: 1.04, b: 1.2 }], [1, { s: 1, o: 1, b: 1 }]]);
+/** The book snaps open at once (the bolt leaves with it), overshoots and settles back. */
+const flip = (y: number, rot: number, x: number) =>
+  move(0.38, 'ease-out', [[0, { x: x * 0.4, s: 1.1, b: 2.6 }], [0.26, { x, y, rot, s: 1.24, b: 1.5, ease: SETTLE }], [0.62, { x: -x * 0.3, y: -y * 0.2, rot: -rot * 0.25, s: 0.96 }], [1, { s: 1 }]]);
+/** The body as the bolt leaves: thrown back by it, and settling. */
+const RECOIL = move(0.38, 'ease-out', [[0, { x: 0.03, rot: 2, skew: -2 }], [0.25, { x: -0.07, rot: -5, skew: 2.5, sx: 0.98, sy: 1.02, ease: SETTLE }], [0.62, { x: 0.01, rot: 1, skew: -0.5 }], [1, { x: 0 }]]);
+/** A cast thrown forward: the book drawn up and back, flung out on the release, settling with an overshoot. */
+const cast = (dur: number, draw: Key, release: Key, color: string, at = [0.22, 0.46]) =>
+  move(
+    dur,
+    'ease-out',
+    [
+      [0, { s: 1, ease: COIL }],
+      [at[0], { ...draw, ease: SNAP }],
+      [at[1], release],
+      [at[1] + 0.2, { ...release, x: (release.x ?? 0) * 0.85, y: (release.y ?? 0) * 0.85, rot: (release.rot ?? 0) * 0.85, s: 1.25, b: 1.2, glow: 6, ease: SETTLE }],
+      [0.9, { rot: -(release.rot ?? 0) * 0.1, s: 0.98 }],
+      [1, { s: 1 }],
+    ],
+    color,
+  );
 const spellwright: HeroRig = {
   parts: [
     { art: 'spellwrightBody', pivot: [0.5, 0.5], stance: {} },
@@ -197,29 +347,40 @@ const spellwright: HeroRig = {
       art: 'spellwrightBook',
       pivot: [0.828, 0.5625],
       stance: {
-        // wBookIdle, wBookLead, wBookFlap
-        idle: loop(2.1, [[0, { x: 0.02, y: -0.02, rot: -5 }], [0.5, { x: 0.04, y: -0.09, rot: 6 }], [1, { x: 0.02, y: -0.02, rot: -5 }]]),
+        // floats a little behind her hover, as if on a current
+        idle: loop(2.8, [[0, { x: 0.02, y: -0.02, rot: -5 }], [0.5, { x: 0.04, y: -0.09, rot: 6 }], [1, { x: 0.02, y: -0.02, rot: -5 }]], { delay: -0.6 }),
         moving: loop(0.9, [[0, { x: 0.08, y: -0.04, rot: 12 }], [0.5, { x: 0.1, y: -0.09, rot: 8 }], [1, { x: 0.08, y: -0.04, rot: 12 }]], { scaled: true }),
         cheer: loop(0.36, [[0, { y: -0.3, rot: -16, s: 1.15 }], [0.5, { y: -0.36, rot: 16, s: 1.15 }], [1, { y: -0.3, rot: -16, s: 1.15 }]]),
       },
-      // wBookLost
-      fallen: once(0.9, 'ease-in', [[0, { x: 0 }], [0.4, { x: 0.1, y: -0.5, rot: 120 }], [1, { x: -0.3, y: -0.64, rot: 300 }]]),
+      // tumbles away, pages flapping
+      fallen: once(0.9, 'ease-in', [[0, { x: 0 }], [0.4, { x: 0.1, y: -0.5, rot: 120 }], [0.8, { x: -0.24, y: -0.6, rot: 250, sx: 0.7 }], [1, { x: -0.3, y: -0.64, rot: 300 }]]),
       acts: {
-        // wFlip, wFlipB: the book snaps open and throws the spark
         attack: flip(-0.12, -16, 0.03),
         'attack-b': flip(0.05, 15, 0.04),
-        // wEmberBook, wFrostBook, wMeteorBook, wTombBook, wWardBook, wStormBook
-        ember: move(
-          0.6,
+        // drawn up and back, then thrust out low; the rune is already turning
+        ember: cast(0.6, { x: -0.07, y: -0.22, rot: -30, s: 1.12, b: 1.2, glow: 4 }, { x: 0.14, y: 0.12, rot: 32, s: 1.38, b: 1.7, glow: 12 }, '#ff7a3c'),
+        // lifted high, the shards called down from it. Lands at 0.26s.
+        frost: cast(0.6, { x: -0.21, y: -0.48, rot: -44, s: 1.28, b: 1.5, glow: 10 }, { x: 0.16, y: -0.03, rot: 24, s: 1.28, b: 1.6, glow: 10 }, '#7fd4ff', [0.3, 0.44]),
+        // raised right over her head, then brought down with the stone. Impact at 0.32s.
+        meteor: cast(0.7, { x: -0.1, y: -0.64, rot: -32, s: 1.32, b: 1.9, glow: 12 }, { x: 0.19, y: -0.05, rot: 36, s: 1.32, b: 1.7, glow: 10 }, '#ff7a3c', [0.3, 0.46]),
+        tomb: move(
+          0.7,
           'ease-out',
-          [[0, { s: 1 }], [0.2, { x: -0.06, y: -0.2, rot: -28, s: 1.1 }], [0.45, { x: 0.13, y: 0.11, rot: 30, s: 1.35, b: 1.5, glow: 10 }], [0.75, { x: 0.11, y: 0.09, rot: 26, s: 1.3, glow: 6 }], [1, { s: 1 }]],
-          '#ff7a3c',
+          [[0, { s: 1, ease: COIL }], [0.14, { x: -0.03, y: 0.02, s: 0.92 }], [0.3, { x: 0.15, y: -0.08, s: 1.46, b: 1.9, glow: 12 }], [0.62, { x: 0.18, y: -0.06, s: 1.44, glow: 10, ease: SETTLE }], [0.86, { s: 0.97 }], [1, { s: 1 }]],
+          '#7fd4ff',
         ),
-        frost: move(0.6, 'ease-out', [[0, { s: 1 }], [0.3, { x: -0.2, y: -0.46, rot: -42, s: 1.25, b: 1.4, glow: 10 }], [0.6, { x: 0.15, y: -0.03, rot: 22, s: 1.25, glow: 8 }], [1, { s: 1 }]], '#7fd4ff'),
-        meteor: move(0.7, 'ease-out', [[0, { s: 1 }], [0.3, { x: -0.1, y: -0.6, rot: -30, s: 1.3, b: 1.8, glow: 12 }], [0.55, { x: 0.18, y: -0.06, rot: 34, s: 1.3, glow: 8 }], [1, { s: 1 }]], '#ff7a3c'),
-        tomb: move(0.7, 'ease-out', [[0, { s: 1 }], [0.25, { x: 0.14, y: -0.08, s: 1.4, b: 1.8, glow: 12 }], [0.6, { x: 0.18, y: -0.06, s: 1.45, glow: 10 }], [1, { s: 1 }]], '#7fd4ff'),
-        ward: move(0.7, 'ease-out', [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.4, s: 1.3, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.4, s: 1.3, b: 1.5, glow: 10 }], [1, { s: 1 }]], '#3fe0c5'),
-        storm: move(0.5, 'ease-out', [[0, { s: 1 }], [0.25, { x: -0.04, y: -0.52, rot: -22, s: 1.3, b: 2, glow: 10 }], [0.7, { x: -0.04, y: -0.52, rot: -22, s: 1.3, b: 2, glow: 10 }], [1, { s: 1 }]], '#ffe9a8'),
+        ward: move(
+          0.7,
+          'ease-out',
+          [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.42, s: 1.34, b: 1.6, glow: 10 }], [0.3, { x: -0.08, y: -0.4, s: 1.28, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.4, s: 1.3, b: 1.5, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          '#3fe0c5',
+        ),
+        storm: move(
+          0.5,
+          'ease-out',
+          [[0, { s: 1, ease: COIL }], [0.2, { x: -0.04, y: -0.56, rot: -24, s: 1.34, b: 2.2, glow: 12 }], [0.3, { x: -0.04, y: -0.5, rot: -20, s: 1.28, b: 1.8, glow: 10 }], [0.7, { x: -0.04, y: -0.52, rot: -22, s: 1.3, b: 2, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          '#ffe9a8',
+        ),
       },
     },
     {
@@ -227,43 +388,64 @@ const spellwright: HeroRig = {
       pivot: [0.828, 0.391],
       glow: { color: '#3fe0c5', radius: 5 },
       stance: {
-        // wOrbit: circling the book, faster on the move, right round her in the cheer
+        // circling the book, faster on the move, right round her in the cheer
         idle: loop(3.2, [[0, { rot: 0 }], [1, { rot: 360 }]], { ease: 'linear' }),
         moving: loop(0.8, [[0, { rot: 0 }], [1, { rot: 360 }]], { ease: 'linear', scaled: true }),
         cheer: loop(0.8, [[0, { rot: 0 }], [1, { rot: 360 }]], { ease: 'linear', pivot: [0.5, 0.5] }),
       },
-      // wSparkOut
       fallen: once(0.5, 'ease-out', [[0, { s: 1, o: 1 }], [0.4, { s: 2.4, o: 1 }], [1, { s: 0, o: 0 }]]),
       acts: { attack: FIRE, 'attack-b': FIRE, meteor: SPARK_UP(0.7), storm: SPARK_UP(0.5) },
     },
   ],
   pivot: [0.5, 1],
   stance: {
-    // wHover, wGlide, wRise
-    idle: loop(2.8, [[0, { y: -0.03 }], [0.5, { y: -0.09 }], [1, { y: -0.03 }]]),
-    moving: loop(0.9, [[0, { y: -0.08, rot: 7 }], [0.5, { y: -0.13, rot: 5 }], [1, { y: -0.08, rot: 7 }]], { scaled: true }),
-    cheer: loop(1, [[0, { y: -0.14 }], [0.5, { y: -0.22 }], [1, { y: -0.14 }]]),
+    // a slow hover, the robe swaying against it
+    idle: loop(2.8, [[0, { y: -0.03, skew: 1.2 }], [0.5, { y: -0.09, skew: -1.2 }], [1, { y: -0.03, skew: 1.2 }]]),
+    // gliding, leaning into it, the hem trailing
+    moving: loop(0.9, [[0, { y: -0.08, rot: 7, skew: 3 }], [0.5, { y: -0.13, rot: 5, skew: 1.5 }], [1, { y: -0.08, rot: 7, skew: 3 }]], { scaled: true }),
+    cheer: loop(1, [[0, { y: -0.14, skew: 1 }], [0.5, { y: -0.22, skew: -1 }], [1, { y: -0.14, skew: 1 }]]),
   },
   acts: {
-    // wRecoil, wEmberBody, wFrostBody, wMeteorBody, wTombBody, wTwirl, wStormBody
-    attack: move(0.34, 'ease-out', [[0, { x: 0 }], [0.3, { x: -0.06, rot: -4 }], [1, { x: 0 }]]),
-    'attack-b': move(0.34, 'ease-out', [[0, { x: 0 }], [0.3, { x: -0.06, rot: -4 }], [1, { x: 0 }]]),
-    ember: move(0.6, 'ease-out', [[0, { x: 0 }], [0.2, { x: -0.05, rot: -6 }], [0.45, { x: 0.09, rot: 8 }], [0.75, { x: 0.07, rot: 6 }], [1, { x: 0 }]]),
-    frost: move(0.6, 'ease-out', [[0, { y: 0 }], [0.3, { y: -0.05, rot: -9 }], [0.6, { y: 0, rot: 6 }], [1, { y: 0 }]]),
-    meteor: move(0.7, 'ease-out', [[0, { y: 0 }], [0.3, { y: -0.14, rot: -8, sx: 0.97, sy: 1.06 }], [0.55, { x: 0.06, y: -0.06, rot: 7 }], [1, { y: 0 }]]),
-    tomb: move(0.7, 'ease-out', [[0, { x: 0 }], [0.25, { x: -0.07, rot: -7 }], [0.6, { x: -0.04, rot: -5 }], [1, { x: 0 }]]),
-    ward: move(0.7, 'ease-in-out', [[0, { y: 0, sx: 1 }], [0.25, { y: -0.07, sx: -1 }], [0.5, { y: -0.11, sx: 1 }], [0.75, { y: -0.07, sx: -1 }], [1, { y: 0, sx: 1 }]]),
-    storm: move(0.5, 'ease-out', [[0, { s: 1 }], [0.25, { y: -0.12, sx: 0.97, sy: 1.07 }], [0.7, { y: -0.09, s: 1 }], [1, { s: 1 }]]),
+    attack: RECOIL,
+    'attack-b': RECOIL,
+    // she leans back as the book draws up, and into it as it flings out
+    ember: move(0.6, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.22, { x: -0.06, y: 0.01, rot: -7, skew: 3, sx: 0.98, sy: 1.03, ease: SNAP }],
+      [0.46, { x: 0.1, rot: 9, skew: -4, sx: 1.03, sy: 0.97 }],
+      [0.66, { x: 0.08, rot: 6, skew: -2, ease: SETTLE }],
+      [1, { x: 0 }],
+    ]),
+    frost: move(0.6, 'ease-out', [
+      [0, { y: 0, ease: COIL }],
+      [0.3, { y: -0.06, rot: -10, skew: 3, sx: 0.97, sy: 1.05, ease: SNAP }],
+      [0.44, { y: 0.01, rot: 7, skew: -3, sx: 1.03, sy: 0.97 }],
+      [0.64, { y: 0, rot: 5, skew: -1, ease: SETTLE }],
+      [1, { y: 0 }],
+    ]),
+    // she rises tall with the book, then drops with the stone
+    meteor: move(0.7, 'ease-out', [
+      [0, { y: 0, ease: COIL }],
+      [0.3, { y: -0.16, rot: -8, skew: 2, sx: 0.95, sy: 1.08, ease: SNAP }],
+      [0.46, { x: 0.07, y: -0.03, rot: 8, skew: -3, sx: 1.05, sy: 0.94 }],
+      [0.64, { x: 0.05, y: -0.05, rot: 5, s: 1, ease: SETTLE }],
+      [1, { y: 0 }],
+    ]),
+    tomb: move(0.7, 'ease-out', [[0, { x: 0, ease: COIL }], [0.14, { x: 0.02, sx: 1.03, sy: 0.96 }], [0.3, { x: -0.08, rot: -8, skew: 3 }], [0.62, { x: -0.05, rot: -5, skew: 2, ease: SETTLE }], [1, { x: 0 }]]),
+    // a full turn on the spot
+    ward: move(0.7, 'ease-in-out', [[0, { y: 0, sx: 1 }], [0.25, { y: -0.07, sx: -1 }], [0.5, { y: -0.12, sx: 1 }], [0.75, { y: -0.07, sx: -1 }], [1, { y: 0, sx: 1 }]]),
+    // stretched up toward the sky as the bolt comes down
+    storm: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.2, { y: -0.13, sx: 0.95, sy: 1.1 }], [0.3, { y: -0.1, sx: 1.02, sy: 0.99 }], [0.7, { y: -0.09, s: 1, ease: SETTLE }], [1, { s: 1 }]]),
   },
-  // wHurt: knocked back a long way, the colour knocked out of her, and wScraps of loose pages
-  hurt: move(0.46, 'ease-out', [[0, { b: 3, gray: 1, x: 0 }], [0.25, { x: -0.14, rot: -11 }], [0.55, { b: 1, x: -0.1, rot: -7 }], [1, { x: 0 }]]),
+  // knocked back a long way, the colour knocked out of her, and scraps of loose pages
+  hurt: move(0.48, 'ease-out', [[0, { b: 3, gray: 1, x: 0, sx: 0.96, sy: 1.04 }], [0.22, { x: -0.15, rot: -12, skew: 4 }], [0.5, { b: 1, x: -0.09, rot: -6, skew: 1.5 }], [0.78, { x: 0.01, rot: 1 }], [1, { x: 0 }]]),
   hurtBits: {
     at: [0.7, 0.4],
     size: [7, 9],
     squares: [[0, 0, '#fff3d6'], [-22, -10, '#fff3d6'], [16, -20, '#e9e4f5'], [-8, 14, '#fff3d6'], [26, 8, '#e9e4f5']],
     clip: clip(0.5, 'ease-out', [[0, { o: 1, y: -8, rot: 0, s: 0.6 }], [1, { o: 0, y: 46, rot: 50, s: 1.5 }]], { hold: true }),
   },
-  // wTrail: sparks trailing behind her as she glides
+  // sparks trailing behind her as she glides
   movingBits: {
     at: [0.04, 0.62],
     size: 6,
@@ -273,11 +455,11 @@ const spellwright: HeroRig = {
   wrap: {
     'walk-out': WALK_OUT,
     'climb-up': CLIMB_UP,
-    // wBlinkA / B: blinks in
+    // blinks in, and settles
     'arrive-a': BLINK,
     'arrive-b': BLINK,
-    // wFall: her magic gives out
-    fallen: once(0.9, FALL, [[0, { x: 0, b: 2.5 }], [0.3, { y: px(-22), rot: -6, b: 1.4 }], [1, { x: px(34), y: px(30), rot: 82, gray: 1, b: 0.6 }]]),
+    // her magic gives out: she hangs a moment, then drops
+    fallen: once(0.9, FALL, [[0, { x: 0, b: 2.5 }], [0.3, { y: px(-24), rot: -6, b: 1.4 }], [0.4, { y: px(-22), rot: -4 }], [1, { x: px(34), y: px(30), rot: 82, gray: 1, b: 0.6 }]]),
   },
 };
 
