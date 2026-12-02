@@ -1,4 +1,4 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
 import { changeCount, doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
@@ -80,6 +80,14 @@ export function MainScreen() {
   const moved = useRef({ cam, at: 0 });
   if (moved.current.cam !== cam) moved.current = { cam, at: performance.now() };
   const settled = performance.now() - moved.current.at > LAYER_OUT_MS;
+  // The page is not redrawn while nothing happens (waiting at the gate), so
+  // come back once the layer has left, to put it to sleep.
+  const [, wake] = useState(0);
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => wake((n) => n + 1), moved.current.at + LAYER_OUT_MS + 20 - performance.now());
+    return () => clearTimeout(timer);
+  });
   const towerAsleep = settled && cam !== 'tower';
   const roomAsleep = settled && cam !== 'room';
   return (

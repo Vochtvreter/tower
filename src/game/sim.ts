@@ -1797,13 +1797,22 @@ function stepFight(g: Game, run: Run, dt: number) {
 }
 
 /** Advance the simulation by dt seconds (use small fixed steps). */
+/**
+ * True while a step changes nothing: waiting at the gate with no countdown
+ * running. The gate only counts down once there is a finished climb to show
+ * and auto-climb is on.
+ */
+export function idleAtGate(g: Game): boolean {
+  const run = g.run;
+  return !!run && run.phase === 'gate' && !(run.result && g.save.autoClimb);
+}
+
 export function step(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
 
   if (run.phase === 'gate') {
-    // Only count down once there is a finished climb to show, and auto-climb is on.
-    if (run.result && g.save.autoClimb) {
+    if (!idleAtGate(g)) {
       run.timer -= dt;
       if (run.timer <= 0) beginClimb(g);
     }
