@@ -188,8 +188,11 @@ climb keeps running while you manage things.
 
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
-fixed factor per floor up to a knee and more gently after it, so the top of a
-tower is a slope and not a wall: an efficient player who uses the skill tree
+fixed factor per floor up to a knee and more gently after it, and more gently
+still past a second knee (depth 18), and elites deeper than depth 12 get a
+little lighter per floor: a level is a smaller share of a deep climber's
+strength, so the same growth would take ever more levels. The top of a tower is a slope and not a wall: an
+efficient player who uses the skill tree
 clears the Spire in about two hours and the Fangs in three to four and a half more. A new
 tower starts fast (the first climb gets several floors in) before it slows
 again.

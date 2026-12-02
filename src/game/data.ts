@@ -471,12 +471,39 @@ export const FLOOR_GOLD_GROWTH = 1.3;
  */
 export const DEPTH_KNEE = 7;
 export const DEPTH_SOFTEN = 0.86;
+/**
+ * Past a second knee it eases further. Levels give a fixed number of points,
+ * so each one is a smaller share of a deep climber's strength, and the same
+ * growth per floor would take ever more levels to match (the top of the Twin
+ * Fangs used to take twice as long per floor as the floors below it).
+ */
+export const DEPTH_KNEE_2 = 18;
+export const DEPTH_SOFTEN_2 = 0.5;
 
 /** How many growth steps a depth is worth for enemy health and power. */
 export function depthSteps(depth: number): number {
   const d = depth - 1;
   const knee = DEPTH_KNEE - 1;
-  return d <= knee ? d : knee + (d - knee) * DEPTH_SOFTEN;
+  const knee2 = DEPTH_KNEE_2 - 1;
+  if (d <= knee) return d;
+  if (d <= knee2) return knee + (d - knee) * DEPTH_SOFTEN;
+  return knee + (knee2 - knee) * DEPTH_SOFTEN + (d - knee2) * DEPTH_SOFTEN_2;
+}
+
+/**
+ * An elite's health as a multiple of an ordinary enemy's of its type. For the
+ * same reason as the second knee, a fixed multiple would cost a deep climber
+ * many more levels than a shallow one, so past depth `ELITE_HP_FADE_FROM`
+ * elites get a little lighter with every level of depth (Fang Root, depth 19: 1.78).
+ */
+export const ELITE_HP = 2.2;
+export const ELITE_HP_FADE_FROM = 12;
+export const ELITE_HP_FADE = 0.06;
+export const ELITE_HP_MIN = 1.5;
+export const ELITE_POWER = 1.25;
+
+export function eliteHp(depth: number): number {
+  return Math.max(ELITE_HP_MIN, ELITE_HP - ELITE_HP_FADE * Math.max(0, depth - ELITE_HP_FADE_FROM));
 }
 
 /* ------------------------------------------------------------------ */

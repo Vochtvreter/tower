@@ -67,26 +67,6 @@ gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
 
-## The top of the Twin Fangs stalls both classes
-
-Found 2026-12-02, while fixing the Knight's lumps there (Second Wind now comes
-back sooner the harder he is hit; see git history). On 100 seeds
-(`npm run balance -- --seeds 100 --sweep off`), 11 Knight seeds and 16
-Spellwright seeds spend 40% or more of the Fangs on one floor, always floor 11
-(Fang Root) or 12 (the boss); worst 48% and 51%. In the Spire it is 0 and 1
-seed in 100. Floor 11 takes a median 23 to 25% of the Fangs, against at most
-20% for any Spire floor.
-
-Why: from floor 9 on, both climbers wear tier II rares and grow only by
-levels. The Knight needs about 5 levels per floor up to floor 11, then about 8
-to get past it; the Spellwright the same. In the Spire the last floors take 2
-to 3 levels each. Part of it is by design: floors 1 to 6 of a second tower go
-on the first climb or two, so floors 7 to 12 carry the whole climb. Candidates:
-a gentler step from floor 10 to 11 (Fang Root is a normal and an elite from
-the hardest pool, Spire Serpents and Stone Gargoyles), or something to find
-between floor 9 and the boss. Adding spiders to floor 10's pool made no clear
-difference on 30 seeds.
-
 ## Unbroken is weaker than every skill it could replace
 
 Found 2026-12-02. Forecasts from the Knight's saves on first reaching Fangs

@@ -55,6 +55,8 @@ import {
   classSkills,
   climbReward,
   depthSteps,
+  eliteHp,
+  ELITE_POWER,
   dropPityLimit,
   floorDepth,
   floorEnemyPool,
@@ -751,7 +753,7 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
-  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? 2.2 : 1) * spread(g, ENEMY_HP_SPREAD)));
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD)));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, depth - 1) * def.xp * (elite ? 3 : 1);
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
@@ -762,7 +764,7 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
+    power: powBase * def.power * (elite ? ELITE_POWER : 1) * spread(g, ENEMY_POWER_SPREAD),
     scale: powBase * USUAL_HIT,
     age: 0,
     armor: Math.round(def.armor[0] + def.armor[1] * steps),

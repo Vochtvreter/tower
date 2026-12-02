@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_KNEE_2, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -700,7 +700,18 @@ describe('towers', () => {
     expect(step(2)).toBe(1);
     expect(step(DEPTH_KNEE + 2)).toBeLessThan(1);
     expect(step(DEPTH_KNEE + 2)).toBeGreaterThan(0);
+    // Past the second knee it eases further still.
+    expect(step(DEPTH_KNEE_2 + 1)).toBeLessThan(step(DEPTH_KNEE_2 - 2));
+    expect(step(DEPTH_KNEE_2 + 1)).toBeGreaterThan(0);
     expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
+  });
+
+  it('keep elites at full weight in the first tower and lighten them deeper down', () => {
+    for (let d = 1; d <= ELITE_HP_FADE_FROM; d++) expect(eliteHp(d)).toBe(ELITE_HP);
+    expect(eliteHp(floorDepth(CROOKED_SPIRE, CROOKED_SPIRE.floors.length))).toBe(ELITE_HP);
+    expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeLessThan(ELITE_HP);
+    expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeGreaterThan(ELITE_HP_MIN);
+    expect(eliteHp(200)).toBe(ELITE_HP_MIN);
   });
 
   it('keep the second tower shut until the first is cleared', () => {

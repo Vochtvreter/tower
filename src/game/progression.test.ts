@@ -117,8 +117,9 @@ describe('progression', () => {
   });
 
   // The full picture (more seeds, every split) is `npm run balance`; this keeps the rules held on a few seeds.
+  // Fewer than five makes "a typical seed" one or two lucky climbs.
   it('every class climbs every tower on several seeds with no rule broken', () => {
-    const journeys = CLASS_IDS.flatMap((classId) => [0, 1, 2].map((n) => playJourney(classId, journeySeed(n))));
+    const journeys = CLASS_IDS.flatMap((classId) => [0, 1, 2, 3, 4].map((n) => playJourney(classId, journeySeed(n))));
     const findings = progressionChecks(journeys);
     const broken = findings.filter((f) => f.level === 'fail');
     if (broken.length) console.log(progressionReport(journeys, [], findings));
