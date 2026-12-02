@@ -34,7 +34,7 @@ import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
 import { act, changeCount, closePlanner, currentPlan, game, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
-import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
+import { Coin, ItemTile, SkillTile, fmt, skillsTitle, statSummary } from './common';
 import { css } from './css';
 import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
 import { Hold } from './Hold';
@@ -402,7 +402,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
             </section>
             <section class="block">
               <div class="row-between">
-                <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
+                <h2>{skillsTitle(c.classId)}</h2>
                 <span class="muted fs14">Try either; a chosen row changes only with a tree reset</span>
               </div>
               <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>

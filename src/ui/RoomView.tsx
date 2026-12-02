@@ -371,7 +371,7 @@ export function RoomView() {
                 <i />
                 <span class="pix12">Auto-battle</span>
               </div>
-              <div class="soft">{c.classId === 'knight' ? 'Next swing' : 'Next cast'}</div>
+              <div class="soft">Next {CLASSES[c.classId].attackWord}</div>
               <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
             </div>
             <div class="skill-row">

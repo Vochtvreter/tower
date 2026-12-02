@@ -755,7 +755,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .title-block h1 { font-size: 34px; letter-spacing: 1px; color: var(--text); text-shadow: 4px 4px 0 var(--ink); }
 .title-block.left { position: absolute; left: 64px; top: 28px; align-items: flex-start; }
 .class-row { position: relative; display: flex; gap: 40px; }
-.class-card { width: 520px; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--panel); }
+.class-card { flex: 0 1 520px; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--panel); }
 .pedestal-stage { position: relative; height: 200px; background: var(--night); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; }
 .pedestal-stage.tall { height: 220px; }
 /* a climber on a pedestal (HeroFigure): its canvas reaches past its box for swings and lunges */
