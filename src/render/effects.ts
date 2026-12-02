@@ -8,8 +8,8 @@ import { ZIGGURAT_FOE_FX } from './towers/ziggurat';
 import { NEEDLE_FOE_FX } from './towers/needle';
 
 /**
- * Every effect drawn on the canvas, written from the CSS that used to draw
- * it (heroes.css, foes.css, styles.css; the comments name the keyframes).
+ * Every effect drawn on the canvas, written from the CSS keyframes that drew
+ * it before the room had a canvas (the comments keep their names).
  * Positions are design pixels: the climber's and enemies' effects in the
  * room's authored space (1.5x, see .authored), the numbers in the room's.
  */
@@ -24,7 +24,7 @@ function once<T>(key: string, make: () => T): T {
   }
   return v;
 }
-/** Where class effects are anchored in the authored space (`.at-*` in heroes.css); `ey` is the enemy's middle above the floor. */
+/** Where class effects are anchored in the authored space; `ey` is the enemy's middle above the floor. */
 const AT = {
   enemy: (ey: number) => [592, 744 - ey] as const,
   ground: [592, 594] as const,
@@ -35,7 +35,7 @@ const AT = {
 };
 
 /* ================================================================== */
-/* The climber's moves (ClassFx)                                        */
+/* The climber's moves                                                  */
 /* ================================================================== */
 export interface MoveFxParams {
   /** Height of the middle of the enemy above the bottom of the room (authored). */
@@ -251,9 +251,8 @@ export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode |
 }
 
 /* ================================================================== */
-/* What each enemy attack does to the climber (FoeFx)                   */
+/* What each enemy attack does to the climber                           */
 /* ================================================================== */
-/** Middle of the climber in the authored space, from the left and from the bottom (FoeFx's HERO_X, HERO_Y). */
 const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];
 /** Enemies that borrow another enemy's effect: bites look like claw marks, stone fists like a club. */
 const LOOK: Record<string, string> = { spider: 'bat', serpent: 'bat', matriarch: 'bat', gargoyle: 'bones' };

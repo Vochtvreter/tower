@@ -120,8 +120,18 @@ export function statText(stat: BonusStat, value: number): string {
  * levels, 4 points each a twelfth the size) gave from level 5 on.
  */
 export function xpToNext(level: number): number {
+  if (level === 1) return FIRST_LEVEL_XP;
   return Math.round(260 * Math.pow(level, 1.7));
 }
+
+/**
+ * The first level comes cheap, around the fourth climb (third to seventh),
+ * so a new climber has a point to spend and a skill row open early; the
+ * curve would ask 260, about the sixth. Cheaper rushes the first floors: the
+ * first point opens floor 3, and at 30 XP floor 6 came on climb 8 instead of
+ * about 10.
+ */
+export const FIRST_LEVEL_XP = 100;
 
 /**
  * How big a hit counts as for armor when it is the usual size for its depth.
@@ -175,7 +185,7 @@ export const SKILLS: Record<string, SkillDef> = {
   executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', desc: 'Your hits deal 70% more damage to enemies below 50% health.', kind: 'passive' },
 
   ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', desc: 'Every 6s: burn the enemy for 220% power.', kind: 'cooldown', cooldown: 6 },
-  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 16% of your health.', kind: 'cooldown', cooldown: 14 },
+  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 16% of your health. Poison hurts you 50% less, and a ward soaks up the rest while it holds.', kind: 'cooldown', cooldown: 14 },
   siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 5% of all damage you deal.', kind: 'passive' },
   frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 160% power and slow the enemy by 50% for 4s.', kind: 'cooldown', cooldown: 9 },
   tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', desc: 'Every 16s: freeze the enemy solid for 2.75s and hit for 220% power.', kind: 'cooldown', cooldown: 16 },

@@ -2,10 +2,11 @@ import { clip, NONE, still } from './anim';
 import type { FoeRig } from './figure';
 
 /**
- * Every enemy, drawn on the scene canvas. Each rig is the motion that used
- * to be the enemy's block in foes.css, written as clips (see anim.ts) on the
- * same layers (see figure.ts). The comments name the CSS keyframes each clip
- * came from, so `?draw=dom` can still be compared with it.
+ * Every enemy, drawn on the scene canvas. Each rig started as the enemy's
+ * CSS animation (the game drew enemies from DOM parts and keyframes before
+ * it had a canvas), written as clips (see anim.ts) on the same layers (see
+ * figure.ts). The comments keep the names of the keyframes each clip came
+ * from.
  *
  * Translations are fractions of the enemy's box, angles degrees. Clips run at
  * the game speed unless `scaled: false` (idle loops and entrances).
@@ -565,4 +566,4 @@ const matriarch: FoeRig = {
   die: held(0.66, 'ease-in', [[0, { b: 3, s: 1, o: 1 }], [0.2, { b: 1.2, x: 0.03, rot: 4 }], [0.4, { x: -0.03, rot: -4 }], [0.8, { o: 1 }], [1, { y: 0.04, sx: 1.2, sy: 0.3, o: 0 }]]),
 };
 
-export const FOE_RIGS: Partial<Record<string, FoeRig>> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch, ...BEACON_RIGS, ...ZIGGURAT_RIGS, ...NEEDLE_RIGS };
+export const FOE_RIGS: Record<string, FoeRig> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch, ...BEACON_RIGS, ...ZIGGURAT_RIGS, ...NEEDLE_RIGS };

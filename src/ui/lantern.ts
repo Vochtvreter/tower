@@ -14,8 +14,8 @@ import { NEEDLE_FIGURES } from './towers/needle';
  * character per pixel, '.' for empty; short rows are padded on the right.
  *
  * Everything is split into loose parts so it can move on its own terms: the
- * climbers for HeroSprite.tsx and heroes.css, the monsters for FoeSprite.tsx
- * and foes.css (their parts are listed in FOE_PARTS in sprites.tsx).
+ * climbers for their rigs in render/hero.ts, the monsters for theirs in
+ * render/foes.ts (their parts are listed in FOE_PARTS in sprites.tsx).
  */
 // The palette, the rims and the shape of a monster are shared with the
 // towers' own figure files (src/ui/towers/), so they live in lanternKit.ts.

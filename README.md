@@ -102,7 +102,11 @@ climb keeps running while you manage things.
 
   The two skills of a row are close overall and differ by situation: Iron
   Will halves poison and is the pick in the Twin Fangs, where Riposte falls
-  behind; in the Spire they are even. A new row is named on the level bar
+  behind; in the Spire they are even. Ward Page halves poison too, and a ward
+  soaks up the rest while it holds, so a Spellwright who wards (with Mirror
+  Page) keeps pace in the Fangs with one who heals (Siphon Verse with
+  Lifebind). Rows also work together: Mirror Page bursts the wards Ward Page
+  puts up, and Lifebind turns Siphon's healing into wards. A new row is named on the level bar
   before it opens, then called out in the log, on the Tree tab's badge, on the
   Build tab and on the gate card until something is chosen.
 - **Resetting the tree.** A reset empties every row (the class's own skill
@@ -281,17 +285,12 @@ when loaded. There is no offline progress yet.
 | `docs/tower-mechanics.md` | Brainstorm: a rule for each later tower that changes how to build for it |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
-| `src/ui/HeroSprite.tsx` | The old DOM climber (for `?draw=dom`); the drawn one is `src/render/hero.ts` |
-| `src/ui/ClassFx.tsx` | The old DOM move effects (for `?draw=dom`); the drawn ones are in `src/render/effects.ts` |
-| `src/heroes.css` | The old CSS class animation (for `?draw=dom`), and the room's shake |
-| `src/ui/FoeSprite.tsx` | An enemy in the room: hands enemies with a canvas rig to FoeFigure; the old CSS parts version stays for `?draw=dom` |
-| `src/ui/FoeFx.tsx` | The old DOM enemy attack effects (for `?draw=dom`); the drawn ones are `foeFx` in `src/render/effects.ts` |
-| `src/foes.css` | The room's quake, and the old CSS enemy animation and effects (for `?draw=dom`) |
 | `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), enemy rigs and drawing (`figure.ts`, `foes.ts`), the climbers (`hero.ts`), effects as trees of boxes (`fx.ts`) and every effect (`effects.ts`), the scene's figures (`scene.ts`) and the frame loop (`loop.ts`) |
 | `src/ui/FxLayer.tsx` | The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run |
 | `src/ui/SceneLayer.tsx` | Holds the room's enemies for the canvas to paint |
 | `src/ui/climbView.ts` | What the climber shows and where things stand, worked out from the run for the canvas and the DOM alike |
-| `src/ui/FoeFigure.tsx` | An enemy with a canvas rig: notes when its moves start, and leaves an empty box in the room for its plate and shadow |
+| `src/ui/FoeFigure.tsx` | An enemy in the room: notes when its moves start, and leaves an empty box for its plate and shadow while the canvas draws it |
+| `src/ui/HeroFigure.tsx` | A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own |
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,

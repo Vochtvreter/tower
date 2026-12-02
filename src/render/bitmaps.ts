@@ -11,8 +11,8 @@ import { spriteArt } from '../ui/sprites';
  * room needs, which only ever shrinks it slightly.
  *
  * A tone recolours the art while it is painted, so a tinted figure costs no
- * more per frame than a plain one: `chill` is the frost look (`.chilled` in
- * heroes.css), `gray` is filter: grayscale(1) (on its own or over the frost),
+ * more per frame than a plain one: `chill` is the frost look (what was CSS
+ * sepia, hue-rotate and saturate), `gray` is filter: grayscale(1) (on its own or over the frost),
  * and any colour string paints a flat silhouette in it.
  */
 /** A painted sprite. The image has one empty cell all round, for the outline refined sprites draw just outside their grid. */

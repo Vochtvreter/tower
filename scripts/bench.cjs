@@ -1,7 +1,7 @@
 // Plays the built game in a real browser and measures how hard it works.
 //
 //   npm run build && npx vite preview --port 4173 &
-//   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4] [--chrome "--disable-gpu"] [--dpr 3]
+//   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4] [--chrome "--disable-gpu"] [--size 1920x1080] [--dpr 3]
 //
 // For each scenario it picks the Knight, starts a climb at 4x speed and records,
 // over a fixed stretch of play: frame times (requestAnimationFrame deltas),
@@ -31,6 +31,8 @@ const only = opt('--only', null);
 const climber = opt('--class', 'knight');
 // Extra Chrome switches, space-separated, e.g. --chrome "--disable-gpu" to measure without graphics acceleration.
 const chromeArgs = (opt('--chrome', '') || '').split(' ').filter(Boolean);
+// Window size in CSS pixels, e.g. --size 1920x1080 (with --dpr 2 for a large high-DPI screen).
+const [winW, winH] = opt('--size', '1420x800').split('x').map(Number);
 // Device pixel ratio of the emulated screen, e.g. --dpr 3 for a phone-dense display.
 const dpr = +opt('--dpr', 1);
 // A save to start from instead of a new game (a JSON file, as the game stores it).
@@ -78,7 +80,7 @@ function stats(deltas) {
 }
 
 async function scenario(browser, name, camera, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1420, height: 800 }, deviceScaleFactor: dpr });
+  const ctx = await browser.newContext({ viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
   await page.addInitScript(pinLuck);
   if (saveJson) await page.addInitScript((save) => localStorage.getItem('tower-save-v1') || localStorage.setItem('tower-save-v1', save), saveJson);

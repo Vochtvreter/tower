@@ -98,16 +98,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that
-  clip them). `?draw=dom` draws the room the old way (DOM
-  parts and the CSS in `heroes.css`, `foes.css`, `ClassFx.tsx`, `FoeFx.tsx`),
-  kept only to compare and measure against; do not add to it.
+  clip them). The room's DOM motion that is left (plates and shadows
+  following their figures, the room's shake and quake) is in the last
+  section of `styles.css`. Outside the room, `HeroFigure` draws a climber
+  from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
   a clip per move, walking, falling), and each move's effect is a tree in
   `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
-  old DOM both read it.
+  climber's plate and shadow both read it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
   (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
   tower's, with the shared palette, rims and `Figure` shape in
@@ -122,8 +123,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
   enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also gathers the
   later towers' rigs from `src/render/towers/<tower>.ts`, written with
-  `rigKit.ts`); `FoeSprite` hands it to
-  `FoeFigure`, which notes when each move starts, joins the room's scene
+  `rigKit.ts`) and is placed in the
+  room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
@@ -161,7 +162,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   setting a canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how
-  drawing scales; run the bench with and without `?draw=dom`.
+  drawing scales; run the bench with it before and after a drawing change.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
@@ -189,6 +190,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
   seeds, both classes: about 50 seconds): each tower takes longer than the
   one before, counting both classes together.
+  Retune there, with the bot, not by feel, and look at more seeds than the
+  test does.
 - Tower rules: every tower after the first has one (`rule` on `TowerDef`,
   described in `TOWER_RULES`, numbers next to it in `data.ts`): stacking
   venom in the Fangs, the sea mends in the Beacon, the Weighing in the
@@ -202,8 +205,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Towers screen, the tag by the map key, the Build tab's weighed stats) and
   never says what to build. The bot has its own point spread (`ORDER`) and
   picks (`BOT_PICKS`) per tower; when a rule changes, check them against
-  forecasts and the pacing test. Tower I stays raw. Retune there, with the bot, not by feel, and look at more seeds
-  than the test does.
+  forecasts and the pacing test. Tower I stays raw.
 - Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
   class: the class's own skill first, then rows of two skills that do the same
   job in different ways, each opening at a level. The climber uses one skill

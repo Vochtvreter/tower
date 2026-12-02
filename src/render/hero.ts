@@ -4,8 +4,9 @@ import { apply, drawBits, drawPart, EDGE_OFFSETS, run, since } from './figure';
 import type { Bits, Slot, Tint } from './figure';
 
 /**
- * The climbers, drawn on a canvas. Each is the motion that used to be in
- * heroes.css, on the same layers:
+ * The climbers, drawn on a canvas. Each started as the climber's CSS
+ * animation (from before the room had a canvas), on the layers its DOM
+ * parts had (named on the right):
  *
  *   wrap      walking off, climbing, arriving, falling     (.hero-wrap)
  *   root      the flinch                                   (.hero-sprite[data-hurt])

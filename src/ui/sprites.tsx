@@ -26,7 +26,7 @@ const BURST_RAYS = 'M5 0h2v3h-2zM5 9h2v3h-2zM0 5h3v2h-3zM9 5h3v2h-3zM2 2h2v2h-2z
 const BURST_CORE = 'M4 4h4v4h-4z';
 
 /**
- * The loose parts of each enemy, back to front (see FoeSprite.tsx): a slime's
+ * The loose parts of each enemy, back to front (see render/foes.ts): a slime's
  * face slides around its body, a bat's wings beat, the bone guard's skull and
  * sword arm move on their own, the wraith swings its lantern and the Bell
  * Warden has arms and a bell for a head. The art for each part is in
