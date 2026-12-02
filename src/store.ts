@@ -111,8 +111,12 @@ export function changeCount(): number {
  * every hit of a fight, and nothing on screen shows it.
  */
 export function saveShown(): string {
-  return JSON.stringify({ ...game.save, seed: 0 });
+  if (!saveText || saveText.draw !== draws || saveText.save !== game.save) saveText = { draw: draws, save: game.save, text: JSON.stringify({ ...game.save, seed: 0 }) };
+  return saveText.text;
 }
+
+/** saveShown for the current redraw: several parts of the page ask, and the save cannot change within one. */
+let saveText: { draw: number; save: Save; text: string } | null = null;
 
 /** Counts every redraw, so something worked out for one redraw can be reused within it. */
 let draws = 0;

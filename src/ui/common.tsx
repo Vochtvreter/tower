@@ -289,7 +289,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     </>
   );
   // Once the climber has the skill, describe it with their tree upgrades and gear counted in.
-  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id) : skill.desc;
+  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id, stats) : skill.desc;
   const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (

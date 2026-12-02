@@ -9,6 +9,7 @@ import { FoeFx } from './FoeFx';
 import { FoeSprite } from './FoeSprite';
 import { Bar, SkillTile, fmt } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
+import { Hold } from './Hold';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 
@@ -183,6 +184,11 @@ export function RoomView() {
   else if (run.roomTotal > 0) status = `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
 
   const zoom = ui.layout.roomZoom;
+  // The minimap only shows the tower, the floor and the best so far.
+  const minimapKey = `${run.towerId}|${run.floor}|${run.beatenBefore}`;
+  const shownMinimap = useRef('');
+  const minimapSame = shownMinimap.current === minimapKey;
+  shownMinimap.current = minimapKey;
 
   return (
     <div class={`room-view type-${room.type} theme-${tower.theme}`} style={css({ '--gs': String(speed) })}>
@@ -416,7 +422,9 @@ export function RoomView() {
             </div>
           </div>
 
-          <Minimap />
+          <Hold hold={minimapSame}>
+            <Minimap />
+          </Hold>
         </div>
       </div>
     </div>
