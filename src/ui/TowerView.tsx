@@ -61,14 +61,18 @@ function gaps(a: number, b: number, cols: ReadonlySet<number>): [number, number]
 
 const segment = (a: number, run: [number, number]): Segment => ({ left: (run[0] - a) * PITCH_X - 4, width: (run[1] - run[0] + 1) * PITCH_X + 4 });
 
+interface Corbel extends Segment {
+  side: 'l' | 'r';
+}
+
 /**
  * Stonework around a block spanning columns a..b on a floor: battlements where
  * nothing stands on top of it, and brackets where it overhangs the floor below.
  */
-function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = false) {
+function stoneworkParts(tower: TowerDef, fi: number, a: number, b: number, roofed = false): { merlons: Segment[]; corbels: Corbel[] } {
   const top = fi === tower.floors.length - 1;
   const merlons = top || roofed ? [] : gaps(a, b, floorColumns(tower.floors[fi + 1])).map((run) => segment(a, run));
-  const corbels: (Segment & { side: 'l' | 'r' })[] = [];
+  const corbels: Corbel[] = [];
   if (fi > 0) {
     const below = floorColumns(tower.floors[fi - 1]);
     for (const run of gaps(a, b, below)) {
@@ -81,6 +85,11 @@ function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = f
       if (side) corbels.push({ ...segment(a, run), side });
     }
   }
+  return { merlons, corbels };
+}
+
+function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = false) {
+  const { merlons, corbels } = stoneworkParts(tower, fi, a, b, roofed);
   return (
     <>
       {merlons.map((m) => (
@@ -89,6 +98,47 @@ function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = f
       {corbels.map((c) => (
         <span key={`c${c.left}`} class={`corbel c${c.side}`} style={css({ left: c.left, width: c.width })} />
       ))}
+    </>
+  );
+}
+
+/** Size of the ink outline around the tower, in px: left, right and above every shape. */
+const INK = 4;
+/** Height of a merlon and a corbel, and the period and width of a merlon's teeth (styles.css). */
+const MERLON_H = 8;
+const CORBEL_H = 28;
+const TOOTH_PITCH = 20;
+const TOOTH_W = 10;
+
+/**
+ * The ink outline of a block's stonework, grown by INK to the left, the right
+ * and upwards, the way the outline filter used to draw it: battlements whose
+ * teeth each get their own outline, and brackets whose steps do.
+ */
+function stoneworkInk(tower: TowerDef, fi: number, a: number, b: number, roofed = false) {
+  const { merlons, corbels } = stoneworkParts(tower, fi, a, b, roofed);
+  return (
+    <>
+      {merlons.map((m) => {
+        // The teeth start at the segment's left edge; the last one may be cut off by its end.
+        const lastStart = Math.ceil(m.width / TOOTH_PITCH - 1) * TOOTH_PITCH;
+        const end = Math.min(lastStart + TOOTH_W, m.width);
+        return <span key={`m${m.left}`} class="merlon-ink" style={css({ left: m.left - INK, width: end + 2 * INK, height: MERLON_H + INK })} />;
+      })}
+      {corbels.map((c) => {
+        // The corbel's steps (33% and 66% of its size, as .cl and .cr cut them), each widened by INK on both sides.
+        const w = c.width;
+        const h = CORBEL_H;
+        const [x1, x2, y1, y2] = [0.33 * w, 0.66 * w, 0.33 * h + INK, 0.66 * h + INK];
+        const W = w + 2 * INK;
+        const H = h + INK;
+        const pts =
+          c.side === 'l'
+            ? [[0, 0], [W, 0], [W, H], [x2, H], [x2, y2], [x1, y2], [x1, y1], [0, y1]]
+            : [[0, 0], [W, 0], [W, y1], [x2 + 2 * INK, y1], [x2 + 2 * INK, y2], [x1 + 2 * INK, y2], [x1 + 2 * INK, H], [0, H]];
+        const clipPath = `polygon(${pts.map(([x, y]) => `${+x.toFixed(2)}px ${+y.toFixed(2)}px`).join(', ')})`;
+        return <span key={`c${c.left}`} class="corbel-ink" style={css({ left: c.left - INK, width: W, height: H, clipPath })} />;
+      })}
     </>
   );
 }
@@ -239,6 +289,42 @@ class TowerGlow extends Component<{ tower: TowerDef; template: CSSProperties }> 
       <div class="tower-glow" style={template} aria-hidden="true">
         {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((sc, si) => block(`s${fi}-${si}`, fi, sc.cols, !!sc.roof)))}
         {tower.floors.map((floor, fi) => floor.rooms.map((room, ri) => block(`${fi}-${ri}`, fi, room.cols, fi === last && room.type !== 'bridge')))}
+      </div>
+    );
+  }
+}
+
+/**
+ * The ink outline around the tower, drawn behind it: every block, battlement,
+ * bracket and roof again in ink, grown by INK px to the left, the right and
+ * upwards, which the tower then covers. It used to be a drop-shadow filter on
+ * the tower itself, but a filter is redone by the compositor on every frame
+ * and the camera's zoom blows the tower up fivefold, so zooming in and out
+ * stuttered. Like the glow, this only depends on the tower's layout and is
+ * painted once.
+ */
+class TowerInk extends Component<{ tower: TowerDef; template: CSSProperties }> {
+  shouldComponentUpdate(next: { tower: TowerDef }) {
+    return next.tower !== this.props.tower;
+  }
+  render() {
+    const { tower, template } = this.props;
+    const last = tower.floors.length - 1;
+    const block = (key: string, fi: number, [a, b]: [number, number], kind: 'block' | 'bridge', roofed: boolean, stones: boolean) => (
+      <i key={key} class={kind === 'bridge' ? 'bridge' : undefined} style={gridPlace(tower, fi, a, b)}>
+        {stones && stoneworkInk(tower, fi, a, b, roofed)}
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+      </i>
+    );
+    return (
+      <div class="tower-ink" style={template} aria-hidden="true">
+        {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((sc, si) => block(`s${fi}-${si}`, fi, sc.cols, 'block', !!sc.roof, true)))}
+        {tower.floors.map((floor, fi) =>
+          floor.rooms.map((room, ri) => {
+            const bridge = room.type === 'bridge';
+            return block(`${fi}-${ri}`, fi, room.cols, bridge ? 'bridge' : 'block', fi === last && !bridge, !bridge);
+          }),
+        )}
       </div>
     );
   }
@@ -542,6 +628,7 @@ export function TowerView() {
         </div>
         <div class="tower-body">
           <TowerGlow tower={tower} template={template} />
+          <TowerInk tower={tower} template={template} />
           <div class={`tower-grid theme-${tower.theme}`} style={template}>
             {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
             {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}

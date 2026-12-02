@@ -227,5 +227,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).
+  No `filter` at all on anything the camera zooms: the compositor redoes a
+  filter every frame at the zoomed size (5x for the tower), even with nothing
+  animating inside it. The tower's ink outline is a static copy behind it for
+  this (`TowerInk`, `.tower-ink`); a drop-shadow outline there halved the frame
+  rate of the zoom.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.
