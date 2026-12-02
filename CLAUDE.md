@@ -3,6 +3,12 @@
 Idle auto-battler. Vite + TypeScript + Preact. See README.md for how it plays
 and where the code lives.
 
+## Known issues
+
+`ISSUES.md` is the running log of problems found and not yet fixed, with the
+evidence behind each. Read it at the start of a session. When you find an
+issue, add it there; when you fix one, remove its entry in the same commit.
+
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm test` / `npm run typecheck`
