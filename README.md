@@ -173,6 +173,18 @@ climb keeps running while you manage things.
   Each slot lists what the shop offers next to what you wear and carry, and the
   bar under the slots shows your gold, what is on order and a button for new
   stock. The climb keeps running while the window is open.
+- **Point search.** For 100,000 gold, the planner finds the split of your
+  stat points that gets furthest up the tower with the plan's skills and
+  items. It is a Monte Carlo search: every split it tries is judged by
+  simulated climbs on the same dice as every other, starting from a scan of
+  the splits in quarters and walking from the best by moving points between
+  stats, a smaller step each time it stops finding better. Its finalists are
+  played again on fresh dice and the deepest goes into the plan, next to the
+  split you had; a split nobody beats by more than luck is left as it is.
+  It takes a few thousand climbs, spread over background threads, and the
+  gold is taken only once the answer is in: stopping it, closing the planner
+  or changing the plan's skills or items costs nothing. It is priced as a
+  late luxury: out of reach in the Spire, a real choice in the Fangs.
 - **Orders.** While the shop is closed, shop items can still be ordered, from
   the planner: they are bought the moment the climber is back
   at the gate, before the shop restocks, with the gold the climb earned. Applying
@@ -302,6 +314,7 @@ page.
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
+| `src/game/optimize.ts` | The point search: a Monte Carlo search for the deepest split of the stat points; `src/optimizing.ts` runs it on a pool of workers for the planner |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |

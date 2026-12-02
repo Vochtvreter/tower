@@ -104,6 +104,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
+- The point search (`searchPoints` in `src/game/optimize.ts`, a paid button
+  in the planner, `POINT_SEARCH_COST`) is the one place the game picks stat
+  points for the player, because the owner asked for it as a gold sink. It
+  only asks for climbs and never plays one, so tests feed it made-up tallies;
+  `src/optimizing.ts` plays them on its own pool of forecast workers and takes
+  the gold only when the answer is in. It is for points only: items stay the
+  player's choice.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Drawing the room: everything that moves in the room (the climber, the

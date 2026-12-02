@@ -444,6 +444,14 @@ export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 22, rare
 export const QUALITY_STEP = 0.03;
 export const QUALITY_STEP_COST: Partial<Record<Rarity, number>> = { rare: 18, epic: 45, legendary: 90, unique: 150 };
 
+/**
+ * Gold for one run of the point search in the build planner (`searchPoints`
+ * in `optimize.ts`): thousands of forecast climbs that find the split of the
+ * climber's points that gets furthest up the tower. A flat price, a late-game
+ * luxury: out of reach in the Spire, affordable from about the Beacon.
+ */
+export const POINT_SEARCH_COST = 100_000;
+
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 /** Chance that an ordinary enemy drops an item. */
 export const DROP_CHANCE = 0.08;
