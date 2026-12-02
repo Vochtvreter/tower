@@ -208,3 +208,19 @@ climber in (tower locked, no class chosen): a TypeError in the worker.
 Found 2026-12-02. `BuildForecastStrip` (`ForecastView.tsx:239-253`) returns
 early twice before calling `useRef`. It works only because it is the
 component's one hook; a second hook added above the returns would break it.
+
+## The camera's zoom can restart the gate countdown under a resting mouse
+
+Found 2026-12-02. After a climb the camera zooms back out to the tower map,
+and the map's rooms sweep under the mouse pointer even when it does not
+move. The browser sends them hover events, so an element with a tip that
+ends up under the pointer opens its tip, and `showTip` calls `touchGate`:
+the auto-climb countdown starts over at 12 s, as if the player were busy.
+Measured with the pointer resting at the top-left corner, auto-climb on,
+4x speed, recording the countdown every frame: it went back to 12 about
+0.8 s in on 2 of 20 climbs (current main), with the event log showing
+`mouseover` on the scene, the tower grid and then rooms during the zoom and
+nothing from the test itself. Harmless beyond a delay of a few seconds, but
+a tip opened by the camera is not the player being busy. A fix would ignore
+hover tips while the camera is moving, or only count a tip as busy after a
+real pointer move.
