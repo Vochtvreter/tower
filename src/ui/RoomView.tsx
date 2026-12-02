@@ -66,7 +66,7 @@ function Torch({ left, top = 150 }: { left: number; top?: number }) {
 function FloatText({ fx }: { fx: Fx }) {
   const jitter = (fx.id * 37) % 48;
   const base = fx.target === 'hero' ? HERO_X - 6 : ENEMY_X + 12;
-  const top = fx.kind === 'block' || fx.kind === 'ward' || fx.kind === 'poison' ? 300 : fx.kind === 'gold' ? 318 : 236;
+  const top = fx.kind === 'block' || fx.kind === 'ward' || fx.kind === 'poison' || fx.kind === 'status' ? 300 : fx.kind === 'burn' ? 266 : fx.kind === 'gold' ? 318 : 236;
   const left = fx.kind === 'block' ? HERO_X - 104 : base + jitter;
   return (
     <div class={`float ${fx.kind}`} style={css({ left, top: top - (fx.id % 3) * 10 })}>
@@ -150,13 +150,15 @@ export function RoomView() {
   if (target) aim.current = 150 + (enemySizeOf(target) * AUTHORED) / 2 + (target.type === 'bat' ? 80 : 0);
 
   // Heavy moves jolt the room.
-  const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm') : undefined;
+  const heavy = fighting ? [...run.acts].reverse().find((a) => a.kind === 'cleave' || a.kind === 'bash' || a.kind === 'storm' || a.kind === 'meteor' || a.kind === 'tomb') : undefined;
   const shaker = useRef<HTMLDivElement>(null);
   useReplay(shaker, 'data-shake', heavy ? heavy.kind : null, heavy ? heavy.id : 0);
 
   // The enemy: it winds up just before each attack, and attacks alternate between two forms.
   const attacks = run.enemyAttackSeq;
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
+  // What is being done to the enemy, for the line under its health.
+  const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : ''].filter(Boolean);
   const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
   // Where the enemy stands, in the authored space its attack effects are drawn in.
@@ -281,15 +283,26 @@ export function RoomView() {
                           <span>{Math.max(0, Math.ceil(e.hp))}</span>
                         </div>
                         <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
-                        {(e.stun > 0 || e.slow > 0) && <div class="plate-text shadowed status-tag">{e.stun > 0 ? 'Stunned' : 'Slowed'}</div>}
+                        {foeStatus.length > 0 && <div class="plate-text shadowed status-tag">{foeStatus.join(' · ')}</div>}
                       </div>
                       <div class="shadow" style={css({ width: enemySize * 0.8 })} />
                       <div class={e.slow > 0 ? 'chilled' : ''}>
                         <FoeSprite type={e.type} size={enemySize} label={e.name} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                       </div>
-                      {(e.stun > 0 || e.slow > 0) && (
+                      {(e.stun > 0 || e.slow > 0 || e.open > 0 || e.burn) && (
                         <div class="enemy-fx">
-                          {e.stun > 0 && (
+                          {e.frozen > 0 && <div class="ice-block" />}
+                          {e.open > 0 && <div class="wound-drip" />}
+                          {e.burn && (
+                            <div class="burn-flames">
+                              {[0, 1, 2].map((i) => (
+                                <div key={i} class={`flame f${i}`}>
+                                  <Sprite name="flame" size={i === 1 ? 40 : 32} />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {e.stun > 0 && e.frozen <= 0 && (
                             <div class="stun-stars">
                               {[0, 1, 2].map((i) => (
                                 <div key={i} class={`orbit o${i}`}>
@@ -395,9 +408,9 @@ export function RoomView() {
               <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
             </div>
             <div class="skill-row">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} style={css({ width: 56 })}>
-                  <SkillTile id={c.skills[i]} run={run} size={56} lockedLabel={i >= slots ? `Locked until level ${SLOT_UNLOCKS[i]}` : undefined} />
+              {SLOT_UNLOCKS.map((_, i) => (
+                <div key={i} style={css({ width: 48 })}>
+                  <SkillTile id={c.skills[i]} run={run} size={48} lockedLabel={i >= slots ? `Locked until level ${SLOT_UNLOCKS[i]}` : undefined} />
                 </div>
               ))}
             </div>

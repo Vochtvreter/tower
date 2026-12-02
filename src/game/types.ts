@@ -80,6 +80,10 @@ export interface Character {
   /** Equipped skill ids, in slot order. */
   skills: string[];
   equipment: Partial<Record<Slot, Item>>;
+  /** Skill tree: rank of each node bought (minor upgrades 1..5, skill nodes 1). */
+  tree: Record<string, number>;
+  /** XP waiting to be spent in the skill tree. Every XP earned lands here too; spending it never costs a level. */
+  treeXp: number;
 }
 
 /** The parts of a climber the player chooses: stat points, skills and worn items. */
@@ -141,11 +145,26 @@ export interface Enemy {
   stun: number;
   slow: number;
   venom: boolean;
+  /** Seconds left of War Cry: the enemy deals less damage meanwhile. */
+  weak: number;
+  /** Seconds left of Rend's open wound: the enemy takes more damage meanwhile. */
+  open: number;
+  /** Seconds left frozen by Glacial Tomb. The stun does the holding; this only says how it looks. */
+  frozen: number;
+  /** Burning (Wildfire): damage per tick, ticks left, seconds to the next tick. Ignores armor. */
+  burn: Dot | null;
   xp: number;
   gold: number;
 }
 
-export type FxKind = 'dmg' | 'big' | 'crit' | 'hurt' | 'block' | 'heal' | 'ward' | 'gold' | 'poison';
+/** Damage that keeps landing once a second for a few seconds. */
+export interface Dot {
+  dmg: number;
+  ticks: number;
+  next: number;
+}
+
+export type FxKind = 'dmg' | 'big' | 'crit' | 'hurt' | 'block' | 'heal' | 'ward' | 'gold' | 'poison' | 'burn' | 'status';
 
 /** A short-lived floating number / word in the room view. */
 export interface Fx {
@@ -161,7 +180,7 @@ export interface Fx {
  * A move the climber just made. The room view plays the matching class
  * animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'cleave' | 'bash' | 'bulwark' | 'block' | 'secondwind' | 'ember' | 'ward' | 'frost' | 'storm';
+export type ActKind = 'attack' | 'cleave' | 'bash' | 'bulwark' | 'block' | 'secondwind' | 'ember' | 'ward' | 'frost' | 'storm' | 'rend' | 'warcry' | 'meteor' | 'tomb';
 
 export interface Act {
   id: number;
@@ -239,6 +258,8 @@ export interface Run {
   hits: number;
   cds: Record<string, number>;
   bulwark: boolean;
+  /** Last Stand has saved the climber already on this climb. */
+  lastStand: boolean;
   enemy: Enemy | null;
   dying: Dying | null;
   queue: Enemy[];
@@ -282,4 +303,6 @@ export interface HeroStats {
   regen: number;
   /** What the worn items do beyond stats. */
   fx: Effects;
+  /** Ranks bought in the skill tree, by node id. */
+  ranks: Record<string, number>;
 }

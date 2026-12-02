@@ -1,4 +1,4 @@
-import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { BACKPACK_SIZE, MAX_PLUS, PLUS_STEP, CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SHOP_SIZE, SKILLS, SKILL_POINT_EVERY, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
 import {
   allocate,
   buyItem,
@@ -19,7 +19,11 @@ import {
   sellValue,
   sellOutclassed,
   shopOpen,
+  skillChoices,
+  skillKnown,
+  skillText,
   toggleSkill,
+  unspentSkillPoints,
   unequipSlot,
   unspentPoints,
   upgradeCost,
@@ -37,6 +41,7 @@ import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade,
 import { css } from './css';
 import { BuildForecastStrip } from './ForecastView';
 import { Sprite } from './sprites';
+import { TreeTab, treeReady } from './TreeTab';
 
 /* ------------------------------------------------------------------ */
 /* Using the height of a tall panel                                    */
@@ -52,8 +57,11 @@ import { Sprite } from './sprites';
  * of the extra detail is how much taller it makes the tab. Both are measured
  * from the rendered tabs, in design pixels.
  */
-const SLACK = { build: 4, items: 26, shop: 2 };
+const SLACK = { build: 4, tree: 10, items: 26, shop: 2 };
 const SKILL_LIST_COST = 162;
+/** Each skill the tree adds to the list, and the extra height of two rows of skill tiles. */
+const SKILL_LINE_COST = 45;
+const TWO_ROWS_COST = 26;
 const WORN_ROWS_COST = 183;
 const SHOP_COMPARE_COST = 120;
 /** The hint under the backpack, and the tallest card a selected item can need there. */
@@ -90,7 +98,14 @@ function HeroHeader() {
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   const nextSkill = classSkills(c.classId).find((s) => s.unlock === nextLevel);
-  const nextUp = nextSkill ? `Level ${nextLevel} unlocks ${nextSkill.name}` : SLOT_UNLOCKS.includes(nextLevel) ? `Level ${nextLevel} opens a skill slot` : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
+  const nextUp = nextSkill
+    ? `Level ${nextLevel} unlocks ${nextSkill.name}`
+    : SLOT_UNLOCKS.includes(nextLevel)
+      ? `Level ${nextLevel} opens a skill slot`
+      : nextLevel % SKILL_POINT_EVERY === 0
+        ? `Level ${nextLevel}: a skill point`
+        : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
+  const big = !!nextSkill || nextLevel % SKILL_POINT_EVERY === 0;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
@@ -118,7 +133,7 @@ function HeroHeader() {
             <span>
               {fmt(c.xp)} / {fmt(need)} XP
             </span>
-            <span class={nextSkill ? 'next-up big' : 'next-up'}>{nextUp}</span>
+            <span class={big ? 'next-up big' : 'next-up'}>{nextUp}</span>
           </div>
         </div>
       </div>
@@ -185,15 +200,19 @@ function BuildTab() {
   const spare = unspentPoints(c);
   const slots = skillSlots(c.level);
   const nextSlot = SLOT_UNLOCKS[slots];
-  const skills = classSkills(c.classId);
-  const shown = SKILLS[ui.selectedSkill ?? ''] && SKILLS[ui.selectedSkill!].classId === c.classId ? SKILLS[ui.selectedSkill!] : SKILLS[c.skills[0]] ?? skills[0];
+  // The level skills, then any the skill tree has unlocked.
+  const skills = skillChoices(c).map((id) => SKILLS[id]);
+  const shown = SKILLS[ui.selectedSkill ?? ''] && skills.includes(SKILLS[ui.selectedSkill!]) ? SKILLS[ui.selectedSkill!] : SKILLS[c.skills[0]] ?? skills[0];
+  // Up to six skills fit on a row. Once the tree adds more they take two rows of smaller tiles, without the tags.
+  const twoRows = skills.length > 6;
+  const perRow = twoRows ? Math.ceil(skills.length / 2) : Math.max(5, skills.length);
   // A tall panel lists every skill's description; otherwise only the selected one is described.
-  const room = spareHeight('build');
-  const listAll = room >= SKILL_LIST_COST;
-  const left = room - (listAll ? SKILL_LIST_COST : 0);
+  const room = spareHeight('build') - (twoRows ? TWO_ROWS_COST : 0);
+  const listAll = room >= SKILL_LIST_COST + (skills.length - 5) * SKILL_LINE_COST;
+  const left = room - (listAll ? SKILL_LIST_COST + (skills.length - 5) * SKILL_LINE_COST : 0);
   const rowGrow = share(listAll ? left : left * 0.6, STAT_IDS.length, listAll ? 16 : 20);
   const rowHeight = 42 + rowGrow;
-  const tileSize = 64 + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, 28));
+  const tileSize = (twoRows ? 42 : 64) + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, twoRows ? 12 : 28));
   const lineGrow = listAll ? share(left - rowGrow * STAT_IDS.length, skills.length, 14) : 0;
   return (
     <div class="tab-body spread">
@@ -220,9 +239,9 @@ function BuildTab() {
             Click to switch on or off · {c.skills.length} of {slots} slots{nextSlot ? ` · next at level ${nextSlot}` : ''}
           </span>
         </div>
-        <div class="skill-pick">
+        <div class={`skill-pick ${twoRows ? 'tight' : ''}`} style={css({ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` })}>
           {skills.map((skill) => {
-            const locked = skill.unlock > c.level;
+            const locked = !skillKnown(c, skill.id);
             const on = c.skills.includes(skill.id);
             return (
               <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
@@ -239,7 +258,7 @@ function BuildTab() {
                     })
                   }
                 />
-                {!listAll && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
+                {!listAll && !twoRows && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
               </div>
             );
           })}
@@ -247,7 +266,7 @@ function BuildTab() {
         {listAll ? (
           <div class="skill-list">
             {skills.map((skill) => {
-              const locked = skill.unlock > c.level;
+              const locked = !skillKnown(c, skill.id);
               const on = c.skills.includes(skill.id);
               return (
                 <div key={skill.id} class={`skill-line ${on ? 'on' : ''} ${locked ? 'locked' : ''}`} style={css({ minHeight: 43 + lineGrow })}>
@@ -255,16 +274,19 @@ function BuildTab() {
                     <span class="pix13">{skill.name}</span>
                     <span class="fs14">{locked ? `Unlocks at level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
                   </div>
-                  <div class="skill-desc">{skill.desc}</div>
+                  <div class="skill-desc">{locked ? skill.desc : skillText(c, skill.id)}</div>
                 </div>
               );
             })}
           </div>
         ) : (
           <div class="skill-detail">
-            <div class="pix14 amber">{shown.name}</div>
-            <div class="soft">{shown.desc}</div>
-            {shown.unlock > c.level && <div class="muted fs14">Unlocks at level {shown.unlock}.</div>}
+            <div class="row-between baseline">
+              <span class="pix14 amber">{shown.name}</span>
+              {twoRows && <span class="muted fs14">{!skillKnown(c, shown.id) ? `Level ${shown.unlock}` : c.skills.includes(shown.id) ? 'In use' : 'Off'}</span>}
+            </div>
+            <div class="soft">{skillKnown(c, shown.id) ? skillText(c, shown.id) : shown.desc}</div>
+            {!skillKnown(c, shown.id) && <div class="muted fs14">Unlocks at level {shown.unlock}.</div>}
           </div>
         )}
       </section>
@@ -631,8 +653,10 @@ export function Panel() {
   const spare = unspentPoints(c);
   const upgrades = game.save.backpack.filter(isUpgrade).length;
   const open = shopOpen(game);
+  const skillPoints = unspentSkillPoints(c);
   const tabs: { id: Tab; label: string; badge?: string; tone?: string }[] = [
     { id: 'build', label: 'Build', badge: spare > 0 ? String(spare) : undefined },
+    { id: 'tree', label: 'Tree', badge: skillPoints > 0 ? String(skillPoints) : treeReady(c) ? '+' : undefined, tone: skillPoints > 0 ? undefined : 'good' },
     { id: 'items', label: 'Items', badge: upgrades > 0 ? String(upgrades) : undefined, tone: 'good' },
     { id: 'shop', label: 'Shop', badge: open ? 'Open' : undefined, tone: 'good' },
   ];
@@ -648,6 +672,7 @@ export function Panel() {
         ))}
       </div>
       {ui.tab === 'build' && <BuildTab />}
+      {ui.tab === 'tree' && <TreeTab spare={spareHeight('tree')} />}
       {ui.tab === 'items' && <ItemsTab />}
       {ui.tab === 'shop' && <ShopTab />}
     </aside>

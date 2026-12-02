@@ -14,6 +14,11 @@ export type Sfx =
   | 'ward'
   | 'frost'
   | 'storm'
+  | 'rend'
+  | 'warcry'
+  | 'meteor'
+  | 'tomb'
+  | 'laststand'
   // enemy attacks
   | 'squelch'
   | 'screech'
@@ -67,6 +72,10 @@ const MOVE: Record<string, Sfx> = {
   ward: 'ward',
   frost: 'frost',
   storm: 'storm',
+  rend: 'rend',
+  warcry: 'warcry',
+  meteor: 'meteor',
+  tomb: 'tomb',
 };
 
 /** What the sound side remembers of the run between two looks at it. */
@@ -82,6 +91,7 @@ export interface SoundSnap {
   kills: number;
   loot: number;
   leveledAt: number;
+  lastStand: boolean;
 }
 
 function foeKey(run: Run): string {
@@ -90,7 +100,7 @@ function foeKey(run: Run): string {
 
 export function soundSnap(g: Game): SoundSnap {
   const run = g.run;
-  if (!run) return { run: null, phase: '', actSeq: 0, fxSeq: 0, foe: '', foeAttacks: 0, foeHurts: 0, heroHurts: 0, kills: 0, loot: 0, leveledAt: 0 };
+  if (!run) return { run: null, phase: '', actSeq: 0, fxSeq: 0, foe: '', foeAttacks: 0, foeHurts: 0, heroHurts: 0, kills: 0, loot: 0, leveledAt: 0, lastStand: false };
   return {
     run,
     phase: run.phase,
@@ -103,6 +113,7 @@ export function soundSnap(g: Game): SoundSnap {
     kills: run.kills,
     loot: run.loot.length,
     leveledAt: run.leveledAt,
+    lastStand: run.lastStand,
   };
 }
 
@@ -146,5 +157,6 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
 
   if (run.loot.length > prev.loot) out.push('loot');
   if (run.leveledAt !== prev.leveledAt) out.push('levelup');
+  if (run.lastStand && !prev.lastStand) out.push('laststand');
   return out;
 }

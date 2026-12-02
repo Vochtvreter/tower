@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, classSkills, skillSlots, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { BACKPACK_SIZE } from '../game/data';
@@ -25,6 +25,8 @@ import {
   sellItem,
   sellValue,
   shopOpen,
+  skillChoices,
+  skillKnown,
 } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
@@ -309,6 +311,8 @@ export function Planner() {
   const budget = (c.level - 1) * POINTS_PER_LEVEL;
   const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
   const slots = skillSlots(c.level);
+  // The level skills and whatever the skill tree has unlocked.
+  const choices = skillChoices(c);
 
   const runs = ui.plannerRuns;
   const now = forecastFor(null, runs);
@@ -345,7 +349,7 @@ export function Planner() {
     act(() => {
       const at = plan.skills.indexOf(id);
       if (at >= 0) plan.skills.splice(at, 1);
-      else if (SKILLS[id].unlock > c.level) toast(`${SKILLS[id].name} unlocks at level ${SKILLS[id].unlock}.`, 'bad');
+      else if (!skillKnown(c, id)) toast(`${SKILLS[id].name} unlocks at level ${SKILLS[id].unlock}.`, 'bad');
       else if (plan.skills.length >= slots) toast('All skill slots are in use. Switch one off first.', 'bad');
       else plan.skills.push(id);
     });
@@ -383,14 +387,15 @@ export function Planner() {
                   {build.skills.length} of {slots} slots
                 </span>
               </div>
-              <div class="skill-pick">
-                {classSkills(c.classId).map((skill) => {
+              <div class={`skill-pick ${choices.length > 6 ? 'tight' : ''}`} style={css({ gridTemplateColumns: `repeat(${choices.length > 6 ? Math.ceil(choices.length / 2) : Math.max(5, choices.length)}, minmax(0, 1fr))` })}>
+                {choices.map((id) => {
+                  const skill = SKILLS[id];
                   const on = build.skills.includes(skill.id);
-                  const locked = skill.unlock > c.level;
+                  const locked = !skillKnown(c, skill.id);
                   return (
                     <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
-                      <SkillTile id={skill.id} size={54} selected={on} onClick={() => toggle(skill.id)} />
-                      <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
+                      <SkillTile id={skill.id} size={choices.length > 6 ? 46 : 54} selected={on} onClick={() => toggle(skill.id)} />
+                      {choices.length <= 6 && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
                     </div>
                   );
                 })}
