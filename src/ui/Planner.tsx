@@ -33,7 +33,7 @@ import {
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
-import { act, changeCount, closePlanner, currentPlan, game, tipProps, toast, ui } from '../store';
+import { act, changeCount, closePlanner, currentPlan, game, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
 import { Coin, ItemTile, SkillTile, fmt, statSummary } from './common';
 import { css } from './css';
@@ -320,7 +320,7 @@ export function Planner() {
   }, [open]);
   // The planner shows the save, its own draft and forecasts, never the climb itself
   // (only whether the shop is open), so it only redraws when one of those changed.
-  const inputs = plan ? `${changeCount()}|${shopOpen(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns, game.save])}` : '';
+  const inputs = plan ? `${changeCount()}|${shopOpen(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns])}|${saveShown()}` : '';
   const shown = useRef('');
   const same = shown.current === inputs;
   shown.current = inputs;

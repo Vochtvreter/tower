@@ -105,6 +105,15 @@ export function changeCount(): number {
   return changes;
 }
 
+/**
+ * The save as text, for telling whether anything a held part of the page
+ * shows has changed. The seed is left out: it is the luck's state, moves on
+ * every hit of a fight, and nothing on screen shows it.
+ */
+export function saveShown(): string {
+  return JSON.stringify({ ...game.save, seed: 0 });
+}
+
 /** Counts every redraw, so something worked out for one redraw can be reused within it. */
 let draws = 0;
 

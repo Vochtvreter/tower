@@ -25,7 +25,7 @@ import {
 } from '../game/sim';
 import type { BonusStat, Item, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
-import { act, changeCount, game, go, heroStatsNow, resetProgress, setTab, tipProps, toast, ui } from '../store';
+import { act, changeCount, game, go, heroStatsNow, resetProgress, saveShown, setTab, tipProps, toast, ui } from '../store';
 import type { Tab } from '../store';
 import { Bar, Coin, EffectLines, ItemTile, SkillTile, StatLines, fmt, isUpgrade, statSummary, tierText, versus, wornFor } from './common';
 import { css } from './css';
@@ -524,7 +524,7 @@ export function Panel() {
   // The tabs show the save and the panel's own state, never the climb, so while a
   // climb moves they only redraw when the save, the layout or the UI changed.
   // Their badges come from the save too (checking the whole tree is not cheap).
-  const inputs = `${changeCount()}|${JSON.stringify(ui.layout)}|${JSON.stringify(game.save)}`;
+  const inputs = `${changeCount()}|${JSON.stringify(ui.layout)}|${saveShown()}`;
   const shown = useRef<{ inputs: string; tabs: TabInfo[] } | null>(null);
   const same = shown.current?.inputs === inputs;
   const tabs = same ? shown.current!.tabs : panelTabs();
