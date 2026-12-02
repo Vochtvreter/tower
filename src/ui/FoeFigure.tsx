@@ -1,36 +1,39 @@
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { game } from '../store';
 import { newLook } from '../render/figure';
-import type { FoeLook, FoeRig } from '../render/figure';
+import type { FoeLook } from '../render/figure';
+import { FOE_RIGS } from '../render/foes';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
 
 interface FoeFigureProps {
-  rig: FoeRig;
+  /** Enemy type id (a key of FOE_RIGS). */
   type: string;
   size: number;
   label?: string;
-  /** State words, as for FoeSprite: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
-  state: string;
-  act: string | null;
-  actId: number;
-  hurtId: number;
+  /** State words: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
+  state?: string;
+  /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
+  act?: string | null;
+  actId?: number;
+  /** Changes every time the enemy is hurt. */
+  hurtId?: number;
 }
 
 /**
- * An enemy drawn on the room's canvas (FxLayer, through SceneLayer) from its rig
- * (render/foes.ts) instead of from CSS parts. It takes the same props as
- * FoeSprite and leaves an empty box of the same size where the enemy stands,
- * so the plate, shadow and status effects around it in the room stay where
- * they were.
+ * An enemy in the room, drawn on the room's canvas (FxLayer, through
+ * SceneLayer) from its rig (render/foes.ts). It leaves an empty box of the
+ * figure's size where the enemy stands, so the plate and shadow around it in
+ * the room have something to sit on, and it must be inside a SceneLayer.
  *
  * Preact only places the box. The canvas loop paints the figure every frame
  * from what this component noted on its last render: when each move started.
- * A move starts when its counter changes, just as useReplay restarts a CSS
- * animation.
+ * A move starts when its counter changes, so the same move can play twice in
+ * a row.
  */
-export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0 }: FoeFigureProps) {
+  const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number } | null>(null);
@@ -38,7 +41,7 @@ export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }:
   const words = state.split(' ');
 
   if (!seen.current) {
-    // On arrival, a move already under way plays from the start, as a CSS replay does.
+    // On arrival, a move already under way plays from the start.
     const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
@@ -96,5 +99,5 @@ export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }:
 
   useLayoutEffect(() => scene?.add(s.fig), [scene]);
 
-  return <div ref={box} class={`foe on-canvas ${type} ${state}`} style={css({ width: size, height: size })} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} />;
+  return <div ref={box} class="foe" style={css({ width: size, height: size })} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} />;
 }

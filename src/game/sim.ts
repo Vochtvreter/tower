@@ -393,6 +393,8 @@ export function skillNumbers() {
     unbroken: 0.02,
     ember: 2.2,
     ward: 0.16,
+    /** Share of poison Ward Page turns aside. */
+    wardVenom: 0.5,
     frost: 1.6,
     frostSlow: 0.5,
     siphon: 0.05,
@@ -452,7 +454,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ember':
       return `Every ${cd}: burn the enemy for ${pct(n.ember)} power.`;
     case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health.`;
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
     case 'frost':
       return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for 4s.`;
     case 'siphon':
@@ -1324,8 +1326,9 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const blocked = Math.max(0, raw - taken);
   let broke = false;
   if (run.ward > 0) {
-    const absorbed = Math.min(run.ward, taken);
-    run.ward -= absorbed;
+    // Poison wears a ward down by fractions; a blow takes whole points, so what gets through stays whole.
+    const absorbed = Math.min(Math.ceil(run.ward), taken);
+    run.ward = Math.max(0, run.ward - absorbed);
     taken -= absorbed;
     broke = absorbed > 0 && run.ward <= 0;
     if (taken === 0) {
@@ -1392,8 +1395,22 @@ function heroFalls(g: Game, run: Run, killer: string) {
 function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const p = run.poison;
   if (!p) return;
-  const will = hero(g).skills.includes('ironwill') ? 1 - skillNumbers().ironwillVenom : 1;
-  run.hp -= p.dps * (1 - stats.fx.antivenom) * will * dt;
+  const c = hero(g);
+  const n = skillNumbers();
+  const will = c.skills.includes('ironwill') ? 1 - n.ironwillVenom : 1;
+  const warded = c.skills.includes('ward') ? 1 - n.wardVenom : 1;
+  let hurt = p.dps * (1 - stats.fx.antivenom) * will * warded * dt;
+  // Ward Page: what poison is left is soaked up by a ward while one holds.
+  if (run.ward > 0 && c.skills.includes('ward')) {
+    const soaked = Math.min(run.ward, hurt);
+    run.ward -= soaked;
+    hurt -= soaked;
+    if (run.ward <= 0) {
+      run.ward = 0;
+      mirrorBurst(g, run, stats);
+    }
+  }
+  run.hp -= hurt;
   p.time -= dt;
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };

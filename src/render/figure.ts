@@ -6,8 +6,9 @@ import type { FoeStatus } from './effects';
 
 /**
  * A figure drawn on a canvas from loose parts, each moving about its own
- * pivot. The layers are the same as the CSS enemies in foes.css, so an enemy
- * moves over one rule at a time:
+ * pivot. The layers are the ones the enemies had when they were DOM parts
+ * moved by CSS (the right-hand column names those elements), so each layer
+ * carries one kind of motion:
  *
  *   root      flinch                      hurt                 .foe[data-hurt]
  *   enter     entrance, death             enter / die          .fs-enter
@@ -74,7 +75,7 @@ export interface FoeRig {
   bits?: Bits;
 }
 
-/** Tilt of a stunned enemy, degrees, as `.enemy-wrap.stunned .foe .fs-enter` in foes.css. */
+/** Tilt of a stunned enemy, degrees: knocked askew. */
 const STUN_TILT = 7;
 
 /**
@@ -224,7 +225,7 @@ export function drawBits(g: CanvasRenderingContext2D, bits: Bits, pose: Pose, si
   g.restore();
 }
 
-/** The elite outline: `.foe.elite` in foes.css, three chained red drop-shadows, drawn as offset silhouettes. */
+/** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes. */
 const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */

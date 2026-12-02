@@ -4,8 +4,8 @@ import type { Move } from '../render/hero';
 /**
  * How the climb looks at this moment, worked out from the run alone: where
  * the climber and the enemy stand, which move and stance the climber shows.
- * The room view uses it for its DOM, and the canvas (FxLayer) every frame,
- * so both always agree.
+ * The room view uses it for the climber's plate and shadow, and the canvas
+ * (FxLayer) for the climber itself every frame, so both always agree.
  *
  * Room coordinates are design pixels of the 840x440 scene. The climber and
  * the effects are authored at 1.5x (AUTHORED) and drawn in `.authored`.
@@ -13,7 +13,6 @@ import type { Move } from '../render/hero';
 export const HERO_X = 250;
 export const ENEMY_X = 463;
 export const AUTHORED = 1.5;
-export const HERO_SIZE = 96 * AUTHORED;
 /** Run seconds a skill's pose is held before a basic attack may replace it. */
 export const SKILL_POSE = 0.45;
 /** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
@@ -65,11 +64,6 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
     ironwill: fighting && c.skills.includes('ironwill') && run.hp > 0 && run.hp < stats.maxHp * 0.5,
     leveled,
   };
-}
-
-/** The class string `.hero-wrap` and HeroSprite took from a HeroView. */
-export function heroState(v: HeroView): string {
-  return [v.moving ? 'moving' : '', v.cheer ? 'cheer' : '', v.bulwark ? 'bulwark' : '', v.ironwill ? 'ironwill' : ''].join(' ');
 }
 
 /** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */

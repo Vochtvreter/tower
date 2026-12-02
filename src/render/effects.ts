@@ -3,8 +3,8 @@ import type { Ease, Key } from './anim';
 import type { FxNode, Grad } from './fx';
 
 /**
- * Every effect drawn on the canvas, written from the CSS that used to draw
- * it (heroes.css, foes.css, styles.css; the comments name the keyframes).
+ * Every effect drawn on the canvas, written from the CSS keyframes that drew
+ * it before the room had a canvas (the comments keep their names).
  * Positions are design pixels: the climber's and enemies' effects in the
  * room's authored space (1.5x, see .authored), the numbers in the room's.
  */
@@ -26,7 +26,7 @@ const fx = (dur: number, ease: Ease, keys: Keys, delay = 0, opts: { scaleFirst?:
 /** A loop in wall time. */
 const loop = (dur: number, ease: Ease, keys: Keys, opts: { delay?: number; alternate?: boolean; scaled?: boolean } = {}) =>
   clip(dur, ease, keys, { loop: true, scaled: opts.scaled ?? false, delay: opts.delay, alternate: opts.alternate });
-/** A sprite centred on its anchor (ClassFx's Bit). */
+/** A sprite centred on its anchor. */
 const bit = (sprite: string, size: number, more: Partial<FxNode> = {}): FxNode => ({ box: [-size / 2, -size / 2, size, size], paint: { sprite }, ...more });
 /** A zero-sized anchor holding other boxes. */
 const at = (x: number, y: number, kids: FxNode[], more: Partial<FxNode> = {}): FxNode => ({ box: [x, y, 0, 0], kids, ...more });
@@ -35,7 +35,7 @@ const streak = (a: string, b: string, edge = 0.3): Grad => ({ angle: 90, stops: 
 /** A colour with no alpha (a CSS `transparent` that fades from that colour, as CSS does). */
 const clear = (hex: string) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, 0)`;
 
-/** Where class effects are anchored in the authored space (`.at-*` in heroes.css); `ey` is the enemy's middle above the floor. */
+/** Where class effects are anchored in the authored space; `ey` is the enemy's middle above the floor. */
 const AT = {
   enemy: (ey: number) => [592, 744 - ey] as const,
   ground: [592, 594] as const,
@@ -53,7 +53,7 @@ const IMPACT: Keys = [[0, { o: 0, s: 0.2, rot: 0 }], [0.25, { o: 1, s: 1.15, rot
 const GOO_BURST: Keys = [[0, { o: 0, s: 0.2 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5, y: 21 }]];
 
 /* ================================================================== */
-/* The climber's moves (ClassFx)                                        */
+/* The climber's moves                                                  */
 /* ================================================================== */
 export interface MoveFxParams {
   /** Height of the middle of the enemy above the bottom of the room (authored). */
@@ -269,9 +269,9 @@ export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode |
 }
 
 /* ================================================================== */
-/* What each enemy attack does to the climber (FoeFx)                   */
+/* What each enemy attack does to the climber                           */
 /* ================================================================== */
-/** Middle of the climber in the authored space, from the left and from the bottom (FoeFx's HERO_X, HERO_Y). */
+/** Middle of the climber in the authored space, from the left and from the bottom. */
 const HERO_X = 272;
 const HERO_Y = 222;
 const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];

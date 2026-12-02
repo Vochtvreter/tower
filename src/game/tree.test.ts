@@ -359,6 +359,29 @@ describe('the newer skills in a fight', () => {
     expect(skillCooldown(heroStats(hero(g)), 'ember')).toBeCloseTo(before * (1 - skillNumbers().quicken));
   });
 
+  it('Ward Page turns aside half of any poison, and a ward soaks up the rest', () => {
+    const lost = (skills: string[], ward: number) => {
+      const g = leveled('spellwright', 20);
+      hero(g).skills = skills;
+      beginClimb(g);
+      const run = g.run!;
+      // Out of a fight, so only poison moves the numbers.
+      run.phase = 'walk';
+      run.timer = 1e9;
+      run.hp = 1000;
+      run.ward = ward;
+      run.poison = { dps: 40, time: 10, from: 'Fang Spider', fromType: 'spider' };
+      const regen = heroStats(hero(g)).regen;
+      step(g, 1);
+      return { hp: 1000 + regen - run.hp, ward: ward - run.ward };
+    };
+    expect(lost(['ember'], 0).hp).toBeCloseTo(40, 0);
+    expect(lost(['ember', 'ward'], 0).hp).toBeCloseTo(40 * (1 - skillNumbers().wardVenom), 0);
+    // A ward holding soaks up what is left; without Ward Page a ward does not stop poison.
+    expect(lost(['ember', 'ward'], 100)).toEqual({ hp: expect.closeTo(0, 0), ward: expect.closeTo(20, 0) });
+    expect(lost(['ember'], 100).ward).toBe(0);
+  });
+
   it('Unbroken heals a knight below half health', () => {
     const g = leveled('knight', 40);
     hero(g).skills = ['unbroken'];

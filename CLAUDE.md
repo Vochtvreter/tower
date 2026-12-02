@@ -105,16 +105,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that
-  clip them). `?draw=dom` draws the room the old way (DOM
-  parts and the CSS in `heroes.css`, `foes.css`, `ClassFx.tsx`, `FoeFx.tsx`),
-  kept only to compare and measure against; do not add to it.
+  clip them). The room's DOM motion that is left (plates and shadows
+  following their figures, the room's shake and quake) is in the last
+  section of `styles.css`. Outside the room, `HeroFigure` draws a climber
+  from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
   a clip per move, walking, falling), and each move's effect is a tree in
   `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
-  old DOM both read it.
+  climber's plate and shadow both read it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
@@ -124,8 +125,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`); `FoeSprite` hands it to
-  `FoeFigure`, which notes when each move starts, joins the room's scene
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`) and is placed in the
+  room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
@@ -159,7 +160,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   setting a canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how
-  drawing scales; run the bench with and without `?draw=dom`.
+  drawing scales; run the bench with it before and after a drawing change.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at

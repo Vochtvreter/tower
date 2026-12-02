@@ -19,7 +19,7 @@
  *
  * Translations are fractions of the figure's box (CSS percentages: -1.2 is
  * -120%), angles are degrees. The transform is applied in the order
- * translate, rotate, skewX, scale, which is how foes.css writes them.
+ * translate, rotate, skewX, scale, the order the enemies' CSS used.
  *
  * Nothing here touches the DOM, so it is testable as it is.
  */
