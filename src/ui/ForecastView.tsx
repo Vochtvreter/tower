@@ -166,13 +166,25 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
 }
 
 /**
- * The strip is a single line in a narrow panel, and a comparison adds four
+ * The strip is a single line in a narrow panel, and a comparison adds three
  * more figures to it. When they do not all fit, it gets denser one step at a
  * time until they do, so the main reading is never the thing that gets cut:
  * 1 rounder gold and XP figures and tighter gaps, 2 no "Forecast" tag, 3 a
- * coin and a star for the unit words, 4 no change shown for time, gold and XP.
+ * coin and a star for the unit words and tighter gaps again, 4 no change
+ * shown for gold and XP.
  */
 const DENSEST = 4;
+
+/**
+ * True when an element's text is wider than the element. scrollWidth and
+ * clientWidth are whole pixels, so text a fraction of a pixel too wide passes
+ * them yet still gets cut off with an ellipsis; measure the text itself.
+ */
+function overflows(el: Element): boolean {
+  const text = document.createRange();
+  text.selectNodeContents(el);
+  return text.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.01;
+}
 
 /** The density at which the strip's readings fit, found by measuring it; starts over whenever `key` changes. */
 function useDensity(key: string) {
@@ -183,7 +195,7 @@ function useDensity(key: string) {
   useLayoutEffect(() => {
     const s = state.current;
     if (s.settled || !strip.current) return;
-    const cut = [...strip.current.querySelectorAll('.forecast-part b')].some((b) => b.scrollWidth > b.clientWidth);
+    const cut = [...strip.current.querySelectorAll('.forecast-part b')].some(overflows);
     if (cut && s.level < DENSEST) {
       s.level += 1;
       redraw((n) => n + 1);
@@ -193,13 +205,14 @@ function useDensity(key: string) {
 }
 
 function ForecastStrip({ value, before, updating }: { value: Forecast; before?: Forecast; updating: boolean }) {
-  const shown = readings(value, before);
+  // The climb's length is left to the build planner, to make room for gold and XP.
+  const shown = readings(value, before).filter((r) => r.id !== 'time');
   // Measure again when the text, the panel or the font it is set in changes.
   const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
   const { strip, level } = useDensity(`${shown.map((r) => `${r.value} ${r.diff ?? ''}`).join('|')}|${ui.layout.panel}|${fonts}`);
   const compared = before ? ' The small figure is the change since you last altered your build.' : '';
   return (
-    <div ref={strip} class={`forecast ${updating ? 'updating' : ''} ${level >= 1 ? 'dense' : ''}`} role="group" aria-label="Forecast for your next climb">
+    <div ref={strip} class={`forecast ${updating ? 'updating' : ''} ${level >= 1 ? 'dense' : ''} ${level >= 3 ? 'denser' : ''}`} role="group" aria-label="Forecast for your next climb">
       {level < 2 && <span class="forecast-tag">Forecast</span>}
       {shown.map((r) => {
         const main = r.id === 'reach';
@@ -208,7 +221,6 @@ function ForecastStrip({ value, before, updating }: { value: Forecast; before?: 
             {r.id === 'gold' && level >= 3 && <Sprite name="coin" size={14} />}
             {r.id === 'xp' && level >= 3 && <Sprite name="star" size={14} />}
             <b class="clip">{level >= 1 ? r.short ?? r.value : r.value}</b>
-            {r.id === 'time' && level < 3 && <span class="muted">climb</span>}
             {r.id === 'gold' && <span class="muted">{level < 3 ? 'gold/min' : '/min'}</span>}
             {r.id === 'xp' && <span class="muted">{level < 3 ? 'xp/min' : '/min'}</span>}
             {(main || level < 4) && <Diff r={level >= 1 && r.shortDiff ? { ...r, diff: r.shortDiff } : r} />}
