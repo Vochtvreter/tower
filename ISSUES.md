@@ -60,7 +60,11 @@ Forecast depth is not the whole story. Giving the bot's Knight a
 health-heavy order (about 2:1:½:½, what the sweeps rated best) made it
 slower, not faster: Spire 107 to 120 minutes, Fangs 157 to 192 (30 seeds).
 Power and speed also earn XP and gold faster, which a forecast of one climb
-does not see.
+does not see. Skills show the same: in forecasts every Knight tree skill
+rates above Cleave (Unbroken in its place: +0.4 to +0.6 rooms), but a bot
+that swaps Cleave for Unbroken from level 10 clears the Spire in 111 minutes
+instead of 101 (60 seeds). Judge offense by climbs played, not by one
+forecast.
 
 ## A climber whose points go unspent stops growing
 
@@ -69,15 +73,6 @@ power, so a player who never opens the Build tab grows only through gear. The
 gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
-
-## Unbroken is weaker than every skill it could replace
-
-Found 2026-12-02. Forecasts from the Knight's saves on first reaching Fangs
-floor 11 (12 seeds, 30 climbs each, bot's build: 20.5 rooms): Unbroken in
-place of Bulwark 18.8 rooms, of Second Wind 19.0, of Shield Bash 16.8.
-Regaining 1.5% of health a second below half health is too little to matter
-against the hits there (about a quarter of the Knight's health each). The bot
-rarely has it anyway: it sits behind three ranks of Deep Breath (87,000 XP).
 
 ## Gold has little to buy
 
