@@ -9,7 +9,7 @@ import { FoeFx } from './FoeFx';
 import { FoeSprite } from './FoeSprite';
 import { Bar, SkillTile, fmt } from './common';
 import { HeroSprite, useReplay } from './HeroSprite';
-import { Sprite, iconOf } from './sprites';
+import { FOE_PARTS, Sprite, iconOf } from './sprites';
 import { css } from './css';
 import { CANVAS_FOES, CROWD } from '../render/flags';
 import { FOE_RIGS } from '../render/foes';
@@ -38,6 +38,8 @@ const WINDUP = 0.45;
 
 /** Enemies drawn on the scene canvas rather than from CSS parts (their wrap stacks differently, see foes.css). */
 const drawn = (type: string) => CANVAS_FOES && !!FOE_RIGS[type];
+/** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
+const CROWD_TYPES = Object.keys(FOE_PARTS);
 
 function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
   return e.boss ? 192 : e.elite ? 128 : 96;
@@ -327,7 +329,7 @@ export function RoomView() {
                     <div class="crowd" aria-hidden="true">
                       {Array.from({ length: CROWD }, (_, i) => (
                         <div key={i} class="crowd-one" style={css({ left: 20 + ((i * 67) % 760), top: 10 + Math.floor((i * 67) / 760) * 64 })}>
-                          <FoeSprite type={e.type} size={enemySize} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
+                          <FoeSprite type={CROWD_TYPES[i % CROWD_TYPES.length]} size={96} state={foeState} act={foeAct} actId={attacks} hurtId={run.enemyHurtSeq} />
                         </div>
                       ))}
                     </div>

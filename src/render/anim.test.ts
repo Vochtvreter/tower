@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clip, ease, play, poseAt, progress } from './anim';
+import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
 import { ART, FOE_PARTS } from '../ui/sprites';
 
@@ -61,7 +61,39 @@ describe('clips', () => {
   });
 });
 
+describe('CSS timing features', () => {
+  it('steps(1) holds each key until the next', () => {
+    const c = clip(1, 'steps', [[0, { o: 0.2 }], [0.5, { o: 0.8 }], [1, { o: 1 }]]);
+    expect(poseAt(c, 0.49).o).toBeCloseTo(0.2);
+    expect(poseAt(c, 0.5).o).toBeCloseTo(0.8);
+  });
+
+  it('alternate loops run every other round backwards', () => {
+    const c = clip(1, 'linear', [[0, { x: 0 }], [1, { x: 1 }]], { loop: true, alternate: true, scaled: false });
+    expect(play(c, 0.25, 1)!.x).toBeCloseTo(0.25);
+    expect(play(c, 1.25, 1)!.x).toBeCloseTo(0.75);
+  });
+
+  it('a delayed clip shows nothing until it starts, and the last showing clip of a layer wins', () => {
+    const land = clip(1, 'linear', [[0, { y: -1 }], [1, { y: 0 }]], { scaled: false });
+    const after = clip(1, 'linear', [[0, { y: 0.5 }], [1, { y: 0.5 }]], { loop: true, scaled: false, delay: 1 });
+    expect(play(after, 0.5, 1)).toBeNull();
+    expect(playAll([land, after], 0.5, 1)!.y).toBeCloseTo(-0.5);
+    expect(playAll([land, after], 1.5, 1)!.y).toBeCloseTo(0.5);
+  });
+
+  it('a key that sets one filter clears the others, as a CSS filter list does', () => {
+    const c = clip(1, 'linear', [[0, { b: 2, glow: 10 }], [1, { b: 1 }]]);
+    expect(poseAt(c, 0.5).glow).toBeCloseTo(5);
+    expect(poseAt(c, 0.5).b).toBeCloseTo(1.5);
+  });
+});
+
 describe('canvas rigs', () => {
+  it('cover every enemy', () => {
+    expect(Object.keys(FOE_RIGS).sort()).toEqual(Object.keys(FOE_PARTS).sort());
+  });
+
   it('draw only parts that exist, in the same order as the CSS version', () => {
     for (const [type, rig] of Object.entries(FOE_RIGS)) {
       for (const part of rig!.parts) expect(ART[part.art], part.art).toBeDefined();

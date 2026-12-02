@@ -12,10 +12,11 @@ import { spriteArt } from '../ui/sprites';
  *
  * A tone recolours the art while it is painted, so a tinted figure costs no
  * more per frame than a plain one: `chill` is the frost look (`.chilled` in
- * heroes.css), and any colour string paints a flat silhouette in it.
+ * heroes.css), `gray` is filter: grayscale(1) (on its own or over the frost),
+ * and any colour string paints a flat silhouette in it.
  */
 export type Bitmap = HTMLCanvasElement;
-export type Tone = 'plain' | 'chill' | string;
+export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | string;
 
 const cache = new Map<string, Bitmap>();
 const RECT = /M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g;
@@ -47,6 +48,8 @@ function saturate(v: number): Matrix {
 
 const brightness = (v: number): Matrix => [v, 0, 0, 0, v, 0, 0, 0, v];
 
+const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
+
 function applyMatrix(m: Matrix, rgb: number[]): number[] {
   return [0, 1, 2].map((r) => Math.min(1, Math.max(0, m[r * 3] * rgb[0] + m[r * 3 + 1] * rgb[1] + m[r * 3 + 2] * rgb[2])));
 }
@@ -64,11 +67,23 @@ function parseColor(c: string): [number[], number] {
   return [[((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255], 1];
 }
 
+function through(color: string, steps: Matrix[]): string {
+  const [rgb, a] = parseColor(color);
+  const out = steps.reduce((v, m) => applyMatrix(m, v), rgb).map((x) => Math.round(x * 255));
+  return `rgba(${out[0]}, ${out[1]}, ${out[2]}, ${a})`;
+}
+
 /** A colour through the frost filter. */
 export function chilled(color: string): string {
-  const [rgb, a] = parseColor(color);
-  const out = CHILL.reduce((v, m) => applyMatrix(m, v), rgb).map((x) => Math.round(x * 255));
-  return `rgba(${out[0]}, ${out[1]}, ${out[2]}, ${a})`;
+  return through(color, CHILL);
+}
+
+function toned(fill: string, tone: Tone): string {
+  if (tone === 'plain') return fill;
+  if (tone === 'chill') return through(fill, CHILL);
+  if (tone === 'gray') return through(fill, [GRAY]);
+  if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
+  return tone;
 }
 
 /* ------------------------------------------------------------------ */
@@ -81,7 +96,7 @@ function paint(name: string, cell: number, tone: Tone): Bitmap {
   canvas.height = art.size * cell;
   const g = canvas.getContext('2d')!;
   for (const [fill, d] of art.layers) {
-    g.fillStyle = tone === 'plain' ? fill : tone === 'chill' ? chilled(fill) : tone;
+    g.fillStyle = toned(fill, tone);
     for (const m of d.matchAll(RECT)) g.fillRect(+m[1] * cell, +m[2] * cell, +m[3] * cell, +m[4] * cell);
   }
   return canvas;

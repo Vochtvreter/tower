@@ -53,6 +53,8 @@ export function FoeFigure({ rig, type, size, label, state, act, actId, hurtId }:
     s.actId = actId;
     look.actAt = act ? now : null;
   }
+  look.actB = act === 'attack-b';
+  look.alt = words.includes('alt');
   if (hurtId !== s.hurtId) {
     s.hurtId = hurtId;
     look.hurtAt = hurtId > 0 ? now : null;

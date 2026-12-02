@@ -198,10 +198,10 @@ when loaded. There is no offline progress yet.
 | `src/ui/HeroSprite.tsx` | The climber drawn from loose parts (body, sword, shield / body, book, spark) |
 | `src/ui/ClassFx.tsx` | The one-shot effect for each move: slashes, bolts, glyphs, lightning |
 | `src/heroes.css` | All class animation: stances, walks, moves, hurt, fall, lasting effects |
-| `src/ui/FoeSprite.tsx` | An enemy drawn from loose parts (wings, skull and sword arm, lantern, bell and arms) |
+| `src/ui/FoeSprite.tsx` | An enemy in the room: hands enemies with a canvas rig to FoeFigure; the old CSS parts version stays for `?foes=dom` |
 | `src/ui/FoeFx.tsx` | What each enemy's attack does to the climber: goo, claws, fire, quake, toll |
-| `src/foes.css` | Enemy animation for enemies still drawn from CSS parts: idle, wind-up, attack, flinch, entrance, death, elites |
-| `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), rigs and drawing (`figure.ts`), canvas enemies (`foes.ts`), the scene (`scene.ts`) and its frame loop (`loop.ts`) |
+| `src/foes.css` | The enemy attack effects on the climber, the room's quake, and the old CSS enemy animation (only for `?foes=dom`) |
+| `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), rigs and drawing (`figure.ts`), every enemy's rig (`foes.ts`), the scene (`scene.ts`) and its frame loop (`loop.ts`) |
 | `src/ui/SceneLayer.tsx` | The one canvas over the room scene that canvas figures are painted on |
 | `src/ui/FoeFigure.tsx` | An enemy with a canvas rig: notes when its moves start, and leaves an empty box in the room for its plate and shadow |
 

@@ -69,28 +69,31 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   moving its `transform-origin`.
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
-  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Looks
-  are CSS in `src/foes.css` keyed off the enemy type on `FoeSprite`; the effect
-  on the climber is in `FoeFx.tsx`. A new enemy needs its art split into parts
-  (in `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a block in
-  `foes.css`. In that file,
-  wind-up rules must come after attack rules.
-- Canvas figures: enemies with a rig in `FOE_RIGS` (`src/render/foes.ts`) are
-  painted on one canvas over the room scene (`SceneLayer`), not built from CSS
-  parts. So far that is the slime; every other enemy still works as described
-  above. A rig has the same layers as `foes.css` (root flinch, entrance/death,
-  attack/wind-up, idle, then each part's idle, flinch and move) and its motion
-  is `clip()`s in `src/render/anim.ts`, which read like CSS keyframes: same
-  percentages, per-key easing, `hold` for `forwards`, `scaled` for durations
-  divided by `--gs`. Translations are fractions of the figure's box. The art
-  is unchanged: `bitmaps.ts` paints a sprite's text art into an image once
-  and reuses it, also for tinted versions (frost, the elite outline). Nothing
-  in `src/render/` uses Preact; `FoeFigure` notes when each move starts and
-  the canvas loop (`render/loop.ts`) paints every frame. To move an enemy
-  over, write its rig from its `foes.css` block, add it to `FOE_RIGS`, and
-  compare with `?foes=dom`, which draws every enemy the old way. `?crowd=40`
-  adds 40 copies of the current enemy to the room for measuring how drawing
-  scales; run the bench with both.
+  shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
+  enemy is painted on one canvas over the room scene (`SceneLayer`), from its
+  rig in `FOE_RIGS` (`src/render/foes.ts`); `FoeSprite` hands it to
+  `FoeFigure`, which notes when each move starts and leaves an empty box in
+  the room for the plate, shadow and status effects. The effect on the climber
+  is still DOM, in `FoeFx.tsx`. A new enemy needs its art split into parts (in
+  `lantern.ts`, listed in `FOE_PARTS` in `sprites.tsx`) and a rig.
+- Rigs: a rig has the same layers the CSS enemies had (root flinch,
+  entrance/death, attack/wind-up, idle, then each part's idle, flinch and
+  move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
+  read like CSS keyframes: same percentages, per-key easing, `steps`,
+  `hold` for `forwards`, `loop` / `alternate`, `delay`, `scaled` for
+  durations divided by `--gs`. Translations are fractions of the figure's
+  box, angles degrees, applied as translate, rotate, skewX, scale. Filters are
+  brightness, grayscale and a glow in the part's colour; a key that sets one
+  clears the others, as a CSS filter list does. `attackB` / `windupB` are the
+  second attack form, `NONE` is `animation: none`, `still()` a pose held while
+  it applies. The art is unchanged: `bitmaps.ts` paints a sprite's text art
+  into an image once and reuses it, also for tinted versions (frost, gray, the
+  elite outline). Nothing in `src/render/` uses Preact; the canvas loop
+  (`render/loop.ts`) paints every frame.
+- The enemy blocks in `src/foes.css` are the old CSS version, kept only so
+  `?foes=dom` can be compared with the canvas; do not add to them. `?crowd=40`
+  adds 40 enemies of every kind to the room for measuring how drawing scales;
+  run the bench with both.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at

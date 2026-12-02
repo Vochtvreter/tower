@@ -1,4 +1,10 @@
 /* ------------------------------------------------------------------
+   Every enemy is now painted on the scene canvas from its rig in
+   src/render/foes.ts. The enemy blocks below are the old CSS version,
+   kept only so ?foes=dom can be compared with it: change the rigs, not
+   these. The attack effects on the climber (.foe-fx), the elite embers
+   and the room's quake further down are still live.
+
    Enemy animations. Each enemy is drawn from loose parts (see
    FoeSprite.tsx) and has its own idle, wind-up, attack, flinch,
    entrance and death.

@@ -23,9 +23,10 @@ interface FoeSpriteProps {
 
 /**
  * An enemy drawn from loose parts, so each kind has its own idle, wind-up,
- * attack, flinch, entrance and death. Enemies with a canvas rig
- * (render/foes.ts) are handed to FoeFigure and painted on the scene's canvas;
- * for the rest, all motion is CSS in foes.css.
+ * attack, flinch, entrance and death. Every enemy has a canvas rig
+ * (render/foes.ts) and is handed to FoeFigure to be painted on the scene's
+ * canvas. FoeParts below is the old CSS version (motion in foes.css), drawn
+ * only for ?foes=dom or outside a scene.
  *
  * Layers, outside in: the root flinches (data-hurt), .fs-enter plays the
  * entrance and the death, .fs-all the attack and wind-up, .fs-idle the idle
