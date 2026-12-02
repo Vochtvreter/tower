@@ -67,6 +67,12 @@ bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
 still pays for new stock, but nothing meaningful scales with it. Needs a new
 use for gold (one that does not bring back an item score or an equip-best).
 
+Tree resets are a use for gold now, but an occasional one: a bot-played
+Knight (seed 7919) holds about 63,000 gold when the Spire is cleared at level
+27, where resets cost 2,700, 5,400, 10,800 and 21,600 in turn, so only the
+fourth bites. Measured income: about 200 gold by level 5, 5,000 by level 10,
+35,000 by level 20, 350,000 by the end of the Fangs.
+
 ## In the Twin Fangs, Siphon Verse leads Ward Page
 
 Found 2026-12-02, with the skill tree as rows of two. Each row's two skills

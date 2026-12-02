@@ -61,6 +61,7 @@ import {
   rowOf,
   rowsOpen,
   skillLevel,
+  treeResetCost,
   xpToNext,
 } from './data';
 import type { DropSource, TowerDef } from './data';
@@ -492,24 +493,50 @@ export function unchosenRows(c: Character): number[] {
   return rows;
 }
 
-/** Why a skill cannot be chosen, in words for the player, or null if it can. */
+/** Why a skill cannot be chosen, in words for the player, or null if it can (or already is). */
 export function chooseProblem(c: Character, skillId: string): string | null {
   const skill = SKILLS[skillId];
   if (!skill || skill.classId !== c.classId) return 'That is not in your tree.';
   if (!skillKnown(c, skillId)) return `Opens at level ${skillLevel(skillId)}.`;
+  const chosen = chosenIn(c, rowOf(skillId));
+  if (chosen && chosen !== skillId) return `You chose ${SKILLS[chosen].name} in this row. Reset the tree to choose again.`;
+  return null;
+}
+
+/** Use a skill in a row that has nothing chosen yet. It stays until the tree is reset. */
+export function chooseSkill(g: Game, skillId: string): boolean {
+  const c = hero(g);
+  if (chooseProblem(c, skillId)) return false;
+  c.skills = tidySkills(c.classId, c.level, [...c.skills, skillId]);
+  clampHp(g);
+  return true;
+}
+
+/** Gold the next tree reset costs. */
+export function resetCost(c: Character): number {
+  return treeResetCost(c.level, c.treeResets);
+}
+
+/** Why the tree cannot be reset right now, in words for the player, or null if it can. */
+export function resetProblem(g: Game): string | null {
+  const c = hero(g);
+  if (c.skills.length <= 1) return 'Nothing is chosen in the tree yet.';
+  const cost = resetCost(c);
+  if (g.save.gold < cost) return `A reset costs ${cost.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
   return null;
 }
 
 /**
- * Use a skill: it takes its row's place, and the other skill in that row is
- * put down. Free, and it can be changed back at any time.
+ * Empty every row of the tree for gold, to choose again. The class's own
+ * skill stays. Each reset doubles the price of the next.
  */
-export function chooseSkill(g: Game, skillId: string): boolean {
+export function resetTree(g: Game): boolean {
+  if (resetProblem(g)) return false;
   const c = hero(g);
-  if (chooseProblem(c, skillId)) return false;
-  const row = rowOf(skillId);
-  c.skills = tidySkills(c.classId, c.level, [skillId, ...c.skills.filter((id) => rowOf(id) !== row)]);
-  if (!c.skills.includes('bulwark') && g.run) g.run.bulwark = false;
+  g.save.gold -= resetCost(c);
+  c.treeResets++;
+  c.skills = tidySkills(c.classId, c.level, []);
+  if (g.run) g.run.bulwark = false;
   clampHp(g);
   return true;
 }
@@ -530,6 +557,7 @@ function newCharacter(classId: ClassId): Character {
     points: { health: 0, armor: 0, power: 0, speed: 0 },
     skills: tidySkills(classId, 1, []),
     equipment: {},
+    treeResets: 0,
   };
 }
 
@@ -601,6 +629,7 @@ export function migrateSave(raw: unknown): Save | null {
     delete old.tree;
     delete old.treeXp;
     c.skills = tidySkills(c.classId, c.level, Array.isArray(c.skills) ? c.skills : []);
+    if (typeof c.treeResets !== 'number') c.treeResets = 0;
     // A worn item is a copy of the collection's item of its kind.
     const equipment: Character['equipment'] = {};
     for (const slot of SLOTS) {
@@ -1032,10 +1061,18 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
-    g.save.towers[run.towerId].cleared = true;
-    g.save.towers[run.towerId].best = tower.floors.length;
+    const progress = g.save.towers[run.towerId];
+    const first = !progress.cleared;
+    progress.cleared = true;
+    progress.best = tower.floors.length;
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, `${tower.name} is cleared!`, 'gold');
+    // A first clear takes one doubling off the price of a tree reset.
+    const c = hero(g);
+    if (first && c.treeResets > 0) {
+      c.treeResets--;
+      pushLog(run, `Tree resets are cheaper again: the next costs ${resetCost(c).toLocaleString('en-US')} gold.`, 'gold');
+    }
   }
 }
 
@@ -1590,6 +1627,11 @@ export function buildProblem(g: Game, build: Build): string | null {
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
   for (const id of build.skills) if (!skillKnown(c, id)) return 'One of those skills is not open yet.';
   if (new Set(build.skills.map(rowOf)).size !== build.skills.length) return 'That uses two skills from the same row of the tree.';
+  // A row that has a choice in it keeps it (the class's own skill is always in, so its row is left out).
+  for (let row = 1; row < SKILL_ROWS[c.classId].length; row++) {
+    const chosen = chosenIn(c, row);
+    if (chosen && chosenIn({ classId: c.classId, skills: build.skills }, row) !== chosen) return `That changes a skill chosen in the tree (${SKILLS[chosen].name}). Reset the tree first.`;
+  }
   let cost = 0;
   const bought: Slot[] = [];
   for (const slot of SLOTS) {

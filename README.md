@@ -82,10 +82,15 @@ climb keeps running while you manage things.
   level (3, 6, 10, 20 and 35) and holds two skills that do the same job in
   different ways. The climber uses one skill from each open row, and every
   skill in use fights: there are no slots, no skill points and no XP to spend.
-  Choosing is one click and switching back is free at any time, so the
-  question is only which of the two suits the build and the tower. The card
-  under the tree sets a row's two skills side by side with the numbers the
-  climber would get.
+  Choosing is one click, and the choice stays: the card under the tree sets a
+  row's two skills side by side with the numbers the climber would get, and
+  the planner can forecast either, so it pays to look before choosing.
+- **Resetting the tree.** A reset empties every row (the class's own skill
+  stays) so they can be chosen again, for gold: 100 per climber level,
+  doubled for every earlier reset. The first clear of each tower takes one
+  doubling back off, so a new tower is a cheaper moment to rethink the build.
+  A level 10 climber pays 1,000 for a first reset and 2,000 for a second; at
+  level 30 a first reset is 3,000.
   - Knight: Shield Bash or War Cry (control), Iron Will or Riposte (guard),
     Second Wind or Unbroken (recovery), Bulwark or Last Stand (last line),
     Rend or Executioner (finisher).
@@ -95,7 +100,7 @@ climb keeps running while you manage things.
 
   The two skills of a row are close overall and differ by situation: Iron
   Will halves poison and is the pick in the Twin Fangs, where Riposte falls
-  behind; in the Spire they are even. A new row is named on the level bar
+  behind; in the Spire they are even. That is what a reset is for. A new row is named on the level bar
   before it opens, then called out in the log, on the Tree tab's badge, on the
   Build tab and on the gate card until something is chosen.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing

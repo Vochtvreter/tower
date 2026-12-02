@@ -402,7 +402,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
             <section class="block">
               <div class="row-between">
                 <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
-                <span class="muted fs14">One from each row of the tree</span>
+                <span class="muted fs14">Try either; a chosen row changes only with a tree reset</span>
               </div>
               <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>
                 {rows.map((row, i) => (

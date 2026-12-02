@@ -34,14 +34,14 @@ export const BOT_PICKS: Record<string, Record<string, string[]>> = {
   },
 };
 
-/** Choose a skill in every open row of the tree. */
+/** Choose a skill in every open row of the tree that has none yet. */
 function useTree(g: Game) {
   const c = hero(g);
   const towerId = g.run?.towerId ?? g.save.towerId;
   const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId].crooked;
-  // A row whose skills the list does not name keeps its first.
+  // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
   const rest = SKILL_ROWS[c.classId].map((r) => r.skills[0]);
-  c.skills = tidySkills(c.classId, c.level, [...wanted, ...rest]);
+  c.skills = tidySkills(c.classId, c.level, [...c.skills, ...wanted, ...rest]);
 }
 
 /**

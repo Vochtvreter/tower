@@ -404,6 +404,10 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tnode.waiting .tnode-name { color: var(--soft); }
 .tnode.locked { opacity: .45; cursor: help; }
 .tnode.locked .sprite { filter: grayscale(.9); }
+.tree-reset { justify-self: end; z-index: 1; }
+.trow.trunk > .btn.small.tree-reset { height: 28px; padding: 0 10px; font-size: 11px; }
+.tree-confirm { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #2a1420; box-shadow: inset 0 0 0 2px #7a2430; font-size: 16px; line-height: 1.05; color: var(--soft); }
+.tree-confirm span { flex: 1; }
 .tdetail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 6px; line-height: 1.02; }
 .tchoice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tchoice.single { grid-template-columns: 1fr; }

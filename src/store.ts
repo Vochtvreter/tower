@@ -69,6 +69,8 @@ export const ui = {
   selectedSkill: null as string | null,
   /** The row of the skill tree described under it, or null to let the tab pick one. */
   treeRow: null as number | null,
+  /** Asking before the skill tree is reset for gold. */
+  confirmTreeReset: false,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
@@ -273,6 +275,7 @@ export function setTab(tab: Tab) {
   act(() => {
     ui.tab = tab;
     ui.tip = null;
+    ui.confirmTreeReset = false;
   });
 }
 
@@ -365,6 +368,7 @@ export function resetProgress() {
   ui.selectedItem = null;
   ui.selectedSkill = null;
   ui.treeRow = null;
+  ui.confirmTreeReset = false;
   ui.tip = null;
   ui.confirmReset = false;
   ui.milestones = [];

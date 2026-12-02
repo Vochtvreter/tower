@@ -275,7 +275,7 @@ function BuildTab() {
                 <span class="muted fs14">Your class's own skill</span>
               ) : (
                 <button type="button" class="link fs14" onClick={() => act(() => focusRow(rows.findIndex((r) => r.skills.includes(shown.id))))}>
-                  Switch in the tree
+                  See it in the tree
                 </button>
               )}
             </div>

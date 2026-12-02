@@ -83,6 +83,8 @@ export interface Character {
   /** The skills in use: the one chosen in each open row of the skill tree, in tree order. */
   skills: string[];
   equipment: Partial<Record<Slot, Item>>;
+  /** Tree resets that still count towards the price of the next: one per reset, less one for each tower cleared for the first time. */
+  treeResets: number;
 }
 
 /** The parts of a climber the player chooses: stat points, skills and worn items. */

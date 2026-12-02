@@ -1,16 +1,17 @@
 import { SKILLS, SKILL_ROWS, rowsOpen } from '../game/data';
-import { chooseProblem, chooseSkill, chosenIn, hero, skillText, unchosenRows } from '../game/sim';
+import { chooseProblem, chooseSkill, chosenIn, hero, resetCost, resetProblem, resetTree, skillText, unchosenRows } from '../game/sim';
 import type { Character } from '../game/types';
-import { act, game, tipProps, ui } from '../store';
+import { act, game, tipProps, toast, ui } from '../store';
+import { fmt } from './common';
 import { css } from './css';
 import { Sprite } from './sprites';
 
 /*
  * The skill tree: one row per job, drawn growing up from the class's own skill
  * at the trunk. Each row opens at a level and holds two skills; the climber
- * uses the one chosen and can switch at any time, for free. Clicking a skill
- * chooses it. The card under the tree sets the two skills of a row side by
- * side, so they can be weighed against each other.
+ * uses the one chosen, and it stays until the tree is reset for gold. Clicking
+ * a skill in an empty row chooses it. The card under the tree sets the two
+ * skills of a row side by side, so they can be weighed before choosing.
  */
 
 /** The row the card under the tree describes: the one picked, else the first waiting for a choice, else the next to open. */
@@ -39,11 +40,11 @@ function choose(skillId: string, row: number) {
 function Node({ id, row, height }: { id: string; row: number; height: number }) {
   const c = hero(game);
   const skill = SKILLS[id];
-  const locked = !!chooseProblem(c, id);
+  const problem = chooseProblem(c, id);
   const on = c.skills.includes(id);
-  const waiting = !locked && !chosenIn(c, row);
-  const state = locked ? 'locked' : on ? 'on' : waiting ? 'waiting' : 'off';
-  const label = `${skill.name}: ${locked ? chooseProblem(c, id) : on ? 'in use' : 'click to use'}`;
+  const closed = c.level < SKILL_ROWS[c.classId][row].level;
+  const state = on ? 'on' : closed ? 'locked' : problem ? 'off' : 'waiting';
+  const label = `${skill.name}: ${on ? 'in use' : problem ?? 'click to choose'}`;
   return (
     <button
       type="button"
@@ -51,8 +52,8 @@ function Node({ id, row, height }: { id: string; row: number; height: number }) 
       style={css({ height })}
       aria-pressed={on}
       aria-label={label}
-      onClick={() => (locked ? act(() => { ui.treeRow = row; }) : choose(id, row))}
-      {...tipProps(skill.name, locked ? `${skillText(c, id)} ${chooseProblem(c, id)}` : skillText(c, id))}
+      onClick={() => (problem || on ? act(() => { ui.treeRow = row; }) : choose(id, row))}
+      {...tipProps(skill.name, problem ? `${skillText(c, id)} ${problem}` : skillText(c, id))}
     >
       <Sprite name={id} size={height >= 56 ? 36 : 24} />
       <span class="tnode-name">{skill.name}</span>
@@ -65,7 +66,8 @@ function RowCard({ row }: { row: number }) {
   const def = SKILL_ROWS[c.classId][row];
   const open = c.level >= def.level;
   const trunk = def.skills.length === 1;
-  const note = trunk ? 'Your class’s own skill, always in use.' : !open ? `Opens at level ${def.level}.` : chosenIn(c, row) ? 'Use one of the two. Switch any time, for free.' : 'Choose one of the two to use.';
+  const chosen = chosenIn(c, row);
+  const note = trunk ? 'Your class’s own skill, always in use.' : !open ? `Opens at level ${def.level}.` : chosen ? 'Chosen. A tree reset frees the row again.' : 'Choose one. It stays until you reset the tree.';
   return (
     <div class="tdetail">
       <div class="row-between baseline">
@@ -79,16 +81,44 @@ function RowCard({ row }: { row: number }) {
           const skill = SKILLS[id];
           const on = c.skills.includes(id);
           return (
-            <button key={id} type="button" class={`topt ${on ? 'on' : ''} ${open ? '' : 'locked'}`} disabled={!open || on} onClick={() => choose(id, row)}>
+            <button key={id} type="button" class={`topt ${on ? 'on' : ''} ${open && !chosen ? '' : 'locked'}`} disabled={!open || !!chosen} onClick={() => choose(id, row)}>
               <span class="row-between baseline">
                 <span class="pix12">{skill.name}</span>
-                <span class="fs14 topt-tag">{on ? 'In use' : open ? 'Use this' : `Level ${def.level}`}</span>
+                <span class="fs14 topt-tag">{on ? 'In use' : !open ? `Level ${def.level}` : chosen ? 'Needs a reset' : 'Choose this'}</span>
               </span>
               <span class="topt-desc">{skillText(c, id)}</span>
             </button>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Asks before the tree is reset, in place of the card under it. */
+function ResetConfirm() {
+  const c = hero(game);
+  const cost = resetCost(c);
+  return (
+    <div class="tree-confirm">
+      <span>
+        Reset the tree for {fmt(cost)} gold? Every row empties and you choose again. The next reset will cost {fmt(cost * 2)}; clearing a tower for the first time halves it.
+      </span>
+      <button
+        type="button"
+        class="btn small danger"
+        onClick={() =>
+          act(() => {
+            ui.confirmTreeReset = false;
+            if (resetTree(game)) toast(`Skill tree reset for ${fmt(cost)} gold. Choose again in each row.`);
+          })
+        }
+      >
+        Reset
+      </button>
+      <button type="button" class="btn small" onClick={() => act(() => { ui.confirmTreeReset = false; })}>
+        Keep
+      </button>
     </div>
   );
 }
@@ -105,6 +135,8 @@ export function TreeTab({ spare }: { spare: number }) {
   const rowH = ROW_H + Math.max(0, Math.min(ROW_GROW, Math.floor(spare / rows.length)));
   // Drawn top down: the highest row first, the trunk at the bottom.
   const order = rows.map((_, i) => i).reverse();
+  const problem = resetProblem(game);
+  const cost = resetCost(c);
   return (
     <div class="tab-body tree-tab">
       <div class="tree" role="group" aria-label="Skill tree">
@@ -118,7 +150,15 @@ export function TreeTab({ spare }: { spare: number }) {
               <div key={i} class="trow trunk" style={css({ height: rowH })}>
                 <span />
                 <Node id={def.skills[0]} row={i} height={rowH} />
-                <span />
+                <button
+                  type="button"
+                  class="btn small tree-reset"
+                  disabled={!!problem}
+                  onClick={() => act(() => { ui.confirmTreeReset = true; })}
+                  {...tipProps('Reset the tree', `${problem ?? 'Empty every row to choose again.'} Each reset doubles the price of the next; the first clear of each tower halves it again. The price also grows with your level.`)}
+                >
+                  Reset <Sprite name="coin" size={12} /> {fmt(cost)}
+                </button>
               </div>
             );
           }
@@ -136,7 +176,7 @@ export function TreeTab({ spare }: { spare: number }) {
           );
         })}
       </div>
-      <RowCard row={shown} />
+      {ui.confirmTreeReset && !problem ? <ResetConfirm /> : <RowCard row={shown} />}
     </div>
   );
 }

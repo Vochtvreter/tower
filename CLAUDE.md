@@ -117,8 +117,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   class: the class's own skill first, then rows of two skills that do the same
   job in different ways, each opening at a level. The climber uses one skill
   per open row (`c.skills`, kept in shape by `tidySkills` in `sim.ts`); every
-  skill in use fights. There are no slots, no skill points and no currency,
-  and switching is free: keep it that way, the choice is the point.
+  skill in use fights. There are no slots and no skill points. A choice stays
+  until the tree is reset for gold (`resetTree`; the price is
+  `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
+  off at each tower's first clear, counted in `c.treeResets`). Nothing else
+  may change a chosen row: `chooseSkill` only fills empty rows and
+  `buildProblem` refuses a plan that swaps one. The bot never resets.
   `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
   change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it

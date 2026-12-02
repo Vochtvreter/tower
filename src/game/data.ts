@@ -221,6 +221,17 @@ export function skillLevel(skillId: string): number {
   return SKILL_ROWS[SKILLS[skillId].classId][rowOf(skillId)].level;
 }
 
+/**
+ * A skill chosen in a row stays until the tree is reset, and a reset costs
+ * gold: this much per climber level, doubled for every earlier reset. The
+ * first clear of each tower takes one doubling back off.
+ */
+export const TREE_RESET_PER_LEVEL = 100;
+
+export function treeResetCost(level: number, resets: number): number {
+  return TREE_RESET_PER_LEVEL * level * 2 ** Math.max(0, resets);
+}
+
 /** How many of a class's rows are open at a level. */
 export function rowsOpen(classId: ClassId, level: number): number {
   return SKILL_ROWS[classId].filter((r) => level >= r.level).length;
