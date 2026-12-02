@@ -29,6 +29,13 @@ const MAX_AWAY = 600;
 
 export type Screen = 'main' | 'class' | 'towers';
 export type Camera = View;
+/**
+ * Waking a camera layer out of view, a step a frame: it is `drawn` while the
+ * browser still skips it (asleep), then `shown`: styled and painted at
+ * opacity 0, and held. A layer that needs drawing again once shown (`stale`)
+ * is `redrawn` in a frame of its own.
+ */
+export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type Tab = 'build' | 'tree' | 'items';
 
 /** A build being tried out in the planner. Items are kept by id, and a better find of a kind keeps the id of the one it replaces. */
@@ -102,6 +109,10 @@ let tab: TabState = 'checking';
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
   camera: 'tower' as Camera,
+  /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
+  cameraNext: null as Camera | null,
+  /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
+  waking: null as { to: Camera; step: WakeStep } | null,
   tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
@@ -380,7 +391,7 @@ export function pickClass(classId: ClassId) {
       ui.selectedItem = null;
       ui.selectedSkill = null;
       ui.treeRow = null;
-      ui.camera = 'tower';
+      jumpCamera('tower');
     }
     ui.planner = null;
     ui.kept = [];
@@ -394,7 +405,7 @@ export function travel(towerId: string) {
     if (!towerOpen(game, towerId)) return;
     if (game.run?.towerId !== towerId) {
       enterTower(game, towerId);
-      ui.camera = 'tower';
+      jumpCamera('tower');
     }
     ui.screen = 'main';
     ui.tip = null;
@@ -409,7 +420,7 @@ export function startClimb() {
 export function doRetreat() {
   act(() => {
     if (retreat(game)) {
-      ui.camera = 'tower';
+      moveCamera('tower');
       backAtGate();
     }
   });
@@ -429,8 +440,66 @@ export function toggleLegend(open: boolean) {
 }
 
 export function setCamera(camera: Camera) {
-  ui.camera = camera;
+  moveCamera(camera);
   notify();
+}
+
+/**
+ * Send the camera to a view. It moves a few frames later: waking a layer that
+ * has been asleep out of view costs a render, then a restyle and a paint of
+ * the whole view, and each gets a frame of its own (stepCamera) instead of
+ * all landing in the frame the zoom starts in, which made it stutter.
+ */
+function moveCamera(camera: Camera) {
+  ui.cameraNext = camera === ui.camera ? null : camera;
+  const w = ui.waking;
+  // A layer that is already awake is drawn again first (the gate card that
+  // appears when a climb ends), in a frame of its own.
+  if (w && w.to === ui.cameraNext) {
+    if (w.step === 'shown') w.step = 'stale';
+  } else wakeLayer(ui.cameraNext);
+}
+
+/** Start waking a camera layer out of view, unless it already is. */
+function wakeLayer(camera: Camera | null) {
+  if ((ui.waking?.to ?? null) !== camera) ui.waking = camera ? { to: camera, step: 'asleep' } : null;
+}
+
+/** Put the camera on a view at once, with no zoom worth smoothing (a new screen or tower). */
+function jumpCamera(camera: Camera) {
+  ui.camera = camera;
+  ui.cameraNext = null;
+  ui.waking = null;
+}
+
+/** What comes after each step of waking a layer (see WakeStep). */
+const WAKE_NEXT: Record<WakeStep, WakeStep> = { asleep: 'drawn', drawn: 'shown', shown: 'shown', stale: 'redrawn', redrawn: 'shown' };
+
+/**
+ * Once a frame, the layer the camera is going to takes a step towards being
+ * in view (WakeStep), and once it is shown (or redrawn) the camera moves. A
+ * climb that has ended (the climber fell or won) goes back to the tower, so
+ * the tower starts waking as soon as it ends. Says whether the page needs a
+ * redraw.
+ */
+function stepCamera(): boolean {
+  const phase = game.run?.phase;
+  const ending = ui.screen === 'main' && (phase === 'dead' || phase === 'victory') && ui.camera !== 'tower';
+  wakeLayer(ui.cameraNext ?? (ending ? 'tower' : null));
+  const w = ui.waking;
+  if (!w) return false;
+  const ready = w.step === 'shown' || w.step === 'redrawn';
+  if (!ready || ui.cameraNext !== w.to) {
+    const step = WAKE_NEXT[w.step];
+    if (step === w.step) return false;
+    w.step = step;
+    return true;
+  }
+  ui.camera = w.to;
+  ui.cameraNext = null;
+  ui.waking = null;
+  notifySoon();
+  return false;
 }
 
 export function setSpeed(speed: number) {
@@ -456,7 +525,7 @@ export function resetProgress() {
   game.save = freshSave();
   game.run = null;
   ui.screen = 'class';
-  ui.camera = 'tower';
+  jumpCamera('tower');
   ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
@@ -555,10 +624,11 @@ function advance() {
   const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run) : null);
+  const cameraStepped = stepCamera();
   if (ui.screen !== 'main' || !game.run || !live()) {
     acc = 0;
     heard = soundSnap(game);
-    redrawFrame(false);
+    redrawFrame(cameraStepped);
     return;
   }
 
@@ -581,7 +651,7 @@ function advance() {
     if (after !== before) {
       // The gate is shown on the tower; once a climb is under way the player's default view follows it.
       const view = viewAfter(before, after, settings);
-      if (view) ui.camera = view;
+      if (view) moveCamera(view);
       if (after === 'gate') {
         backAtGate();
         saveNow();
@@ -599,7 +669,7 @@ function advance() {
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
   if (settings.sound && !document.hidden && elapsed < 0.5 && !catchingUp) for (const name of sounds) play(name, game.save.speed);
-  redrawFrame(changed);
+  redrawFrame(changed || cameraStepped);
 }
 
 export function startLoop() {

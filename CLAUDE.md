@@ -280,6 +280,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   filter every frame at the zoomed size (5x for the tower), even with nothing
   animating inside it. The tower's ink outline is a static copy behind it for
   this (`TowerInk`, `.tower-ink`); a drop-shadow outline there halved the frame
-  rate of the zoom.
+  rate of the zoom. The frame a zoom starts in must stay light: move the
+  camera with `moveCamera` in `store.ts`, which wakes the layer it goes to
+  out of view a step a frame (`WakeStep`: drawn while still asleep, then
+  painted at opacity 0) before the zoom starts, and change nothing inherited
+  (`visibility`, `pointer-events`) on a layer when the camera moves (the layer
+  in view takes clicks by being on top): either one restyled and repainted
+  both views in that frame, which made the end of a climb stutter.
 - Before pushing: `npm test` and `npm run build`, then look at the game in a
   browser (`npm run preview`), not just the tests.
