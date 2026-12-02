@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botGaps } from './bot';
-import { TOWER_ORDER } from './data';
+import { SKILL_ROWS, TOWER_ORDER } from './data';
 import type { Journey, SkillSweep, Sweep, TowerLeg } from './progression';
 import {
   CLASS_IDS,
@@ -160,10 +160,10 @@ describe('skill checks', () => {
   const skillFindings = (sweeps: SkillSweep[]) => progressionChecks(fine(), [], CLASS_IDS, sweeps).filter((f) => f.topic === 'skill');
 
   it('warn about a skill that loses on depth and XP rate at every checkpoint', () => {
-    const losing = (floor: number) => skillSweep(floor, skills, [['riposte', 'cleave', 19, 90], ['riposte', 'bash', 19.2, 95]]);
+    const losing = (floor: number) => skillSweep(floor, skills, [['riposte', 'ironwill', 19, 90]]);
     const found = skillFindings([losing(8), losing(12)]);
     expect(found.map((f) => f.level)).toEqual(['warn']);
-    expect(found[0].text).toContain('Riposte is never worth a slot');
+    expect(found[0].text).toContain('Riposte is never worth choosing over Iron Will');
   });
 
   it('do not warn when it wins somewhere, trades depth for XP, or is slotted', () => {
@@ -181,21 +181,18 @@ describe('skill checks', () => {
     expect(found.map((f) => [f.level, f.text.includes('Rend in place of Cleave')])).toEqual([['info', true]]);
   });
 
-  it('try every skill the class could use in every slot', () => {
+  it('try the other skill of every row the climber has chosen in', () => {
     const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
     const cp = journey.checkpoints[0];
-    const save = JSON.parse(cp.save);
-    const c = save.chars.knight;
+    const c = JSON.parse(cp.save).chars.knight;
     const sw = sweepSkills(cp, 2);
-    const candidates = skillCandidates('knight', c.level);
-    // Level skills not learned yet are left out; tree skills are all in.
+    // Rows not open yet are left out.
     expect(skillCandidates('knight', 5)).not.toContain('bulwark');
     expect(skillCandidates('knight', 5)).toContain('unbroken');
-    expect(candidates).toContain('bulwark');
-    const others = candidates.filter((id) => !c.skills.includes(id));
+    const rows = SKILL_ROWS.knight.filter((r) => r.skills.length === 2 && c.level >= r.level && r.skills.some((id) => c.skills.includes(id)));
+    expect(rows.length).toBeGreaterThan(1);
     expect(sw.skills).toEqual(c.skills);
-    expect(sw.swaps).toHaveLength(others.length * c.skills.length);
-    for (const skill of others) for (const out of c.skills) expect(sw.swaps.some((s) => s.skill === skill && s.out === out)).toBe(true);
+    expect(sw.swaps.map((s) => [s.out, s.skill]).sort()).toEqual(rows.map((r) => (c.skills.includes(r.skills[0]) ? r.skills : [r.skills[1], r.skills[0]])).sort());
     expect(sw.base.xpPerMinute).toBeGreaterThan(0);
   });
 });

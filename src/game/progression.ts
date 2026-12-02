@@ -1,5 +1,5 @@
 import { autoplay, botGaps } from './bot';
-import { CLASSES, SKILLS, TOWERS, TOWER_ORDER } from './data';
+import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
 import type { Build, ClassId, Save, StatId } from './types';
@@ -18,9 +18,10 @@ import { STAT_IDS } from './types';
  *   tower and its top floor), the climber's points are spread in every split
  *   in quarters and each split is forecast. This is how stat changes are
  *   judged (CLAUDE.md, "Stats").
- * - Skill sweeps. At the same checkpoints, every skill the class could use is
- *   tried in every slot. Judged by depth and by XP per minute together, since
- *   depth alone undervalues offense (faster kills level faster).
+ * - Skill-row sweeps. At the same checkpoints, the other skill of every row of
+ *   the tree the bot has chosen in is tried in place of its choice. Judged by
+ *   depth and by XP per minute together, since depth alone undervalues offense
+ *   (faster kills level faster).
  *
  * `progressionChecks` turns both into findings against `RULES`. Everything
  * here is plain data and DOM-free, so the test, the CLI
@@ -272,7 +273,7 @@ export interface SkillResult {
 }
 
 export interface SkillSwap extends SkillResult {
-  /** The skill tried, and the slotted one it replaced. */
+  /** The skill tried, and the bot's choice in its row that it replaced. */
   skill: string;
   out: string;
 }
@@ -287,36 +288,33 @@ export interface SkillSweep {
   /** The bot's skills at the checkpoint, and how they forecast. */
   skills: string[];
   base: SkillResult & { error: number; xpError: number };
-  /** Every skill not slotted, in every slot. */
+  /** For every open row of two, its other skill in place of the bot's choice. */
   swaps: SkillSwap[];
 }
 
-/**
- * The skills a climber could slot at a checkpoint: level skills already learned,
- * and every tree skill, whether or not the climber has reached it yet in the
- * tree. A tree skill is a question of "worth it once you get there".
- */
+/** The skills in the rows of a class's tree that are open at a level. */
 export function skillCandidates(classId: ClassId, level: number): string[] {
-  return Object.values(SKILLS)
-    .filter((s) => s.classId === classId && (s.tree || s.unlock <= level))
-    .map((s) => s.id);
+  return SKILL_ROWS[classId].filter((r) => level >= r.level).flatMap((r) => r.skills);
 }
 
-/** Forecast every skill the class could use in every one of the climber's slots. */
+/**
+ * Forecast the other choice in every row of the tree the climber has chosen in.
+ * The tree binds a choice until a paid reset, so the question each row asks is
+ * whether its other skill would have done better, all else kept.
+ */
 export function sweepSkills(cp: Checkpoint, climbs: number): SkillSweep {
   const save = JSON.parse(cp.save) as Save;
   const c = save.chars[save.classId!];
-  const candidates = skillCandidates(cp.classId, c.level);
-  // Every tree skill counts as unlocked in every forecast, the bot's own included, so only the slots differ.
-  for (const id of candidates) if (SKILLS[id].tree) c.tree[id] = Math.max(1, c.tree[id] ?? 0);
   const result = (skills: string[]) => {
     const f = summarize(simulate(save, { towerId: cp.towerId, climbs, build: { points: c.points, skills, equipment: c.equipment } }));
     return { depth: f.depth, xpPerMinute: f.xpPerMinute, error: f.depthError, xpError: f.xpError };
   };
   const swaps: SkillSwap[] = [];
-  for (const skill of candidates) {
-    if (c.skills.includes(skill)) continue;
-    for (const out of c.skills) {
+  for (const row of SKILL_ROWS[cp.classId]) {
+    if (row.skills.length < 2 || c.level < row.level) continue;
+    const out = row.skills.find((id) => c.skills.includes(id));
+    if (!out) continue;
+    for (const skill of row.skills.filter((id) => id !== out)) {
       const { depth, xpPerMinute } = result(c.skills.map((s) => (s === out ? skill : s)));
       swaps.push({ skill, out, depth, xpPerMinute });
     }
@@ -526,15 +524,15 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (${STAT_IDS.map((s) => sw.bot.points[s]).join('/')}, nearest split ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
   }
 
-  // Skills: every skill should earn a slot somewhere. One that loses on depth and on XP rate
-  // wherever it goes, at every checkpoint, is dead weight in the class's kit.
+  // Skills: both skills of a row should be worth choosing somewhere. One that loses on depth
+  // and on XP rate against its partner at every checkpoint is dead weight in the tree.
   const gain = (sw: SkillSweep, s: SkillSwap) => swapGain(sw, s);
   const fmtGain = (g: { depth: number; xp: number }) => `${g.depth >= 0 ? '+' : ''}${g.depth.toFixed(1)} rooms, ${g.xp >= 0 ? '+' : ''}${Math.round(g.xp * 100)}% XP/min`;
   for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
     const mine = skillSweeps.filter((s) => s.classId === classId);
     const tried = [...new Set(mine.flatMap((s) => s.swaps.map((w) => w.skill)))];
     for (const skill of tried) {
-      // Checkpoints where the bot already slots it count in its favour.
+      // Checkpoints where the bot already chooses it count in its favour.
       const where = mine.filter((sw) => sw.skills.includes(skill) || sw.swaps.some((w) => w.skill === skill));
       const worse = where.filter((sw) => {
         if (sw.skills.includes(skill)) return false;
@@ -543,16 +541,16 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       });
       if (where.length >= 2 && worse.length === where.length) {
         const showings = worse.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} ${fmtGain(gain(sw, bestSwap(sw, skill)!))}`).join('; ');
-        add({ level: 'warn', topic: 'skill', classId, text: `${className(classId)}: ${SKILLS[skill].name} is never worth a slot. Its best swap at each checkpoint loses on depth and XP rate: ${showings}.` });
+        add({ level: 'warn', topic: 'skill', classId, text: `${className(classId)}: ${SKILLS[skill].name} is never worth choosing over ${SKILLS[bestSwap(worse[0], skill)!.out].name}. In its place it loses on depth and XP rate at every checkpoint: ${showings}.` });
       }
     }
-    // A skill that beats one the bot slots on both counts, at a checkpoint: the bot's order could be better.
+    // A row's other skill beating the bot's choice on both counts, at a checkpoint: BOT_PICKS could be better.
     for (const sw of mine) {
       for (const skill of [...new Set(sw.swaps.map((w) => w.skill))]) {
         const b = bestSwap(sw, skill)!;
         const g = gain(sw, b);
         if (g.depth > RULES.swapRooms && g.xp > RULES.swapXp)
-          add({ level: 'info', topic: 'skill', classId, towerId: sw.towerId, text: `${className(classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level}): ${SKILLS[skill].name} in place of ${SKILLS[b.out].name} beats the bot's skills (${fmtGain(g)}).` });
+          add({ level: 'info', topic: 'skill', classId, towerId: sw.towerId, text: `${className(classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level}): ${SKILLS[skill].name} in place of ${SKILLS[b.out].name} beats the bot's choice (${fmtGain(g)}).` });
       }
     }
   }
@@ -655,9 +653,9 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
     const mine = skillSweeps.filter((s) => s.classId === classId);
     out.push(
-      `## Skill swaps: ${className(classId)}`,
+      `## Skill rows: ${className(classId)}`,
       '',
-      "Each skill's best swap into the bot's skills at each checkpoint of one seed: change in forecast depth (rooms) and XP per minute, and the skill it replaced. Tree skills count as unlocked. \"slotted\" means the bot already uses it there.",
+      "Each row's other skill in place of the bot's choice, at each checkpoint of one seed: change in forecast depth (rooms) and XP per minute. \"chosen\" is the bot's pick; a row not open yet is blank.",
       '',
     );
     const skills = skillCandidates(classId, Infinity);
@@ -667,11 +665,11 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
         skills.map((skill) => [
           SKILLS[skill].name,
           ...mine.map((sw) => {
-            if (sw.skills.includes(skill)) return 'slotted';
+            if (sw.skills.includes(skill)) return 'chosen';
             const b = bestSwap(sw, skill);
             if (!b) return '-';
             const g = swapGain(sw, b);
-            return `${g.depth >= 0 ? '+' : ''}${fmt(g.depth, 1)} / ${g.xp >= 0 ? '+' : ''}${fmt(g.xp * 100)}% for ${SKILLS[b.out].name}`;
+            return `${g.depth >= 0 ? '+' : ''}${fmt(g.depth, 1)} / ${g.xp >= 0 ? '+' : ''}${fmt(g.xp * 100)}%`;
           }),
         ]),
       ),

@@ -82,8 +82,8 @@ describe('forecast', () => {
   it('forecasts a build tried on the same as actually having it', () => {
     const g = atGate();
     const c = hero(g);
-    c.level = 5;
-    const build: Build = { points: { health: 4, armor: 0, power: 6, speed: 2 }, skills: ['bash'], equipment: { weapon: sword(5) } };
+    c.level = 3;
+    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['bash'], equipment: { weapon: sword(5) } };
     const tried = forecast(g.save, { build });
     expect(tried).not.toEqual(forecast(g.save));
     c.points = build.points;
@@ -101,17 +101,17 @@ describe('forecast', () => {
   it('counts a clear as every room plus the health left at the end', () => {
     const g = atGate();
     const c = hero(g);
-    c.level = 60;
-    c.points.power = 200;
-    c.points.health = 200;
-    c.points.armor = 120;
+    c.level = 25;
+    c.points.power = 19;
+    c.points.health = 19;
+    c.points.armor = 12;
     const f = forecast(g.save, { climbs: 3 });
     expect(f.clears).toBe(3);
     expect(f.totalRooms).toBe(ROOMS);
     expect(f.depth).toBeGreaterThan(ROOMS);
     expect(f.depth).toBeLessThanOrEqual(ROOMS + 1);
     // A sturdier climber finishes with more health, so the forecast is deeper still.
-    c.points.health += 60;
+    c.points.health += 6;
     expect(forecast(g.save, { climbs: 3 }).depth).toBeGreaterThan(f.depth);
   });
 
@@ -127,10 +127,10 @@ describe('forecast', () => {
     expect(weak.depth).toBeGreaterThanOrEqual(first);
     expect(weak.depth).toBeLessThan(last + 1);
     const c = hero(g);
-    c.level = 60;
-    c.points.power = 200;
-    c.points.health = 200;
-    c.points.armor = 120;
+    c.level = 25;
+    c.points.power = 19;
+    c.points.health = 19;
+    c.points.armor = 12;
     const strong = forecast(g.save, { climbs: 3 });
     expect(strong.ends[ROOMS]).toBe(3);
   });
@@ -176,16 +176,20 @@ describe('differs', () => {
     expect(differs(10, 10.5, 0.3, 0.3)).toBe(false);
   });
 
-  it('sees one stat point as noise and a much better weapon as real', () => {
+  it('sees a slightly better roll on an item as noise, and a much better weapon or a stat point as real', () => {
     const g = atGate();
     const now = forecast(g.save);
     const better = forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
     expect(differs(better.depth, now.depth, better.depthError, now.depthError)).toBe(true);
+    const plain: Item = { ...sword(3), quality: { stat: 'power', bonus: 0.05 } };
+    const before = forecast(g.save, { build: buildOf(g, { equipment: { weapon: plain } }) });
+    const rolled = forecast(g.save, { build: buildOf(g, { equipment: { weapon: { ...plain, quality: { stat: 'power', bonus: 0.06 } } } }) });
+    expect(differs(rolled.depth, before.depth, rolled.depthError, before.depthError)).toBe(false);
+    // A level gives one point, and one point should show.
     hero(g).level = 2;
-    const before = forecast(g.save);
-    hero(g).points.armor = 1;
-    const after = forecast(g.save);
-    expect(differs(after.depth, before.depth, after.depthError, before.depthError)).toBe(false);
+    hero(g).points.power = 1;
+    const point = forecast(g.save);
+    expect(differs(point.depth, now.depth, point.depthError, now.depthError)).toBe(true);
   });
 });
 
@@ -215,13 +219,13 @@ describe('buildKey', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 0, armor: 1, power: 2, speed: 0 }, skills: [...c.skills], equipment: { weapon: sword(5) } };
+    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 }, skills: [...c.skills], equipment: { weapon: sword(5) } };
     const tried = buildKey(c, 'crooked', build);
     expect(tried).not.toBe(buildKey(c, 'crooked'));
     // Put the pieces on in another order than the slots are listed in.
     const worn = c.equipment;
     c.equipment = { armor: worn.armor, weapon: build.equipment.weapon, offhand: worn.offhand };
-    c.points = { speed: 0, power: 2, armor: 1, health: 0 };
+    c.points = { speed: 0, power: 1, armor: 1, health: 0 };
     expect(buildKey(c, 'crooked')).toBe(tried);
   });
 });

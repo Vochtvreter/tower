@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_KNEE_2, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_KNEE_2, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -36,14 +36,13 @@ import {
   rerollShop,
   retreat,
   step,
-  toggleSkill,
   towerOpen,
   unequipSlot,
   unspentPoints,
   wouldKeep,
 } from './sim';
 import type { Build, Game, Item } from './types';
-import { RARITIES, SLOTS } from './types';
+import { RARITIES, SLOTS, STAT_IDS } from './types';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
@@ -62,8 +61,8 @@ function climbing(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game
 /** Make the climber strong enough to get past the first floors, for tests about what comes after. */
 function strengthen(g: Game) {
   const c = hero(g);
-  c.level = 12;
-  c.points = { health: 13, armor: 5, power: 15, speed: 0 };
+  c.level = 5;
+  c.points = { health: 1, armor: 1, power: 2, speed: 0 };
   if (g.run) g.run.hp = heroStats(c).maxHp;
 }
 
@@ -639,7 +638,7 @@ describe('building a character', () => {
     const c = hero(g);
     expect(allocate(g, 'power', 1)).toBe(false);
     c.level = 3;
-    expect(unspentPoints(c)).toBe(8);
+    expect(unspentPoints(c)).toBe(2);
     const before = heroStats(c);
     expect(allocate(g, 'health', 1)).toBe(true);
     expect(allocate(g, 'armor', 1)).toBe(true);
@@ -648,20 +647,7 @@ describe('building a character', () => {
     expect(after.armor).toBeGreaterThan(before.armor);
     expect(allocate(g, 'health', -1)).toBe(true);
     expect(allocate(g, 'speed', -1)).toBe(false);
-    expect(unspentPoints(c)).toBe(7);
-  });
-
-  it('limits equipped skills to the unlocked slots', () => {
-    const g = atGate();
-    const c = hero(g);
-    expect(skillSlots(1)).toBe(1);
-    expect(skillSlots(10)).toBe(4);
-    expect(toggleSkill(g, 'bash')).toBe(false);
-    c.level = 3;
-    expect(toggleSkill(g, 'bash')).toBe(true);
-    expect(toggleSkill(g, 'ember')).toBe(false);
-    expect(toggleSkill(g, 'cleave')).toBe(true);
-    expect(c.skills).toEqual(['bash']);
+    expect(unspentPoints(c)).toBe(1);
   });
 
   it('brings Second Wind back sooner the harder the knight is hit', () => {
@@ -687,7 +673,7 @@ describe('building a character', () => {
     const lost = hp - run.hp;
     expect(lost).toBeGreaterThan(0);
     // The clock ran for one step, and the hit took its share of health off the rest.
-    const recharge = skillNumbers(stats).secondwindRecharge;
+    const recharge = skillNumbers().secondwindRecharge;
     expect(run.cds.secondwind).toBeCloseTo(cd - 0.05 - (recharge * full * lost) / stats.maxHp, 5);
     expect(skillText(c, 'secondwind')).toContain(`${Math.round(100 / recharge)}% of your health`);
   });
@@ -749,8 +735,8 @@ describe('towers', () => {
     g.save.towers.crooked.cleared = true;
     enterTower(g, 'fangs');
     const c = hero(g);
-    c.level = 200;
-    c.points = { health: 197, armor: 100, power: 300, speed: 0 };
+    c.level = 80;
+    c.points = { health: 19, armor: 10, power: 29, speed: 0 };
     beginClimb(g);
     runUntil(g, (x) => currentRoom(x.run!).type === 'bridge' || x.run!.phase === 'gate');
     expect(currentRoom(g.run!).type).toBe('bridge');
@@ -770,8 +756,8 @@ describe('poison', () => {
     g.save.towers.crooked.cleared = true;
     enterTower(g, 'fangs');
     const c = hero(g);
-    c.level = 40;
-    c.points = { health: 40, armor: 60, power: 17, speed: 0 };
+    c.level = 16;
+    c.points = { health: 4, armor: 6, power: 2, speed: 0 };
     beginClimb(g);
     runUntil(g, (x) => x.run!.poison !== null || x.run!.phase === 'gate');
     const p = g.run!.poison!;
@@ -864,7 +850,7 @@ describe('old saves', () => {
       { id: 904, base: 'band', rarity: 'common', tier: 1, plus: 5, affixes: [] },
     ];
     const save = migrateSave(old)!;
-    expect(save.version).toBe(4);
+    expect(save.version).toBe(6);
     // One item per kind, the biggest; upgrades and rolled stats are gone; kinds that no longer exist are dropped.
     expect(save.collection.map((i) => [i.id, i.base, i.rarity, i.tier]).sort()).toEqual([
       [900, 'band', 'rare', 1],
@@ -888,6 +874,44 @@ describe('old saves', () => {
     expect(migrateSave(null)).toBeNull();
   });
 
+  it('level a climber again on the slower curve, keeping the shape of the build', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 4;
+    // Level 27 on the old curve, 104 points: 40 health, 20 armor, 32 power, 8 speed, 4 unspent.
+    Object.assign(old.chars.knight, {
+      level: 27,
+      xp: 500,
+      treeXp: 1234,
+      points: { health: 40, armor: 20, power: 32, speed: 8 },
+      skills: ['cleave', 'bash', 'ironwill', 'secondwind', 'rend'],
+      tree: { honed: 3, rend: 1, ironhide: 3, laststand: 1, warcry: 1 },
+    });
+    const c = migrateSave(old)!.chars.knight;
+    expect(c.level).toBe(11);
+    expect(c.xp).toBeLessThan(xpToNext(11));
+    const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
+    expect(spent).toBeLessThanOrEqual((c.level - 1) * POINTS_PER_LEVEL);
+    expect(unspentPoints(c)).toBe(0);
+    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
+    // The old skill tree is gone; what was in use stays where its row is open (Rend's opens at level 14).
+    expect('tree' in c).toBe(false);
+    expect('treeXp' in c).toBe(false);
+    expect(c.skills).toEqual(['cleave', 'bash', 'ironwill', 'secondwind']);
+    // Once upgraded, nothing changes on the next load.
+    expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(old))))!.chars.knight).toEqual(c);
+  });
+
+  it('fit three points a level into one, three times the size', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 5;
+    Object.assign(old.chars.knight, { level: 11, points: { health: 12, armor: 6, power: 9, speed: 2 } });
+    const c = migrateSave(old)!.chars.knight;
+    expect(c.level).toBe(11);
+    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
+  });
+
   it('come through a save and load unchanged once upgraded', () => {
     const g = atGate('knight', 3);
     strengthen(g);
@@ -903,11 +927,11 @@ describe('old saves', () => {
 describe('applying a whole build', () => {
   const blade = (id: number, base = 'sword'): Item => ({ id, base, rarity: 'rare', tier: 1 });
 
-  /** A level 6 knight at the gate wearing a sword, with an axe in the collection and a mace in the shop. */
+  /** A level 3 knight at the gate wearing a sword, with an axe in the collection and a mace in the shop. */
   function planning(): { g: Game; packed: Item; offered: Item; build: Build } {
     const g = atGate();
     const c = hero(g);
-    c.level = 6;
+    c.level = 3;
     // Climbers start with nothing equipped, so give this one a sword to swap out.
     const worn = blade(7000);
     const packed = blade(7001, 'axe');
@@ -916,7 +940,7 @@ describe('applying a whole build', () => {
     c.equipment.weapon = worn;
     g.save.shop = [offered];
     g.save.gold = 10_000;
-    return { g, packed, offered, build: { points: { health: 5, armor: 0, power: 8, speed: 2 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
+    return { g, packed, offered, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
   }
 
   it('sets points and skills and wears an item from the collection, keeping the old one there', () => {
@@ -926,7 +950,7 @@ describe('applying a whole build', () => {
     build.equipment.weapon = packed;
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
-    expect(c.points).toEqual({ health: 5, armor: 0, power: 8, speed: 2 });
+    expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0 });
     expect(c.skills).toEqual(['cleave', 'bash']);
     expect(c.equipment.weapon).toBe(packed);
     expect(g.save.collection).toContain(old);
@@ -954,9 +978,9 @@ describe('applying a whole build', () => {
       expect(JSON.stringify(g.save)).toBe(before);
     };
     refuse({ ...build, points: { ...build.points, power: 80 } }, /more stat points/);
-    refuse({ ...build, skills: ['cleave', 'bash', 'ironwill', 'secondwind'] }, /skill slots/);
-    refuse({ ...build, skills: ['bulwark'] }, /not unlocked/);
-    refuse({ ...build, skills: ['ember'] }, /not unlocked/);
+    refuse({ ...build, skills: ['cleave', 'bash', 'warcry'] }, /same row/);
+    refuse({ ...build, skills: ['bulwark'] }, /not open/);
+    refuse({ ...build, skills: ['ember'] }, /not open/);
     refuse({ ...build, equipment: { ...build.equipment, weapon: blade(9999) } }, /no longer yours/);
     refuse({ ...build, equipment: { ...build.equipment, offhand: offered } }, /cannot be worn there/);
   });

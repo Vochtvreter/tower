@@ -35,6 +35,13 @@ the best: Knight Spire F8 −0.2, Spire top −0.5, Fangs 0.0; Spellwright Spire
 F8 −0.8, Spire top −0.1, Fangs 0.0. Dumps cost 0.8 to 3 rooms in the Spire
 and 4 to 12 in the Fangs.
 
+Fewer, bigger points did not change this on their own. With one point a
+level (about ten times the old size, levels about 2.5 times as slow), same
+sweep, seed 7919: Knight Spire F8 (4 points) best 2110 16.4, even 15.8;
+Spire top (10 points) best 2200 23.5, even 23.1. Spellwright Spire F8 (3
+points) best 2020 16.0, even 15.5; Spire top (10 points) best 1120 22.4,
+even 22.3. With so few points early on, "even" can only be rough.
+
 Why: how far a climb gets follows roughly the product of what the stats do,
 and a product is flat around a balanced mix. A formula alone will not move
 the best split far from even. What can is situational pressure: floors whose
@@ -72,31 +79,24 @@ Found 2026-12-02. Levels give only points now, with no automatic health or
 power, so a player who never opens the Build tab grows only through gear. The
 gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
-automatic spend.
+automatic spend. The same goes for a row of the skill tree with nothing chosen
+in it: a new row is not filled by itself, and the level bar, the log, the Tree
+and Build tabs and the gate card call it out instead.
 
-## The bot's skill picks lag what the skill-swap sweep rates best
+## The Bell Warden holds the Spellwright at the top of the Spire
 
-Found 2026-12-02 with the first skill-swap sweep in `npm run balance` (seed
-7919, four checkpoints, every skill in every slot; rooms / XP per minute
-against the bot's skills). Patterns that hold across checkpoints:
+Found 2026-12-02 on 60 seeds per class (`npm run balance -- --seeds 60
+--sweep off --skills off`), after merging the slower levels and the tree of
+rows into the progression checks. 10 of 60 Spellwright seeds spend 40% or
+more of the Spire on floor 12 (worst 48%); the boss takes a median 27% of her
+Spire, against 16% for the Knight. Main's own note already pointed at it: it
+rests on the bot taking Glacial Tomb over Frost Script, and with Frost Script
+the Warden held one seed in three.
 
-- Rend gains XP rate for the Knight everywhere it is tried: +8%, +6%, +23%,
-  +27%, at about level depth (−0.5 to +0.2 rooms). The bot ranks it ninth of
-  eleven in `SKILL_ORDER`.
-- The Spellwright's Ward Page is what almost every tree skill best replaces,
-  for +2% to +17% XP per minute; Wildfire gains 10 to 17% at every
-  checkpoint. Either Ward Page is the weak skill in her kit or the bot
-  keeps it too long.
-- At the top of the Fangs, Bulwark in place of Unbroken is +0.7 rooms and
-  +15% XP per minute, the same on a second set of dice. But a whole climb
-  with Unbroken in place of Bulwark from level 10 cleared the Fangs faster
-  (135 against 143 minutes, 60 seeds), so the checkpoint and the journey
-  disagree.
-- Executioner and Riposte lose depth at every checkpoint (−0.2 to −1.1
-  rooms) but are mixed on XP rate, so they are not flagged as dead weight.
-
-Settle each with journeys (the bot slotting the skill from some level, as
-in the Unbroken check) before changing skills or `SKILL_ORDER`.
+The Twin Fangs are smooth for both now: 4 and 5 seeds in 60 over 40%, spread
+over floors 8 to 12. Without the second depth knee, the lighter deep elites
+and Second Wind's recharge, the Spellwright's Fang Root went back to 26% of
+her climb and 13 seeds in 60 over 40% (Fangs 181 minutes against 149).
 
 ## Gold has little to buy
 
@@ -106,3 +106,32 @@ climber holds rares of their kinds the shop has nothing for them. A
 bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
 still pays for new stock, but nothing meaningful scales with it. Needs a new
 use for gold (one that does not bring back an item score or an equip-best).
+
+Tree resets are a use for gold now, but an occasional one: a bot-played
+Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
+level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
+the fourth bites. Measured income (before the slower levels, in game time):
+about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
+350,000 at the end of the Fangs.
+
+## In the Twin Fangs, Siphon Verse leads Ward Page
+
+Found 2026-12-02, with the skill tree as rows of two. Each row's two skills
+were tuned to come out close in forecasts (bot-played saves, seed 7919, 40
+climbs each, the bot's other picks kept). They do in the Spire: no pair is
+more than 0.7 rooms apart. In the Fangs two Spellwright pairs lean one way:
+
+| Checkpoint | Ward Page / Siphon Verse | Frost Script / Glacial Tomb | each row left empty |
+| --- | --- | --- | --- |
+| Fangs F7 | 12.9 / 14.0 | 14.0 / 13.8 | 11.6 / 12.5 |
+| Fangs F9 | 15.4 / 16.2 | 16.2 / 15.3 | 14.5 / 14.7 |
+| Fangs F11 | 18.8 / 20.7 | 20.7 / 19.9 | 16.8 / 17.0 |
+
+Healing answers poison and a ward does not, so Siphon pulls ahead the longer a
+climb runs into venom. Frost Script's lead over Glacial Tomb is smaller (up to
+0.9 rooms at the top) and may be luck between checkpoints. A lean by tower is
+what the rows are for (Iron Will leads Riposte in the Fangs by 0.6 to 1.6
+rooms for the same reason, and the two are even in the Spire), but 2 rooms is
+more than a pick should decide. If Ward Page should hold its own there, the
+lever is something wards do about poison, not a bigger ward: a bigger ward
+also lifts it in the Spire, where it is even now.

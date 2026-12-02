@@ -1,4 +1,10 @@
 /* ------------------------------------------------------------------
+   Every enemy is now painted on the room's canvas from its rig in
+   src/render/foes.ts. The enemy blocks below are the old CSS version,
+   kept only so ?draw=dom can be compared with it: change the rigs, not
+   these. The attack effects on the climber (.foe-fx), the elite embers
+   and the room's quake further down are still live.
+
    Enemy animations. Each enemy is drawn from loose parts (see
    FoeSprite.tsx) and has its own idle, wind-up, attack, flinch,
    entrance and death.
@@ -20,6 +26,14 @@
 .foe .fs-enter, .foe .fs-all, .foe .fs-idle, .foe .part, .foe .react { position: absolute; inset: 0; }
 .foe .fs-enter, .foe .fs-all, .foe .fs-idle { transform-origin: 50% 100%; }
 .foe .react > svg { position: absolute; left: 0; top: 0; }
+/* Enemies with a canvas rig (render/foes.ts) are painted on the room's canvas (FxLayer);
+   their .foe is an empty box, and the embers and roar of an elite are painted there too. */
+.scene .enemy-wrap.drawn.elite::before, .scene .enemy-wrap.drawn.elite::after { display: none; }
+/* the elite outline and the frost are painted on the canvas; the empty box needs no filter */
+.foe.on-canvas { filter: none; }
+/* ?crowd=N: extra copies of the enemy, for measuring (render/flags.ts) */
+.crowd { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.crowd-one { position: absolute; }
 .foe[data-hurt] { animation: foeFlinch calc(.34s / var(--gs)) ease-out; }
 @keyframes foeFlinch { 0% { filter: brightness(2.8); transform: translateX(6%); } 35% { transform: translateX(-3%); } 65% { filter: brightness(1.2); transform: translateX(2%); } 100% { transform: translateX(0); } }
 

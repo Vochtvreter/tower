@@ -67,9 +67,9 @@ export const ui = {
   tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
-  /** The skill tree node shown in the Tree tab's detail card. */
-  selectedNode: null as string | null,
-  /** Asking before the skill tree is taken back. */
+  /** The row of the skill tree described under it, or null to let the tab pick one. */
+  treeRow: null as number | null,
+  /** Asking before the skill tree is reset for gold. */
   confirmTreeReset: false,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
@@ -286,7 +286,7 @@ export function pickClass(classId: ClassId) {
       enterTower(game);
       ui.selectedItem = null;
       ui.selectedSkill = null;
-      ui.selectedNode = null;
+      ui.treeRow = null;
       ui.camera = 'tower';
     }
     ui.planner = null;
@@ -367,7 +367,7 @@ export function resetProgress() {
   ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
-  ui.selectedNode = null;
+  ui.treeRow = null;
   ui.confirmTreeReset = false;
   ui.tip = null;
   ui.confirmReset = false;

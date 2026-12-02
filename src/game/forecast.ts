@@ -23,7 +23,6 @@ export interface Tally {
   depth: Sum;
   seconds: Sum;
   gold: Sum;
-  /** XP earned per climb. The UI does not show it; the balance checks weigh offense by it. */
   xp: Sum;
   /** Seconds the climbs took in all, counting the wait at the gate before each. */
   elapsed: number;
@@ -48,14 +47,11 @@ export interface Forecast {
   seconds: number;
   /** Gold earned per minute of game time, counting the climb reward and the wait at the gate. */
   goldPerMinute: number;
-  /**
-   * XP earned per minute of game time, counted the same way: how fast this build grows.
-   * Depth alone undervalues offense, which ends fights sooner and so levels faster.
-   */
+  /** Experience earned per minute of game time, counting the wait at the gate. */
   xpPerMinute: number;
   /** How many climbs ended in each room, in climbing order; the last slot (index `totalRooms`) counts clears. */
   ends: number[];
-  /** Standard errors of the three averages above: how far luck alone could move them. */
+  /** Standard errors of the averages above: how far luck alone could move them. */
   depthError: number;
   secondsError: number;
   goldError: number;
@@ -88,15 +84,13 @@ function climbSeed(n: number): number {
 }
 
 /**
- * Identifies everything about a climber that changes a forecast, the skill
- * tree included. Experience (and the tree XP waiting to be spent) is left out
- * on purpose so the forecast does not need redoing after every kill.
+ * Identifies everything about a climber that changes a forecast. Experience
+ * is left out on purpose so the forecast does not need redoing after every kill.
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and items are listed in a fixed order so the same build always gives the same key.
-  const tree = Object.keys(c.tree).sort().map((id) => [id, c.tree[id]]);
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b), tree]);
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
 }
 
 /** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */

@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, skillSlots, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
@@ -25,8 +25,8 @@ import {
   rerollShop,
   shopOpen,
   owned,
-  skillChoices,
   skillKnown,
+  tidySkills,
   wouldKeep,
 } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
@@ -333,9 +333,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
 
   const budget = (c.level - 1) * POINTS_PER_LEVEL;
   const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
-  const slots = skillSlots(c.level);
-  // The level skills and whatever the skill tree has unlocked.
-  const choices = skillChoices(c);
+  const rows = SKILL_ROWS[c.classId];
 
   const runs = ui.plannerRuns;
   const now = forecastFor(null, runs);
@@ -368,13 +366,11 @@ function PlannerBody({ plan }: { plan: Plan }) {
 
   const isKept = ui.kept.some((k) => buildKey(c, towerId, planBuild(k)) === buildKey(c, towerId, build));
 
-  const toggle = (id: string) =>
+  // Choosing a skill puts down the other one in its row, as in the tree.
+  const pick = (id: string) =>
     act(() => {
-      const at = plan.skills.indexOf(id);
-      if (at >= 0) plan.skills.splice(at, 1);
-      else if (!skillKnown(c, id)) toast(`${SKILLS[id].name} unlocks at level ${SKILLS[id].unlock}.`, 'bad');
-      else if (plan.skills.length >= slots) toast('All skill slots are in use. Switch one off first.', 'bad');
-      else plan.skills.push(id);
+      if (!skillKnown(c, id)) return;
+      plan.skills = tidySkills(c.classId, c.level, [id, ...plan.skills.filter((s) => rowOf(s) !== rowOf(id))]);
     });
 
   return (
@@ -397,7 +393,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
             <section class="block">
               <div class="row-between">
                 <h2>Stat points</h2>
-                <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? `${POINTS_PER_LEVEL} points every level` : 'Shift-click moves 5'}</span>
+                <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? `${pointsText(POINTS_PER_LEVEL)} every level` : 'Shift-click moves 5'}</span>
               </div>
               {STAT_IDS.map((stat) => (
                 <PointRow key={stat} plan={plan} stat={stat} left={left} />
@@ -406,22 +402,22 @@ function PlannerBody({ plan }: { plan: Plan }) {
             <section class="block">
               <div class="row-between">
                 <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
-                <span class="muted fs14">
-                  {build.skills.length} of {slots} slots
-                </span>
+                <span class="muted fs14">Try either; a chosen row changes only with a tree reset</span>
               </div>
-              <div class={`skill-pick ${choices.length > 6 ? 'tight' : ''}`} style={css({ gridTemplateColumns: `repeat(${choices.length > 6 ? Math.ceil(choices.length / 2) : Math.max(5, choices.length)}, minmax(0, 1fr))` })}>
-                {choices.map((id) => {
-                  const skill = SKILLS[id];
-                  const on = build.skills.includes(skill.id);
-                  const locked = !skillKnown(c, skill.id);
-                  return (
-                    <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
-                      <SkillTile id={skill.id} size={choices.length > 6 ? 46 : 54} selected={on} onClick={() => toggle(skill.id)} />
-                      {choices.length <= 6 && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
-                    </div>
-                  );
-                })}
+              <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>
+                {rows.map((row, i) => (
+                  <div key={i} class={`plan-row ${c.level >= row.level ? '' : 'locked'}`}>
+                    {row.skills.map((id) => {
+                      const on = build.skills.includes(id);
+                      return (
+                        <div key={id} class={`pick ${on ? 'on' : ''}`}>
+                          <SkillTile id={id} size={46} selected={on} onClick={() => pick(id)} />
+                        </div>
+                      );
+                    })}
+                    <span class="pick-tag">{c.level >= row.level ? row.role : `Level ${row.level}`}</span>
+                  </div>
+                ))}
               </div>
             </section>
             <section class="block">

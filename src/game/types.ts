@@ -80,13 +80,11 @@ export interface Character {
   xp: number;
   /** Stat points the player has spent. */
   points: Record<StatId, number>;
-  /** Equipped skill ids, in slot order. */
+  /** The skills in use: the one chosen in each open row of the skill tree, in tree order. */
   skills: string[];
   equipment: Partial<Record<Slot, Item>>;
-  /** Skill tree: rank of each node bought (minor upgrades 1..5, skill nodes 1). */
-  tree: Record<string, number>;
-  /** XP waiting to be spent in the skill tree. Every XP earned lands here too; spending it never costs a level. */
-  treeXp: number;
+  /** Tree resets that still count towards the price of the next: one per reset, less one for each tower cleared for the first time. */
+  treeResets: number;
 }
 
 /** The parts of a climber the player chooses: stat points, skills and worn items. */
@@ -111,7 +109,7 @@ export interface TowerProgress {
 }
 
 export interface Save {
-  version: 4;
+  version: 6;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -319,6 +317,4 @@ export interface HeroStats {
   regen: number;
   /** What the worn items do beyond stats. */
   fx: Effects;
-  /** Ranks bought in the skill tree, by node id. */
-  ranks: Record<string, number>;
 }

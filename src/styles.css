@@ -363,52 +363,64 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .slot-tag { width: 76px; flex: none; text-align: right; font-size: 17px; color: var(--muted); }
 .skill-detail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; min-height: 58px; }
 .skill-pick.tight { gap: 4px 6px; }
+.pick.waiting .tile { box-shadow: inset 0 0 0 2px var(--green); }
+.pick.waiting .pick-tag { color: var(--green); }
+.plan-rows { display: grid; gap: 4px 6px; }
+.plan-row { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 4px; }
+.plan-row .pick-tag { text-align: center; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-row .pick:not(.on) .tile { opacity: .55; }
+.plan-row.locked .tile { opacity: .28; }
 .skill-pick.tight .pick:not(.on) .tile { opacity: .55; }
 .skill-pick.tight .pick.locked .tile { opacity: .3; }
 
 /* ---- skill tree ---- */
 .tree-tab { gap: 8px; }
-.tree-head { display: flex; gap: 8px; }
-.tree-confirm { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #2a1420; box-shadow: inset 0 0 0 2px #7a2430; font-size: 16px; line-height: 1.05; color: var(--soft); }
-.tree-confirm span { flex: 1; }
-.tree-cur { flex: 1; height: 30px; padding: 0 10px; display: flex; align-items: center; gap: 8px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; font-family: var(--pix); font-size: 12px; color: var(--soft); cursor: help; }
-.tree-cur.hot { background: var(--amber); color: var(--night); box-shadow: none; animation: blink 1.4s ease-in-out infinite; }
-.tree { padding: 6px; background: radial-gradient(ellipse at 50% 100%, #1f1b3d, var(--well) 70%); box-shadow: inset 0 0 0 2px #262248; }
-.tree-grow { position: relative; }
-.tree-head.corner { position: absolute; left: 0; top: 0; z-index: 1; width: calc(50% - 8px); flex-direction: column; gap: 4px; }
-.tree-head.corner .tree-cur { flex: none; height: 24px; font-size: 11px; }
-.tree-reset { position: absolute; right: 0; bottom: 0; }
-.tree-grow > .btn.small.tree-reset { height: 28px; padding: 0 10px; font-size: 11px; }
-.tree-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.tree-links path { fill: none; stroke: #332d5e; stroke-width: 4px; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
-.tree-links path.lit { stroke: var(--amber); filter: drop-shadow(0 0 3px rgba(255, 184, 74, .7)); }
-.tnode { position: absolute; transform: translateX(-50%); padding: 2px 3px 6px; justify-content: center; border: 2px solid #3a3466; background: var(--night); color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; cursor: pointer; transition: border-color .12s ease, box-shadow .15s ease, transform .08s ease; }
+.tree { position: relative; padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; background: radial-gradient(ellipse at 50% 100%, #1f1b3d, var(--well) 70%); box-shadow: inset 0 0 0 2px #262248; }
+/* The trunk runs up the middle from the class's own skill to the highest open row. */
+.tree-trunk { position: absolute; left: calc(50% - 3px); bottom: 8px; width: 6px; background: var(--amber); box-shadow: 0 0 6px rgba(255, 184, 74, .5); }
+.tree::before { content: ''; position: absolute; left: calc(50% - 3px); top: 8px; bottom: 8px; width: 6px; background: #332d5e; }
+.trow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 10px; }
+.trow.trunk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); }
+.tbranch { position: absolute; top: calc(50% - 2px); height: 4px; background: #332d5e; }
+.tbranch.left { left: 25%; right: 50%; }
+.tbranch.right { left: 50%; right: 25%; }
+.tbranch.lit { background: var(--amber); box-shadow: 0 0 5px rgba(255, 184, 74, .55); }
+.tlevel { position: relative; z-index: 1; justify-self: center; width: 40px; height: 26px; padding: 0; border: 2px solid #3a3466; background: var(--night); color: var(--stone); font-family: var(--pix); font-size: 12px; cursor: pointer; }
+.tlevel::before { content: 'Lv'; margin-right: 1px; font-size: 8px; }
+.tlevel.open { border-color: var(--amber-lo); color: var(--amber); }
+.tlevel.waiting { border-color: var(--green); color: var(--green); animation: blink 1.4s ease-in-out infinite; }
+.trow.shown .tlevel { outline: 2px solid var(--amber); outline-offset: 1px; }
+.tnode { position: relative; z-index: 1; min-width: 0; padding: 0 8px; border: 2px solid #3a3466; background: var(--night); color: var(--muted); display: flex; align-items: center; gap: 8px; font: inherit; cursor: pointer; transition: border-color .12s ease, box-shadow .15s ease, transform .08s ease; }
+.trow > .tnode:first-of-type { flex-direction: row-reverse; text-align: right; }
+.trow.trunk > .tnode { justify-content: center; }
 .tnode:hover { border-color: var(--stone); }
-.tnode:active { transform: translate(-50%, 1px); }
-.tnode-icon { position: relative; min-height: 24px; display: flex; align-items: center; justify-content: center; }
-.tnode-cost { position: absolute; right: -14px; top: -3px; min-width: 12px; height: 13px; padding: 0 2px; background: #ffd166; color: var(--night); font-family: var(--pix); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; }
-.tnode-up { position: absolute; right: -9px; top: -4px; font-family: var(--pix); font-size: 12px; font-weight: 700; color: var(--green); text-shadow: 1px 1px 0 var(--ink); }
-.tnode-name { max-width: 100%; font-family: var(--pix); font-size: 10px; line-height: 1.1; text-align: center; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tnode-pips { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 3px; }
-.tnode-pips i { width: 9px; height: 5px; background: #2c2752; }
-.tnode-pips i.gate { background: #3e3770; }
-.tnode-pips i.on { background: var(--amber); }
-.tnode.skill { border-style: double; border-width: 4px; padding: 0 3px 2px; }
-.tnode.locked { opacity: .42; }
-.tnode.locked .sprite { filter: grayscale(.8); }
-.tnode.open .tnode-name { color: var(--muted); }
-.tnode.ready { border-color: var(--green); box-shadow: 0 0 10px rgba(139, 224, 92, .35); }
-.tnode.owned { border-color: var(--amber-lo); }
-.tnode.skill.owned { border-color: var(--amber); }
-.tnode.in-use { background: linear-gradient(180deg, #3a2a12, var(--night) 80%); }
-.tnode.skill .tnode-icon { margin-top: 2px; }
-.tnode.selected { outline: 3px solid var(--amber); outline-offset: 1px; }
-.tdetail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 4px; line-height: 1.02; }
-.tdetail-now { color: var(--muted); }
-.tdetail-now .next { color: var(--green); }
-.tdetail-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
-.tdetail-foot .muted { flex: 1; min-width: 0; line-height: 1.05; }
-.tdetail-foot .btn { flex: none; }
+.tnode:active { transform: translateY(1px); }
+.tnode-name { min-width: 0; flex: 1; font-family: var(--pix); font-size: 10px; line-height: 1.1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trow.trunk .tnode-name { flex: none; }
+.tnode.on { border-color: var(--amber); background: linear-gradient(180deg, #3a2a12, var(--night) 85%); }
+.tnode.on .tnode-name { color: var(--amber); }
+.tnode.off .sprite { opacity: .55; }
+.tnode.waiting { border-color: var(--green); box-shadow: 0 0 10px rgba(139, 224, 92, .35); }
+.tnode.waiting .tnode-name { color: var(--soft); }
+.tnode.locked { opacity: .45; cursor: help; }
+.tnode.locked .sprite { filter: grayscale(.9); }
+.tree-reset { justify-self: end; z-index: 1; }
+.trow.trunk > .btn.small.tree-reset { height: 28px; padding: 0 10px; font-size: 11px; }
+.tree-confirm { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #2a1420; box-shadow: inset 0 0 0 2px #7a2430; font-size: 16px; line-height: 1.05; color: var(--soft); }
+.tree-confirm span { flex: 1; }
+.tdetail { padding: 8px 10px; background: var(--night); display: flex; flex-direction: column; gap: 6px; line-height: 1.02; }
+.tchoice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tchoice.single { grid-template-columns: 1fr; }
+.topt { padding: 6px 8px; border: 2px solid #3a3466; background: var(--well); color: var(--muted); display: flex; flex-direction: column; gap: 4px; font: inherit; text-align: left; cursor: pointer; }
+.topt .pix12 { color: var(--soft); }
+.topt-tag { color: var(--green); }
+.topt-desc { font-size: 16px; line-height: 1.05; }
+.topt:hover:not(:disabled) { border-color: var(--green); }
+.topt.on { border-color: var(--amber); cursor: default; }
+.topt.on .pix12, .topt.on .topt-tag { color: var(--amber); }
+.topt.locked { cursor: default; }
+.topt.locked .topt-tag { color: var(--stone); }
+.topt:disabled { color: var(--muted); }
 
 .item-card { padding: 7px 12px; display: flex; flex-direction: column; gap: 5px; background: var(--night); border: 2px solid var(--line); }
 .item-card.hint { line-height: 1.05; gap: 6px; }
@@ -583,6 +595,12 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .type-boss .glow { background: radial-gradient(circle, rgba(255, 93, 108, .3) 0, rgba(255, 93, 108, .1) 40%, transparent 70%); }
 .wall-torch { position: absolute; width: 24px; display: flex; flex-direction: column; align-items: center; }
 .wall-torch .sprite { margin-bottom: -2px; }
+/* The glow and the flame animate inside boxes that clip them, so the browser knows they cannot cover the
+   rest of the room and does not lift it into layers of its own every frame (see Torch in RoomView). The
+   flame's box leaves room for the flicker's stretch. */
+.glow-box { position: absolute; width: 240px; height: 240px; overflow: hidden; pointer-events: none; }
+.flame-box { width: 40px; height: 44px; margin-bottom: -2px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.flame-box .sprite { margin-bottom: 0; }
 .wall-torch .cup { width: 24px; height: 6px; background: #8f89b3; }
 .wall-torch .stem { width: 8px; height: 22px; background: var(--stone-dark); }
 .flick { animation: flame .5s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -615,6 +633,13 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    144px climber in a 900x744 room. That space is drawn here at two thirds, placed
    so its floor line and the climber's spot line up with this room. */
 .authored { position: absolute; left: calc(250px - 200px * 2 / 3); top: calc(380px - 594px * 2 / 3); width: 900px; height: 744px; transform: scale(calc(2 / 3)); transform-origin: 0 0; pointer-events: none; }
+/* The climber and every effect are painted on one canvas over the room (FxLayer): above the
+   scene and the climber's plate, under the vignette (which comes later) and the banners. Not shaken
+   with the room, as .authored is not.
+   When the canvas is drawn below screen resolution (its pixel budget, see FxLayer) it is scaled up
+   pixelated, so the art stays crisp. .hero-box only names the climber for screen readers. */
+.fx-canvas { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; image-rendering: pixelated; }
+.hero-box { position: absolute; inset: 0; }
 .hero-wrap { position: absolute; left: 200px; bottom: 150px; width: 144px; height: 144px; z-index: 2; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
