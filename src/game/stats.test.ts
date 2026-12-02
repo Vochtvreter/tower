@@ -95,3 +95,52 @@ describe('what each stat is for', () => {
     expect(skillCooldown(slow, 'bash')).toBeCloseTo(SKILLS.bash.cooldown!, 5);
   });
 });
+
+describe("the knight's answers to tower II", () => {
+  it('Iron Will keeps big hits from slipping past armor', () => {
+    const g = knight(40, 60);
+    hero(g).skills = ['cleave'];
+    intoFight(g);
+    // A slam three times the usual size.
+    g.run!.enemy!.power = g.run!.enemy!.scale * 3;
+    const willed = copy(g);
+    hero(willed).skills = ['cleave', 'ironwill'];
+    const plain = nextHit(g);
+    const held = nextHit(willed);
+    expect(held).toBeLessThan(plain * 0.8);
+    // It blocks what a hit 25% over the usual would lose, and no less.
+    const armor = heroStats(hero(willed)).armor;
+    const raw = plain / (1 - blockShare(armor, HIT_SIZE * 3));
+    expect(held).toBeCloseTo(raw * (1 - blockShare(armor, HIT_SIZE * 1.25)), -1);
+  });
+
+  it('Iron Will halves poison', () => {
+    const lost = (skills: string[]) => {
+      const g = knight(30, 0);
+      hero(g).skills = skills;
+      intoFight(g);
+      const run = g.run!;
+      run.phase = 'walk';
+      run.timer = 1e9;
+      const start = heroStats(hero(g)).maxHp - 100;
+      run.hp = start;
+      run.poison = { dps: 10, time: 3, from: 'Test', fromType: 'spider' };
+      for (let t = 0; t < 2; t += 0.05) step(g, 0.05);
+      return start - run.hp;
+    };
+    expect(lost(['cleave'])).toBeCloseTo(20, 0);
+    expect(lost(['cleave', 'ironwill'])).toBeCloseTo(10, 0);
+  });
+
+  it("Shield Bash starts the enemy's fury over", () => {
+    const g = knight(20, 0);
+    hero(g).skills = ['cleave', 'bash'];
+    intoFight(g);
+    const e = g.run!.enemy!;
+    e.age = 30;
+    e.hp = e.maxHp * 100;
+    g.run!.cds.bash = 0.01;
+    for (let t = 0; t < 0.2; t += 0.05) step(g, 0.05);
+    expect(e.age).toBeLessThan(1);
+  });
+});
