@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE } from './data';
 import { buildKey, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
-import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
+import { beginClimb, chooseClass, enterTower, hero, newGame, step, storeItem } from './sim';
+import { SLOTS } from './types';
 import type { Build, Game, Item } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
@@ -88,6 +89,29 @@ describe('forecast', () => {
     c.skills = build.skills;
     c.equipment.weapon = build.equipment.weapon;
     expect(forecast(g.save)).toEqual(tried);
+  });
+
+  it('forecasts a shop item tried on the same as buying it', () => {
+    // A worse find of the same kind must not take the tried item's place mid-climb.
+    const g = atGate();
+    const c = hero(g);
+    const kinds = { weapon: 'mace', offhand: 'buckler', armor: 'pilgrim', trinket: 'charm' } as const;
+    const tried: Build['equipment'] = {};
+    let id = 9100;
+    for (const [slot, base] of Object.entries(kinds) as [keyof typeof kinds, string][]) {
+      // The collection holds a plain one of the kind; the shop has a much better one.
+      g.save.collection = g.save.collection.filter((i) => i.base !== base);
+      const plain: Item = { id: id++, base, rarity: 'common', tier: 1 };
+      g.save.collection.push(plain);
+      c.equipment[slot] = plain;
+      tried[slot] = { id: id++, base, rarity: 'legendary', tier: 1 };
+      g.save.shop.push(tried[slot]);
+    }
+    const options = { climbs: 40, build: buildOf(g, { equipment: tried }) };
+    const bought: Game = JSON.parse(JSON.stringify(g)) as Game;
+    for (const item of Object.values(tried)) storeItem(bought, item!);
+    for (const slot of SLOTS) hero(bought).equipment[slot] = bought.save.collection.find((i) => i.base === kinds[slot]);
+    expect(forecast(g.save, options)).toEqual(forecast(bought.save, { climbs: options.climbs }));
   });
 
   it('keeps the items a build does not mention', () => {
