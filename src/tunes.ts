@@ -1,4 +1,4 @@
-import { TOWERS, TOWER_ORDER } from './game/data';
+import { TOWERS } from './game/data';
 import type { Run } from './game/types';
 
 /*
@@ -11,7 +11,7 @@ import type { Run } from './game/types';
  * their key, and land on a note of the chord on the strong beats.
  */
 
-export type TuneId = 'gate' | 'spire' | 'fangs' | 'boss';
+export type TuneId = 'gate' | 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle' | 'boss';
 
 export const STEPS = 16;
 
@@ -97,6 +97,69 @@ export const TUNES: Record<TuneId, Tune> = {
     bass: 'R-----R.r-----5.',
     arp: '1.3.5.8.5.3.1.3.',
     drums: 'k.....h.s.....h.',
+  },
+  // The Drowned Beacon: a rolling sea song in E minor, swaying on the bass.
+  beacon: {
+    bpm: 96,
+    scale: 'E F# G A B C D',
+    chords: ['Em', 'C', 'G', 'D', 'Em', 'Am', 'B', 'Em'],
+    lead: [
+      'E5 - - B4 G4 - B4 - E5 - - F#5 G5 - F#5 E5',
+      'E5 - - D5 C5 - - - G4 - - A4 B4 - C5 -',
+      'D5 - - - B4 - G4 - B4 - - - D5 - G5 -',
+      'F#5 - - E5 D5 - - - A4 - - - F#4 - A4 -',
+      'G5 - - F#5 E5 - - - B4 - - - E5 - G5 -',
+      'A5 - - G5 E5 - - - C5 - - - E5 - D5 C5',
+      'B4 - - - D#5 - - - F#5 - - - D#5 - B4 -',
+      'E5 - - - - - - - B4 - - - G4 - - -',
+    ],
+    leadWave: 'triangle',
+    leadVol: 0.12,
+    bass: 'R--5--R--5--R-5-',
+    arp: '1..5..8..5..3.5.',
+    drums: 'k.....h.k.s...h.',
+  },
+  // The Hanging Ziggurat: a desert mode, the raised third over E and the half step above it.
+  ziggurat: {
+    bpm: 104,
+    scale: 'E F G# A B C D',
+    chords: ['E', 'F', 'E', 'Dm', 'Am', 'Dm', 'F', 'E'],
+    lead: [
+      'E5 - F5 - G#5 - - F5 E5 - - - B4 - - -',
+      'F5 - - E5 F5 - A5 - C6 - - - A5 - G#5 F5',
+      'G#5 - - - F5 - E5 - B4 - - C5 B4 - G#4 -',
+      'A4 - - - D5 - - E5 F5 - - - E5 - D5 -',
+      'C5 - - B4 A4 - - - E5 - - - A5 - - -',
+      'D5 - - E5 F5 - - - A5 - G#5 - F5 - E5 -',
+      'C5 - - - F5 - - - A5 - - - C6 - - -',
+      'B5 - - - G#5 - - - E5 - - - . . . .',
+    ],
+    leadWave: 'triangle',
+    leadVol: 0.12,
+    bass: 'R...R...5...R.5.',
+    arp: '1.3.5.3.1.3.5.8.',
+    drums: 'k..hk.s.k..hk.s.',
+  },
+  // The Starless Needle: slow and wide open, notes left hanging in the dark.
+  needle: {
+    bpm: 88,
+    scale: 'B C# D E F# G A',
+    chords: ['Bm', 'G', 'D', 'A', 'Bm', 'Em', 'F#', 'Bm'],
+    lead: [
+      'F#5 - - - - - - - D5 - - - B4 - - -',
+      'B4 - - - D5 - - - G5 - - - F#5 - E5 -',
+      'F#5 - - - A5 - - - D5 - - - - - E5 -',
+      'E5 - - - C#5 - - - A4 - - - - - - -',
+      'D5 - - - F#5 - - - B5 - - - A5 - F#5 -',
+      'G5 - - - E5 - - - B4 - - - - - D5 -',
+      'C#5 - - - F#5 - - - A#4 - - - C#5 - - -',
+      'B4 - - - - - - - . . . . . . . .',
+    ],
+    leadWave: 'triangle',
+    leadVol: 0.11,
+    bass: 'R-------5-------',
+    arp: '1...5...8...5...',
+    drums: '....h.......h...',
   },
   // A boss: fast, falling a step every two bars and never quite resolving.
   boss: {
@@ -233,7 +296,8 @@ export function tuneFor(screen: string, run: Run | null): TuneId | null {
   const tower = TOWERS[run.towerId];
   const room = tower?.floors[run.floor]?.rooms[run.room];
   if (run.enemy?.boss || (room?.type === 'boss' && run.phase !== 'intro')) return 'boss';
-  return TOWER_ORDER.indexOf(run.towerId) % 2 === 1 ? 'fangs' : 'spire';
+  // Every tower has its own theme, named like the tower's look.
+  return tower?.theme ?? 'spire';
 }
 
 /** Loudest the music bus ever gets, with the slider at 100. */

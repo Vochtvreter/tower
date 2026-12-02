@@ -68,8 +68,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
-  against hit size (`blockShare(armor, size)`; an enemy hit counts as 100 when
-  it is `USUAL_HIT` times its depth's base power), enemy armor against the
+  against hit size (`blockShare(armor, size)`; an enemy hit counts as
+  `hitSize(depth)` when it is `USUAL_HIT` times its depth's base power: 100
+  up to the second tower's top, then 7% more per depth, because gear tiers
+  and points keep piling on armor and it would otherwise stop nearly every
+  hit, and Iron Will would make the knight untouchable), enemy armor against the
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Levels give only points (`POINTS_PER_LEVEL`). Keep the roles sharp: a
@@ -105,7 +108,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
   old DOM both read it.
-- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`,
+- Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
+  (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
+  tower's, with the shared palette, rims and `Figure` shape in
+  `src/ui/lanternKit.ts`; a figure may add its own palette keys),
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
   multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
@@ -114,14 +120,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`); `FoeSprite` hands it to
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also gathers the
+  later towers' rigs from `src/render/towers/<tower>.ts`, written with
+  `rigKit.ts`); `FoeSprite` hands it to
   `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
   `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
   needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
-  `sprites.tsx`), a rig, and an attack effect.
+  `sprites.tsx`), a rig, and an attack effect. For a later tower all three
+  go in that tower's two files (`FOE_PARTS` is worked out from the figure,
+  the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
+  its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
+  `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
 - Rigs: a rig has the same layers the CSS enemies had (root flinch,
   entrance/death, attack/wind-up, idle, then each part's idle, flinch and
   move; see `figure.ts`). Motion is `clip()`s in `src/render/anim.ts`, which
@@ -162,10 +174,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
   order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
-  `depthSteps`), not in floor numbers. The tower map and minimap draw any
-  layout from that data; a new tower needs a theme block in `styles.css` and a
-  silhouette on the Towers screen. Pacing for every tower is pinned in
-  `src/game/balance.test.ts`: retune there, with the bot, not by feel.
+  `depthSteps`), not in floor numbers. Past `LATE_KNEE` (the second tower's
+  top) enemies grow more gently per depth (`LATE_SOFTEN`) and so do the XP
+  and gold they give (`rewardSteps`, `REWARD_SOFTEN`): item tiers can only
+  step about 1.85x (the unique-versus-next-tier test), so without this levels
+  had to carry the late towers alone and ran past 300. A later tower's start
+  overlaps the last one's top by two or three depths (its `baseDepth`), which
+  is how a new tower starts fast and also the main knob for how long it
+  takes. The tower map and minimap draw any layout from that data; a new
+  tower needs a theme (the `theme` union, a block in `styles.css`, a roof in
+  `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
+  a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
+  `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
+  every tower is pinned in `src/game/balance.test.ts` (all five towers, three
+  seeds, both classes: about 45 seconds): each tower takes longer than the
+  one before. Retune there, with the bot, not by feel, and look at more seeds
+  than the test does.
 - Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
   class: the class's own skill first, then rows of two skills that do the same
   job in different ways, each opening at a level. The climber uses one skill
@@ -205,7 +229,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the screen and the run, `src/music.ts` plays it. Nobody can hear a tune in a
   test, so `tunes.test.ts` checks the rules instead: every melody note is in
   the scale or the bar's chord, and beats one and three land on a chord note.
-  A new tower needs a tune and a line in `tuneFor`. Effects and music share
+  `tuneFor` picks a tower's tune by its theme, so a new tower needs a tune
+  named like its theme. Effects and music share
   the context in `src/audio.ts`; route new audio through its buses.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A

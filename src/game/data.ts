@@ -315,17 +315,17 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
 };
 
 /** Roman numerals for item tiers and towers. */
-export const TIER_NAME = ['I', 'II', 'III', 'IV'];
+export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
 /**
  * How big an item's stats are in each tier (index 0 is tier I). Speed and crit
  * multiply everything else, so they grow on the gentler scale. Every step is
  * the same 1.85x, which with RARITY_MULT keeps a tower's uniques ahead of the
  * next tower's items up to rare and behind its epics (a test checks this).
  */
-export const TIER_SCALE = [1, 1.85, 3.42, 6.33];
-export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9];
+export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
+export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
 /** How much more gold a tier's items cost to buy. */
-export const TIER_GOLD = [1, 7, 45, 280];
+export const TIER_GOLD = [1, 7, 45, 280, 1750];
 
 /**
  * Multiplier on an item's stats by rarity. Each step is bigger than the best
@@ -404,6 +404,21 @@ export const ENEMIES: Record<string, EnemyDef> = {
   serpent: { id: 'serpent', name: 'Spire Serpent', hp: 1.0, power: 1.15, interval: 1.6, armor: [0, 0], xp: 1.4, venom: true },
   gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [36, 2.4], xp: 1.6 },
   matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [60, 0], xp: 14, boss: true, venom: true },
+
+  crab: { id: 'crab', name: 'Brine Crab', hp: 1.3, power: 0.9, interval: 1.9, armor: [60, 10], xp: 1.4 },
+  jelly: { id: 'jelly', name: 'Storm Jelly', hp: 0.7, power: 0.6, interval: 0.9, armor: [0, 0], xp: 1.1, venom: true },
+  drowned: { id: 'drowned', name: 'Drowned Sailor', hp: 1.5, power: 1.2, interval: 2.3, armor: [0, 0], xp: 1.6 },
+  keeper: { id: 'keeper', name: 'The Lamp Keeper', hp: 4.2, power: 1.4, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
+
+  scarab: { id: 'scarab', name: 'Gilded Scarab', hp: 0.9, power: 0.75, interval: 1.1, armor: [40, 10], xp: 1.3 },
+  mummy: { id: 'mummy', name: 'Chained Mummy', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
+  priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
+  king: { id: 'king', name: 'The Hanged King', hp: 4.2, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+
+  glass: { id: 'glass', name: 'Glass Shard', hp: 1.2, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
+  eye: { id: 'eye', name: 'Void Eye', hp: 0.7, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
+  herald: { id: 'herald', name: 'Star Herald', hp: 1.2, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
+  eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.0, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 };
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */
@@ -426,11 +441,43 @@ export const FLOOR_GOLD_GROWTH = 1.3;
 export const DEPTH_KNEE = 7;
 export const DEPTH_SOFTEN = 0.86;
 
+/**
+ * Past the top of the second tower enemies grow more gently again, and so do
+ * the rewards: gear tiers and levels cannot keep up with the early rate, and
+ * levels would run into the hundreds.
+ */
+export const LATE_KNEE = 20;
+/**
+ * Past the second tower the usual hit also counts for more against armor, by
+ * this much per depth, as gear tiers and points keep piling armor on: without
+ * it armor would stop nearly every hit by the last tower, and Iron Will, which
+ * caps hits at the usual size, would make the knight all but untouchable.
+ * Armor keeps the same grip in every tower instead.
+ */
+export const HIT_GROWTH = 1.07;
+
+/** How big the usual enemy hit at a depth counts against armor. */
+export function hitSize(depth: number): number {
+  return HIT_SIZE * Math.pow(HIT_GROWTH, Math.max(0, depth - LATE_KNEE));
+}
+export const LATE_SOFTEN = 0.33;
+export const REWARD_SOFTEN = 0.22;
+
 /** How many growth steps a depth is worth for enemy health and power. */
 export function depthSteps(depth: number): number {
   const d = depth - 1;
   const knee = DEPTH_KNEE - 1;
-  return d <= knee ? d : knee + (d - knee) * DEPTH_SOFTEN;
+  const late = LATE_KNEE - 1;
+  if (d <= knee) return d;
+  if (d <= late) return knee + (d - knee) * DEPTH_SOFTEN;
+  return knee + (late - knee) * DEPTH_SOFTEN + (d - late) * LATE_SOFTEN;
+}
+
+/** How many growth steps a depth is worth for the experience and gold enemies give. */
+export function rewardSteps(depth: number): number {
+  const d = depth - 1;
+  const late = LATE_KNEE - 1;
+  return d <= late ? d : late + (d - late) * REWARD_SOFTEN;
 }
 
 /* ------------------------------------------------------------------ */
@@ -465,7 +512,7 @@ export interface TowerDef {
   name: string;
   /** One line shown at the gate. */
   blurb: string;
-  theme: 'spire' | 'fangs';
+  theme: 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle';
   columns: number;
   /** Depth added to every floor: floor 1 of this tower is as hard as depth `baseDepth + 1`. */
   baseDepth: number;
@@ -548,14 +595,120 @@ export const TWIN_FANGS: TowerDef = {
   ],
 };
 
-export const TOWERS: Record<string, TowerDef> = { crooked: CROOKED_SPIRE, fangs: TWIN_FANGS };
-export const TOWER_ORDER = ['crooked', 'fangs'];
+/**
+ * A lighthouse half sunk in the sea: a wide, flooded base on the rocks, a
+ * narrow shaft, the gallery that runs round the outside, and the lamp.
+ */
+export const DROWNED_BEACON: TowerDef = {
+  id: 'beacon',
+  numeral: 'III',
+  name: 'The Drowned Beacon',
+  blurb: 'A lighthouse half sunk in a stormy sea. Its lamp still burns, and something still keeps it.',
+  theme: 'beacon',
+  columns: 9,
+  baseDepth: 18,
+  boss: 'keeper',
+  requires: 'fangs',
+  pools: [
+    { from: 1, types: ['jelly', 'crab'] },
+    { from: 3, types: ['jelly', 'crab', 'serpent'] },
+    { from: 5, types: ['crab', 'drowned', 'jelly'] },
+    { from: 8, types: ['drowned', 'crab', 'wraith'] },
+    { from: 10, types: ['drowned', 'crab'] },
+  ],
+  floors: [
+    { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Jetty', type: 'bridge', cols: [3, 3] }, { name: 'Boathouse', type: 'combat', cols: [4, 6] }, { name: 'Net Loft', type: 'combat', cols: [7, 9] }] },
+    { ladder: 2, rooms: [{ name: 'Tide Pools', type: 'combat', cols: [7, 9] }, { name: 'Flooded Hall', type: 'combat', cols: [4, 6] }, { name: 'Cistern', type: 'combat', cols: [1, 3] }] },
+    { ladder: 6, scenery: [{ cols: [7, 9] }], rooms: [{ name: 'Salt Store', type: 'combat', cols: [1, 3] }, { name: 'Bilge Stair', type: 'combat', cols: [4, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Oil Room', type: 'combat', cols: [5, 7] }, { name: 'Wick Store', type: 'treasure', cols: [3, 4] }] },
+    { ladder: 6, rooms: [{ name: 'Spiral Stair', type: 'corridor', cols: [3, 4] }, { name: 'Barnacle Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'Drowned Chapel', type: 'combat', cols: [5, 7] }, { name: 'Bell Buoy', type: 'combat', cols: [3, 4] }] },
+    { ladder: 6, rooms: [{ name: 'Chart Room', type: 'combat', cols: [3, 4] }, { name: 'Logbook Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 4, rooms: [{ name: 'The Undertow', type: 'elite', cols: [4, 7] }] },
+    { ladder: 6, rooms: [{ name: 'Lens Store', type: 'treasure', cols: [3, 4] }, { name: 'Weather Room', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'East Gallery', type: 'combat', cols: [6, 8] }, { name: 'Storm Walk', type: 'bridge', cols: [5, 5] }, { name: 'West Gallery', type: 'combat', cols: [2, 4] }] },
+    { ladder: 5, rooms: [{ name: 'Watch Room', type: 'elite', cols: [3, 6] }] },
+    { rooms: [{ name: 'The Lamp', type: 'boss', cols: [4, 6] }] },
+  ],
+};
 
-/** Towers shown on the select screen that are not built yet. */
-export const LOCKED_TOWERS = [
-  { id: 'beacon', numeral: 'III', name: 'The Drowned Beacon', needs: 'the Twin Fangs' },
-  { id: 'ziggurat', numeral: 'IV', name: 'The Hanging Ziggurat', needs: 'the Drowned Beacon' },
-];
+/**
+ * An upside-down stepped pyramid hung from chains over the desert: it is
+ * entered at its point, and every few floors it grows a step wider, up to
+ * the throne that spans the whole top.
+ */
+export const HANGING_ZIGGURAT: TowerDef = {
+  id: 'ziggurat',
+  numeral: 'IV',
+  name: 'The Hanging Ziggurat',
+  blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
+  theme: 'ziggurat',
+  columns: 9,
+  baseDepth: 27,
+  boss: 'king',
+  requires: 'beacon',
+  pools: [
+    { from: 1, types: ['scarab', 'bat'] },
+    { from: 3, types: ['scarab', 'mummy'] },
+    { from: 5, types: ['scarab', 'mummy', 'priest'] },
+    { from: 8, types: ['mummy', 'priest', 'gargoyle'] },
+    { from: 10, types: ['mummy', 'priest', 'scarab'] },
+  ],
+  floors: [
+    { ladder: 6, rooms: [{ name: 'The Gate', type: 'gate', cols: [4, 5] }, { name: 'Tip Shrine', type: 'corridor', cols: [6, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Scarab Pit', type: 'combat', cols: [5, 6] }, { name: 'Dust Stair', type: 'corridor', cols: [4, 4] }] },
+    { ladder: 7, rooms: [{ name: 'Low Vault', type: 'combat', cols: [3, 4] }, { name: 'Weighing Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'Embalmers', type: 'combat', cols: [6, 7] }, { name: 'Canopic Store', type: 'treasure', cols: [3, 5] }] },
+    { ladder: 7, rooms: [{ name: 'Hall of Chains', type: 'combat', cols: [3, 5] }, { name: 'Jade Steps', type: 'combat', cols: [6, 7] }] },
+    { ladder: 2, rooms: [{ name: 'Sun Court', type: 'combat', cols: [6, 8] }, { name: 'Glyph Hall', type: 'combat', cols: [4, 5] }, { name: 'Priest Cells', type: 'combat', cols: [2, 3] }] },
+    { ladder: 7, rooms: [{ name: 'Mirror Hall', type: 'combat', cols: [2, 4] }, { name: 'Incense Walk', type: 'corridor', cols: [5, 6] }, { name: 'Gold Store', type: 'treasure', cols: [7, 8] }] },
+    { ladder: 4, scenery: [{ cols: [2, 3] }], rooms: [{ name: 'The Weighing', type: 'elite', cols: [4, 8] }] },
+    { ladder: 8, scenery: [{ cols: [1, 2] }], rooms: [{ name: 'Star Chart', type: 'combat', cols: [3, 5] }, { name: 'Lamp Hall', type: 'combat', cols: [6, 9] }] },
+    { ladder: 2, rooms: [{ name: 'Sky Court', type: 'combat', cols: [7, 9] }, { name: 'Chain Bridge', type: 'bridge', cols: [6, 6] }, { name: 'Throne Walk', type: 'combat', cols: [3, 5] }, { name: 'Hanging Garden', type: 'treasure', cols: [1, 2] }] },
+    { ladder: 4, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Antechamber', type: 'elite', cols: [1, 5] }] },
+    { rooms: [{ name: 'The Sun Throne', type: 'boss', cols: [1, 9] }] },
+  ],
+};
+
+/**
+ * A needle of black glass, three columns wide, with islands of glass that
+ * float beside it and are reached on bridges of starlight.
+ */
+export const STARLESS_NEEDLE: TowerDef = {
+  id: 'needle',
+  numeral: 'V',
+  name: 'The Starless Needle',
+  blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
+  theme: 'needle',
+  columns: 9,
+  baseDepth: 35,
+  boss: 'eclipse',
+  requires: 'ziggurat',
+  pools: [
+    { from: 1, types: ['glass', 'wraith'] },
+    { from: 3, types: ['glass', 'eye'] },
+    { from: 5, types: ['glass', 'eye', 'herald'] },
+    { from: 8, types: ['herald', 'eye', 'glass'] },
+    { from: 10, types: ['herald', 'glass'] },
+  ],
+  floors: [
+    { ladder: 5, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Starwalk', type: 'bridge', cols: [3, 3] }, { name: 'Needle Foot', type: 'combat', cols: [4, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Glass Stair', type: 'combat', cols: [5, 6] }, { name: 'Echo Cell', type: 'corridor', cols: [4, 4] }] },
+    { ladder: 9, rooms: [{ name: 'Prism Hall', type: 'combat', cols: [4, 6] }, { name: 'East Span', type: 'bridge', cols: [7, 7] }, { name: 'Shard Isle', type: 'treasure', cols: [8, 9] }] },
+    { ladder: 4, rooms: [{ name: 'Isle Crown', type: 'combat', cols: [8, 9] }, { name: 'High Span', type: 'bridge', cols: [7, 7] }, { name: 'Hollow Hall', type: 'combat', cols: [4, 6] }] },
+    { ladder: 6, scenery: [{ cols: [1, 2], roof: true }], rooms: [{ name: 'Black Choir', type: 'combat', cols: [4, 5] }, { name: 'Lens Cell', type: 'corridor', cols: [6, 6] }] },
+    { ladder: 2, rooms: [{ name: 'Orrery', type: 'combat', cols: [4, 6] }, { name: 'West Span', type: 'bridge', cols: [3, 3] }, { name: 'Comet Isle', type: 'combat', cols: [1, 2] }] },
+    { ladder: 5, rooms: [{ name: 'Moon Isle', type: 'treasure', cols: [1, 2] }, { name: 'Low Span', type: 'bridge', cols: [3, 3] }, { name: 'Hall of Echoes', type: 'combat', cols: [4, 6] }] },
+    { ladder: 5, scenery: [{ cols: [8, 9], roof: true }], rooms: [{ name: 'The Gaze', type: 'elite', cols: [4, 6] }] },
+    { ladder: 8, rooms: [{ name: 'Star Vault', type: 'combat', cols: [4, 6] }, { name: 'Far Span', type: 'bridge', cols: [7, 7] }, { name: 'Nova Isle', type: 'combat', cols: [8, 9] }] },
+    { ladder: 5, rooms: [{ name: 'Nova Rise', type: 'combat', cols: [8, 9] }, { name: 'Thin Span', type: 'bridge', cols: [7, 7] }, { name: 'Needle Eye', type: 'combat', cols: [4, 6] }] },
+    { ladder: 5, scenery: [{ cols: [1, 2], roof: true }], rooms: [{ name: 'The Last Hall', type: 'elite', cols: [4, 6] }] },
+    { rooms: [{ name: 'The Cage', type: 'boss', cols: [4, 6] }] },
+  ],
+};
+
+export const TOWERS: Record<string, TowerDef> = { crooked: CROOKED_SPIRE, fangs: TWIN_FANGS, beacon: DROWNED_BEACON, ziggurat: HANGING_ZIGGURAT, needle: STARLESS_NEEDLE };
+export const TOWER_ORDER = ['crooked', 'fangs', 'beacon', 'ziggurat', 'needle'];
 
 /** The tier of gear a tower drops and its shop sells: 1 for the first tower, 2 for the second. */
 export function towerTier(tower: TowerDef): number {

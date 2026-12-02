@@ -29,6 +29,12 @@ export type Sfx =
   | 'bite'
   | 'hiss'
   | 'thump'
+  | 'snip'
+  | 'zap'
+  | 'splash'
+  | 'chain'
+  | 'beam'
+  | 'shatter'
   // blows landing
   | 'hit'
   | 'crit'
@@ -60,6 +66,23 @@ const FOE_ATTACK: Record<string, Sfx> = {
   matriarch: 'bite',
   serpent: 'hiss',
   gargoyle: 'slam',
+  crab: 'snip',
+  jelly: 'zap',
+  drowned: 'splash',
+  scarab: 'bite',
+  mummy: 'chain',
+  priest: 'beam',
+  glass: 'shatter',
+  eye: 'beam',
+  herald: 'swing',
+};
+
+/** Bosses alternate two attacks: the sound of the first (odd) and the second (even). */
+const BOSS_ATTACK: Record<string, [Sfx, Sfx]> = {
+  warden: ['slam', 'toll'],
+  keeper: ['beam', 'splash'],
+  king: ['chain', 'beam'],
+  eclipse: ['beam', 'slam'],
 };
 
 const MOVE: Record<string, Sfx> = {
@@ -147,7 +170,8 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   const sameFoe = foe !== '' && foe === prev.foe;
   if (run.enemy && foe !== prev.foe && run.enemy.boss) out.push('boss');
   if (run.enemy && run.enemyAttackSeq > (sameFoe ? prev.foeAttacks : 0)) {
-    if (run.enemy.type === 'warden') out.push(run.enemyAttackSeq % 2 ? 'slam' : 'toll');
+    const alt = BOSS_ATTACK[run.enemy.type];
+    if (alt) out.push(alt[run.enemyAttackSeq % 2 ? 0 : 1]);
     else out.push(FOE_ATTACK[run.enemy.type] ?? 'thump');
   }
 

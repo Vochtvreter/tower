@@ -1,11 +1,12 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
+import { CLASSES, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
   equipItem,
   findItem,
   hero,
+  hitHere,
   itemName,
   itemSlot,
   owned,
@@ -142,7 +143,8 @@ const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 15
 /** What armor does against small, usual and big hits, in numbers. */
 function armorText(armor: number): string {
   const at = (size: number) => `${Math.round(blockShare(armor, size) * 100)}%`;
-  return `${armor} armor blocks ${at(HIT_SIZE)} of a usual hit for the floor, ${at(HIT_SIZE / 2)} of a bite half that size and ${at(HIT_SIZE * 2)} of a slam twice as big.`;
+  const usual = hitHere(game);
+  return `${armor} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
 }
 
 function speedText(stats: HeroStats): string {
@@ -263,7 +265,7 @@ function BuildTab() {
                   <span class="pix13">{SKILLS[id].name}</span>
                   <span class="fs14">{rows.find((r) => r.skills.includes(id))!.role}</span>
                 </div>
-                <div class="skill-desc">{skillText(c, id)}</div>
+                <div class="skill-desc">{skillText(c, id, undefined, hitHere(game))}</div>
               </div>
             ))}
           </div>
@@ -279,7 +281,7 @@ function BuildTab() {
                 </button>
               )}
             </div>
-            <div class="soft">{skillText(c, shown.id)}</div>
+            <div class="soft">{skillText(c, shown.id, undefined, hitHere(game))}</div>
           </div>
         )}
       </section>

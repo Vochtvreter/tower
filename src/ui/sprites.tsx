@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'preact';
-import { LANTERN } from './lantern';
+import { LANTERN, TOWER_FOE_PARTS } from './lantern';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
 
@@ -42,6 +42,8 @@ export const FOE_PARTS: Record<string, string[]> = {
   serpent: ['Coil', 'Head'],
   gargoyle: ['WingL', 'WingR', 'Body'],
   matriarch: ['Legs', 'Body', 'Crown'],
+  // later towers: worked out from their figures in src/ui/towers/
+  ...TOWER_FOE_PARTS,
 };
 
 export const ART: Record<string, Art> = {
@@ -63,6 +65,13 @@ export const ART: Record<string, Art> = {
   flame: { size: 8, layers: [['#ff7a3c', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ffe9a8', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z']] },
 
   /* ---- 12 grid icons ---- */
+  /* the later towers' boss marks on the map (12 grid) and banner signs in their rooms (8 grid) */
+  lampMark: { size: 12, layers: [['#3f6b74', 'M5 0h2v1h-2zM3 1h6v1h-6zM2 7h8v1h-8zM3 8h6v3h-6zM2 11h8v1h-8z'], ['#ffd166', 'M3 2h6v5h-6z'], ['#fff3d6', 'M5 3h2v3h-2z'], ['#d8434a', 'M3 9h6v1h-6z']] },
+  sunMark: { size: 12, layers: [['#ffe9a8', 'M5 0h2v1h-2zM5 11h2v1h-2zM0 5h1v2h-1zM11 5h1v2h-1zM1 1h1v1h-1zM10 1h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1z'], ['#ffc94a', 'M4 2h4v1h-4zM3 3h6v6h-6zM4 9h4v1h-4zM2 4h1v4h-1zM9 4h1v4h-1z'], ['#3fe0c5', 'M5 5h2v2h-2z']] },
+  starMark: { size: 12, layers: [['#cdb4ff', 'M5 0h2v12h-2zM0 5h12v2h-12z'], ['#a65bff', 'M4 3h4v6h-4zM3 4h6v4h-6z'], ['#f6f0ff', 'M5 5h2v2h-2z']] },
+  waveSign: { size: 8, layers: [['#ffd166', 'M3 0h2v2h-2z'], ['#9ff7e6', 'M0 4h2v1h-2zM2 3h2v1h-2zM4 4h2v1h-2zM6 3h2v1h-2z'], ['#3fa8b0', 'M0 6h2v1h-2zM2 5h2v1h-2zM4 6h2v1h-2zM6 5h2v1h-2z']] },
+  sunSign: { size: 8, layers: [['#ffe9a8', 'M0 0h1v1h-1zM7 0h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1z'], ['#ffc94a', 'M2 1h4v1h-4zM1 2h6v4h-6zM2 6h4v1h-4z'], ['#3fe0c5', 'M3 3h2v2h-2z']] },
+  starSign: { size: 8, layers: [['#a65bff', 'M3 0h2v8h-2zM0 3h8v2h-8zM2 2h4v4h-4z'], ['#f6f0ff', 'M3 3h2v2h-2z']] },
   bell: { size: 12, layers: [['#ffc94a', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v5h-6zM2 8h8v1h-8zM1 9h10v1h-10z'], ['#d98a2b', 'M7 3h2v5h-2zM8 8h2v1h-2zM9 9h2v1h-2zM5 10h2v1h-2z']] },
   cog: { size: 12, layers: [['#dcd8f0', 'M5 0h2v12h-2zM0 5h12v2h-12zM3 2h6v8h-6zM2 3h8v6h-8zM1 1h2v2h-2zM9 1h2v2h-2zM1 9h2v2h-2zM9 9h2v2h-2z'], ['#1d1a33', 'M5 4h2v4h-2zM4 5h4v2h-4z']] },
   lock: { size: 12, layers: [['#8f89b3', 'M3 2h6v1h-6zM3 3h1v2h-1zM8 3h1v2h-1zM2 5h8v6h-8z'], ['#12101f', 'M5 7h2v2h-2z']] },

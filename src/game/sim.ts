@@ -55,6 +55,8 @@ import {
   furyOf,
   climbReward,
   depthSteps,
+  hitSize,
+  rewardSteps,
   dropPityLimit,
   floorDepth,
   floorEnemyPool,
@@ -407,7 +409,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 
 /** A skill's description with speed and worn items counted in. */
-export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c)): string {
+export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
   switch (skillId) {
@@ -416,7 +418,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, HIT_SIZE * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below half health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
       return `When below 35% health, heal ${pct(n.secondwind)} of your health. ${cd} cooldown.`;
     case 'bulwark':
@@ -751,6 +753,11 @@ export function currentTower(g: Game): TowerDef {
   return TOWERS[g.run?.towerId ?? g.save.towerId] ?? TOWERS[TOWER_ORDER[0]];
 }
 
+/** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
+export function hitHere(g: Game): number {
+  return hitSize(floorDepth(currentTower(g), (g.run?.floor ?? 0) + 1));
+}
+
 /** A tower opens once the tower before it has been cleared. */
 export function towerOpen(g: Game, towerId: string): boolean {
   const tower = TOWERS[towerId];
@@ -768,8 +775,8 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
   const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? 2.2 : 1) * spread(g, ENEMY_HP_SPREAD)));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, depth - 1) * def.xp * (elite ? 3 : 1);
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? 3 : 1);
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
   return {
     type,
     name: elite ? `Elite ${def.name}` : def.name,
@@ -779,6 +786,7 @@ function spawnEnemy(g: Game, depth: number, type: string, elite: boolean): Enemy
     maxHp,
     power: powBase * def.power * (elite ? 1.25 : 1) * spread(g, ENEMY_POWER_SPREAD),
     scale: powBase * USUAL_HIT,
+    heft: hitSize(depth),
     age: 0,
     armor: Math.round(def.armor[0] + def.armor[1] * steps),
     interval: def.interval,
@@ -1309,9 +1317,10 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
-  let size = (HIT_SIZE * raw) / fury / (e.scale ?? e.power);
+  const heft = e.heft ?? HIT_SIZE;
+  let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
-  if (c.skills.includes('ironwill')) size = Math.min(size, HIT_SIZE * n.ironwillMaxHit);
+  if (c.skills.includes('ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   const blocked = Math.max(0, raw - taken);
   let broke = false;
@@ -1594,7 +1603,7 @@ export function step(g: Game, dt: number) {
       if (run.timer <= 0) {
         const tower = TOWERS[run.towerId];
         const depth = floorDepth(tower, run.floor + 1);
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, depth - 1) * 6 * (1 + heroStats(hero(g)).fx.goldFind));
+        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6 * (1 + heroStats(hero(g)).fx.goldFind));
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');

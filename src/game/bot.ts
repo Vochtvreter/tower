@@ -1,4 +1,4 @@
-import { SKILL_ROWS, TOWERS, blockShare } from './data';
+import { SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
 import { allocate, beginClimb, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
@@ -51,7 +51,7 @@ function useTree(g: Game) {
  * "better". It is a rule of thumb for a sensible player, not something the
  * game shows anyone.
  */
-export function buildWorth(c: Character, venom: boolean): number {
+export function buildWorth(c: Character, venom: boolean, heft?: number): number {
   const s = heroStats(c);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
   if (c.skills.includes('cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
@@ -59,7 +59,7 @@ export function buildWorth(c: Character, venom: boolean): number {
   let spells = 0;
   const hit = spellHits(skillNumbers());
   for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
-  const blocked = blockShare(s.armor);
+  const blocked = blockShare(s.armor, heft);
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
   const offense = s.power * (hits + spells) * (1 + s.fx.fury * 0.35) * (1 + s.fx.reflect * blocked * 0.4);
   const life = s.maxHp * (1 + s.fx.roomWard * 2) + s.regen * 30 + offense * s.fx.leech * 20;
@@ -71,10 +71,15 @@ function venomous(g: Game): boolean {
   return TOWERS[g.run?.towerId ?? g.save.towerId].theme === 'fangs';
 }
 
+/** How big the usual hit counts against armor around the middle of the tower the bot is climbing. */
+function heftOf(g: Game): number {
+  return hitSize(floorDepth(TOWERS[g.run?.towerId ?? g.save.towerId], 7));
+}
+
 /** The build's worth with `item` worn in its slot. */
 function worthWith(g: Game, item: Item): number {
   const c = hero(g);
-  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g));
+  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g), heftOf(g));
 }
 
 /** Put on whatever in the collection makes the build worth most, slot by slot. */
@@ -84,7 +89,7 @@ function wearWhatSuits(g: Game) {
   for (let pass = 0; pass < 2; pass++) {
     for (const slot of SLOTS) {
       let best: Item | null = null;
-      let worth = buildWorth(c, venomous(g));
+      let worth = buildWorth(c, venomous(g), heftOf(g));
       for (const item of g.save.collection) {
         if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
         const w = worthWith(g, item);
@@ -111,7 +116,7 @@ export function manage(g: Game) {
   wearWhatSuits(g);
   // Buy the offers that lift the build most for their price, as long as one clearly does.
   for (let guard = 0; guard < 6; guard++) {
-    const now = buildWorth(c, venomous(g));
+    const now = buildWorth(c, venomous(g), heftOf(g));
     const offers = g.save.shop
       .filter((item) => canUse(item, c.classId) && buyPrice(item) <= g.save.gold)
       .map((item) => ({ item, gain: worthWith(g, item) / now - 1 }))

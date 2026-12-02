@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, HIT_SIZE, LATE_KNEE, TOWERS, TOWER_ORDER, hitSize, rewardSteps, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, POINTS_PER_LEVEL, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -657,6 +657,25 @@ describe('towers', () => {
     expect(step(DEPTH_KNEE + 2)).toBeLessThan(1);
     expect(step(DEPTH_KNEE + 2)).toBeGreaterThan(0);
     expect(floorDepth(TWIN_FANGS, 1)).toBeGreaterThan(floorDepth(CROOKED_SPIRE, 1));
+    // Past the second tower's top, more gently again, and rewards too.
+    expect(step(LATE_KNEE + 2)).toBeLessThan(step(DEPTH_KNEE + 2));
+    expect(rewardSteps(LATE_KNEE + 2) - rewardSteps(LATE_KNEE + 1)).toBeLessThan(1);
+  });
+
+  it('weigh the usual hit against armor the same up to the second tower, and more after it', () => {
+    expect(hitSize(1)).toBe(HIT_SIZE);
+    expect(hitSize(LATE_KNEE)).toBe(HIT_SIZE);
+    expect(hitSize(LATE_KNEE + 10)).toBeGreaterThan(HIT_SIZE * 1.5);
+  });
+
+  it('open the towers in order, each overlapping the top of the one before', () => {
+    for (let i = 1; i < TOWER_ORDER.length; i++) {
+      const tower = TOWERS[TOWER_ORDER[i]];
+      const before = TOWERS[TOWER_ORDER[i - 1]];
+      expect(tower.requires).toBe(before.id);
+      expect(floorDepth(tower, 1)).toBeGreaterThan(floorDepth(before, 1));
+      expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length));
+    }
   });
 
   it('keep the second tower shut until the first is cleared', () => {

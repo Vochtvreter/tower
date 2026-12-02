@@ -1,6 +1,11 @@
 import { clip } from './anim';
-import type { Ease, Key } from './anim';
-import type { FxNode, Grad } from './fx';
+import type { FxNode } from './fx';
+import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
+import type { FoeFxParams, Keys } from './fxKit';
+import type { Grad } from './fx';
+import { BEACON_FOE_FX } from './towers/beacon';
+import { ZIGGURAT_FOE_FX } from './towers/ziggurat';
+import { NEEDLE_FOE_FX } from './towers/needle';
 
 /**
  * Every effect drawn on the canvas, written from the CSS that used to draw
@@ -8,8 +13,6 @@ import type { FxNode, Grad } from './fx';
  * Positions are design pixels: the climber's and enemies' effects in the
  * room's authored space (1.5x, see .authored), the numbers in the room's.
  */
-
-type Keys = [number, Key][];
 
 /** Effect trees drawn every frame (auras, status, elites) are built once per shape and reused: building clips costs. */
 const built = new Map<string, unknown>();
@@ -21,20 +24,6 @@ function once<T>(key: string, make: () => T): T {
   }
   return v;
 }
-/** A one-shot at the game speed that shows its first frame while it waits and keeps its last (`both`). */
-const fx = (dur: number, ease: Ease, keys: Keys, delay = 0, opts: { scaleFirst?: boolean } = {}) => clip(dur, ease, keys, { both: true, delay, scaleFirst: opts.scaleFirst });
-/** A loop in wall time. */
-const loop = (dur: number, ease: Ease, keys: Keys, opts: { delay?: number; alternate?: boolean; scaled?: boolean } = {}) =>
-  clip(dur, ease, keys, { loop: true, scaled: opts.scaled ?? false, delay: opts.delay, alternate: opts.alternate });
-/** A sprite centred on its anchor (ClassFx's Bit). */
-const bit = (sprite: string, size: number, more: Partial<FxNode> = {}): FxNode => ({ box: [-size / 2, -size / 2, size, size], paint: { sprite }, ...more });
-/** A zero-sized anchor holding other boxes. */
-const at = (x: number, y: number, kids: FxNode[], more: Partial<FxNode> = {}): FxNode => ({ box: [x, y, 0, 0], kids, ...more });
-/** A gradient across, clear at both ends: CSS linear-gradient(90deg, transparent, a p1, b 50%, a p2, transparent). */
-const streak = (a: string, b: string, edge = 0.3): Grad => ({ angle: 90, stops: [[0, clear(a)], [edge, a], [0.5, b], [1 - edge, a], [1, clear(a)]] });
-/** A colour with no alpha (a CSS `transparent` that fades from that colour, as CSS does). */
-const clear = (hex: string) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, 0)`;
-
 /** Where class effects are anchored in the authored space (`.at-*` in heroes.css); `ey` is the enemy's middle above the floor. */
 const AT = {
   enemy: (ey: number) => [592, 744 - ey] as const,
@@ -44,13 +33,6 @@ const AT = {
   book: [319, 531] as const,
   head: [330, 482] as const,
 };
-
-/* ------------------------------------------------------------------ */
-/* Shared keyframes                                                     */
-/* ------------------------------------------------------------------ */
-const POW: Keys = [[0, { o: 0, s: 0.2, rot: 0 }], [0.25, { o: 1, s: 1.15, rot: 20 }], [0.6, { o: 1, s: 1, rot: 28 }], [1, { o: 0, s: 1.3, rot: 40 }]];
-const IMPACT: Keys = [[0, { o: 0, s: 0.2, rot: 0 }], [0.25, { o: 1, s: 1.15, rot: -20 }], [0.6, { o: 1, s: 1, rot: -28 }], [1, { o: 0, s: 1.3, rot: -40 }]];
-const GOO_BURST: Keys = [[0, { o: 0, s: 0.2 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5, y: 21 }]];
 
 /* ================================================================== */
 /* The climber's moves (ClassFx)                                        */
@@ -272,22 +254,15 @@ export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode |
 /* What each enemy attack does to the climber (FoeFx)                   */
 /* ================================================================== */
 /** Middle of the climber in the authored space, from the left and from the bottom (FoeFx's HERO_X, HERO_Y). */
-const HERO_X = 272;
-const HERO_Y = 222;
 const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];
 /** Enemies that borrow another enemy's effect: bites look like claw marks, stone fists like a club. */
 const LOOK: Record<string, string> = { spider: 'bat', serpent: 'bat', matriarch: 'bat', gargoyle: 'bones' };
-const VENOMOUS = new Set(['spider', 'serpent', 'matriarch']);
+const VENOMOUS = new Set(['spider', 'serpent', 'matriarch', 'jelly']);
 
-export interface FoeFxParams {
-  type: string;
-  /** The attack's number: the warden alternates its fist and its bell. */
-  seq: number;
-  /** Where the enemy stands in the authored space: left edge, size, and height of its feet above the room's bottom. */
-  left: number;
-  size: number;
-  feet: number;
-}
+export type { FoeFxParams };
+
+/** The later towers' enemy attacks, each in its tower's own file under src/render/towers/. */
+const TOWER_FOE_FX: Partial<Record<string, (p: FoeFxParams) => FxNode[]>> = { ...BEACON_FOE_FX, ...ZIGGURAT_FOE_FX, ...NEEDLE_FOE_FX };
 
 export function foeFx(p: FoeFxParams): FxNode | null {
   const type = LOOK[p.type] ?? p.type;
@@ -344,8 +319,11 @@ export function foeFx(p: FoeFxParams): FxNode | null {
         ];
       }
       break;
-    default:
-      return null;
+    default: {
+      const make = TOWER_FOE_FX[type];
+      if (!make) return null;
+      kids = make(p);
+    }
   }
   return at(...FOE_AT, kids, VENOMOUS.has(p.type) ? { tone: 'venom' } : {});
 }

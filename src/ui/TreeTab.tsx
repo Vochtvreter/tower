@@ -1,5 +1,5 @@
 import { SKILLS, SKILL_ROWS, rowsOpen } from '../game/data';
-import { chooseProblem, chooseSkill, chosenIn, hero, resetCost, resetProblem, resetTree, skillText, unchosenRows } from '../game/sim';
+import { chooseProblem, chooseSkill, chosenIn, hero, hitHere, resetCost, resetProblem, resetTree, skillText, unchosenRows } from '../game/sim';
 import type { Character } from '../game/types';
 import { act, game, tipProps, toast, ui } from '../store';
 import { fmt } from './common';
@@ -53,7 +53,7 @@ function Node({ id, row, height }: { id: string; row: number; height: number }) 
       aria-pressed={on}
       aria-label={label}
       onClick={() => (problem || on ? act(() => { ui.treeRow = row; }) : choose(id, row))}
-      {...tipProps(skill.name, problem ? `${skillText(c, id)} ${problem}` : skillText(c, id))}
+      {...tipProps(skill.name, problem ? `${skillText(c, id, undefined, hitHere(game))} ${problem}` : skillText(c, id, undefined, hitHere(game)))}
     >
       <Sprite name={id} size={height >= 56 ? 36 : 24} />
       <span class="tnode-name">{skill.name}</span>
@@ -86,7 +86,7 @@ function RowCard({ row }: { row: number }) {
                 <span class="pix12">{skill.name}</span>
                 <span class="fs14 topt-tag">{on ? 'In use' : !open ? `Level ${def.level}` : chosen ? 'Needs a reset' : 'Choose this'}</span>
               </span>
-              <span class="topt-desc">{skillText(c, id)}</span>
+              <span class="topt-desc">{skillText(c, id, undefined, hitHere(game))}</span>
             </button>
           );
         })}

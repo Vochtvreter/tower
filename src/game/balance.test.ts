@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoplay } from './bot';
 import type { BotResult } from './bot';
-import { dropPityLimit } from './data';
+import { TOWER_ORDER, dropPityLimit } from './data';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step } from './sim';
 import type { ClassId, Game } from './types';
 
@@ -102,4 +102,40 @@ describe('pacing', () => {
       expect(steps[2]).toBeLessThan(0.55);
     }, 30_000);
   }
+
+  for (const classId of CLASSES) {
+    it(`a ${classId} climbs all five towers, each new one starting fast and taking longer than the last`, () => {
+      const minutes: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
+      const steps: number[] = [];
+      let level = 0;
+      for (const seed of [1, 2, 3]) {
+        const g = fresh(classId, seed * 7919);
+        for (const id of TOWER_ORDER) {
+          const r = autoplay(g, 20 * 3600, id);
+          if (id !== 'crooked') report(`${classId} seed ${seed} ${id}`, g, r);
+          expect(r.cleared).toBe(true);
+          // A new tower overlaps the top of the last one, so the first climbs get somewhere.
+          if (id !== 'crooked') expect(r.reached[3].run).toBeLessThanOrEqual(3);
+          minutes[id].push(r.seconds / 60);
+          if (TOWER_ORDER.indexOf(id) >= 2) steps.push(biggestStep(r, 12));
+        }
+        level = Math.max(level, hero(g).level);
+      }
+      const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[1];
+      // Each tower takes longer than the one before it...
+      for (let i = 1; i < TOWER_ORDER.length; i++) expect(median(minutes[TOWER_ORDER[i]])).toBeGreaterThan(median(minutes[TOWER_ORDER[i - 1]]));
+      // ...within bounds: a few hours for each later tower, not a wall and not a stroll.
+      for (const [id, low, high] of [['beacon', 110, 360], ['ziggurat', 150, 450], ['needle', 200, 540]] as const) {
+        expect(Math.min(...minutes[id])).toBeGreaterThan(low);
+        expect(Math.max(...minutes[id])).toBeLessThan(high);
+      }
+      // No floor eats a climb (luck can still put one near half of it, see ISSUES.md).
+      steps.sort((a, b) => a - b);
+      expect(steps[Math.floor(steps.length / 2)]).toBeLessThan(0.45);
+      expect(steps[steps.length - 1]).toBeLessThan(0.65);
+      // Levels keep coming, but do not run away into the hundreds.
+      expect(level).toBeLessThan(170);
+    }, 600_000);
+  }
 });
+

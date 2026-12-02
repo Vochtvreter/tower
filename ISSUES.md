@@ -114,6 +114,9 @@ climber holds rares of their kinds the shop has nothing for them. A
 bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
 still pays for new stock, but nothing meaningful scales with it. Needs a new
 use for gold (one that does not bring back an item score or an equip-best).
+With five towers it only grows: the bot holds about 1 million gold after the
+Beacon, 3 million after the Ziggurat and 10 to 20 million after the Needle,
+while a rare tier V item costs about 280,000.
 
 Tree resets are a use for gold now, but an occasional one: a bot-played
 Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
@@ -143,3 +146,44 @@ rooms for the same reason, and the two are even in the Spire), but 2 rooms is
 more than a pick should decide. If Ward Page should hold its own there, the
 lever is something wards do about poison, not a bigger ward: a bigger ward
 also lifts it in the Spire, where it is even now.
+
+## The Spellwright is slower than the Knight in the later towers, most in the Beacon
+
+Found 2026-12-02, with towers III to V. Bot-played, seeds 1 to 4 (× 7919),
+median minutes to clear each tower (Knight / Spellwright): Spire 114 / 126,
+Fangs 132 / 183, Beacon 148 / 245, Ziggurat 246 / 303, Needle 289 / 363.
+The gap was about 2x before the usual hit started to count for more against
+armor past the second tower (`hitSize`): with armor measured against a fixed
+100, late-game armor blocked over 90% of usual hits and Iron Will (which caps
+hits at the usual size) made the knight nearly untouchable. What is left is
+largest in the Beacon. Two things there cost the Spellwright most: the Brine
+Crab's armor (at [20, 2] instead of [60, 10] her median drops to about 200
+minutes, the Knight's barely moves) and the Storm Jelly's poison (without it,
+about 250 → 200 as well). Both stay because they are the Beacon's character
+(armored crabs, stinging jellies); if the gap should close, look at what the
+Spellwright has against armor and against poison, not at the tower. The bot
+also never resets the tree, so it plays every tower with the picks it made
+in the Spire.
+
+## Levels run to about 115 by the last tower
+
+Found 2026-12-02, with towers III to V. Levels give only points, so they are
+one of the two engines that carry a climber up (gear tiers are the other, and
+can only step about 1.85x a tower). With experience growing more gently past
+the second tower (`REWARD_SOFTEN`), the bot is around level 50 at the Beacon's
+top, 80 at the Ziggurat's and 105 to 125 at the Needle's (it was 300 before
+that). That is 20 to 35 levels a tower where the first two take about a dozen,
+and with flat points (225 health each) a late point means less. The skill
+tree is full by level 14, so nothing new arrives with those levels. If later
+levels should feel like events again, the lever is fewer, bigger points late
+(points that grow with level or tower), retuned with the pacing test.
+
+## Late towers can still go in lumps
+
+Found 2026-12-02. Over seeds 1 to 4, the biggest wait between first reaching
+one floor and the next is usually 25 to 45% of a later tower's climb, but one
+lucky climb can reach a floor early and make the next step look like a wall:
+the Spellwright on seeds 1 and 2 first reached the Needle's top floor at about
+40% of her climb, then took the rest to clear it, dying mostly on floors 6 to
+11, not to the Eclipse (2 of 79 climbs). The pacing test holds the median step
+under 45% and every step under 65%.

@@ -93,21 +93,32 @@ function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = f
   );
 }
 
+/** Each tower's roof: how steeply it steps in, its two alternating colours, the eaves, and what flies from the pole. */
+const ROOFS: Record<TowerDef['theme'], { step: number; colors: [string, string]; eaves: string; top: 'flag' | 'lamp' | 'star' | null }> = {
+  spire: { step: 40, colors: ['#c9414a', '#a8323a'], eaves: '#8a2832', top: 'flag' },
+  fangs: { step: 28, colors: ['#3f8f9a', '#2f6f7a'], eaves: '#245761', top: null },
+  beacon: { step: 30, colors: ['#3f6b74', '#2f5560'], eaves: '#ffd166', top: 'lamp' },
+  ziggurat: { step: 64, colors: ['#e0b04a', '#b8862e'], eaves: '#8a5f22', top: null },
+  needle: { step: 14, colors: ['#3a2d6b', '#2a2050'], eaves: '#1c1533', top: 'star' },
+};
+
 /** A stepped pixel roof sized to the block it sits on. */
 function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
-  const step = theme === 'fangs' ? 28 : 40;
-  const colors = theme === 'fangs' ? ['#3f8f9a', '#2f6f7a'] : ['#c9414a', '#a8323a'];
+  const roof = ROOFS[theme];
   const rows: number[] = [];
-  for (let w = width + 24; w > 12; w -= step) rows.unshift(w);
+  for (let w = width + 24; w > 12; w -= roof.step) rows.unshift(w);
   return (
     <div class="spire">
-      <div class="pole">{theme === 'spire' && <div class="flag" />}</div>
+      <div class="pole">{roof.top && <div class={roof.top} />}</div>
       {rows.map((w, i) => (
-        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? (theme === 'fangs' ? '#245761' : '#8a2832') : colors[i % 2] })} />
+        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
       ))}
     </div>
   );
 }
+
+/** What marks the boss room on the map before it is reached: the Spire's bell, and each later tower's own sign. */
+const BOSS_MARK: Partial<Record<TowerDef['theme'], string>> = { spire: 'bell', beacon: 'lampMark', ziggurat: 'sunMark', needle: 'starMark' };
 
 function torchSpots(width: number, ladder: number | null): number[] {
   const spots = width > 110 ? [24, width - 30] : [Math.round(width / 2) - 2];
@@ -190,9 +201,9 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
     else if (room.type === 'treasure') icon = <Sprite name="chest" size={24} label="Treasure" />;
     else if (room.type === 'boss')
       icon =
-        tower.theme === 'spire' ? (
+        BOSS_MARK[tower.theme] ? (
           <>
-            <Sprite name="bell" size={48} />
+            <Sprite name={BOSS_MARK[tower.theme]!} size={48} />
             <span class="boss-tag">
               <Sprite name="crown" size={32} />
               <span>Boss</span>
@@ -326,7 +337,7 @@ function ResultBody({ r }: { r: RunResult }) {
   const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
   const line =
     r.outcome === 'fell'
-      ? `Fell in the ${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
+      ? `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
       : r.outcome === 'cleared'
         ? `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`
         : 'You walked back to the gate.';

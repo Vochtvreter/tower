@@ -144,6 +144,8 @@ export interface Enemy {
   power: number;
   /** The usual enemy hit at this depth (base power × USUAL_HIT): a hit this big counts as HIT_SIZE against armor. */
   scale: number;
+  /** How big that usual hit counts against armor at this depth (`hitSize`); missing in older saves, where it was HIT_SIZE. */
+  heft?: number;
   /** Seconds this enemy has been fighting. */
   age: number;
   armor: number;

@@ -1,5 +1,4 @@
 import { clip, NONE, still } from './anim';
-import type { Clip, Key } from './anim';
 import type { FoeRig } from './figure';
 
 /**
@@ -12,23 +11,10 @@ import type { FoeRig } from './figure';
  * the game speed unless `scaled: false` (idle loops and entrances).
  */
 
-type Keys = [number, Key][];
-/** An idle loop: wall time, forever. */
-const loop = (dur: number, keys: Keys, alternate = false, ease: Clip['ease'] = 'ease-in-out') => clip(dur, ease, keys, { loop: true, alternate, scaled: false });
-/** An entrance: wall time, once. */
-const entrance = (dur: number, ease: Clip['ease'], keys: Keys) => clip(dur, ease, keys, { scaled: false });
-/** A move at the game speed, once. */
-const move = (dur: number, ease: Clip['ease'], keys: Keys) => clip(dur, ease, keys);
-/** A move at the game speed that keeps its last frame (wind-ups, deaths). */
-const held = (dur: number, ease: Clip['ease'], keys: Keys) => clip(dur, ease, keys, { hold: true });
-
-/** The flinch every enemy has unless it has its own (foeFlinch). */
-const FLINCH = move(0.34, 'ease-out', [
-  [0, { b: 2.8, x: 0.06 }],
-  [0.35, { x: -0.03 }],
-  [0.65, { b: 1.2, x: 0.02 }],
-  [1, { x: 0 }],
-]);
+import { entrance, FLINCH, held, loop, move } from './rigKit';
+import { BEACON_RIGS } from './towers/beacon';
+import { ZIGGURAT_RIGS } from './towers/ziggurat';
+import { NEEDLE_RIGS } from './towers/needle';
 
 /* ================================================================== */
 /* Gloom Slime: a jiggling blob that coils up and jumps on you          */
@@ -579,4 +565,4 @@ const matriarch: FoeRig = {
   die: held(0.66, 'ease-in', [[0, { b: 3, s: 1, o: 1 }], [0.2, { b: 1.2, x: 0.03, rot: 4 }], [0.4, { x: -0.03, rot: -4 }], [0.8, { o: 1 }], [1, { y: 0.04, sx: 1.2, sy: 0.3, o: 0 }]]),
 };
 
-export const FOE_RIGS: Partial<Record<string, FoeRig>> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch };
+export const FOE_RIGS: Partial<Record<string, FoeRig>> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch, ...BEACON_RIGS, ...ZIGGURAT_RIGS, ...NEEDLE_RIGS };

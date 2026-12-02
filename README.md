@@ -4,8 +4,9 @@ An idle auto-battler about climbing a tower. Pick a climber, build their stats,
 skills and items, and watch them fight upward room by room. When health hits 0
 you fall back to the gate, keep everything you earned, and climb again stronger.
 
-Two towers are playable, each 12 floors with a boss at the top: The Crooked
-Spire, and The Twin Fangs, which opens once the Spire is cleared. Two classes.
+Five towers are playable, each 12 floors with a boss at the top and each
+opening when the one before it is cleared: The Crooked Spire, The Twin Fangs,
+The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes.
 
 ## Run it
 
@@ -47,19 +48,25 @@ climb keeps running while you manage things.
   brings a sword down while its skull chatters (and jumps off its neck when
   hit); the **Lantern Wraith** flickers in and throws fire from its lantern;
   **The Bell Warden** lands hard, then alternates a hammer slam that heaves the
-  floor with a toll of the bell it wears for a head. Elites burn red at the
-  edges.
+  floor with a toll of the bell it wears for a head. Each later tower brings
+  its own: Brine Crabs, Storm Jellies and Drowned Sailors under the Lamp
+  Keeper in the Beacon; Gilded Scarabs, Chained Mummies and Sun Priests under
+  the Hanged King in the Ziggurat; Glass Shards, Void Eyes and Star Heralds
+  under the Eclipse in the Needle. Every boss has two attacks. Elites burn red
+  at the edges.
 - **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
-- **Stats.** Four stats, each with its own job. Levels are slow (a tower
-  takes about a dozen) and each gives one point to spend and nothing else, so
+- **Stats.** Four stats, each with its own job. Levels are slow (the first
+  two towers take about a dozen each, later ones twenty to thirty-five) and each gives one point to spend and nothing else, so
   the climber is what you make of them. A point is big: 225 health, 40
   armor, 24 power or 0.30 speed. Points can be moved around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.
   - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
-    usual size for its floor counts as 100. It shrugs off small, quick bites
+    usual size for its floor counts as 100 (past the second tower a little
+    more each floor, 7% a floor of depth, so piled-up armor keeps the same
+    grip instead of stopping everything). It shrugs off small, quick bites
     (bats, spiders) and barely dents a boss's slam or a heavy blow.
   - **Power**: damage per hit. Enemy armor works the same way against you, with
     the hit's damage as its size, so big hits (power, crits, Cleave, Meteor
@@ -122,7 +129,8 @@ climb keeps running while you manage things.
   shows every kind for your class by slot, worn ones marked, kinds still to be
   found in shadow. The other class's gear is collected too, for when it climbs.
 - **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
-  Spire drops and sells tier I, the Fangs tier II. Within a tower an item is
+  Spire drops and sells tier I, the Fangs tier II, and so on up to tier V in
+  the Needle. Within a tower an item is
   **common, uncommon, rare, epic, legendary or unique**, and its stats are
   fixed by kind, tier and rarity. Rare and better items also have a
   **quality**: one of their stats is 3% to 15% bigger. Every rarity beats the
@@ -167,6 +175,15 @@ climb keeps running while you manage things.
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
   A deeper tower has tougher enemies, better loot and a shop stocked to match.
+  Each tower has its own look and its own music: the Spire's red roofs and
+  torchlight; the Fangs' cold teal stone and rope bridges; the Beacon, a
+  lighthouse half sunk in a stormy sea, green-slate and lamplit, with a jetty
+  and a gallery walk outside, where the jellies' stings poison too; the
+  Ziggurat, an upside-down sandstone pyramid hung on chains under a dusk sky,
+  entered at its point and widening up to a throne that spans its top; and
+  the Needle, a spike of black glass in a sky with hardly a star left, with
+  glass islands reached on bridges of starlight. Ideas for a rule of its own
+  in each tower are in `docs/tower-mechanics.md`.
 - **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
   marked in gold on the floor ruler, the floor pips and the room minimap, and a
   dashed gold line flagged "Best" runs above the highest one. The line stays
@@ -198,11 +215,17 @@ climb keeps running while you manage things.
 **Pacing.** The first climbs end on floor 1. Levels and found gear carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
-tower is a slope and not a wall: an efficient player who uses the skill tree
-clears the Spire in about two hours and the Fangs in two and a half to three
-and a half more. A new
-tower starts fast (the first climb gets several floors in) before it slows
-again.
+tower is a slope and not a wall. Each tower takes longer than the one before:
+the balance bot (a sensible player, not a perfect one) clears the Spire in
+about two hours, the Fangs in two and a half, the Beacon in about three and a
+quarter, the Ziggurat in four and a half and the Needle in five and a half,
+some eighteen hours of climbing in all. Past the second tower enemies and
+rewards both grow more gently per floor (`LATE_KNEE` in `data.ts`), so gear
+tiers and levels can keep up without levels running into the hundreds: the
+climber is around level 11 at the Spire's top, 28 at the Fangs', and about
+50, 80 and 115 at the later three. A new tower starts fast (it overlaps the
+top of the last one, so the first climb gets several floors in) before it
+slows again.
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
@@ -228,7 +251,10 @@ when loaded. There is no offline progress yet.
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
-| `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
+| `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |
+| `src/ui/towers/` | The later towers' monsters as Lantern-lit figures, one file per tower |
+| `src/render/towers/` | Their rigs and attack effects, one file per tower, written with `rigKit.ts` and `fxKit.ts` |
+| `docs/tower-mechanics.md` | Brainstorm: a rule of its own for each tower |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
 | `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
 | `src/ui/HeroSprite.tsx` | The old DOM climber (for `?draw=dom`); the drawn one is `src/render/hero.ts` |
@@ -250,5 +276,4 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Towers III and IV are shown on the tower screen but are not built.
-Other things left out on purpose: offline progress, a phone layout.
+Things left out on purpose: offline progress, a phone layout.

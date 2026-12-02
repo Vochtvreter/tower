@@ -102,6 +102,15 @@ describe('the tune for the moment', () => {
     beginClimb(other);
     other.run!.towerId = 'fangs';
     expect(tuneFor('main', other.run)).toBe('fangs');
+    // So does every tower after it.
+    const themes = new Set<string>();
+    for (const id of Object.keys(TOWERS)) {
+      other.run!.towerId = id;
+      const tune = tuneFor('main', other.run)!;
+      expect(TUNES[tune], id).toBeDefined();
+      themes.add(tune);
+    }
+    expect(themes.size).toBe(Object.keys(TOWERS).length);
   });
 
   it('turns to the boss theme when the climber walks into the boss room', () => {
