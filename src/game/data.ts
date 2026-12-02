@@ -400,9 +400,9 @@ export const QUALITY_MAX = 0.15;
 export type DropSource = 'normal' | 'good' | 'best' | 'shop';
 export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
   /* Ordinary enemies */
-  normal: { common: [74, 38], uncommon: [22, 35], rare: [3.8, 20], epic: [0.12, 3.8], legendary: [0, 0.5], unique: [0, 0] },
+  normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
   /* Elites and chests */
-  good: { common: [42, 10], uncommon: [40, 33], rare: [16, 39], epic: [1.6, 12], legendary: [0.05, 2.2], unique: [0, 0] },
+  good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
   /* Bosses: the only source of uniques */
   best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
   /* The gate shop, by the best floor reached: rare at most, so anything rarer has to be found */
