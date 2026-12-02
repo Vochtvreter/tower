@@ -542,6 +542,13 @@ export function resetTree(g: Game): boolean {
   return true;
 }
 
+/** All the XP it took to reach a level and progress. */
+export function xpEarned(level: number, xp: number): number {
+  let total = xp;
+  for (let l = 1; l < level; l++) total += xpToNext(l);
+  return total;
+}
+
 export function unspentPoints(c: Character): number {
   const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
   return (c.level - 1) * POINTS_PER_LEVEL - spent;

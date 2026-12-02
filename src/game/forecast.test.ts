@@ -51,6 +51,7 @@ describe('forecast', () => {
     expect(f.depth).toBeLessThan(ROOMS - 4);
     expect(f.seconds).toBeGreaterThan(5);
     expect(f.goldPerMinute).toBeGreaterThan(0);
+    expect(f.xpPerMinute).toBeGreaterThan(0);
   });
 
   it('matches what a real climb with the same dice does', () => {
@@ -144,6 +145,7 @@ describe('forecast', () => {
     expect(f.depthError).toBeLessThan(1);
     expect(f.secondsError).toBeGreaterThan(0);
     expect(f.goldError).toBeGreaterThan(0);
+    expect(f.xpError).toBeGreaterThan(0);
   });
 
   it('adds up batches to the same result as one long run', () => {
@@ -153,7 +155,7 @@ describe('forecast', () => {
     expect(parts.climbs).toBe(8);
     expect(parts.clears).toBe(whole.clears);
     expect(parts.ends).toEqual(whole.ends);
-    for (const key of ['depth', 'seconds', 'goldPerMinute', 'depthError', 'secondsError', 'goldError'] as const) {
+    for (const key of ['depth', 'seconds', 'goldPerMinute', 'xpPerMinute', 'depthError', 'secondsError', 'goldError', 'xpError'] as const) {
       expect(parts[key]).toBeCloseTo(whole[key], 8);
     }
   });

@@ -163,6 +163,11 @@ export const ART: Record<string, Art> = {
 
 const cache = new Map<string, Refined>();
 
+/** A sprite's art as it is drawn: the final grid size and its colour layers. Also used for canvas images (render/bitmaps.ts). */
+export function spriteArt(name: string): Refined {
+  return refined(name);
+}
+
 function refined(name: string): Refined {
   let art = cache.get(name);
   if (!art) {
