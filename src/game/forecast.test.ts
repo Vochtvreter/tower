@@ -13,8 +13,8 @@ function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
   return g;
 }
 
-/** An epic axe; `plus` upgrades make it stronger. */
-const sword = (plus: number, id = 9001): Item => ({ id, base: 'axe', rarity: 'epic', tier: 2, plus: Math.min(5, plus), affixes: [] });
+/** A tier II axe; a bigger `size` makes it rarer and so stronger. */
+const sword = (size: number, id = 9001): Item => ({ id, base: 'axe', rarity: size >= 8 ? 'unique' : size >= 5 ? 'legendary' : 'epic', tier: 2 });
 
 /** The climber's own build with some parts swapped. */
 function buildOf(g: Game, change: Partial<Build> = {}): Build {

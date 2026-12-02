@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SLOT_NAME, STAT_INFO, skillSlots, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { BACKPACK_SIZE } from '../game/data';
 import {
   applyBuild,
   buildCost,
@@ -24,11 +23,11 @@ import {
   ordersCost,
   rerollCost,
   rerollShop,
-  sellItem,
-  sellValue,
   shopOpen,
+  owned,
   skillChoices,
   skillKnown,
+  wouldKeep,
 } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
@@ -107,30 +106,14 @@ function listNames(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/** Buy, order or sell an item straight from the planner. Worn items only say so. */
-function OptionAction({ item, where }: { item: Item; where: 'worn' | 'pack' | 'shop' }) {
+/** Buy or order a shop item straight from the planner. Items already yours only say where they are. */
+function OptionAction({ item, where, plan }: { item: Item; where: 'worn' | 'owned' | 'shop'; plan: Plan }) {
   if (where === 'worn') return <span class="plan-option-tag">Worn</span>;
-  if (where === 'pack') {
-    const value = sellValue(item);
-    return (
-      <button
-        type="button"
-        class="btn tiny"
-        onClick={() =>
-          act(() => {
-            if (sellItem(game, item.id)) toast(`Sold ${itemName(item)} for ${fmt(value)} gold.`);
-          })
-        }
-        {...tipProps(`Sell ${itemName(item)}`, `Sell it from your backpack for ${fmt(value)} gold, right now.`)}
-      >
-        Sell <Coin size={12} />
-        {fmt(value)}
-      </button>
-    );
-  }
+  if (where === 'owned') return <span class="plan-option-tag">Yours</span>;
   const price = buyPrice(item);
+  if (!wouldKeep(game, item)) return <span class="plan-option-tag" {...tipProps(itemName(item), 'You have one of this kind as good or better now, so the shop item is no use to you.')}>Have better</span>;
   if (shopOpen(game)) {
-    const cant = game.save.gold < price ? `You have ${fmt(game.save.gold)} gold.` : game.save.backpack.length >= BACKPACK_SIZE ? 'Your backpack is full.' : '';
+    const cant = game.save.gold < price ? `You have ${fmt(game.save.gold)} gold.` : '';
     return (
       <button
         type="button"
@@ -138,10 +121,16 @@ function OptionAction({ item, where }: { item: Item; where: 'worn' | 'pack' | 's
         disabled={!!cant}
         onClick={() =>
           act(() => {
-            if (buyItem(game, item.id)) toast(`Bought ${itemName(item)}. It is in your backpack.`);
+            const slot = itemSlot(item);
+            const chosen = plan.items[slot] === item.id;
+            const stored = buyItem(game, item.id);
+            if (!stored) return;
+            // A bought item keeps the id of the one of its kind it replaced, so the plan follows it.
+            if (chosen) plan.items[slot] = stored.id;
+            toast(`Bought ${itemName(item)}. It is in your collection.`);
           })
         }
-        {...tipProps(`Buy ${itemName(item)}`, cant ? `It costs ${fmt(price)} gold. ${cant}` : `Buy it for ${fmt(price)} gold. It goes into your backpack.`)}
+        {...tipProps(`Buy ${itemName(item)}`, cant ? `It costs ${fmt(price)} gold. ${cant}` : `Buy it for ${fmt(price)} gold. It goes into your collection${owned(game, item.base) ? `, in place of the ${itemName(item)} you have` : ''}.`)}
       >
         Buy <Coin size={12} />
         {fmt(price)}
@@ -159,7 +148,7 @@ function OptionAction({ item, where }: { item: Item; where: 'worn' | 'pack' | 's
         order ? `${itemName(item)} is on order` : `Order ${itemName(item)}`,
         order
           ? `It is bought for ${fmt(price)} gold the moment you are back at the gate${order.equip ? ' and put on' : ''}, before the shop restocks. Click to cancel.`
-          : `The shop is closed while you climb. Order it now and it is bought for ${fmt(price)} gold the moment you are back at the gate, before the shop restocks, if you have the gold and backpack room then.`,
+          : `The shop is closed while you climb. Order it now and it is bought for ${fmt(price)} gold the moment you are back at the gate, before the shop restocks, if you have the gold then and have not found one as good.`,
       )}
     >
       {order ? (
@@ -187,13 +176,13 @@ function ShopBar() {
       : game.save.shop.length === 0
         ? `Sold out. New stock arrives after your next climb${open ? ', or buy it now' : ''}.`
         : open
-          ? 'Buy what the shop offers in each slot above, sell from your backpack. New stock arrives after every climb.'
+          ? 'Buy what the shop offers in each slot above. It only stocks kinds you lack or better ones than yours, rare at most. New stock arrives after every climb.'
           : 'Closed while you climb. Order items now and they are bought when you are back at the gate.';
   return (
     <div class={`plan-shop ${open ? 'open' : 'closed'}`}>
       <div class="plan-shop-head">
         <span class="pix13">{open ? 'Gate shop · open' : 'Gate shop · closed'}</span>
-        <span class="plan-purse-gold" {...tipProps('Gold', 'What you have to spend in the shop and on upgrades.')}>
+        <span class="plan-purse-gold" {...tipProps('Gold', 'What you have to spend in the shop.')}>
           <Coin size={16} />
           {fmt(gold)}
         </span>
@@ -217,9 +206,9 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
   const c = hero(game);
   const fits = (item: Item) => itemSlot(item) === slot && canUse(item, c.classId);
   const worn = c.equipment[slot];
-  const options: { item: Item; where: 'worn' | 'pack' | 'shop' }[] = [
+  const options: { item: Item; where: 'worn' | 'owned' | 'shop' }[] = [
     ...(worn ? [{ item: worn, where: 'worn' as const }] : []),
-    ...game.save.backpack.filter(fits).map((item) => ({ item, where: 'pack' as const })),
+    ...game.save.collection.filter((item) => fits(item) && item.id !== worn?.id).map((item) => ({ item, where: 'owned' as const })),
     ...game.save.shop.filter(fits).map((item) => ({ item, where: 'shop' as const })),
   ];
   const chosen = build.equipment[slot];
@@ -233,7 +222,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
         {options.map(({ item, where }) => (
           <div class="plan-option" key={item.id}>
             <ItemTile item={item} where={where} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
-            <OptionAction item={item} where={where} />
+            <OptionAction item={item} where={where} plan={plan} />
           </div>
         ))}
       </div>
@@ -374,7 +363,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
           ? `Applying buys the shop items in this plan for ${fmt(cost)} gold.`
           : `The shop is closed while you climb. Applying puts the rest on now and orders the shop items for ${fmt(cost)} gold, to be bought and put on when you are back at the gate.${cost > game.save.gold ? ` You have ${fmt(game.save.gold)} gold now.` : ''}`
         : !changed
-          ? 'Applying keeps what you wear now. The items on order still get bought, into your backpack.'
+          ? 'Applying keeps what you wear now. The items on order still get bought, into your collection.'
           : 'Applying puts these points, skills and items on your climber.');
 
   const isKept = ui.kept.some((k) => buildKey(c, towerId, planBuild(k)) === buildKey(c, towerId, build));

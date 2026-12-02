@@ -81,24 +81,31 @@ climb keeps running while you manage things.
   the numbers with the tree counted in.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
   equipped: gear drops from enemies (with a guarantee after a dry spell) or is
-  bought at the gate. Every slot has several **kinds**, and a kind only ever
-  gives things: what sets them apart is what each one does not give. A Tower
-  Shield is a lot of armor and throws blocked damage back; a Buckler is a
-  little armor, some speed and a chance to block a hit outright. Most kinds do
-  one thing that stats cannot (the Greataxe brings Cleave round sooner, the
-  Warden's Mace turns armor into power, the Blood Psalter heals from damage
-  dealt), so the kinds you wear shape the build your stat points pay for.
-  There is no best item and no "equip best": a green arrow only marks a bigger
-  version of a kind you already wear, or something for an empty slot.
-- **Tiers, rarity and upgrades.** Gear comes in **tiers**, one per tower: the
-  Spire drops and sells tier I, the Fangs tier II, with bigger stats and
-  prices. What a kind does is the same in every tier. Inside a tower, higher
-  floors drop rarer items (rarer items have bigger stats and roll more bonus
-  stats), and gold buys up to five upgrades for an item, each adding 18% of
-  its starting stats. A freshly found item of the next tier is not yet better
-  than a fully upgraded one of the last. Items can be sold one at a time, or
-  all the outclassed ones at once: wrong class, a smaller version of what you
-  wear, or weaker gear from an earlier tower.
+  bought at the gate. Every slot has at least three **kinds** for each class,
+  and every kind is a **trade-off**: it gives some stats and often one thing
+  stats cannot do, and it costs a share of one of your stats. A Tower Shield is
+  a lot of armor and throws blocked damage back, for 10% of your speed; a
+  Buckler is a little armor, some speed and a chance to block a hit outright,
+  for 6% of your health; a War Horn shortens skill cooldowns for 10% of your
+  armor. The cost is taken off the whole stat, so it bites harder the more of
+  that stat a build has. There is no best item and no "equip best": which kinds
+  to wear is the build's call.
+- **The collection.** You keep one item of every kind: the best one found. A
+  find of a kind you have only replaces it if it is better, and what you wear
+  of that kind is replaced with it at once; anything else is sold on the spot
+  for gold. A first item for an empty slot goes straight on. The Items tab
+  shows every kind for your class by slot, worn ones marked, kinds still to be
+  found in shadow. The other class's gear is collected too, for when it climbs.
+- **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
+  Spire drops and sells tier I, the Fangs tier II. Within a tower an item is
+  **common, uncommon, rare, epic, legendary or unique**, and its stats are
+  fixed by kind, tier and rarity. Rare and better items also have a
+  **quality**: one of their stats is 3% to 15% bigger. Every rarity beats the
+  best quality of the one below. Rare turns up within a few climbs; epic takes
+  many, legendary most of a tower, and unique is something to farm for. Higher
+  floors, elites, chests and bosses find rarer items. A tower's best items
+  stay ahead of the next tower's commonest ones, so each tower has its own
+  gear to find before moving on.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of
@@ -120,12 +127,14 @@ climb keeps running while you manage things.
 - **Orders.** While the shop is closed, shop items can still be ordered, from
   the planner: they are bought the moment the climber is back
   at the gate, before the shop restocks, with the gold the climb earned. Applying
-  a plan during a climb puts its points, skills and backpack items on at once
+  a plan during a climb puts its points, skills and collection items on at once
   and orders its shop items to be bought and worn on the way back in. An order
-  that cannot be paid for (or has no backpack room) is let go, and the gate says
-  so.
+  that cannot be paid for (or was beaten by a find on the way) is let go, and
+  the gate says so.
 - **The gate.** Every climb starts and ends at the gate. The shop is open there
   and restocks after each climb; it closes while you climb, but takes orders.
+  It only stocks kinds you lack or bigger ones than yours, and never above
+  rare: anything rarer has to be found.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
