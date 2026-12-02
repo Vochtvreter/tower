@@ -29,6 +29,12 @@ are health/armor/power/speed):
 | Knight, Fangs F11 | 3100: 19.3 | 19.1 | 15.1 | 7.5 | 8.7 | 8.1 |
 | Spellwright, Fangs F11 | 1111: 23.1 | 23.1 | 13.5 | 15.7 | 11.6 | 12.2 |
 
+The table predates the item cost retune. The same sweep after it (seed 7919,
+checkpoints a little earlier) still puts the even split within 0.8 rooms of
+the best: Knight Spire F8 −0.2, Spire top −0.5, Fangs 0.0; Spellwright Spire
+F8 −0.8, Spire top −0.1, Fangs 0.0. Dumps cost 0.8 to 3 rooms in the Spire
+and 4 to 12 in the Fangs.
+
 Why: how far a climb gets follows roughly the product of what the stats do,
 and a product is flat around a balanced mix. A formula alone will not move
 the best split far from even. What can is situational pressure: floors whose
@@ -45,10 +51,14 @@ gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend.
 
-## Tower II pacing is pinned on one seed
+## The Knight is the slower class in tower II, and Fang Root can stall him
 
-`balance.test.ts` plays tower II for one seed per class. With the stat jobs
-and the item rework together, the Knight's tower II runs 220 minutes against
-157 for the Spellwright, and one Knight seed spent 48% of its climb on floor
-11 (Fang Root, an elite room of Serpents and Gargoyles) before the usual-hit
-calibration (`USUAL_HIT`). Rerun on six seeds before calling tower II tuned.
+`balance.test.ts` plays tower II on one seed per class. After the item cost
+retune, six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
+Fangs in 199 to 255 minutes, the Spellwright in 137 to 180, and all twelve
+clear. The test's own seed passes, but on seed 2 the Knight spends 45% of the
+Fangs on floor 11 (Fang Root, an elite room of Serpents and Gargoyles), over
+the test's 40% ceiling for any one floor; on the other five seeds his
+biggest floor is 23 to 35%. His deaths there are mostly big Serpent and
+Wraith hits, which armor stops less of now. Levers: the Knight's tower II
+kinds, `USUAL_HIT`, or Fang Root's mix. Rerun six seeds after any of them.
