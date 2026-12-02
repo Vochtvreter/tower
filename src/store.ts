@@ -67,10 +67,8 @@ export const ui = {
   tab: 'build' as Tab,
   selectedItem: null as number | null,
   selectedSkill: null as string | null,
-  /** The skill tree node shown in the Tree tab's detail card. */
-  selectedNode: null as string | null,
-  /** Asking before the skill tree is taken back. */
-  confirmTreeReset: false,
+  /** The row of the skill tree described under it, or null to let the tab pick one. */
+  treeRow: null as number | null,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
@@ -275,7 +273,6 @@ export function setTab(tab: Tab) {
   act(() => {
     ui.tab = tab;
     ui.tip = null;
-    ui.confirmTreeReset = false;
   });
 }
 
@@ -286,7 +283,7 @@ export function pickClass(classId: ClassId) {
       enterTower(game);
       ui.selectedItem = null;
       ui.selectedSkill = null;
-      ui.selectedNode = null;
+      ui.treeRow = null;
       ui.camera = 'tower';
     }
     ui.planner = null;
@@ -367,8 +364,7 @@ export function resetProgress() {
   ui.tab = 'build';
   ui.selectedItem = null;
   ui.selectedSkill = null;
-  ui.selectedNode = null;
-  ui.confirmTreeReset = false;
+  ui.treeRow = null;
   ui.tip = null;
   ui.confirmReset = false;
   ui.milestones = [];

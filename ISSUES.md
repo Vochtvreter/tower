@@ -54,22 +54,9 @@ Found 2026-12-02. Levels give only points now, with no automatic health or
 power, so a player who never opens the Build tab grows only through gear. The
 gate card and the Build tab badge already call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
-automatic spend.
-
-## The Knight's progress in tower II comes in lumps
-
-Found 2026-12-02, after fixing the Knight's Fang Root wall (Iron Will now holds
-armor against big hits and halves poison; Shield Bash starts an enemy's fury
-over). Six seeds by hand (bot, seeds 1 to 6 × 7919): the Knight clears the
-Fangs in 134 to 194 minutes and spends 8 to 63 on Fang Root, level with the
-Spellwright (137 to 180, and 23 to 61 on Fang Root). But on two of the six
-seeds one floor still takes 43 to 46% of his climb (the test's ceiling is 40%;
-its own seed is at 27%), against at most 35% for the Spellwright. It is not a
-wall on one floor: when he first reaches floor 11 or 12, most of his climbs
-still die on floors 9 to 11 (Spire Serpents), and one lucky climb then carries
-him through two floors at once. The bot's point split also leaves about 2
-rooms on the table there (see above), so a player who builds well gets through
-sooner than the bot.
+automatic spend. The same goes for a row of the skill tree with nothing chosen
+in it: a new row is not filled by itself, and the level bar, the log, the Tree
+and Build tabs and the gate card call it out instead.
 
 ## Gold has little to buy
 
@@ -79,3 +66,25 @@ climber holds rares of their kinds the shop has nothing for them. A
 bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
 still pays for new stock, but nothing meaningful scales with it. Needs a new
 use for gold (one that does not bring back an item score or an equip-best).
+
+## In the Twin Fangs, Siphon Verse leads Ward Page
+
+Found 2026-12-02, with the skill tree as rows of two. Each row's two skills
+were tuned to come out close in forecasts (bot-played saves, seed 7919, 40
+climbs each, the bot's other picks kept). They do in the Spire: no pair is
+more than 0.7 rooms apart. In the Fangs two Spellwright pairs lean one way:
+
+| Checkpoint | Ward Page / Siphon Verse | Frost Script / Glacial Tomb | each row left empty |
+| --- | --- | --- | --- |
+| Fangs F7 | 12.9 / 14.0 | 14.0 / 13.8 | 11.6 / 12.5 |
+| Fangs F9 | 15.4 / 16.2 | 16.2 / 15.3 | 14.5 / 14.7 |
+| Fangs F11 | 18.8 / 20.7 | 20.7 / 19.9 | 16.8 / 17.0 |
+
+Healing answers poison and a ward does not, so Siphon pulls ahead the longer a
+climb runs into venom. Frost Script's lead over Glacial Tomb is smaller (up to
+0.9 rooms at the top) and may be luck between checkpoints. A lean by tower is
+what the rows are for (Iron Will leads Riposte in the Fangs by 0.6 to 1.6
+rooms for the same reason, and the two are even in the Spire), but 2 rooms is
+more than a pick should decide. If Ward Page should hold its own there, the
+lever is something wards do about poison, not a bigger ward: a bigger ward
+also lifts it in the Spire, where it is even now.

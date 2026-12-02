@@ -113,20 +113,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   layout from that data; a new tower needs a theme block in `styles.css` and a
   silhouette on the Towers screen. Pacing for every tower is pinned in
   `src/game/balance.test.ts`: retune there, with the bot, not by feel.
-- Skill tree: the nodes are `TREE` in `src/game/data.ts`, one tree per class.
-  Each node names its `parent` and the list is depth first; `TreeTab.tsx`
-  lays the tree out from that alone (leaves side by side, parents centred over
-  their children), so reshaping the tree is a data change. A node opens when
-  its parent has `rankToOpen` ranks, and a minor also needs its skill known.
-  What every skill does with the tree counted in comes from `skillNumbers` in `src/game/sim.ts`:
+- Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
+  class: the class's own skill first, then rows of two skills that do the same
+  job in different ways, each opening at a level. The climber uses one skill
+  per open row (`c.skills`, kept in shape by `tidySkills` in `sim.ts`); every
+  skill in use fights. There are no slots, no skill points and no currency,
+  and switching is free: keep it that way, the choice is the point.
+  `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
+  change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
-  there, so a minor upgrade is one line in `skillNumbers`. A new tree skill is a
-  `SkillDef` with `tree: true`, a node, its numbers, a 12-grid icon in
-  `sprites.tsx`, and, if it fires as a move, an `ActKind`, pose, effect and
-  `Sfx` like any other skill. Tree XP is a separate pool (`treeXp`) filled by
-  every XP earned; spending it never touches the level. The balance bot walks
-  the tree and picks skills by `SKILL_ORDER` in `bot.ts`; after changing tree
-  numbers, compare skills with forecasts and rerun the pacing test.
+  there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
+  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
+  `ActKind`, pose, effect and `Sfx` like any other skill. The two skills of a
+  row should stay close in forecasts overall and differ by situation (tower,
+  build): after changing their numbers, forecast both against each other and
+  against an empty row at a few checkpoints in both towers, then rerun the
+  pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.

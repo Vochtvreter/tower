@@ -76,24 +76,28 @@ climb keeps running while you manage things.
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills.** Up to five slots, opening at levels 1, 3, 6, 10 and 20. Skills
-  fire on their own in battle. Each class learns five skills by level; the
-  skill tree adds six more.
-- **Skill tree.** The Tree tab holds one tree per class, drawn growing up
-  from its trunk. The trunk is a minor upgrade to the class's first skill
-  (Cleave, Ember Glyph); it forks into an attacking half and a holding-on
-  half, and those fork again, out to four tips. Minor upgrades have five
-  ranks and make one skill a little better per rank (Cleave hits for 12% more
-  of your power, Second Wind heals 3% more, Bulwark comes back 0.6s sooner
-  and so on); three ranks open what grows out of them. New skills cost a skill
-  point, one every ten levels, and open the minor upgrades above them. Ranks
-  cost XP: every XP earned also lands in a pool to spend in the tree, so
-  spending it never costs a level. The new skills are Rend, War Cry, Last
-  Stand, Executioner, Riposte and Unbroken for the Knight, and Meteor Verse,
-  Glacial Tomb, Quickened Ink, Wildfire, Mirror Page and Lifebind for the
-  Spellwright. They compete with the level skills for slots. The tree can be
-  reset at any time for a full refund, and skill descriptions everywhere show
-  the numbers with the tree counted in.
+- **Skills and the skill tree.** A class's skills are its skill tree, on the
+  Tree tab: rows drawn growing up from a trunk. The trunk is the class's own
+  skill (Cleave, Ember Glyph), always in use. Every row above it opens at a
+  level (3, 6, 10, 20 and 35) and holds two skills that do the same job in
+  different ways. The climber uses one skill from each open row, and every
+  skill in use fights: there are no slots, no skill points and no XP to spend.
+  Choosing is one click and switching back is free at any time, so the
+  question is only which of the two suits the build and the tower. The card
+  under the tree sets a row's two skills side by side with the numbers the
+  climber would get.
+  - Knight: Shield Bash or War Cry (control), Iron Will or Riposte (guard),
+    Second Wind or Unbroken (recovery), Bulwark or Last Stand (last line),
+    Rend or Executioner (finisher).
+  - Spellwright: Ward Page or Siphon Verse (protection), Frost Script or
+    Glacial Tomb (control), Storm Canto or Meteor Verse (power), Mirror Page
+    or Lifebind (binding), Wildfire or Quickened Ink (mastery).
+
+  The two skills of a row are close overall and differ by situation: Iron
+  Will halves poison and is the pick in the Twin Fangs, where Riposte falls
+  behind; in the Spire they are even. A new row is named on the level bar
+  before it opens, then called out in the log, on the Tree tab's badge, on the
+  Build tab and on the gate card until something is chosen.
 - **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
   equipped: gear drops from enemies (with a guarantee after a dry spell) or is
   bought at the gate. Every slot has at least three **kinds** for each class,
@@ -189,7 +193,8 @@ climb keeps running while you manage things.
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, so the top of a
 tower is a slope and not a wall: an efficient player who uses the skill tree
-clears the Spire in about two hours and the Fangs in three to four and a half more. A new
+clears the Spire in about two hours and the Fangs in two and a half to three
+and a half more. A new
 tower starts fast (the first climb gets several floors in) before it slows
 again.
 `src/game/balance.test.ts` pins all of this down.
@@ -215,7 +220,7 @@ when loaded. There is no offline progress yet.
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
-| `src/ui/TreeTab.tsx` | The skill tree tab: the three branches, the node being looked at, buying ranks and skills |
+| `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel |
 | `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |

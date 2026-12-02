@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth, skillSlots } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, floorDepth } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -34,7 +34,6 @@ import {
   rerollShop,
   retreat,
   step,
-  toggleSkill,
   towerOpen,
   unequipSlot,
   unspentPoints,
@@ -648,19 +647,6 @@ describe('building a character', () => {
     expect(allocate(g, 'speed', -1)).toBe(false);
     expect(unspentPoints(c)).toBe(7);
   });
-
-  it('limits equipped skills to the unlocked slots', () => {
-    const g = atGate();
-    const c = hero(g);
-    expect(skillSlots(1)).toBe(1);
-    expect(skillSlots(10)).toBe(4);
-    expect(toggleSkill(g, 'bash')).toBe(false);
-    c.level = 3;
-    expect(toggleSkill(g, 'bash')).toBe(true);
-    expect(toggleSkill(g, 'ember')).toBe(false);
-    expect(toggleSkill(g, 'cleave')).toBe(true);
-    expect(c.skills).toEqual(['bash']);
-  });
 });
 
 describe('towers', () => {
@@ -913,9 +899,9 @@ describe('applying a whole build', () => {
       expect(JSON.stringify(g.save)).toBe(before);
     };
     refuse({ ...build, points: { ...build.points, power: 80 } }, /more stat points/);
-    refuse({ ...build, skills: ['cleave', 'bash', 'ironwill', 'secondwind'] }, /skill slots/);
-    refuse({ ...build, skills: ['bulwark'] }, /not unlocked/);
-    refuse({ ...build, skills: ['ember'] }, /not unlocked/);
+    refuse({ ...build, skills: ['cleave', 'bash', 'warcry'] }, /same row/);
+    refuse({ ...build, skills: ['bulwark'] }, /not open/);
+    refuse({ ...build, skills: ['ember'] }, /not open/);
     refuse({ ...build, equipment: { ...build.equipment, weapon: blade(9999) } }, /no longer yours/);
     refuse({ ...build, equipment: { ...build.equipment, offhand: offered } }, /cannot be worn there/);
   });

@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, SLOT_UNLOCKS, TOWERS, floorRuns, skillSlots } from '../game/data';
-import { currentRoom, hero } from '../game/sim';
+import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, floorRuns } from '../game/data';
+import { chosenIn, currentRoom, hero } from '../game/sim';
 import type { Fx } from '../game/types';
 import { game, heroStatsNow, setCamera, ui } from '../store';
 import { ROOM_H, ROOM_W } from './stage';
@@ -132,7 +132,6 @@ export function RoomView() {
   const timed = run.phase === 'walk' || run.phase === 'climb';
 
   const enemySize = e ? enemySizeOf(e) : 96;
-  const slots = skillSlots(c.level);
   const leveled = run.time - run.leveledAt < 2.2;
 
   // The climber's current move and standing state pick the class animation.
@@ -414,11 +413,15 @@ export function RoomView() {
               <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
             </div>
             <div class="skill-row">
-              {SLOT_UNLOCKS.map((_, i) => (
-                <div key={i} style={css({ width: 48 })}>
-                  <SkillTile id={c.skills[i]} run={run} size={48} lockedLabel={i >= slots ? `Locked until level ${SLOT_UNLOCKS[i]}` : undefined} />
-                </div>
-              ))}
+              {SKILL_ROWS[c.classId].map((row, i) => {
+                const id = chosenIn(c, i);
+                const label = c.level < row.level ? `${row.skills.map((s) => SKILLS[s].name).join(' or ')}: opens at level ${row.level}` : `${row.skills.map((s) => SKILLS[s].name).join(' or ')}: choose one in the skill tree`;
+                return (
+                  <div key={i} style={css({ width: 48 })}>
+                    <SkillTile id={id} run={run} size={48} lockedLabel={id ? undefined : label} />
+                  </div>
+                );
+              })}
             </div>
           </div>
 

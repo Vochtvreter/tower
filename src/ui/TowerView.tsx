@@ -2,14 +2,15 @@ import { Component } from 'preact';
 import type { CSSProperties } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unspentPoints } from '../game/sim';
+import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unchosenRows, unspentPoints } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { SLOTS } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, openPlanner, setCamera, setTab, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { act, game, go, openPlanner, setCamera, setTab, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
 import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
+import { focusRow } from './TreeTab';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -302,6 +303,8 @@ function chores(): Chore[] {
   const out: Chore[] = [];
   const points = unspentPoints(c);
   if (points > 0) out.push({ id: 'points', open: () => setTab('build'), icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
+  const waiting = unchosenRows(c);
+  if (waiting.length > 0) out.push({ id: 'skills', open: () => act(() => focusRow(waiting[0])), icon: 'star', text: waiting.length === 1 ? 'A new skill to choose in the tree' : `${waiting.length} skills to choose in the tree` });
   const empty = SLOTS.filter((slot) => !c.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
   if (empty > 0) out.push({ id: 'empty', open: () => setTab('items'), icon: 'armor', text: `${empty} empty ${empty === 1 ? 'slot' : 'slots'} you have an item for` });
   const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;

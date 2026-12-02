@@ -1,5 +1,5 @@
 import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillKnown, skillText } from '../game/sim';
+import { buyPrice, canUse, cleaveEvery, hero, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -249,7 +249,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
   const icon = Math.round(size * 0.72);
   if (!id) {
     return (
-      <div class="tile empty skill" style={css({ height: size })} role="img" aria-label={lockedLabel ?? 'Empty skill slot'} {...(lockedLabel ? tipProps('Locked slot', lockedLabel) : {})}>
+      <div class="tile empty skill" style={css({ height: size })} role="img" aria-label={lockedLabel ?? 'No skill'} tabIndex={lockedLabel ? 0 : undefined} {...(lockedLabel ? tipProps('Skill tree', lockedLabel) : {})}>
         {lockedLabel && <Sprite name="lock" size={icon} />}
       </div>
     );
@@ -288,8 +288,8 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
       {overlay}
     </>
   );
-  // Once the climber has the skill, describe it with their tree upgrades and gear counted in.
-  const desc = skillKnown(hero(game), id) ? skillText(hero(game), id, stats) : skill.desc;
+  // Described with the climber's speed and gear counted in.
+  const desc = skillText(hero(game), id, stats);
   const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (

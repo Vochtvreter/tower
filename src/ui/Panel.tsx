@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_POINT_EVERY, SLOT_NAME, SLOT_UNLOCKS, STAT_INFO, blockShare, classSkills, skillSlots, statText, xpToNext } from '../game/data';
+import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
@@ -9,11 +9,9 @@ import {
   itemName,
   itemSlot,
   owned,
-  skillChoices,
-  skillKnown,
+  chosenIn,
   skillText,
-  toggleSkill,
-  unspentSkillPoints,
+  unchosenRows,
   unequipSlot,
   unspentPoints,
 } from '../game/sim';
@@ -26,7 +24,7 @@ import { css } from './css';
 import { BuildForecastStrip } from './ForecastView';
 import { Hold } from './Hold';
 import { Sprite } from './sprites';
-import { TreeTab, treeReady } from './TreeTab';
+import { TreeTab, focusRow } from './TreeTab';
 
 /* ------------------------------------------------------------------ */
 /* Using the height of a tall panel                                    */
@@ -44,9 +42,8 @@ import { TreeTab, treeReady } from './TreeTab';
  */
 const SLACK = { build: 4, tree: 10, items: 124 };
 const SKILL_LIST_COST = 162;
-/** Each skill the tree adds to the list, and the extra height of two rows of skill tiles. */
+/** Each skill in use past the fifth adds a line to the list. */
 const SKILL_LINE_COST = 45;
-const TWO_ROWS_COST = 26;
 const WORN_ROWS_COST = 282;
 /** The hint under the collection, and the tallest card a selected item can need there. */
 const ITEM_HINT_H = 85;
@@ -81,15 +78,9 @@ function HeroHeader() {
   const inRoom = ui.camera === 'room' && run.phase !== 'gate';
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
-  const nextSkill = classSkills(c.classId).find((s) => s.unlock === nextLevel);
-  const nextUp = nextSkill
-    ? `Level ${nextLevel} unlocks ${nextSkill.name}`
-    : SLOT_UNLOCKS.includes(nextLevel)
-      ? `Level ${nextLevel} opens a skill slot`
-      : nextLevel % SKILL_POINT_EVERY === 0
-        ? `Level ${nextLevel}: a skill point`
-        : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
-  const big = !!nextSkill || nextLevel % SKILL_POINT_EVERY === 0;
+  const nextRow = SKILL_ROWS[c.classId].find((r) => r.level === nextLevel);
+  const nextUp = nextRow ? `Level ${nextLevel}: ${nextRow.skills.map((id) => SKILLS[id].name).join(' or ')}` : `Level ${nextLevel}: +${POINTS_PER_LEVEL} stat points`;
+  const big = !!nextRow;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
@@ -194,22 +185,18 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
 function BuildTab() {
   const c = hero(game);
   const spare = unspentPoints(c);
-  const slots = skillSlots(c.level);
-  const nextSlot = SLOT_UNLOCKS[slots];
-  // The level skills, then any the skill tree has unlocked.
-  const skills = skillChoices(c).map((id) => SKILLS[id]);
-  const shown = SKILLS[ui.selectedSkill ?? ''] && skills.includes(SKILLS[ui.selectedSkill!]) ? SKILLS[ui.selectedSkill!] : SKILLS[c.skills[0]] ?? skills[0];
-  // Up to six skills fit on a row. Once the tree adds more they take two rows of smaller tiles, without the tags.
-  const twoRows = skills.length > 6;
-  const perRow = twoRows ? Math.ceil(skills.length / 2) : Math.max(5, skills.length);
-  // A tall panel lists every skill's description; otherwise only the selected one is described.
-  const room = spareHeight('build') - (twoRows ? TWO_ROWS_COST : 0);
-  const listAll = room >= SKILL_LIST_COST + (skills.length - 5) * SKILL_LINE_COST;
-  const left = room - (listAll ? SKILL_LIST_COST + (skills.length - 5) * SKILL_LINE_COST : 0);
+  const rows = SKILL_ROWS[c.classId];
+  const shown = SKILLS[ui.selectedSkill ?? ''] && c.skills.includes(ui.selectedSkill!) ? SKILLS[ui.selectedSkill!] : SKILLS[c.skills[0]];
+  // A tall panel describes every skill in use; otherwise only the selected one.
+  const room = spareHeight('build');
+  const lines = c.skills.length;
+  const listAll = room >= SKILL_LIST_COST + (lines - 5) * SKILL_LINE_COST;
+  const left = room - (listAll ? SKILL_LIST_COST + (lines - 5) * SKILL_LINE_COST : 0);
   const rowGrow = share(listAll ? left : left * 0.6, STAT_IDS.length, listAll ? 16 : 20);
   const rowHeight = 42 + rowGrow;
-  const tileSize = (twoRows ? 42 : 64) + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, twoRows ? 12 : 28));
-  const lineGrow = listAll ? share(left - rowGrow * STAT_IDS.length, skills.length, 14) : 0;
+  const tileSize = 56 + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, 24));
+  const lineGrow = listAll ? share(left - rowGrow * STAT_IDS.length, lines, 14) : 0;
+  const waiting = unchosenRows(c).length;
   return (
     <div class="tab-body spread">
       <section class="block">
@@ -231,58 +218,68 @@ function BuildTab() {
       <section class="block">
         <div class="row-between">
           <h2>{c.classId === 'knight' ? 'Skills' : 'Spells'}</h2>
-          <span class="muted fs14">
-            Click to switch on or off · {c.skills.length} of {slots} slots{nextSlot ? ` · next at level ${nextSlot}` : ''}
-          </span>
+          {waiting > 0 ? (
+            <button type="button" class="points link" onClick={() => act(() => focusRow(unchosenRows(c)[0]))}>
+              {waiting === 1 ? 'A skill to choose' : `${waiting} skills to choose`} in the tree
+            </button>
+          ) : (
+            <span class="muted fs14">One from each row of the skill tree</span>
+          )}
         </div>
-        <div class={`skill-pick ${twoRows ? 'tight' : ''}`} style={css({ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` })}>
-          {skills.map((skill) => {
-            const locked = !skillKnown(c, skill.id);
-            const on = c.skills.includes(skill.id);
+        <div class="skill-pick" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>
+          {rows.map((row, i) => {
+            const id = chosenIn(c, i);
+            const open = c.level >= row.level;
+            if (!id) {
+              return (
+                <div key={i} class={`pick ${open ? 'waiting' : 'locked'}`}>
+                  <button
+                    type="button"
+                    class="tile empty skill"
+                    style={css({ height: tileSize })}
+                    aria-label={open ? `Choose ${row.skills.map((s) => SKILLS[s].name).join(' or ')} in the skill tree` : `Opens at level ${row.level}`}
+                    onClick={() => act(() => focusRow(i))}
+                    {...tipProps(open ? 'Choose a skill' : `Level ${row.level}`, `${row.skills.map((s) => SKILLS[s].name).join(' or ')}. ${open ? 'Pick one in the skill tree.' : `This row of the skill tree opens at level ${row.level}.`}`)}
+                  >
+                    <Sprite name={open ? 'star' : 'lock'} size={Math.round(tileSize * (open ? 0.4 : 0.72))} />
+                  </button>
+                  {!listAll && <span class="pick-tag">{open ? 'Choose' : `Level ${row.level}`}</span>}
+                </div>
+              );
+            }
             return (
-              <div key={skill.id} class={`pick ${on ? 'on' : ''} ${locked ? 'locked' : ''}`}>
-                <SkillTile
-                  id={skill.id}
-                  size={tileSize}
-                  selected={on}
-                  onClick={() =>
-                    act(() => {
-                      ui.selectedSkill = skill.id;
-                      if (locked) return;
-                      if (on) toggleSkill(game, skill.id);
-                      else if (!toggleSkill(game, skill.id)) toast('All skill slots are in use. Switch one off first.', 'bad');
-                    })
-                  }
-                />
-                {!listAll && !twoRows && <span class="pick-tag">{locked ? `Level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>}
+              <div key={i} class={`pick on ${shown.id === id ? 'shown' : ''}`}>
+                <SkillTile id={id} size={tileSize} selected={shown.id === id} onClick={() => act(() => { ui.selectedSkill = id; })} />
+                {!listAll && <span class="pick-tag">{row.role}</span>}
               </div>
             );
           })}
         </div>
         {listAll ? (
           <div class="skill-list">
-            {skills.map((skill) => {
-              const locked = !skillKnown(c, skill.id);
-              const on = c.skills.includes(skill.id);
-              return (
-                <div key={skill.id} class={`skill-line ${on ? 'on' : ''} ${locked ? 'locked' : ''}`} style={css({ minHeight: 43 + lineGrow })}>
-                  <div class="row-between baseline">
-                    <span class="pix13">{skill.name}</span>
-                    <span class="fs14">{locked ? `Unlocks at level ${skill.unlock}` : on ? 'In use' : 'Off'}</span>
-                  </div>
-                  <div class="skill-desc">{locked ? skill.desc : skillText(c, skill.id)}</div>
+            {c.skills.map((id) => (
+              <div key={id} class="skill-line on" style={css({ minHeight: 43 + lineGrow })}>
+                <div class="row-between baseline">
+                  <span class="pix13">{SKILLS[id].name}</span>
+                  <span class="fs14">{rows.find((r) => r.skills.includes(id))!.role}</span>
                 </div>
-              );
-            })}
+                <div class="skill-desc">{skillText(c, id)}</div>
+              </div>
+            ))}
           </div>
         ) : (
           <div class="skill-detail">
             <div class="row-between baseline">
               <span class="pix14 amber">{shown.name}</span>
-              {twoRows && <span class="muted fs14">{!skillKnown(c, shown.id) ? `Level ${shown.unlock}` : c.skills.includes(shown.id) ? 'In use' : 'Off'}</span>}
+              {rows[0].skills.includes(shown.id) ? (
+                <span class="muted fs14">Your class's own skill</span>
+              ) : (
+                <button type="button" class="link fs14" onClick={() => act(() => focusRow(rows.findIndex((r) => r.skills.includes(shown.id))))}>
+                  Switch in the tree
+                </button>
+              )}
             </div>
-            <div class="soft">{skillKnown(c, shown.id) ? skillText(c, shown.id) : shown.desc}</div>
-            {!skillKnown(c, shown.id) && <div class="muted fs14">Unlocks at level {shown.unlock}.</div>}
+            <div class="soft">{skillText(c, shown.id)}</div>
           </div>
         )}
       </section>
@@ -463,15 +460,15 @@ interface TabInfo {
   tone?: string;
 }
 
-/** The tabs and what their badges say: points to spend, something to buy in the tree, better items. */
+/** The tabs and what their badges say: points to spend, skills to choose in the tree, better items. */
 function panelTabs(): TabInfo[] {
   const c = hero(game);
   const spare = unspentPoints(c);
   const upgrades = game.save.collection.filter(isUpgrade).length;
-  const skillPoints = unspentSkillPoints(c);
+  const waiting = unchosenRows(c).length;
   return [
     { id: 'build', label: 'Build', badge: spare > 0 ? String(spare) : undefined },
-    { id: 'tree', label: 'Tree', badge: skillPoints > 0 ? String(skillPoints) : treeReady(c) ? '+' : undefined, tone: skillPoints > 0 ? undefined : 'good' },
+    { id: 'tree', label: 'Tree', badge: waiting > 0 ? String(waiting) : undefined },
     { id: 'items', label: 'Items', badge: upgrades > 0 ? String(upgrades) : undefined, tone: 'good' },
   ];
 }
@@ -479,7 +476,7 @@ function panelTabs(): TabInfo[] {
 export function Panel() {
   // The tabs show the save and the panel's own state, never the climb, so while a
   // climb moves they only redraw when the save, the layout or the UI changed.
-  // Their badges come from the save too (checking the whole tree is not cheap).
+  // Their badges come from the save too.
   const inputs = `${changeCount()}|${JSON.stringify(ui.layout)}|${saveShown()}`;
   const shown = useRef<{ inputs: string; tabs: TabInfo[] } | null>(null);
   const same = shown.current?.inputs === inputs;
