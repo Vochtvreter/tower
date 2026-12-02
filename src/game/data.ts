@@ -10,9 +10,8 @@ export interface ClassDef {
   heroName: string;
   tagline: string;
   accent: string;
+  /** Stats before any points or items. Levels add nothing on their own: they bring points to spend. */
   base: Record<StatId, number>;
-  /** Automatic growth per level gained. */
-  perLevel: { health: number; power: number };
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
   /** The item type this class uses in each slot. Climbers start with nothing equipped. */
@@ -28,7 +27,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
     accent: '#ffb84a',
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
-    perLevel: { health: 9, power: 1.0 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
     attackVerb: 'slashes',
@@ -40,7 +38,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Casts from books. Fragile, but ends fights fast with written spells.',
     accent: '#3fe0c5',
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
-    perLevel: { health: 5, power: 0.9 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
     attackVerb: 'blasts',
@@ -55,13 +52,29 @@ export const POINT_VALUE: Record<StatId, number> = {
   speed: 0.03,
 };
 
-export const POINTS_PER_LEVEL = 3;
+/** Every level gives this many points; it is all a level gives, so how they are spent is the build. */
+export const POINTS_PER_LEVEL = 4;
+
+/**
+ * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
+ * each second adds this share to an enemy's damage. Ending fights fast is a
+ * defense of its own, which is the job health cannot do.
+ */
+export const ENEMY_FURY = 0.03;
+export const FURY_GRACE = 5;
+/** Fury stops growing here: an enemy never hits more than this many times as hard. */
+export const FURY_MAX = 2;
+
+/** How much harder an enemy hits after fighting for `age` seconds. */
+export function furyOf(age: number): number {
+  return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
+}
 
 export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
-  health: { name: 'Health', hint: 'You fall when it reaches 0.', color: '#e5484d' },
-  armor: { name: 'Armor', hint: 'Blocks a share of every hit you take.', color: '#6c9bf0' },
-  power: { name: 'Power', hint: 'Damage each of your hits deals.', color: '#ffb84a' },
-  speed: { name: 'Speed', hint: 'How many times you hit per second.', color: '#8be05c' },
+  health: { name: 'Health', hint: 'You fall when it reaches 0. Every heal and ward is a share of it, and it carries you through the big hits armor cannot stop.', color: '#e5484d' },
+  armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
+  power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
+  speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
   crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from items.', color: '#ffd166' },
   regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from items.', color: '#3fe0c5' },
 };
@@ -96,9 +109,27 @@ export function xpToNext(level: number): number {
   return Math.round(30 * Math.pow(level, 1.62));
 }
 
-/** Share of a hit that armor blocks, 0..1. */
-export function blockShare(armor: number): number {
-  return armor / (armor + 100);
+/**
+ * How big a hit counts as for armor when it is the usual size for its depth.
+ * Enemy hits are measured against this; a climber's hits count as the damage
+ * they deal.
+ */
+export const HIT_SIZE = 100;
+/**
+ * The usual enemy hit at a depth, as a share of that depth's base enemy power:
+ * the enemies that roam deep floors (Bone Guards, Serpents, Gargoyles) hit a
+ * bit above the base. Bats and spiders come in under it, wraiths and bosses over.
+ */
+export const USUAL_HIT = 1.2;
+
+/**
+ * Share of a hit that armor blocks, 0..1. The bigger the hit, the less of it
+ * armor stops: armor shrugs off swarms of small bites and barely dents a
+ * boss's slam, while a big hit (power, a crit, a heavy skill) punches through
+ * an armored enemy where quick small ones glance off.
+ */
+export function blockShare(armor: number, hit = HIT_SIZE): number {
+  return armor <= 0 ? 0 : armor / (armor + Math.max(1, hit));
 }
 
 /* ------------------------------------------------------------------ */
@@ -122,8 +153,8 @@ export interface SkillDef {
 
 export const SKILLS: Record<string, SkillDef> = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 220% power.', unlock: 1, kind: 'nth', nth: 4 },
-  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: 'Every 8s: hit for 100% power and stun the enemy for 1.5s.', unlock: 3, kind: 'cooldown', cooldown: 8 },
-  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'While below half health, your armor counts 40% higher.', unlock: 5, kind: 'passive' },
+  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 100% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", unlock: 3, kind: 'cooldown', cooldown: 8 },
+  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 40% higher.', unlock: 5, kind: 'passive' },
   secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 30% of your health. 20s cooldown.', unlock: 8, kind: 'cooldown', cooldown: 20 },
   bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', unlock: 10, kind: 'cooldown', cooldown: 10 },
 
@@ -276,84 +307,112 @@ export function classTree(classId: ClassId): TreeNode[] {
 /* ------------------------------------------------------------------ */
 
 /**
- * A kind of item. Every kind only gives things; what sets kinds apart is what
- * each one does not give. There is no best kind for a slot, only the one that
- * suits the build.
+ * A kind of item. Every kind is a trade-off: stats and often one thing stats
+ * cannot do, against a cost to one of your stats. The cost is a share of the
+ * stat's total and stays the same in every tier and rarity, so a bigger item
+ * of a kind is always better than a smaller one; which kind to wear is the
+ * player's call.
  */
 export interface ItemKind {
   id: string;
   slot: Slot;
   classId: ClassId | null;
   name: string;
-  /** Stats of a common, tier I, unupgraded item of this kind. */
+  /** Stats of a common, tier I item of this kind. */
   stats: Partial<Record<BonusStat, number>>;
   /** The one thing this kind does that stats do not. It does not grow with tier. */
   effect?: { id: EffectId; value: number; text: string };
+  /** What wearing it costs: this share of the stat's total, after everything else is added up. */
+  cost: { stat: StatId; share: number };
 }
 
 export const ITEM_KINDS: Record<string, ItemKind> = {
   /* Knight: weapons */
-  sword: { id: 'sword', slot: 'weapon', classId: 'knight', name: "Duelist's Blade", stats: { power: 5.5, speed: 0.06, crit: 3 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' } },
-  axe: { id: 'axe', slot: 'weapon', classId: 'knight', name: 'Greataxe', stats: { power: 8 }, effect: { id: 'cleaveFaster', value: 1, text: 'Cleave swings every 3rd hit instead of every 4th' } },
-  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 5 }, effect: { id: 'armorDamage', value: 0.12, text: 'Adds 12% of your armor to your power' } },
+  sword: { id: 'sword', slot: 'weapon', classId: 'knight', name: "Duelist's Blade", stats: { power: 9.9, speed: 0.11, crit: 5 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'health', share: 0.08 } },
+  axe: { id: 'axe', slot: 'weapon', classId: 'knight', name: 'Greataxe', stats: { power: 14 }, effect: { id: 'cleaveFaster', value: 1, text: 'Cleave swings every 3rd hit instead of every 4th' }, cost: { stat: 'armor', share: 0.12 } },
+  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 11 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.06 } },
   /* Knight: off hand */
-  shield: { id: 'shield', slot: 'offhand', classId: 'knight', name: 'Tower Shield', stats: { armor: 13.5 }, effect: { id: 'reflect', value: 0.4, text: 'Deals 40% of the damage your armor blocks back to the attacker' } },
-  buckler: { id: 'buckler', slot: 'offhand', classId: 'knight', name: 'Buckler', stats: { armor: 3.6, speed: 0.05 }, effect: { id: 'avoid', value: 0.12, text: '12% chance to block a hit completely' } },
+  shield: { id: 'shield', slot: 'offhand', classId: 'knight', name: 'Tower Shield', stats: { armor: 24 }, effect: { id: 'reflect', value: 0.4, text: 'Deals 40% of the damage your armor blocks back to the attacker' }, cost: { stat: 'speed', share: 0.1 } },
+  buckler: { id: 'buckler', slot: 'offhand', classId: 'knight', name: 'Buckler', stats: { armor: 6.5, speed: 0.09 }, effect: { id: 'avoid', value: 0.12, text: '12% chance to block a hit completely' }, cost: { stat: 'health', share: 0.06 } },
+  horn: { id: 'horn', slot: 'offhand', classId: 'knight', name: 'War Horn', stats: { health: 25, power: 3.6 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' }, cost: { stat: 'armor', share: 0.1 } },
   /* Knight: armor */
-  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 9, health: 30 } },
-  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 16, power: 1.8 }, effect: { id: 'fury', value: 0.3, text: 'Up to 30% more power as your health runs out' } },
+  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 18, health: 60 }, cost: { stat: 'speed', share: 0.06 } },
+  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 29, power: 3.2 }, effect: { id: 'fury', value: 0.35, text: 'Up to 35% more power as your health runs out' }, cost: { stat: 'armor', share: 0.12 } },
+  pilgrim: { id: 'pilgrim', slot: 'armor', classId: 'knight', name: "Pilgrim's Mail", stats: { health: 38, armor: 6.5, regen: 1.4 }, effect: { id: 'leech', value: 0.02, text: 'Heals you for 2% of the damage you deal' }, cost: { stat: 'power', share: 0.08 } },
 
   /* Spellwright: weapons */
-  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 6.8 }, effect: { id: 'spellPower', value: 0.5, text: 'Spells that fire on a timer deal 50% more damage' } },
-  folio: { id: 'folio', slot: 'weapon', classId: 'spellwright', name: 'Storm Folio', stats: { power: 5.5, speed: 0.07, crit: 3 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' } },
-  psalter: { id: 'psalter', slot: 'weapon', classId: 'spellwright', name: 'Blood Psalter', stats: { power: 5.8 }, effect: { id: 'leech', value: 0.04, text: 'Heals you for 4% of the damage you deal' } },
+  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 15 }, effect: { id: 'spellPower', value: 0.75, text: 'Spells that fire on a timer deal 75% more damage' }, cost: { stat: 'armor', share: 0.12 } },
+  folio: { id: 'folio', slot: 'weapon', classId: 'spellwright', name: 'Storm Folio', stats: { power: 12, speed: 0.14, crit: 6 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'armor', share: 0.15 } },
+  psalter: { id: 'psalter', slot: 'weapon', classId: 'spellwright', name: 'Blood Psalter', stats: { power: 12 }, effect: { id: 'leech', value: 0.04, text: 'Heals you for 4% of the damage you deal' }, cost: { stat: 'health', share: 0.07 } },
   /* Spellwright: off hand */
-  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 16, armor: 3.2 }, effect: { id: 'roomWard', value: 0.08, text: 'Enter every fight behind a ward worth 8% of your health' } },
-  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 2.2, crit: 4 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' } },
+  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 34, armor: 6.8 }, effect: { id: 'roomWard', value: 0.12, text: 'Enter every fight behind a ward worth 12% of your health' }, cost: { stat: 'power', share: 0.04 } },
+  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 4.7, crit: 8 }, effect: { id: 'haste', value: 0.12, text: 'Skill cooldowns are 12% shorter' }, cost: { stat: 'health', share: 0.08 } },
+  aegis: { id: 'aegis', slot: 'offhand', classId: 'spellwright', name: 'Runed Aegis', stats: { armor: 20 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.08 } },
   /* Spellwright: armor */
-  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', name: "Scribe's Robe", stats: { health: 30, armor: 5.6 } },
-  mantle: { id: 'mantle', slot: 'armor', classId: 'spellwright', name: 'Windcloak', stats: { health: 13, speed: 0.05 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' } },
+  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', name: "Scribe's Robe", stats: { health: 64, armor: 12 }, cost: { stat: 'speed', share: 0.06 } },
+  mantle: { id: 'mantle', slot: 'armor', classId: 'spellwright', name: 'Windcloak', stats: { health: 28, speed: 0.1 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' }, cost: { stat: 'armor', share: 0.2 } },
+  moss: { id: 'moss', slot: 'armor', classId: 'spellwright', name: 'Mossweave Robe', stats: { health: 56, regen: 2.3 }, cost: { stat: 'power', share: 0.06 } },
 
   /* Trinkets: either class */
-  band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.1 } },
-  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 22, power: 1.8 } },
-  purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 8 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' } },
-  vial: { id: 'vial', slot: 'trinket', classId: null, name: 'Antivenom Vial', stats: { regen: 0.65 }, effect: { id: 'antivenom', value: 0.6, text: 'Poison hurts you 60% less' } },
+  band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.18 }, cost: { stat: 'health', share: 0.05 } },
+  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 40, power: 3.2 }, cost: { stat: 'armor', share: 0.06 } },
+  purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 14 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' }, cost: { stat: 'power', share: 0.05 } },
+  vial: { id: 'vial', slot: 'trinket', classId: null, name: 'Antivenom Vial', stats: { regen: 1.2 }, effect: { id: 'antivenom', value: 0.6, text: 'Poison hurts you 60% less' }, cost: { stat: 'power', share: 0.04 } },
 };
 
 /** Roman numerals for item tiers and towers. */
 export const TIER_NAME = ['I', 'II', 'III', 'IV'];
 /**
  * How big an item's stats are in each tier (index 0 is tier I). Speed and crit
- * multiply everything else, so they grow on the gentler scale.
+ * multiply everything else, so they grow on the gentler scale. Every step is
+ * the same 1.85x, which with RARITY_MULT keeps a tower's uniques ahead of the
+ * next tower's items up to rare and behind its epics (a test checks this).
  */
-export const TIER_SCALE = [1, 1.7, 2.9, 4.9];
+export const TIER_SCALE = [1, 1.85, 3.42, 6.33];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9];
-/** How much more gold a tier's items cost to buy and upgrade. */
+/** How much more gold a tier's items cost to buy. */
 export const TIER_GOLD = [1, 7, 45, 280];
-/** Gold upgrades an item can take, and how much each adds to its stats. */
-export const MAX_PLUS = 5;
-export const PLUS_STEP = 0.18;
 
-/** Multiplier on an item's main stats. */
-export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.15, rare: 1.3, epic: 1.5 };
-/** How many bonus stats an item of this rarity rolls. */
-export const RARITY_AFFIXES: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 3 };
-export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3.6, epic: 6.5 };
-export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff' };
-export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
+/**
+ * Multiplier on an item's stats by rarity. Each step is bigger than the best
+ * quality can add, so a rarer item always beats a commoner one of the same
+ * kind and tier.
+ */
+export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.2, rare: 1.42, epic: 1.68, legendary: 2.2, unique: 2.85 };
+export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3.6, epic: 6.5, legendary: 12, unique: 22 };
+export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff', legendary: '#ff9a3c', unique: '#ff5f7e' };
+export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', unique: 'Unique' };
+/** Rarities that roll a quality, and how big a quality can be (a share of one stat). */
+export const QUALITY_RARITIES: Rarity[] = ['rare', 'epic', 'legendary', 'unique'];
+export const QUALITY_MIN = 0.03;
+/** The most the worn items can take off one stat, however many cost it. */
+export const MAX_COST = 0.5;
+export const QUALITY_MAX = 0.15;
 
-/** Size of a rolled bonus stat on a tier I item, before the quality roll. */
-export const AFFIX: Record<BonusStat, number> = { health: 11, armor: 2.7, power: 1.85, speed: 0.04, crit: 3.5, regen: 0.45 };
+/**
+ * Chances of each rarity, as weights, for each way an item can turn up. The
+ * first number is at the bottom of a tower and the second at the top; floors
+ * in between mix the two, so higher floors find rarer items. A boss is a
+ * little better than the top floor's elites, and is the only source of
+ * uniques. Rare comes within a few climbs; epic takes many, legendary most of
+ * a tower, and unique is something to farm bosses for.
+ */
+export type DropSource = 'normal' | 'good' | 'best' | 'shop';
+export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
+  /* Ordinary enemies */
+  normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
+  /* Elites and chests */
+  good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
+  /* Bosses: the only source of uniques */
+  best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
+  /* The gate shop, by the best floor reached: rare at most, so anything rarer has to be found */
+  shop: { common: [58, 30], uncommon: [34, 46], rare: [8, 24], epic: [0, 0], legendary: [0, 0], unique: [0, 0] },
+};
 
-/** What a common tier I item costs in the shop, and what its first upgrade costs. */
+/** What a common tier I item costs in the shop. */
 export const ITEM_PRICE = 45;
-export const UPGRADE_PRICE = 120;
-/** Each further upgrade of the same item costs this many times the last. */
-export const UPGRADE_GROWTH = 2.6;
 
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
-export const BACKPACK_SIZE = 18;
 /** Chance that an ordinary enemy drops an item. */
 export const DROP_CHANCE = 0.08;
 /** After this many kills without a drop, the next kill is guaranteed to drop one. */
@@ -383,14 +442,14 @@ export interface EnemyDef {
 export const ENEMIES: Record<string, EnemyDef> = {
   slime: { id: 'slime', name: 'Gloom Slime', hp: 1.0, power: 1.0, interval: 1.7, armor: [0, 0], xp: 1 },
   bat: { id: 'bat', name: 'Belfry Bat', hp: 0.6, power: 0.7, interval: 1.0, armor: [0, 0], xp: 0.8 },
-  bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [6, 1.5], xp: 1.4 },
+  bones: { id: 'bones', name: 'Bone Guard', hp: 1.25, power: 1.25, interval: 1.9, armor: [12, 3], xp: 1.4 },
   wraith: { id: 'wraith', name: 'Lantern Wraith', hp: 0.85, power: 1.5, interval: 1.6, armor: [0, 0], xp: 1.5 },
-  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [30, 0], xp: 14, boss: true },
+  warden: { id: 'warden', name: 'The Bell Warden', hp: 4.5, power: 1.5, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
 
   spider: { id: 'spider', name: 'Fang Spider', hp: 0.8, power: 0.8, interval: 1.2, armor: [0, 0], xp: 1.1, venom: true },
   serpent: { id: 'serpent', name: 'Spire Serpent', hp: 1.0, power: 1.15, interval: 1.6, armor: [0, 0], xp: 1.4, venom: true },
-  gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [18, 1.2], xp: 1.6 },
-  matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [30, 0], xp: 14, boss: true, venom: true },
+  gargoyle: { id: 'gargoyle', name: 'Stone Gargoyle', hp: 1.5, power: 1.1, interval: 2.1, armor: [36, 2.4], xp: 1.6 },
+  matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [60, 0], xp: 14, boss: true, venom: true },
 };
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */

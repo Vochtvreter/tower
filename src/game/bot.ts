@@ -1,11 +1,16 @@
 import { TOWERS, blockShare, classTree, rankCost, skillSlots } from './data';
-import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUpgrade, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, rankProblem, sellItem, skillChoices, skillKnown, skillCooldown, skillNumbers, step, unspentPoints, upgradeCost, upgradeItem } from './sim';
+import { allocate, beginClimb, buyItem, buyPrice, buyRank, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, rankProblem, skillChoices, skillKnown, skillCooldown, skillNumbers, step, unspentPoints } from './sim';
 import type { Character, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
+/**
+ * How the bot spreads its points, round and round. Checked against forecasts of
+ * every split in quarters: the knight does best spread evenly, the spellwright
+ * leaning on power with some speed for her spells.
+ */
 const ORDER: Record<string, StatId[]> = {
-  knight: ['power', 'health', 'armor', 'power', 'health', 'speed'],
-  spellwright: ['power', 'health', 'power', 'health', 'armor', 'speed'],
+  knight: ['health', 'power', 'armor', 'speed', 'health', 'power'],
+  spellwright: ['power', 'health', 'speed', 'power', 'health', 'armor'],
 };
 
 /** Damage of the timed skills, as a multiple of power, with the tree counted. */
@@ -77,7 +82,7 @@ function worthWith(g: Game, item: Item): number {
   return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g));
 }
 
-/** Put on whatever in the backpack makes the build worth most, slot by slot. */
+/** Put on whatever in the collection makes the build worth most, slot by slot. */
 function wearWhatSuits(g: Game) {
   const c = hero(g);
   // Twice over, because the best pick for one slot can depend on another (a mace wants armor).
@@ -85,7 +90,7 @@ function wearWhatSuits(g: Game) {
     for (const slot of SLOTS) {
       let best: Item | null = null;
       let worth = buildWorth(c, venomous(g));
-      for (const item of g.save.backpack) {
+      for (const item of g.save.collection) {
         if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
         const w = worthWith(g, item);
         if (w > worth * 1.001) {
@@ -98,7 +103,7 @@ function wearWhatSuits(g: Game) {
   }
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits, shop, sell the rest, upgrade. */
+/** What a sensible player does at the gate: spend points, wear what suits, shop. */
 export function manage(g: Game) {
   const c = hero(g);
   useTree(g);
@@ -119,13 +124,6 @@ export function manage(g: Game) {
       .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
     if (!offers.length || !buyItem(g, offers[0].item.id)) break;
     wearWhatSuits(g);
-  }
-  // The bot carries no spares: anything it did not put on is sold.
-  for (const item of [...g.save.backpack]) sellItem(g, item.id);
-  for (let guard = 0; guard < 50; guard++) {
-    const worn = SLOTS.map((s) => c.equipment[s]).filter((i): i is Item => !!i && canUpgrade(i));
-    worn.sort((a, b) => upgradeCost(a) - upgradeCost(b));
-    if (!worn.length || !upgradeItem(g, worn[0].id)) break;
   }
 }
 

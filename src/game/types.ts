@@ -4,7 +4,7 @@ export type StatId = 'health' | 'armor' | 'power' | 'speed';
 /** Every stat an item can grant: the four core stats plus two item-only ones. */
 export type BonusStat = StatId | 'crit' | 'regen';
 export type Slot = 'weapon' | 'offhand' | 'armor' | 'trinket';
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'unique';
 export type RoomType = 'gate' | 'combat' | 'corridor' | 'bridge' | 'treasure' | 'elite' | 'boss';
 export type Phase = 'gate' | 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'dead' | 'victory';
 export type Outcome = 'fell' | 'retreated' | 'cleared';
@@ -12,17 +12,22 @@ export type Outcome = 'fell' | 'retreated' | 'cleared';
 export const STAT_IDS: StatId[] = ['health', 'armor', 'power', 'speed'];
 export const BONUS_STATS: BonusStat[] = ['health', 'armor', 'power', 'speed', 'crit', 'regen'];
 export const SLOTS: Slot[] = ['weapon', 'offhand', 'armor', 'trinket'];
-export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'unique'];
 
-/** A bonus stat rolled onto an item. `roll` is its quality, 0.7 to 1. */
-export interface Affix {
+/**
+ * The quality of a rare or better item: one of its kind's stats is this much
+ * bigger (0.15 is 15%). Never enough to reach the next rarity.
+ */
+export interface Quality {
   stat: BonusStat;
-  roll: number;
+  bonus: number;
 }
 
 /**
- * An item instance. Its numbers are derived from its kind, tier, rarity,
- * upgrades and affixes. `base` names the kind (an id in ITEM_KINDS).
+ * An item. Its numbers follow from its kind, tower tier, rarity and quality
+ * alone: there is no other randomness and nothing to upgrade. `base` names the
+ * kind (an id in ITEM_KINDS). The collection holds at most one item per kind,
+ * and a better find takes the place (and the id) of the one before it.
  */
 export interface Item {
   id: number;
@@ -30,9 +35,7 @@ export interface Item {
   rarity: Rarity;
   /** Which tower's gear this is: 1 for the first tower, 2 for the second, and so on. */
   tier: number;
-  /** Upgrades bought with gold, 0 to MAX_PLUS. */
-  plus: number;
-  affixes: Affix[];
+  quality?: Quality;
 }
 
 /**
@@ -91,7 +94,8 @@ export type Build = Pick<Character, 'points' | 'skills' | 'equipment'>;
 
 /**
  * A shop item put aside during a climb. It is bought the moment the climber is
- * back at the gate, before the shop restocks, if the gold and backpack room are there.
+ * back at the gate, before the shop restocks, if the gold is there and it is
+ * still better than what the collection holds of its kind.
  */
 export interface Order {
   itemId: number;
@@ -107,11 +111,12 @@ export interface TowerProgress {
 }
 
 export interface Save {
-  version: 3;
+  version: 4;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
-  backpack: Item[];
+  /** Every item owned: at most one per kind, the best one found. Worn items are copies of these. */
+  collection: Item[];
   nextItemId: number;
   runCount: number;
   /** The tower the climber is currently at. */
@@ -139,6 +144,10 @@ export interface Enemy {
   hp: number;
   maxHp: number;
   power: number;
+  /** The usual enemy hit at this depth (base power × USUAL_HIT): a hit this big counts as HIT_SIZE against armor. */
+  scale: number;
+  /** Seconds this enemy has been fighting. */
+  age: number;
   armor: number;
   interval: number;
   timer: number;
@@ -220,9 +229,11 @@ export interface RunResult {
   /** Bonus gold paid for the floor reached. */
   reward: number;
   loot: Item[];
+  /** Ids of the finds in `loot` that were sold because the collection already held as good or better. */
+  sold: number[];
   /** Ordered shop items bought on the way back in. */
   bought: Item[];
-  /** Ordered shop items that could not be bought (short of gold or backpack room), now gone with the old stock. */
+  /** Ordered shop items that could not be bought (short of gold, or something better was found), now gone with the old stock. */
   missed: Item[];
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
@@ -269,7 +280,10 @@ export interface Run {
   kills: number;
   gold: number;
   xp: number;
+  /** Items found on this climb, as found. */
   loot: Item[];
+  /** Ids of the finds that were sold because the collection already held as good or better. */
+  sold: number[];
   log: LogLine[];
   fx: Fx[];
   /** Recent moves by the climber, oldest first. */
@@ -297,6 +311,8 @@ export interface HeroStats {
   armor: number;
   power: number;
   speed: number;
+  /** How many times faster skills recharge thanks to speed: the square root of speed over the class's base speed. */
+  tempo: number;
   /** Chance in percent that a hit deals double damage. */
   crit: number;
   /** Health restored per second while climbing. */

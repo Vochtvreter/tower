@@ -434,7 +434,7 @@ export function RoomView() {
           </div>
 
           <Keep deps={[run.floor, run.room, run.beatenBefore, run.towerId, changeCount()]}>
-              <Minimap />
+            <Minimap />
           </Keep>
         </div>
       </div>
