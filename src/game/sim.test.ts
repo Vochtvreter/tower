@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, HIT_SIZE, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TEMPER_MAX, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWERS, TOWER_ORDER, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, eliteHp, enemySteps, floorDepth, hitSize, xpToNext } from './data';
+import { blockShare, CLASS_IDS, climbReward, CROOKED_SPIRE, DEPTH_KNEE, depthSteps, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, enemySteps, FLOOR_HP_BASE, FLOOR_POWER_BASE, floorDepth, HIT_SIZE, hitSize, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, T_GATE, TEMPER_MAX, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWER_ORDER, TOWERS, TWIN_FANGS, VENOM_TIME, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -360,7 +360,7 @@ describe('items', () => {
   });
 
   it('gives every class at least three kinds to choose from in every slot', () => {
-    for (const classId of ['knight', 'spellwright']) {
+    for (const classId of CLASS_IDS) {
       for (const slot of SLOTS) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(3);
@@ -507,7 +507,7 @@ describe('items', () => {
   });
 
   it('gives every slot at least two kinds to choose between, for both classes', () => {
-    for (const classId of ['knight', 'spellwright'] as const) {
+    for (const classId of CLASS_IDS) {
       for (const slot of ['weapon', 'offhand', 'armor', 'trinket'] as const) {
         const kinds = Object.values(ITEM_KINDS).filter((k) => k.slot === slot && (k.classId === classId || k.classId === null));
         expect(kinds.length).toBeGreaterThanOrEqual(2);

@@ -37,7 +37,7 @@ let worker: Worker | null = null;
 let unavailable = false;
 
 function towerId(): string {
-  return game.run?.towerId ?? 'crooked';
+  return game.run?.towerId ?? game.save.towerId;
 }
 
 /** The key of the climber's own build, kept until the save or the tower changes. */

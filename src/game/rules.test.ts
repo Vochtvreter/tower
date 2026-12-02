@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECHO_DELAY, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
+import { CLASS_IDS, ECHO_DELAY, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
 import { forecast, placeAt } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, statsAt, step, weighedStats } from './sim';
 import type { Act, ClassId, Game } from './types';
@@ -169,7 +169,7 @@ describe('echoes (the Starless Needle)', () => {
 describe('the forecast', () => {
   it('plays every tower rule exactly as a real climb does', () => {
     for (const id of TOWER_ORDER.slice(1)) {
-      for (const classId of ['knight', 'spellwright'] as const) {
+      for (const classId of CLASS_IDS) {
         const g = at(id, classId, 7);
         const c = hero(g);
         c.level = 30;

@@ -2,6 +2,7 @@ import {
   BASE_CRIT,
   DROP_CHANCE,
   CLASSES,
+  CLASS_IDS,
   ENEMIES,
   ENEMY_HEAVY_CHANCE,
   ENEMY_HEAVY_MULT,
@@ -79,7 +80,7 @@ import {
   VENOM_STACKS,
   WEIGH,
 } from './data';
-import type { DropSource, TowerDef, TowerRule } from './data';
+import type { CooldownSkillId, DropSource, SkillId, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   BonusStat,
@@ -102,6 +103,7 @@ import type {
   Run,
   RunResult,
   Save,
+  TowerProgress,
   Slot,
   StatId,
 } from './types';
@@ -254,7 +256,7 @@ function towerProgress(tower: TowerDef, floor: number): number {
 
 /** Roll a drop for a floor (1-based) of a tower: any kind, mostly ones the class can use. */
 function rollItem(g: Game, tower: TowerDef, floor: number, source: DropSource): Item {
-  const classId = g.save.classId ?? 'knight';
+  const classId = g.save.classId ?? CLASS_IDS[0];
   const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
   const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
   const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
@@ -453,7 +455,8 @@ const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
-  switch (skillId) {
+  const id = skillId as SkillId;
+  switch (id) {
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
@@ -499,8 +502,19 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'tomb':
       return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
     default:
-      return SKILLS[skillId].desc;
+      // Every skill needs a case above: a new one left out does not compile.
+      return unhandled(id, SKILLS[skillId]?.desc ?? '');
   }
+}
+
+/**
+ * The default of a switch that must name every case. A case left out makes
+ * the value reaching here something other than `never`, which does not
+ * compile; at run time (a save naming a skill this code does not know) the
+ * fallback is used.
+ */
+function unhandled<T>(_value: never, fallback: T): T {
+  return fallback;
 }
 
 /** Whether a character can use a skill: its row of the tree is open at their level. */
@@ -634,8 +648,7 @@ export function newSave(seed = 12345): Save {
     pity: 0,
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
-  save.chars.knight = newCharacter('knight');
-  save.chars.spellwright = newCharacter('spellwright');
+  for (const id of CLASS_IDS) save.chars[id] = newCharacter(id);
   return save;
 }
 
@@ -678,12 +691,41 @@ function shrinkPoints(c: Character, oldBudget: number) {
   STAT_IDS.forEach((s, i) => (c.points[s] = points[i]));
 }
 
+/** A plain object (not null, not an array), keeping what the caller already knew of its type. */
+function isObject<T>(x: T): x is Exclude<T, null | undefined> & object {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+/** A whole number of at least `min`, or `min` for anything else. */
+function count(x: unknown, min: number): number {
+  return typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.floor(x)) : min;
+}
+
+/** Put right the numbers of a saved climber that a broken save could hold, before the migration steps read them. */
+function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
+  c.classId = classId;
+  if (typeof c.name !== 'string') c.name = CLASSES[classId].heroName;
+  c.level = count(c.level, 1);
+  c.xp = count(c.xp, 0);
+  const points = (isObject(c.points) ? c.points : {}) as Partial<Record<StatId, unknown>>;
+  c.points = { health: count(points.health, 0), armor: count(points.armor, 0), power: count(points.power, 0), speed: count(points.speed, 0) };
+  if (!isObject(c.equipment)) c.equipment = {};
+  return c as Character;
+}
+
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
   const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
   if (!save || typeof save !== 'object') return null;
   if (typeof save.version !== 'number' || save.version < 1 || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
-  if (!save.chars?.knight || !save.chars?.spellwright || !save.towers?.crooked) return null;
+  if (!isObject(save.chars) || !isObject(save.towers)) return null;
+  // Keep the climbers of the classes this code knows, each under its own class.
+  const chars: Partial<Record<ClassId, Character>> = {};
+  for (const id of CLASS_IDS) {
+    const c = (save.chars as Record<string, unknown>)[id];
+    if (isObject(c)) chars[id] = repairCharacter(c as Partial<Character>, id);
+  }
+  save.chars = chars as Record<ClassId, Character>;
   /**
    * Items lost their upgrades and rolled bonus stats in version 4. An item
    * from before keeps its kind, rarity and tier; before version 3 it had a
@@ -719,6 +761,8 @@ export function migrateSave(raw: unknown): Save | null {
     // Versions 5 and 6 made levels slower and points fewer and bigger.
     if (save.version < 5) slowLevels(c);
     else if (save.version < 6) shrinkPoints(c, (c.level - 1) * 3);
+    // More points than the level gives (a broken save) shrink to fit, keeping the build's shape.
+    if (unspentPoints(c) < 0) shrinkPoints(c, STAT_IDS.reduce((n, stat) => n + c.points[stat], 0));
     // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill
     // points, on top of skill slots. Now it is rows of skills: keep what was in use where it fits.
     const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown };
@@ -739,9 +783,15 @@ export function migrateSave(raw: unknown): Save | null {
   save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
+  if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
+  // A class added since the save was made starts with a new climber.
+  for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
   save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
-  for (const id of TOWER_ORDER) save.towers[id] ??= { best: 0, cleared: false, lastDeath: null };
+  for (const id of TOWER_ORDER) {
+    const t = save.towers[id] as Partial<TowerProgress> | undefined;
+    save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };
+  }
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
@@ -754,7 +804,7 @@ export function newGame(seed?: number): Game {
 }
 
 export function hero(g: Game): Character {
-  return g.save.chars[g.save.classId ?? 'knight'];
+  return g.save.chars[g.save.classId ?? CLASS_IDS[0]];
 }
 
 /* ------------------------------------------------------------------ */
@@ -945,7 +995,7 @@ function shopDepth(g: Game): number {
  * of a kind already held, so everything on offer is worth a look.
  */
 export function restockShop(g: Game) {
-  const classId = g.save.classId ?? 'knight';
+  const classId = g.save.classId ?? CLASS_IDS[0];
   const tower = currentTower(g);
   const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
   const kinds = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
@@ -1590,7 +1640,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     const spell = 1 + stats.fx.spellPower;
     const n = skillNumbers();
     const seq = run.actSeq;
-    switch (id) {
+    const fired = id as CooldownSkillId;
+    switch (fired) {
       case 'bash':
         run.cds[id] = full;
         run.enemy.stun = n.bashStun;
@@ -1666,6 +1717,9 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
           pushAct(run, 'bulwark');
         }
         break;
+      default:
+        // Every cooldown skill needs a case above, or it would count down and never fire.
+        unhandled(fired, undefined);
     }
     // Anything that fired echoes in the Needle.
     if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);

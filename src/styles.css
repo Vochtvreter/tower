@@ -187,12 +187,21 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
    ------------------------------------------------------------------ */
 .main-body { flex: 1; display: flex; min-height: 0; }
 .stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--night); }
-.layer { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .55s ease .12s, visibility 0s; }
-.cam-tower .layer-tower, .cam-room .layer-room { opacity: 1; transform: scale(1); visibility: visible; }
-.cam-room .layer-tower { opacity: 0; transform: scale(5); pointer-events: none; visibility: hidden; transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .5s ease .2s, visibility 0s .9s; }
-.cam-tower .layer-room { opacity: 0; transform: scale(.4); pointer-events: none; visibility: hidden; transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .4s ease, visibility 0s .9s; }
-/* A layer that has finished leaving: the browser skips it entirely, so its torches and idle loops cost nothing (see MainScreen.tsx). */
+/*
+ * The camera: the layer in view is on top, so it takes every click (both views
+ * fill the stage), and the one leaving fades and zooms away under it. Nothing
+ * inherited (visibility, pointer-events) changes on a layer when the camera
+ * moves: that would restyle and repaint everything in both views in the frame
+ * the move starts, which made it stutter.
+ */
+.layer { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .55s ease .12s; }
+.cam-tower .layer-tower, .cam-room .layer-room { z-index: 1; opacity: 1; transform: scale(1); }
+.cam-room .layer-tower { opacity: 0; transform: scale(5); transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .5s ease .2s; }
+.cam-tower .layer-room { opacity: 0; transform: scale(.4); transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .4s ease; }
+/* A layer that has finished leaving: the browser skips it entirely (no styles, animations, paint, clicks or focus), so its torches and idle loops cost nothing (see MainScreen.tsx). */
 .layer.asleep { content-visibility: hidden; }
+/* A layer warming up out of view before the camera moves to it (MainScreen.tsx): painted at opacity 0, so the zoom does not have to paint it. */
+.layer.warm { will-change: opacity; }
 .camera { position: absolute; top: 26px; right: 30px; display: flex; gap: 4px; padding: 4px; background: var(--ink); z-index: 4; }
 .camera button { height: 36px; padding: 0 14px; border: 0; background: var(--panel-2); color: var(--text); font-family: var(--pix); font-size: 12px; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .camera button:hover { background: var(--line); }
@@ -857,7 +866,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tower-live .here { display: none; }
   .bob, .twinkle, .blink, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .tower-view::before { animation: none; }
-  .layer { transition: opacity .2s linear, visibility 0s; }
+  .layer { transition: opacity .2s linear; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }
 
