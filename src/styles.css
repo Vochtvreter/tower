@@ -502,7 +502,21 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .room.low { border-top: 14px solid var(--wall); }
 .room.current { background-color: var(--here); z-index: 2; }
 .room.top { gap: 14px; }
-.pulse { animation: pulse 1.2s ease-in-out infinite; }
+/*
+ * Over the tower grid, in the same cells: what moves on the map (TowerLive in
+ * TowerView.tsx). It sits outside the grid so nothing inside the grid's
+ * outline filter ever moves.
+ */
+.tower-live { position: absolute; inset: 0; display: grid; gap: 4px; pointer-events: none; }
+.tower-live .live { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.tower-live .live.low { border-top: 14px solid transparent; }
+.tower-live .live.bridge { align-self: center; height: 12px; border-top: 2px solid transparent; }
+.tower-live .live.bridge .occupants { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); }
+/* A torch's glow stops just above its own wall, where the room above used to cover it. */
+.live-torches { position: absolute; inset: 0; clip-path: inset(-4px -40px -40px -40px); }
+/* The current room's pulse: a ring and a glow that fades in and out (opacity, so it never repaints). */
+.here { position: absolute; inset: 0; box-shadow: 0 0 0 4px #ffb84a; }
+.here::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 0 4px #ffe9a8, 0 0 22px 6px rgba(255, 184, 74, .55); opacity: 0; animation: herePulse 1.6s ease-in-out infinite; }
 .torch { position: absolute; top: 10px; width: 4px; height: 6px; background: var(--amber-hi); box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px 8px rgba(255, 170, 70, .5); animation: flick .9s ease-in-out infinite; }
 .ladder { position: absolute; top: -4px; bottom: 0; width: 10px; border-left: 2px solid #d99a56; border-right: 2px solid #d99a56; background: repeating-linear-gradient(0deg, #d99a56 0 2px, transparent 2px 8px); }
 .merlon { position: absolute; bottom: calc(100% + 4px); height: 8px; background: repeating-linear-gradient(90deg, var(--wall) 0 10px, transparent 10px 20px); }
@@ -740,7 +754,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    ------------------------------------------------------------------ */
 .blink { animation: blink 1.4s ease-in-out infinite; }
 .twinkle { animation: twinkle 3.6s ease-in-out infinite; }
-.pulse { animation: pulse 1.6s ease-in-out infinite; }
 .torch { animation: flick 1.3s ease-in-out infinite; }
 .flick { animation: flame .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 .glow { animation: glow 2.6s ease-in-out infinite alternate; }
@@ -761,7 +774,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes flick { 0%, 100% { opacity: 1; transform: scale(1); } 40% { opacity: .7; transform: scale(.9); } 70% { opacity: .9; transform: scale(1.08); } }
 @keyframes flame { 0% { transform: scale(1, 1); } 50% { transform: scale(.94, 1.08); } 100% { transform: scale(1.05, .9); } }
 @keyframes glow { 0% { opacity: .78; transform: scale(.97); } 100% { opacity: 1; transform: scale(1.04); } }
-@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 4px #ffb84a, 0 0 0 0 rgba(255, 184, 74, 0); } 50% { box-shadow: 0 0 0 4px #ffe9a8, 0 0 22px 6px rgba(255, 184, 74, .55); } }
+@keyframes herePulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
 @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
@@ -784,7 +797,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes motes { 0% { transform: translate(0, 0); opacity: .5; } 50% { opacity: 1; } 100% { transform: translate(18px, -30px); opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob, .twinkle, .blink, .pulse, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
+  .tower-live .here { display: none; }
+  .bob, .twinkle, .blink, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tile-up, .motes, .tower-view::before { animation: none; }
   .layer { transition: opacity .2s linear, visibility 0s; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }

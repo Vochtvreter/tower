@@ -29,6 +29,9 @@ const extraCss = opt('--css', null);
 const only = opt('--only', null);
 // Which climber to pick on a new save: knight or spellwright.
 const climber = opt('--class', 'knight');
+// Window size in CSS pixels and device pixel ratio, e.g. --size 1920x1080 --dpr 2 for a large high-DPI screen.
+const [winW, winH] = opt('--size', '1420x800').split('x').map(Number);
+const dpr = +opt('--dpr', 1);
 // A save to start from instead of a new game (a JSON file, as the game stores it).
 const saveFile = opt('--save', null);
 const saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
@@ -74,7 +77,7 @@ function stats(deltas) {
 }
 
 async function scenario(browser, name, camera, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1420, height: 800 } });
+  const ctx = await browser.newContext({ viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
   await page.addInitScript(pinLuck);
   if (saveJson) await page.addInitScript((save) => localStorage.getItem('tower-save-v1') || localStorage.setItem('tower-save-v1', save), saveJson);

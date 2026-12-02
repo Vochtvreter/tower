@@ -1,5 +1,5 @@
 import { Component } from 'preact';
-import type { CSSProperties } from 'preact';
+import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { buyPrice, currentRoom, floorsBeaten, hero, itemName, towerOpen, unspentPoints } from '../game/sim';
@@ -107,6 +107,12 @@ function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
   );
 }
 
+/** Where a floor's ladder stands in a block spanning columns a..b, in px from its left, if it is in it. */
+function ladderAt(tower: TowerDef, fi: number, a: number, b: number): number | null {
+  const ladder = tower.floors[fi].ladder;
+  return ladder !== undefined && ladder >= a && ladder <= b ? (ladder - a) * PITCH_X + 18 : null;
+}
+
 function torchSpots(width: number, ladder: number | null): number[] {
   const spots = width > 110 ? [24, width - 30] : [Math.round(width / 2) - 2];
   return spots.map((x) => (ladder !== null && Math.abs(x - ladder) < 18 ? (x + 26 < width - 8 ? x + 26 : x - 26) : x));
@@ -141,40 +147,28 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   const lit = cleared || current;
   // Beaten by an earlier climb but not yet passed on this one.
   const beaten = !lit && fi < run.beatenBefore;
-  const ladder = floor.ladder !== undefined && floor.ladder >= a && floor.ladder <= b ? (floor.ladder - a) * PITCH_X + 18 : null;
+  const ladder = ladderAt(tower, fi, a, b);
   const death = game.save.towers[tower.id].lastDeath;
   const grave = !lit && death !== null && death.floor === fi && death.room === ri;
 
   const style = gridPlace(tower, fi, a, b);
   const cls = bridge
     ? `room bridge ${lit ? 'lit' : beaten ? 'dim beaten' : 'dim'} ${current ? 'current' : ''}`
-    : `room ${lit ? 'lit' : beaten ? 'dim beaten' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current pulse' : ''} ${last ? 'top' : ''}`;
+    : `room ${lit ? 'lit' : beaten ? 'dim beaten' : 'dim'} ${room.type === 'corridor' ? 'low' : ''} ${current ? 'current' : ''} ${last ? 'top' : ''}`;
 
   const deco = bridge ? null : (
     <>
       {stonework(tower, fi, a, b)}
       {ladder !== null && <span class="ladder" style={css({ left: ladder, opacity: lit ? 1 : 0.5 })} />}
-      {lit && room.type !== 'corridor' && torchSpots(width, ladder).map((x) => <span key={x} class="torch" style={css({ left: x })} />)}
-      {room.type === 'gate' && (
-        <>
-          <span class="gate-door" />
-          <span class="gate-banner" />
-        </>
-      )}
       {last && <Roof width={width} theme={tower.theme} />}
     </>
   );
 
   if (current) {
-    const dead = run.phase === 'dead';
+    // Who is in the room, its torches and its pulse are drawn over the tower (TowerLive).
     return (
       <button type="button" class={cls} style={style} onClick={() => setCamera('room')} aria-label={`Floor ${fi + 1}, ${room.name}. Your climber is here. Zoom to room.`}>
         {deco}
-        <span class="occupants">
-          {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
-          {run.enemy && !dead && <Sprite name={run.enemy.boss && width < 150 ? iconOf(run.enemy.type) : run.enemy.type} size={run.enemy.boss && width >= 150 ? 48 : 32} />}
-          {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
-        </span>
       </button>
     );
   }
@@ -202,7 +196,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
             <span>Boss</span>
           </span>
         );
-  } else if (room.type === 'treasure') icon = <Sprite name="chestOpen" size={24} style={css({ opacity: 0.6 })} />;
+  }
 
   return (
     <div class={cls} style={style}>
@@ -240,6 +234,67 @@ class TowerGlow extends Component<{ tower: TowerDef; template: CSSProperties }> 
       </div>
     );
   }
+}
+
+/**
+ * Everything on the tower map that moves: torches flickering in the rooms
+ * passed, the pulse around the current room and who is in it. They are
+ * drawn over the tower, not in it, because the tower's ink outline is a
+ * filter: while anything inside it moves, the browser draws the outline again
+ * every frame, which on a large high-DPI screen took the map to 20 fps.
+ * With them out here the tower only changes from room to room.
+ */
+function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; template: CSSProperties }) {
+  const cells: JSX.Element[] = [];
+  tower.floors.forEach((floor, fi) =>
+    floor.rooms.forEach((room, ri) => {
+      const current = fi === run.floor && ri === run.room;
+      const lit = current || fi < run.floor || (fi === run.floor && ri < run.room);
+      const bridge = room.type === 'bridge';
+      const torches = lit && !bridge && room.type !== 'corridor';
+      if (!lit && room.type !== 'gate') return;
+      const [a, b] = room.cols;
+      const width = (b - a + 1) * PITCH_X - 4;
+      const dead = run.phase === 'dead';
+      const cell = (
+        <div key={`${fi}-${ri}`} class={`live ${bridge ? 'bridge' : ''} ${room.type === 'corridor' ? 'low' : ''}`} style={gridPlace(tower, fi, a, b)}>
+          {/* Back to front as in the room itself: its pulse, its torches, the gate, who is there. */}
+          {current && !bridge && <span class="here" />}
+          {torches && (
+            <span class="live-torches">
+              {torchSpots(width, ladderAt(tower, fi, a, b)).map((x) => (
+                <span key={x} class="torch" style={css({ left: x })} />
+              ))}
+            </span>
+          )}
+          {/* The gate's door and banner hang in front of its torches. */}
+          {room.type === 'gate' && (
+            <>
+              <span class="gate-door" />
+              <span class="gate-banner" />
+            </>
+          )}
+          {/* A treasure room passed shows its chest open, in front of the torches. */}
+          {!current && room.type === 'treasure' && <Sprite name="chestOpen" size={24} style={css({ opacity: 0.6 })} />}
+          {current && (
+            <span class="occupants">
+              {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
+              {run.enemy && !dead && <Sprite name={run.enemy.boss && width < 150 ? iconOf(run.enemy.type) : run.enemy.type} size={run.enemy.boss && width >= 150 ? 48 : 32} />}
+              {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
+            </span>
+          )}
+        </div>
+      );
+      // The current room's pulse spills over its neighbours, so it goes last, on top.
+      if (current) cells.push(cell);
+      else cells.unshift(cell);
+    }),
+  );
+  return (
+    <div class="tower-live" style={template} aria-hidden="true">
+      {cells}
+    </div>
+  );
 }
 
 /** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
@@ -534,6 +589,7 @@ export function TowerView() {
             {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
             {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
           </div>
+          <TowerLive tower={tower} run={run} template={template} />
         </div>
         <RecordLine tower={tower} run={run} />
       </div>
