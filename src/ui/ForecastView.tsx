@@ -166,11 +166,11 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
 }
 
 /**
- * The strip is a single line in a narrow panel, and a comparison adds three
+ * The strip is a single line in a narrow panel, and a comparison adds four
  * more figures to it. When they do not all fit, it gets denser one step at a
  * time until they do, so the main reading is never the thing that gets cut:
- * 1 rounder gold figures and tighter gaps, 2 no "Forecast" tag, 3 a coin and
- * no unit words, 4 no change shown for time and gold.
+ * 1 rounder gold and XP figures and tighter gaps, 2 no "Forecast" tag, 3 a
+ * coin and a star for the unit words, 4 no change shown for time, gold and XP.
  */
 const DENSEST = 4;
 
@@ -193,8 +193,7 @@ function useDensity(key: string) {
 }
 
 function ForecastStrip({ value, before, updating }: { value: Forecast; before?: Forecast; updating: boolean }) {
-  // The strip is one narrow line: experience is left to the build planner.
-  const shown = readings(value, before).filter((r) => r.id !== 'xp');
+  const shown = readings(value, before);
   // Measure again when the text, the panel or the font it is set in changes.
   const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
   const { strip, level } = useDensity(`${shown.map((r) => `${r.value} ${r.diff ?? ''}`).join('|')}|${ui.layout.panel}|${fonts}`);
@@ -207,9 +206,11 @@ function ForecastStrip({ value, before, updating }: { value: Forecast; before?: 
         return (
           <span class={`forecast-part ${r.id}`} key={r.id} tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
             {r.id === 'gold' && level >= 3 && <Sprite name="coin" size={14} />}
+            {r.id === 'xp' && level >= 3 && <Sprite name="star" size={14} />}
             <b class="clip">{level >= 1 ? r.short ?? r.value : r.value}</b>
             {r.id === 'time' && level < 3 && <span class="muted">climb</span>}
             {r.id === 'gold' && <span class="muted">{level < 3 ? 'gold/min' : '/min'}</span>}
+            {r.id === 'xp' && <span class="muted">{level < 3 ? 'xp/min' : '/min'}</span>}
             {(main || level < 4) && <Diff r={level >= 1 && r.shortDiff ? { ...r, diff: r.shortDiff } : r} />}
           </span>
         );
@@ -233,7 +234,7 @@ export function BuildForecastStrip() {
       </div>
     );
   }
-  // The strip only changes with the forecasts, the game speed (gold is per real
+  // The strip only changes with the forecasts, the game speed (gold and XP are per real
   // minute), the panel width and the font, so other frames leave it as it is.
   const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
   const inputs = [value, before, updating, game.save.speed, ui.layout.panel, fonts];
