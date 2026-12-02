@@ -7,6 +7,8 @@
 type Painter = (now: number) => void;
 
 const painters = new Set<Painter>();
+/** Painters that have thrown, so each error is reported once rather than every frame. */
+const failed = new WeakSet<Painter>();
 let running = false;
 
 function frame(now: number) {
@@ -14,8 +16,19 @@ function frame(now: number) {
     running = false;
     return;
   }
-  for (const paint of painters) paint(now);
+  // The next frame is asked for first, and each painter is on its own: one that
+  // throws leaves its canvas as it was, and every other canvas keeps moving.
   requestAnimationFrame(frame);
+  for (const paint of painters) {
+    try {
+      paint(now);
+    } catch (e) {
+      if (!failed.has(paint)) {
+        failed.add(paint);
+        console.error(e);
+      }
+    }
+  }
 }
 
 /** Paint every frame until the returned function is called. */

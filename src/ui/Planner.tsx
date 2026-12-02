@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, pointsText, rowOf, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
@@ -326,9 +326,10 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const cls = CLASSES[c.classId];
   const build = planBuild(plan);
   const draft: Character = { ...c, ...build };
-  const nowStats = heroStats(c);
-  const planStats = heroStats(draft);
   const towerId = game.run?.towerId ?? 'crooked';
+  // The stats as the tower will count them (the Ziggurat weighs the points).
+  const nowStats = heroStats(c, TOWERS[towerId]?.rule);
+  const planStats = heroStats(draft, TOWERS[towerId]?.rule);
   const changed = buildKey(c, towerId, build) !== buildKey(c, towerId);
 
   const budget = (c.level - 1) * POINTS_PER_LEVEL;

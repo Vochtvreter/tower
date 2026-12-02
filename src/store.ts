@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, idleAtGate, migrateSave, newSave, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, idleAtGate, newSave, ruleHere, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
 import { claimMilestones } from './milestones';
@@ -7,15 +7,25 @@ import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 import type { Settings, View } from './settings';
 import { initAudio } from './audio';
+import { SAVE_KEY, backUp, readSave } from './persist';
+import type { SaveStorage } from './persist';
+import { claimTab } from './tabLock';
+import type { TabState } from './tabLock';
 import { initMusic, setMusic, setTune } from './music';
 import { initSound, play, setSoundEnabled } from './sound';
 import { soundSnap, soundsSince } from './soundEvents';
 import { musicGain, tuneFor } from './tunes';
 import { MIN_H, MIN_W, computeLayout } from './ui/stage';
 
-const KEY = 'tower-save-v1';
 const SETTINGS_KEY = 'tower-settings-v1';
 const DT = 1 / 60;
+/** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
+const CATCH_UP_AFTER = 1;
+const CATCH_UP_DT = 0.05;
+/** Milliseconds a visible tab spends catching up per frame; the rest waits for the next frames, so the page never freezes. */
+const CATCH_UP_BUDGET_MS = 8;
+/** Real seconds of absence that are made up for at most. */
+const MAX_AWAY = 600;
 
 export type Screen = 'main' | 'class' | 'towers';
 export type Camera = View;
@@ -33,13 +43,36 @@ export type Tip =
   | { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'shop' | 'loot'; x: number; y: number; w: number; h: number }
   | { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
 
-function load(): Save | null {
+/** The browser's storage, or null where it cannot be reached at all (some private modes). */
+export function storage(): SaveStorage | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? migrateSave(JSON.parse(raw)) : null;
+    return localStorage;
   } catch {
     return null;
   }
+}
+
+/**
+ * Something that stops the game and covers it until the player deals with it.
+ * While one is up the climb stands still and nothing is saved.
+ * - `newer`: the stored save is from a newer version of the game; this copy must not touch it.
+ * - `broken`: the stored save could not be read. It is backed up (`backupKey`) or, if even that failed, left in place.
+ * - `elsewhere`: another tab is playing (see tabLock.ts).
+ * - `crash`: the game hit an error it cannot go on from.
+ */
+export type Notice =
+  | { kind: 'newer'; raw: string }
+  | { kind: 'broken'; raw: string; backupKey: string | null }
+  | { kind: 'elsewhere' }
+  | { kind: 'crash'; message: string };
+
+function load(): { save: Save | null; notice: Notice | null } {
+  const store = storage();
+  const read = readSave(store);
+  if (read.kind === 'ok') return { save: read.save, notice: null };
+  if (read.kind === 'newer') return { save: null, notice: { kind: 'newer', raw: read.raw } };
+  if (read.kind === 'broken') return { save: null, notice: { kind: 'broken', raw: read.raw, backupKey: backUp(store, read.raw, Date.now()) } };
+  return { save: null, notice: null };
 }
 
 function freshSave(): Save {
@@ -58,8 +91,13 @@ function loadSettings(): Settings {
 /** Preferences for this browser (see settings.ts). They outlive a progress reset. */
 export const settings: Settings = loadSettings();
 
-export const game: Game = { save: load() ?? freshSave(), run: null };
+const loaded = load();
+
+export const game: Game = { save: loaded.save ?? freshSave(), run: null };
 if (game.save.classId) enterTower(game);
+
+/** Whether this tab is the one playing (see tabLock.ts). */
+let tab: TabState = 'checking';
 
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
@@ -90,7 +128,14 @@ export const ui = {
   kept: [] as Plan[],
   /** The settings window is open. */
   settingsOpen: false,
+  /** What stops the game until the player deals with it, if anything. */
+  notice: loaded.notice as Notice | null,
 };
+
+/** The game moves on and saves only in the playing tab, and only while nothing stops it. */
+function live(): boolean {
+  return tab === 'here' && !ui.notice;
+}
 
 const listeners = new Set<() => void>();
 
@@ -135,7 +180,7 @@ let statsShown: { draw: number; hero: Character; stats: HeroStats } | null = nul
  */
 export function heroStatsNow(): HeroStats {
   const c = hero(game);
-  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c) };
+  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c, ruleHere(game)) };
   return statsShown.stats;
 }
 
@@ -177,11 +222,59 @@ export function useGame() {
 }
 
 export function saveNow() {
+  if (!live()) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(game.save));
+    storage()?.setItem(SAVE_KEY, JSON.stringify(game.save));
   } catch {
     /* storage unavailable: the game still runs, it just will not persist */
   }
+}
+
+/** The save as stored, for copying out: what a reload would bring back. Falls back to the save in play. */
+export function storedSaveText(): string {
+  try {
+    const raw = storage()?.getItem(SAVE_KEY);
+    if (raw) return raw;
+  } catch {
+    /* fall through */
+  }
+  return JSON.stringify(game.save);
+}
+
+/** The unreadable save was dealt with (copied, or given up): start over with a fresh one. */
+export function startOverFromBroken() {
+  if (ui.notice?.kind !== 'broken') return;
+  ui.notice = null;
+  saveNow();
+  notify();
+}
+
+/** Put a save the player pasted in place of the one in play, keeping a backup of the old one, and reload. */
+export function replaceSave(save: Save): boolean {
+  const store = storage();
+  if (!store || !live()) return false;
+  saveNow();
+  if (!backUp(store, storedSaveText(), Date.now())) return false;
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    return false;
+  }
+  // Stop here: nothing in this page may save over the new save before the reload.
+  tab = 'checking';
+  location.reload();
+  return true;
+}
+
+/** The game cannot go on: stop it where it stands and say so. The last save stays as it was. */
+export function crash(error: unknown) {
+  if (ui.notice?.kind === 'crash') return;
+  console.error(error);
+  ui.notice = { kind: 'crash', message: error instanceof Error ? error.message : String(error) };
+  ui.planner = null;
+  ui.settingsOpen = false;
+  ui.tip = null;
+  notify();
 }
 
 /** Run a player action, then persist and redraw. Being busy also holds the gate countdown. */
@@ -441,6 +534,16 @@ export function tipProps(title: string, body: string) {
 }
 
 let last = performance.now();
+
+/** Run a step of the loop; an error stops the game with a notice instead of freezing the page. */
+function guarded(fn: () => void) {
+  if (ui.notice?.kind === 'crash') return;
+  try {
+    fn();
+  } catch (e) {
+    crash(e);
+  }
+}
 let acc = 0;
 let sinceSave = 0;
 /** What the run looked like the last time sounds were worked out. */
@@ -448,24 +551,32 @@ let heard = soundSnap(game);
 
 function advance() {
   const now = performance.now();
-  // Cap catch-up so a long-backgrounded tab does not freeze on return.
-  const elapsed = Math.min((now - last) / 1000, 600);
+  // Time away is made up for only up to a point.
+  const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
-  setTune(tuneFor(ui.screen, game.run));
-  if (ui.screen !== 'main' || !game.run) {
+  setTune(live() ? tuneFor(ui.screen, game.run) : null);
+  if (ui.screen !== 'main' || !game.run || !live()) {
+    acc = 0;
     heard = soundSnap(game);
     redrawFrame(false);
     return;
   }
 
-  acc += elapsed * game.save.speed;
+  acc = Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
+  // A long way behind (back from another tab or a sleep), the climb catches up in bigger
+  // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
+  const catchingUp = acc > CATCH_UP_AFTER;
+  const budgeted = !document.hidden;
+  let steps = 0;
   let changed = false;
   while (acc >= DT && game.run) {
+    if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
+    const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
     // Waiting at the gate a step changes nothing, so there is nothing to redraw.
     if (!idleAtGate(game)) changed = true;
-    step(game, DT);
-    acc -= DT;
+    step(game, dt);
+    acc -= dt;
     const after = game.run.phase;
     if (after !== before) {
       // The gate is shown on the tower; once a climb is under way the player's default view follows it.
@@ -487,7 +598,7 @@ function advance() {
   // Sounds for what just happened, unless the tab was away and this was a long catch-up.
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
-  if (settings.sound && !document.hidden && elapsed < 0.5) for (const name of sounds) play(name, game.save.speed);
+  if (settings.sound && !document.hidden && elapsed < 0.5 && !catchingUp) for (const name of sounds) play(name, game.save.speed);
   redrawFrame(changed);
 }
 
@@ -496,15 +607,28 @@ export function startLoop() {
   initAudio(() => settings.sound || musicGain(settings.music, settings.musicVolume) > 0);
   initSound(settings.sound);
   initMusic(settings.music, settings.musicVolume);
+  // The next frame is asked for first, so an error in this one cannot stop the loop.
   const frame = () => {
-    advance();
     requestAnimationFrame(frame);
+    guarded(advance);
   };
   requestAnimationFrame(frame);
   // Animation frames stop in background tabs; this keeps the climb going there.
   setInterval(() => {
-    if (document.hidden) advance();
+    if (document.hidden) guarded(advance);
   }, 500);
+  claimTab(
+    (state) => {
+      tab = state;
+      if (state === 'elsewhere' && !ui.notice) ui.notice = { kind: 'elsewhere' };
+      // Start timing from now, not from when the tab was last playing.
+      last = performance.now();
+      notify();
+    },
+    (canSave) => {
+      if (canSave) saveNow();
+    },
+  );
   // A touch anywhere outside an open tip closes it (there is no "mouse leave" on a touch screen).
   document.addEventListener(
     'pointerdown',

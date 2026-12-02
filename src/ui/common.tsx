@@ -1,5 +1,5 @@
 import { ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
+import { buyPrice, canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
 import type { BonusStat, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -289,7 +289,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     </>
   );
   // Described with the climber's speed and gear counted in.
-  const desc = skillText(hero(game), id, stats);
+  const desc = skillText(hero(game), id, stats, hitHere(game));
   const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (

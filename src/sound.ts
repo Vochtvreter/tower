@@ -171,6 +171,35 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.noise({ type: 'highpass', f: 3500, to: 6000, dur: 0.3, vol: 0.13, attack: 0.04 });
     v.tone({ wave: 'sawtooth', f: 200, to: 120, dur: 0.1, vol: 0.05, at: 0.18 });
   },
+  // the later towers
+  snip: (v) => {
+    v.noise({ type: 'bandpass', f: 3200, q: 4, dur: 0.025, vol: 0.35 });
+    v.tone({ wave: 'square', f: 900, to: 500, dur: 0.04, vol: 0.07 });
+    v.noise({ type: 'bandpass', f: 2600, q: 4, dur: 0.03, vol: 0.3, at: 0.08 });
+  },
+  zap: (v) => {
+    v.tone({ wave: 'sawtooth', f: 1800, to: 300, dur: 0.12, vol: 0.06 });
+    v.noise({ type: 'highpass', f: 4000, dur: 0.1, vol: 0.12 });
+    v.tone({ wave: 'square', f: 2400, to: 900, dur: 0.06, vol: 0.04, at: 0.06 });
+  },
+  splash: (v) => {
+    v.noise({ type: 'lowpass', f: 2400, to: 300, dur: 0.45, vol: 0.28, attack: 0.02 });
+    v.tone({ wave: 'sine', f: 120, to: 50, dur: 0.3, vol: 0.2 });
+    v.noise({ type: 'highpass', f: 3000, dur: 0.25, vol: 0.08, at: 0.12 });
+  },
+  chain: (v) => {
+    for (const at of [0, 0.05, 0.1, 0.15]) v.noise({ type: 'bandpass', f: 3600 - at * 4000, q: 6, dur: 0.03, vol: 0.22, at });
+    v.tone({ wave: 'triangle', f: 220, to: 110, dur: 0.12, vol: 0.12, at: 0.18 });
+  },
+  beam: (v) => {
+    v.tone({ wave: 'sine', f: 660, to: 990, dur: 0.3, vol: 0.09, attack: 0.04 });
+    v.tone({ wave: 'sine', f: 667, to: 1000, dur: 0.3, vol: 0.07, attack: 0.04 });
+    v.noise({ type: 'bandpass', f: 1800, to: 3600, q: 2, dur: 0.3, vol: 0.1, attack: 0.05 });
+  },
+  shatter: (v) => {
+    v.noise({ type: 'highpass', f: 5000, dur: 0.18, vol: 0.18 });
+    for (const [f, at] of [[2637, 0], [3136, 0.04], [2349, 0.08]]) v.tone({ wave: 'triangle', f, dur: 0.12, vol: 0.05, at });
+  },
   thump: (v) => {
     v.tone({ wave: 'sine', f: 140, to: 60, dur: 0.14, vol: 0.25 });
     v.noise({ type: 'lowpass', f: 600, dur: 0.08, vol: 0.15 });

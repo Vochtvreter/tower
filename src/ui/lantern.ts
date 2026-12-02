@@ -1,5 +1,10 @@
 import { fromRows, plainLayers, rimLight } from './pixel';
 import type { Grid, Layers, Rim } from './pixel';
+import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';
+import type { Figure } from './lanternKit';
+import { BEACON_FIGURES } from './towers/beacon';
+import { ZIGGURAT_FIGURES } from './towers/ziggurat';
+import { NEEDLE_FIGURES } from './towers/needle';
 
 /**
  * Lantern-lit character art. Figures are drawn on a 32px grid (bosses on
@@ -12,48 +17,8 @@ import type { Grid, Layers, Rim } from './pixel';
  * climbers for their rigs in render/hero.ts, the monsters for theirs in
  * render/foes.ts (their parts are listed in FOE_PARTS in sprites.tsx).
  */
-const PALETTE: Record<string, string> = {
-  K: '#0d0b18',
-  k: '#1b1832',
-  d: '#2f2b52',
-  m: '#4b4778',
-  l: '#7b77aa',
-  L: '#cfcbee',
-  y: '#ffe9a8',
-  o: '#ffb84a',
-  r: '#d8434a',
-  R: '#8a2432',
-  t: '#3fe0c5',
-  T: '#b8fff0',
-  G: '#2a6e46',
-  h: '#173d30',
-  e: '#b8ffb0',
-  z: '#ff5d6c',
-  c: '#fff3d6',
-  C: '#c9b88f',
-  W: '#ffffff',
-  b: '#3f5fbf',
-  B: '#24347a',
-  p: '#6a48cc',
-  P: '#3d2a80',
-  A: '#261a55',
-  n: '#cfc9dd',
-  N: '#8a86a6',
-  q: '#55516f',
-  u: '#6b4a2a',
-  U: '#a8743a',
-  j: '#5e6bb0',
-  s: '#2c6a72',
-  S: '#173d48',
-};
-
-/** Colours that give off their own light, or are deep shadow: the rim light leaves them alone. */
-const GLOW = new Set(['y', 'o', 't', 'T', 'z', 'c', 'W', 'e', 'L', 'K'].map((k) => PALETTE[k]));
-const WARM: Rim = { side: '#ffb84a', top: '#b06a3a' };
-/** The wraith is lit by its own cold light, the slime by its own glow. */
-const COLD: Rim = { side: '#aab6f2', top: '#5e6bb0' };
-const GREEN: Rim = { side: '#9af08a', top: '#4fb060' };
-
+// The palette, the rims and the shape of a monster are shared with the
+// towers' own figure files (src/ui/towers/), so they live in lanternKit.ts.
 /* ------------------------------------------------------------------ */
 /* Climbers: each part catches the light on its own edge               */
 /* ------------------------------------------------------------------ */
@@ -243,15 +208,6 @@ const CLIMBER_PARTS: Record<string, Part> = {
 /* ------------------------------------------------------------------ */
 /* Monsters: lit as a whole figure, then taken apart                   */
 /* ------------------------------------------------------------------ */
-interface Figure {
-  size: number;
-  rim: Rim;
-  /** Parts that glow and take no rim light. */
-  glow?: string[];
-  /** Parts back to front, in the order FOE_PARTS lists them. */
-  parts: [name: string, rows: string[]][];
-}
-
 const MONSTERS: Record<string, Figure> = {
   slime: {
     size: 32,
@@ -1008,6 +964,7 @@ const MONSTERS: Record<string, Figure> = {
   },
   matriarch: {
     size: 48,
+    iconTop: 2,
     rim: WARM,
     glow: ['Crown'],
     parts: [
@@ -1137,8 +1094,10 @@ function monsterGrids(fig: Figure): Record<string, Grid> {
   const n = fig.size;
   const grids: Record<string, Grid> = {};
   const owner: (string | null)[][] = Array.from({ length: n }, () => Array<string | null>(n).fill(null));
+  const palette = fig.palette ? { ...PALETTE, ...fig.palette } : PALETTE;
+  const glows = fig.glowKeys ? new Set([...GLOW, ...[...fig.glowKeys].map((k) => palette[k])]) : GLOW;
   for (const [name, rows] of fig.parts) {
-    grids[name] = fromRows(n, rows, PALETTE);
+    grids[name] = fromRows(n, rows, palette);
     grids[name].forEach((row, y) => row.forEach((c, x) => c !== null && (owner[y][x] = name)));
   }
   const firstX = owner.map((row) => row.findIndex((p) => p !== null));
@@ -1148,7 +1107,7 @@ function monsterGrids(fig: Figure): Record<string, Grid> {
       const part = owner[y][x];
       if (part === null || fig.glow?.includes(part)) continue;
       const cell = grids[part][y][x];
-      if (cell === null || GLOW.has(cell)) continue;
+      if (cell === null || glows.has(cell)) continue;
       if (firstX[y] === x) grids[part][y][x] = fig.rim.side;
       else if (firstY[x] === y) grids[part][y][x] = fig.rim.top;
     }
@@ -1170,6 +1129,14 @@ function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
   return toArt(size, out);
 }
 
+/** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
+const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...BEACON_FIGURES, ...ZIGGURAT_FIGURES, ...NEEDLE_FIGURES };
+
+/** The loose parts of the later towers' monsters, back to front, for FOE_PARTS in sprites.tsx. */
+export const TOWER_FOE_PARTS: Record<string, string[]> = Object.fromEntries(
+  Object.entries({ ...BEACON_FIGURES, ...ZIGGURAT_FIGURES, ...NEEDLE_FIGURES }).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
+);
+
 function build(): Record<string, LanternArt> {
   const art: Record<string, LanternArt> = {};
   const climber = (name: string, parts: string[]) => {
@@ -1182,13 +1149,13 @@ function build(): Record<string, LanternArt> {
   climber('spellwright', ['spellwrightBody', 'spellwrightBook', 'spellwrightSpark']);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
 
-  for (const [type, fig] of Object.entries(MONSTERS)) {
+  for (const [type, fig] of Object.entries(ALL_MONSTERS)) {
     const grids = monsterGrids(fig);
     const all = fig.parts.map(([name]) => grids[name]);
     fig.parts.forEach(([name], i) => (art[`${type}${name}`] = toArt(fig.size, all[i])));
     art[type] = toArt(fig.size, ...all);
     // a boss does not fit a 32px slot: show its head and shoulders there
-    if (fig.size > 32) art[`${type}Icon`] = crop(32, (fig.size - 32) / 2, type === 'matriarch' ? 2 : 0, all);
+    if (fig.size > 32) art[`${type}Icon`] = crop(32, (fig.size - 32) / 2, fig.iconTop ?? 0, all);
   }
   return art;
 }

@@ -1,5 +1,5 @@
 import { T_GATE, TOWERS } from './data';
-import { beginClimb, enterTower, hero, heroStats, step, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, statsAt, step, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -176,7 +176,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       if (run.phase === 'dead') ended = { depth: standing(g), seconds: run.time };
       else if (run.phase === 'victory') {
         tally.clears++;
-        ended = { depth: rooms + Math.max(0, run.hp) / heroStats(hero(g)).maxHp, seconds: run.time };
+        ended = { depth: rooms + Math.max(0, run.hp) / statsAt(g).maxHp, seconds: run.time };
       }
     }
     // No ending on record means the climb hit the time limit and is still out there.

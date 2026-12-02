@@ -1,11 +1,14 @@
 import { useRef } from 'preact/hooks';
-import { CLASSES, HIT_SIZE, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
+import { CLASSES, ITEM_KINDS, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWER_RULES, WEIGH, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import {
   allocate,
   canUse,
   equipItem,
   findItem,
   hero,
+  hitHere,
+  ruleHere,
+  weighedStats,
   itemName,
   itemSlot,
   owned,
@@ -142,7 +145,8 @@ const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 15
 /** What armor does against small, usual and big hits, in numbers. */
 function armorText(armor: number): string {
   const at = (size: number) => `${Math.round(blockShare(armor, size) * 100)}%`;
-  return `${armor} armor blocks ${at(HIT_SIZE)} of a usual hit for the floor, ${at(HIT_SIZE / 2)} of a bite half that size and ${at(HIT_SIZE * 2)} of a slam twice as big.`;
+  const usual = hitHere(game);
+  return `${armor} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
 }
 
 function speedText(stats: HeroStats): string {
@@ -159,6 +163,9 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
   const spare = unspentPoints(c);
   const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
   const hint = stat === 'armor' ? armorText(stats.armor) : stat === 'speed' ? speedText(stats) : info.hint;
+  // The Ziggurat's scales: the heaviest stat counts more, the lightest less.
+  const scales = ruleHere(game) === 'weighing' ? weighedStats(c.points) : null;
+  const weighed = scales?.heavy === stat ? 1 : scales?.light.includes(stat) ? -1 : 0;
   return (
     <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />
@@ -167,6 +174,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
           <span class="fs17">
             {info.name}
             {c.points[stat] > 0 && <span class="spent"> +{c.points[stat]} {c.points[stat] === 1 ? 'pt' : 'pts'}</span>}
+            {weighed !== 0 && <span class={`weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}> {weighed > 0 ? '+' : '−'}{Math.round(WEIGH * 100)}%</span>}
           </span>
           <span class="stat-value">{statText(stat, value)}</span>
         </div>
@@ -263,7 +271,7 @@ function BuildTab() {
                   <span class="pix13">{SKILLS[id].name}</span>
                   <span class="fs14">{rows.find((r) => r.skills.includes(id))!.role}</span>
                 </div>
-                <div class="skill-desc">{skillText(c, id)}</div>
+                <div class="skill-desc">{skillText(c, id, undefined, hitHere(game))}</div>
               </div>
             ))}
           </div>
@@ -279,7 +287,7 @@ function BuildTab() {
                 </button>
               )}
             </div>
-            <div class="soft">{skillText(c, shown.id)}</div>
+            <div class="soft">{skillText(c, shown.id, undefined, hitHere(game))}</div>
           </div>
         )}
       </section>

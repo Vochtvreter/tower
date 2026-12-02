@@ -47,6 +47,9 @@ function Window({ left, moon }: { left: number; moon?: boolean }) {
  * clips it: the browser then knows they cannot cover anything outside that
  * box, and does not lift the rest of the room into layers of its own.
  */
+/** The sign on each tower's banners. */
+const BANNER_SIGN: Record<string, string> = { spire: 'logo', fangs: 'fang', beacon: 'waveSign', ziggurat: 'sunSign', needle: 'starSign' };
+
 function Torch({ left, top = 150 }: { left: number; top?: number }) {
   return (
     <>
@@ -100,6 +103,8 @@ export function RoomView() {
   const stats = heroStatsNow();
   const speed = game.save.speed;
   const e = run.enemy;
+  // The Beacon's rule: the sea mends an enemy that is not seared, burning or wounded.
+  const mending = (x: NonNullable<typeof e>) => tower.rule === 'mending' && x.hp < x.maxHp && !x.burn && x.open <= 0 && (x.sear ?? 0) <= 0;
 
   const lastRoom = run.room === floor.rooms.length - 1;
   const hasLadder = lastRoom && run.floor < tower.floors.length - 1;
@@ -128,7 +133,7 @@ export function RoomView() {
   const attacks = run.enemyAttackSeq;
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // What is being done to the enemy, for the line under its health.
-  const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : ''].filter(Boolean);
+  const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', mending(e) ? 'Mending' : ''].filter(Boolean);
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
@@ -224,7 +229,7 @@ export function RoomView() {
                           <>
                             <div class="banner-rod" />
                             <div class="banner">
-                              <Sprite name={tower.theme === 'fangs' ? 'fang' : 'logo'} size={32} />
+                              <Sprite name={BANNER_SIGN[tower.theme]} size={32} />
                             </div>
                           </>
                         )}
@@ -290,7 +295,7 @@ export function RoomView() {
                   </div>
                   <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
                   {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
-                  {run.poison && <div class="plate-text shadowed poison-tag">Poisoned</div>}
+                  {run.poison && <div class="plate-text shadowed poison-tag">Poisoned{(run.poison.stacks?.length ?? 1) > 1 ? ` x${run.poison.stacks!.length}` : ''}</div>}
                 </div>
                 <div class="shadow" style={css({ width: 112 })} />
                 {/* drawn on the canvas (FxLayer); this box only names it */}
