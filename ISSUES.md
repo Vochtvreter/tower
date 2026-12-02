@@ -121,28 +121,29 @@ systems pointless, and that gear matters through its tier, not through lucky
 rarity: a climber keeping nothing above rare clears both towers on every seed,
 5 to 16% slower, which is as it should be.
 
-Levers, none tried yet: a bigger step between gear tiers (`TIER_SCALE`, x1.85
-now), reachable through the tier itself (drops and the shop up to rare); fewer
-levels per tower (see "levels balloon" above); and skill rows that keep
-opening past level 14, so the tree grows with every tower too.
+Tempering (gold raises an owned item one rarity at a time, up to epic) gave
+gold a use (43 to 86% of it spent, against 1 to 2%) and shortened the waits
+for a new floor a little, but did not move these shares: levels 66 to 76%,
+gear 12 to 23% (30 seeds, power on 8). Climbers now enter the Fangs on
+tempered tier I gear, so the Fangs add less gear on top.
 
-## Gold has little to buy
+A retune on top of tempering reaches the shares (items 1.6x bigger, with
+TIER_SCALE [1.6, 3.52, 7.74, 17.03], a unique multiplier of 3.4 to keep the
+tier rule, points 0.6x for health, armor and power and 0.27 for speed;
+tempering 10/45/120): levels 45 to 61%, gear 31 to 53%, rare-only at most
+1.3x slower. It was not applied, for what it costs (30 seeds):
+- the waits for a new floor grow (Fangs median 54 to 67 minutes, against 35
+  to 43), because gear comes in finds and tempering steps rather than every
+  level;
+- the Spellwright's Fang Root (floor 11) stalls on 7 of 30 seeds, and a
+  typical seed of the pacing test's spends 42 to 46% of her Fangs on one
+  floor, which the test pins under 40%;
+- the early Spire goes 2 to 3 climbs quicker (floor 6 on climb 7 or 8,
+  against 10), under the pacing test's floor of 8;
+- with points smaller, putting every point in speed sits right at the line
+  of beating an even split for the Spellwright at Fangs F8 (speed points at
+  0.3 cross it; 0.27 stays 0.5 rooms under).
+Harder easing at the top of the towers (0.3 instead of 0.5) made the
+Spellwright's Fang Root worse, not better (11 of 30 seeds).
 
-Found 2026-12-02, with the item rework. Gold upgrades are gone, and the shop
-sells rare at most and only what the collection would keep, so once a
-climber holds rares of their kinds the shop has nothing for them. A
-bot-played Spellwright save had 16,000 gold by floor 9 of the Spire. Gold
-still pays for new stock, but nothing meaningful scales with it. Needs a new
-use for gold (one that does not bring back an item score or an equip-best).
 
-Tree resets are a use for gold now, but an occasional one: a bot-played
-Knight (seed 7919) holds about 63,000 gold when the Spire is cleared, around
-level 11, where resets cost 2,750, 5,500, 11,000 and 22,000 in turn, so only
-the fourth bites. Measured income (before the slower levels, in game time):
-about 5,000 gold by 20 minutes, 35,000 by 75, 65,000 at the Spire's clear and
-350,000 at the end of the Fangs.
-
-`npm run balance` now measures it and warns (12 seeds, medians): the bot
-spends 1 to 2% of the gold it earns. Knight: 57,000 earned in the Spire,
-1,100 spent; 212,000 in the Fangs, 4,900 spent. Spellwright: 84,000 and
-760; 297,000 and 4,900. Its line is 25% over a whole journey.

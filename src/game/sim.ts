@@ -26,6 +26,8 @@ import {
   QUALITY_MAX,
   QUALITY_MIN,
   QUALITY_RARITIES,
+  TEMPER_COST,
+  TEMPER_MAX,
   RARITY_MULT,
   RARITY_NAME,
   RARITY_WEIGHTS,
@@ -944,6 +946,52 @@ function purchase(g: Game, itemId: number): Item | null {
   g.save.shop.splice(at, 1);
   g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
   return storeItem(g, item);
+}
+
+/** The rarity tempering would raise an item to, or null if gold cannot take it further. */
+export function temperedRarity(item: Item): Rarity | null {
+  const at = RARITIES.indexOf(item.rarity);
+  return at < RARITIES.indexOf(TEMPER_MAX) ? RARITIES[at + 1] : null;
+}
+
+/** What tempering an item one rarity up costs, or null if it cannot be tempered. */
+export function temperPrice(item: Item): number | null {
+  const next = temperedRarity(item);
+  return next ? Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * (TEMPER_COST[next] ?? 0)) : null;
+}
+
+/**
+ * The item one rarity up. A quality it has stays; one that reaches a rarity
+ * with quality gets the least of it, on its first stat, so tempering never
+ * rolls dice.
+ */
+export function tempered(item: Item): Item {
+  const rarity = temperedRarity(item) ?? item.rarity;
+  const out: Item = { ...item, rarity };
+  if (!out.quality && QUALITY_RARITIES.includes(rarity)) {
+    const stat = BONUS_STATS.find((s) => ITEM_KINDS[item.base].stats[s] !== undefined)!;
+    out.quality = { stat, bonus: QUALITY_MIN };
+  }
+  return out;
+}
+
+/** Why an item in the collection cannot be tempered now, in words for the player, or null if it can. */
+export function temperProblem(g: Game, itemId: number): string | null {
+  const item = g.save.collection.find((i) => i.id === itemId);
+  if (!item) return 'Only items in your collection can be tempered.';
+  const price = temperPrice(item);
+  if (price === null) return `Gold takes an item up to ${TEMPER_MAX} at most. Rarer has to be found.`;
+  if (!shopOpen(g)) return 'Tempering is done at the gate, while the shop is open.';
+  if (g.save.gold < price) return `It costs ${price.toLocaleString('en')} gold; you have ${Math.floor(g.save.gold).toLocaleString('en')}.`;
+  return null;
+}
+
+/** Temper an item in the collection one rarity up for gold. Worn copies follow it. Returns the item as stored. */
+export function temperItem(g: Game, itemId: number): Item | null {
+  if (temperProblem(g, itemId)) return null;
+  const item = g.save.collection.find((i) => i.id === itemId)!;
+  g.save.gold -= temperPrice(item)!;
+  return storeItem(g, tempered(item));
 }
 
 /** The order standing for a shop item, if there is one. */

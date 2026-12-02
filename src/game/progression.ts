@@ -61,6 +61,8 @@ export const RULES = {
   earlyRuns: 4,
   /** A tower after the first should start quickly: a typical first climb gets at least this many floors up. */
   handoffFloor: 3,
+  /** Fewer points than this cannot be split in quarters in any way that means something, so the split rules skip such checkpoints. */
+  splitMinPoints: 8,
   /** A build choice "matters" when the best split beats the even one by at least this many rooms. */
   choiceRooms: 1,
   /** Depth (rooms) a split or skill must lead by to count as better, rather than luck between forecasts. */
@@ -732,6 +734,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
   // Builds: each stat keeps its own job, so dumping everything in one stat must never be best,
   // and how the points are spent should matter.
   for (const sw of sweeps) {
+    if (STAT_IDS.reduce((n, st) => n + sw.bot.points[st], 0) < RULES.splitMinPoints) continue;
     const where = `${className(sw.classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level})`;
     const base = { classId: sw.classId, towerId: sw.towerId };
     const best = sw.rows.reduce((a, b) => (b.depth > a.depth ? b : a));

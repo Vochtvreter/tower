@@ -1,5 +1,5 @@
 import { SKILL_ROWS, TOWERS, blockShare } from './data';
-import { allocate, beginClimb, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
+import { allocate, beginClimb, buyItem, buyPrice, canUse, temperItem, temperPrice, tempered, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints } from './sim';
 import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS } from './types';
 
@@ -129,6 +129,18 @@ export function manage(g: Game) {
       .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
     if (!offers.length || !buyItem(g, offers[0].item.id)) break;
     wearWhatSuits(g);
+  }
+  // Then temper what it wears, the step that lifts the build most for its price first.
+  for (let guard = 0; guard < 12; guard++) {
+    const now = buildWorth(c, venomous(g));
+    const steps = SLOTS.map((slot) => c.equipment[slot])
+      .filter((item): item is Item => !!item)
+      .map((item) => ({ item, price: temperPrice(item) }))
+      .filter((s): s is { item: Item; price: number } => s.price !== null && s.price <= g.save.gold)
+      .map((s) => ({ ...s, gain: worthWith(g, tempered(s.item)) / now - 1 }))
+      .filter((s) => s.gain > 0.01)
+      .sort((a, b) => b.gain / b.price - a.gain / a.price);
+    if (!steps.length || !temperItem(g, steps[0].item.id)) break;
   }
 }
 

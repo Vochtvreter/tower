@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_SOFTEN, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, enemySteps, floorDepth, TOP_EASE_FLOORS, TOP_SOFTEN, POINTS_PER_LEVEL, xpToNext } from './data';
+import { CROOKED_SPIRE, DEPTH_KNEE, DEPTH_SOFTEN, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, FLOOR_HP_BASE, FLOOR_POWER_BASE, ITEM_KINDS, QUALITY_MAX, QUALITY_MIN, TEMPER_MAX, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, TIER_SCALE, TWIN_FANGS, T_GATE, VENOM_TIME, blockShare, climbReward, depthSteps, enemySteps, floorDepth, TOP_EASE_FLOORS, TOP_SOFTEN, POINTS_PER_LEVEL, xpToNext } from './data';
 import {
   allocate,
   cleaveEvery,
@@ -40,6 +40,9 @@ import {
   unequipSlot,
   unspentPoints,
   wouldKeep,
+  temperItem,
+  temperPrice,
+  temperProblem,
 } from './sim';
 import type { Build, Game, Item } from './types';
 import { RARITIES, SLOTS, STAT_IDS } from './types';
@@ -230,6 +233,55 @@ describe('luck', () => {
 
   it('gives the same seed the same enemy', () => {
     expect(firstEnemy(7)).toEqual(firstEnemy(7));
+  });
+});
+
+describe('tempering', () => {
+  it('raises an item one rarity for gold, keeping its id, and worn copies follow', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'common'));
+    g.save.gold = 1_000_000;
+    const price = temperPrice(g.save.collection[0])!;
+    expect(price).toBeGreaterThan(0);
+    const stored = temperItem(g, 7)!;
+    expect(stored.id).toBe(7);
+    expect(stored.rarity).toBe('uncommon');
+    expect(hero(g).equipment.weapon?.rarity).toBe('uncommon');
+    expect(g.save.gold).toBe(1_000_000 - price);
+    // Each step costs more than the one before.
+    expect(temperPrice(stored)!).toBeGreaterThan(price);
+  });
+
+  it('gives an item reaching rare the least quality, with no dice', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'uncommon'));
+    g.save.gold = 1_000_000;
+    const seed = g.save.seed;
+    const rare = temperItem(g, 7)!;
+    expect(rare.rarity).toBe('rare');
+    expect(rare.quality).toEqual({ stat: 'power', bonus: QUALITY_MIN });
+    expect(g.save.seed).toBe(seed);
+  });
+
+  it(`stops at ${TEMPER_MAX}: rarer has to be found`, () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', TEMPER_MAX, 1, { stat: 'power', bonus: 0.1 }));
+    g.save.gold = 1_000_000;
+    expect(temperPrice(g.save.collection[0])).toBeNull();
+    expect(temperProblem(g, 7)).toMatch(/has to be found/);
+    expect(temperItem(g, 7)).toBeNull();
+  });
+
+  it('needs the gold, and the gate', () => {
+    const g = atGate();
+    wear(g, item(7, 'sword', 'common'));
+    g.save.gold = temperPrice(g.save.collection[0])! - 1;
+    expect(temperProblem(g, 7)).toMatch(/costs/);
+    g.save.gold += 1;
+    beginClimb(g);
+    expect(temperProblem(g, 7)).toMatch(/at the gate/);
+    expect(temperItem(g, 7)).toBeNull();
+    expect(temperProblem(g, 999)).toMatch(/collection/);
   });
 });
 

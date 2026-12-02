@@ -50,7 +50,7 @@ function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
 
 function sweep(depths: Record<string, number>): Sweep {
   const rows = Object.entries(depths).map(([split, depth]) => ({ split, depth, error: 0.1, clears: 0 }));
-  return { classId: 'knight', seed: 1, towerId: 'crooked', floor: 8, level: 10, climbs: 30, rooms: 23, rows, bot: { ...rows[0], points: { health: 1, armor: 1, power: 1, speed: 1 }, nearest: '1111' } };
+  return { classId: 'knight', seed: 1, towerId: 'crooked', floor: 8, level: 10, climbs: 30, rooms: 23, rows, bot: { ...rows[0], points: { health: 3, armor: 3, power: 3, speed: 3 }, nearest: '1111' } };
 }
 
 const fails = (journeys: Journey[], sweeps: Sweep[] = []) => progressionChecks(journeys, sweeps).filter((f) => f.level === 'fail');

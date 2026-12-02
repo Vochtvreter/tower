@@ -137,6 +137,13 @@ climb keeps running while you manage things.
   comes around the time a tower is cleared, and a unique takes farming the
   boss. A tower's uniques stay ahead of the next tower's items up to rare;
   its epics are where the new tower takes over.
+- **Tempering.** At the gate, gold raises an item you own one rarity at a
+  time, up to epic: about 700, 2,700 and 8,100 gold a step for a tier I
+  item (uncommon, rare, epic), seven times that for tier II. Legendaries and
+  uniques still have to be found. It is the steady way up a tower's gear,
+  paced by how deep you climb rather than by luck: no tower needs a lucky
+  find. The Temper button is under each item you own in the build planner
+  (the shop's place); during a climb it shows what the next step costs.
 - **Forecast.** The line under your stats shows what the build you have right
   now is likely to do on its next climb: where it ends, how long it takes and
   the gold it earns per minute. It is an average of climbs played ahead of

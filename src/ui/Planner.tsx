@@ -1,9 +1,13 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, pointsText, rowOf, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
+  temperItem,
+  temperPrice,
+  temperProblem,
+  temperedRarity,
   applyBuild,
   buildCost,
   buildProblem,
@@ -106,10 +110,42 @@ function listNames(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/** Buy or order a shop item straight from the planner. Items already yours only say where they are. */
+/**
+ * Temper an item you own one rarity up for gold, at the gate. During a climb it
+ * only says what the next step would cost.
+ */
+function TemperButton({ item }: { item: Item }) {
+  const next = temperedRarity(item);
+  const price = temperPrice(item);
+  if (!next || price === null) return null;
+  const problem = temperProblem(game, item.id);
+  const why = `Gold raises an item you own one rarity at a time, up to ${RARITY_NAME[TEMPER_MAX].toLowerCase()}; rarer has to be found. It keeps its place in your plans and on you.`;
+  return (
+    <button
+      type="button"
+      class="btn tiny"
+      aria-label={`Temper to ${RARITY_NAME[next].toLowerCase()} for ${fmt(price)} gold`}
+      disabled={!!problem}
+      onClick={() =>
+        act(() => {
+          if (temperItem(game, item.id)) toast(`Tempered ${itemName(item)} to ${RARITY_NAME[next].toLowerCase()}.`);
+        })
+      }
+      {...tipProps(`Temper to ${RARITY_NAME[next]}`, problem ? `${problem} ${why}` : `${fmt(price)} gold. ${why}`)}
+    >
+      <span style={css({ color: RARITY_COLOR[next] })} aria-hidden="true">
+        +
+      </span>
+      <Coin size={12} />
+      {fmt(price)}
+    </button>
+  );
+}
+
+/** Buy or order a shop item straight from the planner. Items already yours say where they are and can be tempered. */
 function OptionAction({ item, where, plan }: { item: Item; where: 'worn' | 'owned' | 'shop'; plan: Plan }) {
-  if (where === 'worn') return <span class="plan-option-tag">Worn</span>;
-  if (where === 'owned') return <span class="plan-option-tag">Yours</span>;
+  if (where === 'worn' || where === 'owned')
+    return temperedRarity(item) ? <TemperButton item={item} /> : <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
   const price = buyPrice(item);
   if (!wouldKeep(game, item)) return <span class="plan-option-tag" {...tipProps(itemName(item), 'You have one of this kind as good or better now, so the shop item is no use to you.')}>Have better</span>;
   if (shopOpen(game)) {
@@ -221,7 +257,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
       <div class="plan-options">
         {options.map(({ item, where }) => (
           <div class="plan-option" key={item.id}>
-            <ItemTile item={item} where={where} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
+            <ItemTile item={item} where={where} worn={where === 'worn'} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
             <OptionAction item={item} where={where} plan={plan} />
           </div>
         ))}
