@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, idleAtGate, newSave, ruleHere, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
-import { SLOTS } from './game/types';
+import { SLOTS, STAT_IDS } from './game/types';
 import { claimMilestones } from './milestones';
 import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
@@ -36,7 +36,8 @@ export type Camera = View;
  * is `redrawn` in a frame of its own.
  */
 export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
-export type Tab = 'build' | 'tree' | 'items';
+/** What the progress chart plots for each climb. */
+export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** A build being tried out in the planner. Items are kept by id, and a better find of a kind keeps the id of the one it replaces. */
 export interface Plan {
@@ -113,13 +114,14 @@ export const ui = {
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
   waking: null as { to: Camera; step: WakeStep } | null,
-  tab: 'build' as Tab,
-  selectedItem: null as number | null,
-  selectedSkill: null as string | null,
-  /** The row of the skill tree described under it, or null to let the tab pick one. */
+  /** The row of the skill tree the planner describes, or null to let it pick one. */
   treeRow: null as number | null,
-  /** Asking before the skill tree is reset for gold. */
-  confirmTreeReset: false,
+  /** How many of the last climbs the progress chart shows; 0 for every one kept. */
+  progressWindow: 25,
+  /** What the progress chart plots. */
+  progressMetric: 'floor' as ProgressMetric,
+  /** The tower whose climbs the progress chart shows, or null for the one the climber is at. */
+  progressTower: null as string | null,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
   confirmReset: false,
@@ -167,8 +169,13 @@ export function changeCount(): number {
  * every hit of a fight, and nothing on screen shows it.
  */
 export function saveShown(): string {
-  if (!saveText || saveText.draw !== draws || saveText.save !== game.save) saveText = { draw: draws, save: game.save, text: JSON.stringify({ ...game.save, seed: 0 }) };
+  if (!saveText || saveText.draw !== draws || saveText.save !== game.save) saveText = { draw: draws, save: game.save, text: JSON.stringify({ ...game.save, seed: 0, climbs: lastClimb(game.save) }) };
   return saveText.text;
+}
+
+/** The newest climb's number, which stands for the whole history in saveShown: the history only ever grows at its end. */
+function lastClimb(save: Save): number {
+  return save.climbs.length ? save.climbs[save.climbs.length - 1].n : 0;
 }
 
 /** saveShown for the current redraw: several parts of the page ask, and the save cannot change within one. */
@@ -355,6 +362,7 @@ export function openSettings() {
 export function closeSettings() {
   act(() => {
     ui.settingsOpen = false;
+    ui.confirmReset = false;
   });
 }
 
@@ -385,22 +393,13 @@ export function go(screen: Screen) {
   });
 }
 
-export function setTab(tab: Tab) {
-  act(() => {
-    ui.tab = tab;
-    ui.tip = null;
-    ui.confirmTreeReset = false;
-  });
-}
-
 export function pickClass(classId: ClassId) {
   act(() => {
     if (game.save.classId !== classId || !game.run) {
       chooseClass(game, classId);
       enterTower(game);
-      ui.selectedItem = null;
-      ui.selectedSkill = null;
       ui.treeRow = null;
+      ui.progressTower = null;
       jumpCamera('tower');
     }
     ui.planner = null;
@@ -442,6 +441,32 @@ function backAtGate() {
   if (!game.run || !result || !game.save.classId) return;
   const levels = ui.climbStart ? game.save.chars[game.save.classId].level - ui.climbStart.level : 0;
   ui.milestones = claimMilestones(game.save, result, game.run.towerId, levels);
+  const c = hero(game);
+  recordClimb(game.save, {
+    n: result.runNumber,
+    classId: c.classId,
+    towerId: game.run.towerId,
+    level: c.level - levels,
+    outcome: result.outcome,
+    depth: Math.round(result.depth * 1000) / 1000,
+    floor: result.floor,
+    roomName: result.roomName,
+    foe: result.lastHit?.enemy ?? null,
+    time: Math.round(result.time * 10) / 10,
+    gold: result.gold + result.reward,
+    xp: result.xp,
+    kills: result.kills,
+    newBest: result.newBest,
+    build: buildPrint(c),
+  });
+}
+
+/** A short fingerprint of what the player chose: points, skills and the kinds worn (a better find of a kind is not a change). */
+function buildPrint(c: Character): string {
+  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills, SLOTS.map((slot) => c.equipment[slot]?.base ?? '')]);
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
 }
 
 export function toggleLegend(open: boolean) {
@@ -536,13 +561,11 @@ export function resetProgress() {
   game.run = null;
   ui.screen = 'class';
   jumpCamera('tower');
-  ui.tab = 'build';
-  ui.selectedItem = null;
-  ui.selectedSkill = null;
   ui.treeRow = null;
-  ui.confirmTreeReset = false;
+  ui.progressTower = null;
   ui.tip = null;
   ui.confirmReset = false;
+  ui.settingsOpen = false;
   ui.milestones = [];
   ui.legendOpen = null;
   ui.planner = null;

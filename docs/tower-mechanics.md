@@ -98,7 +98,7 @@ What it does to a build:
   speed is a disaster for either.
 - Item costs become part of the plan: put the costs on the stat you give up.
 - Points move freely, so this is a rebuild at the gate, not a new climber.
-  The Build tab shows which stat the scales favour and which they weigh down,
+  The build planner shows which stat the scales favour and which they weigh down,
   as a fact about the tower, not as advice.
 
 Alternatives:

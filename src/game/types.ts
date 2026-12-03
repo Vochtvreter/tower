@@ -108,8 +108,38 @@ export interface TowerProgress {
   lastDeath: { floor: number; room: number } | null;
 }
 
+/**
+ * One climb as the progress chart remembers it, kept in `save.climbs`. Written
+ * by the UI when a climb ends (`recordClimb`), never read by the simulation.
+ */
+export interface ClimbRecord {
+  /** The climb's number (`save.runCount` when it set off). */
+  n: number;
+  classId: ClassId;
+  towerId: string;
+  /** The climber's level when the climb set off. */
+  level: number;
+  outcome: Outcome;
+  /** How deep the climb got, in rooms, counted as forecasts count it: a cleared tower is all its rooms. */
+  depth: number;
+  /** Floor reached, 1-based, and the room it ended in. */
+  floor: number;
+  roomName: string;
+  /** The enemy that felled the climber, if one did. */
+  foe: string | null;
+  /** Seconds of game time the climb lasted. */
+  time: number;
+  /** Gold picked up plus the floor reward. */
+  gold: number;
+  xp: number;
+  kills: number;
+  newBest: boolean;
+  /** A short fingerprint of the build it ended with, to mark where the build changed. */
+  build: string;
+}
+
 export interface Save {
-  version: 6;
+  version: 7;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -132,6 +162,8 @@ export interface Save {
   pity: number;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
   firsts?: string[];
+  /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
+  climbs: ClimbRecord[];
 }
 
 export interface Enemy {
@@ -233,6 +265,8 @@ export interface RunResult {
   /** Floor reached, 1-based. */
   floor: number;
   roomName: string;
+  /** How deep the climb got, in rooms, as forecasts count it (a cleared tower is all its rooms). */
+  depth: number;
   lastHit: LastHit | null;
   time: number;
   kills: number;

@@ -35,10 +35,10 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
   });
   await step('the forecast for the next climb appears', async () => {
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
-    await page.locator('.forecast:not(.pending) .forecast-part.reach').waitFor({ timeout: 15000 });
+    await page.locator('.build-bar .bb-reach').waitFor({ timeout: 15000 });
   });
   await step('the build planner opens, compares a forecast and has the shop', async () => {
-    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
     await page.getByRole('dialog', { name: /Build planner/ }).waitFor({ timeout: 5000 });
     await page.locator('.planner .plan-table:not(.stats) .diff').first().waitFor({ timeout: 15000 });
     // The shop lives in the planner: open at the gate, with something to buy.
