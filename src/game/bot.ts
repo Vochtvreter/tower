@@ -1,6 +1,6 @@
-import { SKILLS, SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize, treeResetCost } from './data';
+import { SKILLS, SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
 import type { TowerRule } from './data';
-import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, temperItem, temperPrice, tempered, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -170,21 +170,6 @@ export function manage(g: Game) {
       .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
     if (!offers.length || !buyItem(g, offers[0].item.id)) break;
     wearWhatSuits(g);
-  }
-  // Then temper what it wears, the step that lifts the build most for its price first. Any step that
-  // helps is worth taking: a quality step is small, and the rarity step comes after it.
-  // It keeps a tree reset's worth of gold back: a later tower may want other picks.
-  const reserve = treeResetCost(c.level, c.treeResets);
-  for (let guard = 0; guard < 40; guard++) {
-    const now = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
-    const steps = SLOTS.map((slot) => c.equipment[slot])
-      .filter((item): item is Item => !!item)
-      .map((item) => ({ item, price: temperPrice(item) }))
-      .filter((s): s is { item: Item; price: number } => s.price !== null && s.price <= g.save.gold - reserve)
-      .map((s) => ({ ...s, gain: worthWith(g, tempered(s.item)) / now - 1 }))
-      .filter((s) => s.gain > 0)
-      .sort((a, b) => b.gain / b.price - a.gain / a.price);
-    if (!steps.length || !temperItem(g, steps[0].item.id)) break;
   }
 }
 

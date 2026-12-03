@@ -428,21 +428,6 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
 /** What a common tier I item costs in the shop. */
 export const ITEM_PRICE = 45;
 
-/**
- * Tempering: at the gate, gold improves an item in the collection one step at
- * a time. An item with a quality (rare and up) first has it raised by
- * `QUALITY_STEP` up to `QUALITY_MAX`; then, or straight away for commoner
- * items, it goes one rarity up, to `TEMPER_MAX` at most (rarer has to be
- * found). That makes it the steady way up a tower's gear, in small steps
- * paced by gold rather than luck, so no tower needs a lucky find. Prices are
- * in multiples of `ITEM_PRICE`, scaled by the tier like everything the shop
- * sells: a rarity step by the rarity it reaches, a quality step by the
- * item's rarity.
- */
-export const TEMPER_MAX: Rarity = 'epic';
-export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 22, rare: 90, epic: 270 };
-export const QUALITY_STEP = 0.03;
-export const QUALITY_STEP_COST: Partial<Record<Rarity, number>> = { rare: 18, epic: 45, legendary: 90, unique: 150 };
 
 /**
  * Gold for one run of the point search in the build planner (`searchPoints`

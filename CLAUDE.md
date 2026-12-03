@@ -79,12 +79,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
   higher up a tower, a little better from bosses, uniques only from bosses;
-  the shop never sells above rare. Gold can temper an item in the
-  collection a step at a time (`temperStep`): its quality up by
-  `QUALITY_STEP` to `QUALITY_MAX`, then a rarity up to `TEMPER_MAX` (epic),
-  at `temperPrice` (`TEMPER_COST`, `QUALITY_STEP_COST` in `data.ts`), through
-  `storeItem` like any find, so the id stays and worn copies follow; the bot
-  tempers what lifts its build most per gold. A tower's uniques must outrank the next
+  the shop never sells above rare. There is no tempering: the owner removed
+  it as not fun (gold improving owned items a step at a time), so an item is
+  as it was found or bought. A tower's uniques must outrank the next
   tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
