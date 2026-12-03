@@ -158,8 +158,10 @@ cheaper to add but the total slower.
 >   the tower's rule, not its look.
 >
 > Still open:
-> - Splitting `sim.ts`. It is waiting until other sessions are not changing it
->   at the same time; the split would turn their next merges into conflicts.
+> - Splitting `sim.ts`: done 2026-12-03, by job (random, items, skills,
+>   character, stats, save; the climb and combat stay in `sim.ts`, which
+>   passes the rest on). Spawning, the run's lifecycle and combat were left
+>   together.
 > - Every boss uses the Bell Warden's land, slam and toll quake. That is a
 >   design choice the towers kept, not a branch on a name.
 

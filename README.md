@@ -297,7 +297,13 @@ page.
 | Path | What it holds |
 | --- | --- |
 | `src/game/data.ts` | Classes, skills, items, enemies, the tower layout, tuning numbers |
-| `src/game/sim.ts` | The simulation: combat, loot, item stats, rewards, player actions |
+| `src/game/sim.ts` | The simulation: the climb, combat, rewards, player actions; passes on the modules below |
+| `src/game/items.ts` | Item stats and costs, rolling drops, the collection |
+| `src/game/skills.ts` | Skill numbers and the skill tree's rules |
+| `src/game/stats.ts` | The climber's stats with gear and the tower's rule; skill timings and descriptions |
+| `src/game/character.ts` | The climber: XP and points of a level, a new climber |
+| `src/game/save.ts` | New saves, upgrading old ones, the climb history |
+| `src/game/random.ts` | The seeded random numbers every roll comes from |
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, the climb history and tooltip state |

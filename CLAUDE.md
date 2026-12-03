@@ -62,9 +62,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 ## Conventions
 
 - The simulation in `src/game/` is DOM-free and repeatable for a given seed:
-  all luck comes from `rand(g)`, never `Math.random()`. Keep it that way so it
-  stays testable and forecasts stay stable. How much luck there is lives in the
-  spread constants in `src/game/data.ts`. UI state lives in `src/store.ts`.
+  all luck comes from `rand(g)` (`random.ts`), never `Math.random()`. Keep it
+  that way so it stays testable and forecasts stay stable. How much luck there
+  is lives in the spread constants in `src/game/data.ts`. UI state lives in
+  `src/store.ts`. The simulation's code is split by job, each module
+  importing only from those before it: `random.ts`, `skills.ts` (skill
+  numbers, the tree's rules), `character.ts`, `items.ts` (items, drops, the
+  collection), `stats.ts` (`heroStats`, skill timings and `skillText`),
+  `save.ts` (new saves, `migrateSave`, climb history) and `sim.ts` (the climb,
+  combat and the player's changes to the build). `sim.ts` passes the others
+  on, so code outside `src/game/` imports from `./sim`.
 - Items: every kind (`ITEM_KINDS` in `src/game/data.ts`) is a trade-off: stats
   and at most one effect, against a `cost` that takes a share of one stat's
   total. The cost does not grow with tier or rarity, so within a kind bigger is
@@ -72,7 +79,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   tier and rarity; the only roll is a rare-or-better item's quality (one stat,
   up to `QUALITY_MAX`), and every rarity must beat the best quality of the one
   below (a test checks this). The collection (`save.collection`) holds one item
-  per kind; `storeItem` in `sim.ts` is the only way in, and a better find keeps
+  per kind; `storeItem` in `items.ts` is the only way in, and a better find keeps
   the old item's id so worn items, plans and orders follow it. Every class
   needs at least three kinds in every slot. Do not add a single "item score"
   or an equip-best to the game: choosing kinds is the player's job. The one
@@ -301,7 +308,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
   class: the class's own skill first, then rows of two skills that do the same
   job in different ways, each opening at a level. The climber uses one skill
-  per open row (`c.skills`, kept in shape by `tidySkills` in `sim.ts`); every
+  per open row (`c.skills`, kept in shape by `tidySkills` in `skills.ts`); every
   skill in use fights. There are no slots and no skill points. A choice stays
   until the tree is reset for gold (`resetTree`; the price is
   `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
@@ -313,7 +320,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
   player would for a tower rule.
   The planner (`Planner.tsx`) draws whatever the rows say, so reshaping the
-  tree is a data change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
+  tree is a data change. What every skill does comes from `skillNumbers` in `src/game/skills.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
   there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
   `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, a
@@ -364,7 +371,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   or move is keyed by its id type (`SkillId`, `CooldownSkillId`, `EnemyType`,
   `BossType` in `data.ts`, `ClassId`, `ActKind`), so a new one missing from
   it does not compile; a switch that must name every case ends in
-  `unhandled()` (`sim.ts`). The lookup tables (`SKILLS`, `ENEMIES`) stay
+  `unhandled()` (`skills.ts`). The lookup tables (`SKILLS`, `ENEMIES`) stay
   `Record<string, …>` because saves hold plain strings. What the compiler
   cannot check (icons, rig clips, tower tiers, tunes, theme styles) is
   checked from the data in `src/content.test.ts` and the render tests; loop
