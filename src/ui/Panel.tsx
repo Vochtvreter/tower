@@ -6,6 +6,7 @@ import {
   equipItem,
   findItem,
   hero,
+  heroStats,
   hitHere,
   ruleHere,
   weighedStats,
@@ -140,7 +141,53 @@ function HeroHeader() {
 /* Build tab: stat points and skills                                   */
 /* ------------------------------------------------------------------ */
 
-const STAT_SCALE: Record<StatId, number> = { health: 1000, armor: 200, power: 150, speed: 2.4 };
+/**
+ * The stat bars weigh every stat in what a stat point buys of it, so the four
+ * share one unit and the bars show the build's shape at any level, where a
+ * fixed scale would fill up within the first tower. The biggest stat fills its
+ * bar; the bright end of each bar is what the points spent on it bought.
+ */
+interface StatBars {
+  /** Points' worth of the biggest stat: a full bar. */
+  scale: number;
+  /** How much of each stat the spent points bought. */
+  fromPoints: Record<StatId, number>;
+}
+
+function statValue(stats: HeroStats, stat: StatId): number {
+  return stat === 'health' ? stats.maxHp : stats[stat];
+}
+
+function statBars(): StatBars {
+  const c = hero(game);
+  const stats = heroStatsNow();
+  const bare = heroStats({ ...c, points: { health: 0, armor: 0, power: 0, speed: 0 } }, ruleHere(game));
+  const scale = Math.max(...STAT_IDS.map((s) => statValue(stats, s) / POINT_VALUE[s]));
+  const fromPoints = {} as Record<StatId, number>;
+  for (const s of STAT_IDS) fromPoints[s] = Math.max(0, Math.min(statValue(stats, s), statValue(stats, s) - statValue(bare, s)));
+  return { scale, fromPoints };
+}
+
+/** A stat's bar: its worth in points against the biggest stat's, the part points bought at the bright end. */
+function StatBar({ stat, value, bars }: { stat: StatId; value: number; bars: StatBars }) {
+  const color = STAT_INFO[stat].color;
+  const at = (v: number) => (bars.scale > 0 ? Math.max(0, Math.min(1, v / POINT_VALUE[stat] / bars.scale)) : 0);
+  const all = at(value);
+  const mine = at(bars.fromPoints[stat]);
+  return (
+    <div class="bar thin" aria-hidden="true">
+      <div class="bar-fill bar-base" style={css({ transform: `scaleX(${all})`, background: color })} />
+      <div class="bar-fill" style={css({ transform: `translateX(${(all - mine) * 100}%) scaleX(${mine})`, background: color })} />
+    </div>
+  );
+}
+
+/** How many points' worth a stat is, and how many of them were spent on it. */
+function worthText(stat: StatId, value: number, spent: number): string {
+  const worth = Math.round(value / POINT_VALUE[stat]);
+  const mine = spent > 0 ? ` (${spent} spent here, the bright end)` : '';
+  return `The bar counts it in stat points against your biggest stat: about ${worth} points' worth${mine}.`;
+}
 
 /** What armor does against small, usual and big hits, in numbers. */
 function armorText(armor: number): string {
@@ -155,11 +202,11 @@ function speedText(stats: HeroStats): string {
   return `${stats.speed.toFixed(2)} hits per second; ${skills}.`;
 }
 
-function StatRow({ stat, height }: { stat: StatId; height: number }) {
+function StatRow({ stat, height, bars }: { stat: StatId; height: number; bars: StatBars }) {
   const c = hero(game);
   const stats = heroStatsNow();
   const info = STAT_INFO[stat];
-  const value = stat === 'health' ? stats.maxHp : stats[stat];
+  const value = statValue(stats, stat);
   const spare = unspentPoints(c);
   const per = stat === 'speed' ? POINT_VALUE[stat].toFixed(2) : String(POINT_VALUE[stat]);
   const hint = stat === 'armor' ? armorText(stats.armor) : stat === 'speed' ? speedText(stats) : info.hint;
@@ -169,7 +216,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
   return (
     <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />
-      <div class="stat-mid" {...tipProps(info.name, `${hint} Each point adds ${per}.`)}>
+      <div class="stat-mid" {...tipProps(info.name, `${hint} Each point adds ${per}. ${worthText(stat, value, c.points[stat])}`)}>
         <div class="row-between baseline">
           <span class="fs17">
             {info.name}
@@ -178,7 +225,7 @@ function StatRow({ stat, height }: { stat: StatId; height: number }) {
           </span>
           <span class="stat-value">{statText(stat, value)}</span>
         </div>
-        <Bar value={value} max={STAT_SCALE[stat]} color={info.color} class="thin" />
+        <StatBar stat={stat} value={value} bars={bars} />
       </div>
       <button type="button" class="btn sq" disabled={c.points[stat] <= 0} onClick={() => act(() => allocate(game, stat, -1))} aria-label={`Take a point back from ${info.name}`}>
         −
@@ -205,6 +252,7 @@ function BuildTab() {
   const tileSize = 56 + (listAll ? 0 : share(left - rowGrow * STAT_IDS.length, 1, 24));
   const lineGrow = listAll ? share(left - rowGrow * STAT_IDS.length, lines, 14) : 0;
   const waiting = unchosenRows(c).length;
+  const bars = statBars();
   return (
     <div class="tab-body spread">
       <section class="block">
@@ -219,7 +267,7 @@ function BuildTab() {
           )}
         </div>
         {STAT_IDS.map((stat) => (
-          <StatRow key={stat} stat={stat} height={rowHeight} />
+          <StatRow key={stat} stat={stat} height={rowHeight} bars={bars} />
         ))}
       </section>
 
