@@ -142,22 +142,20 @@ function HeroHeader() {
 /* ------------------------------------------------------------------ */
 
 /**
- * The stat bars show how the build is balanced: each stat's share of the
- * whole, counted in what a stat point buys of it so the four share one unit
- * (a fixed scale per stat filled up within the first tower). The middle mark
- * is an even share, so a balanced build lines up on it and a lopsided one
- * stands out; a bar is full at twice an even share. The bright end of each
- * bar is what the points spent on it bought.
+ * The stat bars show how the build is balanced: each stat is counted in what
+ * a stat point buys of it, so the four share one unit (a fixed scale per stat
+ * filled up within the first tower), and the biggest stat fills its bar. An
+ * even build has four full bars; a short one is a stat behind the others. The
+ * bright end of each bar is what the points spent on it bought.
  */
 interface StatBars {
   /** Every stat's worth in points, added up. */
   total: number;
+  /** The biggest stat's worth in points: a full bar. */
+  top: number;
   /** How much of each stat the spent points bought. */
   fromPoints: Record<StatId, number>;
 }
-
-/** An even share of the build fills this much of a bar. */
-const EVEN_FILL = 0.5;
 
 function statValue(stats: HeroStats, stat: StatId): number {
   return stat === 'health' ? stats.maxHp : stats[stat];
@@ -167,25 +165,20 @@ function statBars(): StatBars {
   const c = hero(game);
   const stats = heroStatsNow();
   const bare = heroStats({ ...c, points: { health: 0, armor: 0, power: 0, speed: 0 } }, ruleHere(game));
-  const total = STAT_IDS.reduce((sum, s) => sum + statValue(stats, s) / POINT_VALUE[s], 0);
+  const worths = STAT_IDS.map((s) => statValue(stats, s) / POINT_VALUE[s]);
   const fromPoints = {} as Record<StatId, number>;
   for (const s of STAT_IDS) fromPoints[s] = Math.max(0, Math.min(statValue(stats, s), statValue(stats, s) - statValue(bare, s)));
-  return { total, fromPoints };
+  return { total: worths.reduce((sum, w) => sum + w, 0), top: Math.max(...worths), fromPoints };
 }
 
-/** A stat's share of the build, 0..1. */
-function shareOf(stat: StatId, value: number, bars: StatBars): number {
-  return bars.total > 0 ? value / POINT_VALUE[stat] / bars.total : 0;
-}
-
-/** A stat's bar: its share of the build against the even mark, the part points bought at the bright end. */
+/** A stat's bar: its worth in points against the biggest stat's, the part points bought at the bright end. */
 function StatBar({ stat, value, bars }: { stat: StatId; value: number; bars: StatBars }) {
   const color = STAT_INFO[stat].color;
-  const fill = (v: number) => Math.max(0, Math.min(1, (shareOf(stat, v, bars) * STAT_IDS.length * EVEN_FILL)));
+  const fill = (v: number) => (bars.top > 0 ? Math.max(0, Math.min(1, v / POINT_VALUE[stat] / bars.top)) : 0);
   const all = fill(value);
   const mine = Math.min(all, fill(bars.fromPoints[stat]));
   return (
-    <div class="bar thin stat-bar" aria-hidden="true">
+    <div class="bar thin" aria-hidden="true">
       <div class="bar-fill bar-base" style={css({ transform: `scaleX(${all})`, background: color })} />
       <div class="bar-fill" style={css({ transform: `translateX(${(all - mine) * 100}%) scaleX(${mine})`, background: color })} />
     </div>
@@ -194,10 +187,9 @@ function StatBar({ stat, value, bars }: { stat: StatId; value: number; bars: Sta
 
 /** What the bar shows, in words. */
 function shareText(stat: StatId, value: number, bars: StatBars, spent: number): string {
-  const pct = Math.round(shareOf(stat, value, bars) * 100);
-  const even = Math.round(100 / STAT_IDS.length);
+  const pct = bars.total > 0 ? Math.round((value / POINT_VALUE[stat] / bars.total) * 100) : 0;
   const mine = spent > 0 ? ' The bright end is what your points bought.' : '';
-  return `The bar is its share of your build, counting each stat in what a point buys of it: ${pct}%. The mark is an even share (${even}%).${mine}`;
+  return `Counting each stat in what a point buys of it, this is ${pct}% of your build. The biggest stat fills its bar, so an even build has four full bars.${mine}`;
 }
 
 /** What armor does against small, usual and big hits, in numbers. */
