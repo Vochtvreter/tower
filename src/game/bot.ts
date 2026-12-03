@@ -1,6 +1,6 @@
-import { SKILLS, SKILL_ROWS, TOWERS, blockShare, floorDepth, hitSize } from './data';
-import type { TowerRule } from './data';
-import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize } from './data';
+import type { CooldownSkillId, SkillId, TowerRule } from './data';
+import { allocate, beginClimb, resetTree, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -13,7 +13,7 @@ import { SLOTS, STAT_IDS } from './types';
  * playing the tower with each lean: the right one beats an even split by
  * about a third, the wrong one takes three times as long).
  */
-const ORDER: Record<string, Record<string, StatId[]>> = {
+const ORDER: Record<ClassId, Record<string, StatId[]>> = {
   knight: {
     crooked: ['health', 'power', 'armor', 'speed', 'health', 'power'],
     // Armor up, power given up: giving up speed instead costs him most of his hits and the climb.
@@ -26,8 +26,11 @@ const ORDER: Record<string, Record<string, StatId[]>> = {
   },
 };
 
-function orderFor(classId: string, towerId: string): StatId[] {
-  return ORDER[classId][towerId] ?? ORDER[classId].crooked;
+/** The first tower: what a tower not named in `ORDER` or `BOT_PICKS` falls back to. */
+const FIRST = TOWER_ORDER[0];
+
+function orderFor(classId: ClassId, towerId: string): StatId[] {
+  return ORDER[classId][towerId] ?? ORDER[classId][FIRST];
 }
 
 /** Points the order hands each stat out of `total`. */
@@ -37,9 +40,9 @@ function spreadOf(order: StatId[], total: number): Record<StatId, number> {
   return out;
 }
 
-/** Damage of the timed skills, as a multiple of power. */
-function spellHits(n: ReturnType<typeof skillNumbers>): Record<string, number> {
-  return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb };
+/** Damage of the timed skills, as a multiple of power (0 for those that do not hit). Keyed by skill, so a new one needs an entry. */
+function spellHits(n: ReturnType<typeof skillNumbers>): Record<CooldownSkillId, number> {
+  return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb, warcry: 0, ward: 0, secondwind: 0, bulwark: 0 };
 }
 
 /**
@@ -47,7 +50,7 @@ function spellHits(n: ReturnType<typeof skillNumbers>): Record<string, number> {
  * a row's skills listed here wins. A rule of thumb like buildWorth, checked
  * against forecasts of each row's two skills rather than worked out.
  */
-export const BOT_PICKS: Record<string, Record<string, string[]>> = {
+export const BOT_PICKS: Record<ClassId, Record<string, SkillId[]>> = {
   knight: {
     crooked: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
     fangs: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
@@ -65,7 +68,7 @@ export const BOT_PICKS: Record<string, Record<string, string[]>> = {
 /** What the bot would need to play a class well: an empty list means it knows the class. */
 export function botGaps(classId: ClassId): string[] {
   const gaps: string[] = [];
-  if (!ORDER[classId]?.crooked?.length) gaps.push('no point order in ORDER');
+  if (!ORDER[classId]?.[FIRST]?.length) gaps.push('no point order in ORDER');
   const picks = BOT_PICKS[classId];
   if (!picks || !Object.keys(picks).length) gaps.push('no skill picks in BOT_PICKS');
   for (const id of Object.values(picks ?? {}).flat()) if (!SKILL_ROWS[classId].some((r) => r.skills.includes(id))) gaps.push(`BOT_PICKS names ${id}, which is not in the tree`);
@@ -80,7 +83,7 @@ export function botGaps(classId: ClassId): string[] {
 function fillTree(g: Game) {
   const c = hero(g);
   const towerId = g.run?.towerId ?? g.save.towerId;
-  const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId].crooked;
+  const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId][FIRST];
   const differs = c.skills.some((id) => SKILL_ROWS[c.classId].some((r, i) => i > 0 && r.skills.includes(id) && wanted.find((w) => r.skills.includes(w)) !== id));
   if (differs) resetTree(g);
   // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
@@ -100,7 +103,7 @@ export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: T
   if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
   if (uses(c, 'storm')) hits *= 1 + skillNumbers().storm / SKILLS.storm.nth!;
   let spells = 0;
-  const hit = spellHits(skillNumbers());
+  const hit: Partial<Record<string, number>> = spellHits(skillNumbers());
   for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
   const blocked = blockShare(s.armor, heft);
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
@@ -110,8 +113,9 @@ export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: T
   return offense * defense;
 }
 
+/** A tower whose venom stacks: worth weighing antivenom gear. */
 function venomous(g: Game): boolean {
-  return TOWERS[g.run?.towerId ?? g.save.towerId].theme === 'fangs';
+  return TOWERS[g.run?.towerId ?? g.save.towerId].rule === 'stacking';
 }
 
 function ruleOfTower(g: Game): TowerRule | undefined {
@@ -150,7 +154,7 @@ function wearWhatSuits(g: Game) {
   }
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits, shop. */
+/** What a sensible player does at the gate: spend points, wear what suits. */
 export function manage(g: Game) {
   const c = hero(g);
   fillTree(g);
@@ -160,17 +164,6 @@ export function manage(g: Game) {
   for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   wearWhatSuits(g);
-  // Buy the offers that lift the build most for their price, as long as one clearly does.
-  for (let guard = 0; guard < 6; guard++) {
-    const now = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
-    const offers = g.save.shop
-      .filter((item) => canUse(item, c.classId) && buyPrice(item) <= g.save.gold)
-      .map((item) => ({ item, gain: worthWith(g, item) / now - 1 }))
-      .filter((o) => o.gain > 0.03)
-      .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
-    if (!offers.length || !buyItem(g, offers[0].item.id)) break;
-    wearWhatSuits(g);
-  }
 }
 
 export interface BotResult {

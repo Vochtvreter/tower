@@ -1,3 +1,5 @@
+import type { CooldownSkillId, NthSkillId } from './data';
+
 export type ClassId = 'knight' | 'spellwright';
 /** Stats the player can put points into. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
@@ -90,17 +92,6 @@ export interface Character {
 /** The parts of a climber the player chooses: stat points, skills and worn items. */
 export type Build = Pick<Character, 'points' | 'skills' | 'equipment'>;
 
-/**
- * A shop item put aside during a climb. It is bought the moment the climber is
- * back at the gate, before the shop restocks, if the gold is there and it is
- * still better than what the collection holds of its kind.
- */
-export interface Order {
-  itemId: number;
-  /** Put it on as soon as it is bought. */
-  equip: boolean;
-}
-
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
   best: number;
@@ -108,8 +99,38 @@ export interface TowerProgress {
   lastDeath: { floor: number; room: number } | null;
 }
 
+/**
+ * One climb as the progress chart remembers it, kept in `save.climbs`. Written
+ * by the UI when a climb ends (`recordClimb`), never read by the simulation.
+ */
+export interface ClimbRecord {
+  /** The climb's number (`save.runCount` when it set off). */
+  n: number;
+  classId: ClassId;
+  towerId: string;
+  /** The climber's level when the climb set off. */
+  level: number;
+  outcome: Outcome;
+  /** How deep the climb got, in rooms, counted as forecasts count it: a cleared tower is all its rooms. */
+  depth: number;
+  /** Floor reached, 1-based, and the room it ended in. */
+  floor: number;
+  roomName: string;
+  /** The enemy that felled the climber, if one did. */
+  foe: string | null;
+  /** Seconds of game time the climb lasted. */
+  time: number;
+  /** Gold picked up plus the floor reward. */
+  gold: number;
+  xp: number;
+  kills: number;
+  newBest: boolean;
+  /** A short fingerprint of the build it ended with, to mark where the build changed. */
+  build: string;
+}
+
 export interface Save {
-  version: 6;
+  version: 8;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -124,14 +145,12 @@ export interface Save {
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
   autoClimb: boolean;
-  /** Items the gate shop currently offers. */
-  shop: Item[];
-  /** Shop items ordered while the shop was closed, bought when the climber is next back at the gate. */
-  orders: Order[];
   /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
   pity: number;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
   firsts?: string[];
+  /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
+  climbs: ClimbRecord[];
 }
 
 export interface Enemy {
@@ -152,6 +171,8 @@ export interface Enemy {
   interval: number;
   timer: number;
   stun: number;
+  /** Seconds after a stun wears off in which a new one does not take (`STUN_GUARD`); missing in older saves. */
+  steady?: number;
   slow: number;
   venom: boolean;
   /** Seconds left of War Cry: the enemy deals less damage meanwhile. */
@@ -190,10 +211,12 @@ export interface Fx {
 }
 
 /**
- * A move the climber just made. The room view plays the matching class
- * animation for it; the simulation itself never reads these back.
+ * A move the climber just made: the plain attack, every skill that fires (on
+ * a cooldown or every so many hits, read from the skills' kinds in data.ts),
+ * and the block a raised Bulwark makes. The room view plays the matching
+ * class animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'cleave' | 'bash' | 'bulwark' | 'block' | 'secondwind' | 'ember' | 'ward' | 'frost' | 'storm' | 'rend' | 'warcry' | 'meteor' | 'tomb';
+export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId;
 
 export interface Act {
   id: number;
@@ -233,6 +256,8 @@ export interface RunResult {
   /** Floor reached, 1-based. */
   floor: number;
   roomName: string;
+  /** How deep the climb got, in rooms, as forecasts count it (a cleared tower is all its rooms). */
+  depth: number;
   lastHit: LastHit | null;
   time: number;
   kills: number;
@@ -244,10 +269,6 @@ export interface RunResult {
   loot: Item[];
   /** Ids of the finds in `loot` that were sold because the collection already held as good or better. */
   sold: number[];
-  /** Ordered shop items bought on the way back in. */
-  bought: Item[];
-  /** Ordered shop items that could not be bought (short of gold, or something better was found), now gone with the old stock. */
-  missed: Item[];
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
 }

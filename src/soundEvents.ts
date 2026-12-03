@@ -3,22 +3,10 @@ import type { ActKind, ClassId, Game, Run } from './game/types';
 
 /** Every sound effect in the game. Each one has a recipe in sound.ts. */
 export type Sfx =
-  // the climber's moves
+  // the climber's moves: each class's plain attack, then every other move by its own name
   | 'swing'
   | 'cast'
-  | 'cleave'
-  | 'bash'
-  | 'bulwark'
-  | 'block'
-  | 'secondwind'
-  | 'ember'
-  | 'ward'
-  | 'frost'
-  | 'storm'
-  | 'rend'
-  | 'warcry'
-  | 'meteor'
-  | 'tomb'
+  | Exclude<ActKind, 'attack'>
   | 'laststand'
   // enemy attacks
   | 'squelch'
@@ -90,23 +78,6 @@ const BOSS_ATTACK: Record<BossType, [Sfx, Sfx]> = {
   eclipse: ['beam', 'slam'],
 };
 
-/** The sound of each of the climber's moves besides the plain attack. */
-const MOVE: Record<Exclude<ActKind, 'attack'>, Sfx> = {
-  cleave: 'cleave',
-  bash: 'bash',
-  bulwark: 'bulwark',
-  block: 'block',
-  secondwind: 'secondwind',
-  ember: 'ember',
-  ward: 'ward',
-  frost: 'frost',
-  storm: 'storm',
-  rend: 'rend',
-  warcry: 'warcry',
-  meteor: 'meteor',
-  tomb: 'tomb',
-};
-
 /** What the sound side remembers of the run between two looks at it. */
 export interface SoundSnap {
   run: Run | null;
@@ -169,7 +140,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   for (const act of run.acts) {
     if (act.id <= prev.actSeq) continue;
     if (act.kind === 'attack') out.push(g.save.classId ? ATTACK[g.save.classId] : 'swing');
-    else out.push(MOVE[act.kind]);
+    else out.push(act.kind);
   }
 
   const foe = foeKey(run);

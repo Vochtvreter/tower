@@ -13,9 +13,7 @@ import type { FoeRig } from './figure';
  */
 
 import { entrance, FLINCH, held, loop, move } from './rigKit';
-import { BEACON_RIGS } from './towers/beacon';
-import { ZIGGURAT_RIGS } from './towers/ziggurat';
-import { NEEDLE_RIGS } from './towers/needle';
+import { TOWER_RIGS } from './towers';
 
 /* ================================================================== */
 /* Gloom Slime: a jiggling blob that coils up and jumps on you          */
@@ -566,4 +564,4 @@ const matriarch: FoeRig = {
   die: held(0.66, 'ease-in', [[0, { b: 3, s: 1, o: 1 }], [0.2, { b: 1.2, x: 0.03, rot: 4 }], [0.4, { x: -0.03, rot: -4 }], [0.8, { o: 1 }], [1, { y: 0.04, sx: 1.2, sy: 0.3, o: 0 }]]),
 };
 
-export const FOE_RIGS: Record<string, FoeRig> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch, ...BEACON_RIGS, ...ZIGGURAT_RIGS, ...NEEDLE_RIGS };
+export const FOE_RIGS: Record<string, FoeRig> = { slime, bat, bones, wraith, warden, spider, serpent, gargoyle, matriarch, ...TOWER_RIGS };

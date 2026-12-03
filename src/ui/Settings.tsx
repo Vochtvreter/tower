@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
-import { closeSettings, openSettings, replaceSave, saveNow, setSetting, settings, storedSaveText, tipProps, ui } from '../store';
+import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui } from '../store';
 import { css } from './css';
 import { CopyButton } from './Notice';
 import { Sprite } from './sprites';
@@ -124,6 +124,40 @@ function Progress() {
   );
 }
 
+/** Switching to the other class, and starting over. Only once a class is chosen. */
+function Climber() {
+  if (!game.save.classId) return null;
+  return (
+    <div class="setting">
+      <div class="setting-text">
+        <h2 id="setting-climber">Climber</h2>
+        <div class="muted">{ui.confirmReset ? 'Erase every climber, item and tower cleared? This cannot be undone.' : 'Climb with the other class (each keeps its own levels and build), or erase all progress and start again.'}</div>
+      </div>
+      <div class="setting-actions" role="group" aria-labelledby="setting-climber">
+        {ui.confirmReset ? (
+          <>
+            <button type="button" class="btn small danger" onClick={resetProgress}>
+              Erase everything
+            </button>
+            <button type="button" class="btn small" onClick={() => act(() => { ui.confirmReset = false; })}>
+              Keep
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" class="btn small" onClick={() => go('class')}>
+              Change class
+            </button>
+            <button type="button" class="btn small" onClick={() => act(() => { ui.confirmReset = true; })}>
+              Reset all progress
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
   return (
@@ -183,6 +217,7 @@ export function SettingsWindow() {
           ]}
         />
         <Progress />
+        <Climber />
         <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>
       </section>
     </div>

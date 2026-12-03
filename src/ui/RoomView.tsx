@@ -14,6 +14,8 @@ import { MOVE_LOOKS, foeLook, shakingMove } from '../render/looks';
 import { SceneLayer } from './SceneLayer';
 import { FxLayer } from './FxLayer';
 import { WINDUP, enemySizeOf, heroView } from './climbView';
+import { CHAIN, LIGHT_PICS, ROOM_SETS, dressFor } from './scenery/sets';
+import type { LightAt, LightKind, Prop } from './scenery/sets';
 
 /**
  * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
@@ -30,40 +32,59 @@ import { WINDUP, enemySizeOf, heroView } from './climbView';
 /** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
 const CROWD_TYPES = Object.keys(FOE_PARTS);
 
-function Window({ left, moon }: { left: number; moon?: boolean }) {
+/** A piece of the room's dressing on the wall (scenery/sets.ts), with the tower's sign in it if it carries one. */
+function PropView({ p, sign }: { p: Prop; sign: string }) {
+  const style = css({
+    left: p.x,
+    top: p.y,
+    width: p.w,
+    height: p.h,
+    backgroundImage: `var(--sc-${p.pic})`,
+    backgroundSize: p.tile ? `${p.tile[0]}px ${p.tile[1]}px` : undefined,
+    backgroundRepeat: p.tile ? 'repeat' : undefined,
+    paddingTop: p.sign,
+  });
   return (
-    <div class="window" style={css({ left })}>
-      <div class="pane">
-        <div class="pane-stars" />
-        {moon && <div class="pane-moon" />}
-        <div class="mullion v" />
-        <div class="mullion h" />
-      </div>
+    <div class={p.flip ? 'prop flip' : 'prop'} style={style}>
+      {p.sign !== undefined && <Sprite name={sign} size={32} />}
     </div>
   );
 }
 
 /**
- * A torch on the wall. Its glow and flame animate, so each sits in a box that
- * clips it: the browser then knows they cannot cover anything outside that
- * box, and does not lift the rest of the room into layers of its own.
+ * A light: a torch on the wall, a lantern on its chain, a brazier on the
+ * floor or a crystal in the air, and the glow it throws. The glow and any
+ * flame animate, so each sits in a box that clips it: the browser then knows
+ * they cannot cover anything outside that box, and does not lift the rest of
+ * the room into layers of its own.
  */
-/** The sign on each tower's banners. */
-const BANNER_SIGN: Record<string, string> = { spire: 'logo', fangs: 'fang', beacon: 'waveSign', ziggurat: 'sunSign', needle: 'starSign' };
-
-function Torch({ left, top = 150 }: { left: number; top?: number }) {
+function LightView({ kind, at }: { kind: LightKind; at: LightAt }) {
+  const { pic, w, h } = LIGHT_PICS[kind];
+  const cx = at.x + w / 2;
+  const cy = kind === 'torch' ? at.y + 12 : kind === 'brazier' ? at.y - 8 : at.y + h * 0.55;
+  const from = at.from ?? 24;
   return (
     <>
-      <div class="glow-box" style={css({ left: left - 108, top: top - 108 })}>
+      <div class="glow-box" style={css({ left: cx - 120, top: cy - 120 })}>
         <div class="glow" />
       </div>
-      <div class="wall-torch" style={css({ left, top })}>
-        <div class="flame-box">
-          <Sprite name="flame" size={32} class="flick" />
+      {kind === 'lantern' && <div class="lamp-chain" style={css({ left: at.x + 9, top: from, width: CHAIN.w, height: at.y - from })} />}
+      {kind === 'torch' ? (
+        <div class="wall-torch" style={css({ left: at.x, top: at.y })}>
+          <div class="flame-box">
+            <Sprite name="flame" size={32} class="flick" />
+          </div>
+          <div class="sconce" />
         </div>
-        <div class="cup" />
-        <div class="stem" />
-      </div>
+      ) : (
+        <div class={`fixture light-${kind}`} style={css({ left: at.x, top: at.y, width: w, height: h, backgroundImage: `var(--sc-${pic})` })}>
+          {kind === 'brazier' && (
+            <div class="flame-box">
+              <Sprite name="flame" size={32} class="flick" />
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -127,9 +148,9 @@ export function RoomView() {
 
   const lastRoom = run.room === floor.rooms.length - 1;
   const hasLadder = lastRoom && run.floor < tower.floors.length - 1;
-  const corridor = room.type === 'corridor';
   const bridge = room.type === 'bridge';
-  const bell = room.type === 'boss' && tower.theme === 'spire';
+  const dress = dressFor(tower.theme, room.type);
+  const set = ROOM_SETS[tower.theme];
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
 
   const remaining = (e ? 1 : 0) + run.queue.length;
@@ -230,29 +251,13 @@ export function RoomView() {
                     )}
                     {!bridge && <div class="ceiling" />}
                     {!bridge && <div class="floor" />}
-                    {bridge ? null : corridor ? (
-                      <Torch left={410} top={190} />
-                    ) : (
-                      <>
-                        {/* The boss stands taller than the torches, so they move out to the sides. */}
-                        <Torch left={room.type === 'boss' ? 148 : 340} />
-                        <Torch left={room.type === 'boss' ? 668 : 480} />
-                        <Window left={210} />
-                        <Window left={558} moon={room.type !== 'boss'} />
-                        {bell ? (
-                          <div class="hung-bell">
-                            <div class="rope" />
-                            <Sprite name="bell" size={96} />
-                          </div>
-                        ) : (
-                          <>
-                            <div class="banner-rod" />
-                            <div class="banner">
-                              <Sprite name={BANNER_SIGN[tower.theme]} size={32} />
-                            </div>
-                          </>
-                        )}
-                      </>
+                    {!bridge && dress.props.map((p, i) => <PropView key={i} p={p} sign={set.sign} />)}
+                    {!bridge && dress.lights.map((at, i) => <LightView key={`l${i}`} kind={set.light} at={at} />)}
+                    {!bridge && dress.bell && (
+                      <div class="hung-bell">
+                        <div class="rope" />
+                        <Sprite name="bell" size={96} />
+                      </div>
                     )}
                     {!bridge && <div class="pillar left" />}
                     {!bridge && <div class="pillar right" />}

@@ -1,5 +1,5 @@
 import { autoplay, botGaps } from './bot';
-import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
+import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { canUse, chooseClass, enterTower, hero, heroStats, itemRank, newGame } from './sim';
 import type { Build, ClassId, Game, Rarity, Save, StatId } from './types';
@@ -29,7 +29,8 @@ import { RARITIES, STAT_IDS } from './types';
  * come from the data, so a new one is covered without touching this file.
  */
 
-export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+/** Re-exported for `scripts/balance.mjs`, which reads it from this module. */
+export { CLASS_IDS };
 
 /** Game time a tower may take before a journey gives up on it. */
 export const TOWER_BUDGET_HOURS = 12;

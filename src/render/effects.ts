@@ -6,9 +6,7 @@ import type { FxNode } from './fx';
 import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
 import type { FoeFxParams, Keys } from './fxKit';
 import type { Grad } from './fx';
-import { BEACON_FOE_FX } from './towers/beacon';
-import { ZIGGURAT_FOE_FX } from './towers/ziggurat';
-import { NEEDLE_FOE_FX } from './towers/needle';
+import { TOWER_FOE_FX } from './towers';
 
 /**
  * Every effect drawn on the canvas, written from the CSS keyframes that drew
@@ -267,70 +265,67 @@ const FOE_AT: [number, number] = [HERO_X, 744 - HERO_Y];
 
 export type { FoeFxParams };
 
-/** The later towers' enemy attacks, each in its tower's own file under src/render/towers/. */
-const TOWER_FOE_FX: Partial<Record<string, (p: FoeFxParams) => FxNode[]>> = { ...BEACON_FOE_FX, ...ZIGGURAT_FOE_FX, ...NEEDLE_FOE_FX };
+/** The first tower's enemy attacks. The Fangs' enemies borrow these (`attackLike` in looks.ts). */
+const SPIRE_FOE_FX: Record<string, (p: FoeFxParams) => FxNode[]> = {
+  slime: () => {
+    // gooBurst, gooPuddle
+    return [
+      { box: [-5, -5, 10, 10], paint: { squares: [[0, 0, '#6fdc5c'], [-44, -30, '#6fdc5c'], [-20, -58, '#c9f7a8'], [30, -44, '#2f8f4a'], [52, -8, '#6fdc5c'], [-56, 16, '#2f8f4a'], [22, 30, '#c9f7a8'], [-14, 44, '#6fdc5c']] }, clip: fx(0.4, 'ease-out', GOO_BURST, 0.18) },
+      { box: [-52, 62, 104, 10], paint: { fill: '#6fdc5c', outline: [3, '#2f8f4a'] }, clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2 }], [0.2, { o: 0.9, sx: 1 }], [0.7, { o: 0.8 }], [1, { o: 0, sx: 1.15 }]], 0.2) },
+    ];
+  },
+  bat: () => {
+    // clawRake: three claw marks
+    return [at(-46, -44, [-22, 0, 22].map((x, i) => ({ box: [x, 36, 92, 8] as [number, number, number, number], paint: { fill: streak('#ff5d6c', '#ffffff', 0.25) }, clip: fx(0.3, 'ease-out', [[0, { o: 0, rot: -58, sx: 0 }], [0.3, { o: 1, rot: -58, sx: 1 }], [1, { o: 0, rot: -58, sx: 1.1 }]], [0.14, 0.17, 0.2][i]) })))];
+  },
+  bones: () => {
+    // foeImpact and splinters
+    return [
+      { box: [-65, -65, 130, 130], paint: { sprite: 'impact', ink: '#e9e4d4' }, clip: fx(0.34, 'ease-out', IMPACT, 0.14) },
+      { box: [-4, -4, 8, 8], paint: { squares: [[0, 0, '#e9e4d4'], [-40, -34, '#e9e4d4'], [34, -42, '#b9a48c'], [-52, 10, '#b9a48c'], [44, 18, '#e9e4d4'], [-8, -62, '#e9e4d4']] }, clip: fx(0.4, 'ease-out', GOO_BURST, 0.16) },
+    ];
+  },
+  wraith: (p) => {
+    // wispFly from the lantern, then the scorch
+    const dx = p.left + p.size * 0.11 - HERO_X - 20;
+    const dy = HERO_Y - (p.feet + p.size * 0.28);
+    return [
+      { box: [-32, -32, 64, 64], glow: ['#9ff7e6', 10], clip: fx(0.22, 'ease-in', [[0, { o: 1, x: dx, y: dy, s: 0.6 }], [0.9, { o: 1 }], [1, { o: 0, x: 0, y: 0, s: 1.2 }]]), kids: [{ box: [0, 0, 64, 64], rest: { rot: 90 }, paint: { sprite: 'wisp', ink: '#ffe9a8' } }] },
+      { box: [-60, -60, 120, 120], glow: ['#9ff7e6', 10], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.32, 'ease-out', IMPACT, 0.2) },
+    ];
+  },
+  warden: (p) => {
+    if (p.seq % 2) {
+      // slabUp: the floor heaves toward the climber, then a thud
+      const stripes: Grad = { angle: 90, stops: [[0, '#5b5580'], [8 / 46, '#5b5580'], [8 / 46, '#8f89b3'], [18 / 46, '#8f89b3'], [18 / 46, '#7d76a6'], [1, '#7d76a6']] };
+      return [
+        ...[[196, -6, 78, 0.16], [132, 12, 60, 0.21], [68, 22, 50, 0.26], [4, 32, 40, 0.31]].map(([x, y, h, d]) => ({
+          box: [x, y, 46, h] as [number, number, number, number],
+          origin: [0.5, 1] as [number, number],
+          paint: { fill: stripes, outline: [4, '#0b0a14'] as [number, string] },
+          clip: fx(0.3, 'ease-out', [[0, { o: 1, sy: 0 }], [0.4, { o: 1, sy: 1 }], [0.7, { o: 1, sy: 0.9 }], [1, { o: 0, sy: 0 }]], d),
+        })),
+        { box: [-75, -75, 150, 150], paint: { sprite: 'impact', ink: '#c2bedb' }, clip: fx(0.36, 'ease-out', IMPACT, 0.34) },
+      ];
+    } else {
+      // tollRing: the toll spreads out in rings from the bell
+      const dx = p.left + p.size * 0.5 - HERO_X;
+      const dy = HERO_Y - (p.feet + p.size * 0.78);
+      return [
+        at(dx, dy, [0.12, 0.24, 0.36].map((d) => ({ box: [-70, -70, 140, 140] as [number, number, number, number], paint: { ring: 8, color: '#ffc94a' }, clip: fx(0.6, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.12, { o: 0.9 }], [1, { o: 0, rot: 45, s: 3.4 }]], d) }))),
+        { box: [-60, -60, 120, 120], paint: { sprite: 'impact', ink: '#ffc94a' }, clip: fx(0.34, 'ease-out', IMPACT, 0.3) },
+      ];
+    }
+  },
+};
+
+/** Every enemy's attack effect: the first tower's here, each later tower's in its own file under src/render/towers/. */
+const FOE_FX: Record<string, (p: FoeFxParams) => FxNode[]> = { ...SPIRE_FOE_FX, ...TOWER_FOE_FX };
 
 export function foeFx(p: FoeFxParams): FxNode | null {
-  const type = foeLook(p.type).attackLike ?? p.type;
-  let kids: FxNode[];
-  switch (type) {
-    case 'slime':
-      // gooBurst, gooPuddle
-      kids = [
-        { box: [-5, -5, 10, 10], paint: { squares: [[0, 0, '#6fdc5c'], [-44, -30, '#6fdc5c'], [-20, -58, '#c9f7a8'], [30, -44, '#2f8f4a'], [52, -8, '#6fdc5c'], [-56, 16, '#2f8f4a'], [22, 30, '#c9f7a8'], [-14, 44, '#6fdc5c']] }, clip: fx(0.4, 'ease-out', GOO_BURST, 0.18) },
-        { box: [-52, 62, 104, 10], paint: { fill: '#6fdc5c', outline: [3, '#2f8f4a'] }, clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2 }], [0.2, { o: 0.9, sx: 1 }], [0.7, { o: 0.8 }], [1, { o: 0, sx: 1.15 }]], 0.2) },
-      ];
-      break;
-    case 'bat':
-      // clawRake: three claw marks
-      kids = [at(-46, -44, [-22, 0, 22].map((x, i) => ({ box: [x, 36, 92, 8] as [number, number, number, number], paint: { fill: streak('#ff5d6c', '#ffffff', 0.25) }, clip: fx(0.3, 'ease-out', [[0, { o: 0, rot: -58, sx: 0 }], [0.3, { o: 1, rot: -58, sx: 1 }], [1, { o: 0, rot: -58, sx: 1.1 }]], [0.14, 0.17, 0.2][i]) })))];
-      break;
-    case 'bones':
-      // foeImpact and splinters
-      kids = [
-        { box: [-65, -65, 130, 130], paint: { sprite: 'impact', ink: '#e9e4d4' }, clip: fx(0.34, 'ease-out', IMPACT, 0.14) },
-        { box: [-4, -4, 8, 8], paint: { squares: [[0, 0, '#e9e4d4'], [-40, -34, '#e9e4d4'], [34, -42, '#b9a48c'], [-52, 10, '#b9a48c'], [44, 18, '#e9e4d4'], [-8, -62, '#e9e4d4']] }, clip: fx(0.4, 'ease-out', GOO_BURST, 0.16) },
-      ];
-      break;
-    case 'wraith': {
-      // wispFly from the lantern, then the scorch
-      const dx = p.left + p.size * 0.11 - HERO_X - 20;
-      const dy = HERO_Y - (p.feet + p.size * 0.28);
-      kids = [
-        { box: [-32, -32, 64, 64], glow: ['#9ff7e6', 10], clip: fx(0.22, 'ease-in', [[0, { o: 1, x: dx, y: dy, s: 0.6 }], [0.9, { o: 1 }], [1, { o: 0, x: 0, y: 0, s: 1.2 }]]), kids: [{ box: [0, 0, 64, 64], rest: { rot: 90 }, paint: { sprite: 'wisp', ink: '#ffe9a8' } }] },
-        { box: [-60, -60, 120, 120], glow: ['#9ff7e6', 10], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.32, 'ease-out', IMPACT, 0.2) },
-      ];
-      break;
-    }
-    case 'warden':
-      if (p.seq % 2) {
-        // slabUp: the floor heaves toward the climber, then a thud
-        const stripes: Grad = { angle: 90, stops: [[0, '#5b5580'], [8 / 46, '#5b5580'], [8 / 46, '#8f89b3'], [18 / 46, '#8f89b3'], [18 / 46, '#7d76a6'], [1, '#7d76a6']] };
-        kids = [
-          ...[[196, -6, 78, 0.16], [132, 12, 60, 0.21], [68, 22, 50, 0.26], [4, 32, 40, 0.31]].map(([x, y, h, d]) => ({
-            box: [x, y, 46, h] as [number, number, number, number],
-            origin: [0.5, 1] as [number, number],
-            paint: { fill: stripes, outline: [4, '#0b0a14'] as [number, string] },
-            clip: fx(0.3, 'ease-out', [[0, { o: 1, sy: 0 }], [0.4, { o: 1, sy: 1 }], [0.7, { o: 1, sy: 0.9 }], [1, { o: 0, sy: 0 }]], d),
-          })),
-          { box: [-75, -75, 150, 150], paint: { sprite: 'impact', ink: '#c2bedb' }, clip: fx(0.36, 'ease-out', IMPACT, 0.34) },
-        ];
-      } else {
-        // tollRing: the toll spreads out in rings from the bell
-        const dx = p.left + p.size * 0.5 - HERO_X;
-        const dy = HERO_Y - (p.feet + p.size * 0.78);
-        kids = [
-          at(dx, dy, [0.12, 0.24, 0.36].map((d) => ({ box: [-70, -70, 140, 140] as [number, number, number, number], paint: { ring: 8, color: '#ffc94a' }, clip: fx(0.6, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.12, { o: 0.9 }], [1, { o: 0, rot: 45, s: 3.4 }]], d) }))),
-          { box: [-60, -60, 120, 120], paint: { sprite: 'impact', ink: '#ffc94a' }, clip: fx(0.34, 'ease-out', IMPACT, 0.3) },
-        ];
-      }
-      break;
-    default: {
-      const make = TOWER_FOE_FX[type];
-      if (!make) return null;
-      kids = make(p);
-    }
-  }
+  const make = FOE_FX[foeLook(p.type).attackLike ?? p.type];
+  if (!make) return null;
+  const kids = make(p);
   return at(...FOE_AT, kids, ENEMIES[p.type]?.venom ? { tone: 'venom' } : {});
 }
 

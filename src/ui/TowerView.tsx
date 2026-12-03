@@ -2,15 +2,15 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unchosenRows, unspentPoints } from '../game/sim';
+import { currentRoom, floorsBeaten, hero, sellValue, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { SLOTS } from '../game/types';
 import type { Run } from '../game/types';
-import { act, game, go, openPlanner, setCamera, setTab, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
-import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
+import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
-import { focusRow } from './TreeTab';
+import { chores } from './chores';
+import { THEME_LOOKS } from './themes';
 import { openMeditation } from '../meditating';
 
 /** Grid pitch of the tower map in px (cell + gap). */
@@ -103,15 +103,6 @@ function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = f
   );
 }
 
-/** Each tower's roof: how steeply it steps in, its two alternating colours, the eaves, and what flies from the pole. */
-const ROOFS: Record<TowerDef['theme'], { step: number; colors: [string, string]; eaves: string; top: 'flag' | 'lamp' | 'star' | null }> = {
-  spire: { step: 40, colors: ['#c9414a', '#a8323a'], eaves: '#8a2832', top: 'flag' },
-  fangs: { step: 28, colors: ['#3f8f9a', '#2f6f7a'], eaves: '#245761', top: null },
-  beacon: { step: 30, colors: ['#3f6b74', '#2f5560'], eaves: '#ffd166', top: 'lamp' },
-  ziggurat: { step: 64, colors: ['#e0b04a', '#b8862e'], eaves: '#8a5f22', top: null },
-  needle: { step: 14, colors: ['#3a2d6b', '#2a2050'], eaves: '#1c1533', top: 'star' },
-};
-
 /** Size of the ink outline around the tower, in px: left, right and above every shape. */
 const INK = 4;
 /** Height of a merlon and a corbel, and the period and width of a merlon's teeth (styles.css). */
@@ -155,21 +146,18 @@ function stoneworkInk(tower: TowerDef, fi: number, a: number, b: number, roofed 
 
 /** A stepped pixel roof sized to the block it sits on. */
 function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
-  const roof = ROOFS[theme];
+  const roof = THEME_LOOKS[theme].roof;
   const rows: number[] = [];
   for (let w = width + 24; w > 12; w -= roof.step) rows.unshift(w);
   return (
     <div class="spire">
       <div class="pole">{roof.top && <div class={roof.top} />}</div>
       {rows.map((w, i) => (
-        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
+        <div key={w} style={css({ width: w, backgroundColor: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
       ))}
     </div>
   );
 }
-
-/** What marks the boss room on the map before it is reached: the Spire's bell, and each later tower's own sign. */
-const BOSS_MARK: Partial<Record<TowerDef['theme'], string>> = { spire: 'bell', beacon: 'lampMark', ziggurat: 'sunMark', needle: 'starMark' };
 
 /** Where a floor's ladder stands in a block spanning columns a..b, in px from its left, if it is in it. */
 function ladderAt(tower: TowerDef, fi: number, a: number, b: number): number | null {
@@ -246,9 +234,9 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
     else if (room.type === 'treasure') icon = <Sprite name="chest" size={24} label="Treasure" />;
     else if (room.type === 'boss')
       icon =
-        BOSS_MARK[tower.theme] ? (
+        THEME_LOOKS[tower.theme].bossMark ? (
           <>
-            <Sprite name={BOSS_MARK[tower.theme]!} size={48} />
+            <Sprite name={THEME_LOOKS[tower.theme].bossMark!} size={48} />
             <span class="boss-tag">
               <Sprite name="crown" size={32} />
               <span>Boss</span>
@@ -443,28 +431,6 @@ function bestText(tower: TowerDef, reached: number, beaten: number): string {
   return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
 }
 
-/** A thing worth doing at the gate before the next climb, and how to get to where it is done. */
-interface Chore {
-  id: string;
-  open: () => void;
-  icon: string;
-  text: string;
-}
-
-function chores(): Chore[] {
-  const c = hero(game);
-  const out: Chore[] = [];
-  const points = unspentPoints(c);
-  if (points > 0) out.push({ id: 'points', open: () => setTab('build'), icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
-  const waiting = unchosenRows(c);
-  if (waiting.length > 0) out.push({ id: 'skills', open: () => act(() => focusRow(waiting[0])), icon: 'star', text: waiting.length === 1 ? 'A new skill to choose in the tree' : `${waiting.length} skills to choose in the tree` });
-  const empty = SLOTS.filter((slot) => !c.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
-  if (empty > 0) out.push({ id: 'empty', open: () => setTab('items'), icon: 'armor', text: `${empty} empty ${empty === 1 ? 'slot' : 'slots'} you have an item for` });
-  const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
-  if (deals > 0) out.push({ id: 'shop', open: openPlanner, icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
-  return out;
-}
-
 /**
  * What the last climb achieved. A fall is the normal end of a climb, so the
  * card leads with what was gained and what to do next, not with the defeat.
@@ -542,28 +508,11 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       )}
 
-      {r.bought.length > 0 && (
-        <div class="gate-loot">
-          <span class="muted fs14">Bought on order</span>
-          {r.bought.slice(-5).map((item) => (
-            <div style={css({ width: 36 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={36} icon={24} />
-            </div>
-          ))}
-          {r.bought.length > 5 && <span class="muted fs14">+{r.bought.length - 5}</span>}
-        </div>
-      )}
-      {r.missed.length > 0 && (
-        <div class="gate-missed">
-          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold, or you found one as good on the way.
-        </div>
-      )}
-
       {todo.length > 0 && (
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
           {todo.map((t) => (
-            <button type="button" key={t.id} class="chore" onClick={t.open}>
+            <button type="button" key={t.id} class="chore" onClick={openPlanner}>
               <Sprite name={t.icon} size={20} />
               <span>{t.text}</span>
               <i aria-hidden="true">›</i>
@@ -616,7 +565,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+                <span class="muted fs14">A new tower: tougher enemies and better loot.</span>
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
@@ -671,16 +620,7 @@ export function TowerView() {
     <div class={`tower-view theme-${tower.theme}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
-      <div class="moon">
-        <div style={css({ width: 32 })} />
-        <div style={css({ width: 48 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 62%,#c2bedb 62% 87%,#f4efe1 87%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 25%,#c2bedb 25% 50%,#f4efe1 50%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 48, background: 'linear-gradient(90deg,#f4efe1 0 50%,#c2bedb 50% 67%,#f4efe1 67%)' })} />
-        <div style={css({ width: 32 })} />
-      </div>
+      <div class="moon" />
       <div class="hills far" />
       <div class="hills near" />
       <div class="ground" />

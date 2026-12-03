@@ -187,37 +187,35 @@ export interface SkillDef {
   id: string;
   classId: ClassId;
   name: string;
-  /** What the skill does, in its plainest form. The UI shows `skillText` from sim.ts, which counts gear and speed in. */
-  desc: string;
   kind: 'nth' | 'cooldown' | 'passive';
   cooldown?: number;
   nth?: number;
 }
 
 const SKILL_DEFS = {
-  cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', desc: 'Every 4th hit swings wide for 260% power.', kind: 'nth', nth: 4 },
-  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', desc: "Every 8s: hit for 140% power, stun the enemy for 1.5s and knock the fury out of it: the fight's clock starts over.", kind: 'cooldown', cooldown: 8 },
-  warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', desc: 'Every 12s: a roar that makes the enemy deal 40% less damage for 8s.', kind: 'cooldown', cooldown: 12 },
-  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', desc: 'Your armor holds against big hits: none counts as more than 25% over a usual one. Poison hurts you half as much. While below half health, your armor counts 60% higher.', kind: 'passive' },
-  riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', desc: '25% of enemy hits are parried: you take 50% less from them and strike back for 180% power.', kind: 'passive' },
-  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', desc: 'When below 35% health, heal 35% of your health. Comes back after 120s, or sooner as you are hurt: hits that take 67% of your health in all bring it back at once.', kind: 'cooldown', cooldown: 120 },
-  unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', desc: 'While below half health, regain 2% of your health every second.', kind: 'passive' },
-  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', desc: 'Every 10s, raise your shield to block the next hit completely.', kind: 'cooldown', cooldown: 10 },
-  laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', desc: 'Once per floor, a blow that would fell you leaves you standing with 35% of your health.', kind: 'passive' },
-  rend: { id: 'rend', classId: 'knight', name: 'Rend', desc: 'Every 6s: cut for 150% power and leave the wound open: the enemy takes 35% more damage for 4s.', kind: 'cooldown', cooldown: 6 },
-  executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', desc: 'Your hits deal 70% more damage to enemies below 50% health.', kind: 'passive' },
+  cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', kind: 'nth', nth: 4 },
+  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', kind: 'cooldown', cooldown: 8 },
+  warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', kind: 'cooldown', cooldown: 12 },
+  ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', kind: 'passive' },
+  riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', kind: 'passive' },
+  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', kind: 'cooldown', cooldown: 120 },
+  unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', kind: 'passive' },
+  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', kind: 'cooldown', cooldown: 10 },
+  laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', kind: 'passive' },
+  rend: { id: 'rend', classId: 'knight', name: 'Rend', kind: 'cooldown', cooldown: 6 },
+  executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', kind: 'passive' },
 
-  ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', desc: 'Every 6s: burn the enemy for 220% power.', kind: 'cooldown', cooldown: 6 },
-  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', desc: 'Every 14s: a ward absorbs damage equal to 16% of your health. Poison hurts you 50% less, and a ward soaks up the rest while it holds.', kind: 'cooldown', cooldown: 14 },
-  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', desc: 'Heal for 5% of all damage you deal.', kind: 'passive' },
-  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', desc: 'Every 9s: hit for 160% power and slow the enemy by 50% for 4s.', kind: 'cooldown', cooldown: 9 },
-  tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', desc: 'Every 16s: freeze the enemy solid for 2.75s and hit for 220% power.', kind: 'cooldown', cooldown: 16 },
-  storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', desc: 'Every 5th hit echoes for another 190% power.', kind: 'nth', nth: 5 },
-  meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', desc: 'Every 12s: call down a falling star for 600% power.', kind: 'cooldown', cooldown: 12 },
-  mirror: { id: 'mirror', classId: 'spellwright', name: 'Mirror Page', desc: 'Enter every room behind a ward worth 20% of your health. Whenever one of your wards breaks, it bursts against the attacker for 400% power.', kind: 'passive' },
-  lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', desc: 'Healing you receive is 25% stronger, and healing past full health becomes a ward of up to 30% of your health.', kind: 'passive' },
-  wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', desc: '+12% crit chance, and crits set the enemy burning for another 60% of their damage over 3s. Burning ignores armor.', kind: 'passive' },
-  quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', desc: 'All your skill cooldowns are 25% shorter.', kind: 'passive' },
+  ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', kind: 'cooldown', cooldown: 6 },
+  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', kind: 'cooldown', cooldown: 14 },
+  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', kind: 'passive' },
+  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', kind: 'cooldown', cooldown: 9 },
+  tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', kind: 'cooldown', cooldown: 16 },
+  storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', kind: 'nth', nth: 5 },
+  meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', kind: 'cooldown', cooldown: 12 },
+  mirror: { id: 'mirror', classId: 'spellwright', name: 'Mirror Page', kind: 'passive' },
+  lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', kind: 'passive' },
+  wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', kind: 'passive' },
+  quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', kind: 'passive' },
 } satisfies Record<string, SkillDef>;
 
 /** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
@@ -386,7 +384,7 @@ export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
-/** How much more gold a tier's items cost to buy. */
+/** How much more gold a tier's items are worth, to sell. */
 export const TIER_GOLD = [1, 7, 45, 280, 1750];
 
 /**
@@ -413,7 +411,7 @@ export const QUALITY_MAX = 0.15;
  * uniques. Rare comes within a few climbs; epic takes many, legendary most of
  * a tower, and unique is something to farm bosses for.
  */
-export type DropSource = 'normal' | 'good' | 'best' | 'shop';
+export type DropSource = 'normal' | 'good' | 'best';
 export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
   /* Ordinary enemies */
   normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
@@ -421,11 +419,9 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
   good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
   /* Bosses: the only source of uniques */
   best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
-  /* The gate shop, by the best floor reached: rare at most, so anything rarer has to be found */
-  shop: { common: [58, 30], uncommon: [34, 46], rare: [8, 24], epic: [0, 0], legendary: [0, 0], unique: [0, 0] },
 };
 
-/** What a common tier I item costs in the shop. */
+/** What a common tier I item is worth in gold; selling is priced in multiples of it. */
 export const ITEM_PRICE = 45;
 
 
@@ -436,7 +432,6 @@ export const DROP_CHANCE = 0.08;
 export function dropPityLimit(floor: number): number {
   return 2 + 2 * floor;
 }
-export const SHOP_SIZE = 6;
 
 /* ------------------------------------------------------------------ */
 /* Enemies                                                             */
@@ -621,6 +616,14 @@ export const MEND_RATE = 0.05;
 export const SEAR_TIME = 2;
 /** The Weighing: how much more the heaviest stat counts, and less the lightest. */
 export const WEIGH = 0.25;
+/**
+ * Seconds an enemy steadies after a stun wears off, when a new stun does not
+ * take. Speed shortens Shield Bash's cooldown below its stun late on, which
+ * held every enemy still: a Knight with all his points in speed out-climbed
+ * every spread build in the Needle.
+ */
+export const STUN_GUARD = 0.5;
+
 /** Echoes: strength of an echo, and how long after the skill it comes. */
 export const ECHO_SHARE = 0.5;
 export const ECHO_DELAY = 0.6;
@@ -651,13 +654,16 @@ export interface FloorDef {
   scenery?: SceneryDef[];
 }
 
+/** How a tower looks: its map roof, room styles, banner and tune are all keyed by this. */
+export type TowerTheme = 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle';
+
 export interface TowerDef {
   id: string;
   numeral: string;
   name: string;
   /** One line shown at the gate. */
   blurb: string;
-  theme: 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle';
+  theme: TowerTheme;
   columns: number;
   /** Depth added to every floor: floor 1 of this tower is as hard as depth `baseDepth + 1`. */
   baseDepth: number;
@@ -755,7 +761,7 @@ export const DROWNED_BEACON: TowerDef = {
   blurb: 'A lighthouse half sunk in a stormy sea. Its lamp still burns, and something still keeps it.',
   theme: 'beacon',
   columns: 9,
-  baseDepth: 19,
+  baseDepth: 18,
   boss: 'keeper',
   requires: 'fangs',
   pools: [
@@ -794,7 +800,7 @@ export const HANGING_ZIGGURAT: TowerDef = {
   blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
   theme: 'ziggurat',
   columns: 9,
-  baseDepth: 29,
+  baseDepth: 27,
   boss: 'king',
   requires: 'beacon',
   pools: [
@@ -832,7 +838,7 @@ export const STARLESS_NEEDLE: TowerDef = {
   blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
   theme: 'needle',
   columns: 9,
-  baseDepth: 36,
+  baseDepth: 37,
   boss: 'eclipse',
   requires: 'ziggurat',
   pools: [
@@ -858,10 +864,12 @@ export const STARLESS_NEEDLE: TowerDef = {
   ],
 };
 
-export const TOWERS: Record<string, TowerDef> = { crooked: CROOKED_SPIRE, fangs: TWIN_FANGS, beacon: DROWNED_BEACON, ziggurat: HANGING_ZIGGURAT, needle: STARLESS_NEEDLE };
-export const TOWER_ORDER = ['crooked', 'fangs', 'beacon', 'ziggurat', 'needle'];
+/** Every tower, in the order they are climbed. A new tower goes in here once; `TOWERS` and `TOWER_ORDER` follow. */
+const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGING_ZIGGURAT, STARLESS_NEEDLE];
+export const TOWERS: Record<string, TowerDef> = Object.fromEntries(TOWER_LIST.map((t) => [t.id, t]));
+export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
 
-/** The tier of gear a tower drops and its shop sells: 1 for the first tower, 2 for the second. */
+/** The tier of gear a tower drops: 1 for the first tower, 2 for the second. */
 export function towerTier(tower: TowerDef): number {
   return Math.max(1, TOWER_ORDER.indexOf(tower.id) + 1);
 }

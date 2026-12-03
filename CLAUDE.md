@@ -82,10 +82,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   nothing is ever put on for them. The
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
-  higher up a tower, a little better from bosses, uniques only from bosses;
-  the shop never sells above rare. There is no tempering: the owner removed
-  it as not fun (gold improving owned items a step at a time), so an item is
-  as it was found or bought. A tower's uniques must outrank the next
+  higher up a tower, a little better from bosses, uniques only from bosses.
+  There is no shop and no tempering: gear is found, and an item stays as it
+  was found (the owner removed tempering as not fun). A tower's uniques must outrank the next
   tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
@@ -164,20 +163,46 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also gathers the
-  later towers' rigs from `src/render/towers/<tower>.ts`, written with
-  `rigKit.ts`) and is placed in the
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also takes the
+  later towers' rigs from `src/render/towers/index.ts`, which gathers each
+  `src/render/towers/<tower>.ts`, written with `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
-  `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
-  needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
-  `sprites.tsx`), a rig, and an attack effect. For a later tower all three
-  go in that tower's two files (`FOE_PARTS` is worked out from the figure,
-  the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
-  its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
-  `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
+  `effects.ts`; what an attack does to the climber is `foeFx`, from one table
+  per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
+  tower's file). A new enemy needs its art split into parts (in `lantern.ts`;
+  `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack
+  effect. For a later tower all three go in that tower's two files (the
+  attack effect written with `fxKit.ts`), plus its sound in `FOE_ATTACK` (or
+  `BOSS_ATTACK` for a boss's two attacks) in `soundEvents.ts`. A new tower
+  file is added once to `src/ui/towers/index.ts` and once to
+  `src/render/towers/index.ts`. A test checks every enemy has art, a rig and
+  an effect.
+- Scenery: the walls, floors, ceilings, pillars, windows, doors, lights,
+  hangings, ladders and bridges of the room, and the tower map's stonework,
+  roofs, ground and moon, are pixel art painted once at startup
+  (`src/ui/scenery/`). Each tower is built its own way, not reskinned: a
+  castle hall, an overgrown ruin, a lighthouse, a sun temple, a spire of
+  black glass. What dresses its rooms (pieces on the wall, how they are lit:
+  torches, lanterns, braziers or crystals) is data in `sets.ts`
+  (`ROOM_SETS`, per room kind: hall, boss, corridor), placed by `RoomView`;
+  its pieces are painted by `towers/<tower>.ts` (the first tower's in
+  `pieces.ts`), which may also replace the common ones (floor, ceiling,
+  pillars, doors, the bridge's rail and deck). `pieces.ts` paints the common
+  pieces from a tower's materials, `themes.ts` holds those materials
+  (`SCENERY`: ramps of five steps, darkest first, how its walls are laid,
+  its touch on its stones, and its `pics`), and `install.ts` turns them into
+  `--sc-<name>` image variables on `.theme-<theme>` (the first tower's also
+  on `:root`). Sizes are three design pixels to a pixel in the room (a test
+  checks every piece in `ROOM_SETS`), two on the map; ceiling depths and each
+  tower's light on its walls are in the stylesheet's "Each tower's rooms"
+  section. All luck is from seeded `rng()`, so a wall looks the same on every
+  visit. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
+  (a test checks every `var(--sc-…)` and every piece is painted, and that no
+  two towers share most of their pieces). These are static
+  backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
   room (when its blow jolts it, whether Siphon Verse draws through it) are
@@ -233,9 +258,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   overlaps the last one's top by two or three depths (its `baseDepth`), which
   is how a new tower starts fast and also the main knob for how long it
   takes. The tower map and minimap draw any layout from that data; a new
-  tower needs a theme (the `theme` union, a block in `styles.css`, a roof in
-  `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
-  a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
+  tower is one entry in `TOWER_LIST` (`TOWERS` and `TOWER_ORDER` follow) and
+  needs a theme (`TowerTheme`, a block in `styles.css`, its materials and
+  painters in `SCENERY`, its rooms in `ROOM_SETS` (with its sign), its roof
+  and boss mark in `THEME_LOOKS` in `src/ui/themes.ts`), a silhouette in
+  `SHAPES` on the Towers screen, a tune (the last three keyed by
+  `TowerTheme`, so a missing one does not compile), an item tier (`TIER_SCALE`,
   `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
   seeds, both classes: about 50 seconds): each tower takes longer than the
@@ -252,7 +280,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   The Weighing changes stats, so `heroStats(c, rule)` takes the tower's rule:
   combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
   stats for a tower must pass its rule. The UI states a rule (gate card,
-  Towers screen, the tag by the map key, the Build tab's weighed stats) and
+  Towers screen, the tag by the map key, the planner's weighed points) and
   never says what to build. The bot has its own point spread (`ORDER`) and
   picks (`BOT_PICKS`) per tower; when a rule changes, check them against
   forecasts and the pacing test. Tower I stays raw.
@@ -277,20 +305,38 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   until the tree is reset for gold (`resetTree`; the price is
   `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
   off at each tower's first clear, counted in `c.treeResets`). Nothing else
-  may change a chosen row: `chooseSkill` only fills empty rows and
-  `buildProblem` refuses a plan that swaps one. The bot resets only on
+  may change a chosen row: `chooseSkill` only fills empty rows, and
+  `buildProblem` refuses a plan that swaps one unless it is asked to reset
+  (`applyBuild(g, build, true)`, the planner's "Reset tree and apply", which
+  calls `resetTree` first and is charged for it). The bot resets only on
   arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
   player would for a tower rule.
-  `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
-  change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
+  The planner (`Planner.tsx`) draws whatever the rows say, so reshaping the
+  tree is a data change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
   there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
-  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
-  `ActKind`, pose, effect and `Sfx` like any other skill. The two skills of a
+  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, a
+  pose, effect and sound recipe like any other skill (`ActKind` and `Sfx`
+  follow from its `kind`; a timed skill also needs its damage in `spellHits`
+  in `bot.ts`). The two skills of a
   row should stay close in forecasts overall and differ by situation (tower,
   build): after changing their numbers, read the skill-row tables in
   `npm run balance` (both skills of each row at checkpoints in every tower),
   then rerun the pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
+- The panel shows; the planner changes. The main screen's panel is the
+  climber, the build bar (forecast and the Plan build button, which counts
+  the `chores()` waiting in the planner) and the progress chart. Every change
+  to the build (points, skills, items, a tree reset) is
+  made in the build planner and forecast before it is applied; do not add
+  build controls to the panel. Change class and resetting progress are in
+  Settings.
+- Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
+  class in each tower (`ClimbRecord`), written by `backAtGate` in the store
+  through `recordClimb`; the simulation never reads it. It is left out of
+  forecast jobs and of `saveShown()` (which stands it in by the newest
+  climb's number), since both copy the save often. Depth is in rooms, as
+  forecasts count it (`runDepth`), so the chart can set the forecast beside
+  past climbs.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
@@ -336,8 +382,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Performance: the whole page redraws every frame while a climb moves, so
   keep per-frame work small. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
-  so the browser skips it), the panel tabs, the build planner and the
-  forecast strip. They redraw only when their inputs change: the save, the
+  so the browser skips it), the build bar, the progress chart and the build
+  planner's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own per-frame redraw does not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that

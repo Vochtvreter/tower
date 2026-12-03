@@ -1,5 +1,5 @@
 import { CLASSES, ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
+import { canUse, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillEvery, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
 import type { BonusStat, ClassId, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -47,18 +47,6 @@ export function Coin({ size = 16 }: { size?: number }) {
 /** The worn item an item would replace, if any. */
 export function wornFor(item: Item): Item | undefined {
   return hero(game).equipment[itemSlot(item)];
-}
-
-/**
- * True when wearing the item is plainly a step up: it fills an empty slot, or
- * it is a bigger one of the kind that is worn. An item of another kind is
- * never marked: that is a choice, not an upgrade.
- */
-export function isUpgrade(item: Item): boolean {
-  const c = hero(game);
-  if (!canUse(item, c.classId)) return false;
-  const worn = c.equipment[itemSlot(item)];
-  return !worn || outranks(item, worn);
 }
 
 /** "Tier II" */
@@ -187,7 +175,7 @@ export function StatLines({ item, against }: { item: Item; against?: Item }) {
 
 interface ItemTileProps {
   item?: Item;
-  where?: 'worn' | 'owned' | 'shop' | 'loot';
+  where?: 'worn' | 'owned' | 'loot';
   selected?: boolean;
   /** Mark the tile as the one worn in its slot. */
   worn?: boolean;
@@ -203,7 +191,6 @@ interface ItemTileProps {
 export function ItemTile({ item, where = 'owned', selected, worn, faded, height = 60, icon = 40, onClick, onDblClick }: ItemTileProps) {
   if (!item) return <div class="tile empty" style={css({ height })} aria-hidden="true" />;
   const usable = canUse(item, hero(game).classId);
-  const better = where !== 'worn' && where !== 'loot' && isUpgrade(item);
   const tip = tipHandlers((el) => showTip(el, { kind: 'item', item, where }));
   const style = css({ height, borderColor: RARITY_COLOR[item.rarity] });
   const cls = `tile rarity-${item.rarity} ${selected ? 'selected' : ''} ${usable ? '' : 'unusable'} ${worn ? 'worn' : ''} ${faded ? 'faded' : ''}`;
@@ -213,10 +200,9 @@ export function ItemTile({ item, where = 'owned', selected, worn, faded, height 
       <span class="tile-level">T{item.tier}</span>
       {item.quality && <span class="tile-plus" aria-hidden="true">★</span>}
       {worn && <span class="tile-worn">Worn</span>}
-      {better && <span class="tile-up" aria-hidden="true" />}
     </>
   );
-  const label = `${itemName(item)}, ${RARITY_NAME[item.rarity].toLowerCase()}, ${tierText(item).toLowerCase()}${worn ? ', worn' : ''}${better ? ', a step up from what you wear' : ''}${selected ? ', selected' : ''}`;
+  const label = `${itemName(item)}, ${RARITY_NAME[item.rarity].toLowerCase()}, ${tierText(item).toLowerCase()}${worn ? ', worn' : ''}${selected ? ', selected' : ''}`;
   if (!onClick) {
     return (
       <div class={cls} style={style} tabIndex={0} role="img" aria-label={label} {...tip}>
@@ -284,7 +270,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     } else ready = true;
   }
   if (run && run.phase !== 'gate' && skill.kind === 'nth') {
-    const n = id === 'cleave' ? cleaveEvery(stats) : skill.nth!;
+    const n = skillEvery(stats, id);
     overlay = (
       <span class="pips">
         {Array.from({ length: n - 1 }, (_, i) => (
@@ -355,12 +341,11 @@ export function Tooltip() {
       <StatLines item={item} against={usable ? worn : undefined} />
       <EffectLines item={item} against={usable ? worn : undefined} />
       <div class="tip-note">{tip.where === 'worn' ? 'Equipped' : tip.where === 'loot' ? lootNote(item) : versus(item)}</div>
-      <div class="tip-foot">
-        <span>{worn && usable ? 'Changes are against what you wear' : ''}</span>
-        {tip.where === 'shop' && (
-          <span class="price"><Coin size={14} />{fmt(buyPrice(item))}</span>
-        )}
-      </div>
+      {worn && usable && (
+        <div class="tip-foot">
+          <span>Changes are against what you wear</span>
+        </div>
+      )}
     </div>
   );
 }

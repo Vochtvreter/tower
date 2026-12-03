@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { blockShare, CLASS_IDS, climbReward, CROOKED_SPIRE, DEPTH_KNEE, depthSteps, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, enemySteps, FLOOR_HP_BASE, FLOOR_POWER_BASE, floorDepth, HIT_SIZE, hitSize, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, T_GATE, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWER_ORDER, TOWERS, TWIN_FANGS, VENOM_TIME, xpToNext } from './data';
+import { blockShare, CLASS_IDS, climbReward, CROOKED_SPIRE, DEPTH_KNEE, depthSteps, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, enemySteps, FLOOR_HP_BASE, FLOOR_POWER_BASE, floorDepth, HIT_SIZE, hitSize, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, T_GATE, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWER_ORDER, TOWERS, TWIN_FANGS, VENOM_TIME, xpToNext } from './data';
 import {
+  CLIMBS_KEPT,
+  SAVE_VERSION,
+  climbsOf,
+  recordClimb,
+  totalRooms,
   allocate,
   cleaveEvery,
   itemEffect,
@@ -13,11 +18,8 @@ import {
   skillText,
   applyBuild,
   beginClimb,
-  buildCost,
   buildProblem,
-  buyItem,
-  buyPrice,
-  cancelOrder,
+  itemValue,
   chooseClass,
   currentRoom,
   enterTower,
@@ -28,12 +30,6 @@ import {
   itemStats,
   migrateSave,
   newGame,
-  orderFor,
-  orderItem,
-  orderedBuild,
-  ordersCost,
-  rerollCost,
-  rerollShop,
   retreat,
   step,
   towerOpen,
@@ -41,7 +37,7 @@ import {
   unspentPoints,
   wouldKeep,
 } from './sim';
-import type { Build, Game, Item } from './types';
+import type { Build, ClimbRecord, Game, Item } from './types';
 import { RARITIES, SLOTS, STAT_IDS } from './types';
 
 /** A game standing at the gate, ready to climb. */
@@ -380,14 +376,13 @@ describe('items', () => {
     }
   });
 
-  it('make each rarity from rare up rarer than the one before, from every source; the shop sells rare at most', () => {
+  it('make each rarity from rare up rarer than the one before, from every source', () => {
     for (const source of ['normal', 'good', 'best'] as const) {
       for (const end of [0, 1]) {
         const w = RARITIES.slice(2).map((r) => RARITY_WEIGHTS[source][r][end]).filter((x) => x > 0);
         for (let i = 1; i < w.length; i++) expect(w[i]).toBeLessThan(w[i - 1]);
       }
     }
-    for (const r of ['epic', 'legendary', 'unique'] as const) expect(RARITY_WEIGHTS.shop[r]).toEqual([0, 0]);
   });
 
   it('find rarer items higher up a tower, a little rarer still from bosses, and uniques only from bosses', () => {
@@ -415,7 +410,7 @@ describe('items', () => {
     const one = item(1, 'shield', 'common', 1);
     const two = item(2, 'shield', 'common', 2);
     expect(itemStats(two).armor!).toBeGreaterThan(itemStats(one).armor! * 1.5);
-    expect(buyPrice(two)).toBeGreaterThan(buyPrice(one) * 3);
+    expect(itemValue(two)).toBeGreaterThan(itemValue(one) * 3);
     expect(itemEffect(two)).toEqual(itemEffect(one));
     // Speed multiplies everything else, so it grows more gently from tier to tier.
     const band = (tier: number) => itemStats(item(3, 'band', 'common', tier)).speed!;
@@ -534,102 +529,6 @@ describe('what item kinds do', () => {
     runUntil(g, (x) => x.run!.phase === 'fight');
     expect(g.run!.ward).toBe(Math.round(heroStats(hero(g)).maxHp * ITEM_KINDS.codex.effect!.value));
   });
-
-  it('never drops or sells a kind that does not exist, and stocks the shop with one kind per slot', () => {
-    const g = atGate('knight', 5);
-    const slots = g.save.shop.map((i) => ITEM_KINDS[i.base].slot);
-    for (const slot of ['weapon', 'offhand', 'armor', 'trinket']) expect(slots).toContain(slot);
-    expect(new Set(g.save.shop.map((i) => i.base)).size).toBe(g.save.shop.length);
-    expect(g.save.shop.every((i) => i.tier === 1 && ['common', 'uncommon', 'rare'].includes(i.rarity))).toBe(true);
-  });
-});
-
-describe('the shop', () => {
-  it('stocks usable items at the gate and sells them for gold', () => {
-    const g = atGate('spellwright');
-    expect(g.save.shop.length).toBe(SHOP_SIZE);
-    const offer = g.save.shop[0];
-    expect(buyItem(g, offer.id)).toBeNull();
-    g.save.gold = buyPrice(offer);
-    expect(buyItem(g, offer.id)).toMatchObject({ base: offer.base, rarity: offer.rarity });
-    expect(g.save.gold).toBe(0);
-    expect(g.save.shop.length).toBe(SHOP_SIZE - 1);
-    expect(owned(g, offer.base)).toMatchObject({ id: offer.id });
-  });
-
-  it('only stocks what the collection would keep, and will not sell what it would not', () => {
-    const g = atGate('knight', 9);
-    // Hold the best there is of every kind: nothing in the shop is any use any more.
-    for (const kind of Object.values(ITEM_KINDS)) g.save.collection.push(item(9000 + g.save.collection.length, kind.id, 'unique'));
-    const offer = g.save.shop[0];
-    g.save.gold = 1e6;
-    expect(buyItem(g, offer.id)).toBeNull();
-    expect(rerollShop(g)).toBe(true);
-    expect(g.save.shop).toEqual([]);
-  });
-
-  it('is closed while climbing and restocks after every climb', () => {
-    const g = atGate();
-    const first = g.save.shop.map((i) => i.id);
-    g.save.gold = 100_000;
-    beginClimb(g);
-    expect(buyItem(g, first[0])).toBeNull();
-    expect(rerollShop(g)).toBe(false);
-    runUntil(g, (x) => x.run!.phase === 'gate');
-    expect(g.save.shop.map((i) => i.id)).not.toEqual(first);
-
-    const gold = g.save.gold;
-    const cost = rerollCost(g);
-    const second = g.save.shop.map((i) => i.id);
-    expect(rerollShop(g)).toBe(true);
-    expect(g.save.gold).toBe(gold - cost);
-    expect(g.save.shop.map((i) => i.id)).not.toEqual(second);
-  });
-});
-
-describe('orders', () => {
-  it('put shop items aside while the shop is closed and buy them on the way back, before the restock', () => {
-    const g = atGate();
-    const [a, b] = g.save.shop;
-    expect(orderItem(g, a.id)).toBe(false);
-    beginClimb(g);
-    expect(orderItem(g, a.id)).toBe(true);
-    expect(orderItem(g, b.id)).toBe(true);
-    expect(orderItem(g, 99_999)).toBe(false);
-    expect(ordersCost(g)).toBe(buyPrice(a) + buyPrice(b));
-    expect(cancelOrder(g, b.id)).toBe(true);
-    expect(g.save.orders).toEqual([{ itemId: a.id, equip: false }]);
-
-    g.save.gold = 100_000;
-    runUntil(g, (x) => x.run!.phase === 'gate');
-    expect(owned(g, a.base)?.id).toBe(a.id);
-    expect(g.save.collection.some((i) => i.id === b.id)).toBe(false);
-    expect(g.run!.result!.bought.map((i) => i.id)).toEqual([a.id]);
-    expect(g.save.orders).toEqual([]);
-    expect(g.save.shop.some((i) => i.id === a.id || i.id === b.id)).toBe(false);
-  });
-
-  it('are let go when the gold is not there, and the gold is kept', () => {
-    const g = climbing();
-    const offer = g.save.shop[0];
-    orderItem(g, offer.id, true);
-    retreat(g);
-    expect(g.run!.result!.missed.map((i) => i.id)).toEqual([offer.id]);
-    expect(g.run!.result!.bought).toEqual([]);
-    expect(hero(g).equipment).toEqual({});
-    expect(g.save.orders).toEqual([]);
-  });
-
-  it('are filled at the gate when the page was closed mid-climb', () => {
-    const g = climbing();
-    const offer = g.save.shop[0];
-    orderItem(g, offer.id);
-    g.save.gold = buyPrice(offer);
-    const reloaded: Game = { save: migrateSave(JSON.parse(JSON.stringify(g.save)))!, run: null };
-    enterTower(reloaded);
-    expect(reloaded.save.collection.map((i) => i.id)).toContain(offer.id);
-    expect(reloaded.save.gold).toBe(0);
-  });
 });
 
 describe('building a character', () => {
@@ -742,14 +641,10 @@ describe('towers', () => {
     expect(g.run!.towerId).toBe('crooked');
 
     g.save.towers.crooked.cleared = true;
-    const stock = g.save.shop.map((i) => i.id);
     expect(enterTower(g, 'fangs')).toBe(true);
     expect(g.run!.towerId).toBe('fangs');
     expect(g.save.towerId).toBe('fangs');
     expect(g.run!.phase).toBe('gate');
-    // The shop restocks for the new tower, with that tower's tier of gear.
-    expect(g.save.shop.map((i) => i.id)).not.toEqual(stock);
-    expect(g.save.shop.every((i) => i.tier === 2)).toBe(true);
   });
 
   it('end a climb in progress as a retreat when the climber moves to another tower', () => {
@@ -866,6 +761,63 @@ describe('moves', () => {
   });
 });
 
+describe('climb history', () => {
+  const record = (n: number, towerId = 'crooked', classId: 'knight' | 'spellwright' = 'knight'): ClimbRecord => ({
+    n,
+    classId,
+    towerId,
+    level: 1,
+    outcome: 'fell',
+    depth: 3.5,
+    floor: 2,
+    roomName: 'Barracks',
+    foe: 'Gloom Slime',
+    time: 60,
+    gold: 100,
+    xp: 50,
+    kills: 4,
+    newBest: false,
+    build: 'x',
+  });
+
+  it('keeps the newest climbs of each class in each tower, up to a limit', () => {
+    const g = atGate();
+    recordClimb(g.save, record(1, 'fangs'));
+    recordClimb(g.save, record(2, 'crooked', 'spellwright'));
+    for (let n = 3; n < CLIMBS_KEPT + 13; n++) recordClimb(g.save, record(n));
+    const spire = climbsOf(g.save, 'knight', 'crooked');
+    expect(spire).toHaveLength(CLIMBS_KEPT);
+    expect(spire[0].n).toBe(13);
+    expect(spire[spire.length - 1].n).toBe(CLIMBS_KEPT + 12);
+    // Other towers and classes keep theirs.
+    expect(climbsOf(g.save, 'knight', 'fangs').map((r) => r.n)).toEqual([1]);
+    expect(climbsOf(g.save, 'spellwright', 'crooked').map((r) => r.n)).toEqual([2]);
+  });
+
+  it('starts empty in an older save, and drops records it cannot read', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 6;
+    delete old.climbs;
+    expect(migrateSave(old)!.climbs).toEqual([]);
+    const kept = JSON.parse(JSON.stringify(g.save));
+    kept.climbs = [record(1), { ...record(2), towerId: 'nowhere' }, { ...record(3), depth: 'deep' }, null, record(4)];
+    expect(migrateSave(kept)!.climbs.map((r) => r.n)).toEqual([1, 4]);
+  });
+
+  it('measures how deep a climb got in rooms, as forecasts do', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'gate' && !!x.run!.result, 3600);
+    const r = g.run!.result!;
+    expect(r.outcome).toBe('fell');
+    const floors = TOWERS.crooked.floors;
+    const before = floors.slice(0, r.floor - 1).reduce((n, f) => n + f.rooms.length, 0);
+    expect(r.depth).toBeGreaterThanOrEqual(before);
+    expect(r.depth).toBeLessThan(before + floors[r.floor - 1].rooms.length);
+    expect(r.depth).toBeLessThan(totalRooms('crooked'));
+  });
+});
+
 describe('old saves', () => {
   it('are upgraded in place', () => {
     const g = atGate();
@@ -884,7 +836,7 @@ describe('old saves', () => {
       { id: 904, base: 'band', rarity: 'common', tier: 1, plus: 5, affixes: [] },
     ];
     const save = migrateSave(old)!;
-    expect(save.version).toBe(6);
+    expect(save.version).toBe(SAVE_VERSION);
     // One item per kind, the biggest; upgrades and rolled stats are gone; kinds that no longer exist are dropped.
     expect(save.collection.map((i) => [i.id, i.base, i.rarity, i.tier]).sort()).toEqual([
       [900, 'band', 'rare', 1],
@@ -897,8 +849,8 @@ describe('old saves', () => {
     expect(save.chars.knight.equipment.weapon).toEqual(save.collection.find((i) => i.id === 903));
     expect(save.nextItemId).toBeGreaterThan(903);
     expect(save.autoClimb).toBe(true);
-    expect(save.shop).toEqual([]);
-    expect(save.orders).toEqual([]);
+    expect('shop' in save).toBe(false);
+    expect('orders' in save).toBe(false);
     delete (old as { towerId?: string }).towerId;
     delete old.towers.fangs;
     const again = migrateSave(old)!;
@@ -962,19 +914,17 @@ describe('applying a whole build', () => {
   const blade = (id: number, base = 'sword'): Item => ({ id, base, rarity: 'rare', tier: 1 });
 
   /** A level 3 knight at the gate wearing a sword, with an axe in the collection and a mace in the shop. */
-  function planning(): { g: Game; packed: Item; offered: Item; build: Build } {
+  function planning(): { g: Game; packed: Item; build: Build } {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
     // Climbers start with nothing equipped, so give this one a sword to swap out.
     const worn = blade(7000);
     const packed = blade(7001, 'axe');
-    const offered = blade(7002, 'mace');
     g.save.collection.push(worn, packed);
     c.equipment.weapon = worn;
-    g.save.shop = [offered];
     g.save.gold = 10_000;
-    return { g, packed, offered, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
+    return { g, packed, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['cleave', 'bash'], equipment: { ...c.equipment } } };
   }
 
   it('sets points and skills and wears an item from the collection, keeping the old one there', () => {
@@ -992,19 +942,8 @@ describe('applying a whole build', () => {
     expect(g.run!.hp).toBe(heroStats(c).maxHp);
   });
 
-  it('buys a shop item in the plan and wears it', () => {
-    const { g, offered, build } = planning();
-    build.equipment.weapon = offered;
-    expect(buildCost(g, build)).toBe(buyPrice(offered));
-    expect(applyBuild(g, build)).toBe(true);
-    expect(hero(g).equipment.weapon).toEqual(offered);
-    expect(owned(g, 'mace')).toEqual(offered);
-    expect(g.save.shop).toHaveLength(0);
-    expect(g.save.gold).toBe(10_000 - buyPrice(offered));
-  });
-
   it('changes nothing when the plan cannot be carried out', () => {
-    const { g, offered, build } = planning();
+    const { g, packed, build } = planning();
     const before = JSON.stringify(g.save);
     const refuse = (b: Build, reason: RegExp) => {
       expect(buildProblem(g, b)).toMatch(reason);
@@ -1016,45 +955,7 @@ describe('applying a whole build', () => {
     refuse({ ...build, skills: ['bulwark'] }, /not open/);
     refuse({ ...build, skills: ['ember'] }, /not open/);
     refuse({ ...build, equipment: { ...build.equipment, weapon: blade(9999) } }, /no longer yours/);
-    refuse({ ...build, equipment: { ...build.equipment, offhand: offered } }, /cannot be worn there/);
-  });
-
-  it('will not buy without the gold, or what the collection already has as good', () => {
-    const { g, offered, build } = planning();
-    build.equipment.weapon = offered;
-    g.save.gold = 1;
-    expect(buildProblem(g, build)).toMatch(/gold/);
-    g.save.gold = 10_000;
-    g.save.collection.push({ id: 7003, base: 'mace', rarity: 'epic', tier: 1 });
-    expect(buildProblem(g, build)).toMatch(/as good/);
-    g.save.collection.pop();
-    expect(buildProblem(g, build)).toBeNull();
-  });
-
-  it('orders the shop items during a climb, to be bought and worn back at the gate', () => {
-    const { g, offered, packed, build } = planning();
-    beginClimb(g);
-    build.equipment.weapon = offered;
-    build.equipment.trinket = undefined;
-    g.save.gold = 1;
-    // Gold is counted when the order is filled, not now.
-    expect(buildProblem(g, build)).toBeNull();
-    expect(applyBuild(g, build)).toBe(true);
-    expect(hero(g).points).toEqual(build.points);
-    expect(hero(g).equipment.weapon!.id).toBe(7000);
-    expect(orderFor(g, offered.id)).toEqual({ itemId: offered.id, equip: true });
-    expect(orderedBuild(g).equipment.weapon).toBe(offered);
-    // Going back to a collection item keeps the order, but only to buy it.
-    expect(applyBuild(g, { ...build, equipment: { weapon: packed } })).toBe(true);
-    expect(orderFor(g, offered.id)!.equip).toBe(false);
-    expect(applyBuild(g, build)).toBe(true);
-
-    g.save.gold = 10_000;
-    retreat(g);
-    expect(hero(g).equipment.weapon).toEqual(offered);
-    expect(g.save.gold).toBe(10_000 - buyPrice(offered) + g.run!.result!.reward);
-    expect(g.run!.result!.bought).toEqual([offered]);
-    expect(g.save.orders).toEqual([]);
+    refuse({ ...build, equipment: { ...build.equipment, offhand: packed } }, /cannot be worn there/);
   });
 
   it('can still move points and items from the collection around during a climb', () => {

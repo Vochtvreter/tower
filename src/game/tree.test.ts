@@ -12,6 +12,7 @@ import {
   hero,
   heroStats,
   migrateSave,
+  needsReset,
   newGame,
   resetCost,
   resetProblem,
@@ -170,6 +171,33 @@ describe('the skill tree', () => {
     expect(buildProblem(g, { ...build, skills: ['cleave', 'secondwind'] })).toMatch(/not open/);
     expect(applyBuild(g, { ...build, skills: ['riposte', 'bash'] })).toBe(true);
     expect(c.skills).toEqual(['cleave', 'bash', 'riposte']);
+  });
+
+  it('swaps a chosen skill as a plan is applied only when asked to reset the tree, and charges for it', () => {
+    const g = leveled('knight', 3);
+    const c = hero(g);
+    chooseSkill(g, 'warcry');
+    chooseSkill(g, 'ironwill');
+    const build = { points: c.points, skills: ['cleave', 'warcry', 'riposte'], equipment: c.equipment };
+    expect(needsReset(g, build)).toBe(true);
+    expect(needsReset(g, { ...build, skills: [...c.skills] })).toBe(false);
+    const cost = resetCost(c);
+    // Without the gold for the reset, nothing changes.
+    g.save.gold = cost - 1;
+    expect(buildProblem(g, build, true)).toMatch(/tree reset for 750 gold/);
+    expect(applyBuild(g, build, true)).toBe(false);
+    expect(c.skills).toEqual(['cleave', 'warcry', 'ironwill']);
+    // Without being asked to reset, it is refused as before.
+    g.save.gold = cost + 100;
+    expect(applyBuild(g, build)).toBe(false);
+    expect(applyBuild(g, build, true)).toBe(true);
+    expect(c.skills).toEqual(['cleave', 'warcry', 'riposte']);
+    expect(g.save.gold).toBe(100);
+    expect(c.treeResets).toBe(1);
+    // A plan that keeps the chosen skills costs no reset, asked or not.
+    expect(applyBuild(g, { ...build, points: { ...c.points } }, true)).toBe(true);
+    expect(c.treeResets).toBe(1);
+    expect(g.save.gold).toBe(100);
   });
 
   it('counts the skills chosen in the forecast key', () => {
