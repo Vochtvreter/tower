@@ -28,18 +28,27 @@ towers out (180 to 1,000 units an hour, every tower's total within a few
 times of the others) but on its own only makes the pile-up worse; it waits
 for the new use of gold.
 
-## Two balance tests fail without tempering
+## The Spellwright's Needle is a wall, and one pacing test fails on it
 
-Found 2026-12-03. Removing tempering moves pacing little (every tower in
-16.1 / 18.2 hours for Knight / Spellwright, against 15.3 / 17.5, measured
-with the gate shop still in). Merged onto main without the shop as well, two
-tests fail:
-- `balance.test.ts`: the Spellwright needs 4 climbs to get going in the
-  Beacon on a typical seed of the three (the test allows 3);
-- `splits.test.ts`: at the Knight's Needle F12 (level 93) putting every point
-  in speed (28.1 rooms) beats an even split (25.1).
-Both are left until gold's new use is decided, since that will move the
-same numbers.
+Found 2026-12-03, after tempering went. On a typical seed one floor of the
+Needle (10, 11 or 12) takes 42% of her climb (`npm run balance`, 12 seeds:
+fail, line 40%), and her Needle runs from 265 to 541 minutes (p10 to p90).
+`balance.test.ts` fails on it: seed 1 takes 644 minutes, over the 600 the
+test allows. Moving the Needle's start does not fix it: at `baseDepth` 36
+seed 2 takes 120 minutes, under the 150 floor.
+
+What was done on the way (same branch): stuns no longer hold an enemy still
+for good (`STUN_GUARD`; the Knight's all-speed split was out-climbing every
+spread build in the Needle by stun-locking with Shield Bash, and the
+Spellwright's speed-heavy Ziggurat leaned on Glacial Tomb the same way), and
+the Beacon and the Ziggurat start a depth lower (18, 27) so a new tower
+opens fast again. That leaves the Knight's Beacon (2.6 h) and Ziggurat
+(4.4 h) a little under their target hours, and the Knight's Beacon barely
+longer than his Fangs (157 against 156 min).
+
+The bot's Spellwright Ziggurat spread (speed first, armor given up) is 8 to
+14 rooms behind 2:0:1:1 in forecasts, but a bot playing 2:0:1:1 climbed the
+Ziggurat slower (387 to 710 min against 149 to 305), so it was left as is.
 
 ## An even split of stat points is always close to the best one
 

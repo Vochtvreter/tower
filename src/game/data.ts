@@ -807,7 +807,7 @@ export const HANGING_ZIGGURAT: TowerDef = {
   blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
   theme: 'ziggurat',
   columns: 9,
-  baseDepth: 28,
+  baseDepth: 27,
   boss: 'king',
   requires: 'beacon',
   pools: [

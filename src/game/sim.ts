@@ -471,7 +471,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over.`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.`;
     case 'ironwill':
       return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
@@ -511,7 +511,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'meteor':
       return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
     case 'tomb':
-      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
+      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power. The freeze does not land on an enemy still stunned or just out of a stun.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');
