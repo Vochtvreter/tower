@@ -29,9 +29,10 @@ Actions**.
 
 ## How it plays
 
-Everything happens on one screen: the tower on the left, your climber's build
-and items in the panel on the right. The shop is in the build planner. The
-climb keeps running while you manage things.
+Everything happens on one screen: the tower on the left; on the right your
+climber, the forecast for the next climb and a chart of how your climbs are
+going. The build (stat points, skills, items, the shop) is changed in the
+build planner, one button away. The climb keeps running while you plan.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
@@ -85,15 +86,16 @@ climb keeps running while you manage things.
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills and the skill tree.** A class's skills are its skill tree, on the
-  Tree tab: rows drawn growing up from a trunk. The trunk is the class's own
+- **Skills and the skill tree.** A class's skills are its skill tree, in the
+  build planner: a row of skills for each level it opens at. The first is the class's own
   skill (Cleave, Ember Glyph), always in use. Every row above it opens at a
   level (2, 3, 4, 8 and 14) and holds two skills that do the same job in
   different ways. The climber uses one skill from each open row, and every
   skill in use fights: there are no slots, no skill points and no XP to spend.
-  Choosing is one click, and the choice stays: the card under the tree sets a
-  row's two skills side by side with the numbers the climber would get, and
-  the planner can forecast either, so it pays to look before choosing.
+  Choosing is one click and an Apply, and the choice stays: the card under
+  the skills sets a row's two skills side by side with the numbers the
+  climber would get, and the planner forecasts either, so it pays to look
+  before choosing.
   - Knight: Shield Bash or War Cry (control), Iron Will or Riposte (guard),
     Second Wind or Unbroken (recovery), Bulwark or Last Stand (last line),
     Rend or Executioner (finisher).
@@ -108,10 +110,11 @@ climb keeps running while you manage things.
   Page) keeps pace in the Fangs with one who heals (Siphon Verse with
   Lifebind). Rows also work together: Mirror Page bursts the wards Ward Page
   puts up, and Lifebind turns Siphon's healing into wards. A new row is named on the level bar
-  before it opens, then called out in the log, on the Tree tab's badge, on the
-  Build tab and on the gate card until something is chosen.
-- **Resetting the tree.** A reset empties every row (the class's own skill
-  stays) so they can be chosen again, for gold: 250 per climber level,
+  before it opens, then called out in the log, on the Plan build button and
+  on the gate card until something is chosen.
+- **Resetting the tree.** To swap a chosen skill, pick the other one of its
+  row in the planner: it is forecast like anything else, and applying it
+  resets the tree and puts the plan's skills in every row, for gold: 250 per climber level,
   doubled for every earlier reset. The first clear of each tower takes one
   doubling back off, so a new tower is a cheaper moment to rethink the build.
   A level 4 climber pays 1,000 for a first reset and 2,000 for a second; at
@@ -130,9 +133,10 @@ climb keeps running while you manage things.
 - **The collection.** You keep one item of every kind: the best one found. A
   find of a kind you have only replaces it if it is better, and what you wear
   of that kind is replaced with it at once; anything else is sold on the spot
-  for gold. A first item for an empty slot goes straight on. The Items tab
-  shows every kind for your class by slot, worn ones marked, kinds still to be
-  found in shadow. The other class's gear is collected too, for when it climbs.
+  for gold. A first item for an empty slot goes straight on. The build
+  planner lists what you own of every kind for your class by slot, next to
+  what the shop offers, worn ones marked. The other class's gear is
+  collected too, for when it climbs.
 - **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
   Spire drops and sells tier I, the Fangs tier II, and so on up to tier V in
   the Needle. Within a tower an item is
@@ -155,15 +159,18 @@ climb keeps running while you manage things.
   paced by how deep you climb rather than by luck: no tower needs a lucky
   find. The Temper button is under each item you own in the build planner
   (the shop's place); during a climb it shows what the next step costs.
-- **Forecast.** The line under your stats shows what the build you have right
-  now is likely to do on its next climb: where it ends, how long it takes and
-  the gold it earns per minute. It is an average of climbs played ahead of
+- **Forecast.** The build bar under your stats shows what the build you have
+  right now is likely to do on its next climb: where it ends and the gold and
+  XP it earns per minute. It is an average of climbs played ahead of
   time on a copy of your save, and it updates whenever your build changes,
   with the change since your last edit next to each figure. A `≈` means the
   change is smaller than the luck between one climb and the next.
-- **Build planner.** The Plan button on the forecast line opens a window for
-  trying things out without changing anything: move stat points, switch
-  skills, and try on anything you wear, carry or could buy. It simulates 100,
+- **Build planner.** The one place to change your build. The Plan build
+  button in the build bar opens it, and counts what is waiting there (points
+  to place, a skill to choose, an empty slot, a shop upgrade). Nothing changes
+  until you apply: move stat points, choose skills, and try on anything you
+  wear, carry or could buy. A strip in its header follows the climb behind it,
+  so planning never hides a fall. It simulates 100,
   500 or 1,000 runs for your current build and for the plan and shows them
   side by side: how often each clears the tower, where the runs ended room by
   room, the average run, climb time and gold per minute, plus the resulting
@@ -209,7 +216,7 @@ climb keeps running while you manage things.
     (Rend). A Knight without Rend or a Spellwright without Wildfire stalls.
   - **Hanging Ziggurat, the Weighing.** The stat with the most points counts
     25% more, every stat with the fewest 25% less; an even split is left as
-    it is. The Build tab marks what the scales do. Which lean works differs
+    it is. The planner marks what the scales do. Which lean works differs
     by class, and the wrong one is ruinous.
   - **Starless Needle, echoes.** Every skill on a cooldown fires again a
     moment later at half strength (half the damage, stun, slow, ward or
@@ -221,6 +228,16 @@ climb keeps running while you manage things.
   reset is cheaper after each tower's first clear, which is the moment to
   rebuild. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
+- **Progress.** Under the build bar, a chart of your last climbs with this
+  class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
+  square for each climb at how far it got, gold for a new best, an amber line
+  for the average of the last five, the personal best dashed across, level-ups
+  and build changes marked along it, and the forecast for the next climb at
+  the right end. Above it the averages over the window (floor, gold and XP per
+  minute) against the same number of climbs before; click one to chart it.
+  Hover or tap a climb to read it. The newest climbs are listed underneath.
+  The chart starts with the first climb made after this was added: earlier
+  climbs were never written down.
 - **Personal best.** Floors beaten on earlier climbs are tinted on the tower,
   marked in gold on the floor ruler, the floor pips and the room minimap, and a
   dashed gold line flagged "Best" runs above the highest one. The line stays
@@ -290,7 +307,7 @@ page.
 | `src/game/sim.ts` | The simulation: combat, loot, item stats, the gate shop, rewards, player actions |
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
-| `src/store.ts` | Game loop, saving, camera, tabs and tooltip state |
+| `src/store.ts` | Game loop, saving, camera, the climb history and tooltip state |
 | `src/persist.ts` | Reading the save: upgrading it, backing up one that cannot be read, leaving a newer one alone |
 | `src/tabLock.ts` | One tab plays at a time (a Web Lock); another tab can take over |
 | `src/ui/Notice.tsx` | What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary |
@@ -303,7 +320,7 @@ page.
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
-| `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
+| `src/ui/Panel.tsx` | The management panel: the climber, the build bar (`ForecastView.tsx`) and the progress chart (`Progress.tsx`) |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |
 | `src/ui/towers/` | The later towers' monsters as Lantern-lit figures, one file per tower |

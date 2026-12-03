@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { blockShare, CLASS_IDS, climbReward, CROOKED_SPIRE, DEPTH_KNEE, depthSteps, ELITE_HP, ELITE_HP_FADE_FROM, ELITE_HP_MIN, eliteHp, ENEMIES, ENEMY_HP_SPREAD, ENEMY_POWER_SPREAD, enemySteps, FLOOR_HP_BASE, FLOOR_POWER_BASE, floorDepth, HIT_SIZE, hitSize, ITEM_KINDS, LATE_KNEE, POINTS_PER_LEVEL, QUALITY_MAX, QUALITY_MIN, RARITY_MULT, RARITY_WEIGHTS, SHOP_SIZE, T_GATE, TEMPER_MAX, TIER_SCALE, TOP_EASE, TOP_EASE_FLOORS, TOWER_ORDER, TOWERS, TWIN_FANGS, VENOM_TIME, xpToNext } from './data';
 import {
+  CLIMBS_KEPT,
+  SAVE_VERSION,
+  climbsOf,
+  recordClimb,
+  totalRooms,
   allocate,
   cleaveEvery,
   itemEffect,
@@ -44,7 +49,7 @@ import {
   temperPrice,
   temperProblem,
 } from './sim';
-import type { Build, Game, Item } from './types';
+import type { Build, ClimbRecord, Game, Item } from './types';
 import { RARITIES, SLOTS, STAT_IDS } from './types';
 
 /** A game standing at the gate, ready to climb. */
@@ -941,6 +946,63 @@ describe('moves', () => {
   });
 });
 
+describe('climb history', () => {
+  const record = (n: number, towerId = 'crooked', classId: 'knight' | 'spellwright' = 'knight'): ClimbRecord => ({
+    n,
+    classId,
+    towerId,
+    level: 1,
+    outcome: 'fell',
+    depth: 3.5,
+    floor: 2,
+    roomName: 'Barracks',
+    foe: 'Gloom Slime',
+    time: 60,
+    gold: 100,
+    xp: 50,
+    kills: 4,
+    newBest: false,
+    build: 'x',
+  });
+
+  it('keeps the newest climbs of each class in each tower, up to a limit', () => {
+    const g = atGate();
+    recordClimb(g.save, record(1, 'fangs'));
+    recordClimb(g.save, record(2, 'crooked', 'spellwright'));
+    for (let n = 3; n < CLIMBS_KEPT + 13; n++) recordClimb(g.save, record(n));
+    const spire = climbsOf(g.save, 'knight', 'crooked');
+    expect(spire).toHaveLength(CLIMBS_KEPT);
+    expect(spire[0].n).toBe(13);
+    expect(spire[spire.length - 1].n).toBe(CLIMBS_KEPT + 12);
+    // Other towers and classes keep theirs.
+    expect(climbsOf(g.save, 'knight', 'fangs').map((r) => r.n)).toEqual([1]);
+    expect(climbsOf(g.save, 'spellwright', 'crooked').map((r) => r.n)).toEqual([2]);
+  });
+
+  it('starts empty in an older save, and drops records it cannot read', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 6;
+    delete old.climbs;
+    expect(migrateSave(old)!.climbs).toEqual([]);
+    const kept = JSON.parse(JSON.stringify(g.save));
+    kept.climbs = [record(1), { ...record(2), towerId: 'nowhere' }, { ...record(3), depth: 'deep' }, null, record(4)];
+    expect(migrateSave(kept)!.climbs.map((r) => r.n)).toEqual([1, 4]);
+  });
+
+  it('measures how deep a climb got in rooms, as forecasts do', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'gate' && !!x.run!.result, 3600);
+    const r = g.run!.result!;
+    expect(r.outcome).toBe('fell');
+    const floors = TOWERS.crooked.floors;
+    const before = floors.slice(0, r.floor - 1).reduce((n, f) => n + f.rooms.length, 0);
+    expect(r.depth).toBeGreaterThanOrEqual(before);
+    expect(r.depth).toBeLessThan(before + floors[r.floor - 1].rooms.length);
+    expect(r.depth).toBeLessThan(totalRooms('crooked'));
+  });
+});
+
 describe('old saves', () => {
   it('are upgraded in place', () => {
     const g = atGate();
@@ -959,7 +1021,7 @@ describe('old saves', () => {
       { id: 904, base: 'band', rarity: 'common', tier: 1, plus: 5, affixes: [] },
     ];
     const save = migrateSave(old)!;
-    expect(save.version).toBe(6);
+    expect(save.version).toBe(SAVE_VERSION);
     // One item per kind, the biggest; upgrades and rolled stats are gone; kinds that no longer exist are dropped.
     expect(save.collection.map((i) => [i.id, i.base, i.rarity, i.tier]).sort()).toEqual([
       [900, 'band', 'rare', 1],

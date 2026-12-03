@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { game, openPlanner, tipProps, ui } from '../store';
+import { changeCount, game, openPlanner, saveShown, tipProps, ui } from '../store';
+import { chores } from './chores';
 import { fmt } from './common';
 import { Hold } from './Hold';
-import { Sprite } from './sprites';
 
 type Tone = 'up' | 'down' | '';
 
@@ -166,97 +166,66 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
 }
 
 /**
- * The strip is a single line in a narrow panel, and a comparison adds three
- * more figures to it. When they do not all fit, it gets denser one step at a
- * time until they do, so the main reading is never the thing that gets cut:
- * 1 rounder gold and XP figures and tighter gaps, 2 no "Forecast" tag, 3 a
- * coin and a star for the unit words and tighter gaps again, 4 no change
- * shown for gold and XP.
+ * The build bar, at the top of the panel: where the next climb is likely to
+ * end and what it earns, and the way into the build planner, which is where
+ * every change to the build is made. The Plan button counts what is waiting
+ * there (points to place, a skill to choose, an empty slot, a shop upgrade).
  */
-const DENSEST = 4;
-
-/**
- * True when an element's text is wider than the element. scrollWidth and
- * clientWidth are whole pixels, so text a fraction of a pixel too wide passes
- * them yet still gets cut off with an ellipsis; measure the text itself.
- */
-function overflows(el: Element): boolean {
-  const text = document.createRange();
-  text.selectNodeContents(el);
-  return text.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.01;
-}
-
-/** The density at which the strip's readings fit, found by measuring it; starts over whenever `key` changes. */
-function useDensity(key: string) {
-  const strip = useRef<HTMLDivElement>(null);
-  const state = useRef({ key, level: 0, settled: false });
-  if (state.current.key !== key) state.current = { key, level: 0, settled: false };
-  const [, redraw] = useState(0);
-  useLayoutEffect(() => {
-    const s = state.current;
-    if (s.settled || !strip.current) return;
-    const cut = [...strip.current.querySelectorAll('.forecast-part b')].some(overflows);
-    if (cut && s.level < DENSEST) {
-      s.level += 1;
-      redraw((n) => n + 1);
-    } else s.settled = true;
-  });
-  return { strip, level: state.current.level };
-}
-
-function ForecastStrip({ value, before, updating }: { value: Forecast; before?: Forecast; updating: boolean }) {
-  // The climb's length is left to the build planner, to make room for gold and XP.
-  const shown = readings(value, before).filter((r) => r.id !== 'time');
-  // Measure again when the text, the panel or the font it is set in changes.
-  const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
-  const { strip, level } = useDensity(`${shown.map((r) => `${r.value} ${r.diff ?? ''}`).join('|')}|${ui.layout.panel}|${fonts}`);
+function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {
+  const todo = chores();
+  const shown = value ? readings(value, before) : null;
+  const read = (id: Reading['id']) => shown!.find((r) => r.id === id)!;
   const compared = before ? ' The small figure is the change since you last altered your build.' : '';
   return (
-    <div ref={strip} class={`forecast ${updating ? 'updating' : ''} ${level >= 1 ? 'dense' : ''} ${level >= 3 ? 'denser' : ''}`} role="group" aria-label="Forecast for your next climb">
-      {level < 2 && <span class="forecast-tag">Forecast</span>}
-      {shown.map((r) => {
-        const main = r.id === 'reach';
-        return (
-          <span class={`forecast-part ${r.id}`} key={r.id} tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
-            {r.id === 'gold' && level >= 3 && <Sprite name="coin" size={14} />}
-            {r.id === 'xp' && level >= 3 && <Sprite name="star" size={14} />}
-            <b class="clip">{level >= 1 ? r.short ?? r.value : r.value}</b>
-            {r.id === 'gold' && <span class="muted">{level < 3 ? 'gold/min' : '/min'}</span>}
-            {r.id === 'xp' && <span class="muted">{level < 3 ? 'xp/min' : '/min'}</span>}
-            {(main || level < 4) && <Diff r={level >= 1 && r.shortDiff ? { ...r, diff: r.shortDiff } : r} />}
-          </span>
-        );
-      })}
-      <button type="button" class="forecast-plan" onClick={openPlanner} {...tipProps('Build planner', 'Try other stat points, skills and items on a copy of your climber and compare the forecast, without changing anything. The gate shop is in here too.')}>
-        Plan
-      </button>
+    <div class="build-bar" role="group" aria-label="Your next climb">
+      <div class={`bb-forecast ${updating ? 'updating' : ''}`}>
+        <span class="forecast-tag">Next climb · forecast</span>
+        {shown ? (
+          <>
+            <span class="bb-reach" tabIndex={0} {...tipProps('Forecast: reaches', read('reach').hint + compared)}>
+              <b class="clip">{read('reach').value}</b>
+              <Diff r={read('reach')} />
+            </span>
+            <span class="bb-rates">
+              {(['gold', 'xp'] as const).map((id) => {
+                const r = read(id);
+                return (
+                  <span key={id} class="bb-rate" tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
+                    <b>{r.short ?? r.value}</b>
+                    <span class="muted">{id === 'gold' ? 'gold/min' : 'xp/min'}</span>
+                    <Diff r={r.shortDiff ? { ...r, diff: r.shortDiff } : r} />
+                  </span>
+                );
+              })}
+            </span>
+          </>
+        ) : (
+          <span class="muted">{pending ? 'Working out your next climb…' : 'This browser cannot run forecasts.'}</span>
+        )}
+      </div>
+      <div class="bb-plan">
+        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where you change your build: place stat points, choose skills, try on and buy items, temper gear and reset the skill tree. Everything is forecast before you apply it.')}>
+          Plan build
+          {todo.length > 0 && <span class="badge">{todo.length}</span>}
+        </button>
+        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, items, shop'}</span>
+      </div>
     </div>
   );
 }
 
-/** Always-visible forecast for the build as it stands, compared with the build before the last change. */
-export function BuildForecastStrip() {
+/** The build bar, redrawn only when the forecasts, the game speed, the save or the layout change. */
+export function BuildBar() {
   // Hooks before any early return, so every render calls them in the same order.
   const shown = useRef<unknown[]>([]);
-  if (!forecastsAvailable()) return null;
-  const { value, before, updating } = forecastForBuild();
-  if (!value) {
-    return (
-      <div class="forecast pending" role="status">
-        <span class="forecast-tag">Forecast</span>
-        <span class="muted">Working out your next climb…</span>
-      </div>
-    );
-  }
-  // The strip only changes with the forecasts, the game speed (gold and XP are per real
-  // minute), the panel width and the font, so other frames leave it as it is.
-  const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.status : '';
-  const inputs = [value, before, updating, game.save.speed, ui.layout.panel, fonts];
+  const available = forecastsAvailable();
+  const { value, before, updating } = available ? forecastForBuild() : { value: undefined, before: undefined, updating: false };
+  const inputs = [value, before, updating, game.save.speed, ui.layout.panel, saveShown(), changeCount()];
   const same = inputs.every((x, i) => x === shown.current[i]);
   shown.current = inputs;
   return (
     <Hold hold={same}>
-      <ForecastStrip value={value} before={before} updating={updating} />
+      <BuildBarBody value={value ?? undefined} before={before ?? undefined} updating={updating} pending={available} />
     </Hold>
   );
 }
