@@ -123,6 +123,10 @@ export interface Masonry {
   /** Small pits and flecks in the faces, per 100 pixels of face. */
   pits?: number;
   seed: number;
+  /** Course heights, top to bottom, if they are not all `course` (rough stone); they must add up to `h`. */
+  courses?: number[];
+  /** Share of a stone's corners knocked round, for fieldstone rather than cut blocks. */
+  round?: number;
   /** Called for every stone once it is shaded, to add a tower's own touches (moss, glyphs, glints). */
   decor?: (p: Pic, s: StoneBox, r: () => number) => void;
 }
@@ -202,22 +206,74 @@ export function shadeStone(p: Pic, s: StoneBox, r: () => number, o: { chips?: nu
 export function masonry(m: Masonry): Pic {
   const r = rng(m.seed);
   const p = pic(m.w, m.h, m.mortar);
-  const rows = Math.round(m.h / m.course);
+  const heights = m.courses ?? Array<number>(Math.round(m.h / m.course)).fill(m.course);
   let start = 0;
-  for (let row = 0; row < rows; row++) {
+  let y = 0;
+  heights.forEach((course, row) => {
     const widths = splitCourse(m.w, m.widths, r);
     // Each course starts about half a stone along from the last, so joints never line up.
     start += Math.round(widths[0] * (0.4 + r() * 0.2));
     let x = start;
     for (const w of widths) {
       const t = (r() * 2 - 1) * (m.tone ?? 0.06);
-      const box: StoneBox = { x, y: row * m.course, w: w - 1, h: m.course - 1, ramp: shiftRamp(m.stone, t), row };
+      const box: StoneBox = { x, y, w: w - 1, h: course - 1, ramp: shiftRamp(m.stone, t), row };
       shadeStone(p, box, r, { chips: m.chips, cracks: m.cracks, pits: m.pits, mortar: m.mortar });
+      if (m.round) roundCorners(p, box, r, m.round, m.mortar);
       m.decor?.(p, box, r);
       x += w;
     }
-  }
+    y += course;
+  });
   return p;
+}
+
+/** Knock a stone's corners round: the corner pixel goes to mortar and its neighbours to shadow. */
+function roundCorners(p: Pic, s: StoneBox, r: () => number, share: number, mortar: string) {
+  for (const [cx, cy, dx, dy] of [
+    [s.x, s.y, 1, 1],
+    [s.x + s.w - 1, s.y, -1, 1],
+    [s.x, s.y + s.h - 1, 1, -1],
+    [s.x + s.w - 1, s.y + s.h - 1, -1, -1],
+  ]) {
+    if (r() > share) continue;
+    put(p, cx, cy, mortar);
+    if (s.w > 5 && s.h > 4 && r() < 0.5) {
+      put(p, cx + dx, cy, mortar);
+      put(p, cx, cy + dy, mortar);
+      put(p, cx + dx, cy + dy, dy > 0 ? s.ramp[3] : s.ramp[1]);
+    }
+  }
+}
+
+/** A line from (x0, y0) to (x1, y1), one pixel wide. */
+export function line(p: Pic, x0: number, y0: number, x1: number, y1: number, c: string | ((x: number, y: number, i: number) => string | null), wrap = false) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) {
+    const x = Math.round(x0 + ((x1 - x0) * i) / n);
+    const y = Math.round(y0 + ((y1 - y0) * i) / n);
+    const col = typeof c === 'string' ? c : c(x, y, i);
+    if (col) put(p, x, y, col, wrap);
+  }
+}
+
+/** Every pixel of `p` for which `f` gives a colour gets it (null leaves it as it is). */
+export function paintEach(p: Pic, f: (x: number, y: number, now: string | null) => string | null | undefined) {
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++) {
+      const c = f(x, y, p.px[y * p.w + x]);
+      if (c !== undefined && c !== null) p.px[y * p.w + x] = c;
+    }
+}
+
+/** Clear pixels next to a filled one, in the four directions: for outlining a shape. */
+export function edgeOf(p: Pic, x: number, y: number): boolean {
+  if (p.px[y * p.w + x]) return false;
+  return !!(get(p, x - 1, y, false) || get(p, x + 1, y, false) || get(p, x, y - 1, false) || get(p, x, y + 1, false));
+}
+
+/** A colour with an alpha channel, for see-through pixels: light shafts, mist, glow. */
+export function alpha(c: string, a: number): string {
+  return c.slice(0, 7) + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
 }
 
 /** Paint a picture's pixels with a colour change: every pixel `from` becomes `to`. */

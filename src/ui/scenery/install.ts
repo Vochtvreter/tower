@@ -1,6 +1,5 @@
 import type { Pic } from './paint';
 import {
-  bannerPiece,
   brickOverlay,
   corbelTile,
   doorPiece,
@@ -16,21 +15,19 @@ import {
   pillarShaft,
   plankTile,
   railTile,
-  rodPiece,
   roomCeiling,
   roomFloor,
   roomWall,
   roomWallDark,
-  sconcePiece,
   shingleTile,
-  windowPiece,
 } from './pieces';
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
 
 /**
  * The scenery's pictures, by the name the stylesheet knows them by
- * (`var(--sc-<name>)`), for one tower. The stylesheet sets each one's size:
+ * (`var(--sc-<name>)`), for one tower: the pieces every tower has, then the
+ * tower's own (which may replace some of the common ones). The stylesheet sets each one's size:
  * three design pixels to a pixel in the room, two on the map.
  */
 export function sceneryPics(t: SceneryTheme): Record<string, Pic> {
@@ -45,13 +42,8 @@ export function sceneryPics(t: SceneryTheme): Record<string, Pic> {
     'cap-r': pillarEnd(t, false, true),
     'base-l': pillarEnd(t, true, false),
     'base-r': pillarEnd(t, false, false),
-    window: windowPiece(t, false),
-    'window-moon': windowPiece(t, true),
     door: doorPiece(t, false),
     gate: doorPiece(t, true),
-    sconce: sconcePiece(t),
-    banner: bannerPiece(t),
-    rod: rodPiece(t),
     ladder: ladderTile(t),
     hatch: hatchPiece(t),
     plank: plankTile(t),
@@ -69,6 +61,7 @@ export function sceneryPics(t: SceneryTheme): Record<string, Pic> {
     bricks: brickOverlay(),
     ground: groundTile(t),
     moon: moonPiece(t),
+    ...t.pics(t),
   };
 }
 

@@ -1,6 +1,11 @@
 import { mix, put } from './paint';
 import type { Masonry } from './paint';
+import { spirePics } from './pieces';
 import type { SceneryTheme } from './pieces';
+import { beaconPics } from './towers/beacon';
+import { fangsPics } from './towers/fangs';
+import { needlePics } from './towers/needle';
+import { zigguratPics } from './towers/ziggurat';
 import type { TowerDef } from '../../game/data';
 
 /**
@@ -48,6 +53,7 @@ export const SPIRE: SceneryTheme = {
   },
   ground: { grass: ['#0f1d16', '#17301f', '#24402f', '#34583b', '#4e7448'], soil: ['#0b0a14', '#13111e', '#1b1829', '#27233a', '#34304a'] },
   moon: { ramp: ['#8a86a6', '#aaa6c4', '#c9c5dc', '#f4efe1', '#ffffff'], kind: 'moon' },
+  pics: spirePics,
 };
 
 /* ---- each tower's own touches on its stones ---- */
@@ -141,7 +147,8 @@ const glass: Masonry['decor'] = (p, b, r) => {
 };
 
 export const FANGS: SceneryTheme = {
-  wall: { ...SPIRE.wall, stone: ['#0c161c', '#122129', '#192b34', '#213843', '#2c4a55'], mortar: '#080f13' },
+  // Fieldstone: courses of uneven height, stones of every size, their corners worn round.
+  wall: { ...SPIRE.wall, courses: [7, 9, 6, 8, 10], widths: [7, 9, 11, 13, 16], stone: ['#0c161c', '#122129', '#192b34', '#213843', '#2c4a55'], mortar: '#060c0f', tone: 0.12, chips: 0.08, cracks: 0.05, pits: 1.6, round: 0.6 },
   floor: { top: ['#1a2e35', '#2c4852', '#355560', '#43656f', '#6f93a3'], face: ['#0c161c', '#122129', '#192b34', '#213843', '#2c4a55'], mortar: '#070d10', lip: '#7fa4b3' },
   ceiling: { ramp: ['#070d10', '#0d181d', '#132229', '#22363f', '#3a5460'], mortar: '#060b0e' },
   dressed: ['#14232a', '#22363f', '#3a5460', '#6f93a3', '#a6c6d0'],
@@ -157,14 +164,18 @@ export const FANGS: SceneryTheme = {
     solid: ['#13212a', '#22363f', '#2b4450', '#355260', '#466572'],
     frame: ['#2f4a55', '#4b6b7a', '#6f93a3', '#8fb0bd', '#bcd8e0'],
     mortar: darker,
+    widths: [7, 9, 11, 13],
+    lay: { courses: [6, 8], round: 0.6 },
   },
   ground: SPIRE.ground,
   moon: SPIRE.moon,
   decor: moss,
+  pics: fangsPics,
 };
 
 export const BEACON: SceneryTheme = {
-  wall: { ...SPIRE.wall, widths: [18, 22, 26], stone: ['#0a1315', '#101e21', '#16292c', '#1e3638', '#2a4848'], mortar: '#060e10', tone: 0.08 },
+  // Brick, small and even, salt-stained and wet.
+  wall: { ...SPIRE.wall, course: 5, widths: [10], stone: ['#0a1315', '#101e21', '#16292c', '#1e3638', '#2a4848'], mortar: '#050b0c', tone: 0.12, chips: 0.12, cracks: 0.02, pits: 0.8 },
   floor: { top: ['#152828', '#23413f', '#2b4f4c', '#3d6e6a', '#6f9a98'], face: ['#0a1315', '#101e21', '#16292c', '#1e3638', '#2a4848'], mortar: '#060e10', lip: '#6f9a98' },
   ceiling: { ramp: ['#060e10', '#0a1517', '#101e21', '#1d3335', '#335856'], mortar: '#050b0c' },
   dressed: ['#11201f', '#1d3335', '#335856', '#6f9a98', '#a8cfc8'],
@@ -181,15 +192,18 @@ export const BEACON: SceneryTheme = {
     solid: ['#132222', '#203636', '#2a4646', '#335352', '#436664'],
     frame: ['#2d4a49', '#4b706f', '#6f9a98', '#8fb6b2', '#bcdcd6'],
     mortar: darker,
-    widths: [14, 15, 16],
+    widths: [8],
+    lay: { course: 4, courses: [4, 3, 4, 3] },
   },
   ground: { grass: ['#1d4c55', '#2d6670', '#5fb8b0', '#9ff7e6', '#e4fff8'], soil: ['#081a1f', '#0b2329', '#0f2c33', '#174048', '#1d4c55'], kind: 'sea' },
   moon: { ramp: ['#6e7c86', '#8a96a0', '#aab4bc', '#c8d0d6', '#e4eaee'], kind: 'moon' },
   decor: brine,
+  pics: beaconPics,
 };
 
 export const ZIGGURAT: SceneryTheme = {
-  wall: { ...SPIRE.wall, widths: [24, 28, 32], stone: ['#1c120c', '#2a1d15', '#38281e', '#473427', '#5c4432'], mortar: '#130b07', tone: 0.06 },
+  // Blocks too big to lift: two courses to the wall's height, each block three to four strides long.
+  wall: { ...SPIRE.wall, course: 20, widths: [26, 30, 34, 40], stone: ['#1c120c', '#2a1d15', '#38281e', '#473427', '#5c4432'], mortar: '#130b07', tone: 0.07, pits: 0.8 },
   floor: { top: ['#38281e', '#5e4430', '#6c4f37', '#8f6a3a', '#c49a5c'], face: ['#1c120c', '#2a1d15', '#38281e', '#473427', '#5c4432'], mortar: '#110a06', lip: '#e0b04a', inlay: '#3fe0c5' },
   ceiling: { ramp: ['#110a06', '#1c120c', '#2a1d15', '#5e4430', '#8f6a3a'], mortar: '#0e0805' },
   dressed: ['#4a3324', '#8f6a3a', '#b8863e', '#e0b04a', '#ffe3a0'],
@@ -207,19 +221,23 @@ export const ZIGGURAT: SceneryTheme = {
     solid: ['#2f2218', '#4c3727', '#5e4430', '#6c4f38', '#836146'],
     frame: ['#6a4a2c', '#8f6a3a', '#c49a5c', '#dcb67a', '#f4dca0'],
     mortar: darker,
-    widths: [17, 18, 19],
+    widths: [24, 28],
+    lay: { course: 14 },
   },
   ground: { grass: ['#6a4a2c', '#8f6a3a', '#c49a5c', '#dcb67a', '#f4dca0'], soil: ['#1a0e0a', '#2a1812', '#36201a', '#4a3020', '#5a3a28'] },
   moon: { ramp: ['#c2643f', '#e0804a', '#ffb07a', '#ffd0a0', '#fff0d0'], kind: 'sun' },
   decor: glyphs,
+  pics: zigguratPics,
 };
 
 export const NEEDLE: SceneryTheme = {
-  wall: { ...SPIRE.wall, w: 120, h: 45, course: 15, widths: [15], stone: ['#07050d', '#0b0817', '#110c21', '#18122e', '#2a2050'], mortar: '#040308', tone: 0.05, chips: 0.06, cracks: 0, pits: 0.2 },
+  // Slabs of glass the wall's whole height, seams lit faintly violet.
+  wall: { ...SPIRE.wall, w: 120, h: 40, course: 40, widths: [10, 14, 18], stone: ['#07050d', '#0b0817', '#110c21', '#18122e', '#2a2050'], mortar: '#1c1236', tone: 0.08, chips: 0, cracks: 0, pits: 0.1 },
   floor: { top: ['#120d22', '#1c1533', '#241b40', '#45377a', '#6a5aa8'], face: ['#07050d', '#0b0817', '#110c21', '#18122e', '#2a2050'], mortar: '#040308', lip: '#6a5aa8', inlay: '#6a48cc' },
   ceiling: { ramp: ['#040308', '#07050d', '#0b0817', '#1c1533', '#2a2050'], mortar: '#030206' },
   dressed: ['#0f0a1e', '#2a2050', '#45377a', '#6a5aa8', '#a89ae0'],
-  wood: SPIRE.wood,
+  // What little is not glass is black wood: the ladders, hatches and signs.
+  wood: ['#120c22', '#251a44', '#3a2c66', '#58488e', '#8a7cc8'],
   rod: ['#1c1533', '#2a2050', '#45377a', '#6a5aa8', '#cdb4ff'],
   deck: ['#1c1533', '#3d2a80', '#6a48cc', '#8a6ae0', '#cdb4ff'],
   iron: ['#07050d', '#1c1533', '#2a2050', '#6a5aa8', '#cdb4ff'],
@@ -233,11 +251,13 @@ export const NEEDLE: SceneryTheme = {
     solid: ['#0c0918', '#151028', '#1c1533', '#231a40', '#2e2454'],
     frame: ['#2a2050', '#45377a', '#6a5aa8', '#8a7cc8', '#c4b8f0'],
     mortar: darker,
-    widths: [13],
+    widths: [8, 10, 12],
+    lay: { course: 14 },
   },
   ground: { grass: ['#1c1533', '#2a2050', '#45377a', '#6a5aa8', '#a89ae0'], soil: ['#040308', '#07050d', '#0b0817', '#140e24', '#1c1533'] },
   moon: { ramp: ['#0a0714', '#2a1a50', '#6a48cc', '#a65bff', '#e0c8ff'], kind: 'eclipse' },
   decor: glass,
+  pics: needlePics,
 };
 
 export const SCENERY: Record<TowerDef['theme'], SceneryTheme> = {

@@ -41,6 +41,8 @@ export interface SceneryTheme {
     mortar: (base: string) => string;
     /** Stone widths on the map, mortar included (small bricks unless a tower says otherwise). */
     widths?: number[];
+    /** How the map's walls are laid, where it is not in even courses of 7 (rough stone, glass slabs). */
+    lay?: Partial<Pick<Masonry, 'courses' | 'round' | 'course'>>;
   };
   /** What the tower stands in: grass on soil, the sea, sand or glass. */
   ground: { grass: Ramp; soil: Ramp; kind?: 'grass' | 'sea' };
@@ -48,6 +50,11 @@ export interface SceneryTheme {
   moon: { ramp: Ramp; kind: 'moon' | 'sun' | 'eclipse' };
   /** A tower's own touches on its stones: moss, weed, glyphs, glints. */
   decor?: Masonry['decor'];
+  /**
+   * The tower's own pieces: what dresses its rooms (sets.ts) and any common
+   * piece it builds its own way (its floor, ceiling, pillars, doors, bridge).
+   */
+  pics: (t: SceneryTheme) => Record<string, Pic>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,6 +190,18 @@ export function pillarEnd(t: SceneryTheme, litRight: boolean, top: boolean): Pic
     band(5, 0, deep, shadow);
   }
   return litRight ? p : mirror(p);
+}
+
+/** The Crooked Spire's own pieces: its pointed windows, its banner on a rod, its iron sconces. */
+export function spirePics(t: SceneryTheme): Record<string, Pic> {
+  return { window: windowPiece(t, false), 'window-moon': windowPiece(t, true), banner: bannerPiece(t), rod: rodPiece(t), sconce: sconcePiece(t) };
+}
+
+/** The night seen through an opening, `f` of the way down it: sky in bands, then the ground. */
+export function nightAt(t: SceneryTheme, f: number, groundAt = 0.62): string {
+  const sky = t.sky.bands;
+  if (f < groundAt) return sky[Math.min(sky.length - 1, Math.floor((f / groundAt) * sky.length))];
+  return f < groundAt + 0.04 ? t.ground.grass[2] : t.ground.soil[1];
 }
 
 /** Half the width of a pointed arch at row y of its head, for an opening `w` wide. */
@@ -530,12 +549,12 @@ export function plankTile(t: SceneryTheme, ramp: Ramp = t.wood): Pic {
 
 /** A room's back wall on the map, in small stones (26x14 in the map), in one of its states' colours. */
 export function mapWall(t: SceneryTheme, ramp: Ramp, seed: number): Pic {
-  return masonry({ w: 52, h: 14, course: 7, widths: t.map.widths ?? [12, 13, 14], stone: ramp, mortar: t.map.mortar(ramp[2]), tone: 0.05, chips: 0.1, cracks: 0, pits: 0.35, seed, decor: t.decor });
+  return masonry({ w: 52, h: 14, course: 7, widths: t.map.widths ?? [12, 13, 14], stone: ramp, mortar: t.map.mortar(ramp[2]), tone: 0.05, chips: 0.1, cracks: 0, pits: 0.35, seed, decor: t.decor, ...t.map.lay });
 }
 
 /** The solid masonry that shapes a tower: bigger blocks of the outside wall. */
 export function mapSolid(t: SceneryTheme): Pic {
-  return masonry({ w: 50, h: 14, course: 7, widths: [16, 17, 18], stone: t.map.solid, mortar: t.map.mortar(t.map.solid[1]), tone: 0.06, chips: 0.2, cracks: 0.08, pits: 0.8, seed: 83, decor: t.decor });
+  return masonry({ w: 50, h: 14, course: 7, widths: [16, 17, 18], stone: t.map.solid, mortar: t.map.mortar(t.map.solid[1]), tone: 0.06, chips: 0.2, cracks: 0.08, pits: 0.8, seed: 83, decor: t.decor, ...t.map.lay });
 }
 
 /** Battlements: a tooth 5 wide and a gap, 10x4 (20x8): capped, lit on the left. */
