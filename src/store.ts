@@ -335,7 +335,8 @@ export function currentPlan(): Plan {
     const item = b.equipment[slot];
     if (item) items[slot] = item.id;
   }
-  return { points: b.points, skills: b.skills, items };
+  // Copies: the planner edits its draft in place, and nothing may reach the climber before Apply.
+  return { points: { ...b.points }, skills: [...b.skills], items };
 }
 
 export function openPlanner() {

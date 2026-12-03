@@ -421,6 +421,11 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .plan-row.waiting .pick-tag { color: var(--amber); animation: blink 1.4s ease-in-out infinite; }
 .plan-row.swap .pick-tag { color: var(--teal); }
 .plan-row.shown .pick-tag { text-decoration: underline; text-underline-offset: 3px; }
+/* Something the build bar counts that the plan has not done yet (points, a skill row, an empty slot), and Apply once it has. Only the ring's opacity moves. */
+.todo { position: relative; }
+.todo::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2px var(--amber), inset 0 0 12px rgba(255, 184, 74, .28), 0 0 10px rgba(255, 184, 74, .4); animation: blink 1.4s ease-in-out infinite; }
+.plan-row.todo::after { inset: -3px; }
+.btn.todo::after { inset: -4px; box-shadow: 0 0 0 2px var(--amber), 0 0 12px 1px rgba(255, 184, 74, .5); }
 
 
 
@@ -822,7 +827,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .tower-live .here { display: none; }
-  .bob, .twinkle, .blink, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .auto i, .floor-pips .now, .tower-view::before { animation: none; }
+  .bob, .twinkle, .blink, .btn.sq.gain, .torch, .flick, .glow, .hung-bell, .badge, .points, .todo::after, .auto i, .floor-pips .now, .tower-view::before { animation: none; }
   .layer { transition: opacity .2s linear; }
   .cam-room .layer-tower, .cam-tower .layer-room { transform: none; }
 }
