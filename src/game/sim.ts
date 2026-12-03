@@ -70,6 +70,7 @@ import {
   xpToNext,
   ECHO_DELAY,
   ECHO_SHARE,
+  STUN_GUARD,
   MEND_RATE,
   SEAR_TIME,
   VENOM_STACKS,
@@ -1535,7 +1536,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     switch (fired) {
       case 'bash':
         run.cds[id] = full;
-        run.enemy.stun = n.bashStun;
+        stunFor(run.enemy, n.bashStun);
         // Knocked back: the enemy's fury starts over.
         run.enemy.age = 0;
         pushAct(run, 'bash');
@@ -1578,8 +1579,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'tomb':
         run.cds[id] = full;
-        run.enemy.stun = Math.max(run.enemy.stun, n.tombStun);
-        run.enemy.frozen = n.tombStun;
+        if (stunFor(run.enemy, n.tombStun)) run.enemy.frozen = n.tombStun;
         pushAct(run, 'tomb');
         heroDeals(g, run, stats, n.tomb * spell, 'Glacial Tomb');
         break;
@@ -1644,7 +1644,7 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
     switch (echoed) {
       case 'bash':
         if (e) {
-          e.stun = Math.max(e.stun, n.bashStun * half);
+          stunFor(e, n.bashStun * half);
           strike(n.bash * spell);
         }
         break;
@@ -1677,8 +1677,7 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         break;
       case 'tomb':
         if (e) {
-          e.stun = Math.max(e.stun, n.tombStun * half);
-          e.frozen = Math.max(e.frozen, n.tombStun * half);
+          if (stunFor(e, n.tombStun * half)) e.frozen = Math.max(e.frozen, n.tombStun * half);
           strike(n.tomb * spell);
         }
         break;
@@ -1756,8 +1755,10 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
+  if ((e.steady ?? 0) > 0) e.steady! -= dt;
   if (e.stun > 0) {
     e.stun -= dt;
+    if (e.stun <= 0) e.steady = STUN_GUARD;
     return;
   }
   e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1);
@@ -1765,6 +1766,17 @@ function stepFight(g: Game, run: Run, dt: number) {
     e.timer += e.interval;
     enemyHits(g, run, stats);
   }
+}
+
+/**
+ * Stun an enemy for `seconds`. A stun does not land on an enemy already
+ * stunned, nor while it steadies after one (`STUN_GUARD`), so no amount of
+ * speed holds an enemy still for good. Returns whether the stun took.
+ */
+function stunFor(e: Enemy, seconds: number): boolean {
+  if (e.stun > 0 || (e.steady ?? 0) > 0) return false;
+  e.stun = seconds;
+  return true;
 }
 
 /** Advance the simulation by dt seconds (use small fixed steps). */

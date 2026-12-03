@@ -171,6 +171,8 @@ export interface Enemy {
   interval: number;
   timer: number;
   stun: number;
+  /** Seconds after a stun wears off in which a new one does not take (`STUN_GUARD`); missing in older saves. */
+  steady?: number;
   slow: number;
   venom: boolean;
   /** Seconds left of War Cry: the enemy deals less damage meanwhile. */

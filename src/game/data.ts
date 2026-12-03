@@ -623,6 +623,14 @@ export const MEND_RATE = 0.05;
 export const SEAR_TIME = 2;
 /** The Weighing: how much more the heaviest stat counts, and less the lightest. */
 export const WEIGH = 0.25;
+/**
+ * Seconds an enemy steadies after a stun wears off, when a new stun does not
+ * take. Speed shortens Shield Bash's cooldown below its stun late on, which
+ * held every enemy still: a Knight with all his points in speed out-climbed
+ * every spread build in the Needle.
+ */
+export const STUN_GUARD = 0.5;
+
 /** Echoes: strength of an echo, and how long after the skill it comes. */
 export const ECHO_SHARE = 0.5;
 export const ECHO_DELAY = 0.6;
@@ -760,7 +768,7 @@ export const DROWNED_BEACON: TowerDef = {
   blurb: 'A lighthouse half sunk in a stormy sea. Its lamp still burns, and something still keeps it.',
   theme: 'beacon',
   columns: 9,
-  baseDepth: 19,
+  baseDepth: 18,
   boss: 'keeper',
   requires: 'fangs',
   pools: [
@@ -799,7 +807,7 @@ export const HANGING_ZIGGURAT: TowerDef = {
   blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
   theme: 'ziggurat',
   columns: 9,
-  baseDepth: 29,
+  baseDepth: 28,
   boss: 'king',
   requires: 'beacon',
   pools: [
