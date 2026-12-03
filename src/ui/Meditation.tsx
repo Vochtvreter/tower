@@ -4,7 +4,7 @@ import { placeAt } from '../game/forecast';
 import type { Forecast, Tally } from '../game/forecast';
 import { gearToWeigh, meditationProblem, searchBudget } from '../game/optimize';
 import type { Gear, MeditationMode, Points, Why } from '../game/optimize';
-import { hero, itemName, orderedBuild, towerOpen } from '../game/sim';
+import { hero, itemName, towerOpen } from '../game/sim';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
 import { SHOW_SECONDS, addClimbs, beginMeditation, bestSoFar, chooseMeditation, meditation, openMeditationInPlanner, resultGear, riseFromMeditation, showMeditationChoices, wakeMeditation } from '../meditating';
@@ -351,7 +351,7 @@ function Idle() {
 function Choices() {
   const u = ui.meditation!;
   const c = hero(game);
-  const worn = orderedBuild(game).equipment;
+  const worn = hero(game).equipment;
   const problem = meditationProblem(game, u.mode, worn);
   const towers = TOWER_ORDER.filter((id) => towerOpen(game, id));
   const points = searchBudget(game);

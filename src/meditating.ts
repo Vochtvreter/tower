@@ -4,7 +4,7 @@ import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Tally } from './game/forecast';
 import { MEDITATION_SCALE, gearChoices, meditate, searchBudget } from './game/optimize';
 import type { Gear, MeditationMode, Points, SearchResult, SearchStep, Why } from './game/optimize';
-import { orderedBuild, touchGate } from './game/sim';
+import { hero, touchGate } from './game/sim';
 import type { Build, Save } from './game/types';
 import { SLOTS, STAT_IDS } from './game/types';
 import { act, game, notifySoon, openPlanner, ui } from './store';
@@ -114,7 +114,8 @@ export function bestSoFar(builds: Map<string, Tried>): Tried | null {
 /** Start meditating on the climber's build as it is now. False if it could not start. */
 function startMeditation(config: MeditationConfig, onDone: () => void): boolean {
   stopMeditation();
-  const start = orderedBuild(game);
+  const c = hero(game);
+  const start: Build = { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } };
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
   const budget = searchBudget(game);
   const search = meditate(config.mode, budget, { points: start.points, gear: start.equipment }, gearChoices(save, start.equipment), { scale: MEDITATION_SCALE[config.depth] });
