@@ -142,6 +142,21 @@ cheaper to add but the total slower.
 > - **Class presentation:** how a class presents itself is in `CLASSES`. The
 >   class screen draws a card per class, and "X only" names the item's class.
 >
+> A third pass on 2026-12-03 (no change to the simulation's numbers or dice):
+> - **Towers:** `TOWERS` and `TOWER_ORDER` come from one `TOWER_LIST`. Each
+>   theme's roof, boss mark, banner sign and boss-room bell are one record
+>   in `THEME_LOOKS` (`src/ui/themes.ts`). The Towers screen draws its
+>   silhouettes from `SHAPES`. `TowerTheme` keys those records and the
+>   tunes, so a theme missing from any of them does not compile.
+> - **Later towers' files:** `src/ui/towers/index.ts` and
+>   `src/render/towers/index.ts` gather them in one line each.
+>   `FOE_PARTS` is worked out from every figure. The first tower's
+>   attack effects are a table like the later towers', not a switch.
+> - **Moves:** `ActKind` and the move sounds follow from the skills' kinds.
+>   The skills' `desc` text, which repeated their numbers, is gone.
+> - **Bot:** its tables are keyed by `ClassId` and `SkillId`. Venom follows
+>   the tower's rule, not its look.
+>
 > Still open:
 > - Splitting `sim.ts`. It is waiting until other sessions are not changing it
 >   at the same time; the split would turn their next merges into conflicts.

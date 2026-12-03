@@ -1,3 +1,5 @@
+import type { CooldownSkillId, NthSkillId } from './data';
+
 export type ClassId = 'knight' | 'spellwright';
 /** Stats the player can put points into. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
@@ -222,10 +224,12 @@ export interface Fx {
 }
 
 /**
- * A move the climber just made. The room view plays the matching class
- * animation for it; the simulation itself never reads these back.
+ * A move the climber just made: the plain attack, every skill that fires (on
+ * a cooldown or every so many hits, read from the skills' kinds in data.ts),
+ * and the block a raised Bulwark makes. The room view plays the matching
+ * class animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'cleave' | 'bash' | 'bulwark' | 'block' | 'secondwind' | 'ember' | 'ward' | 'frost' | 'storm' | 'rend' | 'warcry' | 'meteor' | 'tomb';
+export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId;
 
 export interface Act {
   id: number;

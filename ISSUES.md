@@ -266,3 +266,13 @@ found in shadow ("13 / 13 kinds"); the planner lists only what you own and
 what the shop offers. A player can no longer see which kinds exist that they
 have never come across. If that is missed, the place for it is the planner's
 item slots (a shadowed tile per kind not owned), not the panel.
+
+## The ward bar in the room is always full
+
+Found 2026-12-03. The room draws the climber's ward as a bar whose top is a
+tenth of their health (`RoomView.tsx`, `max={stats.maxHp * 0.1}`), but every
+ward is bigger than that: Ward Page gives 16% (`skillNumbers().ward`), Mirror
+Page 20% on entering a room (`mirrorWard`), Lifebind up to 30% (`lifebind`),
+and items add `roomWard` on top. `Bar` clamps, so the bar shows full until the
+ward is nearly gone and says little about how much is left. Its top should be
+the biggest ward the climber can have now, worked out from the same numbers.

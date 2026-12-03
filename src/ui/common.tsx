@@ -1,5 +1,5 @@
 import { CLASSES, ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
+import { buyPrice, canUse, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillEvery, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
 import type { BonusStat, ClassId, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -270,7 +270,7 @@ export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }
     } else ready = true;
   }
   if (run && run.phase !== 'gate' && skill.kind === 'nth') {
-    const n = id === 'cleave' ? cleaveEvery(stats) : skill.nth!;
+    const n = skillEvery(stats, id);
     overlay = (
       <span class="pips">
         {Array.from({ length: n - 1 }, (_, i) => (

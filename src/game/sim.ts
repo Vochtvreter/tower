@@ -384,6 +384,11 @@ export function cleaveEvery(stats: HeroStats): number {
   return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
 }
 
+/** How many hits apart a skill that fires every so many hits fires, with what is worn. */
+export function skillEvery(stats: HeroStats, skillId: string): number {
+  return skillId === 'cleave' ? cleaveEvery(stats) : (SKILLS[skillId].nth ?? 0);
+}
+
 /** A timed skill's cooldown in seconds, with speed, what is worn and the tree. */
 export function skillCooldown(stats: HeroStats, skillId: string): number {
   const base = SKILLS[skillId].cooldown ?? 0;
@@ -514,7 +519,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
       return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
-      return unhandled(id, SKILLS[skillId]?.desc ?? '');
+      return unhandled(id, '');
   }
 }
 

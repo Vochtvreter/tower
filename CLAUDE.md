@@ -142,20 +142,23 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
   shows while `enemy.timer` is nearly out, `run.dying` plays the death. Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also gathers the
-  later towers' rigs from `src/render/towers/<tower>.ts`, written with
-  `rigKit.ts`) and is placed in the
+  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also takes the
+  later towers' rigs from `src/render/towers/index.ts`, which gathers each
+  `src/render/towers/<tower>.ts`, written with `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
-  `effects.ts`; what an attack does to the climber is `foeFx`. A new enemy
-  needs its art split into parts (in `lantern.ts`, listed in `FOE_PARTS` in
-  `sprites.tsx`), a rig, and an attack effect. For a later tower all three
-  go in that tower's two files (`FOE_PARTS` is worked out from the figure,
-  the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
-  its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
-  `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
+  `effects.ts`; what an attack does to the climber is `foeFx`, from one table
+  per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
+  tower's file). A new enemy needs its art split into parts (in `lantern.ts`;
+  `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack
+  effect. For a later tower all three go in that tower's two files (the
+  attack effect written with `fxKit.ts`), plus its sound in `FOE_ATTACK` (or
+  `BOSS_ATTACK` for a boss's two attacks) in `soundEvents.ts`. A new tower
+  file is added once to `src/ui/towers/index.ts` and once to
+  `src/render/towers/index.ts`. A test checks every enemy has art, a rig and
+  an effect.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
   room (when its blow jolts it, whether Siphon Verse draws through it) are
@@ -211,9 +214,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   overlaps the last one's top by two or three depths (its `baseDepth`), which
   is how a new tower starts fast and also the main knob for how long it
   takes. The tower map and minimap draw any layout from that data; a new
-  tower needs a theme (the `theme` union, a block in `styles.css`, a roof in
-  `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
-  a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
+  tower is one entry in `TOWER_LIST` (`TOWERS` and `TOWER_ORDER` follow) and
+  needs a theme (`TowerTheme`, a block in `styles.css`, its looks in
+  `THEME_LOOKS` in `src/ui/themes.ts`: roof, boss mark, banner sign), a
+  silhouette in `SHAPES` on the Towers screen, a tune (all three keyed by
+  `TowerTheme`, so a missing one does not compile), an item tier (`TIER_SCALE`,
   `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
   seeds, both classes: about 50 seconds): each tower takes longer than the
@@ -265,8 +270,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   tree is a data change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
   there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
-  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
-  `ActKind`, pose, effect and `Sfx` like any other skill. The two skills of a
+  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, a
+  pose, effect and sound recipe like any other skill (`ActKind` and `Sfx`
+  follow from its `kind`; a timed skill also needs its damage in `spellHits`
+  in `bot.ts`). The two skills of a
   row should stay close in forecasts overall and differ by situation (tower,
   build): after changing their numbers, read the skill-row tables in
   `npm run balance` (both skills of each row at checkpoints in every tower),
