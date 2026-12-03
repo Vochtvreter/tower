@@ -31,7 +31,7 @@ Actions**.
 
 Everything happens on one screen: the tower on the left; on the right your
 climber, the forecast for the next climb and a chart of how your climbs are
-going. The build (stat points, skills, items, tempering) is changed in the
+going. The build (stat points, skills, items) is changed in the
 build planner, one button away. The climb keeps running while you plan.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
@@ -149,16 +149,6 @@ build planner, one button away. The climb keeps running while you plan.
   comes around the time a tower is cleared, and a unique takes farming the
   boss. A tower's uniques stay ahead of the next tower's items up to rare;
   its epics are where the new tower takes over.
-- **Tempering.** At the gate, gold improves an item you own a step at a
-  time: an item with a quality (rare and up) has it raised 3% at a time up to
-  15%, then it goes a rarity up, to epic at most. A rarity step costs about
-  1,000, 4,000 and 12,000 gold for a tier I item (uncommon, rare, epic); a
-  quality step about 800 on a rare and 2,000 on an epic; more for later
-  tiers. Legendaries and uniques still have to be found, and their quality
-  can be raised too. It is the steady way up a tower's gear, in small steps
-  paced by how deep you climb rather than by luck: no tower needs a lucky
-  find. The Temper button is under each item you own in the build planner;
-  during a climb it shows what the next step costs.
 - **Forecast.** The build bar under your stats shows what the build you have
   right now is likely to do on its next climb: where it ends and the gold and
   XP it earns per minute. It is an average of climbs played ahead of
@@ -175,10 +165,20 @@ build planner, one button away. The climb keeps running while you plan.
   side by side: how often each clears the tower, where the runs ended room by
   room, the average run, climb time and gold per minute, plus the resulting
   stats. Plans can be kept to compare with one another, and Apply puts the
-  chosen one on. The Items column shows your gold, for tempering. The climb
-  keeps running while the window is open.
-- **The gate.** Every climb starts and ends at the gate, where tempering is
-  done.
+  chosen one on. The climb keeps running while the window is open.
+- **Point search.** For 100,000 gold, the planner finds the split of your
+  stat points that gets furthest up the tower with the plan's skills and
+  items. It is a Monte Carlo search: every split it tries is judged by
+  simulated climbs on the same dice as every other, starting from a scan of
+  the splits in quarters and walking from the best by moving points between
+  stats, a smaller step each time it stops finding better. Its finalists are
+  played again on fresh dice and the deepest goes into the plan, next to the
+  split you had; a split nobody beats by more than luck is left as it is.
+  It takes a few thousand climbs, spread over background threads, and the
+  gold is taken only once the answer is in: stopping it, closing the planner
+  or changing the plan's skills or items costs nothing. It is priced as a
+  late luxury: out of reach in the Spire, a real choice in the Fangs.
+- **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
@@ -292,7 +292,7 @@ page.
 | Path | What it holds |
 | --- | --- |
 | `src/game/data.ts` | Classes, skills, items, enemies, the tower layout, tuning numbers |
-| `src/game/sim.ts` | The simulation: combat, loot, item stats, tempering, rewards, player actions |
+| `src/game/sim.ts` | The simulation: combat, loot, item stats, rewards, player actions |
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, the climb history and tooltip state |
@@ -307,7 +307,8 @@ page.
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
-| `src/ui/Planner.tsx` | The build planner window, with tempering; the draft it edits lives in `ui.planner` in the store |
+| `src/game/optimize.ts` | The point search: a Monte Carlo search for the deepest split of the stat points; `src/optimizing.ts` runs it on a pool of workers for the planner |
+| `src/ui/Planner.tsx` | The build planner window; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/Panel.tsx` | The management panel: the climber, the build bar (`ForecastView.tsx`) and the progress chart (`Progress.tsx`) |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |

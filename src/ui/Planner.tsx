@@ -1,14 +1,10 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, QUALITY_MAX, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';
+import { CLASSES, POINT_SEARCH_COST, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import type { TowerRule } from '../game/data';
 import {
-  temperItem,
-  temperPrice,
-  temperProblem,
-  temperStep,
   applyBuild,
   buildProblem,
   chosenIn,
@@ -33,6 +29,8 @@ import {
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
+import { pointSearchProblem, searchBudget } from '../game/optimize';
+import { answer, searchKey, searching, startPointSearch, stopPointSearch } from '../optimizing';
 import { act, changeCount, closePlanner, currentPlan, game, heroStatsNow, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
 import { Bar, Coin, ItemTile, SkillTile, clock, fmt, skillsTitle, statSummary } from './common';
@@ -165,52 +163,69 @@ function PointRow({ plan, stat, left, bars }: { plan: Plan; stat: StatId; left: 
   );
 }
 
+/**
+ * The point search: for gold, thousands of simulated climbs find the split of
+ * the climber's points that gets furthest with the plan's skills and items,
+ * and put it in the plan. Paid only once the answer is in.
+ */
+function PointSearch({ plan, build }: { plan: Plan; build: Build }) {
+  const towerName = TOWERS[game.run?.towerId ?? game.save.towerId]?.name ?? 'the tower';
+  if (searching) {
+    const pct = Math.round(searching.progress * 100);
+    return (
+      <div class="plan-search">
+        <div class="plan-search-bar grow" role="status" aria-label={`Point search ${pct}% done`} {...tipProps('Searching splits', `Simulated climbs of ${towerName} are trying ways to share out your points${searching.tried > 0 ? `: ${fmt(searching.tried)} splits so far` : ''}. Keep the planner open; the gold is taken when it is done.`)}>
+          <i style={css({ transform: `scaleX(${searching.progress})` })} />
+          <span>Searching splits · {pct}%</span>
+        </div>
+        <button type="button" class="btn tiny" onClick={() => stopPointSearch()} {...tipProps('Stop the search', 'Nothing is charged for a search that does not finish.')}>
+          Stop
+        </button>
+      </div>
+    );
+  }
+  const problem = pointSearchProblem(game);
+  const found = answer && answer.key === searchKey(build) && STAT_IDS.every((s) => answer!.points[s] === plan.points[s]) ? answer : null;
+  const last = found
+    ? found.better
+      ? `Last search: the best of ${fmt(found.tried)} splits, ${averageEnd(found.best)} on average, against ${averageEnd(found.start)} for the split you had. `
+      : `Last search: of ${fmt(found.tried)} splits, none beat yours by more than luck. `
+    : '';
+  const why = `Plays thousands of simulated climbs of ${towerName} with this plan's skills and items, trying ways to share out all ${fmt(searchBudget(game))} of your points, and puts the split that gets furthest on average into this plan. ${fmt(POINT_SEARCH_COST)} gold, taken only when the answer is in; stopping it or closing the planner costs nothing. Apply the plan to use it.`;
+  return (
+    <div class="plan-search">
+      <button
+        type="button"
+        class={`btn tiny grow ${problem ? '' : 'primary'}`}
+        disabled={!!problem}
+        onClick={() =>
+          act(() => {
+            startPointSearch(
+              build,
+              () => (ui.planner ? planBuild(ui.planner) : null),
+              (points) => {
+                if (ui.planner) ui.planner.points = { ...points };
+              },
+            );
+          })
+        }
+        {...tipProps('Find the best split', `${last}${problem ? `${problem} ` : ''}${why}`)}
+      >
+        Find the best split <Coin size={12} />
+        {fmt(POINT_SEARCH_COST)}
+      </button>
+    </div>
+  );
+}
+
 /** "A, B and C" */
 function listNames(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/**
- * Temper an item you own one step on for gold, at the gate: its quality up a
- * little, or its rarity up one. During a climb it only says what the next step
- * would cost.
- */
-function TemperButton({ item }: { item: Item }) {
-  const step = temperStep(item);
-  const price = temperPrice(item);
-  if (!step || price === null) return null;
-  const problem = temperProblem(game, item.id);
-  const stat = item.quality ? STAT_INFO[item.quality.stat].name.toLowerCase() : '';
-  const what =
-    step.kind === 'quality'
-      ? { title: `Temper: better ${stat}`, short: `${stat} quality ${Math.round((item.quality?.bonus ?? 0) * 100)}% → ${Math.round(step.bonus * 100)}%`, color: RARITY_COLOR[item.rarity], mark: '★' }
-      : { title: `Temper to ${RARITY_NAME[step.rarity]}`, short: `${RARITY_NAME[step.rarity].toLowerCase()}`, color: RARITY_COLOR[step.rarity], mark: '+' };
-  const why = `Gold improves an item you own a step at a time: its quality up to ${Math.round(QUALITY_MAX * 100)}%, then a rarity, up to ${RARITY_NAME[TEMPER_MAX].toLowerCase()}; rarer has to be found. It keeps its place in your plans and on you.`;
-  return (
-    <button
-      type="button"
-      class="btn tiny"
-      aria-label={`Temper: ${what.short}, for ${fmt(price)} gold`}
-      disabled={!!problem}
-      onClick={() =>
-        act(() => {
-          if (temperItem(game, item.id)) toast(`Tempered ${itemName(item)}: ${what.short}.`);
-        })
-      }
-      {...tipProps(what.title, problem ? `${problem} ${why}` : `${what.short[0].toUpperCase()}${what.short.slice(1)} for ${fmt(price)} gold. ${why}`)}
-    >
-      <span style={css({ color: what.color })} aria-hidden="true">
-        {what.mark}
-      </span>
-      <Coin size={12} />
-      {fmt(price)}
-    </button>
-  );
-}
-
-/** What can be done with an item from the planner: tempering it, or a tag saying where it is. */
-function OptionAction({ item, where }: { item: Item; where: 'worn' | 'owned' }) {
-  return temperStep(item) ? <TemperButton item={item} /> : <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
+/** A tag saying where an item you own is. */
+function OptionAction({ where }: { where: 'worn' | 'owned' }) {
+  return <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
 }
 
 function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Build }) {
@@ -232,7 +247,7 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
         {options.map(({ item, where }) => (
           <div class="plan-option" key={item.id}>
             <ItemTile item={item} where={where} worn={where === 'worn'} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
-            <OptionAction item={item} where={where} />
+            <OptionAction where={where} />
           </div>
         ))}
       </div>
@@ -318,7 +333,7 @@ export function Planner() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   // The body shows the save, its own draft and forecasts, never the climb itself
-  // (only whether it is at the gate, for tempering), so it only redraws when one of those changed.
+  // (only whether it is at the gate), so it only redraws when one of those changed.
   // The strip in the header is the one part that follows the climb.
   const inputs = plan ? `${changeCount()}|${atGate(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns, ui.treeRow])}|${saveShown()}` : '';
   const shown = useRef('');
@@ -356,7 +371,7 @@ function LiveStrip() {
     <div class={`plan-live ${run.phase}`} role="status" aria-label={`${head}${run.phase === 'gate' ? '' : `, floor ${run.floor + 1}`}`}>
       <span class="pix12 amber">{head}</span>
       {run.phase === 'gate' ? (
-        <span class="muted fs14 grow">Waiting to climb. Items can be tempered now.</span>
+        <span class="muted fs14 grow">Waiting to climb.</span>
       ) : (
         <>
           <b class="pix13 clip">
@@ -479,6 +494,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
               {STAT_IDS.map((stat) => (
                 <PointRow key={stat} plan={plan} stat={stat} left={left} bars={bars} />
               ))}
+              <PointSearch plan={plan} build={build} />
             </section>
             <section class="block">
               <div class="row-between">
@@ -524,7 +540,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 <h2>Items</h2>
                 <span class="row8">
                   <span class="muted fs14">Click an item to try it on</span>
-                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for tempering items and resetting the skill tree. Every climb earns more.')}>
+                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for the point search and resetting the skill tree. Every climb earns more.')}>
                     <Coin size={16} />
                     {fmt(game.save.gold)}
                   </span>

@@ -384,7 +384,7 @@ export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
-/** How much more gold a tier's items are worth, to sell and to temper. */
+/** How much more gold a tier's items are worth, to sell. */
 export const TIER_GOLD = [1, 7, 45, 280, 1750];
 
 /**
@@ -421,23 +421,16 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
   best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
 };
 
-/** What a common tier I item is worth in gold; selling and tempering are priced in multiples of it. */
+/** What a common tier I item is worth in gold; selling is priced in multiples of it. */
 export const ITEM_PRICE = 45;
 
 /**
- * Tempering: at the gate, gold improves an item in the collection one step at
- * a time. An item with a quality (rare and up) first has it raised by
- * `QUALITY_STEP` up to `QUALITY_MAX`; then, or straight away for commoner
- * items, it goes one rarity up, to `TEMPER_MAX` at most (rarer has to be
- * found). That makes it the steady way up a tower's gear, in small steps
- * paced by gold rather than luck, so no tower needs a lucky find. Prices are
- * in multiples of `ITEM_PRICE`, scaled by the tier (`TIER_GOLD`): a rarity step by the rarity it reaches, a quality step by the
- * item's rarity.
+ * Gold for one run of the point search in the build planner (`searchPoints`
+ * in `optimize.ts`): thousands of forecast climbs that find the split of the
+ * climber's points that gets furthest up the tower. A flat price, a late-game
+ * luxury: out of reach in the Spire, affordable from about the Beacon.
  */
-export const TEMPER_MAX: Rarity = 'epic';
-export const TEMPER_COST: Partial<Record<Rarity, number>> = { uncommon: 22, rare: 90, epic: 270 };
-export const QUALITY_STEP = 0.03;
-export const QUALITY_STEP_COST: Partial<Record<Rarity, number>> = { rare: 18, epic: 45, legendary: 90, unique: 150 };
+export const POINT_SEARCH_COST = 100_000;
 
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 /** Chance that an ordinary enemy drops an item. */

@@ -5,6 +5,42 @@ when you find one; delete it in the commit that fixes it. "Rooms" below is
 forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
+## Gold has almost nothing to buy since tempering went
+
+Found 2026-12-03, removing tempering (the owner found it not fun). With it
+gone (and the gate shop gone too), tree resets and the point search are the
+only gold buys. Measured with the shop still in, the bot spends 1 to 19% of what it earns in each tower,
+against 56 to 95% before (`npm run balance`, 12 seeds, sweeps off): the
+Spellwright ends the Needle on about 24 million unspent. The balance report
+warns about it for both classes. What replaces tempering is being decided
+with the owner (ideas: bets on your own climb priced from the forecast,
+omens that trade risk for loot, sealed crates with printed odds).
+
+Gold was also badly scaled before this: in units of each tower's prices
+(`ITEM_PRICE` x `TIER_GOLD`), the bot earned 700 to 880 an hour in the Spire
+and 20 to 35 in the Needle, because prices step about 7x per tower while
+kill gold past the Fangs grows about 2x a tower; and within the first two
+towers kill gold grows 1.3x a floor (about 18x bottom to top) while prices
+stay put, so every tower started tight and ended swimming. Counting every
+payout and price in the tower's own gold (`TIER_GOLD`, growing about 1.12x a
+floor, the climb's reward as so many kills per floor beaten) evens the
+towers out (180 to 1,000 units an hour, every tower's total within a few
+times of the others) but on its own only makes the pile-up worse; it waits
+for the new use of gold.
+
+## Two balance tests fail without tempering
+
+Found 2026-12-03. Removing tempering moves pacing little (every tower in
+16.1 / 18.2 hours for Knight / Spellwright, against 15.3 / 17.5, measured
+with the gate shop still in). Merged onto main without the shop as well, two
+tests fail:
+- `balance.test.ts`: the Spellwright needs 4 climbs to get going in the
+  Beacon on a typical seed of the three (the test allows 3);
+- `splits.test.ts`: at the Knight's Needle F12 (level 93) putting every point
+  in speed (28.1 rooms) beats an even split (25.1).
+Both are left until gold's new use is decided, since that will move the
+same numbers.
+
 ## An even split of stat points is always close to the best one
 
 Found 2026-12-02, after the stats got their own jobs (armor against small
@@ -101,6 +137,9 @@ Spire's progress for both classes and 74 to 76% of the Fangs'; gear 19 to
 systems pointless, and that gear matters through its tier, not through lucky
 rarity: a climber keeping nothing above rare clears both towers on every seed,
 5 to 16% slower, which is as it should be.
+
+Tempering (gold improving owned items a step at a time, up to epic) has
+since been removed; the figures below were measured with it.
 
 Tempering (gold improves an owned item a quality or rarity step at a time,
 up to epic) gave gold a use (57 to 91% of it spent in every tower, against 1

@@ -79,12 +79,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
   higher up a tower, a little better from bosses, uniques only from bosses.
-  There is no shop: gear is found. Gold can temper an item in the
-  collection a step at a time (`temperStep`): its quality up by
-  `QUALITY_STEP` to `QUALITY_MAX`, then a rarity up to `TEMPER_MAX` (epic),
-  at `temperPrice` (`TEMPER_COST`, `QUALITY_STEP_COST` in `data.ts`), through
-  `storeItem` like any find, so the id stays and worn copies follow; the bot
-  tempers what lifts its build most per gold. A tower's uniques must outrank the next
+  There is no shop and no tempering: gear is found, and an item stays as it
+  was found (the owner removed tempering as not fun). A tower's uniques must outrank the next
   tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
   and `RARITY_MULT`). After changing item or stat numbers, run the pacing
   test and look at more than its three seeds: luck moves single floors a lot.
@@ -104,6 +100,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
+- The point search (`searchPoints` in `src/game/optimize.ts`, a paid button
+  in the planner, `POINT_SEARCH_COST`) is the one place the game picks stat
+  points for the player, because the owner asked for it as a gold sink. It
+  only asks for climbs and never plays one, so tests feed it made-up tallies;
+  `src/optimizing.ts` plays them on its own pool of forecast workers and takes
+  the gold only when the answer is in. It is for points only: items stay the
+  player's choice.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Drawing the room: everything that moves in the room (the climber, the
@@ -305,7 +308,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The panel shows; the planner changes. The main screen's panel is the
   climber, the build bar (forecast and the Plan build button, which counts
   the `chores()` waiting in the planner) and the progress chart. Every change
-  to the build (points, skills, items, tempering, a tree reset) is
+  to the build (points, skills, items, a tree reset) is
   made in the build planner and forecast before it is applied; do not add
   build controls to the panel. Change class and resetting progress are in
   Settings.

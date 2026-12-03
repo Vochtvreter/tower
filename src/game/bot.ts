@@ -1,6 +1,6 @@
-import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize, treeResetCost } from './data';
+import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, resetTree, canUse, temperItem, temperPrice, tempered, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { allocate, beginClimb, resetTree, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -154,7 +154,7 @@ function wearWhatSuits(g: Game) {
   }
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits, temper. */
+/** What a sensible player does at the gate: spend points, wear what suits. */
 export function manage(g: Game) {
   const c = hero(g);
   fillTree(g);
@@ -164,21 +164,6 @@ export function manage(g: Game) {
   for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   wearWhatSuits(g);
-  // Temper what it wears, the step that lifts the build most for its price first. Any step that
-  // helps is worth taking: a quality step is small, and the rarity step comes after it.
-  // It keeps a tree reset's worth of gold back: a later tower may want other picks.
-  const reserve = treeResetCost(c.level, c.treeResets);
-  for (let guard = 0; guard < 40; guard++) {
-    const now = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
-    const steps = SLOTS.map((slot) => c.equipment[slot])
-      .filter((item): item is Item => !!item)
-      .map((item) => ({ item, price: temperPrice(item) }))
-      .filter((s): s is { item: Item; price: number } => s.price !== null && s.price <= g.save.gold - reserve)
-      .map((s) => ({ ...s, gain: worthWith(g, tempered(s.item)) / now - 1 }))
-      .filter((s) => s.gain > 0)
-      .sort((a, b) => b.gain / b.price - a.gain / a.price);
-    if (!steps.length || !temperItem(g, steps[0].item.id)) break;
-  }
 }
 
 export interface BotResult {
