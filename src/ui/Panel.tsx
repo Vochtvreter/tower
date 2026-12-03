@@ -142,17 +142,22 @@ function HeroHeader() {
 /* ------------------------------------------------------------------ */
 
 /**
- * The stat bars weigh every stat in what a stat point buys of it, so the four
- * share one unit and the bars show the build's shape at any level, where a
- * fixed scale would fill up within the first tower. The biggest stat fills its
- * bar; the bright end of each bar is what the points spent on it bought.
+ * The stat bars show how the build is balanced: each stat's share of the
+ * whole, counted in what a stat point buys of it so the four share one unit
+ * (a fixed scale per stat filled up within the first tower). The middle mark
+ * is an even share, so a balanced build lines up on it and a lopsided one
+ * stands out; a bar is full at twice an even share. The bright end of each
+ * bar is what the points spent on it bought.
  */
 interface StatBars {
-  /** Points' worth of the biggest stat: a full bar. */
-  scale: number;
+  /** Every stat's worth in points, added up. */
+  total: number;
   /** How much of each stat the spent points bought. */
   fromPoints: Record<StatId, number>;
 }
+
+/** An even share of the build fills this much of a bar. */
+const EVEN_FILL = 0.5;
 
 function statValue(stats: HeroStats, stat: StatId): number {
   return stat === 'health' ? stats.maxHp : stats[stat];
@@ -162,31 +167,37 @@ function statBars(): StatBars {
   const c = hero(game);
   const stats = heroStatsNow();
   const bare = heroStats({ ...c, points: { health: 0, armor: 0, power: 0, speed: 0 } }, ruleHere(game));
-  const scale = Math.max(...STAT_IDS.map((s) => statValue(stats, s) / POINT_VALUE[s]));
+  const total = STAT_IDS.reduce((sum, s) => sum + statValue(stats, s) / POINT_VALUE[s], 0);
   const fromPoints = {} as Record<StatId, number>;
   for (const s of STAT_IDS) fromPoints[s] = Math.max(0, Math.min(statValue(stats, s), statValue(stats, s) - statValue(bare, s)));
-  return { scale, fromPoints };
+  return { total, fromPoints };
 }
 
-/** A stat's bar: its worth in points against the biggest stat's, the part points bought at the bright end. */
+/** A stat's share of the build, 0..1. */
+function shareOf(stat: StatId, value: number, bars: StatBars): number {
+  return bars.total > 0 ? value / POINT_VALUE[stat] / bars.total : 0;
+}
+
+/** A stat's bar: its share of the build against the even mark, the part points bought at the bright end. */
 function StatBar({ stat, value, bars }: { stat: StatId; value: number; bars: StatBars }) {
   const color = STAT_INFO[stat].color;
-  const at = (v: number) => (bars.scale > 0 ? Math.max(0, Math.min(1, v / POINT_VALUE[stat] / bars.scale)) : 0);
-  const all = at(value);
-  const mine = at(bars.fromPoints[stat]);
+  const fill = (v: number) => Math.max(0, Math.min(1, (shareOf(stat, v, bars) * STAT_IDS.length * EVEN_FILL)));
+  const all = fill(value);
+  const mine = Math.min(all, fill(bars.fromPoints[stat]));
   return (
-    <div class="bar thin" aria-hidden="true">
+    <div class="bar thin stat-bar" aria-hidden="true">
       <div class="bar-fill bar-base" style={css({ transform: `scaleX(${all})`, background: color })} />
       <div class="bar-fill" style={css({ transform: `translateX(${(all - mine) * 100}%) scaleX(${mine})`, background: color })} />
     </div>
   );
 }
 
-/** How many points' worth a stat is, and how many of them were spent on it. */
-function worthText(stat: StatId, value: number, spent: number): string {
-  const worth = Math.round(value / POINT_VALUE[stat]);
-  const mine = spent > 0 ? ` (${spent} spent here, the bright end)` : '';
-  return `The bar counts it in stat points against your biggest stat: about ${worth} points' worth${mine}.`;
+/** What the bar shows, in words. */
+function shareText(stat: StatId, value: number, bars: StatBars, spent: number): string {
+  const pct = Math.round(shareOf(stat, value, bars) * 100);
+  const even = Math.round(100 / STAT_IDS.length);
+  const mine = spent > 0 ? ' The bright end is what your points bought.' : '';
+  return `The bar is its share of your build, counting each stat in what a point buys of it: ${pct}%. The mark is an even share (${even}%).${mine}`;
 }
 
 /** What armor does against small, usual and big hits, in numbers. */
@@ -216,7 +227,7 @@ function StatRow({ stat, height, bars }: { stat: StatId; height: number; bars: S
   return (
     <div class="stat-row" style={css({ minHeight: height })}>
       <Sprite name={stat} size={32} />
-      <div class="stat-mid" {...tipProps(info.name, `${hint} Each point adds ${per}. ${worthText(stat, value, c.points[stat])}`)}>
+      <div class="stat-mid" {...tipProps(info.name, `${hint} Each point adds ${per}. ${shareText(stat, value, bars, c.points[stat])}`)}>
         <div class="row-between baseline">
           <span class="fs17">
             {info.name}
