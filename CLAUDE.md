@@ -230,7 +230,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   The Weighing changes stats, so `heroStats(c, rule)` takes the tower's rule:
   combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
   stats for a tower must pass its rule. The UI states a rule (gate card,
-  Towers screen, the tag by the map key, the Build tab's weighed stats) and
+  Towers screen, the tag by the map key, the planner's weighed points) and
   never says what to build. The bot has its own point spread (`ORDER`) and
   picks (`BOT_PICKS`) per tower; when a rule changes, check them against
   forecasts and the pacing test. Tower I stays raw.
@@ -255,12 +255,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   until the tree is reset for gold (`resetTree`; the price is
   `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
   off at each tower's first clear, counted in `c.treeResets`). Nothing else
-  may change a chosen row: `chooseSkill` only fills empty rows and
-  `buildProblem` refuses a plan that swaps one. The bot resets only on
+  may change a chosen row: `chooseSkill` only fills empty rows, and
+  `buildProblem` refuses a plan that swaps one unless it is asked to reset
+  (`applyBuild(g, build, true)`, the planner's "Reset tree and apply", which
+  calls `resetTree` first and is charged for it). The bot resets only on
   arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
   player would for a tower rule.
-  `TreeTab.tsx` draws whatever the rows say, so reshaping the tree is a data
-  change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
+  The planner (`Planner.tsx`) draws whatever the rows say, so reshaping the
+  tree is a data change. What every skill does comes from `skillNumbers` in `src/game/sim.ts`:
   combat, `skillText` (the descriptions the UI shows) and the bot all read it
   there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
   `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, an
@@ -269,6 +271,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   build): after changing their numbers, read the skill-row tables in
   `npm run balance` (both skills of each row at checkpoints in every tower),
   then rerun the pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
+- The panel shows; the planner changes. The main screen's panel is the
+  climber, the build bar (forecast and the Plan build button, which counts
+  the `chores()` waiting in the planner) and the progress chart. Every change
+  to the build (points, skills, items, the shop, tempering, a tree reset) is
+  made in the build planner and forecast before it is applied; do not add
+  build controls to the panel. Change class and resetting progress are in
+  Settings.
+- Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
+  class in each tower (`ClimbRecord`), written by `backAtGate` in the store
+  through `recordClimb`; the simulation never reads it. It is left out of
+  forecast jobs and of `saveShown()` (which stands it in by the newest
+  climb's number), since both copy the save often. Depth is in rooms, as
+  forecasts count it (`runDepth`), so the chart can set the forecast beside
+  past climbs.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
@@ -314,8 +330,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Performance: the whole page redraws every frame while a climb moves, so
   keep per-frame work small. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
-  so the browser skips it), the panel tabs, the build planner and the
-  forecast strip. They redraw only when their inputs change: the save, the
+  so the browser skips it), the build bar, the progress chart and the build
+  planner's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own per-frame redraw does not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that

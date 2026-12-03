@@ -102,7 +102,8 @@ function startNext() {
   if (!next) return;
   waiting = waiting.filter((x) => x !== next);
   working = next.key;
-  const job: ForecastJob = { key: next.key, save: game.save, towerId: towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
+  // The climb history plays no part in a climb, and copying it to the worker for every batch would cost.
+  const job: ForecastJob = { key: next.key, save: { ...game.save, climbs: [] }, towerId: towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
   w.postMessage(job);
 }
 

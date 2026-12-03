@@ -76,12 +76,12 @@ forecast.
 ## A climber whose points go unspent stops growing
 
 Found 2026-12-02. Levels give only points now, with no automatic health or
-power, so a player who never opens the Build tab grows only through gear. The
-gate card and the Build tab badge already call out unspent points; watch
+power, so a player who never opens the build planner grows only through gear.
+The gate card and the count on the Plan build button call out unspent points; watch
 whether players miss them. If they do, the fix is in the UI, not an
 automatic spend. The same goes for a row of the skill tree with nothing chosen
-in it: a new row is not filled by itself, and the level bar, the log, the Tree
-and Build tabs and the gate card call it out instead.
+in it: a new row is not filled by itself, and the level bar, the log, the
+Plan build button and the gate card call it out instead.
 
 ## The Knight's Spire leans on floor 9
 
@@ -256,3 +256,13 @@ nothing from the test itself. Harmless beyond a delay of a few seconds, but
 a tip opened by the camera is not the player being busy. A fix would ignore
 hover tips while the camera is moving, or only count a tip as busy after a
 real pointer move.
+
+## Kinds not found yet are no longer shown anywhere
+
+Found 2026-12-03, when the Build, Tree and Items tabs gave way to the
+progress chart and the build planner became the one place to change a build.
+The Items tab drew every kind for the class by slot with the ones still to be
+found in shadow ("13 / 13 kinds"); the planner lists only what you own and
+what the shop offers. A player can no longer see which kinds exist that they
+have never come across. If that is missed, the place for it is the planner's
+item slots (a shadowed tile per kind not owned), not the panel.

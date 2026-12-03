@@ -99,7 +99,7 @@ async function scenario(browser, name, camera, opts = {}) {
   await page.getByRole('button', { name: camera === 'tower' ? 'Tower' : 'Room', exact: true }).click();
   // The build planner open over a running climb.
   if (camera === 'planner') {
-    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
     await page.getByRole('dialog', { name: /Build planner/ }).waitFor();
   }
 

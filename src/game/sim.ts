@@ -87,6 +87,7 @@ import type {
   Build,
   Character,
   ClassId,
+  ClimbRecord,
   Dot,
   Effects,
   Enemy,
@@ -642,7 +643,7 @@ function newCharacter(classId: ClassId): Character {
 }
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
@@ -661,6 +662,7 @@ export function newSave(seed = 12345): Save {
     shop: [],
     orders: [],
     pity: 0,
+    climbs: [],
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
   for (const id of CLASS_IDS) save.chars[id] = newCharacter(id);
@@ -810,6 +812,8 @@ export function migrateSave(raw: unknown): Save | null {
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   if (![1, 2, 4].includes(save.speed)) save.speed = 1;
+  // Version 7 started keeping the last climbs for the progress chart; earlier climbs were never written down.
+  save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
   save.version = SAVE_VERSION;
   return save as Save;
 }
@@ -820,6 +824,46 @@ export function newGame(seed?: number): Game {
 
 export function hero(g: Game): Character {
   return g.save.chars[g.save.classId ?? CLASS_IDS[0]];
+}
+
+/* ------------------------------------------------------------------ */
+/* Climb history (the progress chart)                                  */
+/* ------------------------------------------------------------------ */
+
+/** How many climbs `save.climbs` keeps for each class in each tower. */
+export const CLIMBS_KEPT = 200;
+
+function isClimbRecord(r: unknown): r is ClimbRecord {
+  if (!isObject(r)) return false;
+  const c = r as Partial<ClimbRecord>;
+  return (
+    typeof c.n === 'number' &&
+    typeof c.towerId === 'string' &&
+    !!TOWERS[c.towerId] &&
+    CLASS_IDS.includes(c.classId as ClassId) &&
+    typeof c.level === 'number' &&
+    typeof c.depth === 'number' &&
+    Number.isFinite(c.depth) &&
+    typeof c.floor === 'number' &&
+    typeof c.time === 'number' &&
+    typeof c.gold === 'number' &&
+    typeof c.xp === 'number'
+  );
+}
+
+/** Note a climb that just ended, dropping the oldest of its class and tower past `CLIMBS_KEPT`. */
+export function recordClimb(save: Save, record: ClimbRecord) {
+  save.climbs.push(record);
+  const same = save.climbs.filter((r) => r.classId === record.classId && r.towerId === record.towerId);
+  if (same.length > CLIMBS_KEPT) {
+    const drop = new Set(same.slice(0, same.length - CLIMBS_KEPT));
+    save.climbs = save.climbs.filter((r) => !drop.has(r));
+  }
+}
+
+/** The climbs a class made in a tower, oldest first. */
+export function climbsOf(save: Save, classId: ClassId, towerId: string): ClimbRecord[] {
+  return save.climbs.filter((r) => r.classId === classId && r.towerId === towerId);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1222,6 +1266,28 @@ export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
 }
 
+/** Rooms in a tower, bottom to top. */
+export function totalRooms(towerId: string): number {
+  return TOWERS[towerId].floors.reduce((n, f) => n + f.rooms.length, 0);
+}
+
+function roomsBefore(towerId: string, floor: number, room: number): number {
+  const floors = TOWERS[towerId].floors;
+  let n = room;
+  for (let f = 0; f < floor; f++) n += floors[f].rooms.length;
+  return n;
+}
+
+/** How deep the run stands right now, in rooms: those behind it, and the share of this one beaten. */
+export function runDepth(g: Game): number {
+  const run = g.run!;
+  const e = run.enemy;
+  const beaten = run.roomIndex + (e ? 1 - Math.max(0, e.hp) / e.maxHp : 0);
+  // Stay just short of the next room: the climber did not get there.
+  const roomDone = run.roomTotal > 0 ? Math.min(0.99, Math.max(0, beaten / run.roomTotal)) : 0;
+  return roomsBefore(run.towerId, run.floor, run.room) + roomDone;
+}
+
 /** End the climb, pay the floor reward and return to the gate. */
 function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
@@ -1236,6 +1302,7 @@ function finishRun(g: Game, outcome: Outcome) {
     runNumber: g.save.runCount,
     floor,
     roomName: currentRoom(run).name,
+    depth: outcome === 'cleared' ? totalRooms(run.towerId) : runDepth(g),
     lastHit: outcome === 'fell' ? run.lastHit : null,
     time: run.time,
     kills: run.kills,
@@ -2037,18 +2104,36 @@ export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' |
 }
 
 /** Why a build cannot be put on right now, in words for the player, or null if it can. */
-export function buildProblem(g: Game, build: Build): string | null {
+/** Whether a build swaps a skill chosen in the tree, which only a tree reset allows (the class's own skill is always in, so its row is left out). */
+export function needsReset(g: Game, build: Build): boolean {
+  const c = hero(g);
+  for (let row = 1; row < SKILL_ROWS[c.classId].length; row++) {
+    const chosen = chosenIn(c, row);
+    if (chosen && chosenIn({ classId: c.classId, skills: build.skills }, row) !== chosen) return true;
+  }
+  return false;
+}
+
+/**
+ * Why a build cannot be put on, in words for the player, or null if it can.
+ * With `reset`, a build that swaps a chosen skill is allowed if the tree reset
+ * it takes can be paid for.
+ */
+export function buildProblem(g: Game, build: Build, reset = false): string | null {
   const c = hero(g);
   const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
   if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
   for (const id of build.skills) if (!skillKnown(c, id)) return 'One of those skills is not open yet.';
   if (new Set(build.skills.map(rowOf)).size !== build.skills.length) return 'That uses two skills from the same row of the tree.';
-  // A row that has a choice in it keeps it (the class's own skill is always in, so its row is left out).
-  for (let row = 1; row < SKILL_ROWS[c.classId].length; row++) {
-    const chosen = chosenIn(c, row);
-    if (chosen && chosenIn({ classId: c.classId, skills: build.skills }, row) !== chosen) return `That changes a skill chosen in the tree (${SKILLS[chosen].name}). Reset the tree first.`;
+  // A row that has a choice in it keeps it, unless the tree is reset.
+  const resetting = needsReset(g, build);
+  if (resetting && !reset) {
+    const row = SKILL_ROWS[c.classId].findIndex((_, i) => i > 0 && chosenIn(c, i) && chosenIn({ classId: c.classId, skills: build.skills }, i) !== chosenIn(c, i));
+    return `That changes a skill chosen in the tree (${SKILLS[chosenIn(c, row)!].name}). Reset the tree first.`;
   }
+  const resetGold = resetting ? resetCost(c) : 0;
+  if (resetting && g.save.gold < resetGold) return `Changing a chosen skill takes a tree reset for ${resetGold.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
   let cost = 0;
   const bought: Slot[] = [];
   for (const slot of SLOTS) {
@@ -2064,7 +2149,10 @@ export function buildProblem(g: Game, build: Build): string | null {
     }
   }
   // While the shop is closed they are ordered instead, and gold is counted when they are bought.
-  if (bought.length > 0 && shopOpen(g) && cost > g.save.gold) return `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
+  if (bought.length > 0 && shopOpen(g) && cost + resetGold > g.save.gold)
+    return resetting
+      ? `This plan costs ${(cost + resetGold).toLocaleString('en-US')} gold: ${resetGold.toLocaleString('en-US')} for the tree reset and ${cost.toLocaleString('en-US')} for the shop. You have ${g.save.gold.toLocaleString('en-US')}.`
+      : `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
   return null;
 }
 
@@ -2081,10 +2169,12 @@ export function buildCost(g: Game, build: Build): number {
 /**
  * Put a whole build on at once: stat points, skills and items, buying any that
  * are still in the shop. While the shop is closed those are ordered instead,
- * to be bought and worn when the climber is back at the gate.
+ * to be bought and worn when the climber is back at the gate. With `reset`, a
+ * build that swaps a chosen skill resets the tree first (`resetTree`), for gold.
  */
-export function applyBuild(g: Game, build: Build): boolean {
-  if (buildProblem(g, build)) return false;
+export function applyBuild(g: Game, build: Build, reset = false): boolean {
+  if (buildProblem(g, build, reset)) return false;
+  if (reset && needsReset(g, build)) resetTree(g);
   const c = hero(g);
   c.points = { ...build.points };
   c.skills = tidySkills(c.classId, c.level, build.skills);

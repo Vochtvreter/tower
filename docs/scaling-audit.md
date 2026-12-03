@@ -315,7 +315,7 @@ These are rough figures, assuming `baseDepth` 16 and 24 for the new towers.
   shown (`TowerView.tsx:545`), and builds `floorColumns` sets for each cell.
   **Do:** wrap it in `Keep`.
 - **Layout constants measured by hand:** `Panel.tsx:43-50`, the 4-column
-  collection, the 5-column plan options, and the 2 skills per row in `TreeTab`.
+  collection, the 5-column plan options, and the 2 skills per row in the planner.
   These break quietly once there is a fifth kind in a slot or a third skill in
   a row.
 

@@ -2,15 +2,14 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { buyPrice, canUse, currentRoom, floorsBeaten, hero, itemName, itemSlot, sellValue, towerOpen, unchosenRows, unspentPoints } from '../game/sim';
+import { currentRoom, floorsBeaten, hero, itemName, sellValue, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { SLOTS } from '../game/types';
 import type { Run } from '../game/types';
-import { act, game, go, openPlanner, setCamera, setTab, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
-import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
+import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
-import { focusRow } from './TreeTab';
+import { chores } from './chores';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -442,28 +441,6 @@ function bestText(tower: TowerDef, reached: number, beaten: number): string {
   return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
 }
 
-/** A thing worth doing at the gate before the next climb, and how to get to where it is done. */
-interface Chore {
-  id: string;
-  open: () => void;
-  icon: string;
-  text: string;
-}
-
-function chores(): Chore[] {
-  const c = hero(game);
-  const out: Chore[] = [];
-  const points = unspentPoints(c);
-  if (points > 0) out.push({ id: 'points', open: () => setTab('build'), icon: 'power', text: `${points} stat ${points === 1 ? 'point' : 'points'} to spend` });
-  const waiting = unchosenRows(c);
-  if (waiting.length > 0) out.push({ id: 'skills', open: () => act(() => focusRow(waiting[0])), icon: 'star', text: waiting.length === 1 ? 'A new skill to choose in the tree' : `${waiting.length} skills to choose in the tree` });
-  const empty = SLOTS.filter((slot) => !c.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
-  if (empty > 0) out.push({ id: 'empty', open: () => setTab('items'), icon: 'armor', text: `${empty} empty ${empty === 1 ? 'slot' : 'slots'} you have an item for` });
-  const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
-  if (deals > 0) out.push({ id: 'shop', open: openPlanner, icon: 'coin', text: `${deals} ${deals === 1 ? 'upgrade' : 'upgrades'} you can afford in the shop` });
-  return out;
-}
-
 /**
  * What the last climb achieved. A fall is the normal end of a climb, so the
  * card leads with what was gained and what to do next, not with the defeat.
@@ -562,7 +539,7 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
           {todo.map((t) => (
-            <button type="button" key={t.id} class="chore" onClick={t.open}>
+            <button type="button" key={t.id} class="chore" onClick={openPlanner}>
               <Sprite name={t.icon} size={20} />
               <span>{t.text}</span>
               <i aria-hidden="true">›</i>

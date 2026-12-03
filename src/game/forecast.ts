@@ -1,5 +1,5 @@
 import { T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, statsAt, step, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -103,17 +103,6 @@ function wornBy(c: Character, build: Build): Character['equipment'] {
   return out;
 }
 
-function totalRooms(towerId: string): number {
-  return TOWERS[towerId].floors.reduce((n, f) => n + f.rooms.length, 0);
-}
-
-function roomsBefore(towerId: string, floor: number, room: number): number {
-  const floors = TOWERS[towerId].floors;
-  let n = room;
-  for (let f = 0; f < floor; f++) n += floors[f].rooms.length;
-  return n;
-}
-
 /** The room a depth falls in, and how much of that room is done. */
 export function placeAt(towerId: string, depth: number): { index: number; floor: number; roomName: string; done: number } {
   const floors = TOWERS[towerId].floors;
@@ -122,16 +111,6 @@ export function placeAt(towerId: string, depth: number): { index: number; floor:
   let f = 0;
   while (left >= floors[f].rooms.length) left -= floors[f++].rooms.length;
   return { index, floor: f + 1, roomName: floors[f].rooms[left].name, done: Math.min(1, Math.max(0, depth - index)) };
-}
-
-/** How deep the run stands right now, in rooms. */
-function standing(g: Game): number {
-  const run = g.run!;
-  const e = run.enemy;
-  const beaten = run.roomIndex + (e ? 1 - Math.max(0, e.hp) / e.maxHp : 0);
-  // Stay just short of the next room: the climber did not get there.
-  const roomDone = run.roomTotal > 0 ? Math.min(0.99, Math.max(0, beaten / run.roomTotal)) : 0;
-  return roomsBefore(run.towerId, run.floor, run.room) + roomDone;
 }
 
 function add(sum: Sum, value: number) {
@@ -181,14 +160,14 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       t += DT;
       const run = g.run!;
       if (ended) continue;
-      if (run.phase === 'dead') ended = { depth: standing(g), seconds: run.time };
+      if (run.phase === 'dead') ended = { depth: runDepth(g), seconds: run.time };
       else if (run.phase === 'victory') {
         tally.clears++;
         ended = { depth: rooms + Math.max(0, run.hp) / statsAt(g).maxHp, seconds: run.time };
       }
     }
     // No ending on record means the climb hit the time limit and is still out there.
-    const depth = ended ? ended.depth : standing(g);
+    const depth = ended ? ended.depth : runDepth(g);
     tally.ends[Math.min(rooms, Math.floor(depth))]++;
     add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
