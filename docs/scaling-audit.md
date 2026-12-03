@@ -144,8 +144,8 @@ cheaper to add but the total slower.
 >
 > A third pass on 2026-12-03 (no change to the simulation's numbers or dice):
 > - **Towers:** `TOWERS` and `TOWER_ORDER` come from one `TOWER_LIST`. Each
->   theme's roof, boss mark, banner sign and boss-room bell are one record
->   in `THEME_LOOKS` (`src/ui/themes.ts`). The Towers screen draws its
+>   theme's map roof and boss mark are one record in `THEME_LOOKS`
+>   (`src/ui/themes.ts`); the rooms' sign and bell are in `ROOM_SETS`. The Towers screen draws its
 >   silhouettes from `SHAPES`. `TowerTheme` keys those records and the
 >   tunes, so a theme missing from any of them does not compile.
 > - **Later towers' files:** `src/ui/towers/index.ts` and

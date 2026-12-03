@@ -384,7 +384,7 @@ export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
-/** How much more gold a tier's items cost to buy. */
+/** How much more gold a tier's items are worth, to sell and to temper. */
 export const TIER_GOLD = [1, 7, 45, 280, 1750];
 
 /**
@@ -411,7 +411,7 @@ export const QUALITY_MAX = 0.15;
  * uniques. Rare comes within a few climbs; epic takes many, legendary most of
  * a tower, and unique is something to farm bosses for.
  */
-export type DropSource = 'normal' | 'good' | 'best' | 'shop';
+export type DropSource = 'normal' | 'good' | 'best';
 export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
   /* Ordinary enemies */
   normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
@@ -419,11 +419,9 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
   good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
   /* Bosses: the only source of uniques */
   best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
-  /* The gate shop, by the best floor reached: rare at most, so anything rarer has to be found */
-  shop: { common: [58, 30], uncommon: [34, 46], rare: [8, 24], epic: [0, 0], legendary: [0, 0], unique: [0, 0] },
 };
 
-/** What a common tier I item costs in the shop. */
+/** What a common tier I item is worth in gold; selling and tempering are priced in multiples of it. */
 export const ITEM_PRICE = 45;
 
 /**
@@ -433,8 +431,7 @@ export const ITEM_PRICE = 45;
  * items, it goes one rarity up, to `TEMPER_MAX` at most (rarer has to be
  * found). That makes it the steady way up a tower's gear, in small steps
  * paced by gold rather than luck, so no tower needs a lucky find. Prices are
- * in multiples of `ITEM_PRICE`, scaled by the tier like everything the shop
- * sells: a rarity step by the rarity it reaches, a quality step by the
+ * in multiples of `ITEM_PRICE`, scaled by the tier (`TIER_GOLD`): a rarity step by the rarity it reaches, a quality step by the
  * item's rarity.
  */
 export const TEMPER_MAX: Rarity = 'epic';
@@ -449,7 +446,6 @@ export const DROP_CHANCE = 0.08;
 export function dropPityLimit(floor: number): number {
   return 2 + 2 * floor;
 }
-export const SHOP_SIZE = 6;
 
 /* ------------------------------------------------------------------ */
 /* Enemies                                                             */
@@ -848,7 +844,7 @@ export const STARLESS_NEEDLE: TowerDef = {
   blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
   theme: 'needle',
   columns: 9,
-  baseDepth: 36,
+  baseDepth: 37,
   boss: 'eclipse',
   requires: 'ziggurat',
   pools: [
@@ -879,7 +875,7 @@ const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGI
 export const TOWERS: Record<string, TowerDef> = Object.fromEntries(TOWER_LIST.map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
 
-/** The tier of gear a tower drops and its shop sells: 1 for the first tower, 2 for the second. */
+/** The tier of gear a tower drops: 1 for the first tower, 2 for the second. */
 export function towerTier(tower: TowerDef): number {
   return Math.max(1, TOWER_ORDER.indexOf(tower.id) + 1);
 }

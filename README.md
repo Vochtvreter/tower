@@ -31,7 +31,7 @@ Actions**.
 
 Everything happens on one screen: the tower on the left; on the right your
 climber, the forecast for the next climb and a chart of how your climbs are
-going. The build (stat points, skills, items, the shop) is changed in the
+going. The build (stat points, skills, items, tempering) is changed in the
 build planner, one button away. The climb keeps running while you plan.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
@@ -134,11 +134,11 @@ build planner, one button away. The climb keeps running while you plan.
   find of a kind you have only replaces it if it is better, and what you wear
   of that kind is replaced with it at once; anything else is sold on the spot
   for gold. A first item for an empty slot goes straight on. The build
-  planner lists what you own of every kind for your class by slot, next to
-  what the shop offers, worn ones marked. The other class's gear is
+  planner lists what you own of every kind for your class by slot, worn
+  ones marked. There is no shop: gear is found. The other class's gear is
   collected too, for when it climbs.
 - **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
-  Spire drops and sells tier I, the Fangs tier II, and so on up to tier V in
+  Spire drops tier I, the Fangs tier II, and so on up to tier V in
   the Needle. Within a tower an item is
   **common, uncommon, rare, epic, legendary or unique**, and its stats are
   fixed by kind, tier and rarity. Rare and better items also have a
@@ -157,8 +157,8 @@ build planner, one button away. The climb keeps running while you plan.
   tiers. Legendaries and uniques still have to be found, and their quality
   can be raised too. It is the steady way up a tower's gear, in small steps
   paced by how deep you climb rather than by luck: no tower needs a lucky
-  find. The Temper button is under each item you own in the build planner
-  (the shop's place); during a climb it shows what the next step costs.
+  find. The Temper button is under each item you own in the build planner;
+  during a climb it shows what the next step costs.
 - **Forecast.** The build bar under your stats shows what the build you have
   right now is likely to do on its next climb: where it ends and the gold and
   XP it earns per minute. It is an average of climbs played ahead of
@@ -169,34 +169,22 @@ build planner, one button away. The climb keeps running while you plan.
   button in the build bar opens it, and counts what is waiting there (points
   to place, a skill to choose, an empty slot). Nothing changes
   until you apply: move stat points, choose skills, and try on anything you
-  wear, carry or could buy. A strip in its header follows the climb behind it,
+  own. A strip in its header follows the climb behind it,
   so planning never hides a fall. It simulates 100,
   500 or 1,000 runs for your current build and for the plan and shows them
   side by side: how often each clears the tower, where the runs ended room by
   room, the average run, climb time and gold per minute, plus the resulting
   stats. Plans can be kept to compare with one another, and Apply puts the
-  chosen one on, buying its shop items if the shop is open. Items can be
-  bought and sold right from the planner too: it is where the gate shop is.
-  Each slot lists what the shop offers next to what you wear and carry, and the
-  bar under the slots shows your gold, what is on order and a button for new
-  stock. The climb keeps running while the window is open.
-- **Orders.** While the shop is closed, shop items can still be ordered, from
-  the planner: they are bought the moment the climber is back
-  at the gate, before the shop restocks, with the gold the climb earned. Applying
-  a plan during a climb puts its points, skills and collection items on at once
-  and orders its shop items to be bought and worn on the way back in. An order
-  that cannot be paid for (or was beaten by a find on the way) is let go, and
-  the gate says so.
-- **The gate.** Every climb starts and ends at the gate. The shop is open there
-  and restocks after each climb; it closes while you climb, but takes orders.
-  It only stocks kinds you lack or bigger ones than yours, and never above
-  rare: anything rarer has to be found.
+  chosen one on. The Items column shows your gold, for tempering. The climb
+  keeps running while the window is open.
+- **The gate.** Every climb starts and ends at the gate, where tempering is
+  done.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
-  A deeper tower has tougher enemies, better loot and a shop stocked to match.
+  A deeper tower has tougher enemies and better loot.
   Each tower has its own look and its own music: the Spire's red roofs and
   torchlight; the Fangs' cold teal stone and rope bridges; the Beacon, a
   lighthouse half sunk in a stormy sea, green-slate and lamplit, with a jetty
@@ -304,7 +292,7 @@ page.
 | Path | What it holds |
 | --- | --- |
 | `src/game/data.ts` | Classes, skills, items, enemies, the tower layout, tuning numbers |
-| `src/game/sim.ts` | The simulation: combat, loot, item stats, the gate shop, rewards, player actions |
+| `src/game/sim.ts` | The simulation: combat, loot, item stats, tempering, rewards, player actions |
 | `src/game/bot.ts` | An autoplay bot used by the balance test |
 | `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
 | `src/store.ts` | Game loop, saving, camera, the climb history and tooltip state |
@@ -319,7 +307,7 @@ page.
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
-| `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
+| `src/ui/Planner.tsx` | The build planner window, with tempering; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/Panel.tsx` | The management panel: the climber, the build bar (`ForecastView.tsx`) and the progress chart (`Progress.tsx`) |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
 | `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |

@@ -36,7 +36,6 @@ import {
   RARITY_WEIGHTS,
   RARITY_VALUE,
   ROOM_HEAL,
-  SHOP_SIZE,
   SKILLS,
   SKILL_ROWS,
   TIER_GOLD,
@@ -97,7 +96,6 @@ import type {
   Item,
   ItemStats,
   LogLine,
-  Order,
   Outcome,
   Quality,
   Rarity,
@@ -206,14 +204,14 @@ export function outranks(item: Item, than: Item): boolean {
   return item.base === than.base && itemRank(item) > itemRank(than) + 1e-9;
 }
 
-/** What the gate shop charges for an item. */
-export function buyPrice(item: Item): number {
+/** What an item is worth in gold: what selling and tempering are measured in. */
+export function itemValue(item: Item): number {
   return Math.round(ITEM_PRICE * TIER_GOLD[tierIndex(item)] * RARITY_VALUE[item.rarity]);
 }
 
 /** Gold paid for a find the collection already has as good or better. */
 export function sellValue(item: Item): number {
-  return Math.max(1, Math.round(buyPrice(item) * 0.25));
+  return Math.max(1, Math.round(itemValue(item) * 0.25));
 }
 
 /** A rare or better item's quality: one of its kind's stats, a little bigger. */
@@ -648,7 +646,7 @@ function newCharacter(classId: ClassId): Character {
 }
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
@@ -664,8 +662,6 @@ export function newSave(seed = 12345): Save {
     speed: 1,
     seed: seed >>> 0,
     autoClimb: true,
-    shop: [],
-    orders: [],
     pity: 0,
     climbs: [],
   };
@@ -801,15 +797,17 @@ export function migrateSave(raw: unknown): Save | null {
     }
     c.equipment = equipment;
   }
-  save.shop = (Array.isArray(save.shop) ? save.shop : []).map(fix).filter((i): i is Item => !!i);
-  save.orders = Array.isArray(save.orders) ? save.orders.filter((o) => typeof o?.itemId === 'number').map((o) => ({ itemId: o.itemId, equip: !!o.equip })) : [];
+  // Version 8 closed the gate shop: its stock and the orders for it are gone.
+  const old = save as Partial<Save> & { shop?: unknown; orders?: unknown };
+  delete old.shop;
+  delete old.orders;
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
   if (typeof save.pity !== 'number') save.pity = 0;
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
-  save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1), ...save.shop.map((i) => i.id + 1));
+  save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) {
     const t = save.towers[id] as Partial<TowerProgress> | undefined;
     save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };
@@ -902,8 +900,8 @@ export function climbing(run: Run | null): boolean {
   return !!run && run.phase !== 'gate';
 }
 
-/** The shop only trades while the climber is at the gate. */
-export function shopOpen(g: Game): boolean {
+/** True while the climber waits at the gate, where tempering is done. */
+export function atGate(g: Game): boolean {
   return !!g.run && g.run.phase === 'gate';
 }
 
@@ -1043,79 +1041,8 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 }
 
 /* ------------------------------------------------------------------ */
-/* The gate: shop and starting a climb                                 */
+/* The gate: tempering and starting a climb                            */
 /* ------------------------------------------------------------------ */
-
-/** How deep the climber has been in the current tower, counted across towers. */
-function shopDepth(g: Game): number {
-  const tower = currentTower(g);
-  return floorDepth(tower, Math.max(1, g.save.towers[tower.id].best));
-}
-
-/**
- * Fill the shop with fresh offers the current class can use, in the tower's
- * own tier: one for every slot and then whatever else turns up. The shop only
- * stocks what the collection would keep, a kind not found yet or a bigger one
- * of a kind already held, so everything on offer is worth a look.
- */
-export function restockShop(g: Game) {
-  const classId = g.save.classId ?? CLASS_IDS[0];
-  const tower = currentTower(g);
-  const progress = towerProgress(tower, Math.max(1, g.save.towers[tower.id].best));
-  const kinds = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
-  const stock: Item[] = [];
-  /** An offer for one of `from`, if a few rolls turn one up that the collection would keep. */
-  const offer = (from: typeof kinds) => {
-    for (let tries = 0; tries < 6; tries++) {
-      const left = from.filter((k) => !stock.some((i) => i.base === k.id));
-      if (!left.length) return;
-      const item = makeItem(g, pick(g, left).id, rollRarity(g, 'shop', progress), towerTier(tower));
-      if (wouldKeep(g, item)) {
-        stock.push(item);
-        return;
-      }
-    }
-  };
-  for (const slot of SLOTS) if (stock.length < SHOP_SIZE) offer(kinds.filter((k) => k.slot === slot));
-  for (let n = 0; n < SHOP_SIZE && stock.length < SHOP_SIZE; n++) offer(kinds);
-  g.save.shop = stock;
-  // Orders were for the old stock.
-  g.save.orders = [];
-}
-
-export function rerollCost(g: Game): number {
-  return 20 + 15 * shopDepth(g);
-}
-
-export function rerollShop(g: Game): boolean {
-  const cost = rerollCost(g);
-  if (!shopOpen(g) || g.save.gold < cost) return false;
-  g.save.gold -= cost;
-  restockShop(g);
-  return true;
-}
-
-/** Buy a shop item into the collection. Returns the item as stored there, or null. */
-export function buyItem(g: Game, itemId: number): Item | null {
-  return shopOpen(g) ? purchase(g, itemId) : null;
-}
-
-/**
- * Move a shop item into the collection if the gold is there and the
- * collection would keep it. Whether the shop is open is up to the caller.
- * Returns the item as stored, which keeps the id of the one it replaced.
- */
-function purchase(g: Game, itemId: number): Item | null {
-  const at = g.save.shop.findIndex((i) => i.id === itemId);
-  if (at < 0) return null;
-  const item = g.save.shop[at];
-  const price = buyPrice(item);
-  if (g.save.gold < price || !wouldKeep(g, item)) return null;
-  g.save.gold -= price;
-  g.save.shop.splice(at, 1);
-  g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
-  return storeItem(g, item);
-}
 
 /** One step of tempering: a better quality, or the next rarity up. */
 export type TemperStep = { kind: 'quality'; bonus: number } | { kind: 'rarity'; rarity: Rarity };
@@ -1164,7 +1091,7 @@ export function temperProblem(g: Game, itemId: number): string | null {
   if (!item) return 'Only items in your collection can be tempered.';
   const price = temperPrice(item);
   if (price === null) return `Gold takes an item up to ${TEMPER_MAX} at the best quality. Rarer has to be found.`;
-  if (!shopOpen(g)) return 'Tempering is done at the gate, while the shop is open.';
+  if (!atGate(g)) return 'Tempering is done at the gate, between climbs.';
   if (g.save.gold < price) return `It costs ${price.toLocaleString('en')} gold; you have ${Math.floor(g.save.gold).toLocaleString('en')}.`;
   return null;
 }
@@ -1175,59 +1102,6 @@ export function temperItem(g: Game, itemId: number): Item | null {
   const item = g.save.collection.find((i) => i.id === itemId)!;
   g.save.gold -= temperPrice(item)!;
   return storeItem(g, tempered(item));
-}
-
-/** The order standing for a shop item, if there is one. */
-export function orderFor(g: Game, itemId: number): Order | undefined {
-  return g.save.orders.find((o) => o.itemId === itemId);
-}
-
-/**
- * Put a shop item aside while the shop is closed, to be bought (and worn, with
- * `equip`) as soon as the climber is back at the gate. Gold is not taken now:
- * what the climb earns counts. Ordering it again only updates `equip`.
- */
-export function orderItem(g: Game, itemId: number, equip = false): boolean {
-  if (shopOpen(g)) return false;
-  const item = g.save.shop.find((i) => i.id === itemId);
-  if (!item || (equip && !canUse(item, hero(g).classId))) return false;
-  const order = orderFor(g, itemId);
-  if (order) order.equip = equip;
-  else g.save.orders.push({ itemId, equip });
-  return true;
-}
-
-export function cancelOrder(g: Game, itemId: number): boolean {
-  const before = g.save.orders.length;
-  g.save.orders = g.save.orders.filter((o) => o.itemId !== itemId);
-  return g.save.orders.length < before;
-}
-
-/** Gold the standing orders will cost. */
-export function ordersCost(g: Game): number {
-  return g.save.orders.reduce((n, o) => {
-    const item = g.save.shop.find((i) => i.id === o.itemId);
-    return n + (item ? buyPrice(item) : 0);
-  }, 0);
-}
-
-/** Buy what was ordered, in the order it was ordered, putting on what was meant to be worn. Clears the orders. */
-function fillOrders(g: Game): { bought: Item[]; missed: Item[] } {
-  const bought: Item[] = [];
-  const missed: Item[] = [];
-  for (const order of [...g.save.orders]) {
-    const item = g.save.shop.find((i) => i.id === order.itemId);
-    if (!item) continue;
-    const stored = purchase(g, item.id);
-    if (!stored) {
-      missed.push(item);
-      continue;
-    }
-    bought.push(item);
-    if (order.equip) equipItem(g, stored.id);
-  }
-  g.save.orders = [];
-  return { bought, missed };
 }
 
 /** How many floors of a tower have been beaten: climbed past, or the top one cleared. */
@@ -1243,12 +1117,8 @@ export function floorsBeaten(g: Game, towerId: string): number {
 export function enterTower(g: Game, towerId = g.save.towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   retreat(g);
-  // Orders left over from a climb that never came back (the page was closed mid-climb) are filled now.
-  if (g.save.orders.length > 0) fillOrders(g);
-  const moved = g.save.towerId !== towerId;
   g.save.towerId = towerId;
   g.run = freshRun(g, towerId, null);
-  if (moved || g.save.shop.length === 0) restockShop(g);
   return true;
 }
 
@@ -1266,7 +1136,7 @@ export function beginClimb(g: Game) {
   pushLog(run, `${hero(g).name} steps through the gate.`);
 }
 
-/** Give the player more time at the gate (called when they are busy shopping or building). */
+/** Give the player more time at the gate (called when they are busy building). */
 export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
 }
@@ -1316,10 +1186,8 @@ function finishRun(g: Game, outcome: Outcome) {
     reward,
     loot: run.loot,
     sold: run.sold,
-    ...fillOrders(g),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
-  restockShop(g);
   g.run = freshRun(g, run.towerId, result);
 }
 
@@ -2064,8 +1932,6 @@ function clampHp(g: Game) {
 
 export function chooseClass(g: Game, classId: ClassId) {
   g.save.classId = classId;
-  g.save.shop = [];
-  g.save.orders = [];
   g.run = null;
 }
 
@@ -2096,16 +1962,14 @@ export function unequipSlot(g: Game, slot: Slot): boolean {
   return true;
 }
 
-export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'owned' | 'shop' } | null {
+export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'owned' } | null {
   const c = hero(g);
   for (const slot of SLOTS) {
     const item = c.equipment[slot];
     if (item && item.id === itemId) return { item, where: 'worn' };
   }
   const have = g.save.collection.find((i) => i.id === itemId);
-  if (have) return { item: have, where: 'owned' };
-  const offered = g.save.shop.find((i) => i.id === itemId);
-  return offered ? { item: offered, where: 'shop' } : null;
+  return have ? { item: have, where: 'owned' } : null;
 }
 
 /** Why a build cannot be put on right now, in words for the player, or null if it can. */
@@ -2139,43 +2003,20 @@ export function buildProblem(g: Game, build: Build, reset = false): string | nul
   }
   const resetGold = resetting ? resetCost(c) : 0;
   if (resetting && g.save.gold < resetGold) return `Changing a chosen skill takes a tree reset for ${resetGold.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
-  let cost = 0;
-  const bought: Slot[] = [];
   for (const slot of SLOTS) {
     const wanted = build.equipment[slot];
     if (!wanted || c.equipment[slot]?.id === wanted.id) continue;
     const found = findItem(g, wanted.id);
     if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
     if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
-    if (found.where === 'shop') {
-      if (!wouldKeep(g, found.item)) return `You already have a ${itemName(found.item)} as good as the shop's.`;
-      cost += buyPrice(found.item);
-      bought.push(slot);
-    }
   }
-  // While the shop is closed they are ordered instead, and gold is counted when they are bought.
-  if (bought.length > 0 && shopOpen(g) && cost + resetGold > g.save.gold)
-    return resetting
-      ? `This plan costs ${(cost + resetGold).toLocaleString('en-US')} gold: ${resetGold.toLocaleString('en-US')} for the tree reset and ${cost.toLocaleString('en-US')} for the shop. You have ${g.save.gold.toLocaleString('en-US')}.`
-      : `The shop items in this plan cost ${cost} gold. You have ${g.save.gold}.`;
   return null;
 }
 
-/** Gold the shop items in a build would cost. */
-export function buildCost(g: Game, build: Build): number {
-  let cost = 0;
-  for (const slot of SLOTS) {
-    const wanted = build.equipment[slot];
-    if (wanted && g.save.shop.some((i) => i.id === wanted.id)) cost += buyPrice(wanted);
-  }
-  return cost;
-}
-
 /**
- * Put a whole build on at once: stat points, skills and items, buying any that
- * are still in the shop. While the shop is closed those are ordered instead,
- * to be bought and worn when the climber is back at the gate. With `reset`, a
- * build that swaps a chosen skill resets the tree first (`resetTree`), for gold.
+ * Put a whole build on at once: stat points, skills and items from the
+ * collection. With `reset`, a build that swaps a chosen skill resets the tree
+ * first (`resetTree`), for gold.
  */
 export function applyBuild(g: Game, build: Build, reset = false): boolean {
   if (buildProblem(g, build, reset)) return false;
@@ -2188,31 +2029,7 @@ export function applyBuild(g: Game, build: Build, reset = false): boolean {
   for (const item of wanted) {
     if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);
   }
-  const open = shopOpen(g);
-  for (const item of wanted) {
-    if (!g.save.shop.some((i) => i.id === item.id)) continue;
-    if (!open) orderItem(g, item.id, true);
-    else {
-      const stored = buyItem(g, item.id);
-      if (stored) equipItem(g, stored.id);
-    }
-  }
-  // A slot that goes back to what is worn no longer waits for an item on order.
-  for (const order of g.save.orders) {
-    const item = g.save.shop.find((i) => i.id === order.itemId);
-    if (order.equip && item && build.equipment[itemSlot(item)]?.id !== item.id) order.equip = false;
-  }
   clampHp(g);
   return true;
 }
 
-/** The climber's build once the items on order to be worn are bought and put on. */
-export function orderedBuild(g: Game): Build {
-  const c = hero(g);
-  const equipment = { ...c.equipment };
-  for (const order of g.save.orders) {
-    const item = g.save.shop.find((i) => i.id === order.itemId);
-    if (order.equip && item && canUse(item, c.classId)) equipment[itemSlot(item)] = item;
-  }
-  return { points: { ...c.points }, skills: [...c.skills], equipment };
-}

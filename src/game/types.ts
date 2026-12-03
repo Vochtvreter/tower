@@ -92,17 +92,6 @@ export interface Character {
 /** The parts of a climber the player chooses: stat points, skills and worn items. */
 export type Build = Pick<Character, 'points' | 'skills' | 'equipment'>;
 
-/**
- * A shop item put aside during a climb. It is bought the moment the climber is
- * back at the gate, before the shop restocks, if the gold is there and it is
- * still better than what the collection holds of its kind.
- */
-export interface Order {
-  itemId: number;
-  /** Put it on as soon as it is bought. */
-  equip: boolean;
-}
-
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
   best: number;
@@ -141,7 +130,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 7;
+  version: 8;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -156,10 +145,6 @@ export interface Save {
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
   autoClimb: boolean;
-  /** Items the gate shop currently offers. */
-  shop: Item[];
-  /** Shop items ordered while the shop was closed, bought when the climber is next back at the gate. */
-  orders: Order[];
   /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
   pity: number;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
@@ -282,10 +267,6 @@ export interface RunResult {
   loot: Item[];
   /** Ids of the finds in `loot` that were sold because the collection already held as good or better. */
   sold: number[];
-  /** Ordered shop items bought on the way back in. */
-  bought: Item[];
-  /** Ordered shop items that could not be bought (short of gold, or something better was found), now gone with the old stock. */
-  missed: Item[];
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
 }

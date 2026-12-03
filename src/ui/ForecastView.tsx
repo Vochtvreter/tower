@@ -208,7 +208,7 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
           Plan build
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
-        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, items, shop'}</span>
+        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, items'}</span>
       </div>
     </div>
   );

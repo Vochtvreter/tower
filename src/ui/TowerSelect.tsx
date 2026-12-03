@@ -28,7 +28,7 @@ function CrookedSpire({ best }: ShapeProps) {
   const count = tower.floors.length;
   const { colors, eaves } = THEME_LOOKS.spire.roof;
   return (
-    <div class="t-shape" role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
+    <div class="t-shape theme-spire" role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
       <div class="t-glow" />
       <div class="outline t-stack" style={css({ width: tower.columns * 24 })}>
         {tower.floors
@@ -63,7 +63,7 @@ function TwinFangs({ open }: ShapeProps) {
     ['4/6', '5/6', true], ['4/6', '10/11', true], ['1/9', '13/14'],
   ];
   return (
-    <div class="t-shape" role="img" aria-label={`The Twin Fangs: two thin spires joined by bridges${open ? '' : ', locked'}`}>
+    <div class="t-shape theme-fangs" role="img" aria-label={`The Twin Fangs: two thin spires joined by bridges${open ? '' : ', locked'}`}>
       {open && <div class="t-glow cold" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
         {cells.map(([col, row, bridge], i) => (
@@ -77,7 +77,7 @@ function TwinFangs({ open }: ShapeProps) {
 
 function DrownedBeacon({ open }: ShapeProps) {
   return (
-    <div class="t-shape" role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
+    <div class="t-shape theme-beacon" role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
       {open && <div class="t-glow lamp" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
         <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '4/6', gridRow: '1/2' })} />
@@ -95,7 +95,7 @@ function DrownedBeacon({ open }: ShapeProps) {
 function HangingZiggurat({ open }: ShapeProps) {
   const cls = `sil ${open ? 'open-sand' : ''}`;
   return (
-    <div class="t-shape" role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
+    <div class="t-shape theme-ziggurat" role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
       {open && <div class="t-glow dusk" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(14,28px)' })}>
         <div class="chain" style={css({ gridColumn: '2/3', gridRow: '1/4' })} />
@@ -116,7 +116,7 @@ function StarlessNeedle({ open }: ShapeProps) {
   const cls = `sil ${open ? 'open-glass' : ''}`;
   const isle = `sil isle ${open ? 'open-glass' : ''}`;
   return (
-    <div class="t-shape" role="img" aria-label={`The Starless Needle: a needle of black glass with a caged star at its tip${open ? '' : ', locked'}`}>
+    <div class="t-shape theme-needle" role="img" aria-label={`The Starless Needle: a needle of black glass with a caged star at its tip${open ? '' : ', locked'}`}>
       {open && <div class="t-glow void" />}
       <div class={`needle-star ${open ? 'twinkle' : 'out'}`} />
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(15,28px)' })}>
@@ -149,10 +149,7 @@ export function TowerSelect() {
         <div class="towers-ground" />
         <div class="towers-inner">
           <div class="stars twinkle" />
-          <div class="moon small-moon">
-            <div style={css({ width: 32 })} /><div style={css({ width: 48 })} /><div style={css({ width: 64 })} /><div style={css({ width: 64 })} />
-            <div style={css({ width: 64 })} /><div style={css({ width: 64 })} /><div style={css({ width: 48 })} /><div style={css({ width: 32 })} />
-          </div>
+          <div class="moon small-moon" />
           <div class="hills wide" />
 
           <div class="title-block left">

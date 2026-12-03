@@ -2,7 +2,7 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hero, itemName, sellValue, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hero, sellValue, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
@@ -152,7 +152,7 @@ function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
     <div class="spire">
       <div class="pole">{roof.top && <div class={roof.top} />}</div>
       {rows.map((w, i) => (
-        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
+        <div key={w} style={css({ width: w, backgroundColor: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
       ))}
     </div>
   );
@@ -507,23 +507,6 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       )}
 
-      {r.bought.length > 0 && (
-        <div class="gate-loot">
-          <span class="muted fs14">Bought on order</span>
-          {r.bought.slice(-5).map((item) => (
-            <div style={css({ width: 36 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={36} icon={24} />
-            </div>
-          ))}
-          {r.bought.length > 5 && <span class="muted fs14">+{r.bought.length - 5}</span>}
-        </div>
-      )}
-      {r.missed.length > 0 && (
-        <div class="gate-missed">
-          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold, or you found one as good on the way.
-        </div>
-      )}
-
       {todo.length > 0 && (
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
@@ -581,7 +564,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+                <span class="muted fs14">A new tower: tougher enemies and better loot.</span>
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
@@ -628,16 +611,7 @@ export function TowerView() {
     <div class={`tower-view theme-${tower.theme}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
-      <div class="moon">
-        <div style={css({ width: 32 })} />
-        <div style={css({ width: 48 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 62%,#c2bedb 62% 87%,#f4efe1 87%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 25%,#c2bedb 25% 50%,#f4efe1 50%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 48, background: 'linear-gradient(90deg,#f4efe1 0 50%,#c2bedb 50% 67%,#f4efe1 67%)' })} />
-        <div style={css({ width: 32 })} />
-      </div>
+      <div class="moon" />
       <div class="hills far" />
       <div class="hills near" />
       <div class="ground" />

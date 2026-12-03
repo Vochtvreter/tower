@@ -1,6 +1,6 @@
 import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize, treeResetCost } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, resetTree, buyItem, buyPrice, canUse, temperItem, temperPrice, tempered, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { allocate, beginClimb, resetTree, canUse, temperItem, temperPrice, tempered, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, Item, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
 
@@ -154,7 +154,7 @@ function wearWhatSuits(g: Game) {
   }
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits, shop. */
+/** What a sensible player does at the gate: spend points, wear what suits, temper. */
 export function manage(g: Game) {
   const c = hero(g);
   fillTree(g);
@@ -164,18 +164,7 @@ export function manage(g: Game) {
   for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   wearWhatSuits(g);
-  // Buy the offers that lift the build most for their price, as long as one clearly does.
-  for (let guard = 0; guard < 6; guard++) {
-    const now = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
-    const offers = g.save.shop
-      .filter((item) => canUse(item, c.classId) && buyPrice(item) <= g.save.gold)
-      .map((item) => ({ item, gain: worthWith(g, item) / now - 1 }))
-      .filter((o) => o.gain > 0.03)
-      .sort((a, b) => b.gain / buyPrice(b.item) - a.gain / buyPrice(a.item));
-    if (!offers.length || !buyItem(g, offers[0].item.id)) break;
-    wearWhatSuits(g);
-  }
-  // Then temper what it wears, the step that lifts the build most for its price first. Any step that
+  // Temper what it wears, the step that lifts the build most for its price first. Any step that
   // helps is worth taking: a quality step is small, and the rarity step comes after it.
   // It keeps a tree reset's worth of gold back: a later tower may want other picks.
   const reserve = treeResetCost(c.level, c.treeResets);

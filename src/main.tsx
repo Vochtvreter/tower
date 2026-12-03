@@ -5,6 +5,8 @@ import '@fontsource/silkscreen/700.css';
 import './styles.css';
 import { App } from './ui/App';
 import { startLoop } from './store';
+import { installScenery } from './ui/scenery/install';
 
+installScenery();
 render(<App />, document.getElementById('app')!);
 startLoop();

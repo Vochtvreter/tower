@@ -78,8 +78,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   or an equip-best to the game: choosing kinds is the player's job. The
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
-  higher up a tower, a little better from bosses, uniques only from bosses;
-  the shop never sells above rare. Gold can temper an item in the
+  higher up a tower, a little better from bosses, uniques only from bosses.
+  There is no shop: gear is found. Gold can temper an item in the
   collection a step at a time (`temperStep`): its quality up by
   `QUALITY_STEP` to `QUALITY_MAX`, then a rarity up to `TEMPER_MAX` (epic),
   at `temperPrice` (`TEMPER_COST`, `QUALITY_STEP_COST` in `data.ts`), through
@@ -159,6 +159,29 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   file is added once to `src/ui/towers/index.ts` and once to
   `src/render/towers/index.ts`. A test checks every enemy has art, a rig and
   an effect.
+- Scenery: the walls, floors, ceilings, pillars, windows, doors, lights,
+  hangings, ladders and bridges of the room, and the tower map's stonework,
+  roofs, ground and moon, are pixel art painted once at startup
+  (`src/ui/scenery/`). Each tower is built its own way, not reskinned: a
+  castle hall, an overgrown ruin, a lighthouse, a sun temple, a spire of
+  black glass. What dresses its rooms (pieces on the wall, how they are lit:
+  torches, lanterns, braziers or crystals) is data in `sets.ts`
+  (`ROOM_SETS`, per room kind: hall, boss, corridor), placed by `RoomView`;
+  its pieces are painted by `towers/<tower>.ts` (the first tower's in
+  `pieces.ts`), which may also replace the common ones (floor, ceiling,
+  pillars, doors, the bridge's rail and deck). `pieces.ts` paints the common
+  pieces from a tower's materials, `themes.ts` holds those materials
+  (`SCENERY`: ramps of five steps, darkest first, how its walls are laid,
+  its touch on its stones, and its `pics`), and `install.ts` turns them into
+  `--sc-<name>` image variables on `.theme-<theme>` (the first tower's also
+  on `:root`). Sizes are three design pixels to a pixel in the room (a test
+  checks every piece in `ROOM_SETS`), two on the map; ceiling depths and each
+  tower's light on its walls are in the stylesheet's "Each tower's rooms"
+  section. All luck is from seeded `rng()`, so a wall looks the same on every
+  visit. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
+  (a test checks every `var(--sc-…)` and every piece is painted, and that no
+  two towers share most of their pieces). These are static
+  backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
   room (when its blow jolts it, whether Siphon Verse draws through it) are
@@ -215,9 +238,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   is how a new tower starts fast and also the main knob for how long it
   takes. The tower map and minimap draw any layout from that data; a new
   tower is one entry in `TOWER_LIST` (`TOWERS` and `TOWER_ORDER` follow) and
-  needs a theme (`TowerTheme`, a block in `styles.css`, its looks in
-  `THEME_LOOKS` in `src/ui/themes.ts`: roof, boss mark, banner sign), a
-  silhouette in `SHAPES` on the Towers screen, a tune (all three keyed by
+  needs a theme (`TowerTheme`, a block in `styles.css`, its materials and
+  painters in `SCENERY`, its rooms in `ROOM_SETS` (with its sign), its roof
+  and boss mark in `THEME_LOOKS` in `src/ui/themes.ts`), a silhouette in
+  `SHAPES` on the Towers screen, a tune (the last three keyed by
   `TowerTheme`, so a missing one does not compile), an item tier (`TIER_SCALE`,
   `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
@@ -281,7 +305,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The panel shows; the planner changes. The main screen's panel is the
   climber, the build bar (forecast and the Plan build button, which counts
   the `chores()` waiting in the planner) and the progress chart. Every change
-  to the build (points, skills, items, the shop, tempering, a tree reset) is
+  to the build (points, skills, items, tempering, a tree reset) is
   made in the build planner and forecast before it is applied; do not add
   build controls to the panel. Change class and resetting progress are in
   Settings.

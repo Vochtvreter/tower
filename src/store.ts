@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS, STAT_IDS } from './game/types';
 import { claimMilestones } from './milestones';
@@ -48,7 +48,7 @@ export interface Plan {
 
 /** A floating hint shown next to whatever the pointer is over. */
 export type Tip =
-  | { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'shop' | 'loot'; x: number; y: number; w: number; h: number }
+  | { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'loot'; x: number; y: number; w: number; h: number }
   | { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
 
 /** The browser's storage, or null where it cannot be reached at all (some private modes). */
@@ -327,9 +327,9 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good') {
   notify();
 }
 
-/** A plan that matches the climber as they are, wearing what is on order to be worn. */
+/** A plan that matches the climber as they are. */
 export function currentPlan(): Plan {
-  const b = orderedBuild(game);
+  const b = hero(game);
   const items: Plan['items'] = {};
   for (const slot of SLOTS) {
     const item = b.equipment[slot];
@@ -575,7 +575,7 @@ export function resetProgress() {
 }
 
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
-export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'shop' | 'loot' } | { kind: 'text'; title: string; body: string }) {
+export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'loot' } | { kind: 'text'; title: string; body: string }) {
   const stage = document.querySelector('.viewport');
   if (!stage) return;
   const r = el.getBoundingClientRect();
