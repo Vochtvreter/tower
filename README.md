@@ -163,18 +163,23 @@ climb keeps running while you manage things.
   Each slot lists what the shop offers next to what you wear and carry, and the
   bar under the slots shows your gold, what is on order and a button for new
   stock. The climb keeps running while the window is open.
-- **Point search.** For 100,000 gold, the planner finds the split of your
-  stat points that gets furthest up the tower with the plan's skills and
-  items. It is a Monte Carlo search: every split it tries is judged by
-  simulated climbs on the same dice as every other, starting from a scan of
-  the splits in quarters and walking from the best by moving points between
-  stats, a smaller step each time it stops finding better. Its finalists are
-  played again on fresh dice and the deepest goes into the plan, next to the
-  split you had; a split nobody beats by more than luck is left as it is.
-  It takes a few thousand climbs, spread over background threads, and the
-  gold is taken only once the answer is in: stopping it, closing the planner
-  or changing the plan's skills or items costs nothing. It is priced as a
-  late luxury: out of reach in the Spire, a real choice in the Fangs.
+- **Meditation.** At the gate, the climber can sit down on top of the tower
+  and meditate, for free: thousands of imagined climbs that look for a better
+  split of the stat points, better gear among the items owned, or both in
+  turn, for a tower of the player's choosing and as deeply as they like
+  (brief, deep, long). It is a Monte Carlo search: every build it tries is
+  judged by simulated climbs on the same dice as every other, starting from a
+  scan of the splits in quarters and walking from the best by moving points
+  between stats; gear is tried slot by slot. Its finalists are played again on
+  fresh dice; a build nobody beats by more than luck is left as it is. The
+  screen shows what it is looking at: ghost climbers act out the imagined
+  climbs on a vision of the tower, the build being tried floats above the
+  climber in words ("What if 3 points move from Armor to Power?"), every build
+  weighed is listed best first with a glow for how sure, and the stages are
+  named underneath. A quick search is replayed at a pace the eye can follow
+  (at least 10, 20 or 40 seconds). The answer opens in the planner next to the
+  player's own build; nothing is put on for them. The next climb waits until
+  the climber rises.
 - **Orders.** While the shop is closed, shop items can still be ordered, from
   the planner: they are bought the moment the climber is back
   at the gate, before the shop restocks, with the gold the climb earned. Applying
@@ -304,7 +309,10 @@ page.
 | `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
 | `src/ui/Settings.tsx` | The settings window and the buttons that open it |
 | `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
-| `src/game/optimize.ts` | The point search: a Monte Carlo search for the deepest split of the stat points; `src/optimizing.ts` runs it on a pool of workers for the planner |
+| `src/game/optimize.ts` | Meditation's search: a Monte Carlo search for the deepest split of the stat points, the deepest owned gear, or both in turn |
+| `src/meditating.ts` | Runs a meditation on a pool of workers, keeps its log for the screen, and the meditation screen's actions |
+| `src/ui/Meditation.tsx` | The meditation screen: choices, the vision of the search, the answer |
+| `src/render/meditation.ts` | The meditation scene, painted every frame on one small canvas from the art in `src/ui/meditation/` (made by `scripts/meditation-art/make.sh`) |
 | `src/ui/Planner.tsx` | The build planner window, with the gate shop; the draft it edits lives in `ui.planner` in the store |
 | `src/ui/TreeTab.tsx` | The skill tree tab: the rows on their trunk, and the card that sets a row's two skills side by side |
 | `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |

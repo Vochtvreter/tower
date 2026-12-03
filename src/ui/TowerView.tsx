@@ -11,6 +11,7 @@ import { Bar, Coin, ItemTile, clock, fmt, isUpgrade } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 import { focusRow } from './TreeTab';
+import { openMeditation } from '../meditating';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -630,6 +631,14 @@ function GateCard() {
         {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
         <span>{r ? 'Climb again' : 'Start the climb'}</span>
         {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
+      </button>
+      <button
+        type="button"
+        class="btn meditate-btn"
+        onClick={openMeditation}
+        {...tipProps('Meditate', `${c.name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, to find a better split of points or better gear among what you own. Free. The next climb waits until ${c.name} rises.`)}
+      >
+        Meditate
       </button>
       {nextTower && (
         <button type="button" class="btn good" onClick={() => go('towers')}>

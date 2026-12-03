@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { POINT_SEARCH_COST } from './data';
 import type { Tally } from './forecast';
-import { everySplit, optimizePoints, payForPointSearch, pointSearchProblem, quarterSplits, searchPoints } from './optimize';
-import type { Points } from './optimize';
-import { chooseClass, enterTower, hero, newGame } from './sim';
-import type { Game } from './types';
+import { everySplit, gearChoices, meditate, meditateNow, meditationProblem, quarterSplits, searchGear, searchPoints } from './optimize';
+import type { Gear, Points, SearchStep } from './optimize';
+import { chooseClass, enterTower, hero, itemSlot, newGame } from './sim';
+import type { Game, Item, Slot } from './types';
 import { STAT_IDS } from './types';
 
 const sum = (p: Points) => STAT_IDS.reduce((n, s) => n + p[s], 0);
@@ -77,24 +76,89 @@ describe('point search', () => {
   it('spends every point of a real climber and gets further than none spent', () => {
     const g = atGate(3);
     const c = hero(g);
-    const r = optimizePoints(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } });
+    const r = meditateNow(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } });
     expect(sum(r.points)).toBe(2);
     expect(r.best.depth).toBeGreaterThan(r.start.depth);
     // The same save always gets the same answer: all the luck is in the fixed climbs.
-    expect(optimizePoints(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } })).toEqual(r);
+    expect(meditateNow(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } })).toEqual(r);
   });
 
-  it('costs gold, taken only once the answer is in', () => {
+  it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);
-    g.save.gold = POINT_SEARCH_COST * 2;
-    expect(pointSearchProblem(g)).toMatch(/no points/);
+    g.save.gold = 0;
+    expect(meditationProblem(g, 'points', {})).toMatch(/no points/);
     hero(g).level = 10;
-    expect(pointSearchProblem(g)).toBeNull();
-    expect(payForPointSearch(g)).toBe(true);
-    expect(g.save.gold).toBe(POINT_SEARCH_COST);
-    g.save.gold = POINT_SEARCH_COST - 1;
-    expect(pointSearchProblem(g)).toMatch(/costs/);
-    expect(payForPointSearch(g)).toBe(false);
-    expect(g.save.gold).toBe(POINT_SEARCH_COST - 1);
+    expect(meditationProblem(g, 'points', {})).toBeNull();
+    expect(meditationProblem(g, 'gear', {})).toMatch(/only one owned item/);
+    expect(meditationProblem(g, 'both', {})).toBeNull();
+    g.run!.phase = 'fight';
+    expect(meditationProblem(g, 'points', {})).toMatch(/at the gate/);
+  });
+
+  it('says why each build is played', () => {
+    const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10 });
+    const kinds = new Set<string>();
+    let step = search.next([]);
+    while (!step.done) {
+      for (const w of step.value.wants) kinds.add(w.why.kind);
+      step = search.next(step.value.wants.map((w) => tallyAt(w.points.power, w.climbs)));
+    }
+    expect([...kinds].sort()).toEqual(['close', 'final', 'move', 'scan', 'start']);
+  });
+});
+
+const item = (id: number, base: string): Item => ({ id, base, rarity: 'common', tier: 1 });
+
+/** Play a gear or combined search against a made-up score with no luck at all. */
+function run(search: Generator<SearchStep, ReturnType<typeof searchGear> extends Generator<SearchStep, infer R, never> ? R : never, Tally[]>, score: (p: Points, g: Gear) => number) {
+  let step = search.next([]);
+  const items = new Set<string>();
+  while (!step.done) {
+    for (const w of step.value.wants) if (w.why.kind === 'item') items.add(w.why.item.base);
+    step = search.next(step.value.wants.map((w) => tallyAt(score(w.points, w.gear), w.climbs)));
+  }
+  return { ...step.value, items };
+}
+
+describe('gear meditation', () => {
+  const choices: Partial<Record<Slot, Item[]>> = {
+    weapon: [item(1, 'sword'), item(2, 'axe'), item(3, 'mace')],
+    offhand: [item(4, 'tower'), item(5, 'buckler')],
+    armor: [item(6, 'plate')],
+  };
+  const worth: Record<string, number> = { sword: 1, axe: 3, mace: 2, tower: 2, buckler: 1, plate: 0 };
+  const score = (p: Points, g: Gear) => 10 + Object.values(g).reduce((n, i) => n + worth[i!.base], 0) + p.power * 0.1;
+  const start: Gear = { weapon: choices.weapon![0], offhand: choices.offhand![1], armor: choices.armor![0] };
+  const points: Points = { health: 2, armor: 2, power: 2, speed: 2 };
+
+  it('finds the best owned item for each slot and tries only owned ones', () => {
+    const r = run(searchGear(points, start, choices), score);
+    expect(r.gear.weapon!.base).toBe('axe');
+    expect(r.gear.offhand!.base).toBe('tower');
+    expect(r.better).toBe(true);
+    // Plate is the only armor owned, so there is nothing to try there; the sword is tried again once the axe is worn.
+    expect([...r.items].sort()).toEqual(['axe', 'mace', 'sword', 'tower']);
+  });
+
+  it('keeps the gear when nothing beats it by more than luck', () => {
+    const r = run(searchGear(points, start, choices), () => 12);
+    expect(r.gear).toEqual(start);
+    expect(r.better).toBe(false);
+  });
+
+  it('weighs gear and points in turn', () => {
+    // Power is worth more with the axe: the best points depend on the gear.
+    const both = (p: Points, g: Gear) => score(p, g) + (g.weapon?.base === 'axe' ? p.power * 0.5 : p.health * 0.2);
+    const r = run(meditate('both', 40, { points: { health: 10, armor: 10, power: 10, speed: 10 }, gear: start }, choices), both);
+    expect(r.gear.weapon!.base).toBe('axe');
+    expect(r.points.power).toBe(40);
+    expect(r.better).toBe(true);
+  });
+
+  it('lists the owned items that fit each slot', () => {
+    const g = atGate(5);
+    const c = hero(g);
+    const ch = gearChoices(g.save, c.equipment);
+    for (const [slot, items] of Object.entries(ch)) for (const i of items!) expect(itemSlot(i)).toBe(slot);
   });
 });

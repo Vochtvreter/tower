@@ -291,11 +291,6 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .plan-point { display: flex; align-items: center; gap: 8px; padding: 3px 6px; background: var(--night); font-size: 22px; }
 .plan-point b { font-family: var(--pix); font-weight: 400; font-size: 15px; min-width: 26px; text-align: right; }
 .plan-point .diff { min-width: 30px; }
-.plan-search { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: var(--night); }
-.plan-search .btn.grow { flex: 1; }
-.plan-search-bar { position: relative; height: 26px; overflow: hidden; background: var(--panel-2); }
-.plan-search-bar i { position: absolute; inset: 0; background: var(--amber); opacity: .45; transform-origin: left; transition: transform .25s ease; }
-.plan-search-bar span { position: relative; display: block; line-height: 26px; text-align: center; font-family: var(--pix); font-size: 11px; color: var(--text); }
 .plan-slots { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .plan-slot { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--night); }
 .plan-slot-name { flex: none; font-family: var(--pix); font-size: 12px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; }
@@ -503,6 +498,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .climb-btn > span { position: relative; }
 .climb-fill { position: absolute !important; inset: 0; transform-origin: 0 50%; background: rgba(255, 255, 255, .38); transition: transform .1s linear; }
 .climb-count { font-size: 12px; opacity: .75; }
+.meditate-btn { flex: none; }
 .auto-row { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--soft); cursor: pointer; }
 .auto-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--amber); cursor: pointer; }
 
@@ -913,6 +909,112 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* two walks in a row (onto and off a bridge) must restart the animation */
 .hero-wrap.walk-out.alt { animation-name: walkOutB; }
 @keyframes walkOutB { 0% { transform: translateX(0); opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(717px); opacity: 0; } }
+
+/* ------------------------------------------------------------------
+   Meditation (ui/Meditation.tsx). The scene is one small canvas scaled
+   up without smoothing (render/meditation.ts); everything else floats
+   over it as glowing words and lines of light, with no boxes. --acc is
+   the climber's colour (amber for the knight, teal for the spellwright).
+   ------------------------------------------------------------------ */
+.main-wrap { position: absolute; inset: 0; }
+.main-wrap.behind { content-visibility: hidden; }
+.meditation { position: absolute; inset: 0; z-index: 40; overflow: hidden; background: #07060d; color: var(--text); --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink); }
+.med-scene { position: absolute; image-rendering: pixelated; }
+.med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.med-soft { color: #dcd8f0; text-shadow: var(--shade); line-height: 1.15; margin: 0; }
+.med-dim { color: #9a94c4; text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
+.med-name { position: absolute; left: 32px; top: 30px; display: flex; flex-direction: column; gap: 10px; }
+.med-corner { position: absolute; right: 32px; bottom: 26px; display: flex; gap: 28px; align-items: center; }
+.med-solid { text-transform: uppercase; height: 60px; min-width: 250px; padding: 0 22px; font-size: 17px; letter-spacing: 3px; background: var(--acc); color: var(--night); font-weight: 700; box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 24px var(--acc-soft); }
+.med-solid.wide { width: 100%; height: 56px; font-size: 15px; margin-top: 6px; }
+.med-link { border: 0; background: none; padding: 8px 4px; cursor: pointer; font-family: var(--pix) !important; font-size: 12px; letter-spacing: 2px; color: var(--acc) !important; text-shadow: var(--glow); border-bottom: 2px solid var(--acc-soft); text-transform: uppercase; }
+.med-link.small { font-size: 11px; color: #9a94c4 !important; border-bottom-color: transparent; text-shadow: var(--shade); }
+.med-link:hover, .med-word:hover, .med-mode:hover { filter: brightness(1.2); }
+
+.med-haze { position: absolute; inset: 0; background: radial-gradient(ellipse 600px 560px at calc(100% - 270px) 50%, rgba(9, 8, 18, .94) 40%, rgba(9, 8, 18, .6) 62%, rgba(9, 8, 18, 0) 80%); }
+.med-choices { position: absolute; right: 48px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 12px; }
+.med-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.med-title { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.med-label { margin-top: 10px; font-family: var(--pix); font-size: 11px; letter-spacing: 3px; color: #7d76a6; text-transform: uppercase; }
+.med-mode { font-family: var(--body); color: inherit; display: flex; gap: 14px; align-items: flex-start; text-align: left; border: 0; background: none; padding: 2px 0; cursor: pointer; }
+.med-mode > i { flex: none; width: 8px; height: 8px; margin-top: 4px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #5b5580; }
+.med-mode > span { display: flex; flex-direction: column; gap: 5px; }
+.med-mode b { font-family: var(--pix); font-size: 13px; color: #9a94c4; text-shadow: var(--shade); text-transform: uppercase; }
+.med-mode span span { font-size: 18px; color: #9a94c4; text-shadow: var(--shade); line-height: 1.1; }
+.med-mode.off { opacity: .5; }
+.med-mode.on > i { background: var(--acc); box-shadow: 0 0 10px var(--acc); }
+.med-mode.on b { color: var(--acc); text-shadow: var(--glow); }
+.med-words { display: flex; gap: 22px; flex-wrap: wrap; }
+.med-word { border: 0; background: none; cursor: pointer; padding: 0 0 6px; font-family: var(--pix) !important; font-size: 12px; color: #9a94c4 !important; text-shadow: var(--shade); border-bottom: 2px solid transparent; text-transform: uppercase; }
+.med-word.on { color: var(--acc) !important; text-shadow: var(--glow); border-bottom-color: var(--acc); }
+
+.med-veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(7, 6, 13, .82) 0, rgba(7, 6, 13, .55) 22%, rgba(7, 6, 13, 0) 34%, rgba(7, 6, 13, 0) 66%, rgba(7, 6, 13, .55) 78%, rgba(7, 6, 13, .82) 100%), radial-gradient(ellipse 380px 210px at 50% 0, rgba(7, 6, 13, .7), rgba(7, 6, 13, 0)), linear-gradient(0deg, rgba(7, 6, 13, .75), rgba(7, 6, 13, 0) 120px); }
+.med-head-small { font-family: var(--pix); font-weight: 700; font-size: 12px; letter-spacing: 4px; color: #c2bedb; text-shadow: var(--glow); text-transform: uppercase; }
+.med-head-small.dim { font-weight: 400; color: #7d76a6; text-shadow: var(--shade); }
+.med-left { position: absolute; left: 38px; top: 34px; width: 380px; display: flex; flex-direction: column; gap: 8px; }
+.med-left > .med-dim { max-width: 360px; }
+.med-wall { position: absolute; width: 2px; background: linear-gradient(180deg, rgba(194, 190, 219, 0), rgba(194, 190, 219, .3)); }
+.med-floor { position: absolute; left: 0; width: 360px; box-shadow: inset 0 -1px 0 rgba(194, 190, 219, .12); }
+.med-floor > span { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 98px; font-size: 16px; color: #5b5580; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-floor > span.lit { color: #c2bedb; }
+.med-floor .bar { position: absolute; left: 176px; height: 9px; opacity: .85; transition: width .3s ease; }
+.med-floor .bar.top { height: 4px; opacity: 1; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
+.med-floor .bar.cur { box-shadow: 0 0 10px rgba(194, 190, 219, .6); }
+.med-floor em { position: absolute; font-style: normal; font-size: 16px; color: #dcd8f0; text-shadow: var(--shade); padding-left: 8px; }
+.med-line { position: absolute; left: 98px; width: 86px; height: 2px; transition: top .3s ease; }
+.med-line.top { background: var(--acc); box-shadow: 0 0 10px 1px var(--acc); }
+.med-ghost { position: absolute; width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--acc-soft)); animation: medRise 1s ease-out forwards; }
+@keyframes medRise { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: .9; } 55% { transform: translateY(calc(-1 * var(--rise))); opacity: .9; } 75% { opacity: .35; } 100% { transform: translateY(calc(-1 * var(--rise))); opacity: 0; } }
+.med-legend { position: absolute; left: 0; bottom: 0; display: flex; gap: 18px; font-size: 17px; color: #9a94c4; text-shadow: var(--shade); }
+.med-legend span { display: flex; align-items: center; gap: 8px; }
+.med-legend i { width: 14px; height: 8px; }
+.med-legend i.top { height: 4px; background: var(--acc); box-shadow: 0 0 8px var(--acc); }
+
+.med-thought { position: absolute; left: 50%; top: 28px; width: 600px; margin-left: -300px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.med-question { margin: 0; font-size: 27px; line-height: 1.1; min-height: 30px; text-shadow: var(--glow); }
+.med-question.small { font-size: 22px; max-width: 520px; }
+.med-glyphs { display: flex; gap: 30px; justify-content: center; }
+.med-glyphs > div { display: flex; gap: 14px; }
+.med-glyphs span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 50px; }
+.med-glyphs b { font-family: var(--pix); font-size: 20px; text-shadow: var(--glow); }
+.med-glyphs small { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; color: #5b5580; text-transform: uppercase; }
+.med-glyphs small.up { color: #a5ec7c; text-shadow: 0 0 10px #a5ec7c; }
+.med-glyphs small.down { color: #ff8087; text-shadow: 0 0 10px #ff8087; }
+.med-glyphs .changed svg { filter: drop-shadow(0 0 8px var(--acc)); }
+.med-glyphs .changed small { color: var(--acc); }
+.med-glyphs .empty { display: block; width: 30px; height: 30px; box-shadow: inset 0 0 0 2px #3c3470; }
+.med-pips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; max-width: 520px; min-height: 20px; }
+.med-pips i { width: 6px; height: 6px; background: #f4efe1; box-shadow: 0 0 8px var(--acc-soft); }
+.med-pips span { margin-left: 10px; font-size: 18px; color: #9a94c4; text-shadow: var(--shade); }
+.med-verdict { font-family: var(--pix); font-size: 13px; letter-spacing: 3px; color: #9a94c4; text-shadow: 0 0 14px #9a94c4, var(--shade); text-transform: uppercase; animation: medPop .35s steps(3, end); }
+.med-verdict.good { color: #a5ec7c; text-shadow: 0 0 14px #a5ec7c, var(--shade); }
+@keyframes medPop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+.med-buttons { display: flex; gap: 26px; align-items: center; }
+.med-buttons .med-solid { height: 50px; min-width: 0; font-size: 13px; letter-spacing: 2px; }
+
+.med-right { position: absolute; right: 38px; top: 34px; width: 380px; display: flex; flex-direction: column; gap: 8px; }
+.med-row { position: relative; height: 48px; }
+.med-row .here { position: absolute; left: -14px; top: 10px; width: 6px; height: 6px; transform: rotate(45deg); background: #c2bedb; box-shadow: 0 0 8px #c2bedb; }
+.med-row .strip { position: absolute; left: 0; top: 8px; display: flex; height: 6px; opacity: .55; }
+.med-row.lit .strip { opacity: 1; }
+.med-row .strip i { display: block; height: 6px; }
+.med-row .label { position: absolute; left: 0; top: 22px; max-width: 200px; font-size: 16px; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-row .axis { position: absolute; left: 120px; top: 20px; width: 190px; height: 1px; background: rgba(194, 190, 219, .12); }
+.med-row .halo { position: absolute; top: 16px; height: 8px; opacity: .28; transition: left .3s ease, width .3s ease; }
+.med-row .mark { position: absolute; top: 12px; width: 4px; height: 16px; transition: left .3s ease; }
+.med-row b { position: absolute; right: 0; top: 4px; font-family: var(--pix); font-size: 11px; }
+.med-row small { position: absolute; right: 0; top: 24px; font-size: 15px; color: #5b5580; text-shadow: var(--shade); }
+
+.med-stages { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.med-stages button { pointer-events: auto; }
+.med-stage-row { display: flex; gap: 34px; align-items: center; }
+.med-stage-row > span { font-family: var(--pix); font-size: 11px; letter-spacing: 2px; color: #5b5580; text-shadow: var(--shade); text-transform: uppercase; }
+.med-stage-row > span.past { color: #c2bedb; }
+.med-stage-row > span.now { color: var(--acc); text-shadow: var(--glow); }
+.med-stage-row.words > span { font-family: var(--body); font-size: 19px; letter-spacing: 0; text-transform: none; color: #dcd8f0; }
+.med-stage-row.words > span.med-dim { color: #7d76a6; }
+.med-progress { display: block; width: 640px; height: 2px; background: rgba(194, 190, 219, .12); }
+.med-progress i { display: block; height: 2px; background: var(--acc); box-shadow: 0 0 8px var(--acc); transform-origin: left; transition: transform .3s ease; }
 
 /* ------------------------------------------------------------------
    The room's motion that stays in the DOM. Every figure and effect is

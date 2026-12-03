@@ -75,7 +75,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   per kind; `storeItem` in `sim.ts` is the only way in, and a better find keeps
   the old item's id so worn items, plans and orders follow it. Every class
   needs at least three kinds in every slot. Do not add a single "item score"
-  or an equip-best to the game: choosing kinds is the player's job. The
+  or an equip-best to the game: choosing kinds is the player's job. The one
+  exception, which the owner asked for, is meditating on gear: the player
+  chooses to, it only weighs items they own, judges them by forecast climbs
+  (not a score), and its answer opens in the planner next to their own build;
+  nothing is ever put on for them. The
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
   higher up a tower, a little better from bosses, uniques only from bosses;
@@ -101,13 +105,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
-- The point search (`searchPoints` in `src/game/optimize.ts`, a paid button
-  in the planner, `POINT_SEARCH_COST`) is the one place the game picks stat
-  points for the player, because the owner asked for it as a gold sink. It
-  only asks for climbs and never plays one, so tests feed it made-up tallies;
-  `src/optimizing.ts` plays them on its own pool of forecast workers and takes
-  the gold only when the answer is in. It is for points only: items stay the
-  player's choice.
+- Meditation (`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`)
+  is the one place the game looks for a build for the player: stat points,
+  owned gear, or both in turn, for free, at the gate between climbs (the
+  climb waits while `ui.meditation` is set; the main screen underneath is
+  inert and held). The search generators only ask for climbs and never play
+  one, so tests feed them made-up tallies; every want says why it is played
+  (`Why`), which is what the screen puts into words. `src/meditating.ts`
+  plays them on its own pool of forecast workers and keeps a log of every
+  batch; the screen replays that log at a pace the eye can follow
+  (`SHOW_SECONDS`), so what it shows is what the search looked at, in order.
+  The answer is a suggestion that opens in the planner; it never applies
+  itself.
+- The meditation scene is pixel art at one size (355x200, four design pixels
+  to an art pixel at 1420x800), painted by the Python scripts in
+  `scripts/meditation-art/` (`make.sh`; needs Pillow) into PNGs in
+  `src/ui/meditation/`, and drawn every frame on one small canvas
+  (`src/render/meditation.ts`) scaled up without smoothing to cover the
+  stage, so every loop moves in whole art pixels. The climbers sit with
+  closed eyes; each class needs a figure in `FIGURES` there (a base, a
+  breathing upper half and a swaying part) and a ghost. The terrace uses the
+  Crooked Spire's painted wall, floor and banner from `inputs/`.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Drawing the room: everything that moves in the room (the climber, the

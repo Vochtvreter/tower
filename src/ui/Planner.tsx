@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINT_SEARCH_COST, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, pointsText, rowOf, statText } from '../game/data';
+import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, pointsText, rowOf, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
@@ -32,8 +32,6 @@ import {
 import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
 import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
-import { pointSearchProblem, searchBudget } from '../game/optimize';
-import { answer, searchKey, searching, startPointSearch, stopPointSearch } from '../optimizing';
 import { act, changeCount, closePlanner, currentPlan, game, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
 import { Coin, ItemTile, SkillTile, fmt, skillsTitle, statSummary } from './common';
@@ -98,61 +96,6 @@ function PointRow({ plan, stat, left }: { plan: Plan; stat: StatId; left: number
       </button>
       <button type="button" class="btn sq primary" disabled={left <= 0} onClick={move(1)} aria-label={`Plan one point more in ${info.name}`}>
         +
-      </button>
-    </div>
-  );
-}
-
-/**
- * The point search: for gold, thousands of simulated climbs find the split of
- * the climber's points that gets furthest with the plan's skills and items,
- * and put it in the plan. Paid only once the answer is in.
- */
-function PointSearch({ plan, build }: { plan: Plan; build: Build }) {
-  const towerName = TOWERS[game.run?.towerId ?? game.save.towerId]?.name ?? 'the tower';
-  if (searching) {
-    const pct = Math.round(searching.progress * 100);
-    return (
-      <div class="plan-search">
-        <div class="plan-search-bar grow" role="status" aria-label={`Point search ${pct}% done`} {...tipProps('Searching splits', `Simulated climbs of ${towerName} are trying ways to share out your points${searching.tried > 0 ? `: ${fmt(searching.tried)} splits so far` : ''}. Keep the planner open; the gold is taken when it is done.`)}>
-          <i style={css({ transform: `scaleX(${searching.progress})` })} />
-          <span>Searching splits · {pct}%</span>
-        </div>
-        <button type="button" class="btn tiny" onClick={() => stopPointSearch()} {...tipProps('Stop the search', 'Nothing is charged for a search that does not finish.')}>
-          Stop
-        </button>
-      </div>
-    );
-  }
-  const problem = pointSearchProblem(game);
-  const found = answer && answer.key === searchKey(build) && STAT_IDS.every((s) => answer!.points[s] === plan.points[s]) ? answer : null;
-  const last = found
-    ? found.better
-      ? `Last search: the best of ${fmt(found.tried)} splits, ${averageEnd(found.best)} on average, against ${averageEnd(found.start)} for the split you had. `
-      : `Last search: of ${fmt(found.tried)} splits, none beat yours by more than luck. `
-    : '';
-  const why = `Plays thousands of simulated climbs of ${towerName} with this plan's skills and items, trying ways to share out all ${fmt(searchBudget(game))} of your points, and puts the split that gets furthest on average into this plan. ${fmt(POINT_SEARCH_COST)} gold, taken only when the answer is in; stopping it or closing the planner costs nothing. Apply the plan to use it.`;
-  return (
-    <div class="plan-search">
-      <button
-        type="button"
-        class={`btn tiny grow ${problem ? '' : 'primary'}`}
-        disabled={!!problem}
-        onClick={() =>
-          act(() => {
-            startPointSearch(
-              build,
-              () => (ui.planner ? planBuild(ui.planner) : null),
-              (points) => {
-                if (ui.planner) ui.planner.points = { ...points };
-              },
-            );
-          })
-        }
-        {...tipProps('Find the best split', `${last}${problem ? `${problem} ` : ''}${why}`)}
-      >
-        Find the best split <Coin size={12} />
-        {fmt(POINT_SEARCH_COST)}
       </button>
     </div>
   );
@@ -456,7 +399,6 @@ function PlannerBody({ plan }: { plan: Plan }) {
               {STAT_IDS.map((stat) => (
                 <PointRow key={stat} plan={plan} stat={stat} left={left} />
               ))}
-              <PointSearch plan={plan} build={build} />
             </section>
             <section class="block">
               <div class="row-between">

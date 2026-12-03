@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { MeditationMode } from './game/optimize';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, idleAtGate, newSave, ruleHere, orderedBuild, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS } from './game/types';
@@ -139,6 +140,11 @@ export const ui = {
   kept: [] as Plan[],
   /** The settings window is open. */
   settingsOpen: false,
+  /**
+   * The meditation screen, while it is open (src/meditating.ts): which part
+   * shows and what to meditate on. The climb waits at the gate meanwhile.
+   */
+  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; mode: MeditationMode; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
 };
@@ -635,7 +641,8 @@ function advance() {
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run) : null);
   const cameraStepped = stepCamera();
-  if (ui.screen !== 'main' || !game.run || !live()) {
+  // While meditating the climber sits still at the gate: the countdown to the next climb waits.
+  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
     acc = 0;
     heard = soundSnap(game);
     redrawFrame(cameraStepped);

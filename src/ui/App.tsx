@@ -3,6 +3,8 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
+import { MeditationScreen } from './Meditation';
+import { Hold } from './Hold';
 import { ErrorBoundary, NoticeLayer } from './Notice';
 import { SettingsButton, SettingsWindow } from './Settings';
 import { computeLayout } from './stage';
@@ -32,7 +34,15 @@ export function App() {
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}
-          {screen === 'main' && <MainScreen />}
+          {screen === 'main' && (
+            // While meditating, the game underneath is out of reach and out of sight, and not redrawn.
+            <div class={`main-wrap ${ui.meditation ? 'behind' : ''}`} inert={!!ui.meditation}>
+              <Hold hold={!!ui.meditation}>
+                <MainScreen />
+              </Hold>
+            </div>
+          )}
+          {screen === 'main' && ui.meditation && <MeditationScreen />}
           {screen !== 'main' && <SettingsButton label />}
           <SettingsWindow />
         </ErrorBoundary>

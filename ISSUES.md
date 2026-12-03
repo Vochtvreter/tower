@@ -9,9 +9,9 @@ climb's luck moves a result by about ±0.8 rooms.
 ## Gold has almost nothing to buy since tempering went
 
 Found 2026-12-03, removing tempering (the owner found it not fun). With it
-gone the shop (rare at most), restocks, tree resets and the point search are
-all gold buys, and the bot spends 1 to 19% of what it earns in each tower,
-against 56 to 95% before (`npm run balance`, 12 seeds, sweeps off): the
+gone the shop (rare at most), restocks and tree resets are all gold buys
+(the point search, once one too, became meditation, which is free), and the
+bot spends 1 to 19% of what it earns in each tower, against 56 to 95% before (`npm run balance`, 12 seeds, sweeps off): the
 Spellwright ends the Needle on about 24 million unspent. The balance report
 warns about it for both classes. What replaces tempering is being decided
 with the owner (ideas: bets on your own climb priced from the forecast,
