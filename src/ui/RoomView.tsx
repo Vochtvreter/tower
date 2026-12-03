@@ -30,17 +30,9 @@ import { WINDUP, enemySizeOf, heroView } from './climbView';
 /** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
 const CROWD_TYPES = Object.keys(FOE_PARTS);
 
+/** A window on the night (the picture is painted in scenery/pieces.ts). */
 function Window({ left, moon }: { left: number; moon?: boolean }) {
-  return (
-    <div class="window" style={css({ left })}>
-      <div class="pane">
-        <div class="pane-stars" />
-        {moon && <div class="pane-moon" />}
-        <div class="mullion v" />
-        <div class="mullion h" />
-      </div>
-    </div>
-  );
+  return <div class={moon ? 'window moon' : 'window'} style={css({ left })} />;
 }
 
 /**
@@ -61,8 +53,7 @@ function Torch({ left, top = 150 }: { left: number; top?: number }) {
         <div class="flame-box">
           <Sprite name="flame" size={32} class="flick" />
         </div>
-        <div class="cup" />
-        <div class="stem" />
+        <div class="sconce" />
       </div>
     </>
   );

@@ -161,7 +161,7 @@ function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
     <div class="spire">
       <div class="pole">{roof.top && <div class={roof.top} />}</div>
       {rows.map((w, i) => (
-        <div key={w} style={css({ width: w, background: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
+        <div key={w} style={css({ width: w, backgroundColor: i === rows.length - 1 ? roof.eaves : roof.colors[i % 2] })} />
       ))}
     </div>
   );
@@ -662,16 +662,7 @@ export function TowerView() {
     <div class={`tower-view theme-${tower.theme}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
-      <div class="moon">
-        <div style={css({ width: 32 })} />
-        <div style={css({ width: 48 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 62%,#c2bedb 62% 87%,#f4efe1 87%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 64, background: 'linear-gradient(90deg,#f4efe1 0 25%,#c2bedb 25% 50%,#f4efe1 50%)' })} />
-        <div style={css({ width: 64 })} />
-        <div style={css({ width: 48, background: 'linear-gradient(90deg,#f4efe1 0 50%,#c2bedb 50% 67%,#f4efe1 67%)' })} />
-        <div style={css({ width: 32 })} />
-      </div>
+      <div class="moon" />
       <div class="hills far" />
       <div class="hills near" />
       <div class="ground" />

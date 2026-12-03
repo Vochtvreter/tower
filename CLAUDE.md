@@ -156,6 +156,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the attack effect is in `<TOWER>_FOE_FX`, written with `fxKit.ts`), plus
   its sound in `FOE_ATTACK` (or `BOSS_ATTACK` for a boss's two attacks) in
   `soundEvents.ts`. A test checks every enemy has art, a rig and an effect.
+- Scenery: the walls, floors, ceilings, pillars, windows, doors, sconces,
+  banners, ladders and bridges of the room, and the tower map's stonework,
+  roofs, ground and moon, are pixel art painted once at startup
+  (`src/ui/scenery/`): `pieces.ts` paints each piece from a tower's
+  materials, `themes.ts` holds those materials (`SCENERY`, ramps of five
+  steps, darkest first, plus each tower's own touch on its stones), and
+  `install.ts` turns them into `--sc-<name>` image variables on
+  `.theme-<theme>` (the first tower's also on `:root`). The stylesheet sizes
+  them: three design pixels to a pixel in the room, two on the map. All luck
+  is from seeded `rng()`, so a wall looks the same on every visit. The DOM
+  boxes and their places are unchanged; a new tower needs a `SceneryTheme`,
+  and a new piece a painter, an entry in `sceneryPics` and its CSS (a test
+  checks every `var(--sc-…)` is painted for every tower). These are static
+  backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
   room (when its blow jolts it, whether Siphon Verse draws through it) are
@@ -211,8 +225,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   overlaps the last one's top by two or three depths (its `baseDepth`), which
   is how a new tower starts fast and also the main knob for how long it
   takes. The tower map and minimap draw any layout from that data; a new
-  tower needs a theme (the `theme` union, a block in `styles.css`, a roof in
-  `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
+  tower needs a theme (the `theme` union, a block in `styles.css`, its
+  materials in `SCENERY`, a roof in `ROOFS` and a boss mark in `TowerView.tsx`, a banner sign in `RoomView.tsx`),
   a silhouette on the Towers screen, a tune, an item tier (`TIER_SCALE`,
   `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
