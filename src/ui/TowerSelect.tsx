@@ -5,6 +5,9 @@ import { game, go, travel } from '../store';
 import { Bar } from './common';
 import { Sprite } from './sprites';
 import { css } from './css';
+import { THEME_LOOKS } from './themes';
+import type { JSX } from 'preact';
+import type { TowerTheme } from '../game/data';
 
 function Lock({ top = '50%' }: { top?: string }) {
   return (
@@ -14,9 +17,16 @@ function Lock({ top = '50%' }: { top?: string }) {
   );
 }
 
-function CrookedSpire({ best }: { best: number }) {
+/** What a silhouette is told: whether its tower is open, and how many floors of it are beaten. */
+interface ShapeProps {
+  open: boolean;
+  best: number;
+}
+
+function CrookedSpire({ best }: ShapeProps) {
   const tower = CROOKED_SPIRE;
   const count = tower.floors.length;
+  const { colors, eaves } = THEME_LOOKS.spire.roof;
   return (
     <div class="t-shape" role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
       <div class="t-glow" />
@@ -32,10 +42,10 @@ function CrookedSpire({ best }: { best: number }) {
                 {top && (
                   <div class="t-spire">
                     <div class="pole"><div class="flag" /></div>
-                    <div style={css({ width: 16, background: '#c9414a' })} />
-                    <div style={css({ width: 44, background: '#a8323a' })} />
-                    <div style={css({ width: 76, background: '#c9414a' })} />
-                    <div style={css({ width: 112, background: '#8a2832' })} />
+                    <div style={css({ width: 16, background: colors[0] })} />
+                    <div style={css({ width: 44, background: colors[1] })} />
+                    <div style={css({ width: 76, background: colors[0] })} />
+                    <div style={css({ width: 112, background: eaves })} />
                   </div>
                 )}
               </div>
@@ -46,7 +56,7 @@ function CrookedSpire({ best }: { best: number }) {
   );
 }
 
-function TwinFangs({ open }: { open: boolean }) {
+function TwinFangs({ open }: ShapeProps) {
   const cells: [string, string, boolean?][] = [
     ['2/3', '1/3'], ['1/4', '3/7'], ['2/4', '7/8'], ['1/4', '8/13'],
     ['7/8', '2/4'], ['6/9', '4/7'], ['6/8', '7/8'], ['6/9', '8/13'],
@@ -65,7 +75,7 @@ function TwinFangs({ open }: { open: boolean }) {
   );
 }
 
-function DrownedBeacon({ open }: { open: boolean }) {
+function DrownedBeacon({ open }: ShapeProps) {
   return (
     <div class="t-shape" role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
       {open && <div class="t-glow lamp" />}
@@ -82,7 +92,7 @@ function DrownedBeacon({ open }: { open: boolean }) {
   );
 }
 
-function HangingZiggurat({ open }: { open: boolean }) {
+function HangingZiggurat({ open }: ShapeProps) {
   const cls = `sil ${open ? 'open-sand' : ''}`;
   return (
     <div class="t-shape" role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
@@ -102,7 +112,7 @@ function HangingZiggurat({ open }: { open: boolean }) {
   );
 }
 
-function StarlessNeedle({ open }: { open: boolean }) {
+function StarlessNeedle({ open }: ShapeProps) {
   const cls = `sil ${open ? 'open-glass' : ''}`;
   const isle = `sil isle ${open ? 'open-glass' : ''}`;
   return (
@@ -120,6 +130,15 @@ function StarlessNeedle({ open }: { open: boolean }) {
     </div>
   );
 }
+
+/** Each theme's silhouette on the Towers screen, keyed like `THEME_LOOKS`, so a new theme without one does not compile. */
+const SHAPES: Record<TowerTheme, (props: ShapeProps) => JSX.Element> = {
+  spire: CrookedSpire,
+  fangs: TwinFangs,
+  beacon: DrownedBeacon,
+  ziggurat: HangingZiggurat,
+  needle: StarlessNeedle,
+};
 
 export function TowerSelect() {
   const c = hero(game);
@@ -144,11 +163,12 @@ export function TowerSelect() {
           </div>
 
           <div class="t-row">
-            <CrookedSpire best={game.save.towers.crooked.cleared ? CROOKED_SPIRE.floors.length : Math.max(0, game.save.towers.crooked.best)} />
-            <TwinFangs open={towerOpen(game, 'fangs')} />
-            <DrownedBeacon open={towerOpen(game, 'beacon')} />
-            <HangingZiggurat open={towerOpen(game, 'ziggurat')} />
-            <StarlessNeedle open={towerOpen(game, 'needle')} />
+            {TOWER_ORDER.map((id) => {
+              const tower = TOWERS[id];
+              const progress = game.save.towers[id];
+              const Shape = SHAPES[tower.theme];
+              return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} />;
+            })}
           </div>
 
           <div class="t-plates">

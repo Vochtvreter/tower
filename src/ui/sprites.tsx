@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'preact';
-import { LANTERN, TOWER_FOE_PARTS } from './lantern';
+import { LANTERN, MONSTER_PARTS } from './lantern';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
 
@@ -28,23 +28,11 @@ const BURST_CORE = 'M4 4h4v4h-4z';
 /**
  * The loose parts of each enemy, back to front (see render/foes.ts): a slime's
  * face slides around its body, a bat's wings beat, the bone guard's skull and
- * sword arm move on their own, the wraith swings its lantern and the Bell
- * Warden has arms and a bell for a head. The art for each part is in
- * lantern.ts, under the enemy's name followed by the part's.
+ * sword arm move on their own. Read from each figure's own list of parts in
+ * lantern.ts and src/ui/towers/; the art for each part is there, under the
+ * enemy's name followed by the part's.
  */
-export const FOE_PARTS: Record<string, string[]> = {
-  slime: ['Body', 'Face'],
-  bat: ['WingL', 'WingR', 'Body'],
-  bones: ['Body', 'Weapon', 'Skull'],
-  wraith: ['Body', 'Lantern'],
-  warden: ['ArmR', 'Body', 'Runes', 'ArmL', 'Bell'],
-  spider: ['Legs', 'Body'],
-  serpent: ['Coil', 'Head'],
-  gargoyle: ['WingL', 'WingR', 'Body'],
-  matriarch: ['Legs', 'Body', 'Crown'],
-  // later towers: worked out from their figures in src/ui/towers/
-  ...TOWER_FOE_PARTS,
-};
+export const FOE_PARTS: Record<string, string[]> = MONSTER_PARTS;
 
 export const ART: Record<string, Art> = {
   /* ---- climbers and monsters: Lantern-lit figures, drawn as they are (see lantern.ts) ---- */

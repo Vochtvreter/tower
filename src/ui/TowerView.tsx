@@ -10,6 +10,7 @@ import { Bar, Coin, ItemTile, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 import { chores } from './chores';
+import { THEME_LOOKS } from './themes';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -101,15 +102,6 @@ function stonework(tower: TowerDef, fi: number, a: number, b: number, roofed = f
   );
 }
 
-/** Each tower's roof: how steeply it steps in, its two alternating colours, the eaves, and what flies from the pole. */
-const ROOFS: Record<TowerDef['theme'], { step: number; colors: [string, string]; eaves: string; top: 'flag' | 'lamp' | 'star' | null }> = {
-  spire: { step: 40, colors: ['#c9414a', '#a8323a'], eaves: '#8a2832', top: 'flag' },
-  fangs: { step: 28, colors: ['#3f8f9a', '#2f6f7a'], eaves: '#245761', top: null },
-  beacon: { step: 30, colors: ['#3f6b74', '#2f5560'], eaves: '#ffd166', top: 'lamp' },
-  ziggurat: { step: 64, colors: ['#e0b04a', '#b8862e'], eaves: '#8a5f22', top: null },
-  needle: { step: 14, colors: ['#3a2d6b', '#2a2050'], eaves: '#1c1533', top: 'star' },
-};
-
 /** Size of the ink outline around the tower, in px: left, right and above every shape. */
 const INK = 4;
 /** Height of a merlon and a corbel, and the period and width of a merlon's teeth (styles.css). */
@@ -153,7 +145,7 @@ function stoneworkInk(tower: TowerDef, fi: number, a: number, b: number, roofed 
 
 /** A stepped pixel roof sized to the block it sits on. */
 function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
-  const roof = ROOFS[theme];
+  const roof = THEME_LOOKS[theme].roof;
   const rows: number[] = [];
   for (let w = width + 24; w > 12; w -= roof.step) rows.unshift(w);
   return (
@@ -165,9 +157,6 @@ function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
     </div>
   );
 }
-
-/** What marks the boss room on the map before it is reached: the Spire's bell, and each later tower's own sign. */
-const BOSS_MARK: Partial<Record<TowerDef['theme'], string>> = { spire: 'bell', beacon: 'lampMark', ziggurat: 'sunMark', needle: 'starMark' };
 
 /** Where a floor's ladder stands in a block spanning columns a..b, in px from its left, if it is in it. */
 function ladderAt(tower: TowerDef, fi: number, a: number, b: number): number | null {
@@ -244,9 +233,9 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
     else if (room.type === 'treasure') icon = <Sprite name="chest" size={24} label="Treasure" />;
     else if (room.type === 'boss')
       icon =
-        BOSS_MARK[tower.theme] ? (
+        THEME_LOOKS[tower.theme].bossMark ? (
           <>
-            <Sprite name={BOSS_MARK[tower.theme]!} size={48} />
+            <Sprite name={THEME_LOOKS[tower.theme].bossMark!} size={48} />
             <span class="boss-tag">
               <Sprite name="crown" size={32} />
               <span>Boss</span>

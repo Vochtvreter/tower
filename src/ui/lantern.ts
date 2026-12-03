@@ -2,9 +2,7 @@ import { fromRows, plainLayers, rimLight } from './pixel';
 import type { Grid, Layers, Rim } from './pixel';
 import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';
 import type { Figure } from './lanternKit';
-import { BEACON_FIGURES } from './towers/beacon';
-import { ZIGGURAT_FIGURES } from './towers/ziggurat';
-import { NEEDLE_FIGURES } from './towers/needle';
+import { TOWER_FIGURES } from './towers';
 
 /**
  * Lantern-lit character art. Figures are drawn on a 32px grid (bosses on
@@ -1222,11 +1220,11 @@ function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
 }
 
 /** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
-const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...BEACON_FIGURES, ...ZIGGURAT_FIGURES, ...NEEDLE_FIGURES };
+const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...TOWER_FIGURES };
 
-/** The loose parts of the later towers' monsters, back to front, for FOE_PARTS in sprites.tsx. */
-export const TOWER_FOE_PARTS: Record<string, string[]> = Object.fromEntries(
-  Object.entries({ ...BEACON_FIGURES, ...ZIGGURAT_FIGURES, ...NEEDLE_FIGURES }).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
+/** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.tsx). */
+export const MONSTER_PARTS: Record<string, string[]> = Object.fromEntries(
+  Object.entries(ALL_MONSTERS).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
 );
 
 function build(): Record<string, LanternArt> {

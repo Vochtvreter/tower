@@ -9,6 +9,7 @@ import { Bar, SkillTile, fmt } from './common';
 import { useReplay } from './replay';
 import { FOE_PARTS, Sprite, iconOf } from './sprites';
 import { css } from './css';
+import { THEME_LOOKS } from './themes';
 import { CROWD } from '../render/flags';
 import { MOVE_LOOKS, foeLook, shakingMove } from '../render/looks';
 import { SceneLayer } from './SceneLayer';
@@ -48,9 +49,6 @@ function Window({ left, moon }: { left: number; moon?: boolean }) {
  * clips it: the browser then knows they cannot cover anything outside that
  * box, and does not lift the rest of the room into layers of its own.
  */
-/** The sign on each tower's banners. */
-const BANNER_SIGN: Record<string, string> = { spire: 'logo', fangs: 'fang', beacon: 'waveSign', ziggurat: 'sunSign', needle: 'starSign' };
-
 function Torch({ left, top = 150 }: { left: number; top?: number }) {
   return (
     <>
@@ -129,7 +127,7 @@ export function RoomView() {
   const hasLadder = lastRoom && run.floor < tower.floors.length - 1;
   const corridor = room.type === 'corridor';
   const bridge = room.type === 'bridge';
-  const bell = room.type === 'boss' && tower.theme === 'spire';
+  const bell = room.type === 'boss' && !!THEME_LOOKS[tower.theme].bossBell;
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
 
   const remaining = (e ? 1 : 0) + run.queue.length;
@@ -248,7 +246,7 @@ export function RoomView() {
                           <>
                             <div class="banner-rod" />
                             <div class="banner">
-                              <Sprite name={BANNER_SIGN[tower.theme]} size={32} />
+                              <Sprite name={THEME_LOOKS[tower.theme].bannerSign} size={32} />
                             </div>
                           </>
                         )}

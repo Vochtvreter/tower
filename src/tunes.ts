@@ -1,5 +1,6 @@
 import { TOWERS } from './game/data';
 import type { Run } from './game/types';
+import type { TowerTheme } from './game/data';
 
 /*
  * The background music, written out as data: a chord for every bar, a melody
@@ -11,7 +12,8 @@ import type { Run } from './game/types';
  * their key, and land on a note of the chord on the strong beats.
  */
 
-export type TuneId = 'gate' | 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle' | 'boss';
+/** A tune for the gate, one per tower theme (so a new theme without a tune does not compile), and the boss fight. */
+export type TuneId = 'gate' | TowerTheme | 'boss';
 
 export const STEPS = 16;
 
