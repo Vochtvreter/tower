@@ -2,7 +2,7 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hero, itemName, sellValue, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hero, sellValue, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
@@ -518,23 +518,6 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       )}
 
-      {r.bought.length > 0 && (
-        <div class="gate-loot">
-          <span class="muted fs14">Bought on order</span>
-          {r.bought.slice(-5).map((item) => (
-            <div style={css({ width: 36 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={36} icon={24} />
-            </div>
-          ))}
-          {r.bought.length > 5 && <span class="muted fs14">+{r.bought.length - 5}</span>}
-        </div>
-      )}
-      {r.missed.length > 0 && (
-        <div class="gate-missed">
-          Could not buy {r.missed.map(itemName).join(', ')} on order: {r.missed.length === 1 ? 'it' : 'they'} needed more gold, or you found one as good on the way.
-        </div>
-      )}
-
       {todo.length > 0 && (
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
@@ -592,7 +575,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies, better loot, and a shop stocked to match.</span>
+                <span class="muted fs14">A new tower: tougher enemies and better loot.</span>
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}

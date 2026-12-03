@@ -241,6 +241,27 @@ moves which climbs of the Needle get lucky. Her floors 11 and 12 take about
 29% each either way. The progression test checks the first two towers only
 until this is settled.
 
+## Speed alone nearly carries the Knight at the Needle's top
+
+Found 2026-12-03, when the gate shop was removed (which reshuffles every
+seed's rolls, as the shop drew from the same random stream) and the Needle
+went one depth deeper (`baseDepth` 36 to 37) to keep it longer than the
+Ziggurat. `npm run balance`, 12 seeds: at the Needle's F12 (Knight, level
+96) putting every point in speed reaches 27.7 rooms against 27.1 for an even
+split, which fails the build rule. Before the change it was 21.8 against
+27.6 at level 93, and F8 was already leaning that way (1003 best, 22.5). The
+pinned seed of `splits.test.ts` passes. Speed feeds hits, cooldowns and so
+echoes, and by level 95 gear gives the Knight enough health and armor that
+the points need not. Measure with the quarter-split sweep before retuning.
+
+Other effects of the same change (12 seeds, before → after, median
+minutes): Knight Spire 95 → 107, Fangs 136 → 145, Beacon 167 → 194,
+Ziggurat 304 → 317, Needle 219 → 260; Spellwright 108 → 105, 168 → 172,
+272 → 265, 211 → 240, 289 → 387. The Needle's wall rule and the Beacon's
+parity rule pass now; the Needle's parity sits at 1.49x (line 1.5x), the
+Spellwright slower. Gold spent stays 68 to 88% of gold earned (tempering
+and tree resets take it).
+
 ## The camera's zoom can restart the gate countdown under a resting mouse
 
 Found 2026-12-02. After a climb the camera zooms back out to the tower map,
@@ -262,7 +283,6 @@ real pointer move.
 Found 2026-12-03, when the Build, Tree and Items tabs gave way to the
 progress chart and the build planner became the one place to change a build.
 The Items tab drew every kind for the class by slot with the ones still to be
-found in shadow ("13 / 13 kinds"); the planner lists only what you own and
-what the shop offers. A player can no longer see which kinds exist that they
+found in shadow ("13 / 13 kinds"); the planner lists only what you own. A player can no longer see which kinds exist that they
 have never come across. If that is missed, the place for it is the planner's
 item slots (a shadowed tile per kind not owned), not the panel.

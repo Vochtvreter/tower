@@ -131,8 +131,6 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
     g.save.seed = climbSeed(n);
     g.save.autoClimb = false;
-    // Orders would be bought on the way back in and spoil the gold count.
-    g.save.orders = [];
     const c = hero(g);
     if (options.build) {
       c.equipment = wornBy(c, options.build);
@@ -140,7 +138,6 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       c.skills = [...options.build.skills];
     }
     // What is worn is the collection's one of its kind, so a find must beat it to take its place.
-    // A shop item tried on counts as bought; otherwise a lesser find of its kind would replace it.
     for (const item of Object.values(c.equipment)) {
       const at = g.save.collection.findIndex((i) => i.base === item.base);
       if (at >= 0) g.save.collection[at] = item;

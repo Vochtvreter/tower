@@ -28,7 +28,7 @@ function Hud() {
         <span class="hud-run">{game.save.runCount > 0 ? `Run ${game.save.runCount}` : 'First climb'}</span>
       </div>
       <div class="hud-right">
-        <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in the shop (in the build planner, Plan) and on upgrades.')}>
+        <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in the build planner (Plan) on tempering items and on resetting the skill tree.')}>
           <Coin size={18} />
           <span key={game.save.gold} class="gold-pop">
             {fmt(game.save.gold)}

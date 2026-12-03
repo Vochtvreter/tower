@@ -1,5 +1,5 @@
 import { CLASSES, ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
-import { buyPrice, canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
+import { canUse, cleaveEvery, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';
 import type { BonusStat, ClassId, Item, Run } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -175,7 +175,7 @@ export function StatLines({ item, against }: { item: Item; against?: Item }) {
 
 interface ItemTileProps {
   item?: Item;
-  where?: 'worn' | 'owned' | 'shop' | 'loot';
+  where?: 'worn' | 'owned' | 'loot';
   selected?: boolean;
   /** Mark the tile as the one worn in its slot. */
   worn?: boolean;
@@ -341,12 +341,11 @@ export function Tooltip() {
       <StatLines item={item} against={usable ? worn : undefined} />
       <EffectLines item={item} against={usable ? worn : undefined} />
       <div class="tip-note">{tip.where === 'worn' ? 'Equipped' : tip.where === 'loot' ? lootNote(item) : versus(item)}</div>
-      <div class="tip-foot">
-        <span>{worn && usable ? 'Changes are against what you wear' : ''}</span>
-        {tip.where === 'shop' && (
-          <span class="price"><Coin size={14} />{fmt(buyPrice(item))}</span>
-        )}
-      </div>
+      {worn && usable && (
+        <div class="tip-foot">
+          <span>Changes are against what you wear</span>
+        </div>
+      )}
     </div>
   );
 }

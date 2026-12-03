@@ -78,8 +78,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   or an equip-best to the game: choosing kinds is the player's job. The
   balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
   and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
-  higher up a tower, a little better from bosses, uniques only from bosses;
-  the shop never sells above rare. Gold can temper an item in the
+  higher up a tower, a little better from bosses, uniques only from bosses.
+  There is no shop: gear is found. Gold can temper an item in the
   collection a step at a time (`temperStep`): its quality up by
   `QUALITY_STEP` to `QUALITY_MAX`, then a rarity up to `TEMPER_MAX` (epic),
   at `temperPrice` (`TEMPER_COST`, `QUALITY_STEP_COST` in `data.ts`), through
@@ -274,7 +274,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The panel shows; the planner changes. The main screen's panel is the
   climber, the build bar (forecast and the Plan build button, which counts
   the `chores()` waiting in the planner) and the progress chart. Every change
-  to the build (points, skills, items, the shop, tempering, a tree reset) is
+  to the build (points, skills, items, tempering, a tree reset) is
   made in the build planner and forecast before it is applied; do not add
   build controls to the panel. Change class and resetting progress are in
   Settings.

@@ -32,8 +32,7 @@ describe('forecast', () => {
   it('does not depend on where the real dice stand', () => {
     const a = atGate('knight', 1);
     const b = atGate('knight', 999);
-    // Only the seed differs between the two saves (the shop is random, the climber is not).
-    b.save.shop = a.save.shop;
+    // Only the seed differs between the two saves.
     b.save.nextItemId = a.save.nextItemId;
     expect(forecast(a.save)).toEqual(forecast(b.save));
   });
@@ -93,7 +92,7 @@ describe('forecast', () => {
     expect(forecast(g.save)).toEqual(tried);
   });
 
-  it('forecasts a shop item tried on the same as buying it', () => {
+  it('forecasts an item tried on the same as storing and wearing it', () => {
     // A worse find of the same kind must not take the tried item's place mid-climb.
     const g = atGate();
     const c = hero(g);
@@ -101,13 +100,12 @@ describe('forecast', () => {
     const tried: Build['equipment'] = {};
     let id = 9100;
     for (const [slot, base] of Object.entries(kinds) as [keyof typeof kinds, string][]) {
-      // The collection holds a plain one of the kind; the shop has a much better one.
+      // The collection holds a plain one of the kind; the one tried on is much better.
       g.save.collection = g.save.collection.filter((i) => i.base !== base);
       const plain: Item = { id: id++, base, rarity: 'common', tier: 1 };
       g.save.collection.push(plain);
       c.equipment[slot] = plain;
       tried[slot] = { id: id++, base, rarity: 'legendary', tier: 1 };
-      g.save.shop.push(tried[slot]);
     }
     const options = { climbs: 40, build: buildOf(g, { equipment: tried }) };
     const bought: Game = JSON.parse(JSON.stringify(g)) as Game;
