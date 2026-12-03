@@ -113,6 +113,12 @@ describe('the tune for the moment', () => {
     expect(themes.size).toBe(Object.keys(TOWERS).length);
   });
 
+  it('is the meditation tune while the climber meditates', () => {
+    const g = atGate();
+    expect(tuneFor('main', g.run, true)).toBe('meditation');
+    expect(tuneFor('main', g.run, false)).toBe('gate');
+  });
+
   it('turns to the boss theme when the climber walks into the boss room', () => {
     const g = atGate();
     beginClimb(g);

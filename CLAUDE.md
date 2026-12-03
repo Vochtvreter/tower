@@ -115,7 +115,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   batch; the screen replays that log at a pace the eye can follow
   (`SHOW_SECONDS`), so what it shows is what the search looked at, in order.
   The answer is a suggestion that opens in the planner; it never applies
-  itself.
+  itself. It has its own tune (`meditation` in `tunes.ts`, picked by
+  `tuneFor` while `ui.meditation` is set).
 - The meditation scene is pixel art at one size (355x200, four design pixels
   to an art pixel at 1420x800), painted by the Python scripts in
   `scripts/meditation-art/` (`make.sh`; needs Pillow) into PNGs in

@@ -663,7 +663,7 @@ function advance() {
   // Time away is made up for only up to a point.
   const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
-  setTune(live() ? tuneFor(ui.screen, game.run) : null);
+  setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {

@@ -12,8 +12,8 @@ import type { TowerTheme } from './game/data';
  * their key, and land on a note of the chord on the strong beats.
  */
 
-/** A tune for the gate, one per tower theme (so a new theme without a tune does not compile), and the boss fight. */
-export type TuneId = 'gate' | TowerTheme | 'boss';
+/** A tune for the gate, one per tower theme (so a new theme without a tune does not compile), the boss fight and meditating. */
+export type TuneId = 'gate' | TowerTheme | 'boss' | 'meditation';
 
 export const STEPS = 16;
 
@@ -163,6 +163,27 @@ export const TUNES: Record<TuneId, Tune> = {
     arp: '1...5...8...5...',
     drums: '....h.......h...',
   },
+  // Meditating on top of the tower: slow, long breaths of melody over held chords, no drums.
+  meditation: {
+    bpm: 60,
+    scale: 'D E F G A B C',
+    chords: ['Dm', 'F', 'C', 'G', 'Dm', 'Am', 'C', 'Dm'],
+    lead: [
+      'A4 - - - - - - - D5 - - - - - E5 -',
+      'F5 - - - - - - - C5 - - - - - . .',
+      'E5 - - - - - G5 - - - - - - - . .',
+      'D5 - - - - - - - B4 - - - - - - -',
+      'F5 - - - E5 - - - D5 - - - - - A4 -',
+      'C5 - - - - - - - E5 - - - D5 - - -',
+      'G4 - - - - - - - E5 - - - - - D5 -',
+      'D5 - - - - - - - - - - - . . . .',
+    ],
+    leadWave: 'sine',
+    leadVol: 0.1,
+    bass: 'R---------------',
+    arp: '1...5...8...5...',
+    drums: '................',
+  },
   // A boss: fast, falling a step every two bars and never quite resolving.
   boss: {
     bpm: 138,
@@ -287,12 +308,14 @@ export function stepSeconds(tune: Tune): number {
 /* ------------------------------------------------------------------ */
 
 /**
- * The tune for the moment: the gate theme on the menus and at the gate, the
+ * The tune for the moment: the meditation tune while the climber meditates,
+ * the gate theme on the menus and at the gate, the
  * tower's own theme on the climb, the boss theme from the moment the climber
  * walks into a boss room, and nothing over the fall and the clear, which
  * have their own sounds.
  */
-export function tuneFor(screen: string, run: Run | null): TuneId | null {
+export function tuneFor(screen: string, run: Run | null, meditating = false): TuneId | null {
+  if (meditating && screen === 'main') return 'meditation';
   if (screen !== 'main' || !run || run.phase === 'gate') return 'gate';
   if (run.phase === 'dead' || run.phase === 'victory') return null;
   const tower = TOWERS[run.towerId];
