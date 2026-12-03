@@ -1,7 +1,6 @@
-import { buyPrice, canUse, hero, itemSlot, unchosenRows, unspentPoints } from '../game/sim';
+import { canUse, hero, itemSlot, unchosenRows, unspentPoints } from '../game/sim';
 import { SLOTS } from '../game/types';
 import { game } from '../store';
-import { isUpgrade } from './common';
 
 /**
  * Something worth doing in the build planner before the next climb. The gate
@@ -9,7 +8,7 @@ import { isUpgrade } from './common';
  * them in a few words.
  */
 export interface Chore {
-  id: 'points' | 'skills' | 'empty' | 'shop';
+  id: 'points' | 'skills' | 'empty';
   icon: string;
   /** The full sentence, for the gate card. */
   text: string;
@@ -31,7 +30,5 @@ export function chores(): Chore[] {
   const usable = game.save.collection.filter((item) => canUse(item, c.classId));
   const empty = SLOTS.filter((slot) => !c.equipment[slot] && usable.some((item) => itemSlot(item) === slot)).length;
   if (empty > 0) out.push({ id: 'empty', icon: 'armor', text: `${plural(empty, 'empty slot', 'empty slots')} you have an item for`, short: plural(empty, 'empty slot', 'empty slots') });
-  const deals = game.save.shop.filter((item) => isUpgrade(item) && buyPrice(item) <= game.save.gold).length;
-  if (deals > 0) out.push({ id: 'shop', icon: 'coin', text: `${plural(deals, 'upgrade', 'upgrades')} you can afford in the shop`, short: plural(deals, 'shop upgrade', 'shop upgrades') });
   return out;
 }

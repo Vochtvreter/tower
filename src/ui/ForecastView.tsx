@@ -169,7 +169,7 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
  * The build bar, at the top of the panel: where the next climb is likely to
  * end and what it earns, and the way into the build planner, which is where
  * every change to the build is made. The Plan button counts what is waiting
- * there (points to place, a skill to choose, an empty slot, a shop upgrade).
+ * there (points to place, a skill to choose, an empty slot).
  */
 function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {
   const todo = chores();

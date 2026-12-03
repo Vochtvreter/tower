@@ -167,7 +167,7 @@ build planner, one button away. The climb keeps running while you plan.
   change is smaller than the luck between one climb and the next.
 - **Build planner.** The one place to change your build. The Plan build
   button in the build bar opens it, and counts what is waiting there (points
-  to place, a skill to choose, an empty slot, a shop upgrade). Nothing changes
+  to place, a skill to choose, an empty slot). Nothing changes
   until you apply: move stat points, choose skills, and try on anything you
   wear, carry or could buy. A strip in its header follows the climb behind it,
   so planning never hides a fall. It simulates 100,
