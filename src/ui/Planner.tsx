@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, RARITY_COLOR, RARITY_NAME, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TEMPER_MAX, QUALITY_MAX, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
+import type { TowerRule } from '../game/data';
 import {
   temperItem,
   temperPrice,
@@ -84,7 +85,57 @@ function StatChange({ stat, now, planned }: { stat: BonusStat; now: number; plan
   return <span class={`diff ${d > 0 ? 'up' : 'down'}`}>{`${d > 0 ? '+' : '−'}${statText(stat, Math.abs(d))}`}</span>;
 }
 
-function PointRow({ plan, stat, left }: { plan: Plan; stat: StatId; left: number }) {
+/**
+ * The stat bars show how a build is balanced: each stat is counted in what a
+ * stat point buys of it, so the four share one unit, and the biggest fills its
+ * bar. An even build has four full bars; a short one is a stat behind the
+ * others. The bright end of each bar is what the points placed in it bought.
+ */
+interface StatBars {
+  /** Each stat's worth in points. */
+  worth: Record<StatId, number>;
+  /** Every stat's worth added up. */
+  total: number;
+  /** The biggest stat's worth: a full bar. */
+  top: number;
+  /** Each stat's worth that its points bought. */
+  fromPoints: Record<StatId, number>;
+}
+
+function statBars(c: Character, stats: HeroStats, rule: TowerRule | undefined): StatBars {
+  // The same climber with no points placed: what is left is the class and the gear.
+  const bare = heroStats({ ...c, points: { health: 0, armor: 0, power: 0, speed: 0 } }, rule);
+  const worth = {} as Record<StatId, number>;
+  const fromPoints = {} as Record<StatId, number>;
+  for (const s of STAT_IDS) {
+    const v = statValue(stats, s);
+    worth[s] = v / POINT_VALUE[s];
+    fromPoints[s] = Math.max(0, Math.min(v, v - statValue(bare, s))) / POINT_VALUE[s];
+  }
+  return { worth, fromPoints, total: STAT_IDS.reduce((n, s) => n + worth[s], 0), top: Math.max(...STAT_IDS.map((s) => worth[s])) };
+}
+
+function StatBar({ stat, bars }: { stat: StatId; bars: StatBars }) {
+  const color = STAT_INFO[stat].color;
+  const fill = (w: number) => (bars.top > 0 ? Math.max(0, Math.min(1, w / bars.top)) : 0);
+  const all = fill(bars.worth[stat]);
+  const mine = Math.min(all, fill(bars.fromPoints[stat]));
+  return (
+    <div class="bar thin" aria-hidden="true">
+      <div class="bar-fill bar-base" style={css({ transform: `scaleX(${all})`, background: color })} />
+      <div class="bar-fill" style={css({ transform: `translateX(${(all - mine) * 100}%) scaleX(${mine})`, background: color })} />
+    </div>
+  );
+}
+
+/** What a stat's bar shows, in words. */
+function barText(stat: StatId, bars: StatBars): string {
+  const pct = bars.total > 0 ? Math.round((bars.worth[stat] / bars.total) * 100) : 0;
+  const mine = bars.fromPoints[stat] > 0 ? ' The bright end is what the points placed in it buy.' : '';
+  return `Counting each stat in what a point buys of it, this plan puts ${pct}% of the build in ${STAT_INFO[stat].name.toLowerCase()}. The biggest stat fills its bar, so an even build has four full bars.${mine}`;
+}
+
+function PointRow({ plan, stat, left, bars }: { plan: Plan; stat: StatId; left: number; bars: StatBars }) {
   const c = hero(game);
   const info = STAT_INFO[stat];
   const moved = plan.points[stat] - c.points[stat];
@@ -101,15 +152,18 @@ function PointRow({ plan, stat, left }: { plan: Plan; stat: StatId; left: number
   return (
     <div class="plan-point">
       <Sprite name={stat} size={26} />
-      <span class="grow" {...tipProps(info.name, `${info.hint} Each point adds ${per}.`)}>
-        {info.name}
-        {weighed !== 0 && (
-          <span class={`weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}>
-            {' '}
-            {weighed > 0 ? '+' : '−'}
-            {Math.round(WEIGH * 100)}%
-          </span>
-        )}
+      <span class="grow plan-point-mid" {...tipProps(info.name, `${info.hint} Each point adds ${per}. ${barText(stat, bars)}`)}>
+        <span>
+          {info.name}
+          {weighed !== 0 && (
+            <span class={`weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}>
+              {' '}
+              {weighed > 0 ? '+' : '−'}
+              {Math.round(WEIGH * 100)}%
+            </span>
+          )}
+        </span>
+        <StatBar stat={stat} bars={bars} />
       </span>
       <b>{plan.points[stat]}</b>
       <span class={`diff ${moved > 0 ? 'up' : moved < 0 ? 'down' : ''}`}>{moved === 0 ? '' : `${moved > 0 ? '+' : '−'}${Math.abs(moved)}`}</span>
@@ -478,6 +532,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const nowStats = heroStats(c, TOWERS[towerId]?.rule);
   const planStats = heroStats(draft, TOWERS[towerId]?.rule);
   const changed = buildKey(c, towerId, build) !== buildKey(c, towerId);
+  const bars = statBars(draft, planStats, TOWERS[towerId]?.rule);
 
   const budget = (c.level - 1) * POINTS_PER_LEVEL;
   const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
@@ -543,7 +598,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? `${pointsText(POINTS_PER_LEVEL)} every level` : 'Shift-click moves 5'}</span>
               </div>
               {STAT_IDS.map((stat) => (
-                <PointRow key={stat} plan={plan} stat={stat} left={left} />
+                <PointRow key={stat} plan={plan} stat={stat} left={left} bars={bars} />
               ))}
             </section>
             <section class="block">
