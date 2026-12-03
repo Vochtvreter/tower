@@ -40,6 +40,7 @@ import { css } from './css';
 import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
 import { Hold } from './Hold';
 import { Sprite } from './sprites';
+import { chores } from './chores';
 
 /** Turn the planner's draft into a build, falling back to what is worn for items that are gone. */
 function planBuild(plan: Plan): Build {
@@ -222,8 +223,9 @@ function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Buil
     ...game.save.collection.filter((item) => fits(item) && item.id !== worn?.id).map((item) => ({ item, where: 'owned' as const })),
   ];
   const chosen = build.equipment[slot];
+  // An empty slot with something to put in it is waiting, like an unplaced point.
   return (
-    <div class="plan-slot">
+    <div class={`plan-slot ${!chosen && options.length > 0 ? 'todo' : ''}`}>
       <div class="row-between baseline">
         <span class="plan-slot-name">{SLOT_NAME[slot]}</span>
         <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}${itemEffect(chosen) ? ` · ${itemEffect(chosen)!.text}` : ''}` : 'Nothing to wear here yet'}</span>
@@ -468,10 +470,17 @@ function PlannerBody({ plan }: { plan: Plan }) {
     });
   const cardRow = shownRow(c);
 
+  // What the plan still leaves undone of what the build bar counts (points, open rows, empty slots):
+  // each box glows until the plan fills it, and Apply glows once the plan has filled them all.
+  const waitingRows = rows.filter((row, i) => c.level >= row.level && !chosenIn({ classId: c.classId, skills: build.skills }, i)).length;
+  const emptySlots = SLOTS.filter((slot) => !build.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
+  const planDone = left <= 0 && waitingRows === 0 && emptySlots === 0;
+  const applyNext = planDone && !settled && !problem && chores().length > 0;
+
   return (
         <div class="planner-body">
           <div class="planner-col">
-            <section class="block">
+            <section class={`block ${left > 0 ? 'todo' : ''}`}>
               <div class="row-between">
                 <h2>Stat points</h2>
                 <span class={left > 0 ? 'points' : 'muted fs14'}>{left > 0 ? `${left} left to place` : budget === 0 ? `${pointsText(POINTS_PER_LEVEL)} every level` : 'Shift-click moves 5'}</span>
@@ -480,7 +489,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 <PointRow key={stat} plan={plan} stat={stat} left={left} bars={bars} />
               ))}
             </section>
-            <section class="block">
+            <section class={`block ${waitingRows > 0 ? 'todo' : ''}`}>
               <div class="row-between">
                 <h2>{skillsTitle(c.classId)}</h2>
                 <span
@@ -500,7 +509,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                   const planned = chosenIn({ classId: c.classId, skills: build.skills }, i);
                   const state = !open ? 'locked' : !chosen && !planned ? 'waiting' : chosen && planned !== chosen ? 'swap' : '';
                   return (
-                    <div key={i} class={`plan-row ${state} ${cardRow === i ? 'shown' : ''}`}>
+                    <div key={i} class={`plan-row ${state} ${state === 'waiting' ? 'todo' : ''} ${cardRow === i ? 'shown' : ''}`}>
                       {row.skills.map((id) => {
                         const on = build.skills.includes(id);
                         return (
@@ -519,7 +528,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
           </div>
 
           <div class="planner-col">
-            <section class="block grow">
+            <section class={`block grow ${emptySlots > 0 ? 'todo' : ''}`}>
               <div class="row-between">
                 <h2>Items</h2>
                 <span class="row8">
@@ -665,7 +674,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
               <div class="row8">
                 <button
                   type="button"
-                  class="btn good grow"
+                  class={`btn good grow ${applyNext ? 'todo' : ''}`}
                   disabled={settled || !!problem}
                   onClick={() =>
                     act(() => {
