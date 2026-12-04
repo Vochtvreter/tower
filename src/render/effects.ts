@@ -499,16 +499,16 @@ export function motes(still: boolean): FxNode {
 /* Numbers that float up from a hit (`.float` in styles.css)            */
 /* ================================================================== */
 const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [number, number, string] }> = {
-  dmg: { size: 20, color: '#ffb84a' },
-  big: { size: 28, color: '#ffe9a8', shadow: [3, 3, '#0b0a14'] },
-  hurt: { size: 20, color: '#ff5d6c' },
+  dmg: { size: 15, color: '#ffb84a' },
+  big: { size: 20, color: '#ffe9a8', shadow: [2, 2, '#0b0a14'] },
+  hurt: { size: 17, color: '#ff5d6c' },
   block: { size: 11, color: '#9cc3f0' },
-  heal: { size: 16, color: '#8be05c' },
+  heal: { size: 14, color: '#8be05c' },
   ward: { size: 12, color: '#9ff7e6' },
-  crit: { size: 30, color: '#fff3c4', shadow: [3, 3, '#b3401f'] },
+  crit: { size: 22, color: '#fff3c4', shadow: [2, 2, '#b3401f'] },
   gold: { size: 14, color: '#ffd166' },
   poison: { size: 12, color: '#a5ec7c' },
-  burn: { size: 15, color: '#ff9a4a' },
+  burn: { size: 13, color: '#ff9a4a' },
   status: { size: 12, color: '#f4c4ff' },
 };
 const RISE = clip(1.25, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.5, o: 0 }], [0.14, { y: 0, s: 1.18, o: 1 }], [0.28, { y: -4, s: 1 }], [0.75, { o: 1 }], [1, { y: -48, s: 0.95, o: 0 }]], { hold: true, scaled: false });

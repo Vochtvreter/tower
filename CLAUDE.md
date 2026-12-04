@@ -246,7 +246,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `animation-fill-mode: both`. The climber's effects must not bury the
   monster they land on: anything drawn over an enemy goes in `onFoe` (in
   `effects.ts`, a little see-through, `ON_FOE`) and stays about the enemy's
-  size or smaller, with small glows. Text is stamped from cached glyph images, as
+  size or smaller, with small glows. Numbers that float off an enemy rise
+  in a band above its name plate, at most `FOE_FLOATS` at once (older ones
+  fade), and the climber's above its own plate (`floatAt` in `FxLayer.tsx`),
+  so neither hides a figure or a health bar. Text is stamped from cached glyph images, as
   setting a canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how

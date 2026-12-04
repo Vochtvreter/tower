@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, uses } from '../game/sim';
-import type { Run } from '../game/types';
+import type { Dying, Enemy, Run } from '../game/types';
 import { game, heroStatsNow, ui } from '../store';
 import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
@@ -8,7 +8,7 @@ import type { FxRun } from '../render/fx';
 import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
-import { MOVE_LOOKS, shakingMove } from '../render/looks';
+import { foeLook, MOVE_LOOKS, shakingMove } from '../render/looks';
 import { clip, play } from '../render/anim';
 import type { Clip } from '../render/anim';
 import { SceneContext } from './SceneLayer';
@@ -73,20 +73,60 @@ interface FxState {
   bulwarkAt: number | null;
   moves: FxRun[];
   foes: FxRun[];
-  floats: FxRun[];
+  floats: Float[];
   /** The room's motion: which jolt, quake and room started when. */
   shake: { key: string; clip: Clip | null; at: number };
   quake: { key: string; kind: string; at: number };
   scene: { key: string; at: number };
 }
 
-/** Where a floating number starts in the room. */
-function floatAt(kind: string, target: string, id: number): [number, number] {
+/** A floating number, and whether it floats over the enemy (those are kept few, see FOE_FLOATS). */
+type Float = FxRun & { foe: boolean; fading?: boolean };
+
+/**
+ * At most this many numbers float over an enemy at once; when another comes,
+ * the oldest fades out in FLOAT_FADE seconds. Fast hits (and the Needle's
+ * echoes) otherwise piled numbers into an unreadable heap over the enemy.
+ */
+const FOE_FLOATS = 4;
+const FLOAT_FADE = 0.15;
+/** Height of an enemy's name plate (name, health bar, status line), room pixels. */
+const PLATE_H = 32;
+
+/**
+ * Where a floating number starts in the room. The climber's float by the
+ * climber. The enemy's hits float in a band just above its name plate, in
+ * three staggered lanes, so they cover neither the monster nor its health;
+ * a word about it (Wounded, gold) shows on its upper body.
+ */
+function floatAt(kind: string, target: string, id: number, e: Enemy | Dying | null): [number, number] {
   const jitter = (id * 37) % 48;
-  const base = target === 'hero' ? HERO_X - 6 : ENEMY_MID - 36;
-  const top = kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status' ? 300 : kind === 'burn' ? 266 : kind === 'gold' ? 318 : 236;
-  const left = kind === 'block' ? HERO_X - 104 : base + jitter;
-  return [left, top - (id % 3) * 10];
+  if (target === 'hero' || !e) {
+    const base = target === 'hero' ? HERO_X - 6 : ENEMY_MID - 36;
+    // the climber's hits and heals float just above its plate (its top is about 232 with a ward bar)
+    const top = kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status' ? 300 : kind === 'burn' ? 266 : kind === 'gold' ? 318 : target === 'hero' ? 214 : 236;
+    // words about the climber (Blocked, Warded, Poisoned) stand beside it, clear of its plate
+    const word = target === 'hero' && (kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status');
+    const left = word ? HERO_X - 104 : base + jitter;
+    return [left, top - (id % 3) * 11];
+  }
+  const size = enemySizeOf(e);
+  const look = foeLook(e.type);
+  // .enemy-wrap stands 60px off the room's bottom, more for a flyer
+  const feet = ROOM_H - 60 - (look.lift ?? 0);
+  if (kind === 'status' || kind === 'gold') return [ENEMY_MID - 40 + (jitter >> 1), feet - size * 0.8 - (id % 3) * 8];
+  const [share, gap] = look.plate ?? [1, 10];
+  const lane = id % 3;
+  const top = feet - size * share - gap - PLATE_H - 20 - lane * 13;
+  return [ENEMY_MID - 52 + [0, 28, -14][lane] + (jitter >> 1), Math.max(68, top)];
+}
+
+/** Fade a number out now, to make room for a newer one. */
+function fadeOut(f: Float, now: number) {
+  const t = (now - f.at) / 1000;
+  f.node = { box: [0, 0, 0, 0], kids: [f.node], clip: clip(FLOAT_FADE, 'linear', [[0, { o: 1 }], [1, { o: 0 }]], { both: true, delay: t, scaled: false }) };
+  f.life = t + FLOAT_FADE;
+  f.fading = true;
 }
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
@@ -175,8 +215,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     if (node) s.foes.push(startFx(node, now, speed));
   }
   for (const f of newFloats) {
-    const [left, top] = floatAt(f.kind, f.target, f.id);
-    s.floats.push(startFx(floatFx(f.kind, f.kind === 'hurt' ? `-${f.text}` : f.text, left, top), now, 1));
+    const [left, top] = floatAt(f.kind, f.target, f.id, run.enemy ?? run.dying);
+    s.floats.push({ ...startFx(floatFx(f.kind, f.kind === 'hurt' ? `-${f.text}` : f.text, left, top), now, 1), foe: f.target === 'enemy' });
+  }
+  if (newFloats.length) {
+    const over = s.floats.filter((f) => f.foe && !f.fading);
+    for (const f of over.slice(0, Math.max(0, over.length - FOE_FLOATS))) fadeOut(f, now);
   }
 }
 
