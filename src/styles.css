@@ -661,10 +661,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
 .hero-wrap > .shadow { bottom: -12px; height: 9px; }
-.enemy-wrap { position: absolute; left: 463px; bottom: 60px; z-index: 2; }
+/* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
+.enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
-.enemy-wrap.elite { left: 447px; }
-.enemy-wrap.boss { left: 416px; }
+.enemy-wrap.elite { left: 431px; }
+.enemy-wrap.boss { left: 391px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
 .hero-wrap > .plate .plate-text span:last-child { font-weight: 700; font-size: 13px; }

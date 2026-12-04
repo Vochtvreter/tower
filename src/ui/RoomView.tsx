@@ -160,7 +160,7 @@ export function RoomView() {
   const view = heroView(run, c, stats);
   const heroMove = view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
   const timed = view.timed;
-  const enemySize = e ? enemySizeOf(e) : 96;
+  const enemySize = enemySizeOf(e ?? {});
   const leveled = view.leveled;
   const fighting = run.phase === 'fight';
 

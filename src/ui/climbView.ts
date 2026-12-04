@@ -13,15 +13,27 @@ import { skillNumbers, uses } from '../game/sim';
  * the effects are authored at 1.5x (AUTHORED) and drawn in `.authored`.
  */
 export const HERO_X = 250;
-export const ENEMY_X = 463;
+/** Left edge of an ordinary enemy's box; every enemy is centred on ENEMY_MID whatever its size. */
+export const ENEMY_X = 447;
+export const ENEMY_MID = 511;
 export const AUTHORED = 1.5;
 /** Run seconds a skill's pose is held before a basic attack may replace it. */
 export const SKILL_POSE = 0.45;
 /** Run seconds before an attack that an enemy starts winding up (less for fast attackers). */
 export const WINDUP = 0.45;
 
+/**
+ * An enemy's size in the room, design pixels: a little bigger than the climber
+ * (96), an elite bigger still and a boss well over twice its height. Whole
+ * multiples of the art's grid (32, a boss's 48), so pixels stay square.
+ */
 export function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
-  return e.boss ? 192 : e.elite ? 128 : 96;
+  return e.boss ? 240 : e.elite ? 160 : 128;
+}
+
+/** Left edge of an enemy's box in the room (`.enemy-wrap` in styles.css says the same). */
+export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }): number {
+  return ENEMY_MID - enemySizeOf(e) / 2;
 }
 
 export interface HeroView {
@@ -72,7 +84,7 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
 
 /** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */
 export function foePlace(e: Enemy | null): { left: number; feet: number } {
-  const left = 200 + ((e ? (e.boss ? 416 : e.elite ? 447 : ENEMY_X) : ENEMY_X) - HERO_X) * AUTHORED;
+  const left = 200 + ((e ? enemyLeftOf(e) : ENEMY_X) - HERO_X) * AUTHORED;
   const feet = 150 + (e ? foeLook(e.type).lift ?? 0 : 0) * AUTHORED;
   return { left, feet };
 }

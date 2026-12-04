@@ -35,6 +35,14 @@ const AT = {
   head: [330, 482] as const,
 };
 
+/**
+ * How strongly the climber's effects show over the enemy they land on: a
+ * little see-through, so the monster is never lost under its own hit.
+ */
+const ON_FOE = 0.78;
+/** Effects that land on the enemy, around its middle (`ey` above the floor), a little see-through (ON_FOE). */
+const onFoe = (ey: number, kids: FxNode[]): FxNode => at(...AT.enemy(ey), kids, { rest: { o: ON_FOE } });
+
 /* ================================================================== */
 /* The climber's moves                                                  */
 /* ================================================================== */
@@ -52,8 +60,8 @@ export interface MoveFxParams {
 function knightSlash(p: MoveFxParams): FxNode {
   // kSlashFx / kSlashFxB
   const m = p.alt ? -1 : 1;
-  return at(...AT.enemy(p.ey), [
-    bit('slash', 132, {
+  return onFoe(p.ey, [
+    bit('slash', 112, {
       clip: fx(
         0.26,
         'ease-out',
@@ -71,7 +79,7 @@ function spellBolt(p: MoveFxParams): FxNode {
     at(...AT.book, [at(0, 0, [bit('bolt', 72, { glow: ['#3fe0c5', 8] })], { clip: fx(0.17, 'ease-in-out', [[0, { y: 0 }], [0.5, { y: p.alt ? 20 : -24 }], [1, { y: 0 }]]) })], {
       clip: fx(0.17, 'linear', [[0, { x: 0, y: 0, o: 1 }], [0.92, { o: 1 }], [1, { x: 273, y: 213 - p.ey, o: 0 }]]),
     }),
-    at(...AT.enemy(p.ey), [bit('burst', 120, { clip: fx(0.28, 'ease-out', [[0, { o: 0, s: 0.3, rot: 0 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.25, rot: 45 }]], 0.15) })]),
+    onFoe(p.ey, [bit('burst', 88, { clip: fx(0.28, 'ease-out', [[0, { o: 0, s: 0.3, rot: 0 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.2, rot: 45 }]], 0.15) })]),
   ]);
 }
 
@@ -84,17 +92,17 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
   bulwark: null,
   /* ---- knight ---- */
   cleave: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // kLine, then the arc and its afterimage (kArc)
-      { box: [-200, -5, 400, 10], paint: { fill: streak('#fff3c4', '#ffffff') }, clip: fx(0.3, 'ease-out', [[0, { o: 0, rot: -8, sx: 0.1, sy: 1 }], [0.3, { o: 1, rot: -8, s: 1 }], [1, { o: 0, rot: -8, sx: 1.1, sy: 0.2 }]], 0.22) },
-      bit('slash', 250, { tone: 'ghost', clip: fx(0.4, 'ease-out', ARC, 0.25, { scaleFirst: true }) }),
-      bit('slash', 250, { glow: ['#ffc94a', 14], clip: fx(0.4, 'ease-out', ARC, 0.18, { scaleFirst: true }) }),
+      { box: [-140, -3, 280, 6], paint: { fill: streak('#fff3c4', '#ffffff') }, clip: fx(0.3, 'ease-out', [[0, { o: 0, rot: -8, sx: 0.1, sy: 1 }], [0.3, { o: 1, rot: -8, s: 1 }], [1, { o: 0, rot: -8, sx: 1.1, sy: 0.2 }]], 0.22) },
+      at(0, 0, [bit('slash', 170, { tone: 'ghost', clip: fx(0.4, 'ease-out', ARC, 0.25, { scaleFirst: true }) })], { rest: { o: 0.6 } }),
+      bit('slash', 170, { glow: ['#ffc94a', 6], clip: fx(0.4, 'ease-out', ARC, 0.18, { scaleFirst: true }) }),
     ]),
   bash: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // kRing, kPow
-      { box: [-70, -70, 140, 140], paint: { ring: 8, color: '#dbe4f0' }, clip: fx(0.42, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.12, { o: 0.9 }], [1, { o: 0, rot: 45, s: 1.6 }]], 0.2) },
-      { box: [-85, -85, 170, 170], paint: { sprite: 'impact', ink: '#9cc3f0' }, clip: fx(0.38, 'ease-out', POW, 0.2) },
+      { box: [-55, -55, 110, 110], paint: { ring: 6, color: '#dbe4f0' }, clip: fx(0.42, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.12, { o: 0.9 }], [1, { o: 0, rot: 45, s: 1.6 }]], 0.2) },
+      { box: [-60, -60, 120, 120], paint: { sprite: 'impact', ink: '#9cc3f0' }, clip: fx(0.38, 'ease-out', POW, 0.2) },
     ]),
   block: () =>
     at(...AT.guard, [
@@ -103,11 +111,11 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#eef3fa' }, clip: fx(0.34, 'ease-out', POW) },
     ]),
   rend: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // three gashes (kGash, kGashB), then kDrops
-      at(0, 0, [bit('gash', 150, { glow: ['#e5484d', 8], clip: fx(0.22, 'ease-out', GASH(1), 0.16, { scaleFirst: true }) })]),
-      at(26, -18, [bit('gash', 150, { glow: ['#e5484d', 8], clip: fx(0.22, 'ease-out', GASH(1), 0.22, { scaleFirst: true }) })]),
-      at(-26, 18, [bit('gash', 150, { glow: ['#e5484d', 8], clip: fx(0.22, 'ease-out', GASH(-1), 0.3, { scaleFirst: true }) })]),
+      at(0, 0, [bit('gash', 112, { glow: ['#e5484d', 5], clip: fx(0.22, 'ease-out', GASH(1), 0.16, { scaleFirst: true }) })]),
+      at(22, -16, [bit('gash', 112, { glow: ['#e5484d', 5], clip: fx(0.22, 'ease-out', GASH(1), 0.22, { scaleFirst: true }) })]),
+      at(-22, 16, [bit('gash', 112, { glow: ['#e5484d', 5], clip: fx(0.22, 'ease-out', GASH(-1), 0.3, { scaleFirst: true }) })]),
       {
         box: [-3, 10, 6, 6],
         paint: { squares: [[0, 0, '#ff5d6c'], [-30, -6, '#e5484d'], [28, 4, '#ff5d6c'], [-12, 20, '#e5484d'], [16, 26, '#ff5d6c']] },
@@ -148,8 +156,8 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
   ember: () =>
     at(...AT.ground, [
       // wGlyph under a flattened ring, wPillar flames, wCinders
-      at(0, 0, [{ box: [-115, -115, 230, 230], paint: { sprite: 'rune', ink: '#ff7a3c' }, glow: ['#ff7a3c', 10], clip: fx(0.8, 'ease-out', [[0, { o: 0, s: 0.2, rot: -90 }], [0.2, { o: 1, s: 1, rot: 0 }], [0.75, { o: 1, s: 1, rot: 60 }], [1, { o: 0, s: 1.15, rot: 90 }]]) }], { rest: { sy: 0.3 } }),
-      ...[[-106, 104, 0.14], [-75, 150, 0.22], [2, 104, 0.3]].map(([x, s, d]) => ({
+      at(0, 0, [{ box: [-115, -115, 230, 230], paint: { sprite: 'rune', ink: '#ff7a3c' }, glow: ['#ff7a3c', 6], clip: fx(0.8, 'ease-out', [[0, { o: 0, s: 0.2, rot: -90 }], [0.2, { o: 1, s: 1, rot: 0 }], [0.75, { o: 1, s: 1, rot: 60 }], [1, { o: 0, s: 1.15, rot: 90 }]]) }], { rest: { sy: 0.3 } }),
+      ...[[-80, 68, 0.14], [-48, 96, 0.22], [12, 68, 0.3]].map(([x, s, d]) => ({
         box: [x, -s, s, s] as [number, number, number, number],
         origin: [0.5, 1] as [number, number],
         paint: { sprite: 'flame' },
@@ -160,16 +168,16 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
         paint: { squares: [[0, 0, '#ffe9a8'], [-54, -30, '#ff7a3c'], [42, -62, '#ffc94a'], [-22, -92, '#ffe9a8'], [64, -12, '#ff7a3c'], [12, -132, '#ff7a3c']] },
         clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 30 }], [0.3, { o: 1 }], [1, { o: 0, y: -70 }]], 0.22),
       },
-    ]),
+    ], { rest: { o: ON_FOE } }),
   frost: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // wShard from four sides, wCrystal, wFlakes
       ...[[-150, -190, -38, 0], [0, -230, 0, 0.05], [150, -190, 38, 0.1], [-220, -60, -75, 0.15]].map(([sx, sy, sr, d]) => ({
-        box: [-28, -28, 56, 56] as [number, number, number, number],
+        box: [-22, -22, 44, 44] as [number, number, number, number],
         paint: { sprite: 'shard' },
         clip: fx(0.24, 'ease-in', [[0, { o: 0, x: sx, y: sy, rot: sr, s: 0.6 }], [0.2, { o: 1 }], [0.9, { o: 1 }], [1, { o: 0, x: 0, y: 0, rot: sr, s: 1.1 }]], d),
       })),
-      bit('frost', 150, { glow: ['#7fd4ff', 12], clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.2, { o: 0.95, s: 1.2 }], [0.35, { s: 1 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.45 }]], 0.26) }),
+      bit('frost', 112, { glow: ['#7fd4ff', 6], clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.2, { o: 0.85, s: 1.15 }], [0.35, { s: 1 }], [0.7, { o: 0.75, s: 1 }], [1, { o: 0, s: 1.3 }]], 0.26) }),
       {
         box: [-3, -3, 6, 6],
         paint: { squares: [[0, 0, '#e6f7ff'], [-70, -40, '#7fd4ff'], [66, -54, '#e6f7ff'], [-58, 50, '#e6f7ff'], [74, 38, '#7fd4ff'], [0, -86, '#7fd4ff'], [6, 80, '#e6f7ff']] },
@@ -177,18 +185,18 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       },
     ]),
   meteor: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // wMeteorFall with its trail, wMeteorBoom, wEmbers
       at(
         0,
         0,
         [
-          { box: [-12, -150, 24, 150], origin: [0.5, 1], rest: { rot: -35 }, paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0.95)'], [1, 'rgba(255, 122, 60, 0)']] } } },
-          bit('flame', 120, { glow: ['#ff7a3c', 14], rest: { rot: -135 } }),
+          { box: [-9, -130, 18, 130], origin: [0.5, 1], rest: { rot: -35 }, paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0.9)'], [1, 'rgba(255, 122, 60, 0)']] } } },
+          bit('flame', 88, { glow: ['#ff7a3c', 8], rest: { rot: -135 } }),
         ],
         { clip: fx(0.34, 'ease-in', [[0, { o: 0, x: -260, y: -380, s: 0.6 }], [0.15, { o: 1 }], [0.95, { o: 1, x: 0, y: 0, s: 1 }], [1, { o: 0, s: 1.2 }]]) },
       ),
-      { box: [-105, -105, 210, 210], paint: { sprite: 'impact', ink: '#ff7a3c' }, rest: { o: 0 }, clip: fx(0.45, 'ease-out', [[0, { o: 0, s: 0.2, rot: 0 }], [0.25, { o: 1, s: 1.1, rot: 15 }], [1, { o: 0, s: 1.5, rot: 30 }]], 0.32) },
+      { box: [-70, -70, 140, 140], paint: { sprite: 'impact', ink: '#ff7a3c' }, rest: { o: 0 }, clip: fx(0.45, 'ease-out', [[0, { o: 0, s: 0.2, rot: 0 }], [0.25, { o: 1, s: 1.1, rot: 15 }], [1, { o: 0, s: 1.4, rot: 30 }]], 0.32) },
       {
         box: [-3, -3, 6, 6],
         paint: { squares: [[0, 0, '#ffe9a8'], [-70, -40, '#ff7a3c'], [60, -60, '#ffc94a'], [-40, 30, '#ff7a3c'], [80, 20, '#ffe9a8'], [10, -90, '#ff7a3c'], [-90, -4, '#ffc94a']] },
@@ -196,12 +204,12 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       },
     ]),
   tomb: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // wSeal, wSlab, wTombShard
-      { box: [-100, -100, 200, 200], paint: { sprite: 'rune', ink: '#f4efe1' }, tone: 'iceseal', glow: ['#7fd4ff', 10], clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2, sy: 0.06, rot: 0 }], [0.3, { o: 1 }], [1, { o: 0, sx: 1.1, sy: 0.3, rot: 90 }]], 0, { scaleFirst: true }) },
-      { box: [-70, -90, 140, 170], paint: { fill: 'rgba(230, 247, 255, 0.55)', inset: [6, '#e6f7ff'], shadow: [24, '#7fd4ff'] }, clip: fx(0.5, 'ease-out', [[0, { o: 0, sx: 1.6, sy: 0.2 }], [0.4, { o: 1, sx: 1, sy: 1.05 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.05 }]], 0.12) },
+      { box: [-100, -100, 200, 200], paint: { sprite: 'rune', ink: '#f4efe1' }, tone: 'iceseal', glow: ['#7fd4ff', 6], clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2, sy: 0.06, rot: 0 }], [0.3, { o: 1 }], [1, { o: 0, sx: 1.1, sy: 0.3, rot: 90 }]], 0, { scaleFirst: true }) },
+      { box: [-70, -90, 140, 170], paint: { fill: 'rgba(230, 247, 255, 0.28)', inset: [4, '#e6f7ff'], shadow: [12, '#7fd4ff'] }, clip: fx(0.5, 'ease-out', [[0, { o: 0, sx: 1.6, sy: 0.2 }], [0.4, { o: 1, sx: 1, sy: 1.05 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.05 }]], 0.12) },
       ...[[-110, -100], [110, -90], [-90, 80], [100, 70]].map(([sx, sy]) => ({
-        box: [-24, -24, 48, 48] as [number, number, number, number],
+        box: [-18, -18, 36, 36] as [number, number, number, number],
         paint: { sprite: 'shard' },
         clip: fx(0.4, 'ease-out', [[0, { o: 1, x: 0, y: 0, s: 0.6 }], [1, { o: 0, x: sx, y: sy, s: 1.1, rot: 80 }]], 0.4),
       })),
@@ -222,16 +230,16 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       ),
     ]),
   storm: (p) =>
-    at(...AT.enemy(p.ey), [
+    onFoe(p.ey, [
       // wSky (one soft flash), wStrike, kPow
       ...(p.still ? [] : [{ box: [-592, p.ey - 744, 900, 744] as [number, number, number, number], paint: { fill: '#e6f7ff' }, clip: fx(0.3, 'ease-out', [[0, { o: 0 }], [0.15, { o: 0.09 }], [1, { o: 0 }]], 0.1) }]),
       {
-        box: [-96, -500, 170, 510],
-        glow: ['#7fd4ff', 10],
+        box: [-68, -480, 120, 480],
+        glow: ['#7fd4ff', 6],
         clip: fx(0.36, 'steps', [[0, { o: 1 }], [0.3, { o: 0.25 }], [0.45, { o: 1 }], [0.68, { o: 0.3 }], [0.82, { o: 0.9 }], [1, { o: 0 }]], 0.1),
-        kids: [0, 1, 2].map((i) => ({ box: [0, i * 170, 170, 170] as [number, number, number, number], paint: { sprite: 'lightning' } })),
+        kids: [0, 1, 2, 3].map((i) => ({ box: [0, i * 120, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
       },
-      { box: [-75, -75, 150, 150], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
+      { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
     ]),
 };
 
@@ -391,7 +399,7 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
     // iceIn: held inside a block of ice
     out.push({
       box: [w * 0.09, w * 0.08, w * 0.82, w * 0.92],
-      paint: { fill: { angle: 160, stops: [[0, 'rgba(230, 247, 255, 0.5)'], [0.4, 'rgba(127, 212, 255, 0.25)'], [1, 'rgba(59, 143, 196, 0.35)']] }, inset: [4, 'rgba(230, 247, 255, 0.7)'], shade: [8, 'rgba(255, 255, 255, 0.25)'], shadow: [18, 'rgba(127, 212, 255, 0.55)'] },
+      paint: { fill: { angle: 160, stops: [[0, 'rgba(230, 247, 255, 0.3)'], [0.4, 'rgba(127, 212, 255, 0.12)'], [1, 'rgba(59, 143, 196, 0.22)']] }, inset: [4, 'rgba(230, 247, 255, 0.55)'], shade: [6, 'rgba(255, 255, 255, 0.18)'], shadow: [10, 'rgba(127, 212, 255, 0.4)'] },
       clip: clip(0.3, 'ease-out', [[0, { o: 0, s: 1.3 }], [1, { o: 1, s: 1 }]]),
     });
   }

@@ -165,8 +165,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `src/ui/lanternKit.ts`; a figure may add its own palette keys),
   written as rows of palette keys on a 32px grid (48px for a boss) and used
   exactly as drawn; the rim light is added in code. Draw them at whole
-  multiples of the grid (96, 128, 160px; 192px for a boss) so pixels stay
-  square. A part's pivot in its rig is its hand, neck or shoulder as a
+  multiples of the grid so pixels stay square: the climber is 96px in the
+  room, an enemy 128, an elite 160 and a boss 240 (`enemySizeOf` in
+  `climbView.ts`, all centred on `ENEMY_MID`), so monsters stand a little
+  taller than the climber and bosses well over twice its height. A part's pivot in its rig is its hand, neck or shoulder as a
   fraction of the grid, so moving a part in the art means moving its pivot.
 - Enemy animations work the same way from what the simulation already exposes:
   `enemyAttackSeq` and `enemyHurtSeq` replay the attack and flinch, the wind-up
@@ -241,7 +243,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   CSS effects were: each node is a box in its parent's coordinates, turns
   about its own origin, may have a clip and paints one thing (a sprite, a
   fill or gradient, a ring, box-shadow squares, or text). `both` is
-  `animation-fill-mode: both`. Text is stamped from cached glyph images, as
+  `animation-fill-mode: both`. The climber's effects must not bury the
+  monster they land on: anything drawn over an enemy goes in `onFoe` (in
+  `effects.ts`, a little see-through, `ON_FOE`) and stays about the enemy's
+  size or smaller, with small glows. Text is stamped from cached glyph images, as
   setting a canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how

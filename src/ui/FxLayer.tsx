@@ -12,7 +12,7 @@ import { MOVE_LOOKS, shakingMove } from '../render/looks';
 import { clip, play } from '../render/anim';
 import type { Clip } from '../render/anim';
 import { SceneContext } from './SceneLayer';
-import { aimAt, AUTHORED, ENEMY_X, enemySizeOf, foePlace, HERO_X, heroView } from './climbView';
+import { aimAt, AUTHORED, ENEMY_MID, enemySizeOf, foePlace, HERO_X, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 
@@ -83,7 +83,7 @@ interface FxState {
 /** Where a floating number starts in the room. */
 function floatAt(kind: string, target: string, id: number): [number, number] {
   const jitter = (id * 37) % 48;
-  const base = target === 'hero' ? HERO_X - 6 : ENEMY_X + 12;
+  const base = target === 'hero' ? HERO_X - 6 : ENEMY_MID - 36;
   const top = kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status' ? 300 : kind === 'burn' ? 266 : kind === 'gold' ? 318 : 236;
   const left = kind === 'block' ? HERO_X - 104 : base + jitter;
   return [left, top - (id % 3) * 10];
@@ -166,8 +166,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
     const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still });
-    // An echo (the Needle's rule) replays the effect in violet glass, a little fainter.
-    if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.8 } } : node, now, speed));
+    // An echo (the Needle's rule) replays the effect in violet glass, fainter, so the pair does not bury the enemy.
+    if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.55 } } : node, now, speed));
   }
   if (newFoe && e) {
     const { left, feet } = foePlace(e);
