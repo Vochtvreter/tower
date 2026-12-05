@@ -140,6 +140,8 @@ export interface Design {
   gate: boolean;
   /** Experience from kills, as a share of the game's own (below 1: slower levels). */
   xpScale: number;
+  /** The highest level in this set of towers (0: none). Experience past it is not kept. */
+  levelCap: number;
   /** The yields costs are sized from, per class; defaults to YIELD. */
   yields?: Record<string, Record<string, number>>;
   /** Signature steps per tower for each piece, each bought with one of that tower's rares. */
@@ -153,7 +155,7 @@ export interface Design {
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
   common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
-  upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
+  upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, levelCap: 0, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
 };
 
 /** How big gear is at a rank (0 to 50), as a multiple of a tier I common item. */
@@ -460,6 +462,7 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
     }
     step(g, DT);
     t += DT;
+    if (d.levelCap > 0) capLevel(g, d.levelCap);
     if (!pinned(g)) pinGear(g);
     const dying = g.run!.dying;
     if (dying && dying !== seen) {
@@ -475,6 +478,14 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
     }
   }
   return { seconds: t, runs: g.save.runCount - runs0, news, gear, reached, spent };
+}
+
+/** Hold the climber at the set's level cap: a level gained past it is taken back before the gate can spend its point. */
+function capLevel(g: Game, cap: number) {
+  const c = hero(g);
+  if (c.level < cap) return;
+  c.level = cap;
+  c.xp = 0;
 }
 
 function snapshot(o: Record<string, number>) {
