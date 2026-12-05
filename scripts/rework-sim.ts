@@ -121,8 +121,17 @@ export interface Design {
   pity: number;
   /** Each reforge multiplies the piece's lines by 1 + this. */
   reforge: number;
-  /** After a first clear: 'push' moves on at once (as today's bot does), 'complete' farms until the band is bought, at most `farmCap` minutes. */
-  mode: 'push' | 'complete';
+  /**
+   * After a first clear: 'push' moves on at once (as today's bot does),
+   * 'complete' farms until the band is bought, at most `farmCap` minutes.
+   * 'goal' pushes like 'push', but after `stuck` minutes with no new floor it
+   * sets an experience goal: `farmFor` minutes in the tower and with the split
+   * that brought the most XP a minute so far (the newest tower or the one below,
+   * the bot's split or all power and speed), as a player meditating for XP would.
+   */
+  mode: 'push' | 'complete' | 'goal';
+  stuck: number;
+  farmFor: number;
   farmCap: number;
   /** Later towers' materials of a role may pay for earlier bands' ranks. */
   downPay: boolean;
@@ -162,7 +171,7 @@ export interface Design {
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
-  common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
+  common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', stuck: 20, farmFor: 20, farmCap: 120, downPay: true,
   upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, levelCap: 0, levels: [], pointScale: 1, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
 };
 
@@ -412,6 +421,8 @@ export interface Leg {
   runs: number;
   levelStart: number;
   level: number;
+  /** The level on the game's own curve (the same as `level` without a custom curve). */
+  gameLevel: number;
   /** Longest stretch with nothing new (level, purchase, floor), and with no new floor, in minutes. */
   quiet: number;
   dry: number;
@@ -432,6 +443,8 @@ export interface Leg {
   kills: number[];
   /** Minutes into the climb of each level-up. */
   levelUps: number[];
+  /** Of `minutes`, how many went to experience goals ('goal' mode). */
+  farming: number;
   stats: Record<Stat, number>;
 }
 
@@ -495,6 +508,60 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
     }
   }
   return { seconds: t, runs: g.save.runCount - runs0, news, gear, levelUps, reached, spent };
+}
+
+/**
+ * Push a tower to its first clear as a player with goals would: climb, and
+ * after `d.stuck` minutes with no new floor, spend `d.farmFor` minutes
+ * farming experience where it came fastest (see `Design.mode`). The time
+ * farming counts as the tower's: it is what the clear took. Capped climbers
+ * have nothing to farm for and keep pushing.
+ */
+function goalClimb(g: Game, towerId: string, k: number, d: Design, best: Record<string, number>) {
+  const p = g.save.towers[towerId];
+  const total = { seconds: 0, runs: 0, news: [] as number[], gear: [] as number[], levelUps: [] as number[], reached: {} as Record<number, number>, spent: 0, farmSeconds: 0 };
+  const add = (r: ReturnType<typeof climb>, track: boolean) => {
+    const at = total.seconds / 60;
+    total.runs += r.runs;
+    total.spent += r.spent;
+    total.gear.push(...r.gear.map((m) => m + at));
+    if (track) {
+      total.news.push(...r.news.map((m) => m + at));
+      total.levelUps.push(...r.levelUps.map((m) => m + at));
+      for (const [f, m] of Object.entries(r.reached)) if (total.reached[+f] === undefined) total.reached[+f] = m + at;
+    }
+    total.seconds += r.seconds;
+  };
+  const capped = () => d.levelCap > 0 && hero(g).level >= d.levelCap;
+  while (!p.cleared && total.seconds < 12 * 3600) {
+    let last = p.best, since = 0;
+    const stuck = () => {
+      since += DT;
+      if (p.best > last) {
+        last = p.best;
+        since = 0;
+      }
+      return p.cleared || (since >= d.stuck * 60 && !capped());
+    };
+    if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
+    add(climb(g, towerId, d, 12 * 3600 - total.seconds, stuck, true), true);
+    if (p.cleared || total.seconds >= 12 * 3600) break;
+    // An experience goal: the best (tower, split) tried so far, an untried one first.
+    const options = [TOWER_ORDER[k - 2], towerId].filter((t): t is string => !!t && towerOpen(g, t)).flatMap((t) => ['bot', 'power+speed'].map((s) => `${t}|${s}`));
+    const pick = options.find((o) => best[o] === undefined) ?? options.reduce((a, b) => (best[b] > best[a] ? b : a));
+    const [tower, split] = pick.split('|');
+    const xp0 = totalXp(g);
+    const level0 = hero(g).level;
+    enterTower(g, tower);
+    const r = climb(g, tower, d, d.farmFor * 60, () => false, false, true, split === 'bot' ? undefined : SPLITS[split]);
+    best[pick] = (totalXp(g) - xp0) / Math.max(1, r.seconds);
+    total.farmSeconds += r.seconds;
+    add(r, false);
+    // levels gained farming are noted when the climber comes back
+    for (let l = level0; l < hero(g).level; l++) total.levelUps.push(total.seconds / 60);
+    enterTower(g, towerId);
+  }
+  return total;
 }
 
 /**
@@ -581,6 +648,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
   const legs: Leg[] = [];
   const saves: string[] = [];
   const farms: ReturnType<typeof farmTrips>[] = [];
+  const farmBest: Record<string, number> = {};
   for (const towerId of TOWER_ORDER) {
     const k = TOWER_ORDER.indexOf(towerId) + 1;
     const u = rw(g);
@@ -592,7 +660,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     u.kills = [];
     enterTower(g, towerId);
     const p = g.save.towers[towerId];
-    const up = climb(g, towerId, d, 12 * 3600, () => p.cleared, true);
+    const up = d.mode === 'goal' ? goalClimb(g, towerId, k, d, farmBest) : climb(g, towerId, d, 12 * 3600, () => p.cleared, true);
     let farm = { seconds: 0, spent: 0 };
     if (p.cleared && d.mode === 'complete' && !bandDone(g, k, d)) farm = climb(g, towerId, d, d.farmCap * 60, () => bandDone(g, k, d), false);
     void progress;
@@ -612,8 +680,8 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const s = heroStats(hero(g));
     const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
     legs.push({
-      towerId, cleared: p.cleared, xp: totalXp(g) - xp0, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level,
-      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, kills: [...u.kills],
+      towerId, cleared: p.cleared, xp: totalXp(g) - xp0, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level, gameLevel: d.levels.length ? u.gameLevel : hero(g).level,
+      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, farming: ('farmSeconds' in up ? up.farmSeconds : 0) / 60, kills: [...u.kills],
       gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
       ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
       gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
@@ -662,10 +730,14 @@ function spreadShare(g: Game, share: Share) {
   for (const s of stats) while (c.points[s] < target[s] && unspentPoints(c) > 0 && allocate(g, s, 1));
 }
 
+/** Experience earned in all (the game's own level and XP under a custom curve). */
 function totalXp(g: Game): number {
   const c = hero(g);
-  let xp = c.xp;
-  for (let l = 1; l < c.level; l++) xp += xpToNext(l);
+  const u = rw(g);
+  const custom = u.gameLevel > 1 || u.gameXp > 0;
+  const level = custom ? u.gameLevel : c.level;
+  let xp = custom ? u.gameXp : c.xp;
+  for (let l = 1; l < level; l++) xp += xpToNext(l);
   return xp;
 }
 
