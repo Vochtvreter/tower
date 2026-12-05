@@ -19,6 +19,7 @@
 //   --json FILE     save every journey
 //   --calibrate     print each class's yields (YIELD in rework-sim.ts) from these journeys
 //   --farm          after each clear, half an hour in every open tower: what each brings per minute
+//   --splits        with --farm, also try ten stat splits in every tower (20 minutes each)
 //
 // Takes about 15 minutes on four cores with knockouts.
 const { Worker, isMainThread, parentPort } = require('node:worker_threads');
@@ -61,7 +62,8 @@ function options() {
     workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
     json: opt('--json', null),
     calibrate: args.includes('--calibrate'),
-    farm: args.includes('--farm'),
+    farm: args.includes('--farm') || args.includes('--splits'),
+    splits: args.includes('--splits'),
   };
 }
 
@@ -122,7 +124,7 @@ function rules(journeys, towers, classes) {
 async function main() {
   const o = options();
   const p = await load();
-  const opts = { mode: o.mode, knockout: o.knockout, farm: o.farm, ...o.set };
+  const opts = { mode: o.mode, knockout: o.knockout, farm: o.farm, splits: o.splits, ...o.set };
   const jobs = [];
   for (const classId of p.CLASS_IDS) {
     for (let n = o.first; n < o.first + o.seeds; n++) {

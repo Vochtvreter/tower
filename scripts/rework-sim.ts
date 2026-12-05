@@ -8,8 +8,8 @@
 // generator, so the game's own dice are not disturbed.
 import { autoplay, buildWorth, manage } from '../src/game/bot';
 import { canUse, itemRank } from '../src/game/items';
-import { ENEMIES, ITEM_KINDS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen } from '../src/game/sim';
+import { CLASS_IDS, ENEMIES, ITEM_KINDS, SKILL_ROWS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
+import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen, unspentPoints } from '../src/game/sim';
 import { simulate } from '../src/game/forecast';
 import { playJourney } from '../src/game/progression';
 import type { ClassId, Game, Item, Save, Slot } from '../src/game/types';
@@ -405,6 +405,8 @@ function bandDone(g: Game, k: number, d: Design): boolean {
 export interface Leg {
   towerId: string;
   cleared: boolean;
+  /** Experience earned on the way up (to the first clear). */
+  xp: number;
   minutes: number;
   farmMinutes: number;
   runs: number;
@@ -445,7 +447,7 @@ function longestGap(moments: number[], end: number): number {
 const DT = 0.05;
 
 /** Climb a tower until its first clear (or `maxSeconds`), shopping at every gate. */
-function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: () => boolean, track: boolean, buy = true) {
+function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: () => boolean, track: boolean, buy = true, share?: Share) {
   if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
   applyGear(g, d);
   const progress = g.save.towers[towerId];
@@ -467,6 +469,7 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
     if (g.run!.phase === 'gate') {
       const before = g.save.gold;
       manage(g);
+      if (share) spreadShare(g, share);
       const forms = JSON.stringify(rw(g).form);
       if (buy && shop(g, d) > 0) better(t);
       chooseForms(g, d);
@@ -545,6 +548,13 @@ function newLevel(game: number, d: Design): number {
   return Math.floor(l1 + ((l1 - l0) * (game - g1)) / (g1 - g0));
 }
 
+const ROW_LEVELS = Object.fromEntries(CLASS_IDS.map((c) => [c, SKILL_ROWS[c].map((r) => r.level)]));
+
+/** Open the skill tree's rows at the levels the design's curve puts where the game's own levels were (the table is shared). */
+function mapRows(d: Design) {
+  for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => ((row as { level: number }).level = Math.max(1, newLevel(ROW_LEVELS[c][i], d))));
+}
+
 /** Scale the experience every monster gives (the table is shared, so set it before every journey). */
 function scaleXp(f: number) {
   for (const [id, xp] of Object.entries(ENEMY_XP)) ENEMIES[id].xp = xp * f;
@@ -552,6 +562,7 @@ function scaleXp(f: number) {
 
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
   scaleXp(d.xpScale);
+  mapRows(d);
   scalePoints(d.pointScale);
   const g = newGame(seed);
   chooseClass(g, classId);
@@ -564,7 +575,7 @@ export function newRework(classId: ClassId, seed: number, d: Design): Game {
   return g;
 }
 
-export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean } = {}) {
+export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean; splits?: boolean } = {}) {
   const d: Design = { ...DEFAULT, ...opts };
   const g = newRework(classId, seed, d);
   const legs: Leg[] = [];
@@ -574,6 +585,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const k = TOWER_ORDER.indexOf(towerId) + 1;
     const u = rw(g);
     const levelStart = hero(g).level;
+    const xp0 = totalXp(g);
     const gold0 = g.save.gold;
     const gained0 = snapshot(u.gained), spent0 = snapshot(u.spent), bought0 = u.bought;
     const progress = g.save.towers[towerId] ?? null;
@@ -600,7 +612,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const s = heroStats(hero(g));
     const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
     legs.push({
-      towerId, cleared: p.cleared, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level,
+      towerId, cleared: p.cleared, xp: totalXp(g) - xp0, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level,
       quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, kills: [...u.kills],
       gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
       ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
@@ -608,7 +620,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
       stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed, crit: s.crit, regen: s.regen },
     });
     if (opts.knockout) saves.push(JSON.stringify(g.save));
-    if (opts.farm && p.cleared) farms.push(farmTrips(g, k, d));
+    if (opts.farm && p.cleared) farms.push(farmTrips(g, k, d, opts.splits ?? false));
     if (!p.cleared) break;
   }
   const u = rw(g);
@@ -624,6 +636,32 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
 
 const FARM_MINUTES = 30;
 
+type Share = Partial<Record<'health' | 'armor' | 'power' | 'speed', number>>;
+/** Stat splits a farming trip can try in place of the bot's, as shares of every point. */
+const SPLITS: Record<string, Share> = {
+  power: { power: 1 },
+  speed: { speed: 1 },
+  'power+speed': { power: 0.5, speed: 0.5 },
+  'power+health': { power: 0.5, health: 0.5 },
+  'power+armor': { power: 0.5, armor: 0.5 },
+  'health+armor': { health: 0.5, armor: 0.5 },
+  'power3+health': { power: 0.75, health: 0.25 },
+  even: { health: 0.25, armor: 0.25, power: 0.25, speed: 0.25 },
+  'power2+health+armor': { power: 0.5, health: 0.25, armor: 0.25 },
+};
+
+/** Spread every point by the given shares (the remainder to the biggest share). */
+function spreadShare(g: Game, share: Share) {
+  const c = hero(g);
+  const stats = ['health', 'armor', 'power', 'speed'] as const;
+  const total = stats.reduce((n, s) => n + c.points[s], 0) + unspentPoints(c);
+  const target = Object.fromEntries(stats.map((s) => [s, Math.floor(total * (share[s] ?? 0))])) as Record<(typeof stats)[number], number>;
+  const top = stats.reduce((a, b) => ((share[b] ?? 0) > (share[a] ?? 0) ? b : a));
+  target[top] += total - stats.reduce((n, s) => n + target[s], 0);
+  for (const s of stats) while (c.points[s] > target[s] && allocate(g, s, -1));
+  for (const s of stats) while (c.points[s] < target[s] && unspentPoints(c) > 0 && allocate(g, s, 1));
+}
+
 function totalXp(g: Game): number {
   const c = hero(g);
   let xp = c.xp;
@@ -636,18 +674,21 @@ function totalXp(g: Game): number {
  * nothing, and what it brings per minute: XP, gold and each material. If one
  * tower were best for everything, where to spend time would be no choice.
  */
-function farmTrips(g: Game, k: number, d: Design) {
-  const out: { tower: string; xp: number; gold: number; mats: Record<string, number>; depth: number }[] = [];
+function farmTrips(g: Game, k: number, d: Design, splits: boolean) {
+  const out: { tower: string; split: string; xp: number; gold: number; mats: Record<string, number>; depth: number }[] = [];
+  const minutes = splits ? 20 : FARM_MINUTES;
   for (const tower of TOWER_ORDER.slice(0, Math.min(k + 1, TOWER_ORDER.length))) {
-    const f: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
-    if (!towerOpen(f, tower)) continue;
-    const xp0 = totalXp(f), gold0 = f.save.gold, mats0 = { ...rw(f).gained };
-    enterTower(f, tower);
-    // gold counts what was earned: a tree reset on arrival is not the trip's yield
-    const trip = climb(f, tower, d, FARM_MINUTES * 60, () => false, false, false);
-    const mats: Record<string, number> = {};
-    for (const [m, n] of Object.entries(rw(f).gained)) if (n - (mats0[m] ?? 0) > 0) mats[m] = (n - (mats0[m] ?? 0)) / FARM_MINUTES;
-    out.push({ tower, xp: (totalXp(f) - xp0) / FARM_MINUTES, gold: (f.save.gold - gold0 + trip.spent) / FARM_MINUTES, mats, depth: f.save.towers[tower]?.best ?? 0 });
+    for (const split of ['bot', ...(splits ? Object.keys(SPLITS) : [])]) {
+      const f: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
+      if (!towerOpen(f, tower)) continue;
+      const xp0 = totalXp(f), gold0 = f.save.gold, mats0 = { ...rw(f).gained };
+      enterTower(f, tower);
+      // gold counts what was earned: a tree reset on arrival is not the trip's yield
+      const trip = climb(f, tower, d, minutes * 60, () => false, false, false, SPLITS[split]);
+      const mats: Record<string, number> = {};
+      for (const [m, n] of Object.entries(rw(f).gained)) if (n - (mats0[m] ?? 0) > 0) mats[m] = (n - (mats0[m] ?? 0)) / minutes;
+      out.push({ tower, split, xp: (totalXp(f) - xp0) / minutes, gold: (f.save.gold - gold0 + trip.spent) / minutes, mats, depth: f.save.towers[tower]?.best ?? 0 });
+    }
   }
   applyGear(g, d);
   return { after: TOWER_ORDER[k - 1], trips: out };
@@ -716,6 +757,7 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
  */
 export function baseline(classId: ClassId, seed: number) {
   scaleXp(1);
+  mapRows(DEFAULT);
   scalePoints(1);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
