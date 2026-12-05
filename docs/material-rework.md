@@ -2,25 +2,38 @@
 
 The Upgrades design (the "Upgrades Menu" canvas) replaces found gear with
 three fixed pieces per class whose lines are raised with materials and gold.
-This page aligns the materials so that each one has a job, and checks
-the design on the real engine against today's game. Nothing in `src/`
-changes: `scripts/rework-sim.ts` plays the rework through the game's own
-combat, bot and forecasts, and `scripts/rework-sim.cjs` runs it.
+This page gives every material a job and checks the design on the real
+engine against today's game. Nothing in `src/` changes:
+`scripts/rework-sim.ts` plays the rework through the game's own combat, bot
+and forecasts, and `scripts/rework-sim.cjs` runs it. How meditation would
+help the player choose what to spend time on is `docs/meditation-goals.md`.
 
-Figures measured on 2026-12-05 at commit `9ec6194` with
-`node scripts/rework-sim.cjs` (Knight and Spellwright, 12 seeds each, push
-mode, medians).
+Figures measured on 2026-12-05 with `node scripts/rework-sim.cjs --farm`
+(Knight and Spellwright, 12 seeds each, push mode, medians). The design is
+`DEFAULT` in `scripts/rework-sim.ts`.
 
-## Pacing first
+## What we are after
 
-Pacing is what a player feels, so it is the first test: how long each tower
-takes, how often the climber's gear gets better, and the longest wait for it.
-The targets are `RULES` in `src/game/progression.ts`, the same as
-`npm run balance` checks: towers at 1.5–3, 2–4.5, 3–7, 4.5–10 and 6–14 hours,
-each tower at least 1.1x the one before, no stretch over 15 minutes with
-nothing new, no hour without a new floor. Offline catch-up is capped at 10
-minutes (`MAX_AWAY` in `src/store.ts`), so a "session" here is 20 minutes of
-real time.
+The owner's aims, in order:
+
+1. **Pacing that feels rewarding for both classes.** Upgrades often enough to
+   look forward to, each one a visible step, no long droughts, and neither
+   class left behind.
+2. **Not a chore.** No stream of small purchases that always wants clicking:
+   about as many upgrades as today, each bigger.
+3. **Every material useful,** and meaningfully so, for some class or build.
+4. **Where to spend time is a choice** (experience, gold, a material), which
+   meditation helps with.
+
+Tower hours are free to move: the hour targets in `RULES`
+(`src/game/progression.ts`) are reported, not aimed at.
+
+## Pacing
+
+A gear moment is a purchase or a new form in the rework; today, it is a kept
+find or a change of what is worn (both noted at the gate). Levels come on
+top in both. A session is 20 minutes of real time (offline catch-up is
+capped at 10 minutes, `MAX_AWAY`).
 
 | Game | Tower | Per hour at 1x | Per session at 1x | Per session at 4x | Typical wait (min, 1x) | Longest wait at 1x | Longest wait at 4x |
 |---|---|---|---|---|---|---|---|
@@ -29,17 +42,29 @@ real time.
 | Today | beacon | 6.4 | 2.1 | 8.5 | 7.0 | 28 | 7 |
 | Today | ziggurat | 5.6 | 1.9 | 7.4 | 10.4 | 37 | 9 |
 | Today | needle | 5.0 | 1.7 | 6.7 | 7.5 | 50 | 13 |
-| Rework | crooked | 23.2 | 7.7 | 31.0 | 2.3 | 7 | 2 |
-| Rework | fangs | 17.2 | 5.7 | 22.9 | 3.2 | 6 | 2 |
-| Rework | beacon | 9.7 | 3.2 | 12.9 | 6.0 | 11 | 3 |
-| Rework | ziggurat | 10.0 | 3.3 | 13.3 | 7.7 | 14 | 4 |
-| Rework | needle | 4.7 | 1.6 | 6.3 | 7.6 | 45 | 11 |
+| Rework | crooked | 14.8 | 4.9 | 19.7 | 2.9 | 15 | 4 |
+| Rework | fangs | 11.0 | 3.7 | 14.7 | 4.4 | 14 | 3 |
+| Rework | beacon | 6.5 | 2.2 | 8.7 | 7.7 | 20 | 5 |
+| Rework | ziggurat | 5.8 | 1.9 | 7.7 | 10.9 | 26 | 6 |
+| Rework | needle | 5.0 | 1.7 | 6.7 | 10.3 | 25 | 6 |
 
-A gear moment is a purchase or a new form in the rework; today, it is a kept
-find or a change of what is worn (both noted at the gate). Levels come on top
-in both.
+- **About as many upgrades as today, each bigger.** A 20-minute session at 1x
+  brings 4.9 upgrades in the Spire down to 1.7 in the Needle (today 5.5 down
+  to 1.7); at 4x, 19.7 down to 6.7.
+- **No long droughts.** The longest wait for better gear is 14 to 26 minutes
+  at 1x (today 14 to 50), and at most 6 minutes at 4x (today up to 13). The
+  longest stretch with nothing new at all is 8 to 11 minutes (today up to 16).
+- **Both classes keep pace:** within 15% of each other through the
+  Ziggurat. The Needle is the exception: the Spellwright takes 5.6 hours
+  against the Knight's 4.4 (her Needle band is a small step; see the
+  materials).
+- **About as long as today overall:** the whole climb takes the Knight
+  16.4 hours and the Spellwright 17.6 (today 16.3 and 18.8).
+- **Still long without a new floor** in the Ziggurat and the Needle (71 and
+  111 minutes; today 101 and 114). That comes from the towers' own walls,
+  not the gear.
 
-**Today: 9 rule problems, 0% of gold spent.**
+**Today: 9 rule problems, 0% of gold spent**
 
 | Tower | Cleared | knight h | spellwright h | Growth | Parity | Spread | Wall | Quiet min | Dry min | Problems |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -49,48 +74,107 @@ in both.
 | ziggurat | 24/24 | 4.4 | 4.8 | 1.54 | 1.10 | 1.38 | 0.35 | 14 | 101 | hours, dry |
 | needle | 24/24 | 4.9 | 5.9 | 1.18 | 1.21 | 2.04 | 0.33 | 16 | 114 | hours, spread, quiet, dry |
 
-**Rework: 8 rule problems, 57% of gold spent.**
+**Rework: 7 rule problems, 56% of gold spent**
 
 | Tower | Cleared | knight h | spellwright h | Growth | Parity | Spread | Wall | Quiet min | Dry min | Problems |
 |---|---|---|---|---|---|---|---|---|---|---|
-| crooked | 24/24 | 2.4 | 2.0 | – | 1.20 | 1.13 | 0.22 | 5 | 28 | ok |
-| fangs | 24/24 | 2.2 | 2.2 | 0.99 | 1.01 | 1.18 | 0.24 | 6 | 32 | growth |
-| beacon | 24/24 | 2.4 | 2.6 | 1.13 | 1.11 | 1.55 | 0.33 | 7 | 48 | hours |
-| ziggurat | 24/24 | 2.8 | 3.9 | 1.35 | 1.37 | 1.36 | 0.33 | 8 | 72 | hours, parity (warn), dry |
-| needle | 24/24 | 4.7 | 4.8 | 1.42 | 1.02 | 1.61 | 0.41 | 10 | 110 | hours, wall, dry |
+| crooked | 24/24 | 2.4 | 2.1 | – | 1.15 | 1.20 | 0.21 | 11 | 28 | ok |
+| fangs | 24/24 | 2.8 | 2.7 | 1.23 | 1.03 | 1.28 | 0.24 | 9 | 37 | ok |
+| beacon | 24/24 | 3.1 | 3.0 | 1.09 | 1.04 | 1.44 | 0.29 | 8 | 52 | hours, growth |
+| ziggurat | 24/24 | 3.8 | 4.3 | 1.35 | 1.12 | 1.63 | 0.30 | 9 | 71 | hours, dry |
+| needle | 24/24 | 4.4 | 5.6 | 1.22 | 1.26 | 1.56 | 0.38 | 10 | 111 | hours, parity (warn), dry |
 
-What the tables say:
+## Is every material useful?
 
-- **Gear gets better more often, and the waits are shorter, in the first four
-  towers.** A 20-minute session at 1x brings 3.2 to 7.7 gear moments (today
-  1.9 to 5.5), and the longest wait is 6 to 14 minutes (today 14 to 37); at
-  4x, 2 to 4 minutes (today 3 to 9).
-- **Fewer dead stretches.** The longest stretch with nothing new is 5 to 10
-  minutes (today 11 to 16; today's Needle fails the 15-minute rule).
-- **Steadier climbs.** Seeds spread less (1.13 to 1.61; today up to 2.04,
-  which fails in the Needle), since gear no longer waits on a lucky find.
-- **The Needle runs dry.** It has 4.7 gear moments an hour and a 45-minute
-  longest wait, no better than today. The Spellwright has bought every rank by
-  minute 114 of a 290-minute Needle: she kills about ten times as many
-  monsters as the Knight in the Ziggurat, and her surplus pays the last band
-  at three to one before she gets there. The Knight keeps buying to the end
-  and never quite finishes the last band.
-- **Too fast overall.** The whole climb takes the Knight 14.5 hours and the
-  Spellwright 15.5 (today 16.3 and 18.8). The Fangs take no longer than the
-  Spire (growth 0.99), and the Beacon, the Ziggurat and the Needle are under
-  their hour targets. Today's game misses the same three, so the targets
-  and the towers' length need a look of their own, apart from this rework.
-- **Still failing:** dry stretches in the Ziggurat and the Needle (72 and 110
-  minutes without a new floor; today 101 and 114), the Needle's wall just
-  over the line (0.41), and the Knight well ahead of the Spellwright in the
-  Ziggurat (parity 1.37).
+Worth is measured by taking back what one material bought in its band at that
+tower's clear, then forecasting the next tower on the same dice (48 climbs;
+forms held fixed, so only that material's purchases differ). The rooms lost
+are what the material was worth there. Spent is the share of everything
+gathered over the journey that was used.
 
-## The design as simulated
+| Material | Tower | knight worth | knight spent | spellwright worth | spellwright spent |
+|---|---|---|---|---|---|
+| iron | crooked | 1.24 | 99% | 2.07 | 99% |
+| hide | crooked | 2.76 | 100% | 1.43 | 100% |
+| gel | crooked | 1.33 | 99% | 1.32 | 99% |
+| wick | crooked | 0.34 | 96% | 0.56 | 98% |
+| lantern | crooked | 0.18 | 86% | 0.28 | 57% |
+| glyph | crooked | 0.28 | 100% | 0.25 | 100% |
+| fang | fangs | 0.17 | 99% | 1.74 | 99% |
+| granite | fangs | 1.09 | 99% | 0.67 | 99% |
+| sinew | fangs | 0.27 | 99% | 0.44 | 99% |
+| heartstone | fangs | 0.09 | 98% | 0.51 | 88% |
+| broodsilk | fangs | 0.28 | 100% | 0.91 | 100% |
+| pearl | beacon | 0.74 | 98% | 0.16 | 99% |
+| shell | beacon | 1.75 | 99% | 0.55 | 100% |
+| stormgel | beacon | 0.90 | 98% | 0.02 | 98% |
+| locket | beacon | 0.41 | 100% | 0.13 | 100% |
+| lens | beacon | 0.58 | 100% | 0.18 | 100% |
+| scarab | ziggurat | 0.43 | 97% | 1.68 | 100% |
+| linen | ziggurat | 0.98 | 98% | 1.52 | 99% |
+| sunstone | ziggurat | 0.84 | 98% | 0.29 | 99% |
+| sundisc | ziggurat | 0.00 | 100% | 0.33 | 89% |
+| crown | ziggurat | 0.70 | 100% | 0.40 | 100% |
+| glass | needle | 0.71 | 93% | -0.09 | 94% |
+| stariron | needle | 1.92 | 81% | -0.02 | 91% |
+| voidsilk | needle | 1.28 | 83% | -0.46 | 97% |
+| fallenstar | needle | 0.00 | 100% | 0.20 | 99% |
+| ember | needle | 0.81 | 100% | 0.44 | 100% |
+
+Reading it, with about half a room as the line for "meaningful":
+
+- **Every common counts for at least one class,** most of them clearly:
+  Iron, Hide, Gloom Gel, Granite Chip, Shell and Grave Linen for both;
+  Pearl, Storm Gel, Sunstone and the Needle's three for the Knight; Ghost
+  Wick, Fang and Scarab Gold for the Spellwright. Sinew is the weakest
+  common (0.27 / 0.44).
+- **The Spellwright's Needle materials are worth nothing yet.** Her Needle
+  band ends only 1.2x above her Ziggurat band, too small a step to show. The
+  next tweak: a bigger Needle band for her, which would also bring her Needle
+  time down to the Knight's.
+- **Rares are the weak group:** the Wraith Lantern, the Sun Disc and the
+  Fallen Star are worth under half a room for both. Two signature steps a
+  tower move a form's effect by about a seventh, which forecasts barely see.
+  The boss drops do better (the Crown Shard and the Corona Ember count for
+  both classes).
+- **Spent:** commons 81 to 100% for both classes, so no class ends up with a
+  pile it cannot use. Rares 57 to 100%.
+
+## Where to spend time
+
+After each first clear, the climber spends half an hour in every open tower,
+buying nothing, and counts XP, gold and each material a minute (`--farm`).
+
+| Class | After clearing | Most XP a minute | Most gold a minute | Newest open tower's XP, against the best |
+|---|---|---|---|---|
+| Knight | Spire | Spire | Spire | 89% |
+| Knight | Fangs | Fangs | Fangs | 85% |
+| Knight | Beacon | Beacon | Fangs | 42% |
+| Knight | Ziggurat | Beacon | Beacon | 78% |
+| Knight | Needle | Beacon | Beacon | 92% |
+| Spellwright | Spire | Fangs | Spire | 100% |
+| Spellwright | Fangs | Beacon | Fangs | 100% |
+| Spellwright | Beacon | Ziggurat | Ziggurat | 100% |
+| Spellwright | Ziggurat | Ziggurat | Ziggurat | 46% |
+| Spellwright | Needle | Ziggurat | Ziggurat | 48% |
+
+- **There is a real choice.** Early on, the newest tower is best for
+  everything. Later a middle tower is: the Beacon for the Knight, the
+  Ziggurat for the Spellwright (after her Ziggurat clear, the Needle gives
+  half the XP a minute). Pushing the newest tower is a choice to go deeper,
+  not the fastest way to level.
+- **Each material comes in quantity only from its own tower,** so gathering
+  for an upgrade sends the climber somewhere other than the best tower for
+  XP: levels against gear, the trade-off a goal is about.
+- **XP and gold nearly always agree** on the tower. Choosing between them
+  is no choice yet (an open question in `docs/meditation-goals.md`).
+
+## The design
 
 ### Every material has a job
 
-Each tower has one material per role, so what a monster drops tells the
-player what it is good for:
+Each tower has one material per role, so what a monster drops says what it
+is good for:
 
 | Role | Buys | Spire | Fangs | Beacon | Ziggurat | Needle |
 |---|---|---|---|---|---|---|
@@ -103,172 +187,95 @@ player what it is good for:
 The first tower splits flow in two because it has four monsters, which makes
 it the place to learn the roles one at a time.
 
-### Lines and bands
+### Lines, bands and ranks
 
 Each class has seven lines over three pieces:
 
 | | Weapon | Offhand | Armor |
 |---|---|---|---|
-| Knight | Edge (power), Balance (speed), Point (crit) | Facing (armor), Sigil (spell power) | Padding (health), Mending (regen) |
+| Knight | Edge (power), Balance (speed), Point (crit) | Facing (armor), Sigil (skill cooldowns) | Padding (health), Mending (regen) |
 | Spellwright | Ink (power), Binding (speed), Margins (crit) | Wards (room ward), Seals (spell power) | Lining (health), Weave (armor) |
 
-A line has 50 ranks in five bands of ten. Band *k* is paid in tower *k*'s
-material for the line's role, plus gold. A band's top is about 1.4 times a
-common item of that tower's tier (today's bot wears about 1.5–1.7x by the
-time it clears a tower). Ranks get 8% dearer each within a band, and a band
-costs about 90% of what its material yields on the way up through its own
-tower, split over the lines that share it. Speed, crit and the skill lines
-follow one rising curve across the bands; health, armor, power and regen take
-a per-band size (`Kb`), the main tuning knob for how long each tower takes.
-
-Materials cross bands both ways: a later tower's material pays earlier bands
-one for one (a returning player is never stuck on an early band), and an
-earlier one pays later bands three for one (farming the old tower is a slow
-but real way forward).
+- **Five bands of five ranks.** Band *k* opens when tower *k* does and is paid
+  in tower *k*'s material for the line's role, plus gold. Five bigger ranks
+  rather than ten small ones keep the count of upgrades near today's.
+- **Sized per class.** Each class has its own band sizes and prices. A band
+  costs about 90% of what that class gathers of its material on the way up
+  through its tower (the classes kill at very different rates: the
+  Spellwright about eight times the Knight in the Ziggurat), and each class's
+  band sizes are set so the two keep pace. Every band ends at least 15%
+  above the one before, so no rank lowers a stat.
+- **Past the last band,** fifteen more ranks per line, each 4% more, paid in
+  the Needle's materials at rising prices: something to gather for after
+  the climb is done.
+- **Materials cross bands:** a later tower's material pays earlier bands one
+  for one, and an earlier one pays later (open) bands three for one.
 
 ### Forms, rares and reforges
 
 - **Forms** keep today's build choice. Each piece takes the effect and stat
-  cost of one of today's three item kinds for its slot (the sword, axe or
-  mace; shield, buckler or horn; and so on), chosen freely at the gate.
-- **Rares** buy signature steps: a form's effect starts at half strength and
-  grows a fifth per step, one step per tower per piece.
-- **Boss drops** buy reforges: each adds a fifth to one piece's lines, one
-  per tower per piece.
+  cost of one of today's three item kinds for its slot (sword, axe or mace;
+  shield, buckler or horn; and so on), chosen freely at the gate.
+- **Rares** buy signature steps, two per tower per piece. A form starts at
+  30% of its item's effect and reaches the item's full effect with the last
+  step. (Letting it grow past the item's effect made the mace, damage from
+  armor, carry the Knight through the Ziggurat in half the time.)
+- **Boss drops** buy reforges: each multiplies one piece's lines by 1.15,
+  one per tower per piece.
 
 ### Drops
 
-Commons on 1 in 4 kills, rares on 1 in 60 with a guarantee by the 60th, an
+Commons on 1 in 4 kills, rares on 1 in 90 with a guarantee by the 90th, an
 elite gives 3 commons and five times the rare chance, a boss always drops its
-own. Drops grow with the floor, 0.4x on the first to 1.6x at the top, so
-higher floors pay better without changing the average.
+own. Drops grow with the floor, 0.4x on the first to 1.6x at the top.
 
-## Is every material useful?
+## What the four fixes did
 
-Worth is measured by taking back what one material bought in its band at that
-tower's clear, then forecasting the next tower on the same dice (48 climbs;
-forms held fixed, so only that material's ranks differ). The rooms lost are
-what the material was worth there. Spent is the share of everything gathered
-over the journey that was used.
+The first full run (before these fixes) left four things to do. In order:
 
-| Material | Tower | knight worth | knight spent | spellwright worth | spellwright spent |
-|---|---|---|---|---|---|
-| iron | crooked | 1.34 | 99% | 1.82 | 99% |
-| hide | crooked | 2.69 | 99% | 1.29 | 93% |
-| gel | crooked | 1.54 | 99% | 1.56 | 99% |
-| wick | crooked | 0.12 | 98% | 0.54 | 88% |
-| lantern | crooked | 0.67 | 34% | 0.62 | 25% |
-| glyph | crooked | 0.49 | 100% | 0.41 | 100% |
-| fang | fangs | 0.47 | 100% | 1.83 | 99% |
-| granite | fangs | 1.28 | 99% | 0.54 | 68% |
-| sinew | fangs | 0.42 | 99% | 0.87 | 99% |
-| heartstone | fangs | 1.00 | 51% | 0.54 | 36% |
-| broodsilk | fangs | 0.50 | 100% | 0.89 | 100% |
-| pearl | beacon | 0.17 | 99% | 0.22 | 99% |
-| shell | beacon | 0.59 | 99% | 0.40 | 98% |
-| stormgel | beacon | 0.43 | 98% | 0.01 | 99% |
-| locket | beacon | 0.65 | 100% | 0.07 | 76% |
-| lens | beacon | 0.32 | 100% | 0.17 | 100% |
-| scarab | ziggurat | -0.16 | 98% | 1.28 | 99% |
-| linen | ziggurat | 0.38 | 99% | 1.95 | 34% |
-| sunstone | ziggurat | 2.44 | 98% | 0.86 | 98% |
-| sundisc | ziggurat | -0.04 | 100% | 0.29 | 27% |
-| crown | ziggurat | 0.11 | 100% | 0.71 | 100% |
-| glass | needle | 0.86 | 96% | 1.12 | 11% |
-| stariron | needle | 2.69 | 80% | 1.98 | 0% |
-| voidsilk | needle | 0.76 | 97% | 0.60 | 15% |
-| fallenstar | needle | 0.81 | 100% | -0.26 | 33% |
-| ember | needle | 0.37 | 100% | 1.25 | 100% |
-
-Reading it, with about half a room as the line for "meaningful":
-
-- **Useful to both classes:** Iron, Hide, Gloom Gel, Sunstone, Star Iron,
-  Black Glass, Void Silk, and the rares and boss drops of the first two
-  towers. Every role buys something that counts.
-- **Useful to one class**, which is the intent (a role suits the classes
-  differently): Fang, Scarab Gold, Grave Linen and Corona Ember carry the
-  Spellwright; Granite, Storm Gel and the Drowned Locket carry the Knight.
-- **Weak for both: the Beacon.** Pearl (0.17 / 0.22) and the Beacon Lens
-  (0.32 / 0.17) are the weakest materials, and Shell is middling. The
-  Beacon's band is the smallest step of gear (its `Kb` is 1.0 against 1.4
-  either side), set small so the Beacon would not go faster still.
-- **Weak for the Knight:** Ghost Wick (0.12): Sigil's spell power is worth
-  little when his skills are a small share of his damage. Scarab Gold, the
-  Sun Disc and the Crown Shard are at zero for him: his Needle climb turns
-  on armor and speed (Sunstone is worth 2.44 rooms to him).
-- **Spent:** commons are spent almost to the last (93 to 100%) except the
-  Spellwright's late ones (Grave Linen 34%, Needle materials 0 to 15%: see
-  the Needle above). Rares are in surplus: only 25 to 51% of the first
-  towers' rares get used, since three signature steps a tower take fewer
-  than drop. Boss drops are all used.
-
-## Against today's game
-
-| | Today | Rework |
-|---|---|---|
-| Whole climb, Knight / Spellwright | 16.3 h / 18.8 h | 14.5 h / 15.5 h |
-| Rule problems | 9 | 8 |
-| Gold spent | 0% | 57% |
-| Longest stretch with nothing new | 11–16 min | 5–10 min |
-| Longest wait for better gear, 1x (towers I–IV) | 14–37 min | 6–14 min |
-| Longest wait for better gear, 1x, the Needle | 50 min | 45 min |
-| Spread between seeds, worst tower | 2.04 | 1.61 |
-| Class parity, worst tower | 1.28 (Beacon) | 1.37 (Ziggurat) |
-
-The rework works: every tower clears on every seed, each role's material buys
-something that shows up in the next tower's forecast, and gold finally has a
-use. It is better where pacing is felt, in the first four towers: more
-frequent upgrades, shorter dead stretches and steadier climbs. It is not yet
-better at the end, where the Spellwright runs out of things to buy, and it
-goes faster than today, which already runs short of its hour targets.
-
-## What is left to tune
-
-In order of what matters most for pacing:
-
-1. **An even supply between classes.** The Spellwright's kill count in the
-   Ziggurat is about ten times the Knight's, and costs are sized from the
-   lower of the two, so she ends with a surplus that buys the Needle before
-   she gets there. Either size costs per class, or tie drops to what a
-   monster is worth (its XP) instead of to the kill.
-2. **Something to buy after the last band:** reforges past the fifth, or a
-   sixth band for returning players, so the Needle keeps a reason to farm.
-3. **Pacing:** slow the Fangs (smaller `Kb` for band 2, or `alpha` above 1)
-   and stretch the later towers toward their targets, deciding first whether
-   today's hour targets stand.
-4. **The Beacon:** give Pearl and the Lens a bigger part of the band (more of
-   it through offense and reforges) rather than a bigger band, which would
-   make the Beacon faster still.
-5. **Rares:** rarer drops (1 in 120) or more signature steps per tower, so
-   the surplus is gone.
-6. **The Knight's arcane line:** something other than spell power for Ghost
-   Wick (cooldowns, or a share of speed), and a look at the Ziggurat parity
-   once the supply is even.
+1. **Even supply between classes.** Pricing each class from its own yields
+   alone made it worse: a class that gets stuck farms more, which raised its
+   prices. Kill counts by floor showed why. In the Ziggurat the Knight walked
+   through in 4 climbs and 180 kills, while the Spellwright died on floors 2–6
+   over 289 climbs and 4,982 kills. The fix is three parts: bands open with
+   their tower (no buying a tower ahead), band sizes per class (both classes
+   keep pace), and prices per class, calibrated where they do. The
+   Spellwright no longer ends the Ziggurat with the Needle's band bought.
+2. **Something to buy after the last band:** fifteen ranks past it.
+   The Needle's longest wait for better gear went from 45 minutes to 25.
+3. **Pacing.** Gear size turned out to move tower time little. Making every
+   band 40% smaller changed most towers by about 10%; levels carry the climb.
+   Shrinking gear to stretch towers toward the hour targets made the
+   materials worth nothing, so the targets were dropped (the owner's call)
+   for even classes and meaningful steps.
+4. **Smaller fixes.** Ghost Wick buys the Knight's skill cooldowns (spell
+   power was worth little to him). Rares are rarer (1 in 90) and buy two
+   steps a tower, so fewer go unused. Reforges multiply, so a late one counts
+   as much as an early one. Pearl and the Beacon Lens: see the materials
+   table.
 
 ## Caveats
 
 - The bot plays both games. It buys the lowest line first and picks forms by
-  its own rule of thumb (`buildWorth`), which is not how every player would.
-- Push mode moves on at each first clear, as the balance bot does. A player
-  who stays to finish a band moves faster in the next tower;
-  `--mode complete` measures that (farming each band took minutes, not
-  hours, in the runs so far).
+  its own rule of thumb (`buildWorth`). It always takes the mace for the
+  Knight late, which is why the Knight's offense materials late are worth
+  little to it: with damage from armor, power hardly matters. A player with
+  another weapon would value them.
+- Push mode moves on at each first clear, as the balance bot does.
 - Worth is one forecast per seed and tower: read it for patterns, not single
-  cells. The Needle's row is measured in the Needle itself, since nothing
-  comes after it.
+  cells. The Needle's row is measured in the Needle itself.
 - Uniques, item names, the collection screen and the planner are not
   simulated. This tests the economy and the pacing, not the screens.
 
 ## Measuring again
 
 ```
-node scripts/rework-sim.cjs                       # 12 seeds per class, about 15 minutes on four cores
+node scripts/rework-sim.cjs --farm                # 12 seeds per class, about 20 minutes on four cores
 node scripts/rework-sim.cjs --seeds 4 --knockout off
-node scripts/rework-sim.cjs --mode complete
-node scripts/rework-sim.cjs --set '{"alpha":0.8,"Kb":[1.4,1.4,1,0.7,0.9]}'
+node scripts/rework-sim.cjs --set '{"ranks":10,"growth":1.08}'
+node scripts/rework-sim.cjs --seeds 6 --knockout off --baseline off --calibrate
 ```
 
-The design's numbers are `DEFAULT` in `scripts/rework-sim.ts`; `--set`
-overrides any of them for one run. Material yields there (`YIELD`) are the
-rework's own, measured with deeper floors dropping more; rerun and update
-them if the drop table or the floors change.
+`--set` overrides any field of `DEFAULT` for one run. `--calibrate` prints each
+class's yields for `YIELD`; rerun it after changing the drop table, the
+floors or the band sizes, and paste the result in.

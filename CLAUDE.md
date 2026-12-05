@@ -46,10 +46,11 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 - `node scripts/rework-sim.cjs` plays the Upgrades rework (fixed gear raised
   with materials, no finds; the design is `DEFAULT` in
   `scripts/rework-sim.ts`) on the real engine next to today's game, and
-  reports the progression rules, how often gear gets better, and what each
-  material is worth. `docs/material-rework.md` holds its figures. Nothing in
-  `src/` depends on it. About 15 minutes on four cores; `--knockout off`
-  halves that.
+  reports the progression rules, how often gear gets better, what each
+  material is worth and, with `--farm`, what each tower brings per minute
+  (the choice `docs/meditation-goals.md` builds meditation goals on).
+  `docs/material-rework.md` holds its figures. Nothing in `src/` depends on
+  it. About 20 minutes on four cores; `--knockout off` halves that.
 
 ## Deploying
 

@@ -10,6 +10,7 @@
 //
 // Options:
 //   --seeds N       journeys per class (default 12)
+//   --first N       the first seed (default 0): a later block checks figures on seeds the tuning never saw
 //   --mode M        push (move on at each first clear, as the balance bot does) or complete
 //   --knockout off  skip the material knockouts (about half the time)
 //   --baseline off  skip today's game
@@ -52,6 +53,7 @@ function options() {
   };
   return {
     seeds: +opt('--seeds', 12),
+    first: +opt('--first', 0),
     mode: opt('--mode', 'push'),
     knockout: opt('--knockout', 'on') !== 'off',
     baseline: opt('--baseline', 'on') !== 'off',
@@ -123,7 +125,7 @@ async function main() {
   const opts = { mode: o.mode, knockout: o.knockout, farm: o.farm, ...o.set };
   const jobs = [];
   for (const classId of p.CLASS_IDS) {
-    for (let n = 0; n < o.seeds; n++) {
+    for (let n = o.first; n < o.first + o.seeds; n++) {
       jobs.push({ kind: 'rework', classId, seed: p.journeySeed(n), opts });
       if (o.baseline) jobs.push({ kind: 'base', classId, seed: p.journeySeed(n) });
     }

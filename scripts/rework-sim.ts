@@ -149,7 +149,7 @@ export interface Design {
   ascendRanks: number;
 }
 export const DEFAULT: Design = {
-  K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 1.04, 0.85], spellwright: [1.88, 1.64, 1.33, 1.35, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
+  K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
   common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
   upPay: 3, floorWeight: true, e0: 0.6, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
 };
