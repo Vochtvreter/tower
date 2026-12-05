@@ -8,7 +8,7 @@
 // generator, so the game's own dice are not disturbed.
 import { autoplay, buildWorth, manage } from '../src/game/bot';
 import { canUse, itemRank } from '../src/game/items';
-import { ENEMIES, ITEM_KINDS, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
+import { ENEMIES, ITEM_KINDS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen } from '../src/game/sim';
 import { simulate } from '../src/game/forecast';
 import { playJourney } from '../src/game/progression';
@@ -142,6 +142,14 @@ export interface Design {
   xpScale: number;
   /** The highest level in this set of towers (0: none). Experience past it is not kept. */
   levelCap: number;
+  /**
+   * A new level curve, as [game level, new level] points: the game's own XP
+   * still decides the game level, and the climber's level (and so its stat
+   * points) is read off this curve between the points. Empty: the game's.
+   */
+  levels: [number, number][];
+  /** Every stat point is worth this many times the game's own. */
+  pointScale: number;
   /** The yields costs are sized from, per class; defaults to YIELD. */
   yields?: Record<string, Record<string, number>>;
   /** Signature steps per tower for each piece, each bought with one of that tower's rares. */
@@ -155,7 +163,7 @@ export interface Design {
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
   common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
-  upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, levelCap: 0, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
+  upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, levelCap: 0, levels: [], pointScale: 1, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
 };
 
 /** How big gear is at a rank (0 to 50), as a multiple of a tier I common item. */
@@ -202,6 +210,9 @@ export interface Upgrades {
   dry: Record<string, number>;
   /** Kills on each floor of the tower being climbed (index 0 is floor 1). */
   kills: number[];
+  /** The game's own level and XP into it, kept here while the climber shows the new curve's level. */
+  gameLevel: number;
+  gameXp: number;
   bought: number;
   gold: number;
   rng: number;
@@ -417,6 +428,8 @@ export interface Leg {
   gear: number[];
   /** Kills on each floor on the way up. */
   kills: number[];
+  /** Minutes into the climb of each level-up. */
+  levelUps: number[];
   stats: Record<Stat, number>;
 }
 
@@ -440,6 +453,7 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
   let t = 0;
   let seen: unknown = null;
   const news: number[] = [];
+  const levelUps: number[] = [];
   /** Moments (minutes into the climb) when gear got better: a purchase or a new form. */
   const gear: number[] = [];
   const reached: Record<number, number> = {};
@@ -460,9 +474,8 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
       spent += before - g.save.gold;
       beginClimb(g);
     }
-    step(g, DT);
+    stepLevels(g, d);
     t += DT;
-    if (d.levelCap > 0) capLevel(g, d.levelCap);
     if (!pinned(g)) pinGear(g);
     const dying = g.run!.dying;
     if (dying && dying !== seen) {
@@ -474,18 +487,37 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
       if (hero(g).level > level) {
         level = hero(g).level;
         news.push(t / 60);
+        levelUps.push(t / 60);
       }
     }
   }
-  return { seconds: t, runs: g.save.runCount - runs0, news, gear, reached, spent };
+  return { seconds: t, runs: g.save.runCount - runs0, news, gear, levelUps, reached, spent };
 }
 
-/** Hold the climber at the set's level cap: a level gained past it is taken back before the gate can spend its point. */
-function capLevel(g: Game, cap: number) {
+/**
+ * One step of the game with the design's levels: the game's own level and XP
+ * are put back for the step (so its XP curve runs as ever), and afterwards
+ * the climber shows its level on the new curve, held at the cap. Stat points
+ * follow the shown level; combat reads only spent points.
+ */
+function stepLevels(g: Game, d: Design) {
   const c = hero(g);
-  if (c.level < cap) return;
-  c.level = cap;
-  c.xp = 0;
+  const u = rw(g);
+  const custom = d.levels.length > 0;
+  if (custom) {
+    c.level = u.gameLevel;
+    c.xp = u.gameXp;
+  }
+  step(g, DT);
+  if (custom) {
+    u.gameLevel = c.level;
+    u.gameXp = c.xp;
+    c.level = newLevel(u.gameLevel, d);
+  }
+  if (d.levelCap > 0 && c.level >= d.levelCap) {
+    c.level = d.levelCap;
+    if (!custom) c.xp = 0;
+  }
 }
 
 function snapshot(o: Record<string, number>) {
@@ -493,6 +525,25 @@ function snapshot(o: Record<string, number>) {
 }
 
 const ENEMY_XP = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, e.xp]));
+const POINTS = { ...POINT_VALUE };
+
+/** Every stat point worth `f` times the game's own (the table is shared, so set it before every journey). */
+function scalePoints(f: number) {
+  for (const s of Object.keys(POINTS) as (keyof typeof POINTS)[]) POINT_VALUE[s] = POINTS[s] * f;
+}
+
+/** The climber's level on the new curve for a game level (fractions dropped). */
+function newLevel(game: number, d: Design): number {
+  const pts = d.levels;
+  if (!pts.length) return game;
+  if (game <= pts[0][0]) return Math.max(1, Math.floor((pts[0][1] * game) / pts[0][0]));
+  for (let i = 1; i < pts.length; i++) {
+    const [g0, l0] = pts[i - 1], [g1, l1] = pts[i];
+    if (game <= g1) return Math.floor(l0 + ((l1 - l0) * (game - g0)) / (g1 - g0));
+  }
+  const [g0, l0] = pts[pts.length - 2], [g1, l1] = pts[pts.length - 1];
+  return Math.floor(l1 + ((l1 - l0) * (game - g1)) / (g1 - g0));
+}
 
 /** Scale the experience every monster gives (the table is shared, so set it before every journey). */
 function scaleXp(f: number) {
@@ -501,12 +552,13 @@ function scaleXp(f: number) {
 
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
   scaleXp(d.xpScale);
+  scalePoints(d.pointScale);
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
   (g.save as RwSave).rw = {
     ranks: {}, sig: { weapon: 0, offhand: 0, armor: 0 }, form: Object.fromEntries(PIECES.map((p) => [p, FORMS[classId][p][0]])) as Record<Piece, string>, reforged: { weapon: 0, offhand: 0, armor: 0 },
-    mats: {}, gained: {}, spent: {}, dry: {}, kills: [], bought: 0, gold: 0, rng: seed ^ 0x5bd1e995,
+    mats: {}, gained: {}, spent: {}, dry: {}, kills: [], gameLevel: 1, gameXp: 0, bought: 0, gold: 0, rng: seed ^ 0x5bd1e995,
   };
   applyGear(g, d);
   return g;
@@ -549,7 +601,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
     legs.push({
       towerId, cleared: p.cleared, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level,
-      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, kills: [...u.kills],
+      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, kills: [...u.kills],
       gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
       ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
       gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
@@ -664,6 +716,7 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
  */
 export function baseline(classId: ClassId, seed: number) {
   scaleXp(1);
+  scalePoints(1);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
   chooseClass(g, classId);
