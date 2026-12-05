@@ -1,0 +1,671 @@
+// The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md),
+// played on the real engine: fixed gear per class whose stats come from upgrade
+// lines bought with materials and gold, no item finds. Run by
+// scripts/rework-sim.cjs.
+// Nothing in src/ changes: the gear is four made-up item kinds put into
+// ITEM_KINDS, rewritten after every purchase, so combat reads them as it reads
+// any item. Materials drop on real kills (run.dying) from a separate seeded
+// generator, so the game's own dice are not disturbed.
+import { autoplay, buildWorth, manage } from '../src/game/bot';
+import { canUse, itemRank } from '../src/game/items';
+import { ITEM_KINDS, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen } from '../src/game/sim';
+import { simulate } from '../src/game/forecast';
+import { playJourney } from '../src/game/progression';
+import type { ClassId, Game, Item, Save, Slot } from '../src/game/types';
+
+/* ------------------------------------------------------------------ */
+/* The design                                                          */
+/* ------------------------------------------------------------------ */
+
+export type Role = 'offense' | 'defense' | 'swift' | 'arcane';
+type Piece = 'weapon' | 'offhand' | 'armor';
+type Stat = 'health' | 'armor' | 'power' | 'speed' | 'crit' | 'regen';
+type FxId = string;
+
+/** What each tower's materials are for. Every tower has one material per role; the Spire splits flow into two. */
+export const MATS: Record<string, Record<Role | 'rare' | 'boss', string>> = {
+  crooked: { offense: 'iron', defense: 'hide', swift: 'gel', arcane: 'wick', rare: 'lantern', boss: 'glyph' },
+  fangs: { offense: 'fang', defense: 'granite', swift: 'sinew', arcane: 'sinew', rare: 'heartstone', boss: 'broodsilk' },
+  beacon: { offense: 'pearl', defense: 'shell', swift: 'stormgel', arcane: 'stormgel', rare: 'locket', boss: 'lens' },
+  ziggurat: { offense: 'scarab', defense: 'linen', swift: 'sunstone', arcane: 'sunstone', rare: 'sundisc', boss: 'crown' },
+  needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember' },
+};
+/** The drop table: a monster's common, and its rare if it has one. */
+export const DROPS: Record<string, string[]> = {
+  slime: ['gel'], bat: ['hide'], bones: ['iron'], wraith: ['wick', 'lantern'], warden: ['glyph'],
+  spider: ['fang'], serpent: ['sinew'], gargoyle: ['granite', 'heartstone'], matriarch: ['broodsilk'],
+  jelly: ['stormgel'], crab: ['shell'], drowned: ['pearl', 'locket'], keeper: ['lens'],
+  scarab: ['scarab'], mummy: ['linen'], priest: ['sunstone', 'sundisc'], king: ['crown'],
+  glass: ['glass'], eye: ['voidsilk'], herald: ['stariron', 'fallenstar'], eclipse: ['ember'],
+};
+/**
+ * Each common's yield on the way up through its own tower in the rework, for
+ * each class (measured with rework-sim.cjs --calibrate: deeper floors drop
+ * more, so these are not docs/drop-economy.md's figures). Costs are sized
+ * from these, per class: the classes kill at very different rates (the
+ * Spellwright about seven times the Knight in the Ziggurat), so one price for
+ * both leaves one of them buying a tower ahead.
+ */
+export const YIELD: Record<string, Record<string, number>> = {
+  knight: {
+    iron: 118, hide: 120, gel: 59, wick: 57, fang: 117, sinew: 110, granite: 85, pearl: 42,
+    shell: 72, stormgel: 44, scarab: 35, linen: 43, sunstone: 30, glass: 100, voidsilk: 75, stariron: 46,
+  },
+  spellwright: {
+    iron: 166, hide: 163, gel: 85, wick: 88, fang: 149, sinew: 153, granite: 109, pearl: 55,
+    shell: 110, stormgel: 69, scarab: 327, linen: 287, sunstone: 163, glass: 218, voidsilk: 149, stariron: 110,
+  },
+};
+
+interface Line { id: string; piece: Piece; role: Role; stats?: Partial<Record<Stat, number>>; fx?: [FxId, number] }
+/** Speed and the skill lines are worth this much more than the item kinds they come from, so the flow materials buy something that counts. */
+const SWIFT = 1.75, ARCANE = 1.75;
+export const LINES: Record<string, Line[]> = {
+  knight: [
+    { id: 'edge', piece: 'weapon', role: 'offense', stats: { power: 9.9 } },
+    { id: 'balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT } },
+    { id: 'point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
+    { id: 'facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
+    { id: 'sigil', piece: 'offhand', role: 'arcane', fx: ['haste', 0.025 * ARCANE] },
+    { id: 'padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
+    { id: 'mending', piece: 'armor', role: 'defense', stats: { regen: 1.4 } },
+  ],
+  spellwright: [
+    { id: 'ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
+    { id: 'binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SWIFT } },
+    { id: 'margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
+    { id: 'wards', piece: 'offhand', role: 'arcane', fx: ['roomWard', 0.03 * ARCANE] },
+    { id: 'seals', piece: 'offhand', role: 'arcane', fx: ['spellPower', 0.06 * ARCANE] },
+    { id: 'lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
+    { id: 'weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },
+  ],
+};
+/**
+ * Each piece's forms: the effect and stat cost of one of today's item kinds for
+ * its slot, chosen freely at the gate (the build choice today's kinds give).
+ * A form's effect is half strength at first and grows by signature steps,
+ * `sigSteps` per tower, each bought with one of that tower's rares, to its
+ * kind's full effect once all are bought. (Growing past it made the mace,
+ * damage from armor, carry the Knight through the Ziggurat in half the time.)
+ */
+export const FORMS: Record<string, Record<Piece, string[]>> = {
+  knight: { weapon: ['sword', 'axe', 'mace'], offhand: ['shield', 'buckler', 'horn'], armor: ['mail', 'harness', 'pilgrim'] },
+  spellwright: { weapon: ['grimoire', 'folio', 'psalter'], offhand: ['codex', 'orb', 'aegis'], armor: ['robe', 'mantle', 'moss'] },
+};
+const ORIGINAL = Object.fromEntries(Object.entries(ITEM_KINDS).map(([k, v]) => [k, v]));
+/** A form's effect, as a share of its item kind's: `form[0]` at first, `form[1]` with every signature step bought. */
+const formStrength = (sig: number, d: Design) => d.form[0] + ((d.form[1] - d.form[0]) * sig) / (d.sigSteps * BANDS);
+const PIECES: Piece[] = ['weapon', 'offhand', 'armor'];
+/** The worn pieces are tier V uniques, so no find outranks them; their stats are divided by what that multiplies. */
+const WORN = { hard: TIER_SCALE[4] * RARITY_MULT.unique, soft: TIER_SCALE_SOFT[4] * RARITY_MULT.unique };
+const BANDS = TOWER_ORDER.length;
+const SOFT = new Set<Stat>(['speed', 'crit']);
+
+export interface Design {
+  /** Gear at the top of band k is K times a tier-k common item (today's bot wears about 1.5 to 1.7x). */
+  K: number;
+  /** A band's ranks of a material's lines cost this share of the material's yield on the way up. */
+  alpha: number;
+  /** Ranks in a band: fewer means fewer, bigger upgrades. */
+  ranks: number;
+  /** Each rank costs this much more than the last within a band. */
+  growth: number;
+  /** Gold all of a band's ranks cost, per tower. */
+  gold: number[];
+  /** Commons on 1 in `common` kills, rares on 1 in `rare`; elites give `elite` commons and 5x the rare chance. */
+  common: number;
+  rare: number;
+  elite: number;
+  /** The kill of a monster that always drops its rare, counted since its last one (0: no guarantee). */
+  pity: number;
+  /** Each reforge multiplies the piece's lines by 1 + this. */
+  reforge: number;
+  /** After a first clear: 'push' moves on at once (as today's bot does), 'complete' farms until the band is bought, at most `farmCap` minutes. */
+  mode: 'push' | 'complete';
+  farmCap: number;
+  /** Later towers' materials of a role may pay for earlier bands' ranks. */
+  downPay: boolean;
+  /** Earlier towers' materials of a role pay for later bands at this many to one (0: not at all). */
+  upPay: number;
+  /** Drop chances grow with the floor: 0.4x on the first, 1.6x at the top (1x on average over a climb). */
+  floorWeight: boolean;
+  /** Gear at the start of band 1, as a share of K. */
+  e0: number;
+  /** K for each band, if they differ. */
+  Kb?: number[];
+  /** K for each band per class, if the classes differ (over Kb). */
+  KbClass?: Record<string, number[]>;
+  /** A band's ranks can only be bought once its tower is open. */
+  gate: boolean;
+  /** The yields costs are sized from, per class; defaults to YIELD. */
+  yields?: Record<string, Record<string, number>>;
+  /** Signature steps per tower for each piece, each bought with one of that tower's rares. */
+  sigSteps: number;
+  /** A form's effect with no signature steps and with all of them, as a share of its item kind's. */
+  form: [number, number];
+  /** Ranks past the last band (bought with the last tower's materials), each adding this share to its line. */
+  ascend: number;
+  ascendRanks: number;
+}
+export const DEFAULT: Design = {
+  K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 1.04, 0.85], spellwright: [1.88, 1.64, 1.33, 1.35, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
+  common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
+  upPay: 3, floorWeight: true, e0: 0.6, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
+};
+
+/** How big gear is at a rank (0 to 50), as a multiple of a tier I common item. */
+function scaleAt(rank: number, d: Design, soft: boolean, classId: string): number {
+  if (rank <= 0) return 0;
+  const R = d.ranks;
+  if (rank > R * BANDS) return scaleAt(R * BANDS, d, soft, classId) * Math.pow(1 + d.ascend, rank - R * BANDS);
+  const T = soft ? TIER_SCALE_SOFT : TIER_SCALE;
+  // Per-band sizes apply to the big stats only; speed, crit and skill power keep one rising curve (a smaller band must never lower them).
+  const K = (k: number) => (soft ? d.K : (d.KbClass?.[classId]?.[k - 1] ?? d.Kb?.[k - 1] ?? d.K));
+  const end = (k: number) => (k === 0 ? d.e0 * K(1) : K(k) * T[k - 1]);
+  const k = Math.min(BANDS, Math.ceil(rank / R));
+  const into = (rank - R * (k - 1)) / R;
+  return end(k - 1) * Math.pow(end(k) / end(k - 1), into);
+}
+
+/** Material and gold for a line's rank (1 to 50). */
+export function rankCost(classId: string, line: Line, rank: number, d: Design): { mat: string; n: number; gold: number } {
+  const R = d.ranks;
+  const k = Math.min(BANDS, Math.ceil(rank / R));
+  const tower = TOWER_ORDER[k - 1];
+  const mat = MATS[tower][line.role];
+  const sharing = LINES[classId].filter((l) => MATS[tower][l.role] === mat).length;
+  const sum = (Math.pow(d.growth, R) - 1) / (d.growth - 1);
+  const j = rank - R * (k - 1);
+  const base = (d.alpha * (d.yields ?? YIELD)[classId][mat]) / (sum * sharing);
+  const goldBase = d.gold[k - 1] / (LINES[classId].length * sum);
+  return { mat, n: Math.max(1, Math.round(base * Math.pow(d.growth, j - 1))), gold: Math.round(goldBase * Math.pow(d.growth, j - 1)) };
+}
+
+/* ------------------------------------------------------------------ */
+/* The state, kept in the save so copies of the game carry it          */
+/* ------------------------------------------------------------------ */
+
+export interface Upgrades {
+  ranks: Record<string, number>;
+  sig: Record<Piece, number>;
+  form: Record<Piece, string>;
+  reforged: Record<Piece, number>;
+  mats: Record<string, number>;
+  gained: Record<string, number>;
+  spent: Record<string, number>;
+  /** Kills of each monster since its last rare. */
+  dry: Record<string, number>;
+  /** Kills on each floor of the tower being climbed (index 0 is floor 1). */
+  kills: number[];
+  bought: number;
+  gold: number;
+  rng: number;
+}
+type RwSave = Save & { rw: Upgrades };
+const rw = (g: Game) => (g.save as RwSave).rw;
+
+const SLOT_OF: Record<Piece | 'trinket', Slot> = { weapon: 'weapon', offhand: 'offhand', armor: 'armor', trinket: 'trinket' };
+const KIND = (p: string) => `rw_${p}`;
+
+function rng(u: Upgrades): number {
+  // mulberry32
+  let t = (u.rng = (u.rng + 0x6d2b79f5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Write the climber's gear into the made-up kinds, from ranks, signatures and reforges. */
+export function applyGear(g: Game, d: Design): boolean {
+  const c = hero(g);
+  const u = rw(g);
+  const stats: Record<Piece | 'trinket', Partial<Record<Stat, number>>> = { weapon: {}, offhand: {}, armor: {}, trinket: {} };
+  const fx: Partial<Record<FxId, number>> = {};
+  for (const line of LINES[c.classId]) {
+    const r = u.ranks[line.id] ?? 0;
+    const mult = Math.pow(1 + d.reforge, u.reforged[line.piece]);
+    for (const [s, v] of Object.entries(line.stats ?? {}) as [Stat, number][]) stats[line.piece][s] = (stats[line.piece][s] ?? 0) + (v * scaleAt(r, d, SOFT.has(s), c.classId) * mult) / WORN[SOFT.has(s) ? 'soft' : 'hard'];
+    if (line.fx) fx[line.fx[0]] = (fx[line.fx[0]] ?? 0) + line.fx[1] * scaleAt(r, d, true, c.classId) * mult;
+  }
+  for (const p of PIECES) {
+    const e = ORIGINAL[u.form[p]].effect;
+    if (e) fx[e.id] = (fx[e.id] ?? 0) + e.value * formStrength(u.sig[p], d);
+  }
+  // One effect per kind: hand the effects out over the four pieces.
+  const effects = (Object.entries(fx) as [FxId, number][]).filter(([, v]) => v > 0);
+  const holders: (Piece | 'trinket')[] = ['weapon', 'offhand', 'armor', 'trinket'];
+  holders.forEach((p, i) => {
+    const e = effects[i];
+    ITEM_KINDS[KIND(p)] = {
+      id: KIND(p), slot: SLOT_OF[p], classId: '__rw' as ClassId, name: p, stats: stats[p],
+      ...(e ? { effect: { id: e[0], value: e[1], text: '' } } : {}),
+      cost: p === 'trinket' ? { stat: 'health', share: 0 } : ORIGINAL[u.form[p as Piece]].cost,
+    } as (typeof ITEM_KINDS)[string];
+  });
+  pinGear(g);
+  return effects.length <= holders.length;
+}
+
+/** Wear the made-up pieces and hold nothing else: there are no finds in the rework. */
+function pinGear(g: Game) {
+  const c = hero(g);
+  const items: Item[] = (['weapon', 'offhand', 'armor', 'trinket'] as const).map((p, i) => ({ id: -1 - i, base: KIND(p), rarity: 'unique', tier: 5, quality: { stat: 'none', bonus: 1 } }) as unknown as Item);
+  g.save.collection = items;
+  c.equipment = Object.fromEntries(items.map((i) => [ITEM_KINDS[i.base].slot, i])) as Character['equipment'];
+}
+type Character = ReturnType<typeof hero>;
+
+function pinned(g: Game): boolean {
+  const e = hero(g).equipment;
+  return g.save.collection.length === 4 && e.weapon?.id === -1 && e.offhand?.id === -2 && e.armor?.id === -3 && e.trinket?.id === -4;
+}
+
+/** Materials for a kill. */
+function drop(g: Game, type: string, elite: boolean, boss: boolean, d: Design) {
+  const u = rw(g);
+  const floors = TOWERS[g.run!.towerId].floors.length;
+  const w = d.floorWeight ? 0.4 + (1.2 * g.run!.floor) / Math.max(1, floors - 1) : 1;
+  u.kills[g.run!.floor] = (u.kills[g.run!.floor] ?? 0) + 1;
+  const [common, rare] = DROPS[type] ?? [];
+  if (!common) return;
+  const add = (m: string, n: number) => {
+    u.mats[m] = (u.mats[m] ?? 0) + n;
+    u.gained[m] = (u.gained[m] ?? 0) + n;
+  };
+  if (boss) return add(common, 1);
+  if (elite && d.elite > 1) add(common, d.elite);
+  else if (rng(u) < w / d.common) add(common, 1);
+  if (rare) {
+    u.dry[type] = (u.dry[type] ?? 0) + 1;
+    const chance = elite && d.elite > 1 ? Math.min(1, (5 * w) / d.rare) : w / d.rare;
+    if (rng(u) < chance || (d.pity > 0 && u.dry[type] >= d.pity)) {
+      add(rare, 1);
+      u.dry[type] = 0;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Buying                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Pay `n` of a role's material for band k: that band's own first, then later towers' if allowed. */
+function pay(u: Upgrades, k: number, role: Role | 'rare' | 'boss', n: number, gold: number, d: Design, dryRun: boolean): boolean {
+  if (u.gold < gold) return false;
+  // Own band's material first, then later towers' one for one, then earlier towers' at upPay to one.
+  const sources: [string, number][] = [];
+  for (const t of TOWER_ORDER.slice(k - 1, d.downPay ? undefined : k)) sources.push([MATS[t][role], 1]);
+  if (d.upPay > 0 && role !== 'rare' && role !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) sources.push([MATS[t][role], d.upPay]);
+  const seen = new Set<string>();
+  const list = sources.filter(([m]) => (seen.has(m) ? false : (seen.add(m), true)));
+  let have = 0;
+  for (const [m, rate] of list) have += Math.floor((u.mats[m] ?? 0) / rate);
+  if (have < n) return false;
+  if (dryRun) return true;
+  let left = n;
+  for (const [m, rate] of list) {
+    const take = Math.min(left, Math.floor((u.mats[m] ?? 0) / rate));
+    if (take <= 0) continue;
+    u.mats[m] -= take * rate;
+    u.spent[m] = (u.spent[m] ?? 0) + take * rate;
+    left -= take;
+  }
+  u.gold -= gold;
+  return true;
+}
+
+/** What a sensible player does with materials at the gate: raise the lowest lines first, then signatures and reforges. Returns purchases made. */
+export function shop(g: Game, d: Design): number {
+  const c = hero(g);
+  const u = rw(g);
+  u.gold = g.save.gold;
+  let bought = 0;
+  // The bands of the towers open so far (all of them if not gated).
+  const open = d.gate ? TOWER_ORDER.filter((t) => towerOpen(g, t)).length : BANDS;
+  for (let again = true; again; ) {
+    again = false;
+    const lines = [...LINES[c.classId]].sort((a, b) => (u.ranks[a.id] ?? 0) - (u.ranks[b.id] ?? 0));
+    for (const line of lines) {
+      const r = (u.ranks[line.id] ?? 0) + 1;
+      if (r > d.ranks * BANDS + d.ascendRanks || Math.min(BANDS, Math.ceil(r / d.ranks)) > open) continue;
+      const cost = rankCost(c.classId, line, r, d);
+      if (pay(u, Math.min(BANDS, Math.ceil(r / d.ranks)), line.role, cost.n, cost.gold, d, false)) {
+        u.ranks[line.id] = r;
+        bought++;
+        again = true;
+        break;
+      }
+    }
+  }
+  for (const p of PIECES) {
+    while (u.sig[p] < open * d.sigSteps && pay(u, Math.ceil((u.sig[p] + 1) / d.sigSteps), 'rare', 1, 0, d, false)) {
+      u.sig[p]++;
+      bought++;
+    }
+    while (u.reforged[p] < open && pay(u, u.reforged[p] + 1, 'boss', 1, 0, d, false)) {
+      u.reforged[p]++;
+      bought++;
+    }
+  }
+  g.save.gold = u.gold;
+  u.bought += bought;
+  if (bought) applyGear(g, d);
+  return bought;
+}
+
+/** Choose each piece's form by the bot's rule of thumb (buildWorth), among combinations the four pieces can carry. */
+export function chooseForms(g: Game, d: Design) {
+  const c = hero(g);
+  const u = rw(g);
+  const tower = TOWERS[g.run?.towerId ?? g.save.towerId];
+  const heft = hitSize(floorDepth(tower, 7));
+  const venom = tower.rule === 'stacking';
+  const F = FORMS[c.classId];
+  let best = { ...u.form }, worth = -1;
+  for (const w of F.weapon) for (const o of F.offhand) for (const a of F.armor) {
+    u.form = { weapon: w, offhand: o, armor: a };
+    if (!applyGear(g, d)) continue;
+    const v = buildWorth(hero(g), venom, heft, tower.rule);
+    if (v > worth * 1.001) {
+      worth = v;
+      best = { ...u.form };
+    }
+  }
+  u.form = best;
+  applyGear(g, d);
+}
+
+/** True when everything band k offers is bought. */
+function bandDone(g: Game, k: number, d: Design): boolean {
+  const u = rw(g);
+  const c = hero(g);
+  return LINES[c.classId].every((l) => (u.ranks[l.id] ?? 0) >= d.ranks * k);
+}
+
+/* ------------------------------------------------------------------ */
+/* Playing                                                             */
+/* ------------------------------------------------------------------ */
+
+export interface Leg {
+  towerId: string;
+  cleared: boolean;
+  minutes: number;
+  farmMinutes: number;
+  runs: number;
+  levelStart: number;
+  level: number;
+  /** Longest stretch with nothing new (level, purchase, floor), and with no new floor, in minutes. */
+  quiet: number;
+  dry: number;
+  /** Share of the climb spent on each floor before the next. */
+  steps: number[];
+  gold: { earned: number; spent: number; held: number };
+  ranks: Record<string, number>;
+  sig: Record<Piece, number>;
+  form: Record<Piece, string>;
+  reforged: Record<Piece, number>;
+  gained: Record<string, number>;
+  spent: Record<string, number>;
+  bought: number;
+  bandDone: boolean;
+  /** Minutes into the climb at which gear got better. */
+  gear: number[];
+  /** Kills on each floor on the way up. */
+  kills: number[];
+  stats: Record<Stat, number>;
+}
+
+function longestGap(moments: number[], end: number): number {
+  let last = 0, gap = 0;
+  for (const m of [...moments].sort((a, b) => a - b).concat(end)) {
+    gap = Math.max(gap, m - last);
+    last = Math.max(last, m);
+  }
+  return gap;
+}
+
+const DT = 0.05;
+
+/** Climb a tower until its first clear (or `maxSeconds`), shopping at every gate. */
+function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: () => boolean, track: boolean, buy = true) {
+  if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
+  applyGear(g, d);
+  const progress = g.save.towers[towerId];
+  const runs0 = g.save.runCount;
+  let t = 0;
+  let seen: unknown = null;
+  const news: number[] = [];
+  /** Moments (minutes into the climb) when gear got better: a purchase or a new form. */
+  const gear: number[] = [];
+  const reached: Record<number, number> = {};
+  let level = hero(g).level;
+  let spent = 0;
+  const better = (at: number) => {
+    news.push(at / 60);
+    gear.push(at / 60);
+  };
+  while (t < maxSeconds && !until()) {
+    if (g.run!.phase === 'gate') {
+      const before = g.save.gold;
+      manage(g);
+      const forms = JSON.stringify(rw(g).form);
+      if (buy && shop(g, d) > 0) better(t);
+      chooseForms(g, d);
+      if (JSON.stringify(rw(g).form) !== forms) better(t);
+      spent += before - g.save.gold;
+      beginClimb(g);
+    }
+    step(g, DT);
+    t += DT;
+    if (!pinned(g)) pinGear(g);
+    const dying = g.run!.dying;
+    if (dying && dying !== seen) {
+      seen = dying;
+      drop(g, dying.type, dying.elite, dying.boss, d);
+    }
+    if (track) {
+      if (reached[progress.best] === undefined) reached[progress.best] = t / 60;
+      if (hero(g).level > level) {
+        level = hero(g).level;
+        news.push(t / 60);
+      }
+    }
+  }
+  return { seconds: t, runs: g.save.runCount - runs0, news, gear, reached, spent };
+}
+
+function snapshot(o: Record<string, number>) {
+  return { ...o };
+}
+
+export function newRework(classId: ClassId, seed: number, d: Design): Game {
+  const g = newGame(seed);
+  chooseClass(g, classId);
+  enterTower(g);
+  (g.save as RwSave).rw = {
+    ranks: {}, sig: { weapon: 0, offhand: 0, armor: 0 }, form: Object.fromEntries(PIECES.map((p) => [p, FORMS[classId][p][0]])) as Record<Piece, string>, reforged: { weapon: 0, offhand: 0, armor: 0 },
+    mats: {}, gained: {}, spent: {}, dry: {}, kills: [], bought: 0, gold: 0, rng: seed ^ 0x5bd1e995,
+  };
+  applyGear(g, d);
+  return g;
+}
+
+export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean } = {}) {
+  const d: Design = { ...DEFAULT, ...opts };
+  const g = newRework(classId, seed, d);
+  const legs: Leg[] = [];
+  const saves: string[] = [];
+  const farms: ReturnType<typeof farmTrips>[] = [];
+  for (const towerId of TOWER_ORDER) {
+    const k = TOWER_ORDER.indexOf(towerId) + 1;
+    const u = rw(g);
+    const levelStart = hero(g).level;
+    const gold0 = g.save.gold;
+    const gained0 = snapshot(u.gained), spent0 = snapshot(u.spent), bought0 = u.bought;
+    const progress = g.save.towers[towerId] ?? null;
+    u.kills = [];
+    enterTower(g, towerId);
+    const p = g.save.towers[towerId];
+    const up = climb(g, towerId, d, 12 * 3600, () => p.cleared, true);
+    let farm = { seconds: 0, spent: 0 };
+    if (p.cleared && d.mode === 'complete' && !bandDone(g, k, d)) farm = climb(g, towerId, d, d.farmCap * 60, () => bandDone(g, k, d), false);
+    void progress;
+    // One last visit to the shop with what the climb brought home.
+    const before = g.save.gold;
+    shop(g, d);
+    const spentGold = up.spent + farm.spent + (before - g.save.gold);
+    const minutes = up.seconds / 60;
+    const floorsAt = Object.entries(up.reached).filter(([f]) => +f > 1).map(([, m]) => m);
+    const floors = TOWERS[towerId].floors.length;
+    const stepsOut: number[] = [];
+    for (let f = 1; f <= floors; f++) {
+      const from = up.reached[f] ?? minutes;
+      const to = f === floors ? minutes : (up.reached[f + 1] ?? minutes);
+      stepsOut.push(minutes > 0 ? (to - from) / minutes : 0);
+    }
+    const s = heroStats(hero(g));
+    const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
+    legs.push({
+      towerId, cleared: p.cleared, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level,
+      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, kills: [...u.kills],
+      gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
+      ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
+      gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
+      stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed, crit: s.crit, regen: s.regen },
+    });
+    if (opts.knockout) saves.push(JSON.stringify(g.save));
+    if (opts.farm && p.cleared) farms.push(farmTrips(g, k, d));
+    if (!p.cleared) break;
+  }
+  const u = rw(g);
+  const out: Record<string, unknown> = { classId, seed, legs, held: { ...u.mats }, gained: { ...u.gained }, spent: { ...u.spent } };
+  if (opts.knockout) out.worth = knockouts(classId, saves, d);
+  if (opts.farm) out.farms = farms;
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Where to spend time                                                 */
+/* ------------------------------------------------------------------ */
+
+const FARM_MINUTES = 30;
+
+function totalXp(g: Game): number {
+  const c = hero(g);
+  let xp = c.xp;
+  for (let l = 1; l < c.level; l++) xp += xpToNext(l);
+  return xp;
+}
+
+/**
+ * Right after tower k's first clear: half an hour in each open tower, buying
+ * nothing, and what it brings per minute: XP, gold and each material. If one
+ * tower were best for everything, where to spend time would be no choice.
+ */
+function farmTrips(g: Game, k: number, d: Design) {
+  const out: { tower: string; xp: number; gold: number; mats: Record<string, number>; depth: number }[] = [];
+  for (const tower of TOWER_ORDER.slice(0, Math.min(k + 1, TOWER_ORDER.length))) {
+    const f: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
+    if (!towerOpen(f, tower)) continue;
+    const xp0 = totalXp(f), gold0 = f.save.gold, mats0 = { ...rw(f).gained };
+    enterTower(f, tower);
+    // gold counts what was earned: a tree reset on arrival is not the trip's yield
+    const trip = climb(f, tower, d, FARM_MINUTES * 60, () => false, false, false);
+    const mats: Record<string, number> = {};
+    for (const [m, n] of Object.entries(rw(f).gained)) if (n - (mats0[m] ?? 0) > 0) mats[m] = (n - (mats0[m] ?? 0)) / FARM_MINUTES;
+    out.push({ tower, xp: (totalXp(f) - xp0) / FARM_MINUTES, gold: (f.save.gold - gold0 + trip.spent) / FARM_MINUTES, mats, depth: f.save.towers[tower]?.best ?? 0 });
+  }
+  applyGear(g, d);
+  return { after: TOWER_ORDER[k - 1], trips: out };
+}
+
+/* ------------------------------------------------------------------ */
+/* What each material is worth                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * For each tower k cleared: take back what one material bought in band k and
+ * forecast the next tower (the last tower itself for the Needle), against the
+ * climber as they were. Rooms lost is what that material was worth.
+ */
+function knockouts(classId: ClassId, saves: string[], d: Design) {
+  const out: Record<string, { tower: string; rooms: number; base: number }> = {};
+  const climbs = 48;
+  saves.forEach((json, i) => {
+    const k = i + 1;
+    const next = TOWER_ORDER[Math.min(i + 1, TOWER_ORDER.length - 1)];
+    let forms: Record<Piece, string> | null = null;
+    const depth = (save: Save) => {
+      const g: Game = { save: JSON.parse(JSON.stringify(save)), run: null };
+      enterTower(g, next);
+      manage(g);
+      // The forms are chosen once, for the climber as they are; a knockout keeps them, so only the material's ranks differ.
+      if (!forms) {
+        chooseForms(g, d);
+        forms = { ...rw(g).form };
+      } else {
+        rw(g).form = { ...forms };
+        applyGear(g, d);
+      }
+      const t = simulate(g.save, { towerId: next, climbs });
+      return t.depth[0] / t.climbs;
+    };
+    const save = JSON.parse(json) as RwSave;
+    if (!TOWERS[next] || (next !== TOWER_ORDER[i] && !save.towers[next])) {
+      // the next tower is not open yet in this save: open it as the journey would
+    }
+    const base = depth(save);
+    const tower = TOWER_ORDER[i];
+    const mats = MATS[tower];
+    const variants: [string, (s: RwSave) => void][] = [];
+    for (const m of new Set([mats.offense, mats.defense, mats.swift, mats.arcane])) {
+      variants.push([m, (s) => {
+        for (const l of LINES[classId]) if (MATS[tower][l.role] === m) s.rw.ranks[l.id] = Math.min(s.rw.ranks[l.id] ?? 0, d.ranks * (k - 1));
+      }]);
+    }
+    variants.push([mats.rare, (s) => PIECES.forEach((p) => (s.rw.sig[p] = Math.min(s.rw.sig[p], (k - 1) * d.sigSteps)))]);
+    variants.push([mats.boss, (s) => PIECES.forEach((p) => (s.rw.reforged[p] = Math.min(s.rw.reforged[p], k - 1)))]);
+    for (const [m, cut] of variants) {
+      const s = JSON.parse(json) as RwSave;
+      cut(s);
+      out[m] = { tower: next, base, rooms: base - depth(s) };
+    }
+  });
+  return out;
+}
+
+/** Today's game, through progression.ts's own journey, in the same shape. */
+/**
+ * Today's game in the same shape: progression.ts's own journey for the rules,
+ * and the same climber replayed with the balance bot to note when its gear got
+ * better (a find it keeps, or a change in what it wears), for the pacing view.
+ */
+export function baseline(classId: ClassId, seed: number) {
+  const j = playJourney(classId, seed);
+  const g = newGame(seed);
+  chooseClass(g, classId);
+  enterTower(g);
+  const gearAt: Record<string, number[]> = {};
+  for (const towerId of TOWER_ORDER) {
+    const moments: number[] = [];
+    const kit = () => JSON.stringify(g.save.collection.filter((i) => canUse(i, classId)).map((i) => [i.base, itemRank(i)]).sort());
+    const worn = () => JSON.stringify(hero(g).equipment);
+    let had = kit(), wearing = worn();
+    const r = autoplay(g, 12 * 3600, towerId, undefined, (_at, seconds, moment) => {
+      if (moment === 'arrive' && kit() !== had) moments.push(seconds / 60);
+      if (moment === 'leave' && worn() !== wearing && moments[moments.length - 1] !== seconds / 60) moments.push(seconds / 60);
+      had = kit();
+      wearing = worn();
+    });
+    gearAt[towerId] = moments;
+    if (!r.cleared) break;
+  }
+  return {
+    classId, seed,
+    legs: j.legs.map((l) => ({ towerId: l.towerId, cleared: l.cleared, minutes: l.minutes, farmMinutes: 0, levelStart: l.levelStart, level: l.level, quiet: l.quiet, dry: l.dry, steps: l.steps, gear: gearAt[l.towerId] ?? [], gold: { earned: l.gold.earned, spent: l.gold.spent, held: l.gold.end } })),
+  };
+}
+
+export { journeySeed } from '../src/game/progression';
+export { CLASS_IDS, TOWERS, TOWER_ORDER } from '../src/game/data';

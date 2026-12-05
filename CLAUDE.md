@@ -37,6 +37,19 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-row swaps.
+- `node scripts/drops.cjs` counts kills by monster through every tower (on
+  the way up, farming after each clear, coming back later) and turns them
+  into materials at a set of drop rates. `docs/drop-economy.md` holds its
+  figures, the drop table, the formulas and how other games set upgrade
+  costs: a reference for tuning drops and costs, not a rule. Rerun it after
+  changing enemies, pools, towers or pacing, and update the doc's tables.
+- `node scripts/rework-sim.cjs` plays the Upgrades rework (fixed gear raised
+  with materials, no finds; the design is `DEFAULT` in
+  `scripts/rework-sim.ts`) on the real engine next to today's game, and
+  reports the progression rules, how often gear gets better, and what each
+  material is worth. `docs/material-rework.md` holds its figures. Nothing in
+  `src/` depends on it. About 15 minutes on four cores; `--knockout off`
+  halves that.
 
 ## Deploying
 
