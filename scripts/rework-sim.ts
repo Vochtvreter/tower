@@ -8,7 +8,7 @@
 // generator, so the game's own dice are not disturbed.
 import { autoplay, buildWorth, manage } from '../src/game/bot';
 import { canUse, itemRank } from '../src/game/items';
-import { ITEM_KINDS, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
+import { ENEMIES, ITEM_KINDS, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen } from '../src/game/sim';
 import { simulate } from '../src/game/forecast';
 import { playJourney } from '../src/game/progression';
@@ -138,6 +138,8 @@ export interface Design {
   KbClass?: Record<string, number[]>;
   /** A band's ranks can only be bought once its tower is open. */
   gate: boolean;
+  /** Experience from kills, as a share of the game's own (below 1: slower levels). */
+  xpScale: number;
   /** The yields costs are sized from, per class; defaults to YIELD. */
   yields?: Record<string, Record<string, number>>;
   /** Signature steps per tower for each piece, each bought with one of that tower's rares. */
@@ -151,7 +153,7 @@ export interface Design {
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
   common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', farmCap: 120, downPay: true,
-  upPay: 3, floorWeight: true, e0: 0.6, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
+  upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
 };
 
 /** How big gear is at a rank (0 to 50), as a multiple of a tier I common item. */
@@ -479,7 +481,15 @@ function snapshot(o: Record<string, number>) {
   return { ...o };
 }
 
+const ENEMY_XP = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, e.xp]));
+
+/** Scale the experience every monster gives (the table is shared, so set it before every journey). */
+function scaleXp(f: number) {
+  for (const [id, xp] of Object.entries(ENEMY_XP)) ENEMIES[id].xp = xp * f;
+}
+
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
+  scaleXp(d.xpScale);
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
@@ -642,6 +652,7 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
  * better (a find it keeps, or a change in what it wears), for the pacing view.
  */
 export function baseline(classId: ClassId, seed: number) {
+  scaleXp(1);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
   chooseClass(g, classId);
