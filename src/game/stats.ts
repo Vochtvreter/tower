@@ -145,23 +145,31 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A share of health as words: "half" for one half, a percentage otherwise. */
 const share = (x: number) => (x === 0.5 ? 'half' : pct(x));
 const sec = (x: number) => `${Math.round(x * 10) / 10}s`;
+/** Bulwark's blows a raise as words: "the next hit", "the next 2 hits", or "the next 2 or 3 hits (2.5 on average)". */
+function blows(x: number): string {
+  const whole = Math.floor(x + 0.05);
+  if (Math.abs(x - whole) < 0.05) return whole === 1 ? 'the next hit' : `the next ${whole} hits`;
+  return `the next ${whole} or ${whole + 1} hits (${Math.round(x * 10) / 10} on average)`;
+}
 
 /** A skill's description with speed and worn items counted in. */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
   const id = skillId as SkillId;
+  // How a stat strengthens a skill, when its dial is on: said once, after the skill's own words.
+  const leans = (stat: StatId, per: number, what: string) => (per ? ` ${what} grows with the share of your points in ${stat}.` : '');
   switch (id) {
     case 'cleave':
       return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun)} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun * skillLean(c, 'armor', n.bashArmor))} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.${leans('armor', n.bashArmor, 'The stun')}`;
     case 'ironwill':
       return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(n.ironwill)} higher.`;
     case 'secondwind':
       return `When below ${pct(n.secondwindBelow)} health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
-      return `Every ${cd}, raise your shield to block the next hit completely.`;
+      return `Every ${cd}, raise your shield to block ${blows(skillLean(c, 'armor', n.bulwarkArmor))} completely.${leans('armor', n.bulwarkArmor, 'How many hits it holds')}`;
     case 'rend':
       return `Every ${cd}: cut for ${pct(n.rendCut)} power and leave the wound open: the enemy takes ${pct(n.rendOpen)} more damage for ${sec(n.rendTime)}.`;
     case 'executioner':
@@ -185,9 +193,9 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'ember':
       return `Every ${cd}: burn the enemy for ${pct(n.ember)} power.`;
     case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward)} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward * skillLean(c, 'health', n.wardHealth))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.${leans('health', n.wardHealth, 'The ward')}`;
     case 'frost':
-      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
+      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime * skillLean(c, 'power', n.frostPower))}.${leans('power', n.frostPower, 'The slow')}`;
     case 'siphon':
       return `Heal for ${Math.round(n.siphon * 1000) / 10}% of all damage you deal.`;
     case 'storm':
@@ -195,7 +203,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'meteor':
       return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
     case 'tomb':
-      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power. The freeze does not land on an enemy still stunned or just out of a stun.`;
+      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun * skillLean(c, 'power', n.tombPower))} and hit for ${pct(n.tomb)} power. The freeze does not land on an enemy still stunned or just out of a stun.${leans('power', n.tombPower, 'The freeze')}`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');
