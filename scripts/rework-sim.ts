@@ -6,7 +6,7 @@
 // ITEM_KINDS, rewritten after every purchase, so combat reads them as it reads
 // any item. Materials drop on real kills (run.dying) from a separate seeded
 // generator, so the game's own dice are not disturbed.
-import { autoplay, buildWorth, manage } from '../src/game/bot';
+import { autoplay, buildWorth, manage, overrideBotOrder } from '../src/game/bot';
 import { canUse, itemRank } from '../src/game/items';
 import { CLASS_IDS, ENEMIES, ITEM_KINDS, SKILL_ROWS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
 import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen, unspentPoints } from '../src/game/sim';
@@ -15,7 +15,7 @@ import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { meditateNow } from '../src/game/optimize';
 import { playJourney } from '../src/game/progression';
-import type { ClassId, Game, Item, Save, Slot } from '../src/game/types';
+import type { ClassId, Game, Item, Save, Slot, StatId } from '../src/game/types';
 
 /* ------------------------------------------------------------------ */
 /* The design                                                          */
@@ -198,11 +198,43 @@ export interface Design {
    * when no split it tried clears the tower).
    */
   meditateGoal?: 'depth' | 'split' | 'wall';
+  /**
+   * The bot's point orders for this design, per class and tower, laid over the
+   * game's (`ORDER` in bot.ts) while the design plays. The rework keeps its own:
+   * fixed gear raised with materials wants other leans than found gear, and the
+   * game's bot stays tuned for the game (`npm run balance`).
+   */
+  order?: Partial<Record<ClassId, Record<string, StatId[]>>>;
 }
+
+/**
+ * The rework's point orders (2026-12-06, TEMPO_POWER 0.25 and the skill dials):
+ * chosen tower by tower with `tune.cjs leans`, then checked on whole journeys
+ * on fresh seeds, since levels gained in one tower carry into the next (the
+ * Spellwright's power lean wins her Ziggurat alone but loses the journey).
+ * Today's game keeps the bot's own `ORDER`, which `npm run balance` prefers.
+ */
+export const REWORK_ORDER: NonNullable<Design['order']> = {
+  knight: {
+    crooked: ['armor', 'power', 'speed', 'armor', 'power', 'speed', 'armor', 'armor'],
+    fangs: ['health', 'armor', 'power', 'speed'],
+    beacon: ['health', 'armor', 'power', 'speed'],
+    ziggurat: ['armor', 'health', 'speed', 'armor', 'health', 'speed', 'armor', 'armor'],
+    needle: ['health', 'armor', 'power', 'speed'],
+  },
+  spellwright: {
+    crooked: ['power', 'health', 'speed', 'power', 'health', 'armor'],
+    fangs: ['power', 'health', 'speed', 'power', 'health', 'speed', 'power', 'power'],
+    beacon: ['health', 'armor', 'power', 'speed'],
+    ziggurat: ['speed', 'power', 'health', 'speed', 'power', 'speed'],
+    needle: ['health', 'armor', 'power', 'speed'],
+  },
+};
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
   common: 4, rare: 90, elite: 3, pity: 90, reforge: 0.15, mode: 'push', stuck: 20, farmFor: 20, farmCap: 120, downPay: true,
   upPay: 3, floorWeight: true, e0: 0.6, xpScale: 1, levelCap: 0, levels: [], pointScale: 1, gate: true, sigSteps: 2, form: [0.3, 1.0], ascend: 0.04, ascendRanks: 15,
+  order: REWORK_ORDER,
 };
 
 /** How big gear is at a rank (0 to 50), as a multiple of a tier I common item. */
@@ -689,6 +721,7 @@ function scaleXp(f: number) {
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
   // Every shared table back to the game's numbers with the design's dials laid over them; the design's own changes go on top.
   applyTuning(d.tuning ?? {});
+  overrideBotOrder(d.order ?? null);
   scaleXp(d.xpScale * (d.xpClass?.[classId] ?? 1));
   mapRows(d);
   tweakEnemies(d);
@@ -940,6 +973,8 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
  */
 export function baseline(classId: ClassId, seed: number, tuning: Tuning = {}) {
   applyTuning(tuning);
+  // Today's game plays with the game bot's own orders.
+  overrideBotOrder(null);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
   chooseClass(g, classId);

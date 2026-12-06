@@ -252,6 +252,15 @@ An outlier is fixed where it lives, not by moving the whole class:
   measuring climber plays, not the game. The lens `picks` does the same for
   the bot's skill picks (`BOT_PICKS`), per tower or `*` for all, so a skill
   the bot never takes can still be measured.
+- **Two designs, two sets of point orders.** Today's game (found gear) and the
+  Upgrades rework (fixed gear raised with materials) want different leans, so
+  they keep separate orders: the game's bot uses `ORDER` in `bot.ts`, tuned
+  with `npm run balance`; the rework sim lays `REWORK_ORDER`
+  (`scripts/rework-sim.ts`, the design's `order`) over it while a rework
+  journey plays, and `baseline` puts the game's back. A lens's `order` goes
+  over the design's. Derive either set with `leans` tower by tower, then
+  check it on whole journeys on fresh seeds: levels gained in one tower carry
+  into the next, so the best lean for one tower alone can lose the journey.
 
 What the first runs found (the rework's design, 2026-12-06, in `ISSUES.md`):
 the class gaps that took hours to chase were mostly the bot's point orders,

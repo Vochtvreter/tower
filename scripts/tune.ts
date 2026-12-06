@@ -3,7 +3,7 @@
 // the start or from a saved starting point, and reduces each journey to the
 // figures the sweeps and the outlier finder read. Run by scripts/tune.cjs.
 import { DIALS, matchDials } from '../src/game/tuning';
-import { overrideBotOrder, overrideBotPicks } from '../src/game/bot';
+import { overrideBotPicks } from '../src/game/bot';
 import type { StatId } from '../src/game/types';
 import type { SkillId } from '../src/game/data';
 import type { Tuning, TuningValue } from '../src/game/tuning';
@@ -182,7 +182,8 @@ export function play(job: PlayJob): JourneyFigures {
   const probe = job.probe ? fightProbe() : null;
   watchSteps(probe ? probe.watch : null);
   const { order, picks, ...lens } = job.lens ?? {};
-  overrideBotOrder(order ?? null);
+  // A lens's orders go over the design's own (REWORK_ORDER), which go over the game bot's.
+  if (order) for (const [c, towers] of Object.entries(order)) design.order = { ...design.order, [c]: { ...design.order?.[c as ClassId], ...towers } };
   overrideBotPicks(picks ?? null);
   const r = journey(job.classId, job.seed, { ...design, ...lens, tuning, knockout: false, farm: false, keepSaves: job.keepSaves, from: job.from }) as {
     legs: { towerId: string; cleared: boolean; minutes: number; levelStart: number; level: number; xp: number; runs: number; quiet: number; dry: number; steps: number[]; deaths: Record<string, number>; stats: Record<string, number> }[];
