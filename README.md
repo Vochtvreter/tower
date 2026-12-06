@@ -60,10 +60,16 @@ build planner, one button away. The climb keeps running while you plan.
 - **The look.** Lantern-lit: tall, dark figures on a 32px grid (bosses on
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
-- **Stats.** Four stats, each with its own job. Levels are slow (the first
-  two towers take about a dozen each, later ones twenty to thirty-five) and each gives one point to spend and nothing else, so
-  the climber is what you make of them. A point is big: 225 health, 40
-  armor, 24 power or 0.30 speed. Points can be moved around freely.
+- **Stats.** Four stats, each with its own job. Experience from kills is
+  banked, and a **level is bought** with it in the build planner; nothing
+  levels the climber for you. There are few of them: about 6 by the Spire's
+  top, 11 by the Fangs' and 25 to 30 by the Needle's, with 35 the highest in
+  these towers, each costing more than the last. A level gives the class's
+  growth in every stat (a little more every level; the Knight grows more
+  health and armor, the Spellwright more power and speed) and one stat point.
+  A point adds 2% to its stat's whole total, growth and gear included, so
+  the points lean a build without making or breaking it. Points can be moved
+  around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.
   - **Armor**: blocks `armor / (armor + size)` of each hit, where a hit of the
@@ -98,7 +104,7 @@ build planner, one button away. The climb keeps running while you plan.
 - **Skills and the skill tree.** A class's skills are its skill tree, in the
   build planner: a row of skills for each level it opens at. The first is the class's own
   skill (Cleave, Ember Glyph), always in use. Every row above it opens at a
-  level (2, 3, 4, 8 and 14) and holds two skills that do the same job in
+  level (2, 3, 4, 6 and 9) and holds two skills that do the same job in
   different ways. The climber uses one skill from each open row, and every
   skill in use fights: there are no slots, no skill points and no XP to spend.
   Choosing is one click and an Apply, and the choice stays: the card under
@@ -123,11 +129,10 @@ build planner, one button away. The climb keeps running while you plan.
   on the gate card until something is chosen.
 - **Resetting the tree.** To swap a chosen skill, pick the other one of its
   row in the planner: it is forecast like anything else, and applying it
-  resets the tree and puts the plan's skills in every row, for gold: 250 per climber level,
+  resets the tree and puts the plan's skills in every row, for gold: 900 per climber level,
   doubled for every earlier reset. The first clear of each tower takes one
   doubling back off, so a new tower is a cheaper moment to rethink the build.
-  A level 4 climber pays 1,000 for a first reset and 2,000 for a second; at
-  level 11, about when the Spire is cleared, a first reset is 2,750.
+  A level 4 climber pays 3,600 for a first reset and 7,200 for a second.
 - **Gear.** Every climber has three pieces for good: a weapon, an off hand
   and armor. Nothing is found and nothing is replaced: the pieces are raised
   with what the monsters drop. Each piece has two or three **lines**, one stat
@@ -265,22 +270,19 @@ build planner, one button away. The climb keeps running while you plan.
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
   starts by itself after a short wait unless auto-climb is switched off.
 
-**Pacing.** The first climbs end on floor 1. Levels and found gear carry the
+**Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, and the last
 two floors of every tower grow more gently still, so the top of a tower is a
 slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in three, the Beacon in about three and a third,
-the Ziggurat in about four and the Needle in five and a quarter, some
-seventeen and a half hours of climbing in all (both classes averaged: a
-tower's rule can suit one class better, so one class can find a later tower
-about as quick as the one before). Past the second tower enemies and
+about two hours, the Fangs in three and a half, the Beacon in four, the
+Ziggurat in six and the Needle in seven, some twenty-two hours of climbing
+in all (these are the figures before the retune that follows the rework;
+see `ISSUES.md`). Past the second tower enemies and
 rewards both grow more gently per floor (`LATE_KNEE` in `data.ts`), so gear
-tiers and levels can keep up without levels running into the hundreds: the
-climber is around level 11 at the Spire's top, 30 at the Fangs', and about
-55, 80 and 115 to 135 at the later three. A new tower starts fast (it overlaps the
+bands and levels can keep up. A new tower starts fast (it overlaps the
 top of the last one, so the first climb gets several floors in) before it
 slows again. The aim is the first tower within a few hours and all five over
 a few days of play that is not all active (`towerHours` in

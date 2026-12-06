@@ -37,11 +37,13 @@ import {
   HIT_SIZE,
   hitSize,
   LATE_KNEE,
+  LEVEL_CAP,
   MAT_NAME,
   MAX_COST,
   POINTS_PER_LEVEL,
   REFORGE,
   SIG_STEPS,
+  skillLevel,
   T_GATE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -109,6 +111,7 @@ import {
   towerOpen,
   unspentPoints,
   upgradesReady,
+  xpEarned,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClimbRecord, Game, Piece } from './types';
@@ -763,7 +766,8 @@ describe('what forms do', () => {
   it('brings Cleave round a part of a hit sooner on average, never early', () => {
     const g = shaped({ weapon: 'axe' }, 0);
     const c = hero(g);
-    c.level = 40;
+    // Sturdy for the first tower, and not so strong that its fights are over in a swing or two.
+    c.level = 10;
     c.points = { health: 20, armor: 10, power: 4, speed: 5 };
     c.skills = ['cleave'];
     const every = cleaveEvery(heroStats(c));
@@ -776,7 +780,7 @@ describe('what forms do', () => {
       for (const act of g.run!.acts) if (act.id > last && (act.kind === 'attack' || act.kind === 'cleave')) swings.push(act.kind);
       last = Math.max(last, ...g.run!.acts.map((a) => a.id));
     }
-    expect(swings.length).toBeGreaterThan(200);
+    expect(swings.length).toBeGreaterThan(150);
     const cleaves = swings.filter((k) => k === 'cleave').length;
     // One swing in 3.7 over the whole climb, give or take the one in the making: the count carries from fight to fight.
     expect(Math.abs(cleaves - swings.length / every)).toBeLessThanOrEqual(1);
@@ -1054,7 +1058,7 @@ describe('moves', () => {
     expect(seen).not.toContain('ember');
   });
 
-  it('lets armor make Bulwark hold more blows when its dial is turned up', () => {
+  it('lets Bulwark hold more blows when its dial is turned up, whatever the points', () => {
     function blowsPerRaise(perArmor: number): number {
       applyTuning({ 'skillnum.bulwarkArmor': perArmor });
       try {
@@ -1076,8 +1080,9 @@ describe('moves', () => {
       }
     }
     expect(blowsPerRaise(0)).toBeLessThanOrEqual(1);
-    // Three quarters of the points in armor at 2 per share: 2.5 blows a raise, every other raise holding a third.
-    expect(blowsPerRaise(2)).toBeGreaterThan(2);
+    // A quarter of the dial is added (`skillLean`): 1.5 blows a raise at 2, every other raise holding a second, and 2 at 4.
+    expect(blowsPerRaise(2)).toBeGreaterThan(1.2);
+    expect(blowsPerRaise(4)).toBeGreaterThan(blowsPerRaise(2));
   });
 
   it('reports the spellwright\'s moves so the room can animate them', () => {
@@ -1255,29 +1260,54 @@ describe('old saves', () => {
     expect(c.dry).toEqual({});
   });
 
+  /** XP from one level to the next in versions 5 to 9. */
+  const midXp = (level: number) => (level === 1 ? 100 : Math.round(260 * Math.pow(level, 1.7)));
+  /** The level the new curve gives for all the XP a climber ever earned, and what is left over. */
+  const bought = (total: number) => {
+    let level = 1;
+    let xp = total;
+    while (level < LEVEL_CAP && xp >= xpToNext(level)) xp -= xpToNext(level++);
+    return { level, xp };
+  };
+  /** The points are the old ones in the same proportions, fitted to the new budget. */
+  const expectShape = (points: Record<string, number>, old: Record<string, number>, budget: number) => {
+    const oldSpent = STAT_IDS.reduce((n, s) => n + old[s], 0);
+    expect(STAT_IDS.reduce((n, s) => n + points[s], 0)).toBeLessThanOrEqual(budget);
+    for (const s of STAT_IDS) expect(Math.abs(points[s] - (old[s] / oldSpent) * budget), s).toBeLessThan(1);
+  };
+
   it('level a climber again on the slower curve, keeping the shape of the build', () => {
     const g = atGate();
     const old = JSON.parse(JSON.stringify(g.save));
     old.version = 4;
     // Level 27 on the old curve, 104 points: 40 health, 20 armor, 32 power, 8 speed, 4 unspent.
+    const points = { health: 40, armor: 20, power: 32, speed: 8 };
     Object.assign(old.chars.knight, {
       level: 27,
       xp: 500,
       treeXp: 1234,
-      points: { health: 40, armor: 20, power: 32, speed: 8 },
+      points: { ...points },
       skills: ['cleave', 'bash', 'ironwill', 'secondwind', 'rend'],
       tree: { honed: 3, rend: 1, ironhide: 3, laststand: 1, warcry: 1 },
     });
     const c = migrateSave(old)!.chars.knight;
-    expect(c.level).toBe(11);
-    expect(c.xp).toBeLessThan(xpToNext(11));
+    // Every XP earned on the first curve is kept: it buys what it can on today's, and the rest is banked.
+    let earned = 500;
+    for (let l = 1; l < 27; l++) earned += Math.round(30 * Math.pow(l, 1.62));
+    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
+    expect(c.level).toBeGreaterThan(1);
+    expect(c.level).toBeLessThan(27);
+    expect(c.xp).toBeLessThan(xpToNext(c.level));
+    expect(xpEarned(c.level, c.xp)).toBe(earned);
     const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
     expect(spent).toBeLessThanOrEqual((c.level - 1) * POINTS_PER_LEVEL);
     expect(unspentPoints(c)).toBe(0);
-    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
-    // The old skill tree is gone; what was in use stays where its row is open (Rend's opens at level 14).
+    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
+    // The old skill tree is gone; what was in use stays where its row is open at the new level.
     expect('tree' in c).toBe(false);
     expect('treeXp' in c).toBe(false);
+    expect(skillLevel('secondwind')).toBeLessThanOrEqual(c.level);
+    expect(skillLevel('rend')).toBeGreaterThan(c.level);
     expect(c.skills).toEqual(['cleave', 'bash', 'ironwill', 'secondwind']);
     // Once upgraded, nothing changes on the next load.
     expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(old))))!.chars.knight).toEqual(c);
@@ -1287,10 +1317,56 @@ describe('old saves', () => {
     const g = atGate();
     const old = JSON.parse(JSON.stringify(g.save));
     old.version = 5;
-    Object.assign(old.chars.knight, { level: 11, points: { health: 12, armor: 6, power: 9, speed: 2 } });
+    const points = { health: 12, armor: 6, power: 9, speed: 2 };
+    Object.assign(old.chars.knight, { level: 11, points: { ...points } });
     const c = migrateSave(old)!.chars.knight;
-    expect(c.level).toBe(11);
-    expect(c.points).toEqual({ health: 4, armor: 2, power: 3, speed: 1 });
+    // Level 11 then is fewer levels now (version 10), and the points follow the level, in the same proportions.
+    let earned = 0;
+    for (let l = 1; l < 11; l++) earned += midXp(l);
+    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
+    expect(unspentPoints(c)).toBeGreaterThanOrEqual(0);
+    expect(unspentPoints(c)).toBeLessThanOrEqual(1);
+    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
+  });
+
+  it('buy the levels a climber earned on the old curve, keep the rest banked, and shrink the points to fit', () => {
+    const g = atGate();
+    const old = JSON.parse(JSON.stringify(g.save));
+    old.version = 9;
+    // Level 60 on the curve of versions 5 to 9, every point spent: late in the fourth tower.
+    const points = { health: 20, armor: 9, power: 20, speed: 10 };
+    Object.assign(old.chars.knight, { level: 60, xp: 12345, points: { ...points } });
+    let earned = 12345;
+    for (let l = 1; l < 60; l++) earned += midXp(l);
+    const save = migrateSave(old)!;
+    expect(save.version).toBe(SAVE_VERSION);
+    const c = save.chars.knight;
+    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
+    // Far fewer levels, none of the experience lost.
+    expect(c.level).toBeGreaterThan(10);
+    expect(c.level).toBeLessThan(LEVEL_CAP);
+    expect(c.xp).toBeLessThan(xpToNext(c.level));
+    expect(xpEarned(c.level, c.xp)).toBe(earned);
+    expect(unspentPoints(c)).toBe(0);
+    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
+    // The other climber never played: still a new one.
+    expect(save.chars.spellwright.level).toBe(1);
+    expect(save.chars.spellwright.xp).toBe(0);
+    // Nothing more changes on the next load.
+    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
+
+    // More experience than every level costs: the climber stops at the cap and keeps the rest.
+    const far = JSON.parse(JSON.stringify(g.save));
+    far.version = 9;
+    Object.assign(far.chars.knight, { level: 400, xp: 0, points: { health: 399, armor: 0, power: 0, speed: 0 } });
+    let all = 0;
+    for (let l = 1; l < 400; l++) all += midXp(l);
+    const top = migrateSave(far)!.chars.knight;
+    expect(top.level).toBe(LEVEL_CAP);
+    expect(top.xp).toBe(bought(all).xp);
+    expect(top.xp).toBeGreaterThan(0);
+    expect(xpEarned(top.level, top.xp)).toBe(all);
+    expect(top.points).toEqual({ health: (LEVEL_CAP - 1) * POINTS_PER_LEVEL, armor: 0, power: 0, speed: 0 });
   });
 
   it('come through a save and load unchanged once upgraded', () => {

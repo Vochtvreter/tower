@@ -1,9 +1,9 @@
 /**
  * What is worth doing in the planner before the next climb (points, skill rows, gear
- * upgrades that can be paid for), for the gate card and the build bar.
+ * upgrades and levels that can be paid for), for the gate card and the build bar.
  */
 
-import { hero, unchosenRows, unspentPoints, upgradesReady } from '../game/sim';
+import { hero, levelsReady, unchosenRows, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
 
 /**
@@ -12,7 +12,7 @@ import { game } from '../store';
  * them in a few words.
  */
 export interface Chore {
-  id: 'points' | 'skills' | 'upgrades';
+  id: 'level' | 'points' | 'skills' | 'upgrades';
   icon: string;
   /** The full sentence, for the gate card. */
   text: string;
@@ -27,6 +27,8 @@ function plural(n: number, one: string, many: string): string {
 export function chores(): Chore[] {
   const c = hero(game);
   const out: Chore[] = [];
+  const levels = levelsReady(c);
+  if (levels > 0) out.push({ id: 'level', icon: 'star', text: levels === 1 ? `Level ${c.level + 1} to buy with your XP` : `${levels} levels to buy with your XP`, short: plural(levels, 'level', 'levels') });
   const points = unspentPoints(c);
   if (points > 0) out.push({ id: 'points', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points') });
   const waiting = unchosenRows(c).length;

@@ -70,7 +70,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (767 lines): UI state and the game loop: the game and save, screens, camera, planner and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
   - Exports: `storage`, `settings`, `game`, `ui`, `changeCount`, `saveShown`, `heroStatsNow`, `notify`, `notifySoon`, `useGame`, `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`, `toast`, `currentPlan`, `openPlanner`, `closePlanner`, `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `toggleLegend`, `setCamera`, `setSpeed`, `toggleAuto`, `resetProgress`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `startLoop`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `Plan`, `Tip`, `Notice`
-- **styles.css** (1122 lines): every style in the game. Sections, in order:
+- **styles.css** (1125 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -115,13 +115,13 @@ Tests:
 
 The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.
 
-- **bot.ts** (251 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks. Nothing in the UI may use it.
+- **bot.ts** (253 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks. Nothing in the UI may use it.
   - Exports: `overrideBotOrder`, `overrideBotPicks`, `BOT_PICKS`, `botGaps`, `buildWorth`, `shop`, `chooseForms`, `manage`, `autoplay`
   - Types: `BotResult`
-- **character.ts** (42 lines): The climber: who is playing, and the XP and points of a level.
-  - Exports: `hero`, `xpEarned`, `unspentPoints`, `newCharacter`
-- **data.ts** (1225 lines): The game's content and tuning numbers: classes, stats, skills and the tree's rows, gear forms, lines and materials, drops, enemies, depth scaling, tower rules, the five towers and the climb's timings.
-  - Exports: `CLASSES`, `CLASS_IDS`, `POINT_VALUE`, `POINTS_PER_LEVEL`, `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`, `ENRAGE_AFTER`, `furyOf`, `STAT_INFO`, `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`, `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`, `BASE_CRIT`, `MAX_CRIT`, `pointsText`, `statText`, `xpToNext`, `XP_CURVE_BASE`, `XP_CURVE_POWER`, `FIRST_LEVEL_XP`, `HIT_SIZE`, `USUAL_HIT`, `blockShare`, `SKILLS`, `SKILL_ROWS`, `classMoves`, `rowOf`, `skillLevel`, `TREE_RESET_PER_LEVEL`, `treeResetCost`, `rowsOpen`, `classSkills`, `FORMS`, `formsOf`, `PIECE_NAME`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `ROLE_NAME`, `TOWER_MATS`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `RANK_GROWTH`, `BAND_SHARE`, `BAND_START`, `BAND_SIZE_SOFT`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `SIG_STEPS`, `FORM_START`, `REFORGE`, `DROP_COMMON`, `DROP_RARE`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `MAX_COST`, `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `eliteHp`, `rewardSteps`, `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ELITE_XP`, `ELITE_GOLD`, `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`, `ROOM_THREE_CHANCE`, `AVOID_CAP`, `HASTE_CAP`, `WEIGH_GEAR`, `STAT_CURVE`, `TOWER_TUNE`, `SCALAR_DIALS`
+- **character.ts** (56 lines): The climber: who is playing, and the XP and points of a level.
+  - Exports: `hero`, `xpEarned`, `levelProblem`, `levelsReady`, `unspentPoints`, `newCharacter`
+- **data.ts** (1244 lines): The game's content and tuning numbers: classes, stats, skills and the tree's rows, gear forms, lines and materials, drops, enemies, depth scaling, tower rules, the five towers and the climb's timings.
+  - Exports: `CLASSES`, `CLASS_IDS`, `POINTS_PER_LEVEL`, `POINT_SHARE`, `GROWTH_CURVE`, `LEVEL_CAP`, `growthAt`, `growthNext`, `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`, `ENRAGE_AFTER`, `furyOf`, `STAT_INFO`, `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`, `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`, `BASE_CRIT`, `MAX_CRIT`, `pointsText`, `statText`, `xpToNext`, `XP_CURVE_BASE`, `XP_CURVE_POWER`, `FIRST_LEVEL_XP`, `HIT_SIZE`, `USUAL_HIT`, `blockShare`, `SKILLS`, `SKILL_ROWS`, `classMoves`, `rowOf`, `skillLevel`, `TREE_RESET_PER_LEVEL`, `treeResetCost`, `rowsOpen`, `classSkills`, `FORMS`, `formsOf`, `PIECE_NAME`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `ROLE_NAME`, `TOWER_MATS`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `RANK_GROWTH`, `BAND_SHARE`, `BAND_START`, `BAND_SIZE_SOFT`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `SIG_STEPS`, `FORM_START`, `REFORGE`, `DROP_COMMON`, `DROP_RARE`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `MAX_COST`, `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `eliteHp`, `rewardSteps`, `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ELITE_XP`, `ELITE_GOLD`, `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`, `ROOM_THREE_CHANCE`, `AVOID_CAP`, `HASTE_CAP`, `WEIGH_GEAR`, `STAT_CURVE`, `TOWER_TUNE`, `SCALAR_DIALS`
   - Types: `ClassDef`, `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `SkillRow`, `FormDef`, `MatRole`, `MatKind`, `LineDef`, `EnemyDef`, `EnemyType`, `BossType`, `TowerRule`, `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`
 - **forecast.ts** (217 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
   - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `RUN_CHOICES`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
@@ -132,20 +132,20 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **optimize.ts** (440 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and gear forms and settle on the build that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`).
   - Exports: `GOALS`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
   - Types: `Points`, `Gear`, `MeditationMode`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`
-- **progression.ts** (1056 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
+- **progression.ts** (1075 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
   - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `checkProgression`, `powerJobs`, `reportData`, `compareReports`, `CLASS_IDS`
   - Types: `FloorMark`, `TowerLeg`, `Checkpoint`, `Journey`, `Split`, `SplitResult`, `Sweep`, `SkillResult`, `SkillSwap`, `SkillSweep`, `PowerSweep`, `FloorSummary`, `LegSummary`, `Finding`, `Extras`, `ReportData`
 - **random.ts** (27 lines): The simulation's luck: every random number comes from `rand(g)`, which steps `save.seed`, so a climb plays the same for the same seed.
   - Exports: `rand`, `spread`, `pick`
-- **save.ts** (241 lines): Saves: a new one, bringing an old one up to date, and the climb history kept in it.
+- **save.ts** (263 lines): Saves: a new one, bringing an old one up to date, and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `newSave`, `migrateSave`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
-- **sim.ts** (1234 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Gear, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
-  - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `formProblem`, `setForm`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
-- **skills.ts** (162 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
+- **sim.ts** (1250 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Gear, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
+  - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `levelUp`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `formProblem`, `setForm`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
+- **skills.ts** (160 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
   - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
 - **stats.ts** (202 lines): The climber's stats, with the gear and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
-  - Exports: `weighedStats`, `pointShare`, `skillLean`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
-- **tuning.ts** (147 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
+  - Exports: `weighedStats`, `skillLean`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
+- **tuning.ts** (146 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
 - **types.ts** (349 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
@@ -253,9 +253,9 @@ Preact components and the pixel art of figures and icons.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
-- **Panel.tsx** (110 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
+- **Panel.tsx** (119 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
   - Exports: `Panel`
-- **Planner.tsx** (617 lines): The build planner window: points, skills, gear and tree resets, forecast before they are applied. Its draft lives in `ui.planner` in the store.
+- **Planner.tsx** (643 lines): The build planner window: points, skills, gear and tree resets, forecast before they are applied. Its draft lives in `ui.planner` in the store.
   - Exports: `Planner`
 - **Progress.tsx** (443 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
   - Exports: `floorPos`, `ProgressView`
@@ -267,9 +267,9 @@ Preact components and the pixel art of figures and icons.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **TowerSelect.tsx** (217 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `TowerSelect`
-- **TowerView.tsx** (709 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
+- **TowerView.tsx** (708 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
-- **chores.ts** (37 lines): What is worth doing in the planner before the next climb (points, skill rows, gear upgrades that can be paid for), for the gate card and the build bar.
+- **chores.ts** (39 lines): What is worth doing in the planner before the next climb (points, skill rows, gear upgrades and levels that can be paid for), for the gate card and the build bar.
   - Exports: `chores`
   - Types: `Chore`
 - **climbView.ts** (100 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.

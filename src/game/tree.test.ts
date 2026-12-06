@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TREE_RESET_PER_LEVEL, classSkills, rowOf, xpToNext } from './data';
+import { CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TREE_RESET_PER_LEVEL, classSkills, rowOf, skillLevel, xpToNext } from './data';
 import { buildKey } from './forecast';
 import {
   applyBuild,
@@ -11,6 +11,7 @@ import {
   enterTower,
   hero,
   heroStats,
+  levelUp,
   migrateSave,
   needsReset,
   newGame,
@@ -106,22 +107,23 @@ describe('the skill tree', () => {
     expect(resetProblem(g)).toMatch(/Nothing is chosen/);
     chooseSkill(g, 'warcry');
     chooseSkill(g, 'riposte');
-    expect(resetCost(c)).toBe(TREE_RESET_PER_LEVEL * 4);
-    g.save.gold = resetCost(c) - 1;
-    expect(resetProblem(g)).toMatch(/costs 1,000 gold/);
+    const first = TREE_RESET_PER_LEVEL * 4;
+    expect(resetCost(c)).toBe(first);
+    g.save.gold = first - 1;
+    expect(resetProblem(g)).toContain(`costs ${first.toLocaleString('en-US')} gold`);
     expect(resetTree(g)).toBe(false);
-    g.save.gold = 5000;
+    g.save.gold = first * 5;
     expect(resetTree(g)).toBe(true);
-    expect(g.save.gold).toBe(4000);
+    expect(g.save.gold).toBe(first * 4);
     expect(c.skills).toEqual(['cleave']);
     expect(unchosenRows(c)).toEqual([1, 2, 3]);
-    expect(resetCost(c)).toBe(2000);
+    expect(resetCost(c)).toBe(first * 2);
     chooseSkill(g, 'bash');
     expect(resetTree(g)).toBe(true);
-    expect(resetCost(c)).toBe(4000);
+    expect(resetCost(c)).toBe(first * 4);
     // The price grows with the climber's level too.
     c.level = 8;
-    expect(resetCost(c)).toBe(8000);
+    expect(resetCost(c)).toBe(first * 8);
   });
 
   it('takes one doubling off the reset price on the first clear of a tower, not on later ones', () => {
@@ -152,10 +154,16 @@ describe('the skill tree', () => {
 
   it('says in the log when a new row opens', () => {
     const g = leveled('knight', 1);
-    hero(g).xp = xpToNext(1) - 1;
+    hero(g).xp = xpToNext(1);
     beginClimb(g);
-    runUntil(g, (x) => hero(x).level > 1, 600);
-    expect(g.run!.log.some((l) => l.text.includes('choose Shield Bash or War Cry'))).toBe(true);
+    const said = () => g.run!.log.some((l) => l.text.includes('choose Shield Bash or War Cry'));
+    // Not while the experience is only banked: the row opens when the level is bought.
+    runUntil(g, (x) => x.run!.kills > 0 || x.run!.phase === 'gate', 600);
+    expect(hero(g).level).toBe(1);
+    expect(said()).toBe(false);
+    expect(levelUp(g)).toBeNull();
+    expect(hero(g).level).toBe(2);
+    expect(said()).toBe(true);
   });
 
   it('will not apply a build with two skills from one row, or a row not open yet', () => {
@@ -184,7 +192,7 @@ describe('the skill tree', () => {
     const cost = resetCost(c);
     // Without the gold for the reset, nothing changes.
     g.save.gold = cost - 1;
-    expect(buildProblem(g, build, true)).toMatch(/tree reset for 750 gold/);
+    expect(buildProblem(g, build, true)).toContain(`tree reset for ${cost.toLocaleString('en-US')} gold`);
     expect(applyBuild(g, build, true)).toBe(false);
     expect(c.skills).toEqual(['cleave', 'warcry', 'ironwill']);
     // Without being asked to reset, it is refused as before.
@@ -213,14 +221,16 @@ describe('the skill tree', () => {
   it('turns an older save with skill points, tree XP and slots into rows', () => {
     const g = atGate();
     const old = JSON.parse(JSON.stringify(g.save));
-    Object.assign(old.chars.knight, { level: 12, xp: 300, tree: { honed: 3, rend: 1 }, treeXp: 5000 });
+    // A level short of the one that opens Rend's row.
+    const level = skillLevel('rend') - 1;
+    Object.assign(old.chars.knight, { level, xp: 300, tree: { honed: 3, rend: 1 }, treeXp: 5000 });
     old.chars.knight.skills = ['bash', 'cleave', 'rend', 'ironwill', 'riposte', 'nothing'];
     const save = migrateSave(old)!;
     const c = save.chars.knight as unknown as Record<string, unknown>;
     expect(c.tree).toBeUndefined();
     expect(c.treeXp).toBeUndefined();
     expect(save.chars.knight.treeResets).toBe(0);
-    // Rend's row is not open at level 12; Iron Will came first in its row.
+    // Rend's row is not open at that level; Iron Will came first in its row.
     expect(save.chars.knight.skills).toEqual(['cleave', 'bash', 'ironwill']);
   });
 
@@ -324,6 +334,8 @@ describe('the newer skills in a fight', () => {
     const g = leveled('spellwright', 20);
     hero(g).skills = ['tomb'];
     const run = inFight(g);
+    // Sturdy enough to stand through the spell: a climber of this level would fell a first-floor enemy with it.
+    run.enemy!.hp = run.enemy!.maxHp = 1e9;
     run.cds.tomb = 0;
     step(g, 0.05);
     expect(run.enemy!.frozen).toBeGreaterThan(2);

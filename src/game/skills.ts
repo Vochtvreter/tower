@@ -70,12 +70,10 @@ const SKILL_NUMBERS = {
   lifebindHeal: 0.25,
   quicken: 0.25,
   /*
-   * Stat points that strengthen skills (`skillLean` in stats.ts): each number is
-   * how much stronger the skill is with every stat point in that stat, as a
-   * share of all the climber's points (half the points in armor and
-   * bashArmor 1 make the stun 1.5x). 0 leaves the skill as it was. They
-   * stand in for the cooldowns speed no longer takes off as steeply
-   * (TEMPO_POWER), so a build gets its skills' strength from its lean.
+   * How much stronger each of these skills is than its base number: a quarter
+   * of each is added (`skillLean` in stats.ts; bashArmor 1.25 makes the stun
+   * 1.31x). They used to follow the share of the points in a stat, and stand
+   * in for the cooldowns speed no longer takes off as steeply (TEMPO_POWER).
    */
   /** Armor lengthens Shield Bash's stun. */
   bashArmor: 1.25,

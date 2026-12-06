@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, ECHO_DELAY, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
+import { CLASS_IDS, ECHO_DELAY, LEVEL_CAP, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
 import { forecast, placeAt } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, statsAt, step, weighedStats } from './sim';
 import type { Act, ClassId, Game } from './types';
@@ -20,8 +20,8 @@ function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 600) {
 /** Into the first fight, with the enemy made too tough to fall and the climber too tough to fall either. */
 function standoff(g: Game) {
   const c = hero(g);
-  c.level = 60;
-  c.points = { health: 59, armor: 0, power: 0, speed: 0 };
+  c.level = LEVEL_CAP;
+  c.points = { health: LEVEL_CAP - 1, armor: 0, power: 0, speed: 0 };
   beginClimb(g);
   runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
   const e = g.run!.enemy!;
@@ -193,8 +193,8 @@ describe('the forecast', () => {
       // Strong enough to get some way in with no gear at all, so the rule has time to matter.
       const g = at(id, 'spellwright', 7);
       const c = hero(g);
-      c.level = 120;
-      c.points = { health: 50, armor: 20, power: 39, speed: 10 };
+      c.level = 22;
+      c.points = { health: 8, armor: 3, power: 7, speed: 3 };
       const tower = TOWERS[id];
       const rule = tower.rule;
       const withRule = forecast(g.save, { climbs: 10, towerId: id });

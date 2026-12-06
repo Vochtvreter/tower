@@ -1,6 +1,6 @@
 /** Saves: a new one, bringing an old one up to date, and the climb history kept in it. */
 
-import { BAND_RANKS, CLASSES, CLASS_IDS, FORMS, GEAR_LINES, MAT_NAME, POINTS_PER_LEVEL, SIG_STEPS, TOWERS, TOWER_ORDER, xpToNext } from './data';
+import { BAND_RANKS, CLASSES, CLASS_IDS, FORMS, GEAR_LINES, LEVEL_CAP, MAT_NAME, POINTS_PER_LEVEL, SIG_STEPS, TOWERS, TOWER_ORDER, xpToNext } from './data';
 import type {
   Character,
   ClassId,
@@ -17,7 +17,7 @@ import { newCharacter, unspentPoints } from './character';
 import { maxRank, maxSig } from './gear';
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
@@ -43,10 +43,15 @@ function oldXpToNext(level: number): number {
   return Math.round(30 * Math.pow(level, 1.62));
 }
 
+/** XP from one level to the next in versions 5 to 9, when a climber passed level 100 in the five towers. */
+function midXpToNext(level: number): number {
+  return level === 1 ? 100 : Math.round(260 * Math.pow(level, 1.7));
+}
+
 /**
  * Version 5 made levels slower and their points fewer and bigger. A climber
- * keeps every XP they earned and is levelled again on the new curve; their
- * points shrink to the new budget (`shrinkPoints`). Skills whose row the new
+ * keeps every XP they earned and is levelled again on that version's curve;
+ * their points shrink to the new budget (`shrinkPoints`). Skills whose row the new
  * level has not opened are put down when the skills are tidied.
  */
 function slowLevels(c: Character) {
@@ -54,7 +59,23 @@ function slowLevels(c: Character) {
   for (let l = 1; l < c.level; l++) xp += oldXpToNext(l);
   const oldBudget = (c.level - 1) * 4;
   c.level = 1;
-  while (xp >= xpToNext(c.level)) xp -= xpToNext(c.level++);
+  while (xp >= midXpToNext(c.level)) xp -= midXpToNext(c.level++);
+  c.xp = xp;
+  shrinkPoints(c, oldBudget);
+}
+
+/**
+ * Version 10 made levels few (about thirty in the five towers, bought with
+ * experience, each with growth in every stat). A climber keeps every XP they
+ * earned: it buys the levels it can on the new curve and the rest stays
+ * banked. Their points shrink to the new budget in the same proportions.
+ */
+function fewLevels(c: Character) {
+  let xp = c.xp;
+  for (let l = 1; l < c.level; l++) xp += midXpToNext(l);
+  const oldBudget = (c.level - 1) * POINTS_PER_LEVEL;
+  c.level = 1;
+  while (c.level < LEVEL_CAP && xp >= xpToNext(c.level)) xp -= xpToNext(c.level++);
   c.xp = xp;
   shrinkPoints(c, oldBudget);
 }
@@ -162,6 +183,7 @@ export function migrateSave(raw: unknown): Save | null {
     // Versions 5 and 6 made levels slower and points fewer and bigger.
     if (save.version < 5) slowLevels(c);
     else if (save.version < 6) shrinkPoints(c, (c.level - 1) * 3);
+    if (save.version < 10) fewLevels(c);
     // More points than the level gives (a broken save) shrink to fit, keeping the build's shape.
     if (unspentPoints(c) < 0) shrinkPoints(c, STAT_IDS.reduce((n, stat) => n + c.points[stat], 0));
     // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill

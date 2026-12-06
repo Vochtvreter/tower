@@ -113,9 +113,15 @@ describe('the checks catch what they are for', () => {
     expect(found[0].classId).toBe(CLASS_IDS[1]);
   });
 
-  it('fails a build where one stat dumped beats spreading the points', () => {
-    expect(fails(fine(), [sweep({ '1111': 14, '4000': 14.1, '0400': 10, '0040': 12, '0004': 11 })])).toEqual([]);
-    const found = fails(fine(), [sweep({ '1111': 14, '4000': 13, '0400': 10, '0040': 15, '0004': 11 })]);
+  it('fails a class where one stat, with every point in it, beats spreading them at most checkpoints', () => {
+    const even = { '1111': 14, '4000': 14.1, '0400': 10, '0040': 12, '0004': 11 };
+    const power = { '1111': 14, '4000': 13, '0400': 10, '0040': 15, '0004': 11 };
+    const armor = { '1111': 14, '4000': 13, '0400': 15, '0040': 12, '0004': 11 };
+    expect(fails(fine(), [sweep(even), sweep(even), sweep(even), sweep(even)])).toEqual([]);
+    // A lean that suits one place, or a different stat in each place, is the build choice working.
+    expect(fails(fine(), [sweep(power), sweep(even), sweep(even), sweep(even)])).toEqual([]);
+    expect(fails(fine(), [sweep(power), sweep(power), sweep(armor), sweep(armor)])).toEqual([]);
+    const found = fails(fine(), [sweep(power), sweep(power), sweep(power), sweep(even)]);
     expect(found.map((f) => f.topic)).toEqual(['build']);
     expect(found[0].text).toContain('power');
   });

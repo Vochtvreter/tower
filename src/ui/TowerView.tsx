@@ -5,7 +5,7 @@
 
 import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
-import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
+import { ENEMIES, LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
@@ -444,7 +444,6 @@ function ResultBody({ r }: { r: RunResult }) {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const c = hero(game);
-  const levels = ui.climbStart ? c.level - ui.climbStart.level : 0;
   // Rares and boss drops first: they are the news.
   const found = Object.keys(r.mats).sort((a, b) => +isPrize(b) - +isPrize(a));
   const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
@@ -489,9 +488,9 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="gain">
           <Sprite name="star" size={20} />
           <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
-          <span>{levels > 0 ? (levels === 1 ? 'XP · level up!' : `XP · ${levels} levels up!`) : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
+          <span>{c.level >= LEVEL_CAP ? 'XP' : c.xp >= need ? `XP · level ${c.level + 1} is ready to buy` : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
         </div>
-        <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
+        <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
 

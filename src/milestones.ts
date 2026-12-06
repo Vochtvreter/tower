@@ -19,7 +19,7 @@ const ALL: Milestone[] = [
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
   { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold.' },
   { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
-  { id: 'level', title: 'First level up', text: 'Each level gives a stat point to place in the build planner, and the next row of the skill tree opens at level 2.' },
+  { id: 'level', title: 'Experience for a level', text: 'Buy level 2 in the build planner: a level gives growth in every stat and a stat point, and the next row of the skill tree opens.' },
   { id: 'loot', title: 'First materials found', text: 'Monsters drop what your gear is raised with. Spend it on your three pieces in the build planner.' },
 ];
 
@@ -42,7 +42,7 @@ function roomsPassed(result: RunResult, towerId: string): Set<string> {
 
 /**
  * The milestones this climb reached for the first time, most notable first.
- * `seen` are the ones already celebrated; `levels` is how many levels the climb gained.
+ * `seen` are the ones already celebrated; `levels` is how many levels the climber's experience would buy.
  */
 export function newMilestones(result: RunResult, towerId: string, levels: number, seen: readonly string[]): Milestone[] {
   const passed = roomsPassed(result, towerId);

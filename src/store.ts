@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import type { Goal, MeditationMode } from './game/optimize';
-import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Piece, Save, StatId } from './game/types';
 import { PIECES, STAT_IDS } from './game/types';
 import { claimMilestones } from './milestones';
@@ -446,14 +446,14 @@ export function doRetreat() {
 function backAtGate() {
   const result = game.run?.result;
   if (!game.run || !result || !game.save.classId) return;
-  const levels = ui.climbStart ? game.save.chars[game.save.classId].level - ui.climbStart.level : 0;
-  ui.milestones = claimMilestones(game.save, result, game.run.towerId, levels);
+  ui.milestones = claimMilestones(game.save, result, game.run.towerId, levelsReady(hero(game)));
   const c = hero(game);
   recordClimb(game.save, {
     n: result.runNumber,
     classId: c.classId,
     towerId: game.run.towerId,
-    level: c.level - levels,
+    // The level the climb set off at (a level can be bought on the way up).
+    level: ui.climbStart?.level ?? c.level,
     outcome: result.outcome,
     depth: Math.round(result.depth * 1000) / 1000,
     floor: result.floor,
