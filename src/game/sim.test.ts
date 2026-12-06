@@ -37,6 +37,7 @@ import {
   unspentPoints,
   wouldKeep,
 } from './sim';
+import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClimbRecord, Game, Item } from './types';
 import { RARITIES, SLOTS, STAT_IDS } from './types';
 
@@ -742,6 +743,32 @@ describe('moves', () => {
     const seen = movesOf('knight', ['cleave', 'bash', 'bulwark']);
     for (const kind of ['attack', 'cleave', 'bash', 'bulwark', 'block']) expect(seen).toContain(kind);
     expect(seen).not.toContain('ember');
+  });
+
+  it('lets armor make Bulwark hold more blows when its dial is turned up', () => {
+    function blowsPerRaise(perArmor: number): number {
+      applyTuning({ 'skillnum.bulwarkArmor': perArmor });
+      try {
+        const g = climbing('knight');
+        strengthen(g);
+        hero(g).points = { health: 1, armor: 3, power: 0, speed: 0 };
+        hero(g).skills = ['cleave', 'bulwark'];
+        const count = { bulwark: 0, block: 0 };
+        let last = 0;
+        for (let t = 0; t < 240 && g.run!.phase !== 'gate'; t += 0.05) {
+          step(g, 0.05);
+          for (const act of g.run!.acts) if (act.id > last && (act.kind === 'bulwark' || act.kind === 'block')) count[act.kind]++;
+          last = Math.max(last, ...g.run!.acts.map((a) => a.id));
+        }
+        expect(count.bulwark).toBeGreaterThan(2);
+        return count.block / count.bulwark;
+      } finally {
+        resetTuning();
+      }
+    }
+    expect(blowsPerRaise(0)).toBeLessThanOrEqual(1);
+    // Three quarters of the points in armor at 2 per share: 2.5 blows a raise, every other raise holding a third.
+    expect(blowsPerRaise(2)).toBeGreaterThan(2);
   });
 
   it('reports the spellwright\'s moves so the room can animate them', () => {

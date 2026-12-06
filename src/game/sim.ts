@@ -92,7 +92,7 @@ import { pick, rand, spread } from './random';
 import { chooseProblem, chosenIn, resetCost, skillKnown, skillNumbers, tidySkills, unhandled, uses } from './skills';
 import { hero, unspentPoints } from './character';
 import { canUse, itemName, itemSlot, owned, rollItem, sellValue, storeItem } from './items';
-import { cleaveEvery, heroStats, skillCooldown } from './stats';
+import { cleaveEvery, heroStats, skillCooldown, skillLean } from './stats';
 
 export * from './items';
 export * from './stats';
@@ -621,8 +621,12 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   }
   const n = skillNumbers();
   if (run.bulwark) {
-    run.bulwark = false;
-    run.cds.bulwark = skillCooldown(stats, 'bulwark');
+    // A shield that holds more blows stays up, and its cooldown starts once it comes down.
+    if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;
+    else {
+      run.bulwark = false;
+      run.cds.bulwark = skillCooldown(stats, 'bulwark');
+    }
     pushAct(run, 'block');
     pushFx(run, 'hero', 'block', 'Bulwark');
     pushLog(run, `Bulwark turns aside ${e.name}'s blow.`);
@@ -782,7 +786,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     switch (fired) {
       case 'bash':
         run.cds[id] = full;
-        stunFor(run.enemy, n.bashStun);
+        stunFor(run.enemy, n.bashStun * skillLean(c, 'armor', n.bashArmor));
         // Knocked back: the enemy's fury starts over.
         run.enemy.age = 0;
         pushAct(run, 'bash');
@@ -819,20 +823,22 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         break;
       case 'frost':
         run.cds[id] = full;
-        run.enemy.slow = n.frostTime;
+        run.enemy.slow = n.frostTime * skillLean(c, 'power', n.frostPower);
         pushAct(run, 'frost');
         heroDeals(g, run, stats, n.frost * spell, 'Frost Script');
         break;
-      case 'tomb':
+      case 'tomb': {
         run.cds[id] = full;
-        if (stunFor(run.enemy, n.tombStun)) run.enemy.frozen = n.tombStun;
+        const freeze = n.tombStun * skillLean(c, 'power', n.tombPower);
+        if (stunFor(run.enemy, freeze)) run.enemy.frozen = freeze;
         pushAct(run, 'tomb');
         heroDeals(g, run, stats, n.tomb * spell, 'Glacial Tomb');
         break;
+      }
       case 'ward':
         if (run.ward <= 0) {
           run.cds[id] = full;
-          run.ward = Math.round(stats.maxHp * n.ward);
+          run.ward = Math.round(stats.maxHp * n.ward * skillLean(c, 'health', n.wardHealth));
           pushAct(run, 'ward');
           pushFx(run, 'hero', 'ward', 'Ward');
         }
@@ -851,6 +857,10 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         // Raising the shield does not echo; the block it makes does (in enemyHits).
         if (!run.bulwark) {
           run.bulwark = true;
+          // Armor makes the raised shield hold more blows; the fraction of one carries over to the next raise.
+          const blows = skillLean(c, 'armor', n.bulwarkArmor) + (run.bulwarkCarry ?? 0);
+          run.bulwarkHolds = Math.floor(blows) - 1;
+          run.bulwarkCarry = blows - Math.floor(blows);
           pushAct(run, 'bulwark');
         }
         break;
@@ -890,7 +900,7 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
     switch (echoed) {
       case 'bash':
         if (e) {
-          stunFor(e, n.bashStun * half);
+          stunFor(e, n.bashStun * skillLean(hero(g), 'armor', n.bashArmor) * half);
           strike(n.bash * spell);
         }
         break;
@@ -917,18 +927,19 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         break;
       case 'frost':
         if (e) {
-          e.slow = Math.max(e.slow, n.frostTime * half);
+          e.slow = Math.max(e.slow, n.frostTime * skillLean(hero(g), 'power', n.frostPower) * half);
           strike(n.frost * spell);
         }
         break;
       case 'tomb':
         if (e) {
-          if (stunFor(e, n.tombStun * half)) e.frozen = Math.max(e.frozen, n.tombStun * half);
+          const freeze = n.tombStun * skillLean(hero(g), 'power', n.tombPower) * half;
+          if (stunFor(e, freeze)) e.frozen = Math.max(e.frozen, freeze);
           strike(n.tomb * spell);
         }
         break;
       case 'ward': {
-        const full = Math.round(stats.maxHp * n.ward);
+        const full = Math.round(stats.maxHp * n.ward * skillLean(hero(g), 'health', n.wardHealth));
         run.ward = Math.min(full, run.ward + Math.round(full * half));
         pushAct(run, 'ward', true);
         pushFx(run, 'hero', 'ward', 'Echo');

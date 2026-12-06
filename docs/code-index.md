@@ -138,16 +138,16 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `rand`, `spread`, `pick`
 - **save.ts** (239 lines): Saves: a new one, bringing an old one up to date, and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `newSave`, `migrateSave`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
-- **sim.ts** (1262 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Items, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
+- **sim.ts** (1273 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Items, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
   - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `equipItem`, `unequipSlot`, `findItem`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
-- **skills.ts** (144 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
+- **skills.ts** (160 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
   - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
-- **stats.ts** (192 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
-  - Exports: `weighedStats`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
+- **stats.ts** (203 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+  - Exports: `weighedStats`, `pointShare`, `skillLean`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
 - **tuning.ts** (149 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
-- **types.ts** (367 lines): The simulation's shared types: stats, items, the climber, the save, the run (enemies, moves, effects, the log) and the game.
+- **types.ts** (370 lines): The simulation's shared types: stats, items, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BONUS_STATS`, `SLOTS`, `RARITIES`
   - Types: `ClassId`, `StatId`, `BonusStat`, `Slot`, `Rarity`, `RoomType`, `Phase`, `Outcome`, `Quality`, `Item`, `Effects`, `EffectId`, `ItemStats`, `Character`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Dying`, `Run`, `Game`, `HeroStats`
 

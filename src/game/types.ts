@@ -314,6 +314,9 @@ export interface Run {
   hits: number;
   cds: Record<string, number>;
   bulwark: boolean;
+  /** Blows the raised Bulwark still holds after the next (armor makes it hold more), and the fraction carried to the next raise. Missing in older saves. */
+  bulwarkHolds?: number;
+  bulwarkCarry?: number;
   /** Last Stand has saved the climber already on this climb. */
   lastStand: boolean;
   enemy: Enemy | null;

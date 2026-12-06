@@ -37,6 +37,17 @@ function curved(stat: StatId, total: number, base: number): number {
   return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
+/** The share of the climber's spent points in one stat (0 with none spent). */
+export function pointShare(c: Pick<Character, 'points'>, stat: StatId): number {
+  const total = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
+  return total > 0 ? c.points[stat] / total : 0;
+}
+
+/** How much stronger a skill is for the points leaning into its stat: 1 + `per` x that stat's share of the points. */
+export function skillLean(c: Pick<Character, 'points'>, stat: StatId, per: number): number {
+  return per ? 1 + per * pointShare(c, stat) : 1;
+}
+
 /** The climber's stats, with what is worn; `rule` is the tower's, for rules that change stats (the Weighing). */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
