@@ -22,8 +22,11 @@ import { SLOTS, STAT_IDS } from './types';
 const ORDER: Record<ClassId, Record<string, StatId[]>> = {
   knight: {
     crooked: ['health', 'power', 'armor', 'speed', 'health', 'power'],
+    // Even: with speed shortening cooldowns less, the Beacon's and the Needle's best splits are even (tried from their doors).
+    beacon: ['health', 'armor', 'power', 'speed'],
     // Armor up, power given up: giving up speed instead costs him most of his hits and the climb.
     ziggurat: ['armor', 'health', 'speed', 'armor', 'health', 'speed', 'armor', 'armor'],
+    needle: ['health', 'armor', 'power', 'speed'],
   },
   spellwright: {
     crooked: ['power', 'health', 'speed', 'power', 'health', 'armor'],

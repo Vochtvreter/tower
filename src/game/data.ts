@@ -1023,9 +1023,16 @@ export const STAT_CURVE: Record<StatId, { knee: number; falloff: number }> = {
   speed: { knee: 0, falloff: 1 },
 };
 
-/** Multipliers on every enemy of a tower: health, power, and the XP and gold they give. All 1 in the game. */
+/**
+ * Multipliers on every enemy of a tower: health, power, and the XP and gold
+ * they give. 1 unless named here. The Needle's enemies hit 15% softer: its
+ * echoes double every skill on a cooldown, so it felt the slower cooldowns
+ * of `TEMPO_POWER` 0.25 twice over (the Knight went from about 5 hours to
+ * failing to clear in 12).
+ */
+const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: number; gold: number }>> = { needle: { power: 0.85 } };
 export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
-  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1 }]),
+  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
 );
 
 /**

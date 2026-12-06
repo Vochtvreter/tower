@@ -47,37 +47,33 @@ against 2.28 (speed, no armor); Ziggurat 4.42 against 0.71 (speed, no armor;
 see the entry below), 4.40 against 3.64 (power, no armor); Needle 4.67
 against 1.54 (speed, no power), 4.99 against 3.41 (even).
 
-To do: fix the Bulwark lockout first (it decides the Knight's best lean),
-then `node scripts/tune.cjs leans --fixtures fx.json --from <tower>` for
+The Bulwark lockout (a speed Knight blocking 95-98% of swings) is gone:
+speed now shortens cooldowns by the fourth root (`TEMPO_POWER` 0.25) and
+armor strengthens Bulwark and Shield Bash instead (`bulwarkArmor`,
+`bashArmor`). The leans above were measured before that.
+
+To do: `node scripts/tune.cjs leans --fixtures fx.json --from <tower>` for
 every tower, set `ORDER` from it, record new fixtures, then rerun the
 balance report and the outliers before tuning any game number. The
 meditating player (`meditate` lens) chooses its own points and should be
 judged the same way.
-## Speed makes the Knight nearly untouchable through Bulwark
+## The Knight's Ziggurat leans on floors 8, 10 and 11
 
-Found 2026-12-06 with `tune.cjs leans` and `probe` (the rework's design,
-the bot, 6 seeds from each tower's door). Leaning the Knight's points on
-speed (half to speed, a quarter to health and power, none to armor):
+Found 2026-12-06, when speed began shortening cooldowns less (`TEMPO_POWER`
+0.5 to 0.25), stat points began strengthening skills, the Needle's enemies
+began hitting 15% softer and the Knight's bot got even splits for the Beacon
+and the Needle. `npm run balance`, 12 seeds: on a typical seed one Ziggurat
+floor takes 42% of his climb (fail, line 40%; before the change 37%, with 5
+of 12 seeds past 40%); F10 is the worst (65% on one seed). His Ziggurat
+(216 min) is also barely longer than his Beacon (202). The Knight's bot
+splits for the Ziggurat (armor heavy, no power) predate the change.
 
-| Tower | Knight, speed lean | Knight, bot today | Spellwright, best lean |
-|---|---|---|---|
-| Beacon (speed up, health given up) | 1.96 h | 2.95 h | 2.28 h |
-| Ziggurat (speed up, armor given up) | **0.71 h** | 4.42 h | 3.64 h |
-| Needle (speed up, power given up) | **1.54 h** | 4.67 h | 3.41 h |
-
-The probe shows why. Bulwark blocks the next hit and comes back after its
-cooldown, which speed shortens (`tempo`); Bash stuns, which stretches the
-time between an enemy's swings. With speed, Bulwark is back before nearly
-every swing: in the Ziggurat it blocked 95% of the Chained Mummies' swings
-and 98% of the Hanged King's, who did no damage at all in fights of a
-minute. The stun guard (`STUN_GUARD`) keeps Bash from holding an enemy for
-good, but nothing does the same for Bulwark. With the armor lean the bot
-uses, the same mechanism made the cliff his Ziggurat sat on (see the entry
-above): a few percent of cooldown moved him from every third swing blocked
-to every second. Possible fixes (an owner's choice, not made): Bulwark's
-cooldown not shortened by speed, a guard after each block like the stun's,
-or a block that softens a hit instead of stopping it. The Spellwright has
-no equivalent, so this is an outlier by class, not a trend.
+Other effects (median minutes, before → after): Knight Spire 107 → 109,
+Fangs 156 → 150, Beacon 157 → 202, Ziggurat 262 → 216, Needle 292 → 426;
+Spellwright 113 → 107, 177 → 177, 200 → 251, 288 → 278, 355 → 378. The
+Needle clears on every seed for both. In the Needle the bot's even split
+leaves the Knight 6.6 rooms behind 1201 in forecasts (F12); played from the
+door on 4 seeds before the softening, armor-heavy splits were not faster.
 
 ## Gold has almost nothing to buy since tempering went
 
@@ -104,6 +100,11 @@ times of the others) but on its own only makes the pile-up worse; it waits
 for the new use of gold.
 
 ## The Spellwright's Needle is a wall
+
+Since 2026-12-06 (speed shortens cooldowns less, the Needle's enemies hit
+15% softer) this is a warning, not a fail: a typical seed's worst floor is
+under 40%, but 5 of 12 seeds still spend 40%+ on floor 11 or 12, the worst
+92% on F12. Her Needle runs 229 to 421 minutes (p10 to p90).
 
 Found 2026-12-03, after tempering went. On a typical seed one floor of the
 Needle (10, 11 or 12) takes 42% of her climb (`npm run balance`, 12 seeds:
@@ -367,27 +368,6 @@ tempering off as well it is 19 of 24, so her path through towers I and II
 moves which climbs of the Needle get lucky. Her floors 11 and 12 take about
 29% each either way. The progression test checks the first two towers only
 until this is settled.
-
-## Speed alone nearly carries the Knight at the Needle's top
-
-Found 2026-12-03, when the gate shop was removed (which reshuffles every
-seed's rolls, as the shop drew from the same random stream) and the Needle
-went one depth deeper (`baseDepth` 36 to 37) to keep it longer than the
-Ziggurat. `npm run balance`, 12 seeds: at the Needle's F12 (Knight, level
-96) putting every point in speed reaches 27.7 rooms against 27.1 for an even
-split, which fails the build rule. Before the change it was 21.8 against
-27.6 at level 93, and F8 was already leaning that way (1003 best, 22.5). The
-pinned seed of `splits.test.ts` passes. Speed feeds hits, cooldowns and so
-echoes, and by level 95 gear gives the Knight enough health and armor that
-the points need not. Measure with the quarter-split sweep before retuning.
-
-Other effects of the same change (12 seeds, before → after, median
-minutes): Knight Spire 95 → 107, Fangs 136 → 145, Beacon 167 → 194,
-Ziggurat 304 → 317, Needle 219 → 260; Spellwright 108 → 105, 168 → 172,
-272 → 265, 211 → 240, 289 → 387. The Needle's wall rule and the Beacon's
-parity rule pass now; the Needle's parity sits at 1.49x (line 1.5x), the
-Spellwright slower. Gold spent stays 68 to 88% of gold earned (tempering
-and tree resets take it).
 
 ## The camera's zoom can restart the gate countdown under a resting mouse
 
