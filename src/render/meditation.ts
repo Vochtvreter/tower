@@ -1,3 +1,8 @@
+/**
+ * The meditation scene: pixel art from src/ui/meditation/ painted every frame on one
+ * small canvas, the climbers breathing and their ghosts acting out climbs.
+ */
+
 import type { ClassId } from '../game/types';
 import knBase from '../ui/meditation/kn-base.png';
 import knPlume from '../ui/meditation/kn-plume.png';

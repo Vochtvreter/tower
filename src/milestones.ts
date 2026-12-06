@@ -1,3 +1,8 @@
+/**
+ * One-time firsts for the gate card, worked out from a climb's result and remembered
+ * in `save.firsts`.
+ */
+
 import { TOWERS } from './game/data';
 import type { RunResult, Save } from './game/types';
 

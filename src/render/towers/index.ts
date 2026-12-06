@@ -1,3 +1,8 @@
+/**
+ * Gathers every later tower's enemy rigs and attack effects. A new tower file is added
+ * here once.
+ */
+
 import type { FoeRig } from '../figure';
 import type { FxNode } from '../fx';
 import type { FoeFxParams } from '../fxKit';

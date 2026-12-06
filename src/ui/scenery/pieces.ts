@@ -1,3 +1,9 @@
+/**
+ * The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights,
+ * ladders, the map's stonework, roofs, ground and moon), painted from a tower's
+ * materials; also the Crooked Spire's own pieces.
+ */
+
 import { get, masonry, mirror, mix, pic, put, rect, rng, shadeStone } from './paint';
 import type { Masonry, Pic, Ramp } from './paint';
 

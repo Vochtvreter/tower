@@ -1,7 +1,20 @@
 # Tower
 
-Idle auto-battler. Vite + TypeScript + Preact. See README.md for how it plays
-and where the code lives.
+Idle auto-battler. Vite + TypeScript + Preact. See README.md for how it plays.
+
+## Finding your way
+
+`docs/code-index.md` lists every file: what it is for, its size, what it
+exports, what each test file covers, the stylesheet's sections, and where to
+start for the usual jobs. Read it before searching the code. It is made by
+`npm run index` from each file's leading comment and exports, and
+`npm run lint` fails when it is out of date, so:
+
+- Every source file starts with a comment saying what it is for (one or two
+  sentences; the index shows the first paragraph). Give a new file one, and
+  update it when a file's job changes.
+- After adding, removing or renaming a file or an export, run `npm run index`
+  and commit `docs/code-index.md` with the change.
 
 ## Known issues
 
@@ -13,8 +26,9 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 
 - `npm run dev` / `npm run build` / `npm test` / `npm run typecheck` / `npm run lint`
   (oxlint: hook order and plain mistakes; typescript-eslint cannot run on
-  TypeScript 7). The Check workflow runs all four on every pull request and
-  branch push; the deploy runs them on `main`.
+  TypeScript 7; then it checks the code index is current, see "Finding your
+  way"). The Check workflow runs all four on every pull request and branch
+  push; the deploy runs them on `main`.
 - `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could

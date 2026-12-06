@@ -1,3 +1,4 @@
+"""The meditation terrace: sky, clouds, twinkling stars, beams, flame and foreground (sc-*.png), with the Crooked Spire's wall, floor and banner from inputs/."""
 import sys, math, random
 D = sys.argv[1]; SC = sys.argv[2]
 from paint import *

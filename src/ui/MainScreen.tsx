@@ -1,3 +1,8 @@
+/**
+ * The main screen: the stage with its two camera layers (the tower map and the room),
+ * the top bar, the management panel, tooltip and toast.
+ */
+
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';

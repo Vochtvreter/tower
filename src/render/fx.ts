@@ -1,3 +1,8 @@
+/**
+ * Effects as small trees of boxes, written the way the CSS effects were: the node
+ * shape (`FxNode`) and drawing a tree on a canvas.
+ */
+
 import { playAll, poseAt, still } from './anim';
 import type { Clip, Key, Pose } from './anim';
 import { toned } from './bitmaps';

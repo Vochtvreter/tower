@@ -1,3 +1,7 @@
+/**
+ * Gathers every later tower's monster figures. A new tower file is added here once.
+ */
+
 import type { Figure } from '../lanternKit';
 import { BEACON_FIGURES } from './beacon';
 import { ZIGGURAT_FIGURES } from './ziggurat';

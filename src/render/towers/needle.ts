@@ -1,3 +1,5 @@
+/** The Starless Needle's enemy rigs and attack effects. */
+
 import { NONE } from "../anim";
 import type { FoeRig } from "../figure";
 import type { FxNode, Grad } from "../fx";

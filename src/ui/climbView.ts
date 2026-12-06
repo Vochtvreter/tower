@@ -1,3 +1,8 @@
+/**
+ * What the climber shows and where things stand in the room, worked out from the run
+ * for the canvas and the DOM alike.
+ */
+
 import type { Character, Enemy, HeroStats, Run } from '../game/types';
 import type { Move } from '../render/hero';
 import { foeLook } from '../render/looks';

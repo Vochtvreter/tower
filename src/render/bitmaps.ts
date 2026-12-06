@@ -1,3 +1,8 @@
+/**
+ * Sprites as images for the canvas: text art painted once per sharpness and tone
+ * (frost, gray, venom, elite outline, glows) and cached.
+ */
+
 import { spriteArt } from '../ui/sprites';
 
 /**

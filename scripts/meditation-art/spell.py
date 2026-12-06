@@ -1,3 +1,4 @@
+"""The meditating Spellwright: base, breathing upper half, swaying hat tip and floating book (sw-*.png), and its ghost from lantern.ts's rows."""
 import sys, math
 D = sys.argv[1]
 from paint import *

@@ -1,3 +1,8 @@
+/**
+ * The meditation screen: the choices, the search shown as it happened, and the answer
+ * to open in the planner.
+ */
+
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, ITEM_KINDS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
 import { placeAt } from '../game/forecast';

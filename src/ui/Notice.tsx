@@ -1,3 +1,8 @@
+/**
+ * What stops the game until the player deals with it (a newer or unreadable save,
+ * another tab, an error), and the error boundary.
+ */
+
 import { Component } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';

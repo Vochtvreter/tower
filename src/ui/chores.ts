@@ -1,3 +1,8 @@
+/**
+ * What is worth doing in the planner before the next climb (points, skill rows, empty
+ * slots), for the gate card and the build bar.
+ */
+
 import { canUse, hero, itemSlot, unchosenRows, unspentPoints } from '../game/sim';
 import { SLOTS } from '../game/types';
 import { game } from '../store';

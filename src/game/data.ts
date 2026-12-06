@@ -1,3 +1,9 @@
+/**
+ * The game's content and tuning numbers: classes, stats, skills and the tree's rows,
+ * item kinds, tiers and rarities, drops, enemies, depth scaling, tower rules, the five
+ * towers and the climb's timings.
+ */
+
 import type { BonusStat, ClassId, EffectId, Outcome, Rarity, RoomType, Slot, StatId } from './types';
 
 /* ------------------------------------------------------------------ */

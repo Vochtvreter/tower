@@ -1,3 +1,8 @@
+/**
+ * The simulation's shared types: stats, items, the climber, the save, the run
+ * (enemies, moves, effects, the log) and the game.
+ */
+
 import type { CooldownSkillId, NthSkillId } from './data';
 
 export type ClassId = 'knight' | 'spellwright';

@@ -1,3 +1,8 @@
+/**
+ * Reading the save from storage: upgrades it, backs up one that cannot be read, and
+ * leaves one from a newer version alone.
+ */
+
 import { SAVE_VERSION, migrateSave } from './game/sim';
 import type { Save } from './game/types';
 
