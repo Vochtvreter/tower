@@ -1,0 +1,635 @@
+# Tuning suite: a plan
+
+A plan for a set of tools that an AI session can use to find out which
+number in the game moves which result, and to find settings that meet the
+balance rules. Nothing here is built yet. It is written against the Upgrades
+rework (branch `claude/dazzling-fermi-ezxmy7`: `scripts/rework-sim.ts`,
+`docs/material-rework.md`, `docs/meditation-goals.md`), which replaces found
+gear before this lands. Where today's game and the rework differ, the
+rework's version is the one that counts and today's is noted only where the
+code still has it.
+
+## What it is for
+
+Balancing is getting slower with every system. A full measure of the rework
+takes about 20 minutes, one change usually moves several things at once,
+and an experiment today means patching a source file, running it and
+patching it back. The suite should let a session:
+
+1. **Look up** what a dial moves: "what does `POINT_VALUE.speed` change, and
+   where?"
+2. **Look up** what moves a result: "the Spellwright's Ziggurat XP a minute is
+   3x the Knight's: which dials move that, and what else do they move?"
+3. **Try** a change without touching the code, on many settings at once.
+4. **Compare fairly:** hold the things that should not move (tower hours, say)
+   and measure only the thing under question.
+5. **Search** for settings that pass the rules, changing as few dials as
+   possible.
+6. **Remember** what was tried, with the evidence, so the next session starts
+   from it instead of from scratch.
+
+## Principles
+
+- **Every dial can be touched; none has to be.** The suite knows every
+  tuning number in the game. A question names the dials it may use (an
+  allow list, or a family such as `enemy.*`); everything else stays at its
+  default. Some dials can be marked owner-held: reported on, never changed by
+  a search.
+- **Defaults are the game.** With no overrides the suite plays exactly the
+  game as it is, to the bit. A test checks that a journey with an empty
+  tuning set matches the plain game's journey on the same seed.
+- **Dials, not patches.** An experiment is a tuning set (plain JSON) laid over
+  the defaults. No experiment edits a source file. Several sets can run side
+  by side in one checkout.
+- **Plain data all the way down.** A tuning set travels with the save copy
+  into forecast workers, the way everything in a forecast already does, so
+  forecasts, meditation and the bot all see the same numbers.
+- **The simulation stays repeatable.** All luck still comes from seeded
+  generators. Turning a dial must not reshuffle luck it has nothing to do
+  with (see "Noise").
+- **Cheap first.** Every question is answered at the cheapest level that can
+  answer it, and a candidate moves up to a dearer level only after passing the
+  cheaper one.
+- **The game's design rules hold.** A tuning set that breaks one (see
+  "Invariants") is rejected before it is measured.
+- **The suite suggests; the owner decides.** A search's answer is a tuning set
+  and a report. Turning it into new defaults is a separate, reviewed step.
+
+## The parts
+
+| Part | Job |
+|---|---|
+| Dial registry | Every tuning number: its id, default, range, what reads it |
+| Tuning sets | Overrides laid over the defaults, named and hashed |
+| Lenses | How the game is played while measuring (bot, meditating player, push or farm) |
+| Fixtures | Saved starting points (a class at a tower's door) so a tower can be measured alone |
+| Probes and runners | Ways to measure, from a formula to a full journey, in levels of cost |
+| Metrics catalogue | Every result the suite can measure, with its noise and the cheapest level that sees it |
+| Analyses | Sensitivity map, explain, calibrate, search, compare, robustness, drift |
+| Ledger and atlas | What was tried and what was learned, for people and for later sessions |
+| Operating protocol | How a session uses all of the above, step by step |
+
+## The dial registry
+
+### What a dial is
+
+One entry per tuning number:
+
+- **id:** a path, e.g. `enemy.scarab.armor.flat`, `stat.pointValue.speed`,
+  `rework.band.K.spellwright.4`, `skill.ember.mult`
+- **family and tags:** combat, economy, pacing, class, tower, rule, drops
+- **default:** taken from the code, never copied by hand
+- **range:** the safe span to test (e.g. 0.5x to 2x), and whether to step it
+  linearly or by ratio (a cost of 25,000 is stepped by ratio; a chance of 12%
+  by points)
+- **form:** a number, a table (one value per tier, per rarity, per band), or a
+  curve (control points, e.g. the level curve)
+- **scope:** global, or overridable per class, per tower or per floor band. A
+  narrower override beats a wider one (global < tower < class+tower)
+- **readers:** the code that uses it, so the suite knows which levels can see
+  it (a dial read only in the climb's timing cannot show in a fight probe)
+- **owner-held:** set for dials a search must not move without asking
+- **pinned by:** tests that hold it today (`balance.test.ts`, `content.test.ts`,
+  the rarity and tier ordering tests)
+- **note:** what it is for, in one line, from the code's own comment
+
+### Group dials as well as single ones
+
+Many questions want a coarse knob first and fine ones after. The registry
+offers multiplier dials over groups, applied on top of the single values:
+
+- `enemy.*.hp`, `enemy.*.power`, all monsters in a tower, all bosses, all
+  elites
+- `drops.*` (every drop chance), `costs.*` (every upgrade price) per tower
+- `xp.*` per class, `gold.*` per tower
+- `skill.<class>.*` (every number of one class's skills)
+
+A search tries group dials before single ones: one "tower 4 monsters x0.95"
+is better than nine separate monster changes.
+
+### How the game reads dials
+
+Today the numbers are spread out. Some are exported constants, which cannot
+be changed while the program runs. Some are tables. Some sit inside function
+bodies: the 260 and 1.7 in `xpToNext`, the square root in `tempo`, the elite
+x3 XP and x4 gold in `spawnEnemy`, the crit's 2x. The rework sim gets around
+this by rewriting shared tables in place before each journey. The suite
+needs one way in:
+
+1. Every tuning number lives in one tuning object, built from the defaults
+   and the active tuning set, and every reader goes through it. Numbers
+   inside functions are lifted out and named.
+2. A lint rule or test flags any number literal in `src/game/` that is
+   neither a dial nor listed as "not a dial" (colours, names, layout).
+3. **Read tracking:** while a run plays, the tuning object notes which dials
+   were read. That gives each measurement an exact list of the dials it
+   depends on. The list keys the cache (below) and builds the dependency map
+   for free.
+
+### The catalogue
+
+Counted on the rework branch, there are about 450 to 550 dials. The families,
+with the dials as the code names them today:
+
+**1. Classes and stats**
+- Base stats per class: `CLASSES.<class>.base` (health, armor, power, speed)
+- What a stat point is worth: `POINT_VALUE` (health 225, armor 40, power 24,
+  speed 0.3), and the rework's `pointScale`
+- Points per level: `POINTS_PER_LEVEL`
+- Stat curves (new dials). Today each stat grows in a straight line. Give
+  each stat a curve shape: a knee (as a multiple of base) and a falloff above
+  it. The default shape is a straight line, which is today's game. The speed
+  diminishing-returns test in the rework session is this dial.
+- Speed to cooldowns: the `tempo` exponent (the square root, 0.5 today)
+- Crit: `BASE_CRIT`, `MAX_CRIT`, the crit multiplier (2x, inside `heroDeals`)
+- Armor: `HIT_SIZE`, `USUAL_HIT`, `HIT_GROWTH`, and the shape of `blockShare`
+- Healing between rooms: `ROOM_HEAL`
+- Armor piercing per class (rework: `pierce`)
+
+**2. Experience and levels**
+- The level curve: `FIRST_LEVEL_XP`, the 260 and 1.7 in `xpToNext`, and the
+  rework's `levels` (a remapped curve) and `levelCap`
+- XP per kill: `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, each enemy's `xp`
+  weight, the elite multiplier (x3) and the boss's
+- Softening past the second tower: `REWARD_SOFTEN`
+- XP scale overall and per class (rework: `xpScale`, `xpClass`)
+- Skill rows' opening levels (`SKILL_ROWS[...].level`), which tie the tree's
+  pace to the level curve
+
+**3. Enemies**
+- Per enemy (21 today): `hp`, `power`, `interval`, `armor` (flat and per
+  depth), `xp`, `venom`
+- Growth with depth: `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`,
+  `FLOOR_POWER_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `LATE_KNEE`,
+  `LATE_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`
+- Elites: `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`,
+  `ELITE_HP_MIN`, `ELITE_POWER`
+- Luck in a fight: `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`,
+  `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`
+- Fury: `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`
+- Venom: `VENOM_SHARE`, `VENOM_TIME`
+- Stuns: `STUN_GUARD`
+- Rework: the `enemies` overrides (health, power, interval, armor as
+  multiples), which become ordinary enemy dials
+
+**4. Towers**
+- Per tower: `baseDepth` (the main knob for a tower's length), its pools by
+  floor (which monsters, from which floor), its boss, its floor count and room
+  kinds (elite rooms, chests)
+- Tower rules: `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`,
+  `ECHO_SHARE`, `ECHO_DELAY`
+- Pools and rooms are structural dials: changed by choosing from a list, not
+  by scaling. A search uses them only when a question allows it.
+
+**5. Skills and the tree**
+- Every number in `skillNumbers()` (41 today): damage multipliers, chances,
+  thresholds, durations
+- Every skill's `cooldown` or `nth` in `SKILL_DEFS`
+- Tree resets: `TREE_RESET_PER_LEVEL`, the doubling per reset, the
+  discount at each tower's first clear
+- The skills redesign will add or rename skills. The registry reads skill
+  dials from the skill tables, so new skills are covered as they land.
+
+**6. Gear (rework)**
+From `Design` in `scripts/rework-sim.ts` (moving into `src/game/` when the
+rework lands):
+- Band sizes: `K`, `Kb` (per band), `KbClass` (per band per class), `e0`
+  (where band 1 starts)
+- Ranks and prices: `ranks`, `growth`, `alpha` (a band's share of the
+  material's yield), `gold` (per tower), `yields` (per class)
+- Forms: `form` (an effect's start and end share), `sigSteps`
+- Reforges: `reforge`
+- After the last band: `ascend`, `ascendRanks`
+- Material crossing: `downPay`, `upPay`; band gating: `gate`
+- Each line's stat per class (Edge, Balance, Point, Facing, Sigil, Padding,
+  Mending for the Knight; Ink, Binding, Margins, Wards, Seals, Lining, Weave
+  for the Spellwright)
+- Each form's effect value and stat cost (from today's `ITEM_KINDS`: 22
+  kinds, each with stats, one effect value and a cost share), plus
+  `MAX_COST`
+
+Today's found-gear dials (`TIER_SCALE`, `TIER_SCALE_SOFT`, `RARITY_MULT`,
+`QUALITY_MIN`, `QUALITY_MAX`, `RARITY_WEIGHTS`, `DROP_CHANCE`,
+`dropPityLimit`, `ITEM_PRICE`, `RARITY_VALUE`) are listed while the code
+still has them and dropped from the registry when the rework removes them.
+
+**7. Drops and materials (rework)**
+- Drop chances: `common` (1 in N kills), `rare` (1 in N), `elite` (commons
+  per elite, and its rare-chance multiplier), the boss's own drop
+- Pity: `pity`
+- Floor weighting: `floorWeight` (0.4x at the bottom to 1.6x at the top), and
+  its two ends as dials
+- The drop table: which monster drops which material (`DROPS`), which
+  material serves which role (`MATS`). Structural, like pools.
+
+**8. Gold**
+- Gold per kill: `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, the kill roll
+  (0.8 to 1.2), the elite x4 and boss x15
+- Gold prices per band (rework `gold`), tree resets, any new gold use
+
+**9. Prestige and the endgame**
+Planned by the redesign session but not built yet. The registry gets a family
+for it as soon as its numbers exist: what a prestige costs, what it keeps,
+what it grants and how that grows. The rework's ranks past the last band
+(`ascend`) are the first of these.
+
+**10. Pace of a climb**
+- `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`,
+  `T_DEAD`, `T_VICTORY`: these turn fights into minutes, so they move every
+  hours figure without changing any fight
+- The offline cap: `MAX_AWAY` (in `store.ts`, outside the simulation; a
+  session-length dial for the pacing metrics, not for climbs)
+
+### Lenses are not dials
+
+Some settings change how the game is played while it is measured, not the
+game itself. They are kept apart, can be set per question, and never ship:
+
+- **Player:** the balance bot (`ORDER`, `BOT_PICKS`, `buildWorth`), the
+  meditating player (`meditate`, `meditateEvery`, its search budget),
+  later a goal-driven player (`docs/meditation-goals.md`)
+- **Play mode:** `push`, `complete`, `goal`, with `stuck`, `farmFor`,
+  `farmCap`
+- **Game speed:** 1x or 4x (`TOP_SPEED`)
+- **Rarity cap** for the "no lucky find needed" check (today's gear only)
+
+A result always states the lens it was measured with. If a change helps the
+bot but not the meditating player, the bot is suspect, not the game: the
+Ziggurat split result in `ISSUES.md` is an example.
+
+### Measurement settings are not dials
+
+Seeds, climbs per forecast, checkpoints and `TOWER_BUDGET_HOURS` set how
+precise a measurement is. The `RULES` in `progression.ts` are the targets
+a search aims at, not dials either.
+
+## Fixtures: starting points
+
+Most questions are about one tower. Playing every tower before it each
+time costs most of the run, and any upstream change shifts where the tower
+starts. Fixtures cut that:
+
+- **Recorded fixtures:** the save of each class at each tower's door and at
+  each tower's clear, from a baseline journey per seed. The rework's
+  `keepSaves` already returns the save after each tower's clear.
+- **Built fixtures:** a save made to order from a target ("Knight, level 70,
+  bands 1 to 3 bought, Beacon cleared"), for testing a tower against a
+  planned curve rather than against whatever the towers before it produced.
+- **Arenas:** one class with one stat line against one monster at one depth,
+  for the fight probe.
+
+Each fixture records the hash of the dials that produced it. When an
+upstream dial changes, the suite marks the fixture stale. A question can say
+which it wants:
+- **Direct effect:** keep the old fixtures. Measures what the change does
+  inside the tower, as if everything before it were unchanged.
+- **Carried effect:** rebuild the fixtures. Measures what the change does
+  once the towers before have also felt it.
+
+The difference between the two is how much of an effect comes in through
+levels and gear carried forward. "Levels carry most of every tower" in
+`ISSUES.md` is that difference, measured.
+
+## Measuring in levels of cost
+
+| Level | What runs | Cost | Sees |
+|---|---|---|---|
+| L0 Formula | Closed-form estimates: time to kill and time to die from stats, XP and gold a minute from kill time | microseconds | Combat ratios, outliers ("this monster is 2x the curve"), economy totals |
+| L1 Fight probe | Real fights, one class against one monster at a depth, many times | seconds | Kill time, damage taken, falls by monster, skill use, fury reached |
+| L2 Tower slice | Forecast climbs, or one-tower journeys from fixtures, few seeds | under a minute | Depth, XP a minute, a tower's hours, walls, parity in that tower |
+| L3 Journey | Every class through every tower, 12 seeds | 2 to 20 minutes | Everything per tower, carried effects, economy over a whole climb |
+| L4 Full suite | L3 plus split sweeps, skill-row swaps, power shares, farm trips, meditating player, rarity cap | 20 to 60 minutes | The whole `RULES` list, build choice, robustness |
+
+- L0 is often wrong in the details: fury, stuns, venom, echoes and the tower
+  rules defeat a formula. It is a filter, never a verdict.
+- L1 is the rework session's scratchpad probe (`fights.cjs`), made a
+  standard tool. Its "seconds to kill a Mummy" table found the Ziggurat's
+  class gap faster than any journey.
+- Every metric names the cheapest level that measures it. A question about
+  kill time never starts a journey.
+- A candidate is promoted up the levels only after passing the one below.
+
+## The metrics catalogue
+
+Every metric has an id, a unit, the levels that measure it, how noisy it is at
+each level (measured, see "Noise"), and the `RULES` entry it feeds, if any.
+Every metric can be split by class, tower, floor and lens.
+
+**Fights**
+- Time to kill, time to die, hits taken per fight, share of each hit taken
+  (by monster and depth)
+- Share of damage armor blocks, both ways; fury reached; overkill
+- Skill use: how often each skill fires and what it adds
+- Fights that never end (a known Beacon issue)
+
+**Climbs**
+- Depth reached (rooms), falls and what caused them (monster, floor)
+- Duration; XP, gold and each material per minute
+- Clears, timeouts
+
+**Towers**
+- Hours to clear at 1x and 4x; climbs to clear
+- Wall share (the slowest floor's share of the tower)
+- Quiet minutes (nothing new), dry minutes (no new floor)
+- Spread between seeds (slow tenth against fast tenth)
+- Handoff (floors on the first climb), growth against the tower before
+
+**Progress**
+- Level at each tower's door and clear
+- Gear at each door (bands and ranks bought, forms, signature steps)
+- Power shares: how much of a tower's progress comes from levels and how
+  much from gear
+- Upgrade moments per session, the longest wait for one
+
+**Economy**
+- Gold earned, spent and held, per tower and overall
+- Each material gathered, spent and held; what each material is worth
+  (rooms lost without it)
+- Where time pays best: XP, gold and materials a minute by tower, after each
+  clear (the farm trips)
+
+**Build choice**
+- Best stat split against the even one; what dumping into one stat costs
+- How many builds are within noise of the best (a measure of variety)
+- Skill rows: the gap between a row's two skills, by tower and build
+- Forms: how often each is the best, by tower
+
+**Classes**
+- Parity on every metric above: the slower class against the faster
+
+## Analyses
+
+### 1. The sensitivity map (what affects what)
+
+The main thing asked for. For every dial and every metric: whether the
+dial moves it, which way, how much, and where.
+
+**One at a time.** Each dial is set to two points around its default (for
+example x0.9 and x1.1, or the ends of its range for a structural dial) and
+measured on the same seeds as the baseline. For each metric:
+- **Elasticity:** the share the metric moved over the share the dial moved
+- **Significance:** larger than that metric's measured noise, or not
+- **Shape:** whether the two sides agree (a straight response) or not (a
+  knee, a cap, a threshold)
+- **Reach:** which towers, classes and floors it shows in
+
+**Screening first, when there are hundreds of dials.** Five hundred dials,
+measured one at a time on L2 and L3, is too much for every question. In
+order:
+1. Group screening: move a whole family at once (`enemy.ziggurat.*`). A
+   family that moves nothing is done.
+2. Within families that matter, elementary effects (the Morris method): a
+   few random paths through the dials, which give each dial's average effect
+   and how much that effect depends on the others.
+3. One at a time, properly, on the dials that survive.
+4. The read lists from read tracking tell in advance that a dial cannot
+   affect a measurement, so it is skipped there.
+
+**Pairs.** For the few dials that matter most to a metric, test pairs to find
+the ones that act together (speed's value and the Weighing; enemy armor and
+armor piercing; band sizes and drop chances). A small factorial or a Latin
+hypercube over those few is enough.
+
+**It depends on where you stand.** Sensitivities are measured around one
+tuning, and a big change shifts them. Each map records the baseline it was
+taken at; after a large change it is retaken, starting with the families
+that changed.
+
+**Direct and carried.** Every entry is taken twice where it matters: from
+the old fixtures (direct) and with fixtures rebuilt (carried). An early
+tower's XP dial may do little in its own tower and a lot three towers
+later; the map shows both.
+
+The result is a table of dials against metrics (with sign, size, noise,
+reach, linearity and the level it was measured at), kept as data and
+rendered in the atlas.
+
+### 2. Explain (the reverse lookup)
+
+"Metric M is off by this much: what can fix it?" The answer ranks dials by:
+- how strongly they move M, in the needed direction
+- how much else they move (side effects on other metrics and other
+  towers, weighed by the rules those touch)
+- how coarse they are (group dials first)
+- whether the owner holds them
+
+The result reads as: "Raise `enemy.scarab.armor.flat` 20%: it moves the
+Knight's Ziggurat kill time +12% and the Spellwright's +1%, and touches
+nothing outside the Ziggurat. Second choice: ..."
+
+### 3. Calibrate (hold some things fixed)
+
+A change usually moves pacing as well as the thing under question. Speed
+with diminishing returns made both classes slower and stalled the Ziggurat,
+so its effect on the class gap could not be read. Calibration fixes that:
+1. The question names its **anchors** (what must not move: tower hours,
+   parity, gold spent) and its **compensators** (dials the suite may turn to
+   hold them: a tower's monster scale, a tower's prices, an XP scale).
+2. The suite solves for the compensators so the anchors match the baseline.
+   Paired seeds make the noisy response smooth enough for bisection or a
+   secant search.
+3. Then it reports the metrics under question, against the calibrated
+   baseline.
+
+"Speed with diminishing returns, with each tower's monsters retuned so hours
+match today's: the Spellwright's XP lead in the Ziggurat goes from 3.1x to
+1.6x" is an answer. "Both classes got slower" is not.
+
+### 4. Search (find settings that pass the rules)
+
+The question gives the targets (which `RULES`, which metrics, with limits),
+the allowed dials, and a budget. The suite:
+1. Starts from the sensitivity map: a Newton-style step, using the map as the
+   slope, gives a first guess
+2. Refines with a search suited to a few noisy dials (coordinate steps, or
+   Bayesian search when there are up to about ten)
+3. Prefers few dials and small moves: the score adds a cost for each dial
+   touched and for how far it moved
+4. Checks every candidate against the invariants first
+5. Confirms the winner at L3, then at L4 with the meditating player, before
+   reporting it
+
+The output is a tuning set (a short diff of dials), its report, and how sure
+the suite is.
+
+### 5. Compare
+
+Two tuning sets (or two code versions) side by side on paired seeds: every
+metric, with the difference, its noise band, and the rules each one passes.
+This feeds the metrics dashboard's "compare with", which already exists on
+the rework branch.
+
+### 6. Robustness
+
+A candidate that wins on one seed set, one lens and one speed may be lucky.
+Before it is recommended:
+- a second seed set the search never saw
+- both lenses (bot and meditating player): if they disagree, say so
+- 1x and 4x where pacing is in question
+- the slow tenth of seeds, not only the median
+
+### 7. Drift
+
+Every change to the code, balance-meant or not, is measured at L2 against
+the last baseline's metric vector. Anything that moved beyond noise is
+listed. A renderer fix that shifts the Needle's hours by 10% gets caught.
+CI can run this on every push at low cost.
+
+## Noise
+
+Balance figures are noisy (one climb's luck moves depth about ±0.8 rooms),
+and the suite must tell an effect from luck.
+
+- **Separate luck by job.** Today one generator serves everything. Split it
+  into streams by purpose: the monsters a room spawns, their rolls, the
+  climber's crits and spreads, drops and materials. Then a combat dial does
+  not change which materials drop. The rework sim already draws materials
+  from a generator of its own. This needs a save migration, and the pinned
+  pacing figures move once.
+- **Paired seeds:** baseline and variant always run on the same seeds, and
+  the suite reports the per-seed difference, not two medians. This usually
+  needs several times fewer seeds for the same certainty.
+- **Measured noise:** for every metric at every level, the suite measures the
+  spread of a no-change rerun on fresh seeds, and calls an effect real only
+  above it. The `noise`, `xpNoise`, `swapRooms` and `swapXp` lines in
+  `RULES` are this, set by hand today.
+- **Enough seeds, chosen by the noise:** the suite adds seeds until the
+  answer is clear or the budget runs out, and says which.
+
+## Cache
+
+Every result is stored under the code version, the hash of the dials it
+read (from read tracking), the fixture, the lens and the seed. A rerun with
+none of those changed costs nothing. A change to one tower's dials leaves
+every result from other towers that did not read them valid. Results live
+outside the repository, like the rework session's scratchpad JSON; summaries
+that matter go in the ledger.
+
+## Invariants
+
+Rules a tuning set must keep, checked before it is measured. They come from
+`CLAUDE.md` and the tests:
+
+- Within a form, bigger is always better; only forms are a choice
+- Every class has at least three forms in every slot
+- Stats keep their jobs: a setting where one stat wins at everything is
+  flagged (the dump-split and best-split metrics show it)
+- A row's two skills stay close in forecasts overall
+- Every tower takes longer than the one before (counting both classes)
+- The game stays plain data and repeatable for a seed
+- Rework rules (from `docs/material-rework.md`): every band ends at least
+  15% above the one before; bands open with their tower
+- Today's gear rules while that gear exists: every rarity beats the best
+  quality of the one below; a tower's uniques outrank the next tower's items
+  up to rare and lose to its epics
+- Owner-held dials stay where they are
+
+## Ledger and atlas
+
+- **Ledger:** one record per experiment: the question, the tuning set, the
+  lens, the fixtures, the levels run, the figures, the conclusion and the
+  session. Machine-readable (one JSON line each) in the repository, so a new
+  session reads what was tried before trying it again. The metrics
+  dashboard reads it as runs.
+- **Atlas:** a page made from the sensitivity map. For each dial: what it
+  moves, where, and how much. For each metric: what moves it. Regenerated by
+  a command, checked for freshness by lint the way `docs/code-index.md` is.
+- `ISSUES.md` entries cite ledger records for their evidence.
+
+## How a session uses it
+
+1. **State the question** in terms of metrics: "make the Ziggurat's XP a
+   minute within 1.5x between the classes, keeping every tower's hours
+   within 10%."
+2. **Read the atlas and ledger:** what moves those metrics, and what has been
+   tried already.
+3. **Pick the dials:** the allowed list, smallest first, group dials before
+   single ones, nothing owner-held without asking.
+4. **Screen cheap:** L0 and L1 to rule out what cannot work.
+5. **Calibrate** the survivors against the anchors.
+6. **Confirm** at L2, then L3, then L4 with both lenses.
+7. **Write the ledger record**, whatever the result.
+8. **Report** to the owner: the tuning set as a short diff, what it fixes,
+   what it costs elsewhere, how sure the suite is.
+9. **Once approved,** write the set into the defaults in code, rebuild the
+   fixtures, retake the map for the families that changed, rerun the
+   pacing test, and update `ISSUES.md`.
+
+Guardrails:
+- Never ship a lens change as a game change
+- Ask before a search that would touch more than a handful of dials, or
+  any structural or owner-held one
+- Say what budget a question will take before spending a long one
+- Report the level and lens behind every figure
+
+### Commands (a sketch)
+
+```
+tune dials [--family enemy] [--tower ziggurat]   # list dials, defaults, ranges, readers
+tune metrics                                     # list metrics, levels, noise
+tune probe --class knight --tower ziggurat       # L1 fight table
+tune measure --set a.json --level 2 --tower beacon
+tune map --dials 'enemy.ziggurat.*' --metrics 'tower.hours,class.parity'
+tune explain class.parity.xp --tower ziggurat
+tune calibrate --set dr.json --hold tower.hours --with 'enemy.<tower>.scale'
+tune search --rules parity,hours --allow 'stat.curve.speed.*,enemy.ziggurat.*'
+tune compare a.json b.json
+tune drift                                       # this commit against the last baseline
+tune apply a.json                                # write a set into the defaults (reviewed)
+```
+
+## Building it, in order
+
+The rework session is running experiments on the same files, and the rework
+lands before this does. So:
+
+**Phase 0: agree with the rework session** on the dial names for the
+`Design` fields, the skills redesign and prestige, and on where the
+rework's code will live in `src/game/`. Nothing in this plan changes
+`scripts/rework-sim.ts` while that session uses it.
+
+**Phase 1: foundations** (after the rework's design settles)
+- The tuning object and registry, built from the defaults; every reader moved
+  onto it; numbers in function bodies lifted out
+- The identity test (no overrides: the same journeys, bit for bit)
+- Read tracking
+- `--set` in the rework sim and `balance.cjs` takes any dial id
+- Luck split by job (with a save migration), then new pinned figures
+
+**Phase 2: measuring**
+- Fixtures (recorded and built), with staleness
+- The fight probe (from the rework session's `fights.cjs`) as L1
+- The tower slice as L2
+- The metrics catalogue, with noise measured for each metric at each level
+- The cache
+
+**Phase 3: the map**
+- One-at-a-time sensitivity for every dial at L1 and L2, family screening for
+  L3
+- The atlas page and its lint check
+- The ledger, read by the metrics dashboard
+
+**Phase 4: decisions**
+- Explain, calibrate, compare, drift (drift in CI)
+
+**Phase 5: search**
+- Elementary effects and pairs
+- The search, with invariants and robustness checks
+
+**Phase 6: one harness**
+- When the rework is in `src/game/`, `progression.ts`, the rework sim and
+  the suite share one set of rules, one report and one dashboard; the
+  rework sim's copies retire.
+
+## Open questions for the owner
+
+1. Which dials are owner-held (never moved by a search without asking)? For
+   example `POINT_VALUE`, the class bases, the tower rules.
+2. Which `RULES` are hard limits and which are preferences a search may trade
+   off? The rework already dropped the hour targets in favour of even classes
+   and meaningful steps.
+3. How much compute may one question spend before asking?
+4. Should balance be judged by the bot, the meditating player, or both with
+   a band between them?
+5. The prestige system and the skills redesign: which numbers will they
+   have? The registry reserves families for them.
