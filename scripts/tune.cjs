@@ -1,0 +1,423 @@
+// The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades
+// rework with a tuning set, records starting points, sweeps dials to see what
+// they move, and finds the spots where one class is held back well past its
+// own pace (outliers, not trends).
+//
+//   node scripts/tune.cjs dials [pattern]                 # every dial and its default
+//   node scripts/tune.cjs fixtures --seeds 6 --out fx.json  # baseline journeys and a save at every tower's door
+//   node scripts/tune.cjs run --set set.json --seeds 6 --json out.json
+//   node scripts/tune.cjs run --fixtures fx.json --from ziggurat --set '{"WEIGH":0.15}'
+//   node scripts/tune.cjs sens --fixtures fx.json --from ziggurat --dials 'WEIGH,point.speed,enemy.scarab.*'
+//   node scripts/tune.cjs outliers --in out.json          # or --fixtures fx.json, or after run/sens with --outliers
+//
+// A tuning set is JSON (inline or a file): game dial ids or patterns
+// (`enemy.*.hp`) and `rework.<field>` ids for the design, each a number, a
+// multiple of the default ({"x": 1.1}) or an amount added ({"add": 2}).
+//
+// Options:
+//   --seeds N --first F   journeys per class, from the Fth seed (default 6 from 0)
+//   --class a,b           only these classes
+//   --set JSON|FILE       the tuning set (run, fixtures; sens sweeps on top of it)
+//   --lens JSON           how the climber plays: {"meditate":true}, {"mode":"goal"} (never shipped)
+//   --fixtures FILE       starting points from `fixtures`; with --from, play from that tower's door
+//   --from T --to U       towers to play from the fixtures (default: T alone)
+//   --dials a,b           sens: one variant per pattern (all its dials move together); --each splits patterns into single dials
+//   --step S              sens: each variant at x(1-S) and x(1+S) (default 0.15)
+//   --ratio R --minutes M --share Q --window W   outlier margins (defaults 1.5, 15, 0.75, 3)
+//   --workers N --json FILE --md FILE
+const { Worker, isMainThread, parentPort } = require('node:worker_threads');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const MODULE = path.join(__dirname, 'tune.ts');
+
+async function load() {
+  const { runnerImport } = await import('vite');
+  return (await runnerImport(MODULE)).module;
+}
+
+if (!isMainThread) {
+  load().then((m) => {
+    parentPort.on('message', (job) => {
+      try {
+        parentPort.postMessage({ ok: true, result: m.play(job) });
+      } catch (err) {
+        parentPort.postMessage({ ok: false, error: String(err && err.stack ? err.stack : err) });
+      }
+    });
+    parentPort.postMessage('ready');
+  });
+} else {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(2);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Options and running                                                 */
+/* ------------------------------------------------------------------ */
+
+function options() {
+  const args = process.argv.slice(2);
+  const opt = (name, dflt) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : dflt;
+  };
+  const json = (v) => (v === undefined || v === null ? undefined : fs.existsSync(v) ? JSON.parse(fs.readFileSync(v, 'utf8')) : JSON.parse(v));
+  return {
+    cmd: args[0],
+    arg: args[1] && !args[1].startsWith('--') ? args[1] : undefined,
+    seeds: +opt('--seeds', 6),
+    first: +opt('--first', 0),
+    classes: opt('--class', null)?.split(','),
+    set: json(opt('--set')) ?? {},
+    lens: json(opt('--lens')) ?? {},
+    fixtures: opt('--fixtures', null),
+    from: opt('--from', null),
+    to: opt('--to', null),
+    dials: opt('--dials', null)?.split(','),
+    each: args.includes('--each'),
+    step: +opt('--step', 0.15),
+    ratio: +opt('--ratio', 1.5),
+    minutes: +opt('--minutes', 15),
+    share: +opt('--share', 0.75),
+    window: +opt('--window', 3),
+    workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
+    json: opt('--json', null),
+    md: opt('--md', null),
+    inFile: opt('--in', null),
+    out: opt('--out', null),
+    outliers: args.includes('--outliers'),
+  };
+}
+
+/** Run jobs on a pool of workers, results in job order. */
+async function runAll(jobs, n) {
+  if (!jobs.length) return [];
+  const count = Math.max(1, Math.min(n, jobs.length));
+  const workers = await Promise.all(
+    Array.from({ length: count }, () => new Promise((resolve) => {
+      const w = new Worker(__filename);
+      w.once('message', () => resolve(w));
+    })),
+  );
+  const results = new Array(jobs.length);
+  let next = 0;
+  let done = 0;
+  const started = Date.now();
+  await Promise.all(
+    workers.map((w) => new Promise((resolve, reject) => {
+      const take = () => {
+        if (next >= jobs.length) return resolve();
+        const at = next++;
+        w.once('message', (r) => {
+          if (!r.ok) return reject(new Error(r.error));
+          results[at] = r.result;
+          done++;
+          process.stderr.write(`\r${done}/${jobs.length} journeys, ${Math.round((Date.now() - started) / 1000)} s`);
+          take();
+        });
+        w.postMessage(jobs[at]);
+      };
+      w.once('error', reject);
+      take();
+    })),
+  );
+  process.stderr.write('\n');
+  await Promise.all(workers.map((w) => w.terminate()));
+  return results;
+}
+
+/** Starting points: what to play for each class and seed (from scratch, or from a fixture's door). */
+function starts(o, m) {
+  const classes = o.classes ?? m.CLASS_IDS;
+  if (!o.fixtures) {
+    const out = [];
+    for (const classId of classes) for (let i = o.first; i < o.first + o.seeds; i++) out.push({ classId, seed: m.journeySeed(i) });
+    return out;
+  }
+  const fx = JSON.parse(fs.readFileSync(o.fixtures, 'utf8'));
+  const order = m.TOWER_ORDER;
+  const from = o.from ?? order[0];
+  const k = order.indexOf(from);
+  if (k < 0) throw new Error(`No tower "${from}". Towers: ${order.join(', ')}`);
+  const to = o.to ? order.indexOf(o.to) : k;
+  const towers = order.slice(k, to + 1);
+  const out = [];
+  for (const j of fx.journeys) {
+    if (!classes.includes(j.classId)) continue;
+    if (k === 0) out.push({ classId: j.classId, seed: j.seed, towers });
+    else if (j.saves && j.saves[k - 1]) out.push({ classId: j.classId, seed: j.seed, from: { save: j.saves[k - 1], towers } });
+    else console.error(`(${j.classId} seed ${j.seed} never reached ${from}: left out)`);
+  }
+  return out;
+}
+
+const jobFor = (s, set, lens, keepSaves) => ({ classId: s.classId, seed: s.seed, set, lens, from: s.from, keepSaves });
+
+/* ------------------------------------------------------------------ */
+/* Figures                                                             */
+/* ------------------------------------------------------------------ */
+
+const BUDGET = 720;
+const median = (xs) => {
+  if (!xs.length) return NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  const h = Math.floor(s.length / 2);
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+};
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const pct = (r) => `${r >= 0 ? '+' : ''}${Math.round((Math.exp(r) - 1) * 100)}%`;
+const fmt = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '-');
+
+function table(head, rows) {
+  return [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+}
+
+/** Minutes for a tower in a journey: the leg's, the 12 h budget if it stalled, missing if never reached. */
+function legMinutes(j, towerId) {
+  const l = j.legs.find((x) => x.towerId === towerId);
+  if (!l) return null;
+  return { minutes: l.cleared ? l.minutes : Math.max(l.minutes, BUDGET), cleared: l.cleared, xpMin: l.minutes > 0 ? l.xp / l.minutes : 0, level: l.level };
+}
+
+function towersIn(journeys, order) {
+  const seen = new Set(journeys.flatMap((j) => j.legs.map((l) => l.towerId)));
+  return order.filter((t) => seen.has(t));
+}
+
+/** A run's figures: per class and tower, the median minutes, clears, level and XP a minute. */
+function summary(journeys, m) {
+  const classes = [...new Set(journeys.map((j) => j.classId))];
+  const towers = towersIn(journeys, m.TOWER_ORDER);
+  const rows = [];
+  for (const c of classes) {
+    const js = journeys.filter((j) => j.classId === c);
+    for (const t of towers) {
+      const ls = js.map((j) => legMinutes(j, t)).filter(Boolean);
+      rows.push([c, t, `${ls.filter((l) => l.cleared).length}/${js.length}`, fmt(median(ls.map((l) => l.minutes)) / 60, 2), fmt(median(ls.map((l) => l.level)), 0), fmt(median(ls.map((l) => l.xpMin)) / 1000, 1)]);
+    }
+  }
+  return table(['class', 'tower', 'cleared', 'hours (median)', 'level at end', 'XP/min (k)'], rows);
+}
+
+/* ------------------------------------------------------------------ */
+/* Outliers: each class against its own pace                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pieces of the climb in order: every floor of every tower played, by the
+ * minutes spent on it. For one seed, a classes x pieces table of log minutes
+ * is split into class pace + piece difficulty + leftover (median polish); the
+ * leftover's slow drift along the climb (a rolling median) is the class's
+ * trend, which is allowed; what stands out from it is the outlier.
+ */
+function outliers(journeys, m, o) {
+  const classes = [...new Set(journeys.map((j) => j.classId))];
+  const towers = towersIn(journeys, m.TOWER_ORDER);
+  const seeds = [...new Set(journeys.map((j) => j.seed))];
+  const flags = {};
+  const ln = (x) => Math.log(x + 1);
+  for (const seed of seeds) {
+    const js = classes.map((c) => journeys.find((j) => j.classId === c && j.seed === seed));
+    if (js.some((j) => !j)) continue;
+    // Pieces every class has on this seed.
+    const pieces = [];
+    for (const t of towers) {
+      const legs = js.map((j) => j.legs.find((l) => l.towerId === t));
+      if (legs.some((l) => !l)) break;
+      const n = Math.min(...legs.map((l) => l.floors.length));
+      for (let f = 0; f < n; f++) pieces.push({ id: `${t} F${f + 1}`, v: legs.map((l) => (l.cleared || f < l.floors.length ? l.floors[f] : BUDGET)) });
+      if (legs.some((l) => !l.cleared)) break;
+    }
+    if (pieces.length < 3) continue;
+    const y = classes.map((_, c) => pieces.map((p) => ln(p.v[c])));
+    const row = classes.map(() => 0);
+    const col = pieces.map(() => 0);
+    const res = y.map((r) => [...r]);
+    for (let it = 0; it < 6; it++) {
+      for (let c = 0; c < classes.length; c++) {
+        const md = median(res[c]);
+        row[c] += md;
+        res[c] = res[c].map((x) => x - md);
+      }
+      for (let p = 0; p < pieces.length; p++) {
+        const md = median(res.map((r) => r[p]));
+        col[p] += md;
+        for (const r of res) r[p] -= md;
+      }
+    }
+    for (let c = 0; c < classes.length; c++) {
+      for (let p = 0; p < pieces.length; p++) {
+        const lo = Math.max(0, p - o.window), hi = Math.min(pieces.length, p + o.window + 1);
+        const near = res[c].slice(lo, hi).filter((_, i) => lo + i !== p);
+        const trend = near.length ? median(near) : 0;
+        const excess = res[c][p] - trend;
+        const expected = Math.exp(row[c] + col[p] + trend) - 1;
+        const cost = pieces[p].v[c] - expected;
+        const key = `${classes[c]}|${pieces[p].id}`;
+        const f = (flags[key] ??= { cls: classes[c], piece: pieces[p].id, order: p, seeds: 0, hits: 0, excess: [], cost: [], minutes: [] });
+        f.seeds++;
+        f.excess.push(excess);
+        f.cost.push(cost);
+        f.minutes.push(pieces[p].v[c]);
+        if (excess >= Math.log(o.ratio) && cost >= o.minutes) f.hits++;
+      }
+    }
+  }
+  const all = Object.values(flags);
+  const found = all
+    .filter((f) => f.hits >= Math.ceil(o.share * f.seeds) && f.seeds > 0)
+    .map((f) => ({ ...f, ratio: Math.exp(median(f.excess)), costMin: median(f.cost), mins: median(f.minutes) }))
+    .sort((a, b) => b.costMin - a.costMin);
+  const near = all
+    .filter((f) => !found.includes(f) && f.hits > 0)
+    .map((f) => ({ ...f, ratio: Math.exp(median(f.excess)), costMin: median(f.cost), mins: median(f.minutes) }))
+    .sort((a, b) => b.hits / b.seeds - a.hits / a.seeds || b.costMin - a.costMin)
+    .slice(0, 8);
+  const rowOf = (f) => [f.cls, f.piece, `${f.hits}/${f.seeds}`, `${fmt(f.ratio, 2)}x`, fmt(f.mins, 0), fmt(f.costMin, 0)];
+  const head = ['class', 'floor', 'seeds flagged', 'past own pace', 'minutes there', 'minutes it costs'];
+  let md = `### Outliers (past ${o.ratio}x its own pace, costing ${o.minutes}+ min, on ${Math.round(o.share * 100)}%+ of seeds)\n\n`;
+  md += found.length ? table(head, found.map(rowOf)) : 'None.';
+  if (near.length) md += `\n\nNearly (flagged on some seeds):\n\n${table(head, near.map(rowOf))}`;
+  return { md, found };
+}
+
+/* ------------------------------------------------------------------ */
+/* Sensitivity: what a dial moves                                      */
+/* ------------------------------------------------------------------ */
+
+/** Per class and tower, the log change in minutes and XP a minute against the baseline, seed by seed. */
+function compare(base, variant, m) {
+  const towers = towersIn(base, m.TOWER_ORDER);
+  const classes = [...new Set(base.map((j) => j.classId))];
+  const out = {};
+  for (const c of classes) {
+    out[c] = { towers: {}, total: [] };
+    for (const t of towers) out[c].towers[t] = { min: [], xp: [], clears: [0, 0] };
+    for (const b of base.filter((j) => j.classId === c)) {
+      const v = variant.find((j) => j.classId === c && j.seed === b.seed);
+      if (!v) continue;
+      let tb = 0, tv = 0, whole = true;
+      for (const t of towers) {
+        const lb = legMinutes(b, t), lv = legMinutes(v, t);
+        const cell = out[c].towers[t];
+        if (lb) cell.clears[0] += lb.cleared ? 1 : 0;
+        if (lv) cell.clears[1] += lv.cleared ? 1 : 0;
+        if (!lb || !lv) {
+          whole = false;
+          continue;
+        }
+        cell.min.push(Math.log(lv.minutes / Math.max(0.01, lb.minutes)));
+        if (lb.xpMin > 0 && lv.xpMin > 0) cell.xp.push(Math.log(lv.xpMin / lb.xpMin));
+        tb += lb.minutes;
+        tv += lv.minutes;
+      }
+      if (whole && tb > 0) out[c].total.push(Math.log(tv / tb));
+    }
+  }
+  return out;
+}
+
+/** A cell: median change, and a mark when it is consistent (3 seeds in 4 the same way) and clear of the seeds' spread. */
+function cell(xs) {
+  if (!xs.length) return '-';
+  const md = median(xs);
+  const same = xs.filter((x) => Math.sign(x) === Math.sign(md)).length / xs.length;
+  const sd = Math.sqrt(xs.reduce((a, x) => a + (x - mean(xs)) ** 2, 0) / Math.max(1, xs.length - 1));
+  const sure = xs.length >= 3 && same >= 0.75 && Math.abs(mean(xs)) > 2 * (sd / Math.sqrt(xs.length)) && Math.abs(md) > 0.02;
+  return `${pct(md)}${sure ? ' ●' : ''}`;
+}
+
+function sensTable(name, cmp, base, m) {
+  const towers = towersIn(base, m.TOWER_ORDER);
+  const rows = [];
+  for (const [c, x] of Object.entries(cmp)) {
+    const clears = towers.map((t) => x.towers[t].clears).reduce((a, [b, v]) => (b !== v ? `${a}${a ? ', ' : ''}clears ${b}→${v}` : a), '');
+    rows.push([name, c, 'minutes', cell(x.total), ...towers.map((t) => cell(x.towers[t].min)), clears]);
+    rows.push(['', '', 'XP/min', '', ...towers.map((t) => cell(x.towers[t].xp)), '']);
+  }
+  return rows;
+}
+
+/** The class gap per tower: how the slower class's minutes over the faster's moved. */
+function parityRows(name, base, variant, m) {
+  const towers = towersIn(base, m.TOWER_ORDER);
+  const classes = [...new Set(base.map((j) => j.classId))];
+  if (classes.length !== 2) return [];
+  const gap = (js, t) => {
+    const a = js.filter((j) => j.classId === classes[0]).map((j) => legMinutes(j, t)?.minutes).filter((x) => x);
+    const b = js.filter((j) => j.classId === classes[1]).map((j) => legMinutes(j, t)?.minutes).filter((x) => x);
+    return a.length && b.length ? median(b) / median(a) : NaN;
+  };
+  return [[name, ...towers.map((t) => `${fmt(gap(base, t), 2)} → ${fmt(gap(variant, t), 2)}`)]];
+}
+
+/* ------------------------------------------------------------------ */
+/* Commands                                                            */
+/* ------------------------------------------------------------------ */
+
+async function main() {
+  const o = options();
+  const m = await load();
+  let md = '';
+  const out = (s) => {
+    md += `${s}\n\n`;
+    console.log(`${s}\n`);
+  };
+
+  if (o.cmd === 'dials') {
+    const ds = m.listDials(o.arg);
+    const fam = {};
+    for (const d of ds) (fam[d.family] ??= []).push(d);
+    for (const [f, list] of Object.entries(fam)) out(`## ${f} (${list.length})\n\n${list.map((d) => `${d.id} = ${+d.def.toPrecision(6)}`).join('\n')}`);
+    out(`${ds.length} dials.`);
+  } else if (o.cmd === 'fixtures') {
+    if (!o.out) throw new Error('fixtures needs --out FILE');
+    const ss = starts({ ...o, fixtures: null }, m);
+    const journeys = await runAll(ss.map((s) => jobFor(s, o.set, o.lens, true)), o.workers);
+    fs.writeFileSync(o.out, JSON.stringify({ meta: { set: o.set, lens: o.lens, seeds: o.seeds, first: o.first, made: new Date().toISOString() }, journeys }));
+    out(summary(journeys, m));
+    out(outliers(journeys, m, o).md);
+    out(`Wrote ${o.out}: ${journeys.length} journeys, with a save at every tower's door.`);
+  } else if (o.cmd === 'run') {
+    const ss = starts(o, m);
+    const journeys = await runAll(ss.map((s) => jobFor(s, o.set, o.lens, false)), o.workers);
+    out(summary(journeys, m));
+    if (o.outliers || !o.fixtures) out(outliers(journeys, m, o).md);
+    if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, journeys }));
+  } else if (o.cmd === 'sens') {
+    if (!o.dials) throw new Error('sens needs --dials');
+    const groups = o.each ? o.dials.flatMap((p) => m.listDials(p).map((d) => d.id)) : o.dials;
+    for (const g of groups) if (!m.listDials(g).length) throw new Error(`No dial matches "${g}"`);
+    const ss = starts(o, m);
+    const variants = [{ name: 'baseline', set: o.set }];
+    for (const g of groups)
+      for (const f of [1 - o.step, 1 + o.step]) variants.push({ name: `${g} x${+f.toFixed(3)}`, set: { ...o.set, [g]: { x: f } } });
+    const jobs = variants.flatMap((v) => ss.map((s) => jobFor(s, v.set, o.lens, false)));
+    console.error(`${variants.length} variants x ${ss.length} starts = ${jobs.length} journeys`);
+    const res = await runAll(jobs, o.workers);
+    const by = variants.map((v, i) => ({ ...v, journeys: res.slice(i * ss.length, (i + 1) * ss.length) }));
+    const base = by[0].journeys;
+    const towers = towersIn(base, m.TOWER_ORDER);
+    out(`## Baseline\n\n${summary(base, m)}`);
+    const rows = by.slice(1).flatMap((v) => sensTable(v.name, compare(base, v.journeys, m), base, m));
+    out(`## What each dial moves (median change against the baseline on the same seeds; ● = 3 seeds in 4 the same way and clear of their spread)\n\n${table(['variant', 'class', 'figure', 'all towers', ...towers, 'clears'], rows)}`);
+    const pr = by.slice(1).flatMap((v) => parityRows(v.name, base, v.journeys, m));
+    if (pr.length) out(`## The class gap (second class's median minutes over the first's), baseline → variant\n\n${table(['variant', ...towers], pr)}`);
+    if (o.outliers) for (const v of by) out(`### ${v.name}\n\n${outliers(v.journeys, m, o).md}`);
+    if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, variants: by.map((v) => ({ name: v.name, set: v.set, journeys: v.journeys })) }));
+  } else if (o.cmd === 'outliers') {
+    const file = o.inFile ?? o.fixtures;
+    if (!file) throw new Error('outliers needs --in FILE (from run --json) or --fixtures FILE');
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const journeys = data.journeys ?? data.variants?.[0]?.journeys;
+    out(summary(journeys, m));
+    out(outliers(journeys, m, o).md);
+  } else {
+    console.log('Commands: dials, fixtures, run, sens, outliers. See the top of scripts/tune.cjs.');
+  }
+  if (o.md) fs.writeFileSync(o.md, md);
+}

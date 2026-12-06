@@ -85,17 +85,17 @@ export const POINT_VALUE: Record<StatId, number> = {
  * Every level gives this many points; it is all a level gives, so how they are
  * spent is the build. Levels are slow (`xpToNext`), so each one is an event.
  */
-export const POINTS_PER_LEVEL = 1;
+export let POINTS_PER_LEVEL = 1;
 
 /**
  * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
  * each second adds this share to an enemy's damage. Ending fights fast is a
  * defense of its own, which is the job health cannot do.
  */
-export const ENEMY_FURY = 0.03;
-export const FURY_GRACE = 5;
+export let ENEMY_FURY = 0.03;
+export let FURY_GRACE = 5;
 /** Fury stops growing here: an enemy never hits more than this many times as hard. */
-export const FURY_MAX = 2;
+export let FURY_MAX = 2;
 
 /** How much harder an enemy hits after fighting for `age` seconds. */
 export function furyOf(age: number): number {
@@ -116,16 +116,16 @@ export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: s
  * usual size. Hits are rolled every time; enemies roll their health and power
  * once, when they appear, so a single tough boss can decide a climb.
  */
-export const HIT_SPREAD = 0.3;
-export const ENEMY_HP_SPREAD = 0.3;
-export const ENEMY_POWER_SPREAD = 0.3;
+export let HIT_SPREAD = 0.3;
+export let ENEMY_HP_SPREAD = 0.3;
+export let ENEMY_POWER_SPREAD = 0.3;
 /** Chance in percent that an enemy lands a heavy blow, and how much harder it hits. */
-export const ENEMY_HEAVY_CHANCE = 10;
-export const ENEMY_HEAVY_MULT = 1.75;
+export let ENEMY_HEAVY_CHANCE = 10;
+export let ENEMY_HEAVY_MULT = 1.75;
 
 /** Every climber starts with a small chance to crit. */
-export const BASE_CRIT = 5;
-export const MAX_CRIT = 75;
+export let BASE_CRIT = 5;
+export let MAX_CRIT = 75;
 
 /** "1 stat point", "3 stat points". */
 export function pointsText(n: number): string {
@@ -150,8 +150,11 @@ export function statText(stat: BonusStat, value: number): string {
  */
 export function xpToNext(level: number): number {
   if (level === 1) return FIRST_LEVEL_XP;
-  return Math.round(260 * Math.pow(level, 1.7));
+  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER));
 }
+/** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
+export let XP_CURVE_BASE = 260;
+export let XP_CURVE_POWER = 1.7;
 
 /**
  * The first level comes cheap, around the fourth climb (third to seventh),
@@ -160,20 +163,20 @@ export function xpToNext(level: number): number {
  * first point opens floor 3, and at 30 XP floor 6 came on climb 8 instead of
  * about 10.
  */
-export const FIRST_LEVEL_XP = 100;
+export let FIRST_LEVEL_XP = 100;
 
 /**
  * How big a hit counts as for armor when it is the usual size for its depth.
  * Enemy hits are measured against this; a climber's hits count as the damage
  * they deal.
  */
-export const HIT_SIZE = 100;
+export let HIT_SIZE = 100;
 /**
  * The usual enemy hit at a depth, as a share of that depth's base enemy power:
  * the enemies that roam deep floors (Bone Guards, Serpents, Gargoyles) hit a
  * bit above the base. Bats and spiders come in under it, wraiths and bosses over.
  */
-export const USUAL_HIT = 1.2;
+export let USUAL_HIT = 1.2;
 
 /**
  * Share of a hit that armor blocks, 0..1. The bigger the hit, the less of it
@@ -306,7 +309,7 @@ export function skillLevel(skillId: string): number {
  * gold: this much per climber level, doubled for every earlier reset. The
  * first clear of each tower takes one doubling back off.
  */
-export const TREE_RESET_PER_LEVEL = 250;
+export let TREE_RESET_PER_LEVEL = 250;
 
 export function treeResetCost(level: number, resets: number): number {
   return TREE_RESET_PER_LEVEL * level * 2 ** Math.max(0, resets);
@@ -404,10 +407,10 @@ export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommo
 export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', unique: 'Unique' };
 /** Rarities that roll a quality, and how big a quality can be (a share of one stat). */
 export const QUALITY_RARITIES: Rarity[] = ['rare', 'epic', 'legendary', 'unique'];
-export const QUALITY_MIN = 0.03;
+export let QUALITY_MIN = 0.03;
 /** The most the worn items can take off one stat, however many cost it. */
-export const MAX_COST = 0.5;
-export const QUALITY_MAX = 0.15;
+export let MAX_COST = 0.5;
+export let QUALITY_MAX = 0.15;
 
 /**
  * Chances of each rarity, as weights, for each way an item can turn up. The
@@ -428,12 +431,12 @@ export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>
 };
 
 /** What a common tier I item is worth in gold; selling is priced in multiples of it. */
-export const ITEM_PRICE = 45;
+export let ITEM_PRICE = 45;
 
 
 export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
 /** Chance that an ordinary enemy drops an item. */
-export const DROP_CHANCE = 0.08;
+export let DROP_CHANCE = 0.08;
 /** After this many kills without a drop, the next kill is guaranteed to drop one. */
 export function dropPityLimit(floor: number): number {
   return 2 + 2 * floor;
@@ -494,24 +497,24 @@ export type BossType = { [T in EnemyType]: (typeof ENEMY_DEFS)[T] extends { boss
 export const ENEMIES: Record<string, EnemyDef> = ENEMY_DEFS;
 
 /** Poison: share of the hit's power dealt per second, and how long it lasts. */
-export const VENOM_SHARE = 0.05;
-export const VENOM_TIME = 4;
+export let VENOM_SHARE = 0.05;
+export let VENOM_TIME = 4;
 
-export const FLOOR_HP_BASE = 120;
-export const FLOOR_HP_GROWTH = 1.34;
-export const FLOOR_POWER_BASE = 24;
-export const FLOOR_POWER_GROWTH = 1.255;
-export const FLOOR_XP_BASE = 6;
-export const FLOOR_XP_GROWTH = 1.36;
-export const FLOOR_GOLD_BASE = 3;
-export const FLOOR_GOLD_GROWTH = 1.3;
+export let FLOOR_HP_BASE = 120;
+export let FLOOR_HP_GROWTH = 1.34;
+export let FLOOR_POWER_BASE = 24;
+export let FLOOR_POWER_GROWTH = 1.255;
+export let FLOOR_XP_BASE = 6;
+export let FLOOR_XP_GROWTH = 1.36;
+export let FLOOR_GOLD_BASE = 3;
+export let FLOOR_GOLD_GROWTH = 1.3;
 
 /**
  * Enemy strength grows by a fixed factor per level of depth up to the knee,
  * then more gently, so the top of a tower is a slope rather than a wall.
  */
-export const DEPTH_KNEE = 7;
-export const DEPTH_SOFTEN = 0.86;
+export let DEPTH_KNEE = 7;
+export let DEPTH_SOFTEN = 0.86;
 /**
  * The last floors of every tower ease further: the last `TOP_EASE_FLOORS`
  * floors each grow by `TOP_EASE` of what the depth curve would give them.
@@ -522,15 +525,15 @@ export const DEPTH_SOFTEN = 0.86;
  * the next one: easing by depth instead halved enemy growth for every deeper
  * tower and let towers III to V go by in under an hour each.
  */
-export const TOP_EASE_FLOORS = 2;
-export const TOP_EASE = 0.58;
+export let TOP_EASE_FLOORS = 2;
+export let TOP_EASE = 0.58;
 
 /**
  * Past the top of the second tower enemies grow more gently again, and so do
  * the rewards: gear tiers and levels cannot keep up with the early rate, and
  * levels would run into the hundreds.
  */
-export const LATE_KNEE = 20;
+export let LATE_KNEE = 20;
 /**
  * Past the second tower the usual hit also counts for more against armor, by
  * this much per depth, as gear tiers and points keep piling armor on: without
@@ -538,14 +541,14 @@ export const LATE_KNEE = 20;
  * caps hits at the usual size, would make the knight all but untouchable.
  * Armor keeps the same grip in every tower instead.
  */
-export const HIT_GROWTH = 1.07;
+export let HIT_GROWTH = 1.07;
 
 /** How big the usual enemy hit at a depth counts against armor. */
 export function hitSize(depth: number): number {
   return HIT_SIZE * Math.pow(HIT_GROWTH, Math.max(0, depth - LATE_KNEE));
 }
-export const LATE_SOFTEN = 0.33;
-export const REWARD_SOFTEN = 0.22;
+export let LATE_SOFTEN = 0.33;
+export let REWARD_SOFTEN = 0.22;
 
 /** How many growth steps a depth is worth for enemy health and power. */
 export function depthSteps(depth: number): number {
@@ -576,11 +579,11 @@ export function enemySteps(tower: TowerDef, floor: number): number {
  * Root, depth 19: 1.78). Past it the late knee eases everything instead, and
  * elites are back to full weight: the later towers were tuned with them.
  */
-export const ELITE_HP = 2.2;
-export const ELITE_HP_FADE_FROM = 12;
-export const ELITE_HP_FADE = 0.06;
-export const ELITE_HP_MIN = 1.5;
-export const ELITE_POWER = 1.25;
+export let ELITE_HP = 2.2;
+export let ELITE_HP_FADE_FROM = 12;
+export let ELITE_HP_FADE = 0.06;
+export let ELITE_HP_MIN = 1.5;
+export let ELITE_POWER = 1.25;
 
 export function eliteHp(depth: number): number {
   // Past LATE_KNEE the late knee eases everything instead, and the later towers were tuned with full elites.
@@ -615,24 +618,24 @@ export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
 };
 
 /** Stacking venom: most poisons running at once. */
-export const VENOM_STACKS = 3;
+export let VENOM_STACKS = 3;
 /** The sea mends: share of an enemy's health regained per second; a boss mends half as fast. */
-export const MEND_RATE = 0.05;
+export let MEND_RATE = 0.05;
 /** Seconds an Ember Glyph sears an enemy, holding off its mending. */
-export const SEAR_TIME = 2;
+export let SEAR_TIME = 2;
 /** The Weighing: how much more the heaviest stat counts, and less the lightest. */
-export const WEIGH = 0.25;
+export let WEIGH = 0.25;
 /**
  * Seconds an enemy steadies after a stun wears off, when a new stun does not
  * take. Speed shortens Shield Bash's cooldown below its stun late on, which
  * held every enemy still: a Knight with all his points in speed out-climbed
  * every spread build in the Needle.
  */
-export const STUN_GUARD = 0.5;
+export let STUN_GUARD = 0.5;
 
 /** Echoes: strength of an echo, and how long after the skill it comes. */
-export const ECHO_SHARE = 0.5;
-export const ECHO_DELAY = 0.6;
+export let ECHO_SHARE = 0.5;
+export let ECHO_DELAY = 0.6;
 
 /* ------------------------------------------------------------------ */
 /* Towers                                                              */
@@ -946,15 +949,15 @@ export function floorRuns(floor: FloorDef): readonly (readonly [number, number])
 }
 
 /* Phase durations in seconds. */
-export const T_GATE = 12;
-export const T_INTRO = 1.4;
-export const T_WALK = 1.2;
-export const T_CLIMB = 1.5;
-export const T_LOOT = 1.4;
-export const T_NEXT_ENEMY = 0.7;
-export const T_DEAD = 1.8;
-export const T_VICTORY = 3.2;
-export const ROOM_HEAL = 0.1;
+export let T_GATE = 12;
+export let T_INTRO = 1.4;
+export let T_WALK = 1.2;
+export let T_CLIMB = 1.5;
+export let T_LOOT = 1.4;
+export let T_NEXT_ENEMY = 0.7;
+export let T_DEAD = 1.8;
+export let T_VICTORY = 3.2;
+export let ROOM_HEAL = 0.1;
 
 /**
  * Bonus gold paid when a climb ends. It grows with the depth reached and is
@@ -965,3 +968,135 @@ export function climbReward(tower: TowerDef, floor: number, outcome: Outcome): n
   const base = worth(floorDepth(tower, floor)) - worth(floorDepth(tower, 1));
   return Math.round(outcome === 'cleared' ? base * 1.5 + 300 : base);
 }
+
+/* ------------------------------------------------------------------ */
+/* Tuning dials                                                        */
+/* ------------------------------------------------------------------ */
+
+/** XP an elite gives, as a multiple of an ordinary enemy's. */
+export let ELITE_XP = 3;
+/** Gold an elite and a boss give, as multiples of an ordinary enemy's. */
+export let ELITE_GOLD = 4;
+export let BOSS_GOLD = 15;
+/** Each kill's gold is rolled between `GOLD_ROLL_MIN` and `GOLD_ROLL_MIN + GOLD_ROLL_SPAN` times its base. */
+export let GOLD_ROLL_MIN = 0.8;
+export let GOLD_ROLL_SPAN = 0.4;
+/** A crit's damage, as a multiple of a plain hit (items' `critDamage` adds to it). */
+export let CRIT_MULT = 2;
+/** Skills feel speed to this power (0.5: the square root), so a speed build cannot keep Bulwark up nonstop. */
+export let TEMPO_POWER = 0.5;
+/** Chance that a combat room holds three enemies instead of two. */
+export let ROOM_THREE_CHANCE = 0.45;
+/** Caps on the chance to avoid a hit and on cooldown haste. */
+export let AVOID_CAP = 0.6;
+export let HASTE_CAP = 0.6;
+/**
+ * How much of what is worn the Weighing weighs: 1 weighs points and gear
+ * alike (the game), 0 weighs only the stat points; in between, that share
+ * of the rest.
+ */
+export let WEIGH_GEAR = 1;
+
+/**
+ * Diminishing returns on a stat's total, off by default (knee 0). Above
+ * `knee` times the class's base, the stat grows at the power `falloff` of the
+ * excess (slope 1 at the knee, so the first points past it feel the same).
+ */
+export const STAT_CURVE: Record<StatId, { knee: number; falloff: number }> = {
+  health: { knee: 0, falloff: 1 },
+  armor: { knee: 0, falloff: 1 },
+  power: { knee: 0, falloff: 1 },
+  speed: { knee: 0, falloff: 1 },
+};
+
+/** Multipliers on every enemy of a tower: health, power, and the XP and gold they give. All 1 in the game. */
+export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
+  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1 }]),
+);
+
+/**
+ * Every single-number tuning constant above, by its name, with the family it
+ * belongs to, for the tuning suite (`tuning.ts`). Only this module can assign
+ * its own bindings, so the setters live here; modules that import them see a
+ * changed value at once.
+ */
+export const SCALAR_DIALS: Record<string, { family: string; get: () => number; set: (v: number) => void }> = {
+  POINTS_PER_LEVEL: { family: 'levels', get: () => POINTS_PER_LEVEL, set: (v) => (POINTS_PER_LEVEL = v) },
+  FIRST_LEVEL_XP: { family: 'levels', get: () => FIRST_LEVEL_XP, set: (v) => (FIRST_LEVEL_XP = v) },
+  XP_CURVE_BASE: { family: 'levels', get: () => XP_CURVE_BASE, set: (v) => (XP_CURVE_BASE = v) },
+  XP_CURVE_POWER: { family: 'levels', get: () => XP_CURVE_POWER, set: (v) => (XP_CURVE_POWER = v) },
+  FLOOR_XP_BASE: { family: 'levels', get: () => FLOOR_XP_BASE, set: (v) => (FLOOR_XP_BASE = v) },
+  FLOOR_XP_GROWTH: { family: 'levels', get: () => FLOOR_XP_GROWTH, set: (v) => (FLOOR_XP_GROWTH = v) },
+  REWARD_SOFTEN: { family: 'levels', get: () => REWARD_SOFTEN, set: (v) => (REWARD_SOFTEN = v) },
+  ELITE_XP: { family: 'levels', get: () => ELITE_XP, set: (v) => (ELITE_XP = v) },
+
+  BASE_CRIT: { family: 'stats', get: () => BASE_CRIT, set: (v) => (BASE_CRIT = v) },
+  MAX_CRIT: { family: 'stats', get: () => MAX_CRIT, set: (v) => (MAX_CRIT = v) },
+  CRIT_MULT: { family: 'stats', get: () => CRIT_MULT, set: (v) => (CRIT_MULT = v) },
+  TEMPO_POWER: { family: 'stats', get: () => TEMPO_POWER, set: (v) => (TEMPO_POWER = v) },
+  HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
+  USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
+  HIT_GROWTH: { family: 'stats', get: () => HIT_GROWTH, set: (v) => (HIT_GROWTH = v) },
+  ROOM_HEAL: { family: 'stats', get: () => ROOM_HEAL, set: (v) => (ROOM_HEAL = v) },
+  AVOID_CAP: { family: 'stats', get: () => AVOID_CAP, set: (v) => (AVOID_CAP = v) },
+  HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
+
+  FLOOR_HP_BASE: { family: 'enemy', get: () => FLOOR_HP_BASE, set: (v) => (FLOOR_HP_BASE = v) },
+  FLOOR_HP_GROWTH: { family: 'enemy', get: () => FLOOR_HP_GROWTH, set: (v) => (FLOOR_HP_GROWTH = v) },
+  FLOOR_POWER_BASE: { family: 'enemy', get: () => FLOOR_POWER_BASE, set: (v) => (FLOOR_POWER_BASE = v) },
+  FLOOR_POWER_GROWTH: { family: 'enemy', get: () => FLOOR_POWER_GROWTH, set: (v) => (FLOOR_POWER_GROWTH = v) },
+  DEPTH_KNEE: { family: 'enemy', get: () => DEPTH_KNEE, set: (v) => (DEPTH_KNEE = v) },
+  DEPTH_SOFTEN: { family: 'enemy', get: () => DEPTH_SOFTEN, set: (v) => (DEPTH_SOFTEN = v) },
+  TOP_EASE_FLOORS: { family: 'enemy', get: () => TOP_EASE_FLOORS, set: (v) => (TOP_EASE_FLOORS = v) },
+  TOP_EASE: { family: 'enemy', get: () => TOP_EASE, set: (v) => (TOP_EASE = v) },
+  LATE_KNEE: { family: 'enemy', get: () => LATE_KNEE, set: (v) => (LATE_KNEE = v) },
+  LATE_SOFTEN: { family: 'enemy', get: () => LATE_SOFTEN, set: (v) => (LATE_SOFTEN = v) },
+  ELITE_HP: { family: 'enemy', get: () => ELITE_HP, set: (v) => (ELITE_HP = v) },
+  ELITE_HP_FADE_FROM: { family: 'enemy', get: () => ELITE_HP_FADE_FROM, set: (v) => (ELITE_HP_FADE_FROM = v) },
+  ELITE_HP_FADE: { family: 'enemy', get: () => ELITE_HP_FADE, set: (v) => (ELITE_HP_FADE = v) },
+  ELITE_HP_MIN: { family: 'enemy', get: () => ELITE_HP_MIN, set: (v) => (ELITE_HP_MIN = v) },
+  ELITE_POWER: { family: 'enemy', get: () => ELITE_POWER, set: (v) => (ELITE_POWER = v) },
+  ENEMY_HP_SPREAD: { family: 'enemy', get: () => ENEMY_HP_SPREAD, set: (v) => (ENEMY_HP_SPREAD = v) },
+  ENEMY_POWER_SPREAD: { family: 'enemy', get: () => ENEMY_POWER_SPREAD, set: (v) => (ENEMY_POWER_SPREAD = v) },
+  ENEMY_HEAVY_CHANCE: { family: 'enemy', get: () => ENEMY_HEAVY_CHANCE, set: (v) => (ENEMY_HEAVY_CHANCE = v) },
+  ENEMY_HEAVY_MULT: { family: 'enemy', get: () => ENEMY_HEAVY_MULT, set: (v) => (ENEMY_HEAVY_MULT = v) },
+  ENEMY_FURY: { family: 'enemy', get: () => ENEMY_FURY, set: (v) => (ENEMY_FURY = v) },
+  FURY_GRACE: { family: 'enemy', get: () => FURY_GRACE, set: (v) => (FURY_GRACE = v) },
+  FURY_MAX: { family: 'enemy', get: () => FURY_MAX, set: (v) => (FURY_MAX = v) },
+  VENOM_SHARE: { family: 'enemy', get: () => VENOM_SHARE, set: (v) => (VENOM_SHARE = v) },
+  VENOM_TIME: { family: 'enemy', get: () => VENOM_TIME, set: (v) => (VENOM_TIME = v) },
+  ROOM_THREE_CHANCE: { family: 'enemy', get: () => ROOM_THREE_CHANCE, set: (v) => (ROOM_THREE_CHANCE = v) },
+
+  VENOM_STACKS: { family: 'rule', get: () => VENOM_STACKS, set: (v) => (VENOM_STACKS = v) },
+  MEND_RATE: { family: 'rule', get: () => MEND_RATE, set: (v) => (MEND_RATE = v) },
+  SEAR_TIME: { family: 'rule', get: () => SEAR_TIME, set: (v) => (SEAR_TIME = v) },
+  WEIGH: { family: 'rule', get: () => WEIGH, set: (v) => (WEIGH = v) },
+  WEIGH_GEAR: { family: 'rule', get: () => WEIGH_GEAR, set: (v) => (WEIGH_GEAR = v) },
+  STUN_GUARD: { family: 'rule', get: () => STUN_GUARD, set: (v) => (STUN_GUARD = v) },
+  ECHO_SHARE: { family: 'rule', get: () => ECHO_SHARE, set: (v) => (ECHO_SHARE = v) },
+  ECHO_DELAY: { family: 'rule', get: () => ECHO_DELAY, set: (v) => (ECHO_DELAY = v) },
+
+  FLOOR_GOLD_BASE: { family: 'gold', get: () => FLOOR_GOLD_BASE, set: (v) => (FLOOR_GOLD_BASE = v) },
+  FLOOR_GOLD_GROWTH: { family: 'gold', get: () => FLOOR_GOLD_GROWTH, set: (v) => (FLOOR_GOLD_GROWTH = v) },
+  ELITE_GOLD: { family: 'gold', get: () => ELITE_GOLD, set: (v) => (ELITE_GOLD = v) },
+  BOSS_GOLD: { family: 'gold', get: () => BOSS_GOLD, set: (v) => (BOSS_GOLD = v) },
+  GOLD_ROLL_MIN: { family: 'gold', get: () => GOLD_ROLL_MIN, set: (v) => (GOLD_ROLL_MIN = v) },
+  GOLD_ROLL_SPAN: { family: 'gold', get: () => GOLD_ROLL_SPAN, set: (v) => (GOLD_ROLL_SPAN = v) },
+  TREE_RESET_PER_LEVEL: { family: 'gold', get: () => TREE_RESET_PER_LEVEL, set: (v) => (TREE_RESET_PER_LEVEL = v) },
+  ITEM_PRICE: { family: 'gold', get: () => ITEM_PRICE, set: (v) => (ITEM_PRICE = v) },
+
+  DROP_CHANCE: { family: 'items', get: () => DROP_CHANCE, set: (v) => (DROP_CHANCE = v) },
+  QUALITY_MIN: { family: 'items', get: () => QUALITY_MIN, set: (v) => (QUALITY_MIN = v) },
+  QUALITY_MAX: { family: 'items', get: () => QUALITY_MAX, set: (v) => (QUALITY_MAX = v) },
+  MAX_COST: { family: 'items', get: () => MAX_COST, set: (v) => (MAX_COST = v) },
+
+  T_GATE: { family: 'pace', get: () => T_GATE, set: (v) => (T_GATE = v) },
+  T_INTRO: { family: 'pace', get: () => T_INTRO, set: (v) => (T_INTRO = v) },
+  T_WALK: { family: 'pace', get: () => T_WALK, set: (v) => (T_WALK = v) },
+  T_CLIMB: { family: 'pace', get: () => T_CLIMB, set: (v) => (T_CLIMB = v) },
+  T_LOOT: { family: 'pace', get: () => T_LOOT, set: (v) => (T_LOOT = v) },
+  T_NEXT_ENEMY: { family: 'pace', get: () => T_NEXT_ENEMY, set: (v) => (T_NEXT_ENEMY = v) },
+  T_DEAD: { family: 'pace', get: () => T_DEAD, set: (v) => (T_DEAD = v) },
+  T_VICTORY: { family: 'pace', get: () => T_VICTORY, set: (v) => (T_VICTORY = v) },
+};

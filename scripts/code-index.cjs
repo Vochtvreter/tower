@@ -54,6 +54,7 @@ const JOBS = [
   ['The tower map', '`src/ui/TowerView.tsx`, `src/ui/themes.ts`'],
   ['Layout and sizes', '`src/ui/stage.ts`, `src/styles.css`'],
   ['Balance and progression checks', '`src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs`'],
+  ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
   ['Checks that every content table is complete', '`src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts`'],
 ];
 

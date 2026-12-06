@@ -2,7 +2,7 @@
 
 A plan for a set of tools that an AI session can use to find out which
 number in the game moves which result, and to find settings that meet the
-balance rules. Nothing here is built yet. It is written against the Upgrades
+balance rules. Part of it is built (see "What is built so far"). It is written against the Upgrades
 rework (`scripts/rework-sim.ts`, `docs/material-rework.md`,
 `docs/meditation-goals.md`; on `main` since 11db96c as a harness, not yet in
 `src/game/`), which replaces found gear in the game. Where today's game and the rework differ, the
@@ -212,6 +212,34 @@ An outlier is fixed where it lives, not by moving the whole class:
   faster overall is not the aim.
 - **Done is when no flag remains** and `paceBound` holds, confirmed on a
   second set of seeds with both lenses.
+
+## What is built so far
+
+- **The dials** (`src/game/tuning.ts`): every tuning number in `data.ts`
+  and `skills.ts` by a dotted id with its default. The single numbers in
+  `data.ts` are `let` bindings with setters in `SCALAR_DIALS`, so the code
+  that reads them needed no change. Numbers that sat inside formulas have
+  names now (`XP_CURVE_BASE`, `XP_CURVE_POWER`, `ELITE_XP`, `ELITE_GOLD`,
+  `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`,
+  `ROOM_THREE_CHANCE`, `AVOID_CAP`, `HASTE_CAP`). New dials, off in the game:
+  `WEIGH_GEAR` (how much of the gear the Weighing weighs), `STAT_CURVE`
+  (diminishing returns per stat) and `TOWER_TUNE` (each tower's monster
+  health, power, XP and gold). `applyTuning` puts every dial back and lays a
+  set over it; a test checks that every `let` in `data.ts` has a dial and
+  that a reset gives the same forecasts as before.
+- **The rework's design as dials:** every number in `DEFAULT` is
+  `rework.<path>` (`rework.KbClass.knight.3`), and the design takes a
+  `tuning` set for the game's dials. The rework sim now builds its tables
+  from the tuned values each journey instead of from copies taken at load.
+- **The runner** (`scripts/tune.cjs`, `scripts/tune.ts`): `dials`,
+  `fixtures` (baseline journeys with a save at every tower's door), `run` (a
+  set from scratch or from a fixture), `sens` (each dial or pattern x0.85
+  and x1.15 on the same seeds: minutes and XP a minute per class and tower,
+  clears, the class gap) and `outliers` (the fairness rule below, on floors).
+
+Not built yet: read tracking, the cache, the fight probe, noise measured per
+metric, calibrate, explain, search, the ledger and atlas, and luck split by
+job (paired seeds still drift apart after the first change).
 
 ## The parts
 

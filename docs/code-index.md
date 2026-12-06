@@ -32,6 +32,7 @@ and search for `export … <name>`.
 | The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
 | Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
 | Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
+| Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
 | Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
 
 ## src/
@@ -119,8 +120,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `BotResult`
 - **character.ts** (37 lines): The climber: who is playing, and the XP and points of a level.
   - Exports: `hero`, `xpEarned`, `unspentPoints`, `newCharacter`
-- **data.ts** (967 lines): The game's content and tuning numbers: classes, stats, skills and the tree's rows, item kinds, tiers and rarities, drops, enemies, depth scaling, tower rules, the five towers and the climb's timings.
-  - Exports: `CLASSES`, `CLASS_IDS`, `POINT_VALUE`, `POINTS_PER_LEVEL`, `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`, `furyOf`, `STAT_INFO`, `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`, `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`, `BASE_CRIT`, `MAX_CRIT`, `pointsText`, `statText`, `xpToNext`, `FIRST_LEVEL_XP`, `HIT_SIZE`, `USUAL_HIT`, `blockShare`, `SKILLS`, `SKILL_ROWS`, `classMoves`, `rowOf`, `skillLevel`, `TREE_RESET_PER_LEVEL`, `treeResetCost`, `rowsOpen`, `classSkills`, `ITEM_KINDS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `TIER_GOLD`, `RARITY_MULT`, `RARITY_VALUE`, `RARITY_COLOR`, `RARITY_NAME`, `QUALITY_RARITIES`, `QUALITY_MIN`, `MAX_COST`, `QUALITY_MAX`, `RARITY_WEIGHTS`, `ITEM_PRICE`, `SLOT_NAME`, `DROP_CHANCE`, `dropPityLimit`, `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `eliteHp`, `rewardSteps`, `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`
+- **data.ts** (1102 lines): The game's content and tuning numbers: classes, stats, skills and the tree's rows, item kinds, tiers and rarities, drops, enemies, depth scaling, tower rules, the five towers and the climb's timings.
+  - Exports: `CLASSES`, `CLASS_IDS`, `POINT_VALUE`, `POINTS_PER_LEVEL`, `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`, `furyOf`, `STAT_INFO`, `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`, `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`, `BASE_CRIT`, `MAX_CRIT`, `pointsText`, `statText`, `xpToNext`, `XP_CURVE_BASE`, `XP_CURVE_POWER`, `FIRST_LEVEL_XP`, `HIT_SIZE`, `USUAL_HIT`, `blockShare`, `SKILLS`, `SKILL_ROWS`, `classMoves`, `rowOf`, `skillLevel`, `TREE_RESET_PER_LEVEL`, `treeResetCost`, `rowsOpen`, `classSkills`, `ITEM_KINDS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `TIER_GOLD`, `RARITY_MULT`, `RARITY_VALUE`, `RARITY_COLOR`, `RARITY_NAME`, `QUALITY_RARITIES`, `QUALITY_MIN`, `MAX_COST`, `QUALITY_MAX`, `RARITY_WEIGHTS`, `ITEM_PRICE`, `SLOT_NAME`, `DROP_CHANCE`, `dropPityLimit`, `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `eliteHp`, `rewardSteps`, `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ELITE_XP`, `ELITE_GOLD`, `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`, `ROOM_THREE_CHANCE`, `AVOID_CAP`, `HASTE_CAP`, `WEIGH_GEAR`, `STAT_CURVE`, `TOWER_TUNE`, `SCALAR_DIALS`
   - Types: `ClassDef`, `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `SkillRow`, `ItemKind`, `DropSource`, `EnemyDef`, `EnemyType`, `BossType`, `TowerRule`, `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`
 - **forecast.ts** (233 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
   - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `RUN_CHOICES`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
@@ -137,12 +138,15 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `rand`, `spread`, `pick`
 - **save.ts** (239 lines): Saves: a new one, bringing an old one up to date, and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `newSave`, `migrateSave`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
-- **sim.ts** (1241 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Items, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
+- **sim.ts** (1253 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Items, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
   - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `equipItem`, `unequipSlot`, `findItem`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
-- **skills.ts** (138 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
+- **skills.ts** (144 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
   - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
-- **stats.ts** (163 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+- **stats.ts** (192 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
   - Exports: `weighedStats`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
+- **tuning.ts** (149 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
+  - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
+  - Types: `Dial`, `TuningValue`, `Tuning`
 - **types.ts** (365 lines): The simulation's shared types: stats, items, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BONUS_STATS`, `SLOTS`, `RARITIES`
   - Types: `ClassId`, `StatId`, `BonusStat`, `Slot`, `Rarity`, `RoomType`, `Phase`, `Outcome`, `Quality`, `Item`, `Effects`, `EffectId`, `ItemStats`, `Character`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Dying`, `Run`, `Game`, `HeroStats`
@@ -158,6 +162,7 @@ Tests:
 - **splits.test.ts**: point splits
 - **stats.test.ts**: what each stat is for; the knight's answers to tower II
 - **tree.test.ts**: the skill tree; the newer skills in a fight; the newer moves
+- **tuning.test.ts**: tuning dials
 
 ## src/render/
 
@@ -356,15 +361,19 @@ Tools run from the command line.
 - **balance.cjs** (172 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (76 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
-- **code-index.cjs** (263 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (264 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
   - Types: `Kills`, `Stretch`, `Leg`
 - **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
-- **rework-sim.ts** (940 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
+- **rework-sim.ts** (944 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
   - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
   - Types: `Role`, `Design`, `Upgrades`, `Leg`
+- **tune.cjs** (423 lines): The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades rework with a tuning set, records starting points, sweeps dials to see what they move, and finds the spots where one class is held back well past its own pace (outliers, not trends).
+- **tune.ts** (114 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
+  - Exports: `reworkDials`, `listDials`, `splitSet`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
+  - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `PlayJob`
 
 ## scripts/meditation-art/
 

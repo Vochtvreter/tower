@@ -5,7 +5,15 @@
  */
 
 import {
+  BOSS_GOLD,
+  CRIT_MULT,
   DROP_CHANCE,
+  ELITE_GOLD,
+  ELITE_XP,
+  GOLD_ROLL_MIN,
+  GOLD_ROLL_SPAN,
+  ROOM_THREE_CHANCE,
+  TOWER_TUNE,
   ENEMIES,
   ENEMY_HEAVY_CHANCE,
   ENEMY_HEAVY_MULT,
@@ -159,16 +167,20 @@ export function towerOpen(g: Game, towerId: string): boolean {
 }
 
 /** Build an enemy for a depth (difficulty counted across towers). */
+/** A tower with no tuning entry: nothing scaled. */
+const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1 };
+
 function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean): Enemy {
   const def = ENEMIES[type];
   const boss = !!def.boss;
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
-  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD)));
+  const tune = TOWER_TUNE[g.run?.towerId ?? ''] ?? NO_TUNE;
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? 3 : 1);
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (0.8 + rand(g) * 0.4) * (elite ? 4 : boss ? 15 : 1);
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * tune.xp;
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * tune.gold;
   return {
     type,
     name: elite ? `Elite ${def.name}` : def.name,
@@ -176,7 +188,7 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
     boss,
     hp: maxHp,
     maxHp,
-    power: powBase * def.power * (elite ? ELITE_POWER : 1) * spread(g, ENEMY_POWER_SPREAD),
+    power: powBase * def.power * (elite ? ELITE_POWER : 1) * spread(g, ENEMY_POWER_SPREAD) * tune.power,
     scale: powBase * USUAL_HIT,
     heft: hitSize(depth),
     age: 0,
@@ -209,7 +221,7 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     case 'corridor':
       return [normal()];
     case 'combat':
-      return rand(g) < 0.45 ? [normal(), normal(), normal()] : [normal(), normal()];
+      return rand(g) < ROOM_THREE_CHANCE ? [normal(), normal(), normal()] : [normal(), normal()];
     case 'treasure':
       return [normal(), normal()];
     case 'elite':
@@ -481,7 +493,7 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
-  const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
+  const raw = stats.power * fury * execute * open * mult * (crit ? CRIT_MULT + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
