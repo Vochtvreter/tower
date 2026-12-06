@@ -3,9 +3,9 @@
 A plan for a set of tools that an AI session can use to find out which
 number in the game moves which result, and to find settings that meet the
 balance rules. Nothing here is built yet. It is written against the Upgrades
-rework (branch `claude/dazzling-fermi-ezxmy7`: `scripts/rework-sim.ts`,
-`docs/material-rework.md`, `docs/meditation-goals.md`), which replaces found
-gear before this lands. Where today's game and the rework differ, the
+rework (`scripts/rework-sim.ts`, `docs/material-rework.md`,
+`docs/meditation-goals.md`; on `main` since 11db96c as a harness, not yet in
+`src/game/`), which replaces found gear in the game. Where today's game and the rework differ, the
 rework's version is the one that counts and today's is noted only where the
 code still has it.
 
@@ -149,10 +149,28 @@ armor, which she does not. Two root causes:
 - the Weighing applies in full to gear stats, not only to points (local:
   one tower's rule).
 
-Weighing points only brings 1.79x down to 1.52x. A speed point at half
-value as well brings it to 1.38x. This is why a flag goes to the
-sensitivity map and a factorial before any dial is turned: the obvious
-suspect was the wrong one.
+In that snapshot, weighing points only brought 1.79x down to 1.52x, and a
+speed point at half value as well brought it to 1.38x. Played through all
+five towers (12 seeds per class), neither held up:
+- Points only and half-value speed broke the Knight: his speed fell from
+  6.1 to 4.2, fights ran long, and 10 of 12 got stuck in the Ziggurat. The
+  Fangs and the Beacon got 1.5 to 2 hours slower for both classes.
+- Points only, alone, barely moved the gap (her Ziggurat XP a minute 96k to
+  92k, his 29k either way), and made her Needle slower (median 6.1 to 7.7
+  hours, one seed stuck dying to wraiths on its first floors): a new outlier.
+
+Two lessons for the suite. A flag goes to the sensitivity map and a
+factorial before any dial is turned, because the obvious suspect (armor)
+was the wrong one. And a snapshot at one tower's door overstates what a
+change does over a whole climb, because the climber that arrives is itself
+shaped by the change. A fix is confirmed with carried effects (rebuilt
+fixtures, see "Fixtures"), never with one snapshot.
+
+The meditating player found one more: with this design she clears the
+Needle on only 1 of 4 seeds (12 hours each), while the Knight is fine. Only
+that lens shows it, so it is a finding about the meditation goal as much as
+about the Needle. The outlier rule's fourth test (both lenses) exists to
+sort out cases like this one.
 
 ### Margins
 
@@ -274,7 +292,8 @@ with the dials as the code names them today:
 **1. Classes and stats**
 - Base stats per class: `CLASSES.<class>.base` (health, armor, power, speed)
 - What a stat point is worth: `POINT_VALUE` (health 225, armor 40, power 24,
-  speed 0.3), and the rework's `pointScale`
+  speed 0.3), and the rework's `pointScale` (all stats) and `pointMult`
+  (per stat, e.g. `{"speed": 0.5}`; an experiment dial)
 - Points per level: `POINTS_PER_LEVEL`
 - Stat curves (new dials). Today each stat grows in a straight line. Give
   each stat a curve shape: a knee (as a multiple of base) and a falloff above

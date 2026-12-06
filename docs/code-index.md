@@ -398,6 +398,7 @@ Notes and audits.
 - **meditation-goals.md**: Meditation goals: what time is for
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
+- **tuning-suite.md**: Tuning suite: a plan
 
 ## .github/workflows/
 
