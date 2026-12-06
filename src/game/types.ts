@@ -172,6 +172,8 @@ export interface Enemy {
   heft?: number;
   /** Seconds this enemy has been fighting. */
   age: number;
+  /** Swings made enraged (past `ENRAGE_AFTER`): each doubles the hit. Missing until the first. */
+  rage?: number;
   armor: number;
   interval: number;
   timer: number;

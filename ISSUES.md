@@ -315,18 +315,6 @@ parity rule pass now; the Needle's parity sits at 1.49x (line 1.5x), the
 Spellwright slower. Gold spent stays 68 to 88% of gold earned (tempering
 and tree resets take it).
 
-## A Beacon fight can last forever
-
-Found 2026-12-05, trying a shorter level curve in `scripts/rework-sim.ts`.
-The sea mends 5% of an enemy's health a second unless Ember Glyph, a burn or
-Rend stops it, and fury tops out at 2x (`FURY_MAX`), so a climber who hits
-for less than the mending and can take the hits never ends the fight. The
-sim's Knight reached the Beacon at level 12, before Rend's row opens (level
-14), and spent 12 hours in one climb with 9 kills, on every seed. In today's
-game the Knight has Rend's row by the Fangs, but one who takes Executioner
-in that row has nothing that stops the mending, so a weak, sturdy build could
-stall the same way. Nothing ends a climb that stops making progress.
-
 ## The camera's zoom can restart the gate countdown under a resting mouse
 
 Found 2026-12-02. After a climb the camera zooms back out to the tower map,
