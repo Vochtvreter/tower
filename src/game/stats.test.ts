@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, blockShare, furyOf } from './data';
+import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, blockShare, furyOf } from './data';
 import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, skillCooldown, step, unspentPoints } from './sim';
 import type { Game } from './types';
 
@@ -80,6 +80,41 @@ describe('what each stat is for', () => {
     expect(angry / fresh).toBeCloseTo(furyOf(at + 20) / furyOf(at), 1);
     // The first seconds of a fight are free of it.
     expect(furyOf(FURY_GRACE)).toBe(1);
+  });
+
+  it('past the hard enrage every swing hits at least twice as hard as the last', () => {
+    const g = knight(25, 0);
+    intoFight(g);
+    g.run!.enemy!.power *= 20;
+    g.run!.enemy!.scale *= 20;
+    g.run!.enemy!.age = ENRAGE_AFTER;
+    const calm = copy(g);
+    calm.run!.enemy!.age = ENRAGE_AFTER - 30;
+    const one = nextHit(g);
+    expect(g.run!.enemy!.rage).toBe(1);
+    // The same swing on the same dice, one rage further in. Armor stops less of a bigger hit, so it is at least twice.
+    const two = copy(g);
+    two.run!.enemy!.rage = 1;
+    const before = copy(two);
+    before.run!.enemy!.rage = 0;
+    expect(nextHit(two)).toBeGreaterThanOrEqual(2 * nextHit(before) - 1);
+    expect(one).toBeGreaterThan(nextHit(calm));
+  });
+
+  it('a fight the climber cannot win and cannot lose still ends', () => {
+    const g = knight(25, 24);
+    intoFight(g);
+    const e = g.run!.enemy!;
+    // An enemy nothing can kill, hitting so softly that armor stops nearly all of it.
+    e.hp = e.maxHp = 1e15;
+    e.power = 1;
+    let t = 0;
+    while (g.run!.phase === 'fight' && t < 600) {
+      step(g, 0.05);
+      t += 0.05;
+    }
+    expect(g.run!.phase).not.toBe('fight');
+    expect(t).toBeLessThan(ENRAGE_AFTER + 120);
   });
 
   it('speed brings skills back sooner, half as strongly as it speeds up hits', () => {

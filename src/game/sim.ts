@@ -50,6 +50,7 @@ import {
   USUAL_HIT,
   blockShare,
   furyOf,
+  ENRAGE_AFTER,
   climbReward,
   enemySteps,
   eliteHp,
@@ -610,6 +611,14 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (!e) return;
   const c = hero(g);
   run.enemyAttackSeq++;
+  // The hard enrage: past ENRAGE_AFTER every swing hits twice as hard as the last, blocked and dodged ones counted.
+  if ((e.age ?? 0) >= ENRAGE_AFTER) {
+    e.rage = (e.rage ?? 0) + 1;
+    if (e.rage === 1) {
+      pushFx(run, 'enemy', 'status', 'Enraged');
+      pushLog(run, `${e.name} flies into a rage: every blow hits twice as hard as the last.`, 'bad');
+    }
+  }
   const n = skillNumbers();
   if (run.bulwark) {
     run.bulwark = false;
@@ -632,7 +641,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(e.age ?? 0);
-  const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
+  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
   const heft = e.heft ?? HIT_SIZE;

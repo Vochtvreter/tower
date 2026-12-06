@@ -97,6 +97,15 @@ export let FURY_GRACE = 5;
 /** Fury stops growing here: an enemy never hits more than this many times as hard. */
 export let FURY_MAX = 2;
 
+/**
+ * The hard enrage: an enemy still standing after this many seconds hits twice
+ * as hard with every swing (the first twice, the next four times, ...), so no
+ * fight lasts forever, even against mending the climber cannot outpace. Bot
+ * climbs through every tower have no fight past about a minute, so it only
+ * ends fights that have stalled.
+ */
+export let ENRAGE_AFTER = 60;
+
 /** How much harder an enemy hits after fighting for `age` seconds. */
 export function furyOf(age: number): number {
   return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
@@ -1064,6 +1073,7 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   ENEMY_FURY: { family: 'enemy', get: () => ENEMY_FURY, set: (v) => (ENEMY_FURY = v) },
   FURY_GRACE: { family: 'enemy', get: () => FURY_GRACE, set: (v) => (FURY_GRACE = v) },
   FURY_MAX: { family: 'enemy', get: () => FURY_MAX, set: (v) => (FURY_MAX = v) },
+  ENRAGE_AFTER: { family: 'enemy', get: () => ENRAGE_AFTER, set: (v) => (ENRAGE_AFTER = v) },
   VENOM_SHARE: { family: 'enemy', get: () => VENOM_SHARE, set: (v) => (VENOM_SHARE = v) },
   VENOM_TIME: { family: 'enemy', get: () => VENOM_TIME, set: (v) => (VENOM_TIME = v) },
   ROOM_THREE_CHANCE: { family: 'enemy', get: () => ROOM_THREE_CHANCE, set: (v) => (ROOM_THREE_CHANCE = v) },
