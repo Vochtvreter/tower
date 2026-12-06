@@ -1,3 +1,5 @@
+/** The Towers screen: every tower's silhouette, its rule and whether it is open. */
+
 import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
 import { tipProps } from '../store';
 import { climbing, hero, towerOpen } from '../game/sim';

@@ -1,3 +1,9 @@
+/**
+ * Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower
+ * enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and
+ * floating numbers.
+ */
+
 import { ENEMIES } from '../game/data';
 import type { ActKind, ClassId } from '../game/types';
 import { clip } from './anim';

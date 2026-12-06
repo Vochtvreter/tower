@@ -1,3 +1,8 @@
+/**
+ * Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`),
+ * and the `Sprite` component.
+ */
+
 import type { CSSProperties } from 'preact';
 import { LANTERN, MONSTER_PARTS } from './lantern';
 import { refine } from './pixel';

@@ -1,3 +1,8 @@
+/**
+ * The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework,
+ * roof, ground and key, and where the climber is.
+ */
+
 import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';

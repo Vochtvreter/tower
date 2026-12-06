@@ -1,3 +1,8 @@
+/**
+ * The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and
+ * falling, and drawing a climber.
+ */
+
 import { clip, still } from './anim';
 import type { Clip, Ease, Key, Pivot } from './anim';
 import type { ClassId } from '../game/types';

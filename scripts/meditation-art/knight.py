@@ -1,3 +1,4 @@
+"""The meditating Knight: base, breathing upper half and swaying plume (kn-*.png), and its ghost from lantern.ts's rows."""
 import sys, math
 D = sys.argv[1]
 from paint import *

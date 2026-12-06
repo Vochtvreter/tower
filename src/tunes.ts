@@ -1,3 +1,8 @@
+/**
+ * The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and
+ * drum patterns, and which tune fits the moment (`tuneFor`).
+ */
+
 import { TOWERS } from './game/data';
 import type { Run } from './game/types';
 import type { TowerTheme } from './game/data';

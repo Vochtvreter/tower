@@ -1,3 +1,8 @@
+/**
+ * An enemy in the room: notes when its moves start, joins the room's scene for the
+ * canvas to draw, and leaves an empty box for its plate and shadow.
+ */
+
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { game } from '../store';
 import { newLook } from '../render/figure';

@@ -1,3 +1,8 @@
+/**
+ * The room's one canvas: enemies, climber, effects and floating numbers, painted every
+ * frame from the run.
+ */
+
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, uses } from '../game/sim';
 import type { Dying, Enemy, Run } from '../game/types';

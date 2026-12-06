@@ -295,49 +295,10 @@ page.
 
 ## Code map
 
-| Path | What it holds |
-| --- | --- |
-| `src/game/data.ts` | Classes, skills, items, enemies, the tower layout, tuning numbers |
-| `src/game/sim.ts` | The simulation: the climb, combat, rewards, player actions; passes on the modules below |
-| `src/game/items.ts` | Item stats and costs, rolling drops, the collection |
-| `src/game/skills.ts` | Skill numbers and the skill tree's rules |
-| `src/game/stats.ts` | The climber's stats with gear and the tower's rule; skill timings and descriptions |
-| `src/game/character.ts` | The climber: XP and points of a level, a new climber |
-| `src/game/save.ts` | New saves, upgrading old ones, the climb history |
-| `src/game/random.ts` | The seeded random numbers every roll comes from |
-| `src/game/bot.ts` | An autoplay bot used by the balance test |
-| `src/game/forecast.ts` | Forecasts: plays climbs ahead of time on a copy of the save and averages them |
-| `src/store.ts` | Game loop, saving, camera, the climb history and tooltip state |
-| `src/persist.ts` | Reading the save: upgrading it, backing up one that cannot be read, leaving a newer one alone |
-| `src/tabLock.ts` | One tab plays at a time (a Web Lock); another tab can take over |
-| `src/ui/Notice.tsx` | What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary |
-| `src/settings.ts` | Browser preferences (sound, music, default view) and which view follows a climb |
-| `src/audio.ts` | The one audio context, shared by effects and music, woken on the first click |
-| `src/sound.ts` | Sound effects, synthesized with Web Audio: a recipe of tones and noise for each |
-| `src/tunes.ts` | The music as data: chords, melodies and patterns, and which tune fits the moment |
-| `src/music.ts` | Plays the tunes: schedules notes ahead of time and fades between tunes |
-| `src/soundEvents.ts` | Works out which sounds to play from what changed in the run |
-| `src/ui/Settings.tsx` | The settings window and the buttons that open it |
-| `src/forecasting.ts` | Asks for forecasts, keeps the answers and refines them; the climbs run in `src/forecast.worker.ts` |
-| `src/game/optimize.ts` | Meditation's search: a Monte Carlo search for the deepest split of the stat points, the deepest owned gear, or both in turn |
-| `src/meditating.ts` | Runs a meditation on a pool of workers, keeps its log for the screen, and the meditation screen's actions |
-| `src/ui/Meditation.tsx` | The meditation screen: choices, the vision of the search, the answer |
-| `src/render/meditation.ts` | The meditation scene, painted every frame on one small canvas from the art in `src/ui/meditation/` (made by `scripts/meditation-art/make.sh`) |
-| `src/ui/Planner.tsx` | The build planner window; the draft it edits lives in `ui.planner` in the store |
-| `src/ui/Panel.tsx` | The management panel: the climber, the build bar (`ForecastView.tsx`) and the progress chart (`Progress.tsx`) |
-| `src/ui/` | The main screen (stage + management panel), class and tower screens, sprites |
-| `src/ui/lantern.ts` | The Lantern-lit figures: climbers and monsters as rows of palette keys, one character per pixel; the palette and the shape of a figure are in `lanternKit.ts` |
-| `src/ui/towers/` | The later towers' monsters as Lantern-lit figures, one file per tower |
-| `src/render/towers/` | Their rigs and attack effects, one file per tower, written with `rigKit.ts` and `fxKit.ts` |
-| `docs/tower-mechanics.md` | Brainstorm: a rule for each later tower that changes how to build for it |
-| `src/ui/pixel.ts` | Sprite tools: reads the figures and adds their rim light; doubles icons and effects (Scale2x) with shading and outlines |
-| `src/ui/stage.ts` | Works out the layout for the window: scale, stage and panel size, room and tower zoom |
-| `src/render/` | The canvas renderer: keyframe clips (`anim.ts`), sprite images (`bitmaps.ts`), enemy rigs and drawing (`figure.ts`, `foes.ts`), the climbers (`hero.ts`), effects as trees of boxes (`fx.ts`) and every effect (`effects.ts`), the scene's figures (`scene.ts`) and the frame loop (`loop.ts`) |
-| `src/ui/FxLayer.tsx` | The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run |
-| `src/ui/SceneLayer.tsx` | Holds the room's enemies for the canvas to paint |
-| `src/ui/climbView.ts` | What the climber shows and where things stand, worked out from the run for the canvas and the DOM alike |
-| `src/ui/FoeFigure.tsx` | An enemy in the room: notes when its moves start, and leaves an empty box for its plate and shadow while the canvas draws it |
-| `src/ui/HeroFigure.tsx` | A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own |
+[`docs/code-index.md`](docs/code-index.md) lists every file with what it is
+for and what it exports, and where to start for the usual jobs. It is made
+from the code (`npm run index`; each file's leading comment says what it is
+for), and `npm run lint` checks it is current.
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,

@@ -1,3 +1,9 @@
+/**
+ * UI state and the game loop: the game and save, screens, camera, planner and
+ * meditation state, tooltips, notices, saving, and every action the UI takes (`act`,
+ * `notify`).
+ */
+
 import { useEffect, useState } from 'preact/hooks';
 import type { MeditationMode } from './game/optimize';
 import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';

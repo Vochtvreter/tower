@@ -1,0 +1,407 @@
+# Code index
+
+<!-- Made by scripts/code-index.cjs. Do not edit: run `npm run index`. -->
+
+Every file in the project, what it is for and what it exports, for finding your way
+without reading everything. Made from the code by `npm run index`; `npm run lint`
+fails when it is out of date. A file's line here is its leading comment, so change
+that comment to change it. Rules and conventions are in `CLAUDE.md`, how the game
+plays in `README.md`, open problems in `ISSUES.md`.
+
+To find where a name is defined, search this file for it; then open the file
+and search for `export … <name>`.
+
+## Where to start
+
+| Job | Look in |
+| --- | --- |
+| Combat, the climb, rewards | `src/game/sim.ts`, numbers in `src/game/data.ts` |
+| A tuning number (stats, enemies, depth, drops) | `src/game/data.ts`; then `npm run balance` and `src/game/balance.test.ts` |
+| Stats with gear and tower rule, skill text | `src/game/stats.ts` |
+| A skill | `SKILLS`/`SKILL_ROWS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts` |
+| An item kind, drops, the collection | `ITEM_KINDS` in `data.ts`, `src/game/items.ts` |
+| An enemy (first two towers) | `ENEMIES` in `data.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts` |
+| An enemy (later towers) | `ENEMIES` in `data.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts` |
+| A tower | `TOWER_LIST` in `data.ts`, `ui/scenery/` (themes, sets, painters), `ui/themes.ts`, `SHAPES` in `ui/TowerSelect.tsx`, a tune in `tunes.ts`, styles in `styles.css` |
+| Saves and migrations | `src/game/save.ts` (`migrateSave`, `SAVE_VERSION`), `src/persist.ts` |
+| Forecasts | `src/game/forecast.ts` (the climbs), `src/forecasting.ts` + `src/forecast.worker.ts` (running them) |
+| Meditation | `src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`, `src/render/meditation.ts` |
+| UI state, actions, the game loop | `src/store.ts` |
+| The build planner | `src/ui/Planner.tsx` (draft in `ui.planner` in the store) |
+| The room view and its canvas | `src/ui/RoomView.tsx`, `src/ui/FxLayer.tsx`, `src/ui/climbView.ts`, `src/render/` |
+| The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
+| Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
+| Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
+| Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
+
+## src/
+
+Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.
+
+- **audio.ts** (82 lines): The one audio context the game uses, shared by the sound effects (sound.ts) and the music (music.ts), each on its own volume.
+  - Exports: `wakeAudio`, `restAudio`, `liveAudio`, `initAudio`, `noiseBuffer`
+  - Types: `LiveAudio`
+- **forecast.worker.ts** (33 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
+  - Types: `ForecastJob`, `ForecastReply`
+- **forecasting.ts** (171 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
+  - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
+  - Types: `BuildForecast`
+- **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
+- **meditating.ts** (324 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, and holds that screen's actions.
+  - Exports: `meditation`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `wakeEarly`, `stopMeditation`, `resultGear`, `openMeditation`, `chooseMeditation`, `showMeditationChoices`, `beginMeditation`, `wakeMeditation`, `riseFromMeditation`, `openMeditationInPlanner`
+  - Types: `Depth`, `MeditationConfig`, `Tried`, `Meditation`
+- **milestones.ts** (65 lines): One-time firsts for the gate card, worked out from a climb's result and remembered in `save.firsts`.
+  - Exports: `newMilestones`, `claimMilestones`
+  - Types: `Milestone`
+- **music.ts** (179 lines): Plays the tunes in tunes.ts: schedules notes ahead of time on the music bus and fades between tunes.
+  - Exports: `renderTune`, `nowPlaying`, `setTune`, `setMusic`, `initMusic`
+- **persist.ts** (95 lines): Reading the save from storage: upgrades it, backs up one that cannot be read, and leaves one from a newer version alone.
+  - Exports: `SAVE_KEY`, `BACKUP_PREFIX`, `parseSave`, `readSave`, `backupKeys`, `backUp`
+  - Types: `SaveStorage`, `ReadResult`
+- **settings.ts** (50 lines): Browser preferences (sound, music, the view to watch a climb in), kept apart from the save, and which view follows a climb.
+  - Exports: `DEFAULT_SETTINGS`, `readSettings`, `viewAfter`
+  - Types: `View`, `Settings`
+- **sound.ts** (397 lines): Sound effects synthesized with Web Audio: a recipe of tones and noise for every `Sfx`.
+  - Exports: `RECIPES`, `render`, `setSoundEnabled`, `play`, `initSound`
+- **soundEvents.ts** (169 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
+  - Exports: `soundSnap`, `soundsSince`
+  - Types: `Sfx`, `SoundSnap`
+- **store.ts** (773 lines): UI state and the game loop: the game and save, screens, camera, planner and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
+  - Exports: `storage`, `settings`, `game`, `ui`, `changeCount`, `saveShown`, `heroStatsNow`, `notify`, `notifySoon`, `useGame`, `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`, `toast`, `currentPlan`, `openPlanner`, `closePlanner`, `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `toggleLegend`, `setCamera`, `setSpeed`, `toggleAuto`, `resetProgress`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `startLoop`
+  - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `Plan`, `Tip`, `Notice`
+- **styles.css** (1136 lines): every style in the game. Sections, in order:
+  - Tower — pixel-art UI
+    - small utilities
+    - buttons
+    - bars
+    - item / skill tiles
+    - stat lines (item cards and tips)
+    - tooltip and toast
+    - top bar
+  - Main screen: the stage on the left, the management panel on the right
+    - build planner
+    - settings window
+    - notices: things that stop the game until the player deals with them
+    - the gate card: last climb's results and the start button
+    - tower (zoomed-out) view
+    - room (zoomed-in) view: a framed 840x440 scene with its readouts around it
+  - Class select
+  - Tower select
+    - extras layered on the scenes
+  - Animations: eased and continuous, driven by transforms and opacity
+  - Tower themes and Tower II's extra pieces
+  - Meditation (ui/Meditation.tsx)
+  - The room's motion that stays in the DOM
+  - Towers III to V: the Drowned Beacon (sea and lamplight), the Hanging Ziggurat (sandstone and gold at dusk) and the Starless Needle (black glass and violet starlight)
+  - Each tower's rooms are built their own way (scenery/sets.ts and the painters in scenery/towers/): their ceilings differ in depth and some are open below, and each has its own light on the walls
+- **tabLock.ts** (88 lines): One tab plays at a time. Two tabs that both climbed would both save, and the one that saved last would wipe out what the other had done.
+  - Exports: `claimTab`, `takeTab`
+  - Types: `TabState`
+- **tunes.ts** (341 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
+  - Exports: `STEPS`, `TUNES`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`
+  - Types: `TuneId`, `Tune`, `Voice`, `NoteEvent`
+
+Tests:
+
+- **content.test.ts**: every class; every skill; every tower
+- **milestones.test.ts**: milestones
+- **persist.test.ts**: reading the save; backups
+- **settings.test.ts**: settings; the view that follows a climb
+- **soundEvents.test.ts**: sounds of a climb; sound recipes
+- **tunes.test.ts**: notes; the tune for the moment; music volume
+
+## src/game/
+
+The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `items` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.
+
+- **bot.ts** (220 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks. Nothing in the UI may use it.
+  - Exports: `BOT_PICKS`, `botGaps`, `buildWorth`, `manage`, `autoplay`
+  - Types: `BotResult`
+- **character.ts** (37 lines): The climber: who is playing, and the XP and points of a level.
+  - Exports: `hero`, `xpEarned`, `unspentPoints`, `newCharacter`
+- **data.ts** (967 lines): The game's content and tuning numbers: classes, stats, skills and the tree's rows, item kinds, tiers and rarities, drops, enemies, depth scaling, tower rules, the five towers and the climb's timings.
+  - Exports: `CLASSES`, `CLASS_IDS`, `POINT_VALUE`, `POINTS_PER_LEVEL`, `ENEMY_FURY`, `FURY_GRACE`, `FURY_MAX`, `furyOf`, `STAT_INFO`, `HIT_SPREAD`, `ENEMY_HP_SPREAD`, `ENEMY_POWER_SPREAD`, `ENEMY_HEAVY_CHANCE`, `ENEMY_HEAVY_MULT`, `BASE_CRIT`, `MAX_CRIT`, `pointsText`, `statText`, `xpToNext`, `FIRST_LEVEL_XP`, `HIT_SIZE`, `USUAL_HIT`, `blockShare`, `SKILLS`, `SKILL_ROWS`, `classMoves`, `rowOf`, `skillLevel`, `TREE_RESET_PER_LEVEL`, `treeResetCost`, `rowsOpen`, `classSkills`, `ITEM_KINDS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `TIER_GOLD`, `RARITY_MULT`, `RARITY_VALUE`, `RARITY_COLOR`, `RARITY_NAME`, `QUALITY_RARITIES`, `QUALITY_MIN`, `MAX_COST`, `QUALITY_MAX`, `RARITY_WEIGHTS`, `ITEM_PRICE`, `SLOT_NAME`, `DROP_CHANCE`, `dropPityLimit`, `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `eliteHp`, `rewardSteps`, `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`
+  - Types: `ClassDef`, `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `SkillRow`, `ItemKind`, `DropSource`, `EnemyDef`, `EnemyType`, `BossType`, `TowerRule`, `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`
+- **forecast.ts** (233 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
+  - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `RUN_CHOICES`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
+  - Types: `Tally`, `Forecast`, `SimulateOptions`
+- **items.ts** (192 lines): Items: what a kind grants and costs, how finds are rolled, and the collection.
+  - Exports: `itemStats`, `itemEffect`, `itemCost`, `noEffects`, `itemName`, `itemSlot`, `canUse`, `itemRank`, `outranks`, `itemValue`, `sellValue`, `rollItem`, `owned`, `wouldKeep`, `storeItem`
+- **optimize.ts** (419 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and owned gear and settle on the deepest build, saying why each try is made (`Why`). It plays no climb itself.
+  - Exports: `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
+  - Types: `Points`, `Gear`, `MeditationMode`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`
+- **progression.ts** (1100 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
+  - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `checkProgression`, `powerJobs`, `reportData`, `compareReports`, `CLASS_IDS`
+  - Types: `FloorMark`, `TowerLeg`, `Checkpoint`, `Journey`, `Split`, `SplitResult`, `Sweep`, `SkillResult`, `SkillSwap`, `SkillSweep`, `PowerSweep`, `FloorSummary`, `LegSummary`, `Finding`, `Extras`, `ReportData`
+- **random.ts** (27 lines): The simulation's luck: every random number comes from `rand(g)`, which steps `save.seed`, so a climb plays the same for the same seed.
+  - Exports: `rand`, `spread`, `pick`
+- **save.ts** (239 lines): Saves: a new one, bringing an old one up to date, and the climb history kept in it.
+  - Exports: `SAVE_VERSION`, `newSave`, `migrateSave`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
+- **sim.ts** (1241 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Items, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
+  - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `equipItem`, `unequipSlot`, `findItem`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
+- **skills.ts** (138 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
+  - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
+- **stats.ts** (163 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+  - Exports: `weighedStats`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
+- **types.ts** (365 lines): The simulation's shared types: stats, items, the climber, the save, the run (enemies, moves, effects, the log) and the game.
+  - Exports: `STAT_IDS`, `BONUS_STATS`, `SLOTS`, `RARITIES`
+  - Types: `ClassId`, `StatId`, `BonusStat`, `Slot`, `Rarity`, `RoomType`, `Phase`, `Outcome`, `Quality`, `Item`, `Effects`, `EffectId`, `ItemStats`, `Character`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Dying`, `Run`, `Game`, `HeroStats`
+
+Tests:
+
+- **balance.test.ts**: pacing
+- **forecast.test.ts**: forecast; differs; placeAt; buildKey
+- **optimize.test.ts**: point search; gear meditation
+- **progression.test.ts**: split helpers; the checks catch what they are for; progression; split sweeps; skill checks; pacing and gold checks; power and luck checks
+- **rules.test.ts**: the first tower; stacking venom (the Twin Fangs); the sea mends (the Drowned Beacon); the Weighing (the Hanging Ziggurat); echoes (the Starless Needle); the forecast
+- **sim.test.ts**: armor; the gate; a climb; luck; items; what item kinds do; building a character; towers; poison; moves; climb history; old saves; applying a whole build
+- **splits.test.ts**: point splits
+- **stats.test.ts**: what each stat is for; the knight's answers to tower II
+- **tree.test.ts**: the skill tree; the newer skills in a fight; the newer moves
+
+## src/render/
+
+The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.
+
+- **anim.ts** (265 lines): Keyframe animation as data, for figures drawn on a canvas.
+  - Exports: `clip`, `still`, `NONE`, `REST`, `ease`, `progress`, `poseAt`, `play`, `playAll`
+  - Types: `Ease`, `Key`, `Pivot`, `Clip`, `ClipOptions`, `Pose`
+- **bitmaps.ts** (221 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
+  - Exports: `PAD`, `chilled`, `toned`, `bitmap`, `glowBitmap`, `gridOf`, `cellFor`
+  - Types: `Bitmap`, `Tone`
+- **effects.ts** (527 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
+  - Exports: `moveFx`, `foeFx`, `bulwarkAura`, `wardAura`, `foeStatusFx`, `eliteEmbers`, `eliteRoar`, `motes`, `floatFx`
+  - Types: `MoveFxParams`, `FoeStatus`, `FoeFxParams`
+- **figure.ts** (320 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
+  - Exports: `since`, `run`, `newLook`, `apply`, `drawPart`, `drawBits`, `EDGE_OFFSETS`, `drawFoe`
+  - Types: `Slot`, `RigPart`, `Bits`, `FoeRig`, `FoeLook`, `Tint`, `Pivot`
+- **flags.ts** (12 lines): A switch for measuring the canvas renderer, read once from the page's address.
+  - Exports: `CROWD`
+- **foes.ts** (573 lines): The enemy rigs (`FOE_RIGS`): how each enemy's parts move when idle, winding up, attacking, flinching, arriving and dying. Later towers' rigs come from render/towers/.
+  - Exports: `FOE_RIGS`
+- **fx.ts** (294 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
+  - Exports: `textWidth`, `drawFx`, `lifeOf`, `startFx`, `playFx`
+  - Types: `Grad`, `Paint`, `FxNode`, `FxRun`
+- **fxKit.ts** (57 lines): Building blocks for writing effects (effects.ts and the later towers' enemy attacks in render/towers/).
+  - Exports: `fx`, `loop`, `bit`, `at`, `streak`, `clear`, `POW`, `IMPACT`, `GOO_BURST`, `HERO_X`, `HERO_Y`
+  - Types: `Keys`, `FoeFxParams`
+- **hero.ts** (620 lines): The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and falling, and drawing a climber.
+  - Exports: `HERO_BOX`, `HERO_RIGS`, `newHeroLook`, `drawHero`
+  - Types: `Stance`, `Move`, `HeroPart`, `HeroRig`, `HeroLook`
+- **looks.ts** (77 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
+  - Exports: `FOE_LOOKS`, `foeLook`, `MOVE_LOOKS`, `shakingMove`
+  - Types: `FoeLook`, `MoveLook`
+- **loop.ts** (52 lines): One animation-frame loop for everything drawn on canvases. Canvas figures are not redrawn by Preact: a component registers a painter while it is on the page, and the loop calls every painter once a frame.
+  - Exports: `addPainter`, `reducedMotion`
+- **meditation.ts** (261 lines): The meditation scene: pixel art from src/ui/meditation/ painted every frame on one small canvas, the climbers breathing and their ghosts acting out climbs.
+  - Exports: `ART_W`, `ART_H`, `HEAD`, `preloadMeditation`, `paintMeditation`
+- **rigKit.ts** (30 lines): Building blocks for writing enemy rigs (the later towers' rigs in render/towers/).
+  - Exports: `loop`, `entrance`, `move`, `held`, `FLINCH`
+  - Types: `Keys`
+- **scene.ts** (69 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
+  - Exports: `Scene`
+  - Types: `SceneFigure`
+
+Tests:
+
+- **anim.test.ts**: easing; clips; CSS timing features; canvas rigs
+- **effects.test.ts**: canvas effects; climber rigs
+
+## src/render/towers/
+
+Each later tower's enemy rigs and attack effects.
+
+- **beacon.ts** (466 lines): The Drowned Beacon's enemy rigs and attack effects.
+  - Exports: `BEACON_RIGS`, `BEACON_FOE_FX`
+- **index.ts** (21 lines): Gathers every later tower's enemy rigs and attack effects. A new tower file is added here once.
+  - Exports: `TOWER_RIGS`, `TOWER_FOE_FX`
+- **needle.ts** (990 lines): The Starless Needle's enemy rigs and attack effects.
+  - Exports: `NEEDLE_RIGS`, `NEEDLE_FOE_FX`
+- **ziggurat.ts** (425 lines): The Hanging Ziggurat's enemy rigs and attack effects.
+  - Exports: `ZIGGURAT_RIGS`, `ZIGGURAT_FOE_FX`
+
+## src/ui/
+
+Preact components and the pixel art of figures and icons.
+
+- **App.tsx** (58 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+  - Exports: `App`
+- **ClassSelect.tsx** (119 lines): The class select screen: each class on a pedestal, showing off its moves.
+  - Exports: `ClassSelect`
+- **FoeFigure.tsx** (108 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
+  - Exports: `FoeFigure`
+- **ForecastView.tsx** (236 lines): The build bar: the next climb's forecast, how it reads against another, and the Plan build button with the chores waiting.
+  - Exports: `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `Diff`, `BuildBar`
+  - Types: `Reading`
+- **FxLayer.tsx** (336 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+  - Exports: `FxLayer`
+- **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
+  - Exports: `HeroFigure`
+- **Hold.tsx** (39 lines): `Hold` and `Keep`: components that stop their children redrawing until their inputs change.
+  - Exports: `Hold`, `Keep`
+- **MainScreen.tsx** (143 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
+  - Exports: `MainScreen`
+- **Meditation.tsx** (761 lines): The meditation screen: the choices, the search shown as it happened, and the answer to open in the planner.
+  - Exports: `MeditationScreen`
+- **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
+  - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
+- **Panel.tsx** (110 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
+  - Exports: `Panel`
+- **Planner.tsx** (661 lines): The build planner window: points, skills, gear and tree resets, forecast before they are applied. Its draft lives in `ui.planner` in the store.
+  - Exports: `Planner`
+- **Progress.tsx** (443 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
+  - Exports: `floorPos`, `ProgressView`
+- **RoomView.tsx** (407 lines): The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes, plates, the canvas, the feed and the minimap.
+  - Exports: `RoomView`
+- **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
+  - Exports: `SceneContext`, `SceneLayer`
+- **Settings.tsx** (227 lines): The settings window and the buttons that open it.
+  - Exports: `SettingsButton`, `SettingsWindow`
+- **TowerSelect.tsx** (217 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
+  - Exports: `TowerSelect`
+- **TowerView.tsx** (718 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
+  - Exports: `roomCenter`, `TowerView`
+- **chores.ts** (39 lines): What is worth doing in the planner before the next climb (points, skill rows, empty slots), for the gate card and the build bar.
+  - Exports: `chores`
+  - Types: `Chore`
+- **climbView.ts** (100 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
+  - Exports: `HERO_X`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `foePlace`, `aimAt`
+  - Types: `HeroView`
+- **common.tsx** (372 lines): Small shared UI pieces: number formats, bars, coins, item, kind and skill tiles, stat lines, tooltip and toast.
+  - Exports: `fmt`, `clock`, `Bar`, `Coin`, `wornFor`, `tierText`, `onlyFor`, `skillsTitle`, `versus`, `gradeText`, `costText`, `statSummary`, `EffectLines`, `StatLines`, `ItemTile`, `KindTile`, `SkillTile`, `Tooltip`, `Toast`
+- **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
+  - Exports: `css`
+- **lantern.ts** (1259 lines): The Lantern-lit figures: climbers and the first two towers' monsters as rows of palette keys, split into the parts their rigs move.
+  - Exports: `MONSTER_PARTS`, `LANTERN`
+  - Types: `LanternArt`
+- **lanternKit.ts** (70 lines): What every Lantern-lit figure is made of: the palette, the colours that glow, the rims of light and the `Figure` shape.
+  - Exports: `PALETTE`, `GLOW`, `WARM`, `COLD`, `GREEN`
+  - Types: `Figure`
+- **pixel.ts** (188 lines): Turns low-resolution pixel art into smoother, double-resolution art: rasterise the layers, upscale with the Scale2x rule, add rim shading and a dark outline, then emit compact SVG path data per colour.
+  - Exports: `refine`, `fromRows`, `rimLight`, `plainLayers`
+  - Types: `Layers`, `Cell`, `Grid`, `Refined`, `Rim`
+- **replay.ts** (63 lines): Restarting CSS animations by taking an attribute off and putting it back a frame later.
+  - Exports: `useReplay`
+- **sprites.tsx** (220 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the `Sprite` component.
+  - Exports: `FOE_PARTS`, `ART`, `spriteArt`, `iconOf`, `Sprite`
+- **stage.ts** (79 lines): Screen layout. The game is laid out in "design pixels": the smallest layout it is drawn for is MIN_W x MIN_H. A larger window is not simply magnified.
+  - Exports: `MIN_W`, `MIN_H`, `MAX_H`, `HUD_H`, `ROOM_W`, `ROOM_H`, `ROOM_CHROME`, `TOWER_W`, `TOWER_H`, `TOWER_SIDE`, `computeLayout`
+  - Types: `Layout`
+- **themes.ts** (42 lines): How each tower theme looks on the tower map: its roof and its boss mark (`THEME_LOOKS`).
+  - Exports: `THEME_LOOKS`
+  - Types: `ThemeLook`
+
+Tests:
+
+- **stage.test.ts**: computeLayout
+
+## src/ui/towers/
+
+Each later tower's monsters as Lantern-lit figures.
+
+- **beacon.ts** (602 lines): The Drowned Beacon's monsters as Lantern-lit figures.
+  - Exports: `BEACON_FIGURES`
+- **index.ts** (15 lines): Gathers every later tower's monster figures. A new tower file is added here once.
+  - Exports: `TOWER_FIGURES`
+- **needle.ts** (599 lines): The Starless Needle's monsters as Lantern-lit figures.
+  - Exports: `NEEDLE_FIGURES`
+- **ziggurat.ts** (539 lines): The Hanging Ziggurat's monsters as Lantern-lit figures.
+  - Exports: `ZIGGURAT_FIGURES`
+
+## src/ui/scenery/
+
+The rooms' and the tower map's scenery, painted once at startup.
+
+- **install.ts** (125 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
+  - Exports: `sceneryPics`, `sceneryCss`, `installScenery`
+- **paint.ts** (282 lines): Painting the scenery's pixel art: a small canvas of colours, a seeded random source, and the masonry every tower is built from. Nothing here touches the page; `install.ts` turns finished pictures into images for the stylesheet.
+  - Exports: `pic`, `put`, `get`, `rect`, `stamp`, `mirror`, `fromRows`, `rng`, `mix`, `shiftRamp`, `shadeStone`, `masonry`, `line`, `paintEach`, `edgeOf`, `alpha`, `recolor`
+  - Types: `Pic`, `Ramp`, `Masonry`, `StoneBox`
+- **pieces.ts** (755 lines): The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights, ladders, the map's stonework, roofs, ground and moon), painted from a tower's materials; also the Crooked Spire's own pieces.
+  - Exports: `roomWall`, `roomWallDark`, `roomFloor`, `roomCeiling`, `pillarShaft`, `pillarEnd`, `spirePics`, `nightAt`, `windowPiece`, `doorPiece`, `sconcePiece`, `bannerPiece`, `rodPiece`, `ladderTile`, `hatchPiece`, `plankTile`, `mapWall`, `mapSolid`, `merlonTile`, `corbelTile`, `mapLadderTile`, `shingleTile`, `groundTile`, `moonPiece`, `brickOverlay`, `railTile`
+  - Types: `SceneryTheme`
+- **sets.ts** (224 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
+  - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `dressFor`
+  - Types: `Prop`, `LightAt`, `RoomDress`, `LightKind`, `TowerSet`
+- **themes.ts** (274 lines): Each tower's scenery materials (`SCENERY`): colour ramps, how its walls are laid, its touch on the stones and its own pictures.
+  - Exports: `SPIRE`, `FANGS`, `BEACON`, `ZIGGURAT`, `NEEDLE`, `SCENERY`
+
+Tests:
+
+- **scenery.test.ts**: scenery
+
+## src/ui/scenery/towers/
+
+Each later tower's own scenery pieces.
+
+- **beacon.ts** (404 lines): The Drowned Beacon's own scenery pieces.
+  - Exports: `beaconPics`
+- **fangs.ts** (443 lines): The Twin Fangs' own scenery pieces.
+  - Exports: `fangsPics`
+- **needle.ts** (297 lines): The Starless Needle's own scenery pieces.
+  - Exports: `needlePics`
+- **ziggurat.ts** (369 lines): The Hanging Ziggurat's own scenery pieces.
+  - Exports: `zigguratPics`
+
+## src/ui/meditation/
+
+The meditation scene's PNGs, made by `scripts/meditation-art/make.sh`.
+
+- 16 images: kn-base, kn-ghost, kn-plume, kn-upper, sc-beam, sc-clouds, sc-flame, sc-fore, sc-sky, sc-twinkle-a, sc-twinkle-b, sw-base, sw-book, sw-ghost, sw-tip, sw-upper
+
+## scripts/
+
+Tools run from the command line.
+
+- **balance.cjs** (172 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
+- **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
+- **check-live.cjs** (76 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
+- **code-index.cjs** (263 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
+- **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
+  - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
+  - Types: `Kills`, `Stretch`, `Leg`
+- **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
+- **rework-sim.ts** (940 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
+  - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
+  - Types: `Role`, `Design`, `Upgrades`, `Leg`
+
+## scripts/meditation-art/
+
+Python (Pillow) painters for the meditation scene's art.
+
+- **knight.py** (115 lines): The meditating Knight: base, breathing upper half and swaying plume (kn-*.png), and its ghost from lantern.ts's rows.
+- **make.sh** (20 lines): Paints the meditation screen's art into src/ui/meditation/ (needs Python 3 with Pillow). The terrace's wall, floor and banner in inputs/ are the Crooked Spire's painted scenery.
+- **paint.py** (71 lines): A small pixel painter: parts are masks (drawn with PIL, no smoothing), each filled with a material ramp shaded by where it faces (moon up-left, candles below), dithered with a 4x4 Bayer matrix, with dark contours where a part lies over another.
+- **scene.py** (208 lines): The meditation terrace: sky, clouds, twinkling stars, beams, flame and foreground (sc-*.png), with the Crooked Spire's wall, floor and banner from inputs/.
+- **spell.py** (91 lines): The meditating Spellwright: base, breathing upper half, swaying hat tip and floating book (sw-*.png), and its ghost from lantern.ts's rows.
+
+## scripts/metrics/
+
+Builds the metrics dashboard (`metrics/`) from saved rework-sim and balance runs.
+
+- **metrics.cjs** (163 lines): The metrics dashboard: plays the simulations, saves what they found, and builds a static page in metrics/ that charts it (open metrics/index.html straight from disk). Nothing in the game uses any of this.
+- **summarize.cjs** (367 lines): Turns one saved run (metrics/runs/<name>.json) into the figures the dashboard draws: medians over seeds with their spread, per game (today's game and the Upgrades rework), class and tower. Plain data in, plain data out; no simulation.
+
+## scripts/meditation-art/inputs/
+
+The Crooked Spire's painted wall, floor and banner, for the terrace.
+
+- 3 images: banner, floor, wall
+
+## docs/
+
+Notes and audits.
+
+- **drop-economy.md**: Drop economy: materials, drops and upgrade costs
+- **material-rework.md**: Material rework: does it work, and is it better?
+- **meditation-goals.md**: Meditation goals: what time is for
+- **scaling-audit.md**: Scaling audit (2026-12-02)
+- **tower-mechanics.md**: A rule for each tower
+
+## .github/workflows/
+
+CI: Check on every branch push and pull request; Deploy on `main`.
+
+- **check.yml**: Check
+- **pages.yml**: Deploy to GitHub Pages

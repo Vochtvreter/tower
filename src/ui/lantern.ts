@@ -1,3 +1,8 @@
+/**
+ * The Lantern-lit figures: climbers and the first two towers' monsters as rows of
+ * palette keys, split into the parts their rigs move.
+ */
+
 import { fromRows, plainLayers, rimLight } from './pixel';
 import type { Grid, Layers, Rim } from './pixel';
 import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';

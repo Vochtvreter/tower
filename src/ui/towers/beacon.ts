@@ -1,3 +1,5 @@
+/** The Drowned Beacon's monsters as Lantern-lit figures. */
+
 import type { Figure } from '../lanternKit';
 
 import type { Rim } from '../pixel';

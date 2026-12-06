@@ -1,3 +1,8 @@
+/**
+ * How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it
+ * (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
+ */
+
 import type { EnemyType } from '../game/data';
 import type { Act, ActKind, Run } from '../game/types';
 

@@ -1,3 +1,5 @@
+/** The room's scene: the enemies one canvas draws, each with where its box sits. */
+
 import { drawFoe } from './figure';
 import type { FoeLook } from './figure';
 import { eliteEmbers, eliteRoar, foeStatusFx } from './effects';

@@ -1,3 +1,8 @@
+/**
+ * Browser preferences (sound, music, the view to watch a climb in), kept apart from
+ * the save, and which view follows a climb.
+ */
+
 import type { Phase } from './game/types';
 
 /** The two ways of watching a climb: the whole tower, or the room the climber is in. */

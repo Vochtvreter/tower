@@ -1,3 +1,8 @@
+/**
+ * The root component: picks the screen (class select, towers, or the main screen with
+ * meditation over it) and lays the settings window and notices on top.
+ */
+
 import { useEffect, useState } from 'preact/hooks';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';

@@ -1,3 +1,8 @@
+/**
+ * The management panel: the climber, the build bar (ForecastView.tsx) and the progress
+ * chart (Progress.tsx).
+ */
+
 import { CLASSES, POINTS_PER_LEVEL, SKILLS, SKILL_ROWS, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import { hero, hitHere } from '../game/sim';
 import type { BonusStat, HeroStats } from '../game/types';

@@ -1,3 +1,8 @@
+/**
+ * Small shared UI pieces: number formats, bars, coins, item, kind and skill tiles,
+ * stat lines, tooltip and toast.
+ */
+
 import { CLASSES, ITEM_KINDS, RARITY_COLOR, RARITY_NAME, SKILLS, SLOT_NAME, STAT_INFO, TIER_NAME, statText } from '../game/data';
 import { canUse, hero, hitHere, itemCost, itemEffect, itemName, itemSlot, itemStats, outranks, owned, sellValue, skillCooldown, skillEvery, skillText } from '../game/sim';
 import type { ItemKind } from '../game/data';

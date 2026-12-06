@@ -1,3 +1,8 @@
+/**
+ * Forecasts: plays the next climb ahead of time on a plain-data copy of the save
+ * (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
+ */
+
 import { T_GATE, TOWERS, TOWER_ORDER } from './data';
 import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';

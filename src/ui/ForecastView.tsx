@@ -1,3 +1,8 @@
+/**
+ * The build bar: the next climb's forecast, how it reads against another, and the Plan
+ * build button with the chores waiting.
+ */
+
 import { useRef } from 'preact/hooks';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';

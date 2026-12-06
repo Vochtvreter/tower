@@ -1,3 +1,8 @@
+/**
+ * The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes,
+ * plates, the canvas, the feed and the minimap.
+ */
+
 import { useRef } from 'preact/hooks';
 import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, floorRuns } from '../game/data';
 import { chosenIn, currentRoom, hero } from '../game/sim';

@@ -1,3 +1,8 @@
+/**
+ * Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame
+ * ago.
+ */
+
 import type { BossType, EnemyType } from './game/data';
 import type { ActKind, ClassId, Game, Run } from './game/types';
 

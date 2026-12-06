@@ -1,3 +1,9 @@
+/**
+ * Progression checks for `npm run balance` and the progression tests: the bot's
+ * journeys through every tower, the point-split, skill-row and power sweeps, the
+ * `RULES` they are judged by and the report.
+ */
+
 import { autoplay, botGaps } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';

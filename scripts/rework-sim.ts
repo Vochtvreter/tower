@@ -175,6 +175,8 @@ export interface Design {
   enemies?: Record<string, { hp?: number; power?: number; interval?: number; armor?: number }>;
   /** Armor piercing per class: the share of every monster's armor the class's hits ignore. */
   pierce?: Record<string, number>;
+  /** Each stat point's worth times this, per stat (an experiment, e.g. { speed: 0.5 }). */
+  pointMult?: Record<string, number>;
   /**
    * Spread points by meditating, as a player would: the game's own point
    * search (`meditateNow`) for the tower about to be climbed, on arriving and
@@ -680,6 +682,7 @@ export function newRework(classId: ClassId, seed: number, d: Design): Game {
   const pierce = d.pierce?.[classId] ?? 0;
   if (pierce) for (const e of Object.values(ENEMIES)) e.armor = [e.armor[0] * (1 - pierce), e.armor[1] * (1 - pierce)];
   scalePoints(d.pointScale);
+  for (const [stat, m] of Object.entries(d.pointMult ?? {})) POINT_VALUE[stat as keyof typeof POINT_VALUE] *= m;
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);

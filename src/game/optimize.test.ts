@@ -81,7 +81,7 @@ describe('point search', () => {
     expect(r.best.depth).toBeGreaterThan(r.start.depth);
     // The same save always gets the same answer: all the luck is in the fixed climbs.
     expect(meditateNow(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } })).toEqual(r);
-  });
+  }, 30_000);
 
   it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);

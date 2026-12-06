@@ -1,3 +1,8 @@
+/**
+ * The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the
+ * main thread, for forecasting.ts and meditating.ts.
+ */
+
 import { simulate } from './game/forecast';
 import type { Tally } from './game/forecast';
 import type { Build, Save } from './game/types';
