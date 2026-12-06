@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, blockShare, furyOf } from './data';
+import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf } from './data';
 import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, skillCooldown, step, unspentPoints } from './sim';
 import type { Game } from './types';
 
