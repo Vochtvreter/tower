@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CLASSES, CLASS_IDS, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
-import { SLOTS, STAT_IDS } from '../game/types';
+import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass } from '../store';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './sprites';
@@ -72,9 +72,8 @@ function ClassCard({ classId }: { classId: ClassId }) {
           ))}
         </div>
         <div class="stack6">
-          {SLOTS.map((slot) => {
+          {PIECES.map((slot) => {
             const base = cls.gear[slot];
-            if (!base) return null;
             return (
               <div class="gear-line" key={slot}>
                 <Sprite name={base} size={24} />
@@ -101,14 +100,14 @@ export function ClassSelect() {
       <div class="hall-floor" />
       <div class="title-block">
         <h1>Choose your climber</h1>
-        <div>{countWord(CLASS_IDS.length)} ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
+        <div>{countWord(CLASS_IDS.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop.</div>
       </div>
       <div class="class-row">
         {CLASS_IDS.map((id) => (
           <ClassCard classId={id} key={id} />
         ))}
       </div>
-      <div class="class-note">You can switch climber at any time. Each keeps their own level; gold and items are shared.</div>
+      <div class="class-note">You can switch climber at any time. Each keeps their own level, gear and materials; gold is shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower

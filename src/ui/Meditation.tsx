@@ -4,14 +4,14 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CLASSES, ITEM_KINDS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
+import { CLASSES, FORMS, PIECE_NAME, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Forecast, Tally } from '../game/forecast';
 import { gearToWeigh, goalScore, meditationProblem, searchBudget } from '../game/optimize';
 import type { Gear, Goal, MeditationMode, Points, Why } from '../game/optimize';
-import { hero, itemName, towerOpen } from '../game/sim';
+import { hero, towerOpen } from '../game/sim';
 import type { ClassId } from '../game/types';
-import { SLOTS, STAT_IDS } from '../game/types';
+import { PIECES, STAT_IDS } from '../game/types';
 import { SHOW_SECONDS, addClimbs, beginMeditation, bestSoFar, chooseMeditation, meditation, openMeditationInPlanner, resultGear, riseFromMeditation, showMeditationChoices, wakeMeditation } from '../meditating';
 import type { Depth, Meditation, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
@@ -54,9 +54,9 @@ const MODES: { id: MeditationMode; name: string; text: string }[] = [
   {
     id: 'points',
     name: 'Stat points',
-    text: 'The best way to spend the points, in the gear worn now',
+    text: 'The best way to spend the points, with the gear as it is',
   },
-  { id: 'gear', name: 'Gear', text: 'Which owned items suit the points best' },
+  { id: 'gear', name: 'Gear', text: 'Which form of each piece suits the points best' },
   {
     id: 'both',
     name: 'Both',
@@ -163,8 +163,8 @@ function question(why: Why, name: string): string {
       return 'This one looked good. Luck? More climbs to be sure.';
     case 'move':
       return `What if ${why.step} ${why.step === 1 ? 'point moves' : 'points move'} from ${STAT_INFO[why.from].name} to ${STAT_INFO[why.to].name}?`;
-    case 'item':
-      return `What if ${name} took the ${itemName(why.item)} as ${SLOT_NAME[why.slot].toLowerCase()}?`;
+    case 'form':
+      return `What if ${name}'s ${PIECE_NAME[why.piece].toLowerCase()} were the ${FORMS[why.form].name}?`;
     case 'final':
       return 'One last look, on fresh climbs, so luck cannot fool it.';
   }
@@ -177,10 +177,10 @@ function stagesFor(mode: MeditationMode): { name: string; text: string; kinds: W
     text: 'Looking around: a spread of very different splits.',
     kinds: ['start', 'scan'] as Why['kind'][],
   };
-  const items = {
+  const forms = {
     name: 'Try gear',
-    text: 'Trying each owned item, slot by slot.',
-    kinds: ['start', 'item'] as Why['kind'][],
+    text: 'Trying each form, piece by piece.',
+    kinds: ['start', 'form'] as Why['kind'][],
   };
   const closer = {
     name: 'Look closer',
@@ -198,14 +198,14 @@ function stagesFor(mode: MeditationMode): { name: string; text: string; kinds: W
     kinds: ['final'] as Why['kind'][],
   };
   if (mode === 'points') return [around, closer, tune, sure];
-  if (mode === 'gear') return [items, closer, sure];
-  return [items, { ...tune, name: 'Weigh points' }, closer, sure];
+  if (mode === 'gear') return [forms, closer, sure];
+  return [forms, { ...tune, name: 'Weigh points' }, closer, sure];
 }
 
-/** A label for a build in the list: its points, and the items that differ from the start. */
+/** A label for a build in the list: its points, and the forms that differ from the start. */
 function buildLabel(t: Tried, m: Meditation): string {
-  const changed = SLOTS.filter((s) => t.gear[s] && t.gear[s]!.id !== m.start.equipment[s]?.id).map((s) => itemName(t.gear[s]!));
-  if (m.config.mode === 'gear') return changed.length ? changed.join(', ') : 'Gear as worn';
+  const changed = PIECES.filter((s) => t.gear[s] && t.gear[s] !== m.start.form[s]).map((s) => FORMS[t.gear[s]!].name);
+  if (m.config.mode === 'gear') return changed.length ? changed.join(', ') : 'Gear as it is';
   return changed.length ? `${splitText(t.points)} · ${changed.join(', ')}` : splitText(t.points);
 }
 
@@ -393,11 +393,10 @@ function Idle() {
 function Choices() {
   const u = ui.meditation!;
   const c = hero(game);
-  const worn = hero(game).equipment;
-  const problem = meditationProblem(game, u.mode, worn);
+  const problem = meditationProblem(game, u.mode);
   const towers = TOWER_ORDER.filter((id) => towerOpen(game, id));
   const points = searchBudget(game);
-  const kinds = gearToWeigh(game, worn);
+  const kinds = gearToWeigh(game);
   return (
     <>
       <div class="med-haze" />
@@ -413,7 +412,7 @@ function Choices() {
         <span class="med-label">Meditate on</span>
         {MODES.map((mode) => {
           const on = u.mode === mode.id;
-          const why = meditationProblem(game, mode.id, worn);
+          const why = meditationProblem(game, mode.id);
           return (
             <button type="button" key={mode.id} class={`med-mode ${on ? 'on' : ''} ${why ? 'off' : ''}`} aria-pressed={on} onClick={() => chooseMeditation({ mode: mode.id })}>
               <i aria-hidden="true" />
@@ -421,7 +420,7 @@ function Choices() {
                 <b>{mode.name}</b>
                 <span>
                   {why ??
-                    (mode.id === 'points' ? `${mode.text}: ${points} of them.` : mode.id === 'gear' ? `${mode.text}: ${kinds} ${kinds === 1 ? 'slot has' : 'slots have'} a choice.` : `${mode.text}.`)}
+                    (mode.id === 'points' ? `${mode.text}: ${points} of them.` : mode.id === 'gear' ? `${mode.text}: ${kinds} ${kinds === 1 ? 'piece has' : 'pieces have'} a choice.` : `${mode.text}.`)}
                 </span>
               </span>
             </button>
@@ -739,9 +738,9 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   );
 }
 
-const keyFor = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${SLOTS.map((s) => g[s]?.id ?? '-').join(',')}`;
+const keyFor = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${PIECES.map((s) => g[s] ?? '-').join(',')}`;
 
-/** A build as four stat glyphs, with the gear it wears when gear is part of the meditation. */
+/** A build as four stat glyphs, with the forms of its gear when gear is part of the meditation. */
 function BuildGlyphs({ points, gear, m, against }: { points: Points; gear: Gear; m: Meditation; against: Points | null }) {
   const showPoints = m.config.mode !== 'gear';
   const showGear = m.config.mode !== 'points';
@@ -763,13 +762,13 @@ function BuildGlyphs({ points, gear, m, against }: { points: Points; gear: Gear;
       )}
       {showGear && (
         <div>
-          {SLOTS.map((s) => {
-            const item = gear[s] ?? m.start.equipment[s];
-            const changed = !!gear[s] && gear[s]!.id !== m.start.equipment[s]?.id;
+          {PIECES.map((s) => {
+            const form = FORMS[gear[s] ?? m.start.form[s]];
+            const changed = !!gear[s] && gear[s] !== m.start.form[s];
             return (
               <span key={s} class={changed ? 'changed' : ''}>
-                {item ? <Sprite name={ITEM_KINDS[item.base].id} size={30} label={itemName(item)} /> : <i class="empty" />}
-                <small>{SLOT_NAME[s]}</small>
+                <Sprite name={form.id} size={30} label={form.name} />
+                <small>{PIECE_NAME[s]}</small>
               </span>
             );
           })}
@@ -784,7 +783,7 @@ function Found({ m }: { m: Meditation }) {
   const r = m.result!;
   const gear = resultGear(m);
   const changedPoints = STAT_IDS.some((s) => r.points[s] !== m.start.points[s]);
-  const changedGear = SLOTS.some((s) => gear[s]?.id !== m.start.equipment[s]?.id);
+  const changedGear = PIECES.some((s) => gear[s] !== m.start.form[s]);
   const better = r.better && (changedPoints || changedGear);
   return (
     <>

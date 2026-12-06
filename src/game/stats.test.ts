@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf } from './data';
-import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, skillCooldown, step, unspentPoints } from './sim';
+import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, newGame, skillCooldown, step, unspentPoints } from './sim';
 import type { Game } from './types';
 
 /** A knight at the gate with points spent, so fights last a while. */
@@ -41,7 +41,10 @@ describe('what each stat is for', () => {
     expect(heroStats(hero(g)).maxHp).toBe(low.maxHp);
     expect(heroStats(hero(g)).power).toBe(low.power);
     expect(allocate(g, 'health', 1)).toBe(true);
-    expect(heroStats(hero(g)).maxHp).toBe(low.maxHp + POINT_VALUE.health);
+    // A point is worth its full value less the share the gear's forms take of the stat.
+    const kept = 1 - gearTotals(hero(g)).cost.health;
+    expect(kept).toBeLessThan(1);
+    expect(Math.abs(heroStats(hero(g)).maxHp - (low.maxHp + POINT_VALUE.health * kept))).toBeLessThanOrEqual(1);
   });
 
   it('armor stops more of a small hit than of a big one', () => {
@@ -83,7 +86,8 @@ describe('what each stat is for', () => {
   });
 
   it('past the hard enrage every swing hits at least twice as hard as the last', () => {
-    const g = knight(25, 0);
+    // Enough health to stand through both swings: a swing that kills takes only what health is left.
+    const g = knight(40, 0);
     intoFight(g);
     g.run!.enemy!.power *= 20;
     g.run!.enemy!.scale *= 20;
@@ -119,8 +123,11 @@ describe('what each stat is for', () => {
 
   it('speed brings skills back sooner, by the fourth root of how much faster the hits come', () => {
     const g = knight(8, 0);
-    const slow = heroStats(hero(g));
     const c = hero(g);
+    // Forms that take nothing from speed, so the climber with no speed points is at the class's base speed.
+    c.form = { weapon: 'sword', offhand: 'buckler', armor: 'pilgrim' };
+    const slow = heroStats(c);
+    expect(slow.speed).toBeCloseTo(CLASSES.knight.base.speed, 5);
     c.points = { health: 0, armor: 0, power: 0, speed: 0 };
     c.points.speed = Math.round(1 / POINT_VALUE.speed); // about +1.0 speed: close to twice the knight's base
     const fast = heroStats(c);

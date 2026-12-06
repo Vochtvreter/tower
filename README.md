@@ -1,7 +1,7 @@
 # Tower
 
 An idle auto-battler about climbing a tower. Pick a climber, build their stats,
-skills and items, and watch them fight upward room by room. When health hits 0
+skills and gear, and watch them fight upward room by room. When health hits 0
 you fall back to the gate, keep everything you earned, and climb again stronger.
 
 Five towers are playable, each 12 floors with a boss at the top and each
@@ -32,7 +32,7 @@ Actions**.
 
 Everything happens on one screen: the tower on the left; on the right your
 climber, the forecast for the next climb and a chart of how your climbs are
-going. The build (stat points, skills, items) is changed in the
+going. The build (stat points, skills, the forms of the gear) is changed in the
 build planner, one button away. The climb keeps running while you plan.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
@@ -88,7 +88,7 @@ build planner, one button away. The climb keeps running while you plan.
   second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. A fight that
   runs past a minute enrages the enemy: from then on every blow hits twice as
-  hard as the last, so no fight goes on forever. Items can also
+  hard as the last, so no fight goes on forever. Gear can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
@@ -128,36 +128,33 @@ build planner, one button away. The climb keeps running while you plan.
   doubling back off, so a new tower is a cheaper moment to rethink the build.
   A level 4 climber pays 1,000 for a first reset and 2,000 for a second; at
   level 11, about when the Spire is cleared, a first reset is 2,750.
-- **Items.** Weapon, off hand, armor and trinket. Climbers start with nothing
-  equipped: gear drops from enemies (with a guarantee after a dry spell) or is
-  bought at the gate. Every slot has at least three **kinds** for each class,
-  and every kind is a **trade-off**: it gives some stats and often one thing
-  stats cannot do, and it costs a share of one of your stats. A Tower Shield is
-  a lot of armor and throws blocked damage back, for 10% of your speed; a
-  Buckler is a little armor, some speed and a chance to block a hit outright,
-  for 6% of your health; a War Horn shortens skill cooldowns for 10% of your
-  armor. The cost is taken off the whole stat, so it bites harder the more of
-  that stat a build has. There is no best item and no "equip best": which kinds
-  to wear is the build's call.
-- **The collection.** You keep one item of every kind: the best one found. A
-  find of a kind you have only replaces it if it is better, and what you wear
-  of that kind is replaced with it at once; anything else is sold on the spot
-  for gold. A first item for an empty slot goes straight on. The build
-  planner lists what you own of every kind for your class by slot, worn
-  ones marked. There is no shop: gear is found. The other class's gear is
-  collected too, for when it climbs.
-- **Tiers, rarity and quality.** Gear comes in **tiers**, one per tower: the
-  Spire drops tier I, the Fangs tier II, and so on up to tier V in
-  the Needle. Within a tower an item is
-  **common, uncommon, rare, epic, legendary or unique**, and its stats are
-  fixed by kind, tier and rarity. Rare and better items also have a
-  **quality**: one of their stats is 3% to 15% bigger. Every rarity beats the
-  best quality of the one below. Higher floors find rarer items, elites and
-  chests more so, and a boss a little more again; **uniques drop only from
-  bosses**. Rare turns up within a few climbs, epic takes many, legendary
-  comes around the time a tower is cleared, and a unique takes farming the
-  boss. A tower's uniques stay ahead of the next tower's items up to rare;
-  its epics are where the new tower takes over.
+- **Gear.** Every climber has three pieces for good: a weapon, an off hand
+  and armor. Nothing is found and nothing is replaced: the pieces are raised
+  with what the monsters drop. Each piece has two or three **lines**, one stat
+  each (the Knight's blade has Edge for power, Balance for speed and Point for
+  crit), and a line goes up a **rank** at a time for a material and some
+  gold. Ranks come in bands of five, one band per tower: the Spire's
+  materials pay for ranks 1 to 5, the Fangs' for 6 to 10, and so on, with
+  fifteen smaller ranks past the last band. A band opens with its tower. A
+  later tower's material pays for an earlier band one for one, and three of an
+  earlier tower's stand in for one of a later.
+- **Forms.** Every piece can take three **forms**, and a form is a
+  **trade-off**: one thing stats cannot do, for a share of one of your stats.
+  A Tower Shield throws blocked damage back, for 10% of your speed; a Buckler
+  is a chance to block a hit outright, for 6% of your health; a War Horn
+  shortens skill cooldowns for 10% of your armor. The cost is taken off the
+  whole stat, so it bites harder the more of that stat a build has. Changing
+  form is free and keeps the piece's ranks, so it is the build's call, like
+  the points, and the planner forecasts it before it is applied. A form
+  starts at 30% of its strength; **signature steps**, two for each tower and
+  paid with that tower's rare material, bring it to full.
+- **Materials.** Every monster drops its own: commons on about one kill in
+  four (elites drop three), more often the higher the floor. One monster in
+  each tower also carries a **rare** (about one kill in ninety, and never more
+  than ninety kills apart), which pays for signature steps. A tower's boss
+  always drops its own, and one of those **reforges** a piece, once for each
+  tower: everything its lines give grows by 15%. Chests hold gold. Each
+  climber keeps their own materials; gold is shared.
 - **Forecast.** The build bar under your stats shows what the build you have
   right now is likely to do on its next climb: where it ends and the gold and
   XP it earns per minute. It is an average of climbs played ahead of
@@ -177,7 +174,7 @@ build planner, one button away. The climb keeps running while you plan.
   chosen one on. The climb keeps running while the window is open.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that look for a better
-  split of the stat points, better gear among the items owned, or both in
+  split of the stat points, a better form for each piece of gear, or both in
   turn, for a tower of the player's choosing and as deeply as they like
   (brief, deep, long). It is a Monte Carlo search: every build it tries is
   judged by simulated climbs on the same dice as every other, starting from a
@@ -198,7 +195,7 @@ build planner, one button away. The climb keeps running while you plan.
   around it. Toggle between the two views at any time. The Twin Fangs is two
   spires joined by rope bridges; its spiders and serpents leave a poison that
   ignores armor and keeps hurting for a few seconds. Regen works against it.
-  A deeper tower has tougher enemies and better loot.
+  A deeper tower has tougher enemies and its own materials.
   Each tower has its own look and its own music: the Spire's red roofs and
   torchlight; the Fangs' cold teal stone and rope bridges; the Beacon, a
   lighthouse half sunk in a stormy sea, green-slate and lamplit, with a jetty
@@ -250,7 +247,7 @@ build planner, one button away. The climb keeps running while you plan.
   bigger stage and panel, with the room and the tower drawn at a larger zoom
   step. Windows smaller than 1420x800 shrink the smallest layout to fit.
   A taller panel shows more rather than leaving a gap: every skill's
-  description and worn items with their stats.
+  description.
 - **Settings.** The cog in the top bar (and a Settings button on the class and
   tower screens) opens a few choices, kept in the browser and untouched by a
   progress reset. **Sound effects** on or off: swings, spells, each enemy's
@@ -264,7 +261,7 @@ build planner, one button away. The climb keeps running while you plan.
   view that follows a climb when it starts. The gate itself is always shown
   on the tower.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
-  gold and items are kept, you are paid gold for the floor you reached
+  gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
   starts by itself after a short wait unless auto-climb is switched off.
 

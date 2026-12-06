@@ -1,25 +1,23 @@
 /** Saves: a new one, bringing an old one up to date, and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, ITEM_KINDS, POINTS_PER_LEVEL, QUALITY_MAX, TOWERS, TOWER_ORDER, xpToNext } from './data';
+import { BAND_RANKS, CLASSES, CLASS_IDS, FORMS, GEAR_LINES, MAT_NAME, POINTS_PER_LEVEL, SIG_STEPS, TOWERS, TOWER_ORDER, xpToNext } from './data';
 import type {
   Character,
   ClassId,
   ClimbRecord,
   Game,
-  Item,
-  Quality,
-  Rarity,
+  Piece,
   Save,
   TowerProgress,
   StatId,
 } from './types';
-import { RARITIES, SLOTS, STAT_IDS } from './types';
+import { PIECES, STAT_IDS } from './types';
 import { tidySkills } from './skills';
 import { newCharacter, unspentPoints } from './character';
-import { itemSlot, outranks } from './items';
+import { maxRank, maxSig } from './gear';
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
@@ -27,15 +25,12 @@ export function newSave(seed = 12345): Save {
     classId: null,
     chars: {} as Record<ClassId, Character>,
     gold: 0,
-    collection: [],
-    nextItemId: 1,
     runCount: 0,
     towerId: TOWER_ORDER[0],
     towers: {},
     speed: 1,
     seed: seed >>> 0,
     autoClimb: true,
-    pity: 0,
     climbs: [],
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
@@ -100,13 +95,53 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   c.xp = count(c.xp, 0);
   const points = (isObject(c.points) ? c.points : {}) as Partial<Record<StatId, unknown>>;
   c.points = { health: count(points.health, 0), armor: count(points.armor, 0), power: count(points.power, 0), speed: count(points.speed, 0) };
-  if (!isObject(c.equipment)) c.equipment = {};
+  // Gear: a form each piece can take, and whole counts within what can be bought.
+  const cls = CLASSES[classId];
+  const form = (isObject(c.form) ? c.form : {}) as Partial<Record<Piece, unknown>>;
+  const fits = (piece: Piece, id: unknown): id is string => typeof id === 'string' && FORMS[id]?.classId === classId && FORMS[id].piece === piece;
+  c.form = Object.fromEntries(PIECES.map((p) => [p, fits(p, form[p]) ? form[p] : cls.gear[p]])) as Record<Piece, string>;
+  const ranks = (isObject(c.ranks) ? c.ranks : {}) as Record<string, unknown>;
+  c.ranks = Object.fromEntries(GEAR_LINES[classId].map((l) => [l.id, Math.min(maxRank(), count(ranks[l.id], 0))]).filter(([, r]) => (r as number) > 0));
+  const perPiece = (raw: unknown, most: number) => {
+    const o = (isObject(raw) ? raw : {}) as Partial<Record<Piece, unknown>>;
+    return Object.fromEntries(PIECES.map((p) => [p, Math.min(most, count(o[p], 0))])) as Record<Piece, number>;
+  };
+  c.sig = perPiece(c.sig, maxSig());
+  c.reforged = perPiece(c.reforged, TOWER_ORDER.length);
+  const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
+  c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
+  c.dry = counts(c.dry, () => true);
   return c as Character;
+}
+
+/**
+ * Version 9 replaced found items with gear raised by materials. A climber
+ * from before keeps its level, points and skills. Its pieces take the forms
+ * of what it wore where there is one, and get what its towers would have
+ * bought: every rank, signature step and reforge of each cleared tower's
+ * band, and a share of the next tower's ranks for the floors beaten there.
+ */
+function gearFromItems(c: Character, old: { equipment?: unknown }, towers: Save['towers']) {
+  const worn = (isObject(old.equipment) ? old.equipment : {}) as Record<string, { base?: unknown } | undefined>;
+  for (const piece of PIECES) {
+    const base = worn[piece]?.base;
+    if (typeof base === 'string' && FORMS[base]?.classId === c.classId && FORMS[base].piece === piece) c.form[piece] = base;
+  }
+  if (c.level <= 1) return;
+  const cleared = TOWER_ORDER.filter((id) => towers[id]?.cleared === true).length;
+  const next = TOWER_ORDER[cleared];
+  const part = next ? Math.floor((BAND_RANKS * count((towers[next] as Partial<TowerProgress> | undefined)?.best, 0)) / TOWERS[next].floors.length) : 0;
+  const rank = Math.min(BAND_RANKS * TOWER_ORDER.length, BAND_RANKS * cleared + Math.min(BAND_RANKS - 1, part));
+  if (rank > 0) for (const line of GEAR_LINES[c.classId]) c.ranks[line.id] = rank;
+  for (const piece of PIECES) {
+    c.sig[piece] = SIG_STEPS * cleared;
+    c.reforged[piece] = cleared;
+  }
 }
 
 /** Bring an older save up to the current shape. Returns null if it cannot be used. */
 export function migrateSave(raw: unknown): Save | null {
-  const save = raw as Omit<Save, 'version'> & { version: number; backpack?: unknown };
+  const save = raw as Omit<Save, 'version'> & { version: number };
   if (!save || typeof save !== 'object') return null;
   if (typeof save.version !== 'number' || save.version < 1 || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
   if (!isObject(save.chars) || !isObject(save.towers)) return null;
@@ -117,37 +152,12 @@ export function migrateSave(raw: unknown): Save | null {
     if (isObject(c)) chars[id] = repairCharacter(c as Partial<Character>, id);
   }
   save.chars = chars as Record<ClassId, Character>;
-  /**
-   * Items lost their upgrades and rolled bonus stats in version 4. An item
-   * from before keeps its kind, rarity and tier; before version 3 it had a
-   * level instead of a tier, and a high level becomes tier II.
-   */
-  const fix = (raw: unknown): Item | null => {
-    const old = raw as Partial<Item> & { level?: number; quality?: Partial<Quality> };
-    if (!old || typeof old !== 'object' || typeof old.id !== 'number' || !old.base || !ITEM_KINDS[old.base]) return null;
-    const tier = typeof old.tier === 'number' ? old.tier : (old.level ?? 1) >= 14 ? 2 : 1;
-    const item: Item = { id: old.id, base: old.base, rarity: RARITIES.includes(old.rarity as Rarity) ? (old.rarity as Rarity) : 'common', tier };
-    const q = old.quality;
-    if (q && typeof q.bonus === 'number' && q.stat && ITEM_KINDS[old.base].stats[q.stat] !== undefined) item.quality = { stat: q.stat, bonus: Math.min(QUALITY_MAX, Math.max(0, q.bonus)) };
-    return item;
-  };
-  // Everything owned goes into the collection, keeping the biggest of each kind.
-  const all: Item[] = [];
-  const add = (raw: unknown) => {
-    const item = fix(raw);
-    if (item) all.push(item);
-  };
-  const carried = save.version < 4 ? save.backpack : save.collection;
-  if (Array.isArray(carried)) carried.forEach(add);
-  for (const c of Object.values(save.chars)) for (const slot of SLOTS) add(c.equipment?.[slot]);
-  const collection: Item[] = [];
-  for (const item of all) {
-    const at = collection.findIndex((i) => i.base === item.base);
-    if (at < 0) collection.push(item);
-    else if (outranks(item, collection[at])) collection[at] = item;
-  }
-  save.collection = collection;
-  delete save.backpack;
+  // Found items went in version 9 (and the backpack before that): gear is raised with materials now.
+  const old9 = save as { backpack?: unknown; collection?: unknown; nextItemId?: unknown; pity?: unknown };
+  delete old9.backpack;
+  delete old9.collection;
+  delete old9.nextItemId;
+  delete old9.pity;
   for (const c of Object.values(save.chars)) {
     // Versions 5 and 6 made levels slower and points fewer and bigger.
     if (save.version < 5) slowLevels(c);
@@ -161,26 +171,18 @@ export function migrateSave(raw: unknown): Save | null {
     delete old.treeXp;
     c.skills = tidySkills(c.classId, c.level, Array.isArray(c.skills) ? c.skills : []);
     if (typeof c.treeResets !== 'number') c.treeResets = 0;
-    // A worn item is a copy of the collection's item of its kind.
-    const equipment: Character['equipment'] = {};
-    for (const slot of SLOTS) {
-      const worn = c.equipment?.[slot] as Item | undefined;
-      const item = worn && ITEM_KINDS[worn.base] ? collection.find((i) => i.base === worn.base) : undefined;
-      if (item && itemSlot(item) === slot) equipment[slot] = item;
-    }
-    c.equipment = equipment;
+    const before = c as { equipment?: unknown };
+    if (save.version < 9) gearFromItems(c, before, save.towers);
+    delete before.equipment;
   }
   // Version 8 closed the gate shop: its stock and the orders for it are gone.
   const old = save as Partial<Save> & { shop?: unknown; orders?: unknown };
   delete old.shop;
   delete old.orders;
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
-  if (typeof save.pity !== 'number') save.pity = 0;
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
-  if (typeof save.nextItemId !== 'number') save.nextItemId = 1;
-  save.nextItemId = Math.max(save.nextItemId, ...collection.map((i) => i.id + 1));
   for (const id of TOWER_ORDER) {
     const t = save.towers[id] as Partial<TowerProgress> | undefined;
     save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };

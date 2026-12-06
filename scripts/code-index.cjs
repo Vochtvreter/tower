@@ -19,7 +19,7 @@ const OUT = 'docs/code-index.md';
 /** What each folder is, in the order the index lists them. */
 const FOLDERS = [
   ['src', 'Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.'],
-  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `items` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.'],
+  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
   ['src/ui', 'Preact components and the pixel art of figures and icons.'],
@@ -41,7 +41,7 @@ const JOBS = [
   ['A tuning number (stats, enemies, depth, drops)', '`src/game/data.ts`; then `npm run balance` and `src/game/balance.test.ts`'],
   ['Stats with gear and tower rule, skill text', '`src/game/stats.ts`'],
   ['A skill', '`SKILLS`/`SKILL_ROWS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
-  ['An item kind, drops, the collection', '`ITEM_KINDS` in `data.ts`, `src/game/items.ts`'],
+  ['Gear: a form, a line, ranks and their prices, materials and drops', '`FORMS`, `GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data.ts`, `src/game/gear.ts`; the planner\'s gear column is `src/ui/Gear.tsx`'],
   ['An enemy (first two towers)', '`ENEMIES` in `data.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts`'],
   ['An enemy (later towers)', '`ENEMIES` in `data.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts`'],
   ['A tower', '`TOWER_LIST` in `data.ts`, `ui/scenery/` (themes, sets, painters), `ui/themes.ts`, `SHAPES` in `ui/TowerSelect.tsx`, a tune in `tunes.ts`, styles in `styles.css`'],

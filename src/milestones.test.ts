@@ -7,7 +7,7 @@ import { claimMilestones, newMilestones } from './milestones';
 const tower = TOWERS.crooked;
 
 function result(over: Partial<RunResult>): RunResult {
-  return { outcome: 'fell', runNumber: 1, floor: 1, roomName: tower.floors[0].rooms[0].name, lastHit: null, time: 10, kills: 0, xp: 0, gold: 0, reward: 0, loot: [], ...over } as RunResult;
+  return { outcome: 'fell', runNumber: 1, floor: 1, roomName: tower.floors[0].rooms[0].name, lastHit: null, time: 10, kills: 0, xp: 0, gold: 0, reward: 0, mats: {}, ...over } as RunResult;
 }
 
 /** The first room of a given type, as the floor (1-based) and the name of the room after it. */
@@ -33,7 +33,7 @@ describe('milestones', () => {
     const r = result({ floor: 2, roomName: tower.floors[1].rooms[0].name, reward: 20 });
     expect(ids(newMilestones(r, 'crooked', 0, []))).toEqual(['reward']);
     expect(ids(newMilestones(result({}), 'crooked', 1, []))).toEqual(['level']);
-    expect(ids(newMilestones(result({ loot: [{ id: 1 } as never] }), 'crooked', 0, []))).toEqual(['loot']);
+    expect(ids(newMilestones(result({ mats: { iron: 1 } }), 'crooked', 0, []))).toEqual(['loot']);
   });
 
   it('counts a special room only once the climb is past it', () => {
@@ -47,7 +47,7 @@ describe('milestones', () => {
 
   it('shows one per climb, the most notable first, and keeps the rest for later', () => {
     const save = newSave(1);
-    const r = result({ outcome: 'cleared', floor: tower.floors.length, reward: 500, loot: [{ id: 1 } as never] });
+    const r = result({ outcome: 'cleared', floor: tower.floors.length, reward: 500, mats: { iron: 1 } });
     const order = ['cleared', 'elite', 'treasure', 'reward', 'level', 'loot'];
     // The same climb again earns the next one, and each is only ever shown once.
     for (const id of order) expect(ids(claimMilestones(save, r, 'crooked', 3))).toEqual([id]);

@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TIER_GOLD, TIER_NAME, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, classMoves, towerTier } from './game/data';
+import {
+  BAND_GOLD,
+  BAND_SIZE,
+  CLASSES,
+  CLASS_IDS,
+  DROPS,
+  FORMS,
+  GEAR_LINES,
+  MAT_NAME,
+  MAT_YIELD,
+  MAX_COST,
+  SKILLS,
+  SKILL_ROWS,
+  TIER_NAME,
+  TIER_SCALE,
+  TIER_SCALE_SOFT,
+  TOWERS,
+  TOWER_MATS,
+  TOWER_ORDER,
+  classMoves,
+  formsOf,
+  towerTier,
+} from './game/data';
+import type { EnemyType, MatKind } from './game/data';
+import { maxRank, rankCost } from './game/sim';
+import { PIECES } from './game/types';
 import { TUNES } from './tunes';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
@@ -10,16 +35,19 @@ import css from './styles.css?raw';
  * music and styles. Tables keyed by an id type are checked by the compiler
  * (a new skill, enemy, class or move missing from one does not build). The
  * ones that cannot be keyed that way are checked here, from the data, so a
- * new class, skill or tower is covered without editing this file.
+ * new class, skill, tower, form or material is covered without editing this file.
  */
 
 describe('every class', () => {
-  it('shows off only moves it makes, and names the gear of every slot it starts with', () => {
+  it('shows off only moves it makes, and names the gear of every piece it starts with', () => {
     for (const classId of CLASS_IDS) {
       const cls = CLASSES[classId];
       const moves = classMoves(classId);
       for (const move of cls.showcase) expect(moves, `${classId} showcase ${move}`).toContain(move);
-      for (const slot of Object.keys(cls.gear)) expect(cls.gearText[slot as keyof typeof cls.gearText], `${classId} ${slot}`).toBeTruthy();
+      for (const piece of PIECES) {
+        expect(cls.gearText[piece], `${classId} ${piece}`).toBeTruthy();
+        expect(FORMS[cls.gear[piece]], `${classId} starts with ${cls.gear[piece]}`).toMatchObject({ classId, piece });
+      }
       expect(cls.skillWord && cls.attackWord && cls.playStyle, classId).toBeTruthy();
     }
   });
@@ -60,7 +88,8 @@ describe('every tower', () => {
   });
 
   it('has a row in every tier table', () => {
-    for (const table of [TIER_SCALE, TIER_SCALE_SOFT, TIER_GOLD, TIER_NAME]) expect(table.length).toBeGreaterThanOrEqual(TOWER_ORDER.length);
+    for (const table of [TIER_SCALE, TIER_SCALE_SOFT, BAND_GOLD, TIER_NAME]) expect(table.length).toBeGreaterThanOrEqual(TOWER_ORDER.length);
+    for (const classId of CLASS_IDS) expect(BAND_SIZE[classId].length, `band sizes for ${classId}`).toBeGreaterThanOrEqual(TOWER_ORDER.length);
   });
 
   it('has its own tune and its own look', () => {
@@ -71,5 +100,92 @@ describe('every tower', () => {
       if (id !== TOWER_ORDER[0]) expect(css.includes(`.theme-${theme}`), `styles for .theme-${theme}`).toBe(true);
     }
     expect(new Set(TOWER_ORDER.map((id) => TOWERS[id].theme)).size, 'a theme per tower').toBe(TOWER_ORDER.length);
+  });
+});
+
+const MAT_KINDS: MatKind[] = ['offense', 'defense', 'swift', 'arcane', 'rare', 'boss'];
+/** Every monster of a tower: its pools and its boss. */
+const monstersOf = (towerId: string) => [...new Set([...TOWERS[towerId].pools.flatMap((p) => p.types), TOWERS[towerId].boss])] as EnemyType[];
+
+describe('gear', () => {
+  it('gives every class at least three forms for every piece, each with an icon and a cost', () => {
+    for (const classId of CLASS_IDS) {
+      for (const piece of PIECES) {
+        const forms = formsOf(classId, piece);
+        expect(forms.length, `${classId} ${piece}`).toBeGreaterThanOrEqual(3);
+        // Forms of a piece are a choice: no two do the same thing for the same price.
+        expect(new Set(forms.map((f) => `${f.effect?.id}|${f.cost.stat}`)).size, `${classId} ${piece}`).toBe(forms.length);
+      }
+    }
+    for (const [id, form] of Object.entries(FORMS)) {
+      expect(form.id).toBe(id);
+      expect(form.name, id).toBeTruthy();
+      expect(ART[id], `icon for ${id}`).toBeDefined();
+      expect(form.cost.share, id).toBeGreaterThan(0);
+      expect(form.cost.share, id).toBeLessThanOrEqual(MAX_COST);
+      if (form.effect) expect(form.effect.value, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives every piece of every class lines to raise, each one stat or one thing for skills', () => {
+    for (const classId of CLASS_IDS) {
+      const lines = GEAR_LINES[classId];
+      expect(new Set(lines.map((l) => l.id)).size, classId).toBe(lines.length);
+      for (const piece of PIECES) expect(lines.filter((l) => l.piece === piece).length, `${classId} ${piece}`).toBeGreaterThanOrEqual(2);
+      for (const line of lines) {
+        expect(line.name, line.id).toBeTruthy();
+        expect(Object.keys(line.stats ?? {}).length + (line.fx ? 1 : 0), `${classId} ${line.id}`).toBe(1);
+      }
+    }
+  });
+
+  it('names six materials for every tower, with a rare and a boss drop of its own', () => {
+    expect(Object.keys(TOWER_MATS).sort()).toEqual([...TOWER_ORDER].sort());
+    const prizes: string[] = [];
+    for (const id of TOWER_ORDER) {
+      for (const kind of MAT_KINDS) expect(MAT_NAME[TOWER_MATS[id][kind]], `${id} ${kind}`).toBeTruthy();
+      const commons = MAT_KINDS.filter((k) => k !== 'rare' && k !== 'boss').map((k) => TOWER_MATS[id][k]);
+      expect(commons, id).not.toContain(TOWER_MATS[id].rare);
+      expect(commons, id).not.toContain(TOWER_MATS[id].boss);
+      prizes.push(TOWER_MATS[id].rare, TOWER_MATS[id].boss);
+    }
+    // No two towers share a material.
+    const all = TOWER_ORDER.flatMap((id) => [...new Set(Object.values(TOWER_MATS[id]))]);
+    expect(new Set(all).size).toBe(all.length);
+    expect(new Set(prizes).size).toBe(prizes.length);
+    expect(Object.keys(MAT_NAME).sort()).toEqual([...all].sort());
+  });
+
+  it('has every monster drop the materials of one tower, and every tower drop all of its own', () => {
+    // A monster that also turns up in a later tower still drops what it drops at home.
+    for (const type of Object.keys(DROPS) as EnemyType[]) {
+      const [common, rare] = DROPS[type];
+      const home = TOWER_ORDER.find((id) => Object.values(TOWER_MATS[id]).includes(common));
+      expect(home, `${type} drops ${common}`).toBeDefined();
+      const mats = TOWER_MATS[home!];
+      const boss = TOWER_ORDER.find((id) => TOWERS[id].boss === type);
+      if (boss) expect([boss, common], `${type} is a boss`).toEqual([home, mats.boss]);
+      else expect([mats.rare, mats.boss], `${type} drops a common`).not.toContain(common);
+      if (rare) expect(rare, `${type}'s rare`).toBe(mats.rare);
+    }
+    for (const id of TOWER_ORDER) {
+      const dropped = new Set(monstersOf(id).flatMap((type) => DROPS[type] as string[]));
+      // Everything a line, a signature step or a reforge of this band asks for can be found here.
+      for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
+    }
+  });
+
+  it('prices every rank of every line in a material the class gathers', () => {
+    for (const classId of CLASS_IDS) {
+      for (const line of GEAR_LINES[classId]) {
+        for (let rank = 1; rank <= maxRank(); rank++) {
+          const cost = rankCost(classId, line, rank);
+          expect(MAT_NAME[cost.mat], `${classId} ${line.id} rank ${rank}`).toBeTruthy();
+          expect(MAT_YIELD[classId][cost.mat], `${classId} gathers ${cost.mat}`).toBeGreaterThan(0);
+          expect(cost.n).toBeGreaterThanOrEqual(1);
+          expect(cost.gold).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });

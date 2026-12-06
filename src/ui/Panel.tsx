@@ -37,8 +37,8 @@ function HeroHeader() {
     armor: armorText(stats.armor),
     power: `Each hit deals about ${Math.round(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
-    crit: `${stats.crit}% of hits deal double damage. Raise it with items.`,
-    regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from items.`,
+    crit: `${stats.crit}% of hits deal double damage. Raise it with your gear.`,
+    regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
   return (
     <div class="hero-head">

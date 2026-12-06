@@ -7,11 +7,11 @@ import { Component } from 'preact';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hero, sellValue, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
-import { Bar, Coin, ItemTile, clock, fmt } from './common';
+import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
 import { chores } from './chores';
@@ -445,8 +445,8 @@ function ResultBody({ r }: { r: RunResult }) {
   const tower = TOWERS[run.towerId];
   const c = hero(game);
   const levels = ui.climbStart ? c.level - ui.climbStart.level : 0;
-  const sold = r.loot.filter((item) => r.sold.includes(item.id));
-  const kept = r.loot.filter((item) => !r.sold.includes(item.id));
+  // Rares and boss drops first: they are the news.
+  const found = Object.keys(r.mats).sort((a, b) => +isPrize(b) - +isPrize(a));
   const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
   const line =
     r.outcome === 'fell'
@@ -495,21 +495,12 @@ function ResultBody({ r }: { r: RunResult }) {
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
 
-      {kept.length > 0 && (
+      {found.length > 0 && (
         <div class="gate-loot">
-          <span class="muted fs14">Kept</span>
-          {kept.slice(-5).map((item) => (
-            <div style={css({ width: 36 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={36} icon={24} />
-            </div>
+          <span class="muted fs14">Found</span>
+          {found.map((m) => (
+            <MatChip key={m} mat={m} n={r.mats[m]} short />
           ))}
-          {kept.length > 5 && <span class="muted fs14">+{kept.length - 5}</span>}
-        </div>
-      )}
-      {sold.length > 0 && (
-        <div class="gate-sold muted fs14" {...tipProps('Finds you had already', 'Items of a kind you already have, no better than yours, are sold on the spot. The gold is counted in the climb\'s gold.')}>
-          {kept.length === 0 ? 'Found' : 'Also found'} {sold.length} {sold.length === 1 ? 'item' : 'items'} you had as good or better: sold for <Coin size={13} />
-          {fmt(sold.reduce((n, i) => n + sellValue(i), 0))}
         </div>
       )}
 
@@ -570,7 +561,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies and better loot.</span>
+                <span class="muted fs14">A new tower: tougher enemies and new materials.</span>
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}

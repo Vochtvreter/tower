@@ -43,10 +43,9 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   floor is a wall, classes keep pace with each other, the point split still
   matters, every skill is worth choosing somewhere, something new comes along
   often enough, later towers take longer, gold gets used, no one system
-  carries a tower, no tower needs a lucky find). It also reports each tower's
-  time at 1x and 4x, the gold earned, spent and held, how much of each tower's
-  progress its levels and its gear carry, and the clear time keeping nothing
-  above rare. Prints a Markdown report and
+  carries a tower). It also reports each tower's time at 1x and 4x, the gold
+  earned, spent and held, and how much of each tower's progress its levels
+  and its gear carry. Prints a Markdown report and
   exits with 1 when a rule fails. Save the figures with `--json before.json`
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
@@ -57,14 +56,12 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   figures, the drop table, the formulas and how other games set upgrade
   costs: a reference for tuning drops and costs, not a rule. Rerun it after
   changing enemies, pools, towers or pacing, and update the doc's tables.
-- `node scripts/rework-sim.cjs` plays the Upgrades rework (fixed gear raised
-  with materials, no finds; the design is `DEFAULT` in
-  `scripts/rework-sim.ts`) on the real engine next to today's game, and
-  reports the progression rules, how often gear gets better, what each
-  material is worth and, with `--farm`, what each tower brings per minute
-  (the choice `docs/meditation-goals.md` builds meditation goals on).
-  `docs/material-rework.md` holds its figures. Nothing in `src/` depends on
-  it. About 20 minutes on four cores; `--knockout off` halves that.
+- `scripts/rework-sim.cjs` played the gear rework next to the item game
+  before it was built (`docs/material-rework.md` holds its figures and the
+  design). The rework is the game now and the sim no longer runs: it rewrote
+  the item tables, which are gone. `scripts/tune.cjs` and
+  `npm run metrics:run` play its journeys, so they do not run either until
+  they are re-pointed at the game's own bot (see `ISSUES.md`).
 - `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
   every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
   them, plus the rework design's fields as `rework.<field>`), and an
@@ -116,34 +113,39 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   is lives in the spread constants in `src/game/data.ts`. UI state lives in
   `src/store.ts`. The simulation's code is split by job, each module
   importing only from those before it: `random.ts`, `skills.ts` (skill
-  numbers, the tree's rules), `character.ts`, `items.ts` (items, drops, the
-  collection), `stats.ts` (`heroStats`, skill timings and `skillText`),
+  numbers, the tree's rules), `character.ts`, `gear.ts` (what the gear gives,
+  prices, buying, drops), `stats.ts` (`heroStats`, skill timings and `skillText`),
   `save.ts` (new saves, `migrateSave`, climb history) and `sim.ts` (the climb,
   combat and the player's changes to the build). `sim.ts` passes the others
   on, so code outside `src/game/` imports from `./sim`.
-- Items: every kind (`ITEM_KINDS` in `src/game/data.ts`) is a trade-off: stats
-  and at most one effect, against a `cost` that takes a share of one stat's
-  total. The cost does not grow with tier or rarity, so within a kind bigger is
-  always better and only kinds are a choice. Item stats are fixed by kind,
-  tier and rarity; the only roll is a rare-or-better item's quality (one stat,
-  up to `QUALITY_MAX`), and every rarity must beat the best quality of the one
-  below (a test checks this). The collection (`save.collection`) holds one item
-  per kind; `storeItem` in `items.ts` is the only way in, and a better find keeps
-  the old item's id so worn items, plans and orders follow it. Every class
-  needs at least three kinds in every slot. Do not add a single "item score"
-  or an equip-best to the game: choosing kinds is the player's job. The one
-  exception, which the owner asked for, is meditating on gear: the player
-  chooses to, it only weighs items they own, judges them by forecast climbs
-  (not a score), and its answer opens in the planner next to their own build;
-  nothing is ever put on for them. The
-  balance bot has its own rule of thumb (`buildWorth` in `src/game/bot.ts`)
-  and nothing in the UI may use it. Drop rates are `RARITY_WEIGHTS`: rarer
-  higher up a tower, a little better from bosses, uniques only from bosses.
-  There is no shop and no tempering: gear is found, and an item stays as it
-  was found (the owner removed tempering as not fun). A tower's uniques must outrank the next
-  tower's items up to rare and lose to its epics (tested, via `TIER_SCALE`
-  and `RARITY_MULT`). After changing item or stat numbers, run the pacing
-  test and look at more than its three seeds: luck moves single floors a lot.
+- Gear: every class has three pieces for good (`PIECES`: weapon, off hand,
+  armor). Nothing is found: a piece's **lines** (`GEAR_LINES`, seven a
+  class, one stat or one thing skills do) are raised a rank at a time with
+  materials and gold (`rankCost`, `buyRank` in `gear.ts`). Ranks come in
+  bands of `BAND_RANKS`, one band per tower, paid in that tower's material
+  for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
+  rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
+  A piece's **form** (`FORMS`, three a piece) is the build's choice: at most
+  one effect against a `cost` that takes a share of one stat's total, free
+  to change (`setForm`), and part of a `Build`, so the planner forecasts it.
+  Signature steps (`buySig`, a tower's rare) bring a form's effect from
+  `FORM_START` to full; a reforge (`reforge`, a boss drop, one a tower)
+  multiplies the piece's lines. Drops are `dropMaterials` (`DROPS` says what
+  each monster carries; rates and the rare's pity are the `DROP_*` dials),
+  and materials are the climber's own (`c.mats`). Every gear number is a dial
+  (`SCALAR_DIALS` family 'gear', and `form.*`, `line.*`, `band.*`, `yield.*`
+  in `tuning.ts`). Do not add a single "gear score" or a pick-best to the
+  game: choosing forms is the player's job. The one exception, which the
+  owner asked for, is meditating on gear: the player chooses to, it weighs
+  the forms of their own pieces by forecast climbs (not a score), and its
+  answer opens in the planner next to their own build; nothing is ever
+  changed for them. The balance bot has its own rule of thumb (`buildWorth`,
+  `shop` and `chooseForms` in `src/game/bot.ts`) and nothing in the UI may
+  use it. Buying is done in the planner's gear column (`src/ui/Gear.tsx`) and
+  is immediate: materials are spent, not forecast. There is no shop for gold
+  alone and no tempering (the owner removed tempering as not fun). After
+  changing gear or stat numbers, run the pacing test and look at more than
+  its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
   against hit size (`blockShare(armor, size)`; an enemy hit counts as
   `hitSize(depth)` when it is `USUAL_HIT` times its depth's base power: 100
@@ -319,8 +321,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
   `depthSteps`), not in floor numbers. Past `LATE_KNEE` (the second tower's
   top) enemies grow more gently per depth (`LATE_SOFTEN`) and so do the XP
-  and gold they give (`rewardSteps`, `REWARD_SOFTEN`): item tiers can only
-  step about 1.85x (the unique-versus-next-tier test), so without this levels
+  and gold they give (`rewardSteps`, `REWARD_SOFTEN`): gear bands can only
+  step about 1.85x (`TIER_SCALE`), so without this levels
   had to carry the late towers alone and ran past 300. A later tower's start
   overlaps the last one's top by two or three depths (its `baseDepth`), which
   is how a new tower starts fast and also the main knob for how long it
@@ -330,8 +332,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   painters in `SCENERY`, its rooms in `ROOM_SETS` (with its sign), its roof
   and boss mark in `THEME_LOOKS` in `src/ui/themes.ts`), a silhouette in
   `SHAPES` on the Towers screen, a tune (the last three keyed by
-  `TowerTheme`, so a missing one does not compile), an item tier (`TIER_SCALE`,
-  `TIER_SCALE_SOFT`, `TIER_GOLD`, `TIER_NAME`) and its monsters. Pacing for
+  `TowerTheme`, so a missing one does not compile), a band of gear ranks (`TIER_SCALE`,
+  `TIER_SCALE_SOFT`, `TIER_NAME`, `BAND_SIZE`, `BAND_GOLD`, its materials in
+  `TOWER_MATS`, `MAT_NAME`, `MAT_YIELD` and `DROPS`) and its monsters. Pacing for
   every tower is pinned in `src/game/balance.test.ts` (all five towers, three
   seeds, both classes: about 50 seconds): each tower takes longer than the
   one before, counting both classes together.
@@ -357,7 +360,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   classes from `CLASSES` and towers from `TOWER_ORDER`, so a new class or
   tower is covered as soon as the bot can play it: a new class needs its
   entries in `ORDER` and `BOT_PICKS` in `bot.ts` (`botGaps` says what is
-  missing). Run it after any change to stats, items, enemies, towers or the
+  missing). Run it after any change to stats, gear, enemies, towers or the
   tree, and log what it warns about in `ISSUES.md`. Its skill-row tables try
   the other skill of every row the bot has chosen in, and judge by forecast
   depth and XP per minute together: depth alone undervalues offense (faster
@@ -393,7 +396,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The panel shows; the planner changes. The main screen's panel is the
   climber, the build bar (forecast and the Plan build button, which counts
   the `chores()` waiting in the planner) and the progress chart. Every change
-  to the build (points, skills, items, a tree reset) is
+  to the build (points, skills, forms, a tree reset) is
   made in the build planner and forecast before it is applied; do not add
   build controls to the panel. Change class and resetting progress are in
   Settings.

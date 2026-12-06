@@ -1,14 +1,14 @@
 /**
- * The climber's stats, with what is worn and the tower's rule, and what they
+ * The climber's stats, with the gear and the tower's rule, and what they
  * make of each skill (timings and the descriptions the UI shows).
  */
 
 import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_VALUE, MAX_COST, SKILLS, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { STAT_IDS } from './types';
 import { skillNumbers, unhandled, uses } from './skills';
-import { itemCost, itemEffect, itemStats, noEffects } from './items';
+import { gearTotals } from './gear';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -48,35 +48,24 @@ export function skillLean(c: Pick<Character, 'points'>, stat: StatId, per: numbe
   return per ? 1 + per * pointShare(c, stat) : 1;
 }
 
-/** The climber's stats, with what is worn; `rule` is the tower's, for rules that change stats (the Weighing). */
+/** The climber's stats, gear included; `rule` is the tower's, for rules that change stats (the Weighing). */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
   let health = cls.base.health + c.points.health * POINT_VALUE.health;
   let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
   let power = cls.base.power + c.points.power * POINT_VALUE.power;
   let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
-  let crit = BASE_CRIT;
-  let regen = 0;
-  const fx = noEffects();
-  const cost: Record<StatId, number> = { health: 0, armor: 0, power: 0, speed: 0 };
-  for (const slot of SLOTS) {
-    const item = c.equipment[slot];
-    if (!item) continue;
-    const s = itemStats(item);
-    health += s.health ?? 0;
-    armor += s.armor ?? 0;
-    power += s.power ?? 0;
-    speed += s.speed ?? 0;
-    crit += s.crit ?? 0;
-    regen += s.regen ?? 0;
-    const effect = itemEffect(item);
-    if (effect) fx[effect.id] += effect.value;
-    const paid = itemCost(item);
-    cost[paid.stat] += paid.share;
-  }
-  // What the worn kinds cost comes off the totals, items included.
+  const gear = gearTotals(c);
+  health += gear.stats.health;
+  armor += gear.stats.armor;
+  power += gear.stats.power;
+  speed += gear.stats.speed;
+  const crit = BASE_CRIT + gear.stats.crit + (uses(c, 'wildfire') ? skillNumbers().wildfireCrit : 0);
+  const regen = gear.stats.regen;
+  const { fx, cost } = gear;
+  // What the forms cost comes off the totals, gear included.
   const keep = (stat: StatId) => 1 - Math.min(MAX_COST, cost[stat]);
-  // The Weighing: the heaviest stat counts more and the lightest less, items and all.
+  // The Weighing: the heaviest stat counts more and the lightest less, gear and all.
   const weigh = (stat: StatId) => {
     if (rule !== 'weighing') return 1;
     const w = weighedStats(c.points);
@@ -104,11 +93,8 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   speed = curved('speed', speed, cls.base.speed);
   // Quickened Ink works like the orb's haste, and shares its cap.
   if (uses(c, 'quicken')) fx.haste += skillNumbers().quicken;
-  // Wildfire's crit chance is counted with the rest.
-  if (uses(c, 'wildfire')) crit += skillNumbers().wildfireCrit;
   fx.avoid = Math.min(AVOID_CAP, fx.avoid);
   fx.haste = Math.min(HASTE_CAP, fx.haste);
-  fx.antivenom = Math.min(1, fx.antivenom);
   power += Math.round(armor) * fx.armorDamage;
   speed = Math.round(speed * 100) / 100;
   return {
@@ -124,7 +110,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   };
 }
 
-/** How many hits apart Cleave swings, with what is worn. */
+/** How many hits apart Cleave swings, with the gear counted in (not always a whole number). */
 export function cleaveEvery(stats: HeroStats): number {
   return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
 }
@@ -152,7 +138,7 @@ function blows(x: number): string {
   return `the next ${whole} or ${whole + 1} hits (${Math.round(x * 10) / 10} on average)`;
 }
 
-/** A skill's description with speed and worn items counted in. */
+/** A skill's description with speed and gear counted in. */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
@@ -161,7 +147,11 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
   const leans = (stat: StatId, per: number, what: string) => (per ? ` ${what} grows with the share of your points in ${stat}.` : '');
   switch (id) {
     case 'cleave':
-      return `Every ${ordinal(cleaveEvery(stats))} hit swings wide for ${pct(n.cleave)} power.`;
+      {
+        const every = Math.round(cleaveEvery(stats) * 10) / 10;
+        // Gear can bring Cleave round a part of a hit sooner: then it comes round that often on average.
+        return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(n.cleave)} power.`;
+      }
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun * skillLean(c, 'armor', n.bashArmor))} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.${leans('armor', n.bashArmor, 'The stun')}`;
     case 'ironwill':

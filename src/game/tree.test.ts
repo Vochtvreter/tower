@@ -161,7 +161,7 @@ describe('the skill tree', () => {
   it('will not apply a build with two skills from one row, or a row not open yet', () => {
     const g = leveled('knight', 3);
     const c = hero(g);
-    const build = { points: c.points, skills: ['cleave', 'bash', 'riposte'], equipment: c.equipment };
+    const build = { points: c.points, skills: ['cleave', 'bash', 'riposte'], form: c.form };
     expect(buildProblem(g, build)).toBeNull();
     chooseSkill(g, 'warcry');
     expect(buildProblem(g, build)).toMatch(/changes a skill chosen.*War Cry/);
@@ -178,7 +178,7 @@ describe('the skill tree', () => {
     const c = hero(g);
     chooseSkill(g, 'warcry');
     chooseSkill(g, 'ironwill');
-    const build = { points: c.points, skills: ['cleave', 'warcry', 'riposte'], equipment: c.equipment };
+    const build = { points: c.points, skills: ['cleave', 'warcry', 'riposte'], form: c.form };
     expect(needsReset(g, build)).toBe(true);
     expect(needsReset(g, { ...build, skills: [...c.skills] })).toBe(false);
     const cost = resetCost(c);
@@ -364,7 +364,15 @@ describe('the newer skills in a fight', () => {
     const g = leveled('spellwright', 40);
     hero(g).skills = ['ember', 'mirror'];
     const run = inFight(g);
-    expect(run.ward).toBe(Math.round(heroStats(hero(g)).maxHp * skillNumbers().mirrorWard));
+    // The Ward Codex a spellwright starts with adds its own ward to the page's.
+    const stats = heroStats(hero(g));
+    expect(stats.fx.roomWard).toBeGreaterThan(0);
+    expect(run.ward).toBe(Math.round(stats.maxHp * (skillNumbers().mirrorWard + stats.fx.roomWard)));
+    // With an off hand that wards nothing, the ward is the page's alone.
+    const h = leveled('spellwright', 40);
+    hero(h).skills = ['ember', 'mirror'];
+    hero(h).form.offhand = 'orb';
+    expect(inFight(h).ward).toBe(Math.round(heroStats(hero(h)).maxHp * skillNumbers().mirrorWard));
   });
 
   it('Lifebind turns healing past full health into a ward', () => {

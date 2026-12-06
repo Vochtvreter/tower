@@ -5,7 +5,7 @@
 
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';
+import { CLASSES, FORMS, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import type { TowerRule } from '../game/data';
@@ -20,40 +20,34 @@ import {
   skillText,
   unchosenRows,
   weighedStats,
-  canUse,
-  findItem,
   hero,
   heroStats,
-  itemEffect,
-  itemName,
-  itemSlot,
   atGate,
   skillKnown,
   tidySkills,
 } from '../game/sim';
-import type { BonusStat, Build, Character, HeroStats, Item, Slot, StatId } from '../game/types';
-import { BONUS_STATS, SLOTS, STAT_IDS } from '../game/types';
+import type { BonusStat, Build, Character, HeroStats, StatId } from '../game/types';
+import { BONUS_STATS, PIECES, STAT_IDS } from '../game/types';
 import { forecastFor, forecastsAvailable } from '../forecasting';
 import { act, changeCount, closePlanner, currentPlan, game, heroStatsNow, saveShown, tipProps, toast, ui } from '../store';
 import type { Plan } from '../store';
-import { Bar, Coin, ItemTile, SkillTile, clock, fmt, skillsTitle, statSummary } from './common';
+import { Bar, Coin, SkillTile, clock, fmt, skillsTitle } from './common';
+import { GearPanel } from './Gear';
 import { css } from './css';
 import { Diff, averageEnd, clearDiff, depthDiff, readings } from './ForecastView';
 import { Hold } from './Hold';
 import { Sprite } from './sprites';
 import { chores } from './chores';
 
-/** Turn the planner's draft into a build, falling back to what is worn for items that are gone. */
+/** Turn the planner's draft into a build, falling back to the form a piece has for one it cannot take. */
 function planBuild(plan: Plan): Build {
   const c = hero(game);
-  const equipment: Build['equipment'] = {};
-  for (const slot of SLOTS) {
-    const id = plan.items[slot];
-    const found = id !== undefined ? findItem(game, id) : null;
-    const item = found && itemSlot(found.item) === slot && canUse(found.item, c.classId) ? found.item : c.equipment[slot];
-    if (item) equipment[slot] = item;
+  const form = { ...c.form };
+  for (const piece of PIECES) {
+    const f = FORMS[plan.form[piece]];
+    if (f && f.classId === c.classId && f.piece === piece) form[piece] = f.id;
   }
-  return { points: { ...plan.points }, skills: plan.skills.filter((id) => SKILLS[id]?.classId === c.classId), equipment };
+  return { points: { ...plan.points }, skills: plan.skills.filter((id) => SKILLS[id]?.classId === c.classId), form };
 }
 
 const MAX_KEPT = 3;
@@ -61,7 +55,7 @@ const MAX_KEPT = 3;
 const MAX_END_ROWS = 5;
 
 function copyPlan(plan: Plan): Plan {
-  return { points: { ...plan.points }, skills: [...plan.skills], items: { ...plan.items } };
+  return { points: { ...plan.points }, skills: [...plan.skills], form: { ...plan.form } };
 }
 
 function statValue(stats: HeroStats, stat: BonusStat): number {
@@ -170,39 +164,6 @@ function PointRow({ plan, stat, left, bars }: { plan: Plan; stat: StatId; left: 
 /** "A, B and C" */
 function listNames(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
-/** A tag saying where an item you own is. */
-function OptionAction({ where }: { where: 'worn' | 'owned' }) {
-  return <span class="plan-option-tag">{where === 'worn' ? 'Worn' : 'Yours'}</span>;
-}
-
-function SlotPicker({ plan, slot, build }: { plan: Plan; slot: Slot; build: Build }) {
-  const c = hero(game);
-  const fits = (item: Item) => itemSlot(item) === slot && canUse(item, c.classId);
-  const worn = c.equipment[slot];
-  const options: { item: Item; where: 'worn' | 'owned' }[] = [
-    ...(worn ? [{ item: worn, where: 'worn' as const }] : []),
-    ...game.save.collection.filter((item) => fits(item) && item.id !== worn?.id).map((item) => ({ item, where: 'owned' as const })),
-  ];
-  const chosen = build.equipment[slot];
-  // An empty slot with something to put in it is waiting, like an unplaced point.
-  return (
-    <div class={`plan-slot ${!chosen && options.length > 0 ? 'todo' : ''}`}>
-      <div class="row-between baseline">
-        <span class="plan-slot-name">{SLOT_NAME[slot]}</span>
-        <span class="muted fs14 clip">{chosen ? `${itemName(chosen)} · ${statSummary(chosen)}${itemEffect(chosen) ? ` · ${itemEffect(chosen)!.text}` : ''}` : 'Nothing to wear here yet'}</span>
-      </div>
-      <div class="plan-options">
-        {options.map(({ item, where }) => (
-          <div class="plan-option" key={item.id}>
-            <ItemTile item={item} where={where} worn={where === 'worn'} height={46} icon={34} selected={chosen?.id === item.id} onClick={() => act(() => { plan.items[slot] = item.id; })} />
-            <OptionAction where={where} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function share(part: number, whole: number): string {
@@ -414,7 +375,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const choosing = build.skills.filter((id) => !c.skills.includes(id) && !chosenIn(c, rowOf(id)));
   // The plan is what the climber has on now.
   const settled = !changed;
-  const note = settled ? 'Change something on the left to compare it with what you have now.' : problem ?? 'Applying puts these points, skills and items on your climber.';
+  const note = settled ? 'Change something on the left to compare it with what you have now.' : problem ?? 'Applying puts these points, skills and forms on your climber.';
   const notes = [
     !settled && !problem && resetting ? `Applying resets the skill tree for ${fmt(resetGold)} gold (the next reset costs ${fmt(resetGold * 2)}) and chooses ${listNames(build.skills.filter((id) => rowOf(id) > 0).map((id) => SKILLS[id].name))}.` : '',
     !settled && !problem && !resetting && choosing.length > 0 ? `${listNames(choosing.map((id) => SKILLS[id].name))} ${choosing.length === 1 ? 'stays' : 'stay'} chosen until a tree reset.` : '',
@@ -433,11 +394,10 @@ function PlannerBody({ plan }: { plan: Plan }) {
     });
   const cardRow = shownRow(c);
 
-  // What the plan still leaves undone of what the build bar counts (points, open rows, empty slots):
+  // What the plan still leaves undone of what the build bar counts (points, open rows):
   // each box glows until the plan fills it, and Apply glows once the plan has filled them all.
   const waitingRows = rows.filter((row, i) => c.level >= row.level && !chosenIn({ classId: c.classId, skills: build.skills }, i)).length;
-  const emptySlots = SLOTS.filter((slot) => !build.equipment[slot] && game.save.collection.some((item) => itemSlot(item) === slot && canUse(item, c.classId))).length;
-  const planDone = left <= 0 && waitingRows === 0 && emptySlots === 0;
+  const planDone = left <= 0 && waitingRows === 0;
   const applyNext = planDone && !settled && !problem && chores().length > 0;
 
   return (
@@ -491,22 +451,18 @@ function PlannerBody({ plan }: { plan: Plan }) {
           </div>
 
           <div class="planner-col">
-            <section class={`block grow ${emptySlots > 0 ? 'todo' : ''}`}>
+            <section class="block grow">
               <div class="row-between">
-                <h2>Items</h2>
+                <h2>Gear</h2>
                 <span class="row8">
-                  <span class="muted fs14">Click an item to try it on</span>
-                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for the point search and resetting the skill tree. Every climb earns more.')}>
+                  <span class="muted fs14">Click a form to try it</span>
+                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for raising your gear and resetting the skill tree. Every climb earns more.')}>
                     <Coin size={16} />
                     {fmt(game.save.gold)}
                   </span>
                 </span>
               </div>
-              <div class="plan-slots">
-                {SLOTS.map((slot) => (
-                  <SlotPicker key={slot} plan={plan} slot={slot} build={build} />
-                ))}
-              </div>
+              <GearPanel plan={plan} build={build} />
             </section>
           </div>
 
@@ -603,17 +559,17 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 const b = planBuild(kept);
                 const f = forecastFor(b, runs);
                 const reach = now && f ? readings(f, now)[0] : null;
-                const swapped = SLOTS.map((slot) => b.equipment[slot]).filter((item): item is Item => !!item && c.equipment[itemSlot(item)]?.id !== item.id);
+                const swapped = PIECES.filter((piece) => b.form[piece] !== c.form[piece]).map((piece) => FORMS[b.form[piece]].name);
                 return (
                   <div class={`plan-kept ${buildKey(c, towerId, b) === buildKey(c, towerId, build) ? 'on' : ''}`} key={i}>
-                    <span class="plan-kept-points" {...tipProps(`Kept plan ${i + 1}`, swapped.length ? `Wears ${swapped.map(itemName).join(', ')} in place of what you have on.` : 'Wears the same items you have on now.')}>
+                    <span class="plan-kept-points" {...tipProps(`Kept plan ${i + 1}`, swapped.length ? `Changes form: ${swapped.join(', ')}.` : 'Keeps the forms your gear has now.')}>
                       {STAT_IDS.map((stat) => (
                         <span key={stat}>
                           <Sprite name={stat} size={16} />
                           {kept.points[stat]}
                         </span>
                       ))}
-                      {swapped.length > 0 && <span class="muted">+{swapped.length} {swapped.length === 1 ? 'item' : 'items'}</span>}
+                      {swapped.length > 0 && <span class="muted">+{swapped.length} {swapped.length === 1 ? 'form' : 'forms'}</span>}
                     </span>
                     <b class="grow clip">{reach ? reach.value : 'Simulating…'}</b>
                     {reach && <Diff r={reach} />}

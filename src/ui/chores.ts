@@ -1,10 +1,9 @@
 /**
- * What is worth doing in the planner before the next climb (points, skill rows, empty
- * slots), for the gate card and the build bar.
+ * What is worth doing in the planner before the next climb (points, skill rows, gear
+ * upgrades that can be paid for), for the gate card and the build bar.
  */
 
-import { canUse, hero, itemSlot, unchosenRows, unspentPoints } from '../game/sim';
-import { SLOTS } from '../game/types';
+import { hero, unchosenRows, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
 
 /**
@@ -13,7 +12,7 @@ import { game } from '../store';
  * them in a few words.
  */
 export interface Chore {
-  id: 'points' | 'skills' | 'empty';
+  id: 'points' | 'skills' | 'upgrades';
   icon: string;
   /** The full sentence, for the gate card. */
   text: string;
@@ -32,8 +31,7 @@ export function chores(): Chore[] {
   if (points > 0) out.push({ id: 'points', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points') });
   const waiting = unchosenRows(c).length;
   if (waiting > 0) out.push({ id: 'skills', icon: 'star', text: waiting === 1 ? 'A new skill to choose' : `${waiting} new skills to choose`, short: waiting === 1 ? 'a skill' : `${waiting} skills` });
-  const usable = game.save.collection.filter((item) => canUse(item, c.classId));
-  const empty = SLOTS.filter((slot) => !c.equipment[slot] && usable.some((item) => itemSlot(item) === slot)).length;
-  if (empty > 0) out.push({ id: 'empty', icon: 'armor', text: `${plural(empty, 'empty slot', 'empty slots')} you have an item for`, short: plural(empty, 'empty slot', 'empty slots') });
+  const ready = upgradesReady(game);
+  if (ready > 0) out.push({ id: 'upgrades', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades') });
   return out;
 }

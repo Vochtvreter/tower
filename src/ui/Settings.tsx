@@ -133,7 +133,7 @@ function Climber() {
     <div class="setting">
       <div class="setting-text">
         <h2 id="setting-climber">Climber</h2>
-        <div class="muted">{ui.confirmReset ? 'Erase every climber, item and tower cleared? This cannot be undone.' : 'Climb with the other class (each keeps its own levels and build), or erase all progress and start again.'}</div>
+        <div class="muted">{ui.confirmReset ? 'Erase every climber, their gear and every tower cleared? This cannot be undone.' : 'Climb with the other class (each keeps its own levels and build), or erase all progress and start again.'}</div>
       </div>
       <div class="setting-actions" role="group" aria-labelledby="setting-climber">
         {ui.confirmReset ? (

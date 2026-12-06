@@ -37,7 +37,7 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
     await page.locator('.build-bar .bb-reach').waitFor({ timeout: 15000 });
   });
-  await step('the build planner opens, compares a forecast and lists items', async () => {
+  await step('the build planner opens, compares a forecast and lists the gear', async () => {
     await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
     await page.getByRole('dialog', { name: /Build planner/ }).waitFor({ timeout: 5000 });
     await page.locator('.planner .plan-table:not(.stats) .diff').first().waitFor({ timeout: 15000 });

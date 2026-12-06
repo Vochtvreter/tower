@@ -13,17 +13,17 @@
 import {
   CLASSES,
   CLASS_IDS,
+  BAND_GOLD,
+  BAND_SIZE,
   ENEMIES,
-  ITEM_KINDS,
+  FORMS,
+  GEAR_LINES,
+  MAT_YIELD,
   POINT_VALUE,
-  RARITY_MULT,
-  RARITY_VALUE,
-  RARITY_WEIGHTS,
   SCALAR_DIALS,
   SKILLS,
   SKILL_ROWS,
   STAT_CURVE,
-  TIER_GOLD,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
@@ -35,7 +35,7 @@ import { STAT_IDS } from './types';
 
 export interface Dial {
   id: string;
-  /** What it is part of: levels, stats, enemy, rule, gold, items, pace, class, skill, tower. */
+  /** What it is part of: levels, stats, enemy, rule, gold, gear, pace, class, skill, tower. */
   family: string;
   /** Its value in the game. */
   def: number;
@@ -84,23 +84,21 @@ function build(): Dial[] {
   }
   for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => out.push(field(`row.${c}.${i}.level`, 'skill', row, 'level')));
 
-  for (const [id, k] of Object.entries(ITEM_KINDS)) {
-    for (const s of Object.keys(k.stats)) out.push(field(`item.${id}.stat.${s}`, 'items', k.stats, s as keyof typeof k.stats));
-    if (k.effect) out.push(field(`item.${id}.effect`, 'items', k.effect, 'value'));
-    out.push(field(`item.${id}.cost`, 'items', k.cost, 'share'));
+  for (const [id, f] of Object.entries(FORMS)) {
+    if (f.effect) out.push(field(`form.${id}.effect`, 'gear', f.effect, 'value'));
+    out.push(field(`form.${id}.cost`, 'gear', f.cost, 'share'));
   }
-  TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'items', TIER_SCALE, i)));
-  TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'items', TIER_SCALE_SOFT, i)));
-  TIER_GOLD.forEach((_, i) => out.push(field(`tier.gold.${i}`, 'gold', TIER_GOLD, i)));
-  for (const r of Object.keys(RARITY_MULT) as (keyof typeof RARITY_MULT)[]) {
-    out.push(field(`rarity.mult.${r}`, 'items', RARITY_MULT, r));
-    out.push(field(`rarity.value.${r}`, 'gold', RARITY_VALUE, r));
-  }
-  for (const [src, table] of Object.entries(RARITY_WEIGHTS))
-    for (const [r, pair] of Object.entries(table)) {
-      out.push(field(`rarity.weight.${src}.${r}.bottom`, 'items', pair, 0));
-      out.push(field(`rarity.weight.${src}.${r}.top`, 'items', pair, 1));
+  for (const c of CLASS_IDS) {
+    for (const line of GEAR_LINES[c]) {
+      for (const stat of Object.keys(line.stats ?? {})) out.push(field(`line.${c}.${line.id}`, 'gear', line.stats!, stat as keyof NonNullable<typeof line.stats>));
+      if (line.fx) out.push(field(`line.${c}.${line.id}`, 'gear', line.fx, 'value'));
     }
+    BAND_SIZE[c].forEach((_, i) => out.push(field(`band.${c}.size.${i}`, 'gear', BAND_SIZE[c], i)));
+    for (const m of Object.keys(MAT_YIELD[c])) out.push(field(`yield.${c}.${m}`, 'gear', MAT_YIELD[c], m));
+  }
+  BAND_GOLD.forEach((_, i) => out.push(field(`band.gold.${i}`, 'gold', BAND_GOLD, i)));
+  TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
+  TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
   return out;
 }
 

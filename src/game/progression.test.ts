@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botGaps } from './bot';
-import { SKILL_ROWS, TOWER_ORDER } from './data';
+import { GEAR_LINES, SKILL_ROWS, TOWER_ORDER } from './data';
 import type { Journey, SkillSweep, Sweep, TowerLeg } from './progression';
 import {
   CLASS_IDS,
@@ -21,8 +21,7 @@ import {
   sweepSplits,
 } from './progression';
 import type { PowerSweep } from './progression';
-import { RARITIES } from './types';
-import type { ClassId } from './types';
+import type { ClassId, Save } from './types';
 
 /** A made-up tower leg: `shares` is the share of the climb spent on each floor. */
 function leg(towerId: string, minutes: number, shares: number[], cleared = true): TowerLeg {
@@ -262,7 +261,7 @@ describe('pacing and gold checks', () => {
   });
 });
 
-describe('power and luck checks', () => {
+describe('power checks', () => {
   const power = (towerId: string, noLevels: number, noGear: number): PowerSweep => ({ classId: CLASS_IDS[0], seed: 1, towerId, now: 20, noLevels, noGear, neither: 10 });
 
   it('share out what a tower added between its levels and its gear', () => {
@@ -278,31 +277,19 @@ describe('power and luck checks', () => {
     expect(warned[0].text).toContain('its levels carry 80%');
   });
 
-  it('fail a tower a climber without lucky finds cannot clear, and warn when it is much slower', () => {
-    const lucky = fine();
-    const found = (capped: Journey[]) => progressionChecks(lucky, [], CLASS_IDS, [], { capped }).filter((f) => f.topic === 'rarity');
-    const same = fine();
-    expect(found(same)).toEqual([]);
-    const slow = fine();
-    for (const j of slow.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes *= RULES.rareSlack + 0.3;
-    expect(found(slow).map((f) => f.level)).toEqual(['warn']);
-    const stuck = fine();
-    for (const j of stuck.filter((j) => j.classId === CLASS_IDS[0])) {
-      j.legs[1].cleared = false;
-      j.legs.length = 2;
-    }
-    expect(found(stuck).map((f) => f.level)).toContain('fail');
-  });
-
-  it('keep a capped journey from holding anything rarer than the cap', () => {
-    const j = playJourney(CLASS_IDS[0], journeySeed(1), [TOWER_ORDER[0]], { rarityCap: 'uncommon' });
-    expect(j.capped).toBe('uncommon');
+  it('play a journey that raises its gear with what it gathers', () => {
+    const classId = CLASS_IDS[0];
+    const j = playJourney(classId, journeySeed(1), [TOWER_ORDER[0]]);
     expect(j.legs[0].cleared).toBe(true);
-    const top = RARITIES.indexOf('uncommon');
-    for (const cp of [...j.checkpoints, ...j.entries]) {
-      const save = JSON.parse(cp.save);
-      for (const item of save.collection) expect(RARITIES.indexOf(item.rarity)).toBeLessThanOrEqual(top);
-    }
     expect(j.entries.map((e) => [e.towerId, e.floor])).toEqual([[TOWER_ORDER[0], 0]]);
+    const ranks = (save: string) => {
+      const c = (JSON.parse(save) as Save).chars[classId];
+      return GEAR_LINES[classId].reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0);
+    };
+    // Nothing raised at the door; by the top floor the bot has bought ranks with the tower's materials.
+    expect(ranks(j.entries[0].save)).toBe(0);
+    const top = j.checkpoints[j.checkpoints.length - 1];
+    expect(ranks(top.save)).toBeGreaterThan(GEAR_LINES[classId].length);
+    expect(j.legs[0].gold.spent).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The simulation's shared types: stats, items, the climber, the save, the run
+ * The simulation's shared types: stats, gear, the climber, the save, the run
  * (enemies, moves, effects, the log) and the game.
  */
 
@@ -8,46 +8,22 @@ import type { CooldownSkillId, NthSkillId } from './data';
 export type ClassId = 'knight' | 'spellwright';
 /** Stats the player can put points into. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
-/** Every stat an item can grant: the four core stats plus two item-only ones. */
+/** Every stat gear can grant: the four core stats plus two gear-only ones. */
 export type BonusStat = StatId | 'crit' | 'regen';
-export type Slot = 'weapon' | 'offhand' | 'armor' | 'trinket';
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'unique';
+/** The three pieces of gear every climber owns. */
+export type Piece = 'weapon' | 'offhand' | 'armor';
 export type RoomType = 'gate' | 'combat' | 'corridor' | 'bridge' | 'treasure' | 'elite' | 'boss';
 export type Phase = 'gate' | 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'dead' | 'victory';
 export type Outcome = 'fell' | 'retreated' | 'cleared';
 
 export const STAT_IDS: StatId[] = ['health', 'armor', 'power', 'speed'];
 export const BONUS_STATS: BonusStat[] = ['health', 'armor', 'power', 'speed', 'crit', 'regen'];
-export const SLOTS: Slot[] = ['weapon', 'offhand', 'armor', 'trinket'];
-export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'unique'];
+export const PIECES: Piece[] = ['weapon', 'offhand', 'armor'];
 
 /**
- * The quality of a rare or better item: one of its kind's stats is this much
- * bigger (0.15 is 15%). Never enough to reach the next rarity.
- */
-export interface Quality {
-  stat: BonusStat;
-  bonus: number;
-}
-
-/**
- * An item. Its numbers follow from its kind, tower tier, rarity and quality
- * alone: there is no other randomness and nothing to upgrade. `base` names the
- * kind (an id in ITEM_KINDS). The collection holds at most one item per kind,
- * and a better find takes the place (and the id) of the one before it.
- */
-export interface Item {
-  id: number;
-  base: string;
-  rarity: Rarity;
-  /** Which tower's gear this is: 1 for the first tower, 2 for the second, and so on. */
-  tier: number;
-  quality?: Quality;
-}
-
-/**
- * Things an item kind does beyond raw stats. Each is a plain number that adds
- * up across worn items; what the number means is noted on each.
+ * Things gear does beyond raw stats (its forms' effects and its skill lines).
+ * Each is a plain number that adds up across the pieces; what the number
+ * means is noted on each.
  */
 export interface Effects {
   /** Cleave comes this many hits sooner. */
@@ -70,15 +46,11 @@ export interface Effects {
   leech: number;
   /** Ward gained on entering a room with enemies, as a share of health. */
   roomWard: number;
-  /** Extra gold, as a share, from enemies and chests. */
-  goldFind: number;
-  /** Share of poison damage ignored. */
-  antivenom: number;
 }
 
 export type EffectId = keyof Effects;
 
-export type ItemStats = Partial<Record<BonusStat, number>>;
+export type GearStats = Partial<Record<BonusStat, number>>;
 
 export interface Character {
   classId: ClassId;
@@ -89,13 +61,24 @@ export interface Character {
   points: Record<StatId, number>;
   /** The skills in use: the one chosen in each open row of the skill tree, in tree order. */
   skills: string[];
-  equipment: Partial<Record<Slot, Item>>;
+  /** The form each piece is in (an id in `FORMS`): the build choice gear gives. Free to change at the gate. */
+  form: Record<Piece, string>;
+  /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */
+  ranks: Record<string, number>;
+  /** Signature steps bought for each piece: they grow its form's effect, whichever form it is in. */
+  sig: Record<Piece, number>;
+  /** Reforges bought for each piece: each makes its lines bigger. */
+  reforged: Record<Piece, number>;
+  /** Materials held, by material id. */
+  mats: Record<string, number>;
+  /** Kills of each monster since it last dropped its rare, for the guarantee. */
+  dry: Record<string, number>;
   /** Tree resets that still count towards the price of the next: one per reset, less one for each tower cleared for the first time. */
   treeResets: number;
 }
 
-/** The parts of a climber the player chooses: stat points, skills and worn items. */
-export type Build = Pick<Character, 'points' | 'skills' | 'equipment'>;
+/** The parts of a climber the player chooses: stat points, skills and the forms of the gear. */
+export type Build = Pick<Character, 'points' | 'skills' | 'form'>;
 
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
@@ -135,13 +118,10 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 8;
+  version: 9;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
-  /** Every item owned: at most one per kind, the best one found. Worn items are copies of these. */
-  collection: Item[];
-  nextItemId: number;
   runCount: number;
   /** The tower the climber is currently at. */
   towerId: string;
@@ -150,8 +130,6 @@ export interface Save {
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
   autoClimb: boolean;
-  /** Kills since the last ordinary item drop, for the bad-luck guarantee. */
-  pity: number;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
   firsts?: string[];
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
@@ -273,9 +251,8 @@ export interface RunResult {
   gold: number;
   /** Bonus gold paid for the floor reached. */
   reward: number;
-  loot: Item[];
-  /** Ids of the finds in `loot` that were sold because the collection already held as good or better. */
-  sold: number[];
+  /** Materials gathered on the climb, by material id. */
+  mats: Record<string, number>;
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
 }
@@ -312,6 +289,8 @@ export interface Run {
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
+  /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
+  cleave?: number;
   cds: Record<string, number>;
   bulwark: boolean;
   /** Blows the raised Bulwark still holds after the next (armor makes it hold more), and the fraction carried to the next raise. Missing in older saves. */
@@ -328,10 +307,8 @@ export interface Run {
   kills: number;
   gold: number;
   xp: number;
-  /** Items found on this climb, as found. */
-  loot: Item[];
-  /** Ids of the finds that were sold because the collection already held as good or better. */
-  sold: number[];
+  /** Materials gathered on this climb, by material id. */
+  mats: Record<string, number>;
   log: LogLine[];
   fx: Fx[];
   /** Recent moves by the climber, oldest first. */
@@ -365,6 +342,6 @@ export interface HeroStats {
   crit: number;
   /** Health restored per second while climbing. */
   regen: number;
-  /** What the worn items do beyond stats. */
+  /** What the gear does beyond stats. */
   fx: Effects;
 }

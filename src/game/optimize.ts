@@ -1,16 +1,16 @@
 /**
  * Meditation's search: generators that ask for forecast climbs of stat-point splits
- * and owned gear and settle on the build that best meets the goal (the deepest, or
+ * and gear forms and settle on the build that best meets the goal (the deepest, or
  * the most experience a minute), saying why each try is made (`Why`).
  * It plays no climb itself.
  */
 
-import { POINTS_PER_LEVEL } from './data';
+import { formsOf, POINTS_PER_LEVEL } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { canUse, hero, itemSlot } from './sim';
-import type { Build, Game, Item, Save, Slot, StatId } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { hero } from './sim';
+import type { Build, Game, Piece, Save, StatId } from './types';
+import { PIECES, STAT_IDS } from './types';
 
 /**
  * Meditation: thousands of imagined climbs that look for a better build, for
@@ -22,17 +22,17 @@ import { SLOTS, STAT_IDS } from './types';
  * every other build, so two builds are compared on equal luck. For points it
  * scans the splits in quarters, looks closer at the best few, then walks from
  * the best one by moving points between stats, a big step first and smaller
- * ones as it stops finding anything better. For gear it tries, slot by slot,
- * every owned item that fits, and keeps what climbs furthest. Both together
+ * ones as it stops finding anything better. For gear it tries, piece by piece,
+ * every form the piece can take, and keeps what climbs furthest. Both together
  * take turns until neither moves. The finalists, and the build it started
  * from, are then played again on fresh dice, and the best wins: the winner
  * is judged on climbs it was not picked on, so its figure is not flattered by
  * luck, and a build that does not beat the start by more than luck leaves the
  * start be.
  *
- * Gear meditation only ever weighs items the climber owns, and its answer is
- * a suggestion that opens in the planner next to the player's own build:
- * nothing is put on for them.
+ * Gear meditation weighs the forms of the climber's own three pieces, as far
+ * as they have been raised, and its answer is a suggestion that opens in the
+ * planner next to the player's own build: nothing is changed for them.
  *
  * The generators here only decide what to play next and never play a climb
  * themselves, so the same search runs in a test (`meditateNow`) or spread
@@ -41,8 +41,8 @@ import { SLOTS, STAT_IDS } from './types';
  */
 
 export type Points = Record<StatId, number>;
-/** Worn items by slot; a slot left out keeps what the climber wears. */
-export type Gear = Partial<Record<Slot, Item>>;
+/** Forms by piece (form ids); a piece left out keeps the form it has. */
+export type Gear = Partial<Record<Piece, string>>;
 export type MeditationMode = 'points' | 'gear' | 'both';
 /**
  * What meditation looks for: the deepest climbs (`depth`), or the most
@@ -73,7 +73,7 @@ export type Why =
   | { kind: 'scan' }
   | { kind: 'close' }
   | { kind: 'move'; from: StatId; to: StatId; step: number }
-  | { kind: 'item'; slot: Slot; item: Item }
+  | { kind: 'form'; piece: Piece; form: string }
   | { kind: 'final' };
 
 /** Climbs the search needs played for one build: `climbs` of them, from climb number `from`. */
@@ -131,7 +131,7 @@ const CLOSE = 30;
 const KEEP = 5;
 /** How many of a step's neighbours get a closer look. */
 const KEEP_NEAR = 3;
-/** How many of a slot's items get a closer look. */
+/** How many of a piece's forms get a closer look. */
 const KEEP_ITEMS = 2;
 /** Walks the local search may take, so it always ends. */
 const MAX_MOVES = 24;
@@ -149,7 +149,7 @@ const GEAR_PASSES = 2;
 const BOTH_ROUNDS = 3;
 
 const pointsKey = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
-const gearKey = (g: Gear) => SLOTS.map((s) => g[s]?.id ?? '-').join(',');
+const gearKey = (g: Gear) => PIECES.map((p) => g[p] ?? '-').join(',');
 const keyOf = (p: Points, g: Gear = {}) => `${pointsKey(p)}|${gearKey(g)}`;
 const total = (p: Points) => STAT_IDS.reduce((n, s) => n + p[s], 0);
 const climbsFor = (base: number, scale = 1, least = 4) => Math.max(least, Math.round(base * scale));
@@ -326,27 +326,27 @@ export function* searchPoints(budget: number, start: Points, gear: Gear = {}, op
 }
 
 /**
- * The search for the deepest gear among `choices` (the owned items that fit
- * each slot), with `points` spent, starting from `start`. Slot by slot it tries
- * every choice with the rest as they are, looks closer at the best, and keeps
- * the deepest; a second pass sees whether an earlier slot now wants another.
+ * The search for the deepest gear among `choices` (the forms each piece can
+ * take), with `points` spent, starting from `start`. Piece by piece it tries
+ * every form with the rest as they are, looks closer at the best, and keeps
+ * the deepest; a second pass sees whether an earlier piece now wants another.
  */
-export function* searchGear(points: Points, start: Gear, choices: Partial<Record<Slot, Item[]>>, options: SearchOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, SearchResult, Tally[]> {
+export function* searchGear(points: Points, start: Gear, choices: Partial<Record<Piece, string[]>>, options: SearchOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, SearchResult, Tally[]> {
   const scan = climbsFor(SCAN, options.scale);
   const close = climbsFor(CLOSE, options.scale, 10);
   const startTry: Try = { points, gear: start, why: { kind: 'start' } };
-  const open = SLOTS.filter((s) => (choices[s] ?? []).some((i) => i.id !== start[s]?.id));
+  const open = PIECES.filter((p) => (choices[p] ?? []).some((f) => f !== start[p]));
   let here = startTry;
   yield* trials.play([startTry], close, [0, 0.05]);
   const steps = Math.max(1, open.length * GEAR_PASSES);
   let done = 0;
   for (let pass = 0; pass < GEAR_PASSES; pass++) {
     let changed = false;
-    for (const slot of open) {
+    for (const piece of open) {
       const from = 0.05 + (0.8 * done++) / steps;
       const span: [number, number] = [from, from + 0.8 / steps];
-      const others = (choices[slot] ?? []).filter((i) => i.id !== here.gear[slot]?.id);
-      const tries = others.map((item): Try => ({ points, gear: { ...here.gear, [slot]: item }, why: { kind: 'item', slot, item } }));
+      const others = (choices[piece] ?? []).filter((f) => f !== here.gear[piece]);
+      const tries = others.map((form): Try => ({ points, gear: { ...here.gear, [piece]: form }, why: { kind: 'form', piece, form } }));
       if (tries.length === 0) continue;
       yield* trials.play(tries, scan, [span[0], (span[0] + span[1]) / 2]);
       yield* trials.play(trials.best(tries).slice(0, KEEP_ITEMS), close, [(span[0] + span[1]) / 2, span[1]]);
@@ -377,10 +377,10 @@ function* within<T>(search: Generator<SearchStep, T, Tally[]>, span: [number, nu
 
 /**
  * Meditate on points, gear or both, starting from `start`. `choices` are the
- * owned items that fit each slot (`gearChoices`). Both together take turns, a
+ * forms each piece can take (`gearChoices`). Both together take turns, a
  * round of gear and a round of points, until a round changes nothing.
  */
-export function* meditate(mode: MeditationMode, budget: number, start: { points: Points; gear: Gear }, choices: Partial<Record<Slot, Item[]>>, options: SearchOptions = {}): Generator<SearchStep, SearchResult, Tally[]> {
+export function* meditate(mode: MeditationMode, budget: number, start: { points: Points; gear: Gear }, choices: Partial<Record<Piece, string[]>>, options: SearchOptions = {}): Generator<SearchStep, SearchResult, Tally[]> {
   if (mode === 'points') return yield* searchPoints(budget, start.points, start.gear, options);
   if (mode === 'gear') return yield* searchGear(start.points, start.gear, choices, options);
   const trials = new Trials(options.goal);
@@ -401,27 +401,22 @@ export function* meditate(mode: MeditationMode, budget: number, start: { points:
   return yield* decide(trials, [found], startTry, total(start.points) === budget, climbsFor(FINAL, options.scale, 30), [0.85, 1]);
 }
 
-/** The owned items that fit each slot, the worn one included. */
-export function gearChoices(save: Save, worn: Gear): Partial<Record<Slot, Item[]>> {
+/** The forms each of the class's pieces can take. */
+export function gearChoices(save: Save): Partial<Record<Piece, string[]>> {
   const classId = save.classId!;
-  const out: Partial<Record<Slot, Item[]>> = {};
-  for (const slot of SLOTS) {
-    const items = save.collection.filter((i) => canUse(i, classId) && itemSlot(i) === slot);
-    const w = worn[slot];
-    if (w && !items.some((i) => i.id === w.id)) items.unshift(w);
-    if (items.length) out[slot] = items;
-  }
+  const out: Partial<Record<Piece, string[]>> = {};
+  for (const piece of PIECES) out[piece] = formsOf(classId, piece).map((f) => f.id);
   return out;
 }
 
 /** Run a whole meditation here and now, playing every climb in turn. For tests and scripts. */
 export function meditateNow(save: Save, towerId: string, build: Build, mode: MeditationMode = 'points', options: SearchOptions = {}): SearchResult {
   const c = save.chars[save.classId!];
-  const search = meditate(mode, (c.level - 1) * POINTS_PER_LEVEL, { points: build.points, gear: build.equipment }, gearChoices(save, build.equipment), options);
+  const search = meditate(mode, (c.level - 1) * POINTS_PER_LEVEL, { points: build.points, gear: build.form }, gearChoices(save), options);
   let step = search.next([]);
   while (!step.done) {
     const wants = step.value.wants;
-    step = search.next(wants.map((w) => simulate(save, { towerId, build: { ...build, points: w.points, equipment: { ...build.equipment, ...w.gear } }, from: w.from, climbs: w.climbs })));
+    step = search.next(wants.map((w) => simulate(save, { towerId, build: { ...build, points: w.points, form: { ...build.form, ...w.gear } }, from: w.from, climbs: w.climbs })));
   }
   return step.value;
 }
@@ -431,18 +426,15 @@ export function searchBudget(g: Game): number {
   return (hero(g).level - 1) * POINTS_PER_LEVEL;
 }
 
-/** Slots with more than one owned item to choose from. */
-export function gearToWeigh(g: Game, worn: Gear): number {
-  return Object.values(gearChoices(g.save, worn)).filter((items) => items.length > 1).length;
+/** Pieces with more than one form to choose from. */
+export function gearToWeigh(g: Game): number {
+  return Object.values(gearChoices(g.save)).filter((forms) => forms.length > 1).length;
 }
 
 /** Why meditating on `mode` cannot start now, in words for the player, or null if it can. */
-export function meditationProblem(g: Game, mode: MeditationMode, worn: Gear): string | null {
+export function meditationProblem(g: Game, mode: MeditationMode): string | null {
   if (!g.run || g.run.phase !== 'gate') return 'Meditation happens at the gate, between climbs.';
   const points = searchBudget(g) > 0;
-  const gear = gearToWeigh(g, worn) > 0;
   if (mode === 'points' && !points) return 'There are no points to weigh before level 2.';
-  if (mode === 'gear' && !gear) return 'There is only one owned item for each slot, so there is nothing to choose between.';
-  if (mode === 'both' && !points && !gear) return 'There are no points before level 2 and only one owned item for each slot.';
   return null;
 }

@@ -1,13 +1,15 @@
 /**
  * The climb: the gate, the rooms, combat and the player's changes to the
- * build. Items, stats, skills, the climber and saves have their own
+ * build. Gear, stats, skills, the climber and saves have their own
  * modules; this one passes all of them on, so code imports from `./sim`.
  */
 
 import {
   BOSS_GOLD,
+  DROPS,
+  FORMS,
+  MAT_NAME,
   CRIT_MULT,
-  DROP_CHANCE,
   ELITE_GOLD,
   ELITE_XP,
   GOLD_ROLL_MIN,
@@ -30,7 +32,6 @@ import {
   HIT_SPREAD,
   POINTS_PER_LEVEL,
   pointsText,
-  RARITY_NAME,
   ROOM_HEAL,
   SKILLS,
   SKILL_ROWS,
@@ -57,7 +58,6 @@ import {
   ELITE_POWER,
   hitSize,
   rewardSteps,
-  dropPityLimit,
   floorDepth,
   floorEnemyPool,
   rowOf,
@@ -69,7 +69,7 @@ import {
   SEAR_TIME,
   VENOM_STACKS,
 } from './data';
-import type { CooldownSkillId, TowerDef, TowerRule } from './data';
+import type { CooldownSkillId, EnemyType, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   Build,
@@ -79,22 +79,21 @@ import type {
   FxKind,
   Game,
   HeroStats,
-  Item,
   LogLine,
   Outcome,
   Run,
   RunResult,
-  Slot,
+  Piece,
   StatId,
 } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { PIECES, STAT_IDS } from './types';
 import { pick, rand, spread } from './random';
 import { chooseProblem, chosenIn, resetCost, skillKnown, skillNumbers, tidySkills, unhandled, uses } from './skills';
 import { hero, unspentPoints } from './character';
-import { canUse, itemName, itemSlot, owned, rollItem, sellValue, storeItem } from './items';
+import { dropMaterials } from './gear';
 import { cleaveEvery, heroStats, skillCooldown, skillLean } from './stats';
 
-export * from './items';
+export * from './gear';
 export * from './stats';
 export * from './skills';
 export * from './character';
@@ -259,8 +258,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     kills: 0,
     gold: 0,
     xp: 0,
-    loot: [],
-    sold: [],
+    mats: {},
     log: [],
     fx: [],
     acts: [],
@@ -343,7 +341,7 @@ function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + statsAt(g).fx.goldFind));
+  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome));
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -359,8 +357,7 @@ function finishRun(g: Game, outcome: Outcome) {
     xp: run.xp,
     gold: run.gold,
     reward,
-    loot: run.loot,
-    sold: run.sold,
+    mats: run.mats,
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
   g.run = freshRun(g, run.towerId, result);
@@ -433,22 +430,6 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
       pushLog(run, `Tree resets are cheaper again: the next costs ${resetCost(c).toLocaleString('en-US')} gold.`, 'gold');
     }
   }
-}
-
-/** A find goes into the collection if it is new or bigger; otherwise it is sold on the spot. */
-function addLoot(g: Game, run: Run, item: Item) {
-  run.loot.push(item);
-  const name = `${RARITY_NAME[item.rarity]} ${itemName(item)}`;
-  const had = owned(g, item.base);
-  if (storeItem(g, item)) {
-    pushLog(run, had ? `Found a better ${itemName(item)}: ${name}.` : `Found ${name}. New in your collection.`, 'good');
-    return;
-  }
-  const value = sellValue(item);
-  g.save.gold += value;
-  run.gold += value;
-  run.sold.push(item.id);
-  pushLog(run, `Found ${name}; yours is as good or better. Sold for ${value} gold.`, 'gold', true);
 }
 
 function gainXp(g: Game, run: Run, amount: number) {
@@ -575,9 +556,7 @@ function enemyDies(g: Game, run: Run) {
   const e = run.enemy;
   if (!e) return;
   const room = currentRoom(run);
-  const floor = run.floor + 1;
-  const tower = TOWERS[run.towerId];
-  const gold = Math.round(e.gold * (1 + statsAt(g).fx.goldFind));
+  const gold = Math.round(e.gold);
   run.kills++;
   g.save.gold += gold;
   run.gold += gold;
@@ -585,15 +564,12 @@ function enemyDies(g: Game, run: Run) {
   pushFx(run, 'enemy', 'gold', `+${gold}`);
   pushLog(run, `${e.name} falls. +${e.xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
   gainXp(g, run, e.xp);
-  if (e.boss) addLoot(g, run, rollItem(g, tower, floor, 'best'));
-  else if (e.elite) addLoot(g, run, rollItem(g, tower, floor, 'good'));
-  else {
-    // Ordinary drops are random, with a guarantee after a dry spell so gear keeps coming.
-    g.save.pity++;
-    if (rand(g) < DROP_CHANCE || g.save.pity >= dropPityLimit(floor)) {
-      g.save.pity = 0;
-      addLoot(g, run, rollItem(g, tower, floor, 'normal'));
-    }
+  const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss));
+  if (dropped.length) {
+    const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');
+    // A common from an ordinary kill is routine; a rare, an elite's or a boss's is news.
+    const news = e.elite || e.boss || dropped.some(([m]) => m === DROPS[e.type as EnemyType]?.[1]);
+    pushLog(run, `${e.name} drops ${text}.`, news ? 'good' : 'plain', !news);
   }
 
   run.enemy = null;
@@ -744,7 +720,7 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const n = skillNumbers();
   const will = uses(c, 'ironwill') ? 1 - n.ironwillVenom : 1;
   const warded = uses(c, 'ward') ? 1 - n.wardVenom : 1;
-  let hurt = p.dps * (1 - stats.fx.antivenom) * will * warded * dt;
+  let hurt = p.dps * will * warded * dt;
   // Ward Page: what poison is left is soaked up by a ward while one holds.
   if (run.ward > 0 && uses(c, 'ward')) {
     const soaked = Math.min(run.ward, hurt);
@@ -994,9 +970,14 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    if (uses(c, 'cleave') && run.hits % cleaveEvery(stats) === 0) {
-      mult = n.cleave;
-      label = 'Cleave';
+    // Cleave comes every so many hits; a form can bring it a fraction of a hit sooner, so the count carries over.
+    if (uses(c, 'cleave')) {
+      run.cleave = (run.cleave ?? 0) + 1;
+      if (run.cleave >= cleaveEvery(stats) - 1e-9) {
+        run.cleave -= cleaveEvery(stats);
+        mult = n.cleave;
+        label = 'Cleave';
+      }
     }
     pushAct(run, label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
@@ -1106,11 +1087,10 @@ export function step(g: Game, dt: number) {
       if (run.timer <= 0) {
         const tower = TOWERS[run.towerId];
         const depth = floorDepth(tower, run.floor + 1);
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6 * (1 + statsAt(g).fx.goldFind));
+        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6);
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
-        addLoot(g, run, rollItem(g, tower, run.floor + 1, 'good'));
         roomCleared(g, run, true);
       }
       break;
@@ -1149,32 +1129,19 @@ export function allocate(g: Game, stat: StatId, delta: 1 | -1): boolean {
   return true;
 }
 
-/** Wear an item from the collection in its slot. Whatever was worn there stays in the collection. */
-export function equipItem(g: Game, itemId: number): boolean {
-  const c = hero(g);
-  const item = g.save.collection.find((i) => i.id === itemId);
-  if (!item || !canUse(item, c.classId)) return false;
-  c.equipment[itemSlot(item)] = item;
-  clampHp(g);
-  return true;
+/** Why a piece cannot take a form, in words for the player, or null if it can. */
+export function formProblem(g: Game, piece: Piece, formId: string): string | null {
+  const form = FORMS[formId];
+  if (!form || form.classId !== hero(g).classId || form.piece !== piece) return 'That is not a form this piece can take.';
+  return null;
 }
 
-export function unequipSlot(g: Game, slot: Slot): boolean {
-  const c = hero(g);
-  if (!c.equipment[slot]) return false;
-  delete c.equipment[slot];
+/** Put a piece into another of its forms. Free, and the piece keeps its ranks, signature steps and reforges. */
+export function setForm(g: Game, piece: Piece, formId: string): boolean {
+  if (formProblem(g, piece, formId)) return false;
+  hero(g).form[piece] = formId;
   clampHp(g);
   return true;
-}
-
-export function findItem(g: Game, itemId: number): { item: Item; where: 'worn' | 'owned' } | null {
-  const c = hero(g);
-  for (const slot of SLOTS) {
-    const item = c.equipment[slot];
-    if (item && item.id === itemId) return { item, where: 'worn' };
-  }
-  const have = g.save.collection.find((i) => i.id === itemId);
-  return have ? { item: have, where: 'owned' } : null;
 }
 
 /** Use a skill in a row that has nothing chosen yet. It stays until the tree is reset. */
@@ -1242,19 +1209,16 @@ export function buildProblem(g: Game, build: Build, reset = false): string | nul
   }
   const resetGold = resetting ? resetCost(c) : 0;
   if (resetting && g.save.gold < resetGold) return `Changing a chosen skill takes a tree reset for ${resetGold.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
-  for (const slot of SLOTS) {
-    const wanted = build.equipment[slot];
-    if (!wanted || c.equipment[slot]?.id === wanted.id) continue;
-    const found = findItem(g, wanted.id);
-    if (!found || found.where === 'worn') return `${itemName(wanted)} is no longer yours to wear.`;
-    if (itemSlot(found.item) !== slot || !canUse(found.item, c.classId)) return `${itemName(found.item)} cannot be worn there.`;
+  for (const piece of PIECES) {
+    const problem = formProblem(g, piece, build.form[piece]);
+    if (problem) return problem;
   }
   return null;
 }
 
 /**
- * Put a whole build on at once: stat points, skills and items from the
- * collection. With `reset`, a build that swaps a chosen skill resets the tree
+ * Put a whole build on at once: stat points, skills and the forms of the
+ * gear. With `reset`, a build that swaps a chosen skill resets the tree
  * first (`resetTree`), for gold.
  */
 export function applyBuild(g: Game, build: Build, reset = false): boolean {
@@ -1264,10 +1228,7 @@ export function applyBuild(g: Game, build: Build, reset = false): boolean {
   c.points = { ...build.points };
   c.skills = tidySkills(c.classId, c.level, build.skills);
   if (!uses(c, 'bulwark') && g.run) g.run.bulwark = false;
-  const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
-  for (const item of wanted) {
-    if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);
-  }
+  c.form = { ...build.form };
   clampHp(g);
   return true;
 }

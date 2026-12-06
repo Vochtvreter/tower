@@ -4,11 +4,11 @@
  * Nothing in the UI may use it.
  */
 
-import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize } from './data';
+import { GEAR_LINES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, formsOf, hitSize } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, resetTree, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
-import type { Character, ClassId, Game, Item, StatId } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { allocate, beginClimb, buyRank, buySig, resetTree, cleaveEvery, enterTower, hero, heroStats, reforge, setForm, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import type { Character, ClassId, Game, StatId } from './types';
+import { PIECES, STAT_IDS } from './types';
 
 /**
  * How the bot spreads its points, round and round, by tower (towers it does not
@@ -115,11 +115,11 @@ function fillTree(g: Game) {
 
 /**
  * A rough worth of a whole build: how fast it kills times how much it can take.
- * The bot has no other way to tell item kinds apart, since no item is simply
+ * The bot has no other way to tell forms apart, since no form is simply
  * "better". It is a rule of thumb for a sensible player, not something the
  * game shows anyone.
  */
-export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: TowerRule): number {
+export function buildWorth(c: Character, heft?: number, rule?: TowerRule): number {
   const s = heroStats(c, rule);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
   if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
@@ -131,13 +131,8 @@ export function buildWorth(c: Character, venom: boolean, heft?: number, rule?: T
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
   const offense = s.power * (hits + spells) * (1 + s.fx.fury * 0.35) * (1 + s.fx.reflect * blocked * 0.4);
   const life = s.maxHp * (1 + s.fx.roomWard * 2) + s.regen * 30 + offense * s.fx.leech * 20;
-  const defense = (life / ((1 - blocked) * (1 - s.fx.avoid))) * (venom ? 1 + 0.15 * s.fx.antivenom : 1);
+  const defense = life / ((1 - blocked) * (1 - s.fx.avoid));
   return offense * defense;
-}
-
-/** A tower whose venom stacks: worth weighing antivenom gear. */
-function venomous(g: Game): boolean {
-  return TOWERS[g.run?.towerId ?? g.save.towerId].rule === 'stacking';
 }
 
 function ruleOfTower(g: Game): TowerRule | undefined {
@@ -149,34 +144,53 @@ function heftOf(g: Game): number {
   return hitSize(floorDepth(TOWERS[g.run?.towerId ?? g.save.towerId], 7));
 }
 
-/** The build's worth with `item` worn in its slot. */
-function worthWith(g: Game, item: Item): number {
+/**
+ * Spend materials and gold as a sensible player would: the lowest line first,
+ * so the gear rises evenly, then signature steps and reforges. Returns how
+ * many things were bought.
+ */
+export function shop(g: Game): number {
   const c = hero(g);
-  return buildWorth({ ...c, equipment: { ...c.equipment, [itemSlot(item)]: item } }, venomous(g), heftOf(g), ruleOfTower(g));
+  let bought = 0;
+  for (let again = true; again; ) {
+    again = false;
+    const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0));
+    for (const line of lines) {
+      if (buyRank(g, line.id)) {
+        bought++;
+        again = true;
+        break;
+      }
+    }
+  }
+  for (const piece of PIECES) {
+    while (buySig(g, piece)) bought++;
+    while (reforge(g, piece)) bought++;
+  }
+  return bought;
 }
 
-/** Put on whatever in the collection makes the build worth most, slot by slot. */
-function wearWhatSuits(g: Game) {
+/** Put each piece in the form that makes the build worth most, trying every combination (a mace wants armor, so pieces are not judged alone). */
+export function chooseForms(g: Game) {
   const c = hero(g);
-  // Twice over, because the best pick for one slot can depend on another (a mace wants armor).
-  for (let pass = 0; pass < 2; pass++) {
-    for (const slot of SLOTS) {
-      let best: Item | null = null;
-      let worth = buildWorth(c, venomous(g), heftOf(g), ruleOfTower(g));
-      for (const item of g.save.collection) {
-        if (itemSlot(item) !== slot || !canUse(item, c.classId)) continue;
-        const w = worthWith(g, item);
+  let best = { ...c.form };
+  let worth = buildWorth(c, heftOf(g), ruleOfTower(g));
+  for (const weapon of formsOf(c.classId, 'weapon')) {
+    for (const offhand of formsOf(c.classId, 'offhand')) {
+      for (const armor of formsOf(c.classId, 'armor')) {
+        const form = { weapon: weapon.id, offhand: offhand.id, armor: armor.id };
+        const w = buildWorth({ ...c, form }, heftOf(g), ruleOfTower(g));
         if (w > worth * 1.001) {
-          best = item;
+          best = form;
           worth = w;
         }
       }
-      if (best) equipItem(g, best.id);
     }
   }
+  for (const piece of PIECES) if (c.form[piece] !== best[piece]) setForm(g, piece, best[piece]);
 }
 
-/** What a sensible player does at the gate: spend points, wear what suits. */
+/** What a sensible player does at the gate: spend points, buy what the materials allow, take the forms that suit. */
 export function manage(g: Game) {
   const c = hero(g);
   fillTree(g);
@@ -185,7 +199,8 @@ export function manage(g: Game) {
   const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);
   for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
-  wearWhatSuits(g);
+  shop(g);
+  chooseForms(g);
 }
 
 export interface BotResult {

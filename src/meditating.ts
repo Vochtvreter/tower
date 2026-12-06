@@ -11,7 +11,7 @@ import { MEDITATION_SCALE, gearChoices, goalScore, meditate, searchBudget } from
 import type { Gear, Goal, MeditationMode, Points, SearchResult, SearchStep, Why } from './game/optimize';
 import { hero, touchGate } from './game/sim';
 import type { Build, Save } from './game/types';
-import { SLOTS, STAT_IDS } from './game/types';
+import { PIECES, STAT_IDS } from './game/types';
 import { act, game, notifySoon, openPlanner, ui } from './store';
 
 /**
@@ -68,7 +68,7 @@ export interface Meditation {
   hurried: boolean;
 }
 
-const keyOf = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${SLOTS.map((s) => g[s]?.id ?? '-').join(',')}`;
+const keyOf = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${PIECES.map((s) => g[s] ?? '-').join(',')}`;
 
 /** The meditation under way or just finished, if any. */
 export let meditation: Meditation | null = null;
@@ -122,14 +122,14 @@ export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth'): Tri
 function startMeditation(config: MeditationConfig, onDone: () => void): boolean {
   stopMeditation();
   const c = hero(game);
-  const start: Build = { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } };
+  const start: Build = { points: { ...c.points }, skills: [...c.skills], form: { ...c.form } };
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
   const budget = searchBudget(game);
-  const search = meditate(config.mode, budget, { points: start.points, gear: start.equipment }, gearChoices(save, start.equipment), { scale: MEDITATION_SCALE[config.depth], goal: config.goal });
+  const search = meditate(config.mode, budget, { points: start.points, gear: start.form }, gearChoices(save), { scale: MEDITATION_SCALE[config.depth], goal: config.goal });
   const m: Meditation = {
     config,
     start,
-    startKey: keyOf(start.points, start.equipment),
+    startKey: keyOf(start.points, start.form),
     budget,
     progress: 0,
     climbs: 0,
@@ -163,7 +163,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     step.wants.forEach((w, i) => {
       for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
         const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
-        jobs.push({ key: `${i}`, save, towerId: config.towerId, build: { ...start, points: w.points, equipment: { ...start.equipment, ...w.gear } }, from, climbs });
+        jobs.push({ key: `${i}`, save, towerId: config.towerId, build: { ...start, points: w.points, form: { ...start.form, ...w.gear } }, from, climbs });
       }
     });
     const count = jobs.length;
@@ -247,9 +247,9 @@ export function stopMeditation(): void {
   meditation = null;
 }
 
-/** The build a result suggests, as worn items. */
+/** The build a result suggests, as the form of each piece. */
 export function resultGear(m: Meditation): Gear {
-  return m.result ? { ...m.start.equipment, ...m.result.gear } : m.start.equipment;
+  return m.result ? { ...m.start.form, ...m.result.gear } : m.start.form;
 }
 
 /* ---- what the meditation screen's buttons do ---- */
@@ -318,9 +318,9 @@ export function openMeditationInPlanner(): void {
   act(() => {
     if (!ui.planner) return;
     ui.planner.points = { ...m.result!.points };
-    for (const slot of SLOTS) {
-      const item = gear[slot];
-      if (item) ui.planner.items[slot] = item.id;
+    for (const piece of PIECES) {
+      const form = gear[piece];
+      if (form) ui.planner.form[piece] = form;
     }
   });
 }

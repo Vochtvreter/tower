@@ -7,8 +7,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Goal, MeditationMode } from './game/optimize';
 import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
-import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
-import { SLOTS, STAT_IDS } from './game/types';
+import type { Character, ClassId, Game, HeroStats, Piece, Save, StatId } from './game/types';
+import { PIECES, STAT_IDS } from './game/types';
 import { claimMilestones } from './milestones';
 import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
@@ -46,17 +46,16 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 /** What the progress chart plots for each climb. */
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
-/** A build being tried out in the planner. Items are kept by id, and a better find of a kind keeps the id of the one it replaces. */
+/** A build being tried out in the planner: points, skills and the form of each piece of gear. */
 export interface Plan {
   points: Record<StatId, number>;
   skills: string[];
-  items: Partial<Record<Slot, number>>;
+  form: Record<Piece, string>;
 }
 
 /** A floating hint shown next to whatever the pointer is over. */
 export type Tip =
-  | { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'loot'; x: number; y: number; w: number; h: number }
-  | { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
+  { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
 
 /** The browser's storage, or null where it cannot be reached at all (some private modes). */
 export function storage(): SaveStorage | null {
@@ -342,13 +341,8 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good') {
 /** A plan that matches the climber as they are. */
 export function currentPlan(): Plan {
   const b = hero(game);
-  const items: Plan['items'] = {};
-  for (const slot of SLOTS) {
-    const item = b.equipment[slot];
-    if (item) items[slot] = item.id;
-  }
   // Copies: the planner edits its draft in place, and nothing may reach the climber before Apply.
-  return { points: { ...b.points }, skills: [...b.skills], items };
+  return { points: { ...b.points }, skills: [...b.skills], form: { ...b.form } };
 }
 
 export function openPlanner() {
@@ -474,9 +468,9 @@ function backAtGate() {
   });
 }
 
-/** A short fingerprint of what the player chose: points, skills and the kinds worn (a better find of a kind is not a change). */
+/** A short fingerprint of what the player chose: points, skills and the form of each piece (a higher rank is not a change). */
 function buildPrint(c: Character): string {
-  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills, SLOTS.map((slot) => c.equipment[slot]?.base ?? '')]);
+  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills, PIECES.map((piece) => c.form[piece])]);
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
@@ -588,7 +582,7 @@ export function resetProgress() {
 }
 
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
-export function showTip(el: Element, tip: { kind: 'item'; item: Item; where: 'worn' | 'owned' | 'loot' } | { kind: 'text'; title: string; body: string }) {
+export function showTip(el: Element, tip: { kind: 'text'; title: string; body: string }) {
   const stage = document.querySelector('.viewport');
   if (!stage) return;
   const r = el.getBoundingClientRect();

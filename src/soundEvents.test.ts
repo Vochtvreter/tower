@@ -50,6 +50,8 @@ describe('sounds of a climb', () => {
     c.level = 12;
     c.points = { health: 20, armor: 6, power: 6, speed: 1 };
     c.skills = ['ember', 'ward', 'frost', 'storm'];
+    // The Ward Codex's own ward at every door would keep Ward from being cast on these easy floors.
+    c.form.offhand = 'orb';
     beginClimb(g);
     g.run!.hp = heroStats(c).maxHp;
     const heard = listen(g, (x) => x.run!.phase === 'gate' || x.run!.floor >= 3);

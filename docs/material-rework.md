@@ -1,5 +1,13 @@
 # Material rework: does it work, and is it better?
 
+**Status: built.** The design below is the game now (`src/game/gear.ts`,
+the tables in `src/game/data.ts`): found items are gone. This page is the
+record of how it was designed and measured before that, on a sim beside the
+item game; the sim (`scripts/rework-sim.ts`) no longer runs, since it rewrote
+the item tables. Take new figures with `npm run balance`. In the port,
+materials are each climber's own, chests give gold only, every combination
+of forms is allowed, and the plain forms of armor cost nothing.
+
 The Upgrades design (the "Upgrades Menu" canvas) replaces found gear with
 three fixed pieces per class whose lines are raised with materials and gold.
 This page gives every material a job and checks the design on the real

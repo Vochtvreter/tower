@@ -4,6 +4,7 @@
  */
 
 import type { BossType, EnemyType } from './game/data';
+import { prizes } from './game/sim';
 import type { ActKind, ClassId, Game, Run } from './game/types';
 
 /** Every sound effect in the game. Each one has a recipe in sound.ts. */
@@ -116,7 +117,7 @@ export function soundSnap(g: Game): SoundSnap {
     foeHurts: run.enemyHurtSeq,
     heroHurts: run.heroHurtSeq,
     kills: run.kills,
-    loot: run.loot.length,
+    loot: prizes(run.mats),
     leveledAt: run.leveledAt,
     lastStand: run.lastStand,
   };
@@ -162,7 +163,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   else if (sameFoe && run.enemyHurtSeq > prev.foeHurts) out.push(run.fx.some((f) => f.id > prev.fxSeq && f.kind === 'crit') ? 'crit' : 'hit');
   if (run.heroHurtSeq > prev.heroHurts && run.phase !== 'dead') out.push('hurt');
 
-  if (run.loot.length > prev.loot) out.push('loot');
+  if (prizes(run.mats) > prev.loot) out.push('loot');
   if (run.leveledAt !== prev.leveledAt) out.push('levelup');
   if (run.lastStand && !prev.lastStand) out.push('laststand');
   return out;

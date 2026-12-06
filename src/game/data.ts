@@ -1,10 +1,10 @@
 /**
  * The game's content and tuning numbers: classes, stats, skills and the tree's rows,
- * item kinds, tiers and rarities, drops, enemies, depth scaling, tower rules, the five
+ * gear forms, lines and materials, drops, enemies, depth scaling, tower rules, the five
  * towers and the climb's timings.
  */
 
-import type { BonusStat, ClassId, EffectId, Outcome, Rarity, RoomType, Slot, StatId } from './types';
+import type { BonusStat, ClassId, EffectId, Outcome, Piece, RoomType, StatId } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Classes                                                             */
@@ -16,14 +16,14 @@ export interface ClassDef {
   heroName: string;
   tagline: string;
   accent: string;
-  /** Stats before any points or items. Levels add nothing on their own: they bring points to spend. */
+  /** Stats before any points or gear. Levels add nothing on their own: they bring points to spend. */
   base: Record<StatId, number>;
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
-  /** The item type this class uses in each slot. Climbers start with nothing equipped. */
-  gear: Partial<Record<Slot, string>>;
-  /** What the kinds of gear in each slot are, for the class select card. */
-  gearText: Partial<Record<Slot, string>>;
+  /** The form each of its pieces starts in. */
+  gear: Record<Piece, string>;
+  /** What the forms of each piece are, for the class select card. */
+  gearText: Record<Piece, string>;
   attackVerb: string;
   /** What its skills are called: "skill" or "spell". */
   skillWord: string;
@@ -116,8 +116,8 @@ export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: s
   armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
   power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
   speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
-  crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from items.', color: '#ffd166' },
-  regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from items.', color: '#3fe0c5' },
+  crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from gear.', color: '#ffd166' },
+  regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from gear.', color: '#3fe0c5' },
 };
 
 /*
@@ -335,121 +335,209 @@ export function classSkills(classId: ClassId): SkillDef[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* Items                                                               */
+/* Gear                                                                */
 /* ------------------------------------------------------------------ */
 
-/**
- * A kind of item. Every kind is a trade-off: stats and often one thing stats
- * cannot do, against a cost to one of your stats. The cost is a share of the
- * stat's total and stays the same in every tier and rarity, so a bigger item
- * of a kind is always better than a smaller one; which kind to wear is the
- * player's call.
+/*
+ * A climber owns three pieces of gear (weapon, off hand, armor) for good.
+ * Nothing is found: monsters drop materials, and materials and gold raise
+ * the pieces' lines, rank by rank. `gear.ts` holds the rules; the numbers
+ * and tables are here. docs/material-rework.md has the reasons.
  */
-export interface ItemKind {
+
+/**
+ * A form a piece can take. Every form is a trade-off: one thing stats cannot
+ * do, against a cost to one of your stats. Forms are chosen freely at the
+ * gate and cost nothing to change; a piece's stats come from its lines, the
+ * same in every form.
+ */
+export interface FormDef {
   id: string;
-  slot: Slot;
-  classId: ClassId | null;
+  piece: Piece;
+  classId: ClassId;
   name: string;
-  /** Stats of a common, tier I item of this kind. */
-  stats: Partial<Record<BonusStat, number>>;
-  /** The one thing this kind does that stats do not. It does not grow with tier. */
-  effect?: { id: EffectId; value: number; text: string };
-  /** What wearing it costs: this share of the stat's total, after everything else is added up. */
+  /** What this form does with every signature step bought. It starts at `FORM_START` of this. */
+  effect?: { id: EffectId; value: number };
+  /** What taking it costs: this share of the stat's total, after everything else is added up. */
   cost: { stat: StatId; share: number };
 }
 
-export const ITEM_KINDS: Record<string, ItemKind> = {
+export const FORMS: Record<string, FormDef> = {
   /* Knight: weapons */
-  sword: { id: 'sword', slot: 'weapon', classId: 'knight', name: "Duelist's Blade", stats: { power: 9.9, speed: 0.11, crit: 5 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'health', share: 0.08 } },
-  axe: { id: 'axe', slot: 'weapon', classId: 'knight', name: 'Greataxe', stats: { power: 14 }, effect: { id: 'cleaveFaster', value: 1, text: 'Cleave swings every 3rd hit instead of every 4th' }, cost: { stat: 'armor', share: 0.12 } },
-  mace: { id: 'mace', slot: 'weapon', classId: 'knight', name: "Warden's Mace", stats: { power: 11 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.06 } },
+  sword: { id: 'sword', piece: 'weapon', classId: 'knight', name: "Duelist's Blade", effect: { id: 'critDamage', value: 0.5 }, cost: { stat: 'health', share: 0.08 } },
+  axe: { id: 'axe', piece: 'weapon', classId: 'knight', name: 'Greataxe', effect: { id: 'cleaveFaster', value: 1 }, cost: { stat: 'armor', share: 0.12 } },
+  mace: { id: 'mace', piece: 'weapon', classId: 'knight', name: "Warden's Mace", effect: { id: 'armorDamage', value: 0.15 }, cost: { stat: 'speed', share: 0.06 } },
   /* Knight: off hand */
-  shield: { id: 'shield', slot: 'offhand', classId: 'knight', name: 'Tower Shield', stats: { armor: 24 }, effect: { id: 'reflect', value: 0.4, text: 'Deals 40% of the damage your armor blocks back to the attacker' }, cost: { stat: 'speed', share: 0.1 } },
-  buckler: { id: 'buckler', slot: 'offhand', classId: 'knight', name: 'Buckler', stats: { armor: 6.5, speed: 0.09 }, effect: { id: 'avoid', value: 0.12, text: '12% chance to block a hit completely' }, cost: { stat: 'health', share: 0.06 } },
-  horn: { id: 'horn', slot: 'offhand', classId: 'knight', name: 'War Horn', stats: { health: 25, power: 3.6 }, effect: { id: 'haste', value: 0.15, text: 'Skill cooldowns are 15% shorter' }, cost: { stat: 'armor', share: 0.1 } },
+  shield: { id: 'shield', piece: 'offhand', classId: 'knight', name: 'Tower Shield', effect: { id: 'reflect', value: 0.4 }, cost: { stat: 'speed', share: 0.1 } },
+  buckler: { id: 'buckler', piece: 'offhand', classId: 'knight', name: 'Buckler', effect: { id: 'avoid', value: 0.12 }, cost: { stat: 'health', share: 0.06 } },
+  horn: { id: 'horn', piece: 'offhand', classId: 'knight', name: 'War Horn', effect: { id: 'haste', value: 0.15 }, cost: { stat: 'armor', share: 0.1 } },
   /* Knight: armor */
-  mail: { id: 'mail', slot: 'armor', classId: 'knight', name: 'Plate Harness', stats: { armor: 18, health: 60 }, cost: { stat: 'speed', share: 0.06 } },
-  harness: { id: 'harness', slot: 'armor', classId: 'knight', name: "Berserker's Harness", stats: { health: 29, power: 3.2 }, effect: { id: 'fury', value: 0.35, text: 'Up to 35% more power as your health runs out' }, cost: { stat: 'armor', share: 0.12 } },
-  pilgrim: { id: 'pilgrim', slot: 'armor', classId: 'knight', name: "Pilgrim's Mail", stats: { health: 38, armor: 6.5, regen: 1.4 }, effect: { id: 'leech', value: 0.02, text: 'Heals you for 2% of the damage you deal' }, cost: { stat: 'power', share: 0.08 } },
+  mail: { id: 'mail', piece: 'armor', classId: 'knight', name: 'Plate Harness', cost: { stat: 'speed', share: 0.06 } },
+  harness: { id: 'harness', piece: 'armor', classId: 'knight', name: "Berserker's Harness", effect: { id: 'fury', value: 0.35 }, cost: { stat: 'armor', share: 0.12 } },
+  pilgrim: { id: 'pilgrim', piece: 'armor', classId: 'knight', name: "Pilgrim's Mail", effect: { id: 'leech', value: 0.02 }, cost: { stat: 'power', share: 0.08 } },
 
   /* Spellwright: weapons */
-  grimoire: { id: 'grimoire', slot: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', stats: { power: 15 }, effect: { id: 'spellPower', value: 0.75, text: 'Spells that fire on a timer deal 75% more damage' }, cost: { stat: 'armor', share: 0.12 } },
-  folio: { id: 'folio', slot: 'weapon', classId: 'spellwright', name: 'Storm Folio', stats: { power: 12, speed: 0.14, crit: 6 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'armor', share: 0.15 } },
-  psalter: { id: 'psalter', slot: 'weapon', classId: 'spellwright', name: 'Blood Psalter', stats: { power: 12 }, effect: { id: 'leech', value: 0.04, text: 'Heals you for 4% of the damage you deal' }, cost: { stat: 'health', share: 0.07 } },
+  grimoire: { id: 'grimoire', piece: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', effect: { id: 'spellPower', value: 0.75 }, cost: { stat: 'armor', share: 0.12 } },
+  folio: { id: 'folio', piece: 'weapon', classId: 'spellwright', name: 'Storm Folio', effect: { id: 'critDamage', value: 0.5 }, cost: { stat: 'armor', share: 0.15 } },
+  psalter: { id: 'psalter', piece: 'weapon', classId: 'spellwright', name: 'Blood Psalter', effect: { id: 'leech', value: 0.04 }, cost: { stat: 'health', share: 0.07 } },
   /* Spellwright: off hand */
-  codex: { id: 'codex', slot: 'offhand', classId: 'spellwright', name: 'Ward Codex', stats: { health: 34, armor: 6.8 }, effect: { id: 'roomWard', value: 0.12, text: 'Enter every fight behind a ward worth 12% of your health' }, cost: { stat: 'power', share: 0.04 } },
-  orb: { id: 'orb', slot: 'offhand', classId: 'spellwright', name: 'Focus Orb', stats: { power: 4.7, crit: 8 }, effect: { id: 'haste', value: 0.12, text: 'Skill cooldowns are 12% shorter' }, cost: { stat: 'health', share: 0.08 } },
-  aegis: { id: 'aegis', slot: 'offhand', classId: 'spellwright', name: 'Runed Aegis', stats: { armor: 20 }, effect: { id: 'armorDamage', value: 0.15, text: 'Adds 15% of your armor to your power' }, cost: { stat: 'speed', share: 0.08 } },
+  codex: { id: 'codex', piece: 'offhand', classId: 'spellwright', name: 'Ward Codex', effect: { id: 'roomWard', value: 0.12 }, cost: { stat: 'power', share: 0.04 } },
+  orb: { id: 'orb', piece: 'offhand', classId: 'spellwright', name: 'Focus Orb', effect: { id: 'haste', value: 0.12 }, cost: { stat: 'health', share: 0.08 } },
+  aegis: { id: 'aegis', piece: 'offhand', classId: 'spellwright', name: 'Runed Aegis', effect: { id: 'armorDamage', value: 0.15 }, cost: { stat: 'speed', share: 0.08 } },
   /* Spellwright: armor */
-  robe: { id: 'robe', slot: 'armor', classId: 'spellwright', name: "Scribe's Robe", stats: { health: 64, armor: 12 }, cost: { stat: 'speed', share: 0.06 } },
-  mantle: { id: 'mantle', slot: 'armor', classId: 'spellwright', name: 'Windcloak', stats: { health: 28, speed: 0.1 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' }, cost: { stat: 'armor', share: 0.2 } },
-  moss: { id: 'moss', slot: 'armor', classId: 'spellwright', name: 'Mossweave Robe', stats: { health: 56, regen: 2.3 }, cost: { stat: 'power', share: 0.06 } },
-
-  /* Trinkets: either class */
-  band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.18 }, cost: { stat: 'health', share: 0.05 } },
-  charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 40, power: 3.2 }, cost: { stat: 'armor', share: 0.06 } },
-  purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 14 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' }, cost: { stat: 'power', share: 0.05 } },
-  vial: { id: 'vial', slot: 'trinket', classId: null, name: 'Antivenom Vial', stats: { regen: 1.2 }, effect: { id: 'antivenom', value: 0.6, text: 'Poison hurts you 60% less' }, cost: { stat: 'power', share: 0.04 } },
+  robe: { id: 'robe', piece: 'armor', classId: 'spellwright', name: "Scribe's Robe", cost: { stat: 'speed', share: 0.06 } },
+  mantle: { id: 'mantle', piece: 'armor', classId: 'spellwright', name: 'Windcloak', effect: { id: 'avoid', value: 0.08 }, cost: { stat: 'armor', share: 0.2 } },
+  moss: { id: 'moss', piece: 'armor', classId: 'spellwright', name: 'Mossweave Robe', cost: { stat: 'power', share: 0.06 } },
 };
 
-/** Roman numerals for item tiers and towers. */
+/** The forms each class's pieces can take, in table order. A new piece starts in the first. */
+export function formsOf(classId: ClassId, piece: Piece): FormDef[] {
+  return Object.values(FORMS).filter((f) => f.classId === classId && f.piece === piece);
+}
+
+export const PIECE_NAME: Record<Piece, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor' };
+
+/** Roman numerals for towers and their bands of ranks. */
 export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
 /**
- * How big an item's stats are in each tier (index 0 is tier I). Speed and crit
- * multiply everything else, so they grow on the gentler scale. Every step is
- * the same 1.85x, which with RARITY_MULT keeps a tower's uniques ahead of the
- * next tower's items up to rare and behind its epics (a test checks this).
+ * How big gear is at the top of each tower's band (index 0 is the first
+ * tower's), before the class's `BAND_SIZE`. Speed, crit and the lines that
+ * strengthen skills multiply everything else, so they grow on the gentler
+ * scale.
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
 export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
-/** How much more gold a tier's items are worth, to sell. */
-export const TIER_GOLD = [1, 7, 45, 280, 1750];
+
+/** What a material is for. Every tower has one material for each. */
+export type MatRole = 'offense' | 'defense' | 'swift' | 'arcane';
+/** A material's place in its tower: a common for one or two roles, the rare, or the boss's. */
+export type MatKind = MatRole | 'rare' | 'boss';
+export const ROLE_NAME: Record<MatRole, string> = { offense: 'Offense', defense: 'Defense', swift: 'Speed', arcane: 'Skills' };
 
 /**
- * Multiplier on an item's stats by rarity. Each step is bigger than the best
- * quality can add, so a rarer item always beats a commoner one of the same
- * kind and tier.
+ * Each tower's materials by what they buy. Commons raise the lines of their
+ * role, the rare buys signature steps and the boss's a reforge. The first
+ * tower has a material for speed and another for skills (it has four
+ * monsters, and it is where the roles are learned); later towers have one
+ * for both.
  */
-export const RARITY_MULT: Record<Rarity, number> = { common: 1, uncommon: 1.2, rare: 1.42, epic: 1.68, legendary: 2.2, unique: 2.85 };
-export const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3.6, epic: 6.5, legendary: 12, unique: 22 };
-export const RARITY_COLOR: Record<Rarity, string> = { common: '#8f89b3', uncommon: '#8be05c', rare: '#6c9bf0', epic: '#c08bff', legendary: '#ff9a3c', unique: '#ff5f7e' };
-export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', unique: 'Unique' };
-/** Rarities that roll a quality, and how big a quality can be (a share of one stat). */
-export const QUALITY_RARITIES: Rarity[] = ['rare', 'epic', 'legendary', 'unique'];
-export let QUALITY_MIN = 0.03;
-/** The most the worn items can take off one stat, however many cost it. */
-export let MAX_COST = 0.5;
-export let QUALITY_MAX = 0.15;
-
-/**
- * Chances of each rarity, as weights, for each way an item can turn up. The
- * first number is at the bottom of a tower and the second at the top; floors
- * in between mix the two, so higher floors find rarer items. A boss is a
- * little better than the top floor's elites, and is the only source of
- * uniques. Rare comes within a few climbs; epic takes many, legendary most of
- * a tower, and unique is something to farm bosses for.
- */
-export type DropSource = 'normal' | 'good' | 'best';
-export const RARITY_WEIGHTS: Record<DropSource, Record<Rarity, [number, number]>> = {
-  /* Ordinary enemies */
-  normal: { common: [72, 40], uncommon: [23, 35], rare: [4.6, 19], epic: [0.25, 3.2], legendary: [0.01, 0.45], unique: [0, 0] },
-  /* Elites and chests */
-  good: { common: [40, 12], uncommon: [40, 34], rare: [18, 38], epic: [2.2, 11], legendary: [0.12, 2.0], unique: [0, 0] },
-  /* Bosses: the only source of uniques */
-  best: { common: [7, 7], uncommon: [29, 29], rare: [42, 42], epic: [16, 16], legendary: [3.2, 3.2], unique: [1.6, 1.6] },
+export const TOWER_MATS: Record<string, Record<MatKind, string>> = {
+  crooked: { offense: 'iron', defense: 'hide', swift: 'gel', arcane: 'wick', rare: 'lantern', boss: 'glyph' },
+  fangs: { offense: 'fang', defense: 'granite', swift: 'sinew', arcane: 'sinew', rare: 'heartstone', boss: 'broodsilk' },
+  beacon: { offense: 'pearl', defense: 'shell', swift: 'stormgel', arcane: 'stormgel', rare: 'locket', boss: 'lens' },
+  ziggurat: { offense: 'scarab', defense: 'linen', swift: 'sunstone', arcane: 'sunstone', rare: 'sundisc', boss: 'crown' },
+  needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember' },
 };
 
-/** What a common tier I item is worth in gold; selling is priced in multiples of it. */
-export let ITEM_PRICE = 45;
+export const MAT_NAME: Record<string, string> = {
+  iron: 'Iron', hide: 'Hide', gel: 'Gloom Gel', wick: 'Ghost Wick', lantern: 'Wraith Lantern', glyph: 'Bell Glyph',
+  fang: 'Fang', granite: 'Granite Chip', sinew: 'Sinew', heartstone: 'Heartstone', broodsilk: 'Brood Silk',
+  pearl: 'Pearl', shell: 'Shell', stormgel: 'Storm Gel', locket: 'Drowned Locket', lens: 'Beacon Lens',
+  scarab: 'Scarab Gold', linen: 'Grave Linen', sunstone: 'Sunstone', sundisc: 'Sun Disc', crown: 'Crown Shard',
+  glass: 'Black Glass', stariron: 'Star Iron', voidsilk: 'Void Silk', fallenstar: 'Fallen Star', ember: 'Corona Ember',
+};
 
+/** What every monster drops: its common, and its rare if it has one. A boss always drops its own. */
+export const DROPS: Record<EnemyType, [common: string, rare?: string]> = {
+  slime: ['gel'], bat: ['hide'], bones: ['iron'], wraith: ['wick', 'lantern'], warden: ['glyph'],
+  spider: ['fang'], serpent: ['sinew'], gargoyle: ['granite', 'heartstone'], matriarch: ['broodsilk'],
+  jelly: ['stormgel'], crab: ['shell'], drowned: ['pearl', 'locket'], keeper: ['lens'],
+  scarab: ['scarab'], mummy: ['linen'], priest: ['sunstone', 'sundisc'], king: ['crown'],
+  glass: ['glass'], eye: ['voidsilk'], herald: ['stariron', 'fallenstar'], eclipse: ['ember'],
+};
 
-export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor', trinket: 'Trinket' };
-/** Chance that an ordinary enemy drops an item. */
-export let DROP_CHANCE = 0.08;
-/** After this many kills without a drop, the next kill is guaranteed to drop one. */
-export function dropPityLimit(floor: number): number {
-  return 2 + 2 * floor;
+/** A line of a piece: one stat (or one thing skills do) that ranks raise. */
+export interface LineDef {
+  id: string;
+  name: string;
+  piece: Piece;
+  role: MatRole;
+  /** What the line gives at the size of a first-tower band's top (times `scaleAt`). */
+  stats?: Partial<Record<BonusStat, number>>;
+  fx?: { id: EffectId; value: number };
 }
+
+/** Speed and the skill lines are worth this much more than their plain size, so the materials for them buy something that counts. */
+const SWIFT_WORTH = 1.75;
+/** Each class's seven lines over its three pieces. */
+export const GEAR_LINES: Record<ClassId, LineDef[]> = {
+  knight: [
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 9.9 } },
+    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
+    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
+    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
+    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 1.4 } },
+  ],
+  spellwright: [
+    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
+    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SWIFT_WORTH } },
+    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
+    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'roomWard', value: 0.03 * SWIFT_WORTH } },
+    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
+    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
+    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },
+  ],
+};
+
+/** Ranks in a tower's band. Five bigger ranks rather than ten small ones keep upgrades about as frequent as finds were. */
+export let BAND_RANKS = 5;
+/** Each rank of a band costs this much more than the one before. */
+export let RANK_GROWTH = 1.16;
+/** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
+export let BAND_SHARE = 0.9;
+/** Gear before the first rank's band is done starts from this share of the first band's top. */
+export let BAND_START = 0.6;
+/** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
+export let BAND_SIZE_SOFT = 1.4;
+/**
+ * The top of each tower's band for the big stats, per class, as a multiple of
+ * `TIER_SCALE`. Set so the two classes keep pace tower by tower
+ * (docs/material-rework.md): they kill at very different rates.
+ */
+export const BAND_SIZE: Record<ClassId, number[]> = {
+  knight: [1.95, 1.58, 1.28, 0.9, 0.85],
+  spellwright: [1.88, 1.64, 1.33, 1.7, 1.1],
+};
+/** Gold all the ranks of a tower's band cost together. */
+export const BAND_GOLD = [25e3, 130e3, 260e3, 575e3, 3.6e6];
+/**
+ * What each class gathers of every common on the way up through its tower
+ * (measured with the bot). Rank prices are sized from these, per class.
+ */
+export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
+  knight: {
+    iron: 118, hide: 120, gel: 59, wick: 57, fang: 117, sinew: 110, granite: 85, pearl: 42,
+    shell: 72, stormgel: 44, scarab: 35, linen: 43, sunstone: 30, glass: 100, voidsilk: 75, stariron: 46,
+  },
+  spellwright: {
+    iron: 166, hide: 163, gel: 85, wick: 88, fang: 149, sinew: 153, granite: 109, pearl: 55,
+    shell: 110, stormgel: 69, scarab: 327, linen: 287, sunstone: 163, glass: 218, voidsilk: 149, stariron: 110,
+  },
+};
+/** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
+export let ASCEND_RANKS = 15;
+export let ASCEND_STEP = 0.04;
+/** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
+export let UP_PAY = 3;
+/** Signature steps a piece can take per tower, each for one of that tower's rares. */
+export let SIG_STEPS = 2;
+/** A form's effect with no signature steps, as a share of its full effect (reached with every step bought). */
+export let FORM_START = 0.3;
+/** Each reforge (one per tower per piece, for that boss's drop) makes the piece's lines this much bigger. */
+export let REFORGE = 0.15;
+/** A monster drops its common on 1 kill in this many, and its rare on 1 in `DROP_RARE` (always by the `DROP_RARE`th without one). */
+export let DROP_COMMON = 4;
+export let DROP_RARE = 90;
+/** An elite drops this many commons, and its rare this many times as often. */
+export let ELITE_COMMONS = 3;
+export let ELITE_RARE = 5;
+/** Drops grow with the floor: this many times as likely on a tower's first floor, rising evenly to `DROP_TOP` at its top. */
+export let DROP_BOTTOM = 0.4;
+export let DROP_TOP = 1.6;
+/** The most the forms can take off one stat, however many cost it. */
+export let MAX_COST = 0.5;
 
 /* ------------------------------------------------------------------ */
 /* Enemies                                                             */
@@ -887,7 +975,7 @@ const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGI
 export const TOWERS: Record<string, TowerDef> = Object.fromEntries(TOWER_LIST.map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
 
-/** The tier of gear a tower drops: 1 for the first tower, 2 for the second. */
+/** A tower's place in the order, from 1: its band of ranks. */
 export function towerTier(tower: TowerDef): number {
   return Math.max(1, TOWER_ORDER.indexOf(tower.id) + 1);
 }
@@ -990,7 +1078,7 @@ export let BOSS_GOLD = 15;
 /** Each kill's gold is rolled between `GOLD_ROLL_MIN` and `GOLD_ROLL_MIN + GOLD_ROLL_SPAN` times its base. */
 export let GOLD_ROLL_MIN = 0.8;
 export let GOLD_ROLL_SPAN = 0.4;
-/** A crit's damage, as a multiple of a plain hit (items' `critDamage` adds to it). */
+/** A crit's damage, as a multiple of a plain hit (gear's `critDamage` adds to it). */
 export let CRIT_MULT = 2;
 /**
  * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
@@ -1106,12 +1194,25 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   GOLD_ROLL_MIN: { family: 'gold', get: () => GOLD_ROLL_MIN, set: (v) => (GOLD_ROLL_MIN = v) },
   GOLD_ROLL_SPAN: { family: 'gold', get: () => GOLD_ROLL_SPAN, set: (v) => (GOLD_ROLL_SPAN = v) },
   TREE_RESET_PER_LEVEL: { family: 'gold', get: () => TREE_RESET_PER_LEVEL, set: (v) => (TREE_RESET_PER_LEVEL = v) },
-  ITEM_PRICE: { family: 'gold', get: () => ITEM_PRICE, set: (v) => (ITEM_PRICE = v) },
 
-  DROP_CHANCE: { family: 'items', get: () => DROP_CHANCE, set: (v) => (DROP_CHANCE = v) },
-  QUALITY_MIN: { family: 'items', get: () => QUALITY_MIN, set: (v) => (QUALITY_MIN = v) },
-  QUALITY_MAX: { family: 'items', get: () => QUALITY_MAX, set: (v) => (QUALITY_MAX = v) },
-  MAX_COST: { family: 'items', get: () => MAX_COST, set: (v) => (MAX_COST = v) },
+  BAND_RANKS: { family: 'gear', get: () => BAND_RANKS, set: (v) => (BAND_RANKS = v) },
+  RANK_GROWTH: { family: 'gear', get: () => RANK_GROWTH, set: (v) => (RANK_GROWTH = v) },
+  BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
+  BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },
+  BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
+  ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
+  ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
+  UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  SIG_STEPS: { family: 'gear', get: () => SIG_STEPS, set: (v) => (SIG_STEPS = v) },
+  FORM_START: { family: 'gear', get: () => FORM_START, set: (v) => (FORM_START = v) },
+  REFORGE: { family: 'gear', get: () => REFORGE, set: (v) => (REFORGE = v) },
+  DROP_COMMON: { family: 'gear', get: () => DROP_COMMON, set: (v) => (DROP_COMMON = v) },
+  DROP_RARE: { family: 'gear', get: () => DROP_RARE, set: (v) => (DROP_RARE = v) },
+  ELITE_COMMONS: { family: 'gear', get: () => ELITE_COMMONS, set: (v) => (ELITE_COMMONS = v) },
+  ELITE_RARE: { family: 'gear', get: () => ELITE_RARE, set: (v) => (ELITE_RARE = v) },
+  DROP_BOTTOM: { family: 'gear', get: () => DROP_BOTTOM, set: (v) => (DROP_BOTTOM = v) },
+  DROP_TOP: { family: 'gear', get: () => DROP_TOP, set: (v) => (DROP_TOP = v) },
+  MAX_COST: { family: 'gear', get: () => MAX_COST, set: (v) => (MAX_COST = v) },
 
   T_GATE: { family: 'pace', get: () => T_GATE, set: (v) => (T_GATE = v) },
   T_INTRO: { family: 'pace', get: () => T_INTRO, set: (v) => (T_INTRO = v) },

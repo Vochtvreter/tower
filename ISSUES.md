@@ -6,6 +6,35 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The gear rework is in the engine; its tools and its numbers are not caught up
+
+Found items are gone: each class has three fixed pieces raised with materials
+(`src/game/gear.ts`, design in `docs/material-rework.md`). What that leaves open:
+
+- `scripts/rework-sim.ts` (and so `scripts/tune.ts` and `npm run metrics:run`,
+  which play its journeys) no longer runs: it worked by rewriting `ITEM_KINDS`,
+  which is gone. The gear numbers are dials in `src/game/tuning.ts` now, so the
+  suite needs re-pointing at the game's own bot (`playJourney`), or retiring.
+  `npm run balance`, `node scripts/drops.cjs` and the tests do run.
+- The planner's gear column (`src/ui/Gear.tsx`) is a plain working list. The
+  Upgrades screen of the design, the materials' art and the gear's art by stage
+  are not built.
+- The level curve is unchanged (levels still pass 100). The design's curve
+  (about 30 levels, a cap of 35) is not in the game.
+- Nothing has been retuned on the real game yet. `npm run balance` on 4 seeds
+  (journeys only): every seed clears, the Knight in 17.8 game hours. It fails
+  three wall rules (Knight Beacon 46% of the climb on one floor, Knight
+  Ziggurat 41%, Spellwright Beacon 41%; line 40%) and warns that the Beacon
+  is quicker than the Fangs (Knight 132 against 194 minutes, Spellwright 171
+  against 187), the Needle no slower than the Ziggurat (299 against 303, 291
+  against 299), and the longest wait for a new floor passes an hour from the
+  Beacon on (up to 109 minutes typical in the Needle).
+- The rule that no tower needs a lucky find (journeys keeping nothing above
+  rare) was removed with rarities. Rares have a pity (`DROP_RARE`), but no rule
+  plays a climber with the worst luck.
+- Every entry below was measured on the game with found items. The figures
+  need taking again before any of them is acted on.
+
 ## The bot's point orders are wrong for the rework, and the class gaps follow from them
 
 Found 2026-12-06 with the tuning suite (the rework's design, the bot, 6 seeds
@@ -74,30 +103,6 @@ Spellwright 113 → 107, 177 → 177, 200 → 251, 288 → 278, 355 → 378. The
 Needle clears on every seed for both. In the Needle the bot's even split
 leaves the Knight 6.6 rooms behind 1201 in forecasts (F12); played from the
 door on 4 seeds before the softening, armor-heavy splits were not faster.
-
-## Gold has almost nothing to buy since tempering went
-
-Found 2026-12-03, removing tempering (the owner found it not fun). With it
-gone (and the gate shop gone too), tree resets are the only gold buy (the
-point search, once one too, became meditation, which is free). Measured with
-the shop still in, the bot spends 1 to 19% of what it earns in each tower,
-against 56 to 95% before (`npm run balance`, 12 seeds, sweeps off): the
-Spellwright ends the Needle on about 24 million unspent. The balance report
-warns about it for both classes. What replaces tempering is being decided
-with the owner (ideas: bets on your own climb priced from the forecast,
-omens that trade risk for loot, sealed crates with printed odds).
-
-Gold was also badly scaled before this: in units of each tower's prices
-(`ITEM_PRICE` x `TIER_GOLD`), the bot earned 700 to 880 an hour in the Spire
-and 20 to 35 in the Needle, because prices step about 7x per tower while
-kill gold past the Fangs grows about 2x a tower; and within the first two
-towers kill gold grows 1.3x a floor (about 18x bottom to top) while prices
-stay put, so every tower started tight and ended swimming. Counting every
-payout and price in the tower's own gold (`TIER_GOLD`, growing about 1.12x a
-floor, the climb's reward as so many kills per floor beaten) evens the
-towers out (180 to 1,000 units an hour, every tower's total within a few
-times of the others) but on its own only makes the pile-up worse; it waits
-for the new use of gold.
 
 ## The Spellwright's Needle is a wall
 
@@ -384,15 +389,6 @@ nothing from the test itself. Harmless beyond a delay of a few seconds, but
 a tip opened by the camera is not the player being busy. A fix would ignore
 hover tips while the camera is moving, or only count a tip as busy after a
 real pointer move.
-
-## Kinds not found yet are no longer shown anywhere
-
-Found 2026-12-03, when the Build, Tree and Items tabs gave way to the
-progress chart and the build planner became the one place to change a build.
-The Items tab drew every kind for the class by slot with the ones still to be
-found in shadow ("13 / 13 kinds"); the planner lists only what you own. A player can no longer see which kinds exist that they
-have never come across. If that is missed, the place for it is the planner's
-item slots (a shadowed tile per kind not owned), not the panel.
 
 ## The ward bar in the room is always full
 

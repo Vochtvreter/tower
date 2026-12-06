@@ -18,8 +18,6 @@
 //                   split sweep)
 //   --power on|off  where each tower's progress comes from: its levels or its
 //                   gear (default on; the first --power-seeds journeys, 3)
-//   --rare on|off   play every journey again keeping nothing above rare, to
-//                   check no tower needs a lucky find (default on)
 //   --climbs N      forecast climbs per split, skill swap or power check
 //                   (default 30)
 //   --workers N     threads (default: one per core)
@@ -47,7 +45,6 @@ if (!isMainThread) {
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
       else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
-      else if (job.kind === 'capped') parentPort.postMessage(p.playJourney(job.classId, job.seed, undefined, { rarityCap: p.RULES.rareCap }));
       else {
         const splits = job.mode === 'dumps' ? [[1, 1, 1, 1], ...p.dumpSplits()] : p.quarterSplits();
         parentPort.postMessage(p.sweepSplits(job.checkpoint, job.climbs, splits));
@@ -75,7 +72,6 @@ function options() {
     skills: opt('--skills', 'on'),
     power: opt('--power', 'on'),
     powerSeeds: +opt('--power-seeds', 3),
-    rare: opt('--rare', 'on'),
     climbs: +opt('--climbs', 30),
     workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
     md: opt('--md', null),
@@ -147,15 +143,10 @@ async function main() {
     skillSweeps = await runAll(skillJobs, workers, progress('skill sweeps', skillJobs.length));
     process.stderr.write('\n');
   }
-  const extras = { power: [], capped: [] };
+  const extras = { power: [] };
   if (o.power !== 'off') {
     const powerJobs = p.powerJobs(journeys, o.powerSeeds).map(([entry, top]) => ({ kind: 'power', entry, top, climbs: o.climbs }));
     extras.power = await runAll(powerJobs, workers, progress('power checks', powerJobs.length));
-    process.stderr.write('\n');
-  }
-  if (o.rare !== 'off') {
-    const cappedJobs = journeyJobs.map((j) => ({ ...j, kind: 'capped' }));
-    extras.capped = await runAll(cappedJobs, workers, progress(`journeys keeping nothing above ${p.RULES.rareCap}`, cappedJobs.length));
     process.stderr.write('\n');
   }
   await Promise.all(workers.map((w) => w.terminate()));

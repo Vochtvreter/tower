@@ -209,11 +209,11 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where you change your build: place stat points, choose skills, try on items, search for the best point split and reset the skill tree. Everything is forecast before you apply it.')}>
+        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where you change your build: place stat points, choose skills, raise your gear and change its forms, and reset the skill tree. Everything is forecast before you apply it.')}>
           Plan build
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
-        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, items'}</span>
+        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, gear'}</span>
       </div>
     </div>
   );

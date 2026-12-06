@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE } from './data';
+import { CROOKED_SPIRE, GEAR_LINES } from './data';
 import { buildKey, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
-import { beginClimb, chooseClass, enterTower, hero, newGame, step, storeItem } from './sim';
-import { SLOTS } from './types';
-import type { Build, Game, Item } from './types';
+import { beginClimb, chooseClass, enterTower, hero, newGame, setForm, step } from './sim';
+import { PIECES } from './types';
+import type { Build, Game } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
 
@@ -14,13 +14,16 @@ function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
   return g;
 }
 
-/** A tier II axe; a bigger `size` makes it rarer and so stronger. */
-const sword = (size: number, id = 9001): Item => ({ id, base: 'axe', rarity: size >= 8 ? 'unique' : size >= 5 ? 'legendary' : 'epic', tier: 2 });
+/** Raise every line of the climber's gear to `rank`: gear well ahead of a fresh climber's. */
+function raise(g: Game, rank: number) {
+  const c = hero(g);
+  for (const line of GEAR_LINES[c.classId]) c.ranks[line.id] = rank;
+}
 
 /** The climber's own build with some parts swapped. */
 function buildOf(g: Game, change: Partial<Build> = {}): Build {
   const c = hero(g);
-  return { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment }, ...change };
+  return { points: { ...c.points }, skills: [...c.skills], form: { ...c.form }, ...change };
 }
 
 describe('forecast', () => {
@@ -33,14 +36,13 @@ describe('forecast', () => {
     const a = atGate('knight', 1);
     const b = atGate('knight', 999);
     // Only the seed differs between the two saves.
-    b.save.nextItemId = a.save.nextItemId;
     expect(forecast(a.save)).toEqual(forecast(b.save));
   });
 
   it('leaves the save it was given untouched', () => {
     const g = atGate();
     const before = JSON.stringify(g.save);
-    forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
+    forecast(g.save, { build: buildOf(g, { form: { ...hero(g).form, weapon: 'axe' } }) });
     expect(JSON.stringify(g.save)).toBe(before);
   });
 
@@ -72,52 +74,49 @@ describe('forecast', () => {
     expect(tally.xp[0]).toBe(result.xp);
   });
 
-  it('forecasts further with a much better weapon worn', () => {
+  it('forecasts further with the gear raised', () => {
     const g = atGate();
     const now = forecast(g.save);
-    const better = forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
-    expect(better.depth).toBeGreaterThan(now.depth + 1);
+    raise(g, 5);
+    expect(forecast(g.save).depth).toBeGreaterThan(now.depth + 1);
   });
 
   it('forecasts a build tried on the same as actually having it', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['bash'], equipment: { weapon: sword(5) } };
+    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['bash'], form: { ...c.form, weapon: 'axe' } };
     const tried = forecast(g.save, { build });
     expect(tried).not.toEqual(forecast(g.save));
     c.points = build.points;
     c.skills = build.skills;
-    c.equipment.weapon = build.equipment.weapon;
+    c.form.weapon = build.form.weapon;
     expect(forecast(g.save)).toEqual(tried);
   });
 
-  it('forecasts an item tried on the same as storing and wearing it', () => {
-    // A worse find of the same kind must not take the tried item's place mid-climb.
+  it('forecasts forms tried on the same as changing to them', () => {
+    // Every piece in another form, on gear that has ranks, a signature step and a reforge to carry over.
     const g = atGate();
     const c = hero(g);
-    const kinds = { weapon: 'mace', offhand: 'buckler', armor: 'pilgrim', trinket: 'charm' } as const;
-    const tried: Build['equipment'] = {};
-    let id = 9100;
-    for (const [slot, base] of Object.entries(kinds) as [keyof typeof kinds, string][]) {
-      // The collection holds a plain one of the kind; the one tried on is much better.
-      g.save.collection = g.save.collection.filter((i) => i.base !== base);
-      const plain: Item = { id: id++, base, rarity: 'common', tier: 1 };
-      g.save.collection.push(plain);
-      c.equipment[slot] = plain;
-      tried[slot] = { id: id++, base, rarity: 'legendary', tier: 1 };
-    }
-    const options = { climbs: 40, build: buildOf(g, { equipment: tried }) };
-    const bought: Game = JSON.parse(JSON.stringify(g)) as Game;
-    for (const item of Object.values(tried)) storeItem(bought, item!);
-    for (const slot of SLOTS) hero(bought).equipment[slot] = bought.save.collection.find((i) => i.base === kinds[slot]);
-    expect(forecast(g.save, options)).toEqual(forecast(bought.save, { climbs: options.climbs }));
+    raise(g, 3);
+    c.sig.weapon = 1;
+    c.reforged.armor = 1;
+    const tried: Build['form'] = { weapon: 'mace', offhand: 'buckler', armor: 'pilgrim' };
+    const options = { climbs: 40, build: buildOf(g, { form: tried }) };
+    const changed: Game = JSON.parse(JSON.stringify(g)) as Game;
+    for (const piece of PIECES) expect(setForm(changed, piece, tried[piece])).toBe(true);
+    expect(forecast(g.save, options)).toEqual(forecast(changed.save, { climbs: options.climbs }));
+    expect(forecast(g.save, options)).not.toEqual(forecast(g.save, { climbs: options.climbs }));
   });
 
-  it('keeps the items a build does not mention', () => {
+  it('keeps the ranks the gear has whatever build is tried', () => {
     const g = atGate();
-    // No equipment listed: the climber keeps everything they wear.
-    expect(forecast(g.save, { build: buildOf(g, { equipment: {} }) })).toEqual(forecast(g.save));
+    const bare = forecast(g.save, { build: buildOf(g) });
+    expect(bare).toEqual(forecast(g.save));
+    raise(g, 5);
+    // The build names forms only: the ranks come from the save.
+    expect(forecast(g.save, { build: buildOf(g) })).toEqual(forecast(g.save));
+    expect(forecast(g.save, { build: buildOf(g) })).not.toEqual(bare);
   });
 
   it('counts a clear as every room plus the health left at the end', () => {
@@ -205,15 +204,13 @@ describe('differs', () => {
     expect(differs(10, 10.5, 0.3, 0.3)).toBe(false);
   });
 
-  it('sees a slightly better roll on an item as noise, and a much better weapon or a stat point as real', () => {
+  it('sees raised gear or a stat point as real', () => {
     const g = atGate();
     const now = forecast(g.save);
-    const better = forecast(g.save, { build: buildOf(g, { equipment: { weapon: sword(8) } }) });
+    const geared: Game = JSON.parse(JSON.stringify(g)) as Game;
+    raise(geared, 5);
+    const better = forecast(geared.save);
     expect(differs(better.depth, now.depth, better.depthError, now.depthError)).toBe(true);
-    const plain: Item = { ...sword(3), quality: { stat: 'power', bonus: 0.05 } };
-    const before = forecast(g.save, { build: buildOf(g, { equipment: { weapon: plain } }) });
-    const rolled = forecast(g.save, { build: buildOf(g, { equipment: { weapon: { ...plain, quality: { stat: 'power', bonus: 0.06 } } } }) });
-    expect(differs(rolled.depth, before.depth, rolled.depthError, before.depthError)).toBe(false);
     // A level gives one point, and one point should show.
     hero(g).level = 2;
     hero(g).points.power = 1;
@@ -248,13 +245,26 @@ describe('buildKey', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 }, skills: [...c.skills], equipment: { weapon: sword(5) } };
+    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 }, skills: [...c.skills], form: { ...c.form, weapon: 'axe' } };
     const tried = buildKey(c, 'crooked', build);
     expect(tried).not.toBe(buildKey(c, 'crooked'));
-    // Put the pieces on in another order than the slots are listed in.
-    const worn = c.equipment;
-    c.equipment = { armor: worn.armor, weapon: build.equipment.weapon, offhand: worn.offhand };
+    // Put the pieces together in another order than they are listed in.
+    const had = c.form;
+    c.form = { armor: had.armor, weapon: build.form.weapon, offhand: had.offhand };
     c.points = { speed: 0, power: 1, armor: 1, health: 0 };
     expect(buildKey(c, 'crooked')).toBe(tried);
+  });
+
+  it('changes when the gear is raised, strengthened or reforged', () => {
+    const g = atGate();
+    const c = hero(g);
+    const keys = new Set([buildKey(c, 'crooked')]);
+    c.ranks[GEAR_LINES[c.classId][0].id] = 1;
+    keys.add(buildKey(c, 'crooked'));
+    c.sig.weapon = 1;
+    keys.add(buildKey(c, 'crooked'));
+    c.reforged.armor = 1;
+    keys.add(buildKey(c, 'crooked'));
+    expect(keys.size).toBe(4);
   });
 });

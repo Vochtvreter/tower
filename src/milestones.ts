@@ -17,10 +17,10 @@ export interface Milestone {
 const ALL: Milestone[] = [
   { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours.' },
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
-  { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold and an item.' },
+  { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold.' },
   { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
   { id: 'level', title: 'First level up', text: 'Each level gives a stat point to place in the build planner, and the next row of the skill tree opens at level 2.' },
-  { id: 'loot', title: 'First item found', text: 'It is in your collection, which the build planner lists by slot, and worn if the slot was empty.' },
+  { id: 'loot', title: 'First materials found', text: 'Monsters drop what your gear is raised with. Spend it on your three pieces in the build planner.' },
 ];
 
 /** Only one is shown after a climb, so the gate card stays short; the rest wait for a later climb that earns them again. */
@@ -52,7 +52,7 @@ export function newMilestones(result: RunResult, towerId: string, levels: number
     treasure: passed.has('treasure'),
     reward: result.reward > 0,
     level: levels > 0,
-    loot: result.loot.length > 0,
+    loot: Object.keys(result.mats).length > 0,
   };
   return ALL.filter((m) => earned[m.id] && !seen.includes(m.id)).slice(0, PER_CLIMB);
 }

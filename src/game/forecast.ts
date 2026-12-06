@@ -3,10 +3,10 @@
  * (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
  */
 
-import { T_GATE, TOWERS, TOWER_ORDER } from './data';
+import { GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
 import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { PIECES, STAT_IDS } from './types';
 
 /**
  * Forecasts: play the next climb ahead of time on a copy of the save, to show
@@ -64,7 +64,7 @@ export interface Forecast {
 }
 
 export interface SimulateOptions {
-  /** Forecast as if the climber had these points, skills and items instead of their own. */
+  /** Forecast as if the climber had these points, skills and forms instead of their own. */
   build?: Build | null;
   towerId?: string;
   /** Index of the first climb to play. Each index has its own fixed dice. */
@@ -94,18 +94,8 @@ function climbSeed(n: number): number {
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
-  // Points and items are listed in a fixed order so the same build always gives the same key.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
-}
-
-/** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */
-function wornBy(c: Character, build: Build): Character['equipment'] {
-  const out: Character['equipment'] = {};
-  for (const slot of SLOTS) {
-    const item = build.equipment[slot] ?? c.equipment[slot];
-    if (item) out[slot] = item;
-  }
-  return out;
+  // Points, forms and gear are listed in a fixed order so the same build always gives the same key.
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, PIECES.map((p) => [b.form[p], c.sig[p], c.reforged[p]]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -138,15 +128,9 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     g.save.autoClimb = false;
     const c = hero(g);
     if (options.build) {
-      c.equipment = wornBy(c, options.build);
+      c.form = { ...options.build.form };
       c.points = { ...options.build.points };
       c.skills = [...options.build.skills];
-    }
-    // What is worn is the collection's one of its kind, so a find must beat it to take its place.
-    for (const item of Object.values(c.equipment)) {
-      const at = g.save.collection.findIndex((i) => i.base === item.base);
-      if (at >= 0) g.save.collection[at] = item;
-      else g.save.collection.push(item);
     }
     const goldBefore = g.save.gold;
     const xpBefore = xpEarned(c.level, c.xp);
