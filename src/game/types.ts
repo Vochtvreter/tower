@@ -152,8 +152,10 @@ export interface Enemy {
   scale: number;
   /** How big that usual hit counts against armor at this depth (`hitSize`); missing in older saves, where it was HIT_SIZE. */
   heft?: number;
-  /** Seconds this enemy has been fighting. */
+  /** Seconds this enemy has been fighting. The hard enrage counts from here, and nothing sets it back. */
   age: number;
+  /** When its fury was last knocked out of it (Shield Bash), in `age` seconds: fury counts from here. Missing until then. */
+  calmed?: number;
   /** Swings made enraged (past `ENRAGE_AFTER`): each doubles the hit. Missing until the first. */
   rage?: number;
   armor: number;

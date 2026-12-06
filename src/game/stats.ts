@@ -181,7 +181,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
         return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(at('cleave'))} power.`;
       }
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(at('bashStun'))} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(at('bashStun'))} and knock the fury out of it: its fury starts over (the enrage does not). The stun does not land on an enemy still stunned or just out of a stun.`;
     case 'ironwill':
       return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * at('ironwillMaxHit')))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(at('ironwill'))} higher.`;
     case 'secondwind':

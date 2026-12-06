@@ -66,8 +66,8 @@ describe('sounds of a climb', () => {
     beginClimb(g);
     listen(g, (x) => x.run!.phase === 'dead');
     const heard = listen(g, (x) => x.run!.phase === 'gate');
-    // Floor 1 was never beaten, so there is no personal best to announce either.
-    expect(heard).toEqual([]);
+    // Nothing from the climb plays again; a new best floor, if this climb set one, is the one thing announced.
+    expect(heard).toEqual(g.run!.result?.newBest ? ['best'] : []);
   });
 });
 

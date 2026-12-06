@@ -627,7 +627,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
-  const fury = furyOf(e.age ?? 0);
+  const fury = furyOf((e.age ?? 0) - (e.calmed ?? 0));
   const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
@@ -788,8 +788,8 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         run.cds[id] = full;
         const e = run.enemy;
         stunFor(e, ranked(stats.ranks, 'bashStun'));
-        // Knocked back: the enemy's fury starts over.
-        e.age = 0;
+        // Knocked back: the enemy's fury starts over. The enrage does not: it counts the whole fight.
+        e.calmed = e.age ?? 0;
         // War Cry: the bash is also a roar, and the enemy hits softer for a while.
         if (uses(c, 'warcry')) {
           e.weak = n.warcryTime;

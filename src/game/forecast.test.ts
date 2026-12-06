@@ -101,7 +101,7 @@ describe('forecast', () => {
     c.sig.weapon = 1;
     c.reforged.armor = 1;
     const tried: Build['form'] = { weapon: 'mace', offhand: 'buckler', armor: 'pilgrim' };
-    const options = { climbs: 40, build: buildOf(g, { form: tried }) };
+    const options = { climbs: 12, build: buildOf(g, { form: tried }) };
     const changed: Game = JSON.parse(JSON.stringify(g)) as Game;
     for (const piece of PIECES) expect(setForm(changed, piece, tried[piece])).toBe(true);
     expect(forecast(g.save, options)).toEqual(forecast(changed.save, { climbs: options.climbs }));

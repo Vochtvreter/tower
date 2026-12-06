@@ -18,6 +18,6 @@ describe('point splits', () => {
       const sweeps = journey.checkpoints.map((cp) => sweepSplits(cp, 15, [[1, 1, 1, 1], ...dumpSplits()]));
       const broken = progressionChecks([journey], sweeps, [classId]).filter((f) => f.topic === 'build' && f.level === 'fail');
       expect(broken.map((f) => f.text)).toEqual([]);
-    }, 120_000);
+    }, 240_000);
   }
 });

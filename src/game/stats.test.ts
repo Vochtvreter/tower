@@ -323,6 +323,8 @@ describe("the knight's answers to tower II", () => {
     e.hp = e.maxHp * 100;
     g.run!.cds.bash = 0.01;
     for (let t = 0; t < 0.2; t += 0.05) step(g, 0.05);
-    expect(e.age).toBeLessThan(1);
+    // Fury counts from the bash; the fight's own clock, which the hard enrage reads, runs on.
+    expect(e.age - (e.calmed ?? 0)).toBeLessThan(1);
+    expect(e.age).toBeGreaterThan(30);
   });
 });
