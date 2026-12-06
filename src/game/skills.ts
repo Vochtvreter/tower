@@ -73,18 +73,20 @@ const SKILL_NUMBERS = {
    * Stat points that strengthen skills (`skillLean` in stats.ts): each number is
    * how much stronger the skill is with every stat point in that stat, as a
    * share of all the climber's points (half the points in armor and
-   * bashArmor 1 make the stun 1.5x). 0 leaves the skill as it was.
+   * bashArmor 1 make the stun 1.5x). 0 leaves the skill as it was. They
+   * stand in for the cooldowns speed no longer takes off as steeply
+   * (TEMPO_POWER), so a build gets its skills' strength from its lean.
    */
   /** Armor lengthens Shield Bash's stun. */
-  bashArmor: 0,
+  bashArmor: 1.25,
   /** Armor makes Bulwark hold more blows (1 + this x the armor share, the fraction carried over to the next raise). */
-  bulwarkArmor: 0,
+  bulwarkArmor: 2,
   /** Power lengthens Glacial Tomb's freeze. */
-  tombPower: 0,
+  tombPower: 1.5,
   /** Power lengthens Frost Script's slow. */
-  frostPower: 0,
+  frostPower: 1.5,
   /** Health makes Ward Page's ward bigger. */
-  wardHealth: 0,
+  wardHealth: 1.5,
 };
 
 /**

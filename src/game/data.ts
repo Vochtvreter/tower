@@ -992,8 +992,13 @@ export let GOLD_ROLL_MIN = 0.8;
 export let GOLD_ROLL_SPAN = 0.4;
 /** A crit's damage, as a multiple of a plain hit (items' `critDamage` adds to it). */
 export let CRIT_MULT = 2;
-/** Skills feel speed to this power (0.5: the square root), so a speed build cannot keep Bulwark up nonstop. */
-export let TEMPO_POWER = 0.5;
+/**
+ * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
+ * Knight kept Bulwark up nearly nonstop and cleared the Ziggurat in a fifth of
+ * the time; stat points now strengthen skills instead (`bashArmor` and the
+ * rest in `SKILL_NUMBERS`).
+ */
+export let TEMPO_POWER = 0.25;
 /** Chance that a combat room holds three enemies instead of two. */
 export let ROOM_THREE_CHANCE = 0.45;
 /** Caps on the chance to avoid a hit and on cooldown haste. */

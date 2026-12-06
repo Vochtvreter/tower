@@ -117,7 +117,7 @@ describe('what each stat is for', () => {
     expect(t).toBeLessThan(ENRAGE_AFTER + 120);
   });
 
-  it('speed brings skills back sooner, half as strongly as it speeds up hits', () => {
+  it('speed brings skills back sooner, by the fourth root of how much faster the hits come', () => {
     const g = knight(8, 0);
     const slow = heroStats(hero(g));
     const c = hero(g);
@@ -126,7 +126,7 @@ describe('what each stat is for', () => {
     const fast = heroStats(c);
     expect(fast.speed / CLASSES.knight.base.speed).toBeGreaterThan(1.8);
     expect(skillCooldown(fast, 'bash')).toBeLessThan(skillCooldown(slow, 'bash'));
-    expect(skillCooldown(slow, 'bash') / skillCooldown(fast, 'bash')).toBeCloseTo(Math.sqrt(fast.speed / slow.speed), 2);
+    expect(skillCooldown(slow, 'bash') / skillCooldown(fast, 'bash')).toBeCloseTo((fast.speed / slow.speed) ** TEMPO_POWER, 2);
     expect(skillCooldown(slow, 'bash')).toBeCloseTo(SKILLS.bash.cooldown!, 5);
   });
 });

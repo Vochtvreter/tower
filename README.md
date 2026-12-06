@@ -75,12 +75,20 @@ build planner, one button away. The climb keeps running while you plan.
     the hit's damage as its size, so big hits (power, crits, Cleave, Meteor
     Verse) punch through Bone Guards, Gargoyles and bosses where quick small
     hits glance off.
-  - **Speed**: hits per second, and skills come back sooner too, by the square
-    root of how much faster you are than your class's base speed.
+  - **Speed**: hits per second, and skills come back a little sooner too, by the
+    fourth root of how much faster you are than your class's base speed.
+
+  Where your points go also strengthens skills, by that stat's share of all
+  your points: armor lengthens Shield Bash's stun and lets Bulwark turn aside
+  more blows before it drops (two with half your points in armor, three with
+  all of them); power lengthens Glacial Tomb's freeze and Frost Script's
+  slow; health makes Ward Page's ward bigger.
 
   After the first 5 seconds of a fight, enemies hit 3% harder for every
   second it lasts, up to twice as hard, so ending fights
-  quickly is a defense of its own, one that health cannot buy. Items can also
+  quickly is a defense of its own, one that health cannot buy. A fight that
+  runs past a minute enrages the enemy: from then on every blow hits twice as
+  hard as the last, so no fight goes on forever. Items can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
