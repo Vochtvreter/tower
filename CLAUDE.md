@@ -162,7 +162,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   does (see `simulate`).
 - Meditation (`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`)
   is the one place the game looks for a build for the player: stat points,
-  owned gear, or both in turn, for free, at the gate between climbs (the
+  owned gear, or both in turn, for a goal the player picks (`Goal`: deeper,
+  experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
+  gate between climbs (the
   climb waits while `ui.meditation` is set; the main screen underneath is
   inert and held). The search generators only ask for climbs and never play
   one, so tests feed them made-up tallies; every want says why it is played

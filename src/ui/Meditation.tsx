@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, ITEM_KINDS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Forecast, Tally } from '../game/forecast';
-import { gearToWeigh, meditationProblem, searchBudget } from '../game/optimize';
-import type { Gear, MeditationMode, Points, Why } from '../game/optimize';
+import { gearToWeigh, goalScore, meditationProblem, searchBudget } from '../game/optimize';
+import type { Gear, Goal, MeditationMode, Points, Why } from '../game/optimize';
 import { hero, itemName, towerOpen } from '../game/sim';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
@@ -64,6 +64,35 @@ const MODES: { id: MeditationMode; name: string; text: string }[] = [
   },
 ];
 
+const GOAL_WORDS: { id: Goal; name: string; text: string }[] = [
+  { id: 'depth', name: 'Deeper', text: 'The build that climbs furthest. Pick it to push for a new floor or the clear.' },
+  {
+    id: 'xp',
+    name: 'Experience',
+    text: 'The build that earns the most experience a minute, the wait at the gate counted. At a wall no build clears, and the deepest one is often the slowest to grow.',
+  },
+  { id: 'gold', name: 'Gold', text: 'The build that earns the most gold a minute, the wait at the gate counted.' },
+];
+
+/** A build's figure for the goal, in words: a floor reached, or experience or gold a minute. */
+function goalText(goal: Goal, towerId: string, value: number): string {
+  if (goal === 'xp') return `${shortNum(value)} XP/min`;
+  if (goal === 'gold') return `${shortNum(value)} gold/min`;
+  return floorText(towerId, value);
+}
+
+const shortNum = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${Math.round(n)}`);
+
+/** How sure a build's figure is: about 95% of the time the true one is within this much. */
+function goalSpread(t: Tally, goal: Goal): number {
+  if (goal === 'depth') return spread(t);
+  if (t.climbs < 2) return goalScore(t, goal) * 0.5;
+  const sums = goal === 'xp' ? t.xp : t.gold;
+  const m = sums[0] / t.climbs;
+  const sd = Math.sqrt(Math.max(0, sums[1] / t.climbs - m * m));
+  return (1.96 * sd) / Math.sqrt(t.climbs) / (t.elapsed / t.climbs / 60);
+}
+
 const DEPTHS: { id: Depth; name: string; text: string }[] = [
   {
     id: 'brief',
@@ -114,6 +143,14 @@ const tallyOf = (t: Tried, final: boolean) => (final && t.fresh ? t.fresh : t.ta
 function reaches(f: Forecast): string {
   if (f.depth >= f.totalRooms) return `clears the tower with ${Math.round((f.depth - f.totalRooms) * 100)}% health left`;
   return `reaches ${averageEnd(f)}`;
+}
+
+/** The answer in the goal's terms: how far it gets, or what it earns a minute, against the build the climber has. */
+function answer(goal: Goal, best: Forecast, start: Forecast): string {
+  if (goal === 'depth') return `On average this ${reaches(best)}; the build you have ${reaches(start)}.`;
+  const what = goal === 'xp' ? 'experience' : 'gold';
+  const rate = (f: Forecast) => fmtNum(Math.round(goal === 'xp' ? f.xpPerMinute : f.goldPerMinute));
+  return `This earns ${rate(best)} ${what} a minute and ${reaches(best)}; the build you have earns ${rate(start)} and ${reaches(start)}.`;
 }
 
 function question(why: Why, name: string): string {
@@ -260,7 +297,7 @@ function usePresenter(m: Meditation | null): Shown {
             break;
           }
           if (p.current) {
-            const best = bestSoFar(p.builds);
+            const best = bestSoFar(p.builds, m.config.goal);
             p.verdict = best && best.key === p.current.key ? { text: 'Best so far', good: true, at: now } : { text: 'Not better', good: false, at: now };
           }
           p.current = { key: e.key, why: e.why, at: now };
@@ -391,6 +428,16 @@ function Choices() {
           );
         })}
 
+        <span class="med-label">What for</span>
+        <div class="med-words">
+          {GOAL_WORDS.map((g) => (
+            <button type="button" key={g.id} class={`med-word ${u.goal === g.id ? 'on' : ''}`} aria-pressed={u.goal === g.id} onClick={() => chooseMeditation({ goal: g.id })}>
+              {g.name}
+            </button>
+          ))}
+        </div>
+        <p class="med-dim">{GOAL_WORDS.find((g) => g.id === u.goal)!.text}</p>
+
         <span class="med-label">For the climb of</span>
         <div class="med-words">
           {towers.map((id) => (
@@ -430,7 +477,8 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   const tower = TOWERS[towerId];
   const now = performance.now();
   const final = [...builds.values()].some((t) => t.fresh);
-  const best = bestSoFar(builds);
+  const goal = m.config.goal;
+  const best = bestSoFar(builds, goal);
   const start = builds.get(m.startKey) ?? null;
   const resultKey = m.result ? keyFor(m.result.points, resultGear(m)) : null;
   // When done: yours against what was found. Before: the build on screen against the best so far.
@@ -468,12 +516,16 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
 
   // Every build weighed, best first, with the start always on the list.
   const pool = [...builds.values()].filter((t) => tallyOf(t, final || done));
-  const ranked = pool.sort((a, b) => mean(tallyOf(b, final || done)!) - mean(tallyOf(a, final || done)!));
+  const score = (t: Tried) => goalScore(tallyOf(t, final || done)!, goal);
+  const ranked = pool.sort((a, b) => score(b) - score(a));
   let board = ranked.slice(0, 8);
   if (start && !board.includes(start)) board = [...board.slice(0, 7), start];
-  const means = board.map((t) => mean(tallyOf(t, final || done)!));
-  const lo = Math.max(0, Math.floor(Math.min(...means, Infinity) - 1));
-  const hi = Math.max(lo + 2, Math.ceil(Math.max(...means, 0) + 1));
+  const means = board.map(score);
+  // Depth is drawn in whole rooms around the builds; a rate from a little under the lowest to a little over the highest.
+  const lowest = Math.min(...means, Infinity);
+  const highest = Math.max(...means, 0);
+  const lo = goal === 'depth' ? Math.max(0, Math.floor(lowest - 1)) : Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02);
+  const hi = goal === 'depth' ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
   const xOf = (d: number) => 120 + ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 190;
 
   const stages = stagesFor(m.config.mode);
@@ -579,7 +631,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
             {cur && <BuildGlyphs points={cur.points} gear={cur.gear} m={m} against={shown?.why.kind === 'move' && best ? best.points : null} />}
             <div class="med-pips">
               {curT && Array.from({ length: Math.min(40, curT.climbs) }, (_, i) => <i key={i} />)}
-              <span>{curT ? `${fmtNum(curT.climbs)} climbs · reaches ${floorText(towerId, mean(curT))}` : ''}</span>
+              <span>{curT ? `${fmtNum(curT.climbs)} climbs · reaches ${floorText(towerId, mean(curT))}${goal === 'depth' ? '' : ` · ${goalText(goal, towerId, goalScore(curT, goal))}`}` : ''}</span>
             </div>
             {verdict && now - verdict.at < 900 && (
               <span key={verdict.at} class={`med-verdict ${verdict.good ? 'good' : ''}`}>
@@ -601,8 +653,8 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
         <span class="med-dim">Best first. The glow is how sure: more climbs, tighter glow.</span>
         {board.map((t) => {
           const tl = tallyOf(t, final || done)!;
-          const d = mean(tl);
-          const w = spread(tl);
+          const d = goalScore(tl, goal);
+          const w = goalSpread(tl, goal);
           const isStart = t.key === m.startKey;
           const isBest = top?.key === t.key;
           const color = isStart ? '#6c9bf0' : isBest ? look.accent : '#9a94c4';
@@ -653,7 +705,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
                   textShadow: `0 0 10px ${color}, 2px 2px 0 #0b0a14`,
                 })}
               >
-                {floorText(towerId, d)}
+                {goalText(goal, towerId, d)}
               </b>
               <small>{fmtNum(tl.climbs)}</small>
             </div>
@@ -740,7 +792,7 @@ function Found({ m }: { m: Meditation }) {
       <BuildGlyphs points={r.points} gear={gear} m={m} against={m.config.mode !== 'gear' ? m.start.points : null} />
       <p class="med-question small">
         {better
-          ? `On average this ${reaches(r.best)}; the build you have ${reaches(r.start)}.${r.early ? ' Woken early, so it was judged on fewer climbs.' : ''}`
+          ? `${answer(m.config.goal, r.best, r.start)}${r.early ? ' Woken early, so it was judged on fewer climbs.' : ''}`
           : `Nothing beat the build you have by more than luck${r.early ? ' before waking' : ''}. Keep it.`}
       </p>
       <div class="med-buttons">

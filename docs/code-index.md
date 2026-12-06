@@ -48,7 +48,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
   - Types: `BuildForecast`
 - **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
-- **meditating.ts** (324 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, and holds that screen's actions.
+- **meditating.ts** (326 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, and holds that screen's actions.
   - Exports: `meditation`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `wakeEarly`, `stopMeditation`, `resultGear`, `openMeditation`, `chooseMeditation`, `showMeditationChoices`, `beginMeditation`, `wakeMeditation`, `riseFromMeditation`, `openMeditationInPlanner`
   - Types: `Depth`, `MeditationConfig`, `Tried`, `Meditation`
 - **milestones.ts** (65 lines): One-time firsts for the gate card, worked out from a climb's result and remembered in `save.firsts`.
@@ -128,8 +128,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `Tally`, `Forecast`, `SimulateOptions`
 - **items.ts** (192 lines): Items: what a kind grants and costs, how finds are rolled, and the collection.
   - Exports: `itemStats`, `itemEffect`, `itemCost`, `noEffects`, `itemName`, `itemSlot`, `canUse`, `itemRank`, `outranks`, `itemValue`, `sellValue`, `rollItem`, `owned`, `wouldKeep`, `storeItem`
-- **optimize.ts** (439 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and owned gear and settle on the build that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`).
-  - Exports: `goalFigure`, `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
+- **optimize.ts** (448 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and owned gear and settle on the build that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`).
+  - Exports: `GOALS`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
   - Types: `Points`, `Gear`, `MeditationMode`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`
 - **progression.ts** (1100 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
   - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `checkProgression`, `powerJobs`, `reportData`, `compareReports`, `CLASS_IDS`
@@ -246,7 +246,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (143 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (761 lines): The meditation screen: the choices, the search shown as it happened, and the answer to open in the planner.
+- **Meditation.tsx** (813 lines): The meditation screen: the choices, the search shown as it happened, and the answer to open in the planner.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`

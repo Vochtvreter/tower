@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
-import type { MeditationMode } from './game/optimize';
+import type { Goal, MeditationMode } from './game/optimize';
 import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
 import { SLOTS, STAT_IDS } from './game/types';
@@ -152,7 +152,7 @@ export const ui = {
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
-  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; mode: MeditationMode; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
+  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; mode: MeditationMode; goal: Goal; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
 };

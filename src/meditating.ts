@@ -7,8 +7,8 @@ import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Tally } from './game/forecast';
-import { MEDITATION_SCALE, gearChoices, meditate, searchBudget } from './game/optimize';
-import type { Gear, MeditationMode, Points, SearchResult, SearchStep, Why } from './game/optimize';
+import { MEDITATION_SCALE, gearChoices, goalScore, meditate, searchBudget } from './game/optimize';
+import type { Gear, Goal, MeditationMode, Points, SearchResult, SearchStep, Why } from './game/optimize';
 import { hero, touchGate } from './game/sim';
 import type { Build, Save } from './game/types';
 import { SLOTS, STAT_IDS } from './game/types';
@@ -26,6 +26,8 @@ export type Depth = 'brief' | 'deep' | 'long';
 
 export interface MeditationConfig {
   mode: MeditationMode;
+  /** What for: the deepest climbs, or the most experience or gold a minute. */
+  goal: Goal;
   towerId: string;
   depth: Depth;
 }
@@ -99,15 +101,15 @@ function record(m: Meditation, w: SearchStep['wants'][number], tally: Tally) {
   m.log.push({ key, points: w.points, gear: w.gear, why: w.why, fresh: w.fresh, tally });
 }
 
-/** The best build so far by its climbs: the deciding ones once there are any. */
-export function bestSoFar(builds: Map<string, Tried>): Tried | null {
+/** The best build so far for the goal by its climbs: the deciding ones once there are any. */
+export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth'): Tried | null {
   let best: Tried | null = null;
   let bestDepth = -Infinity;
   const finals = [...builds.values()].filter((t) => t.fresh && t.fresh.climbs > 0);
   const pool = finals.length ? finals : [...builds.values()].filter((t) => t.tally && t.tally.climbs >= 10);
   for (const t of pool) {
     const tally = finals.length ? t.fresh! : t.tally!;
-    const d = tally.depth[0] / tally.climbs;
+    const d = goalScore(tally, goal);
     if (d > bestDepth) {
       bestDepth = d;
       best = t;
@@ -123,7 +125,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   const start: Build = { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } };
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
   const budget = searchBudget(game);
-  const search = meditate(config.mode, budget, { points: start.points, gear: start.equipment }, gearChoices(save, start.equipment), { scale: MEDITATION_SCALE[config.depth] });
+  const search = meditate(config.mode, budget, { points: start.points, gear: start.equipment }, gearChoices(save, start.equipment), { scale: MEDITATION_SCALE[config.depth], goal: config.goal });
   const m: Meditation = {
     config,
     start,
@@ -257,7 +259,7 @@ export function openMeditation(): void {
   act(() => {
     if (!game.run || game.run.phase !== 'gate') return;
     const last = ui.meditation;
-    ui.meditation = { screen: 'config', mode: last?.mode ?? 'points', towerId: game.run.towerId, depth: last?.depth ?? 'deep' };
+    ui.meditation = { screen: 'config', mode: last?.mode ?? 'points', goal: last?.goal ?? 'depth', towerId: game.run.towerId, depth: last?.depth ?? 'deep' };
     ui.tip = null;
   });
 }
@@ -282,7 +284,7 @@ export function beginMeditation(): void {
     const u = ui.meditation;
     if (!u) return;
     u.screen = 'run';
-    const ok = startMeditation({ mode: u.mode, towerId: u.towerId, depth: u.depth }, () => act(() => {
+    const ok = startMeditation({ mode: u.mode, goal: u.goal, towerId: u.towerId, depth: u.depth }, () => act(() => {
       if (ui.meditation) ui.meditation.screen = meditation?.result ? 'done' : 'idle';
     }));
     if (!ok) u.screen = 'idle';

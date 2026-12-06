@@ -46,15 +46,25 @@ export type Gear = Partial<Record<Slot, Item>>;
 export type MeditationMode = 'points' | 'gear' | 'both';
 /**
  * What meditation looks for: the deepest climbs (`depth`), or the most
- * experience a minute, the wait at the gate counted (`xp`). At a wall no split
- * clears, and the deepest one is often the one that grows slowest, so a climber
- * who cannot clear yet does better to meditate for experience.
+ * experience (`xp`) or gold (`gold`) a minute, the wait at the gate counted.
+ * At a wall no split clears, and the deepest one is often the one that grows
+ * slowest, so a climber who cannot clear yet does better to meditate for
+ * experience.
  */
-export type Goal = 'depth' | 'xp';
+export type Goal = 'depth' | 'xp' | 'gold';
+export const GOALS: Goal[] = ['depth', 'xp', 'gold'];
 
 /** A forecast's figure for a goal, with its standard error. */
 export function goalFigure(f: Forecast, goal: Goal = 'depth'): [value: number, error: number] {
-  return goal === 'xp' ? [f.xpPerMinute, f.xpError] : [f.depth, f.depthError];
+  if (goal === 'xp') return [f.xpPerMinute, f.xpError];
+  if (goal === 'gold') return [f.goldPerMinute, f.goldError];
+  return [f.depth, f.depthError];
+}
+
+/** A tally's figure for a goal: rooms reached a climb, or experience or gold a minute. */
+export function goalScore(t: Tally, goal: Goal = 'depth'): number {
+  if (goal === 'depth') return t.depth[0] / t.climbs;
+  return (goal === 'xp' ? t.xp[0] : t.gold[0]) / Math.max(1e-9, t.elapsed / 60);
 }
 
 /** Why a build is being played: what the meditation screen says it is looking at. */
@@ -207,8 +217,7 @@ export class Trials {
   }
   /** How well a build does at the goal, by the climbs played so far. */
   score(p: Points, g: Gear): number {
-    const t = this.seen.get(keyOf(p, g))!.tally;
-    return this.goal === 'xp' ? t.xp[0] / Math.max(1e-9, t.elapsed / 60) : t.depth[0] / t.climbs;
+    return goalScore(this.seen.get(keyOf(p, g))!.tally, this.goal);
   }
   /** Bring every build in `list` up to `climbs` climbs (on fresh dice, when `fresh`). */
   *play(list: Try[], climbs: number, progress: [number, number], fresh = false): Generator<SearchStep, void, Tally[]> {

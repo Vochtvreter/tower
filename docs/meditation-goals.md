@@ -1,7 +1,10 @@
 # Meditation goals: what time is for
 
-A design for the Upgrades rework (`docs/material-rework.md`). Nothing here is
-built yet.
+A design for the Upgrades rework (`docs/material-rework.md`). Built so far:
+the goals Deeper, Experience and Gold (`Goal` in `src/game/optimize.ts`, the
+"What for" row on the meditation screen). Not built: material and upgrade
+goals (the rework is not in the game yet), "any open tower", and goals with an
+end that stop the climber.
 
 ## The aim
 
