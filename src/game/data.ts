@@ -18,6 +18,8 @@ export interface ClassDef {
   accent: string;
   /** Stats before any points or gear. Levels add nothing on their own: they bring points to spend. */
   base: Record<StatId, number>;
+  /** What a level adds to each stat at first; later levels add more (`growthAt`). */
+  growth: Record<StatId, number>;
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
   /** The form each of its pieces starts in. */
@@ -43,6 +45,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
     accent: '#ffb84a',
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
+    growth: { health: 100, armor: 17, power: 10, speed: 0.085 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
     gearText: { weapon: 'Blades, greataxes and maces', offhand: 'Tower shields or bucklers', armor: "Plate or a berserker's harness" },
@@ -59,6 +62,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     tagline: 'Casts from books. Fragile, but ends fights fast with written spells.',
     accent: '#3fe0c5',
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
+    growth: { health: 106, armor: 7.5, power: 14.5, speed: 0.094 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
     gearText: { weapon: 'Grimoires, folios and psalters', offhand: 'Ward codices or focus orbs', armor: 'Robes or windcloaks' },
@@ -73,19 +77,34 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 /** Every class, in the order they are shown. */
 export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
 
-/** What one spent stat point buys. A level gives only one, so each one should be felt. */
-export const POINT_VALUE: Record<StatId, number> = {
-  health: 225,
-  armor: 40,
-  power: 24,
-  speed: 0.3,
-};
-
 /**
- * Every level gives this many points; it is all a level gives, so how they are
- * spent is the build. Levels are slow (`xpToNext`), so each one is an event.
+ * A level is bought with experience (`levelUp` in `sim.ts`); nothing levels a
+ * climber for them. It gives the class's growth in every stat, a little more
+ * each level, and one stat point. With about thirty levels in the five
+ * towers, each one is an event.
  */
 export let POINTS_PER_LEVEL = 1;
+/** A spent stat point adds this share to its stat's whole total, growth and gear included. */
+export let POINT_SHARE = 0.02;
+/** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
+export let GROWTH_CURVE = 0.05;
+/** No climber passes this level in these towers; experience past it is kept for other uses. */
+export let LEVEL_CAP = 35;
+
+/** What a class's levels have added to each stat by `level`. */
+export function growthAt(classId: ClassId, level: number): Record<StatId, number> {
+  const n = Math.max(0, level - 1);
+  const f = n * (1 + GROWTH_CURVE * n);
+  const per = CLASSES[classId].growth;
+  return { health: per.health * f, armor: per.armor * f, power: per.power * f, speed: per.speed * f };
+}
+
+/** What buying the next level adds to each stat. */
+export function growthNext(classId: ClassId, level: number): Record<StatId, number> {
+  const now = growthAt(classId, level);
+  const next = growthAt(classId, level + 1);
+  return { health: next.health - now.health, armor: next.armor - now.armor, power: next.power - now.power, speed: next.speed - now.speed };
+}
 
 /**
  * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
@@ -152,25 +171,22 @@ export function statText(stat: BonusStat, value: number): string {
 }
 
 /**
- * XP from one level to the next. A tower takes about a dozen levels: the first
- * is cleared around level 11, the second around 27. Fitted so that, for the
- * same XP, the stat points add up to what the old curve (2.5 times as many
- * levels, 4 points each a twelfth the size) gave from level 5 on.
+ * What the next level costs in experience. Experience from kills grows fast
+ * with depth, so the price does too: a climber is about level 6 at the first
+ * tower's top, 11 at the second's and near 30 at the fifth's, and levels come
+ * slower the further they go.
  */
 export function xpToNext(level: number): number {
   if (level === 1) return FIRST_LEVEL_XP;
   return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER));
 }
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
-export let XP_CURVE_BASE = 260;
-export let XP_CURVE_POWER = 1.7;
+export let XP_CURVE_BASE = 110;
+export let XP_CURVE_POWER = 3.36;
 
 /**
  * The first level comes cheap, around the fourth climb (third to seventh),
- * so a new climber has a point to spend and a skill row open early; the
- * curve would ask 260, about the sixth. Cheaper rushes the first floors: the
- * first point opens floor 3, and at 30 XP floor 6 came on climb 8 instead of
- * about 10.
+ * so a new climber has a level to buy and a skill row open early.
  */
 export let FIRST_LEVEL_XP = 100;
 
@@ -271,16 +287,16 @@ export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
     { level: 2, role: 'Control', skills: ['bash', 'warcry'] },
     { level: 3, role: 'Guard', skills: ['ironwill', 'riposte'] },
     { level: 4, role: 'Recovery', skills: ['secondwind', 'unbroken'] },
-    { level: 8, role: 'Last line', skills: ['bulwark', 'laststand'] },
-    { level: 14, role: 'Finisher', skills: ['rend', 'executioner'] },
+    { level: 6, role: 'Last line', skills: ['bulwark', 'laststand'] },
+    { level: 9, role: 'Finisher', skills: ['rend', 'executioner'] },
   ],
   spellwright: [
     { level: 1, role: 'Spell', skills: ['ember'] },
     { level: 2, role: 'Protection', skills: ['ward', 'siphon'] },
     { level: 3, role: 'Control', skills: ['frost', 'tomb'] },
     { level: 4, role: 'Power', skills: ['storm', 'meteor'] },
-    { level: 8, role: 'Binding', skills: ['mirror', 'lifebind'] },
-    { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
+    { level: 6, role: 'Binding', skills: ['mirror', 'lifebind'] },
+    { level: 9, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
 };
 
@@ -318,7 +334,7 @@ export function skillLevel(skillId: string): number {
  * gold: this much per climber level, doubled for every earlier reset. The
  * first clear of each tower takes one doubling back off.
  */
-export let TREE_RESET_PER_LEVEL = 250;
+export let TREE_RESET_PER_LEVEL = 900;
 
 export function treeResetCost(level: number, resets: number): number {
   return TREE_RESET_PER_LEVEL * level * 2 ** Math.max(0, resets);
@@ -1131,6 +1147,9 @@ export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number;
  */
 export const SCALAR_DIALS: Record<string, { family: string; get: () => number; set: (v: number) => void }> = {
   POINTS_PER_LEVEL: { family: 'levels', get: () => POINTS_PER_LEVEL, set: (v) => (POINTS_PER_LEVEL = v) },
+  POINT_SHARE: { family: 'levels', get: () => POINT_SHARE, set: (v) => (POINT_SHARE = v) },
+  GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
+  LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
   FIRST_LEVEL_XP: { family: 'levels', get: () => FIRST_LEVEL_XP, set: (v) => (FIRST_LEVEL_XP = v) },
   XP_CURVE_BASE: { family: 'levels', get: () => XP_CURVE_BASE, set: (v) => (XP_CURVE_BASE = v) },
   XP_CURVE_POWER: { family: 'levels', get: () => XP_CURVE_POWER, set: (v) => (XP_CURVE_POWER = v) },

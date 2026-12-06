@@ -122,10 +122,11 @@ describe('forecast', () => {
   it('counts a clear as every room plus the health left at the end', () => {
     const g = atGate();
     const c = hero(g);
-    c.level = 25;
-    c.points.power = 19;
-    c.points.health = 19;
-    c.points.armor = 12;
+    // Strong enough to clear every time, and not so strong that it arrives unhurt.
+    c.level = 12;
+    c.points.power = 3;
+    c.points.health = 3;
+    c.points.armor = 2;
     const f = forecast(g.save, { climbs: 3 });
     expect(f.clears).toBe(3);
     expect(f.totalRooms).toBe(ROOMS);

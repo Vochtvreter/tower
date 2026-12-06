@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAND_RANKS, CLASSES, GEAR_LINES, SIG_STEPS } from './game/data';
+import { BAND_RANKS, CLASSES, GEAR_LINES, LEVEL_CAP, SIG_STEPS, xpToNext } from './game/data';
 import { SAVE_VERSION, newCharacter, newSave } from './game/sim';
 import type { ClassId, Save } from './game/types';
 import { PIECES } from './game/types';
@@ -80,7 +80,15 @@ describe('reading the save', () => {
     for (const c of [knight, spellwright]) expect((c as unknown as Record<string, unknown>).equipment).toBeUndefined();
     // Forms follow what was worn; a piece with nothing worn (or nothing the game still has) keeps the class's own.
     expect(knight.form).toEqual({ weapon: 'axe', offhand: 'buckler', armor: CLASSES.knight.gear.armor });
-    expect(knight.level).toBe(20);
+    // Level 20 on the old curve (260 x level^1.7 past the first): its experience buys what it can on today's, and the rest is banked.
+    let xp = 100;
+    for (let l = 2; l < 20; l++) xp += Math.round(260 * Math.pow(l, 1.7));
+    let level = 1;
+    while (level < LEVEL_CAP && xp >= xpToNext(level)) xp -= xpToNext(level++);
+    expect(level).toBeGreaterThan(1);
+    expect(level).toBeLessThan(20);
+    expect(knight.level).toBe(level);
+    expect(knight.xp).toBe(xp);
     // The cleared tower's whole band, and half of the next for the six floors of twelve beaten there.
     const rank = BAND_RANKS + Math.floor((BAND_RANKS * 6) / 12);
     expect(knight.ranks).toEqual(Object.fromEntries(GEAR_LINES.knight.map((l) => [l.id, rank])));

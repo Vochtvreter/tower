@@ -6,24 +6,56 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## The gear rework is in the engine; its tools and its numbers are not caught up
+## The rework is in the engine in stages; its tools and its numbers are not caught up
 
-Found items are gone: each class has three fixed pieces raised with materials
-(`src/game/gear.ts`, design in `docs/material-rework.md`). What that leaves open:
+In so far: gear raised with materials (`src/game/gear.ts`, design in
+`docs/material-rework.md`), and levels bought with experience (about thirty,
+a cap of 35, growth per level, a point worth 2% of its stat). Still to come:
+skills that are always in use and trained with skill points, the retune, and
+the Upgrades screen. What that leaves open:
 
-- The planner's gear column (`src/ui/Gear.tsx`) is a plain working list. The
-  Upgrades screen of the design, the materials' art and the gear's art by stage
-  are not built.
-- The level curve is unchanged (levels still pass 100). The design's curve
-  (about 30 levels, a cap of 35) is not in the game.
+- The planner's gear column (`src/ui/Gear.tsx`) and its level block are plain
+  working controls. The Upgrades screen of the design, the materials' art and
+  the gear's art by stage are not built.
 - Nothing has been retuned on the real game yet. `npm run balance` on 4 seeds
-  (journeys only): every seed clears, the Knight in 17.8 game hours. It fails
-  three wall rules (Knight Beacon 46% of the climb on one floor, Knight
-  Ziggurat 41%, Spellwright Beacon 41%; line 40%) and warns that the Beacon
-  is quicker than the Fangs (Knight 132 against 194 minutes, Spellwright 171
-  against 187), the Needle no slower than the Ziggurat (299 against 303, 291
-  against 299), and the longest wait for a new floor passes an hour from the
-  Beacon on (up to 109 minutes typical in the Needle).
+  (dump sweeps, no skill swaps) with bought levels: every seed clears, about
+  24 game hours for the Knight and 23 for the Spellwright (medians by tower:
+  Knight 118, 231, 261, 472, 340 minutes; Spellwright 112, 192, 182, 278,
+  596). Levels at each tower's top: 6, 11 to 12, 16 to 17, 22 to 23, and 25
+  (Knight) or 31 (Spellwright). It fails four rules:
+  - a wall: the Knight spends 50% of the Needle on floor 11 (line 40%);
+  - parity in the Ziggurat: the Knight takes 1.70 times as long as the
+    Spellwright (472 against 278 minutes; line 1.5), and in the Needle the
+    other way round, 1.75 times (596 against 340);
+  - one stat doing every job: the Spellwright with every point in speed beats
+    an even split at 4 of 7 checkpoints.
+  It warns that the Knight's Needle is quicker than his Ziggurat and the
+  Spellwright's Beacon than her Fangs, that the longest wait for a new floor
+  passes an hour from the Beacon on (up to 167 minutes typical), and that
+  levels carry 68% to 90% of every tower's progress against 9% to 24% for
+  gear (line 65% for one system): gear upgrades do too little.
+- A stat point is worth little. At 2% of a stat, where the points go moves a
+  forecast by about a room in most places (dump sweeps on one journey a
+  class: every split within 1.5 rooms of even outside the Ziggurat, where the
+  Weighing makes a lean worth 2 to 6 rooms). The rule that an even split must
+  beat every all-in lean no longer fits points this small and now fails only
+  when one stat wins that way at most of a class's checkpoints
+  (`RULES.dumpShare`). Whether 2% is enough for a point to feel like a reward
+  is the owner's call once it can be played.
+- Skills no longer grow with the points' lean (`skillLean` in `stats.ts`
+  gives every build what an even one had). With a point at 2%, putting every
+  point in armor cost the Knight almost nothing and tripled Bulwark: it
+  forecast 23.4 rooms against 11.3 for an even split at the Needle's floor 8.
+  The numbers `bashArmor`, `bulwarkArmor`, `tombPower`, `frostPower` and
+  `wardHealth` are still there as a quarter-strength bonus; skill ranks are
+  to replace them.
+- A save from before bought levels keeps all its experience and is levelled
+  on the new curve (`fewLevels` in `save.ts`), points shrunk in proportion.
+  Its strength is not the same as before: growth is fixed by class where the
+  old points were the player's to place.
+- The skill rows' levels (2, 3, 4, 6, 9) and the tree reset's price (900 a
+  level) were only moved to fit the new levels, not tuned; both go when
+  skills are always in use.
 - The rule that no tower needs a lucky find (journeys keeping nothing above
   rare) was removed with rarities. Rares have a pity (`DROP_RARE`), but no rule
   plays a climber with the worst luck.
@@ -36,16 +68,11 @@ Found items are gone: each class has three fixed pieces raised with materials
   up, so the spell does nothing there. The old codex did the same, but it was
   a choice then.
 - The bot only ever reforges the weapon (one boss drop a tower, spent on the
-  first piece that can take it), and `splits.test.ts` lets off one finding by
-  name: Knight, Crooked Spire F12, every point in armor beats an even split by
-  0.3 rooms (22.3 against 22.0 over 80 climbs, on two of three seeds, at level
-  9 to 10 with eight or nine points).
-- `balance.test.ts` lets the Beacon be quicker than the Fangs (about 157
-  against 189 minutes on its seeds) until the retune.
-- The Spellwright's Ziggurat takes about 300 climbs and ends near level 112,
-  against the Knight's 63.
-- Every entry below was measured on the game with found items. The figures
-  need taking again before any of them is acted on.
+  first piece that can take it).
+- `balance.test.ts` lets the Beacon be quicker than the Fangs until the
+  retune, and its bounds are wide.
+- Every entry below was measured on the game with found items and levels past
+  100. The figures need taking again before any of them is acted on.
 
 ## The bot's point orders are wrong for the rework, and the class gaps follow from them
 

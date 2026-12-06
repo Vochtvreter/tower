@@ -315,6 +315,9 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .planner-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .planner-col .block.grow { flex: 1; min-height: 0; }
 .plan-point { display: flex; align-items: center; gap: 8px; padding: 3px 6px; background: var(--night); font-size: 22px; }
+/* The level block: what the next level gives, and the button that buys it. */
+.level-row { display: flex; align-items: center; gap: 10px; line-height: 1.1; }
+.level-row .btn { flex: none; }
 .plan-point-mid { min-width: 0; display: flex; flex-direction: column; gap: 3px; cursor: help; }
 /* Fixed widths, so a three-digit count or a big change does not push the buttons and bars out of line. */
 .plan-point b { flex: none; width: 36px; font-family: var(--pix); font-weight: 400; font-size: 15px; text-align: right; }

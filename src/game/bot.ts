@@ -6,7 +6,7 @@
 
 import { GEAR_LINES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, formsOf, hitSize } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, buyRank, buySig, resetTree, cleaveEvery, enterTower, hero, heroStats, reforge, setForm, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { allocate, beginClimb, buyRank, buySig, resetTree, cleaveEvery, enterTower, hero, heroStats, levelUp, reforge, setForm, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 
@@ -190,9 +190,11 @@ export function chooseForms(g: Game) {
   for (const piece of PIECES) if (c.form[piece] !== best[piece]) setForm(g, piece, best[piece]);
 }
 
-/** What a sensible player does at the gate: spend points, buy what the materials allow, take the forms that suit. */
+/** What a sensible player does at the gate: buy levels, spend points, buy what the materials allow, take the forms that suit. */
 export function manage(g: Game) {
   const c = hero(g);
+  // Every level the banked experience buys (a level is never worth holding back from).
+  while (!levelUp(g));
   fillTree(g);
   // Spread every point the way this tower's order says (points move freely).
   const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);

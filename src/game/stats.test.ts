@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, POINT_VALUE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf } from './data';
-import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, newGame, skillCooldown, step, unspentPoints } from './sim';
+import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
+import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, levelProblem, levelUp, levelsReady, newGame, skillCooldown, step, unspentPoints, xpEarned } from './sim';
+import { STAT_IDS } from './types';
 import type { Game } from './types';
 
 /** A knight at the gate with points spent, so fights last a while. */
@@ -14,11 +15,17 @@ function knight(level = 8, armorPoints = 0): Game {
   return g;
 }
 
-/** Walk into the first fight and stop just before the enemy's first swing lands. */
+/**
+ * Walk into the first fight and stop as it starts. The enemy is made too
+ * sturdy to fall: a climber's levels bring power too, and these tests are
+ * about the enemy's swings.
+ */
 function intoFight(g: Game) {
   beginClimb(g);
   for (let t = 0; t < 600 && !(g.run!.phase === 'fight' && g.run!.enemy); t += 0.05) step(g, 0.05);
   expect(g.run!.enemy).toBeTruthy();
+  const e = g.run!.enemy!;
+  e.hp = e.maxHp = e.maxHp * 1e6;
 }
 
 /** Health lost to the next enemy swing. Same seed in, same dice out, so two copies can be compared. */
@@ -33,18 +40,151 @@ function nextHit(g: Game): number {
 const copy = (g: Game): Game => JSON.parse(JSON.stringify(g)) as Game;
 
 describe('what each stat is for', () => {
-  it('levels bring points and nothing else', () => {
+  it("a level brings the class's growth in every stat and one point", () => {
     const g = knight(1);
-    const low = heroStats(hero(g));
-    hero(g).level = 12;
-    expect(unspentPoints(hero(g))).toBe(11 * POINTS_PER_LEVEL);
-    expect(heroStats(hero(g)).maxHp).toBe(low.maxHp);
-    expect(heroStats(hero(g)).power).toBe(low.power);
+    const c = hero(g);
+    // Some ranks in the health and armor lines, so the gear gives both.
+    Object.assign(c.ranks, { padding: 3, facing: 3 });
+    const low = heroStats(c);
+    const gear = gearTotals(c);
+    expect(gear.stats.health).toBeGreaterThan(0);
+    expect(gear.stats.armor).toBeGreaterThan(0);
+    c.level = 12;
+    expect(unspentPoints(c)).toBe(11 * POINTS_PER_LEVEL);
+    const grown = growthAt('knight', 12);
+    const high = heroStats(c);
+    // With no points placed, each stat is the class's base, its growth and the gear, less what the forms take.
+    const total = (stat: (typeof STAT_IDS)[number]) => (CLASSES.knight.base[stat] + grown[stat] + gear.stats[stat]) * (1 - gear.cost[stat]);
+    expect(Math.abs(high.maxHp - total('health'))).toBeLessThanOrEqual(1);
+    expect(Math.abs(high.armor - total('armor'))).toBeLessThanOrEqual(1);
+    for (const stat of STAT_IDS) expect(grown[stat], stat).toBeGreaterThan(0);
+    expect(high.maxHp).toBeGreaterThan(low.maxHp);
+    expect(high.power).toBeGreaterThan(low.power);
+    expect(high.armor).toBeGreaterThan(low.armor);
+    expect(high.speed).toBeGreaterThan(low.speed);
+    // Every level gives a little more than the last.
+    for (const stat of STAT_IDS) {
+      expect(growthNext('knight', 12)[stat], stat).toBeGreaterThan(growthNext('knight', 11)[stat]);
+      expect(growthAt('knight', 12)[stat] + growthNext('knight', 12)[stat], stat).toBeCloseTo(growthAt('knight', 13)[stat], 8);
+    }
+    expect(growthAt('knight', 1)).toEqual({ health: 0, armor: 0, power: 0, speed: 0 });
+  });
+
+  it("a point adds a share of its stat's whole total, growth and gear included", () => {
+    const g = knight(1);
+    const c = hero(g);
+    c.level = 12;
+    c.ranks.padding = 3;
+    const before = heroStats(c);
+    expect(gearTotals(c).stats.health).toBeGreaterThan(0);
     expect(allocate(g, 'health', 1)).toBe(true);
-    // A point is worth its full value less the share the gear's forms take of the stat.
-    const kept = 1 - gearTotals(hero(g)).cost.health;
-    expect(kept).toBeLessThan(1);
-    expect(Math.abs(heroStats(hero(g)).maxHp - (low.maxHp + POINT_VALUE.health * kept))).toBeLessThanOrEqual(1);
+    const one = heroStats(c);
+    expect(Math.abs(one.maxHp - before.maxHp * (1 + POINT_SHARE))).toBeLessThanOrEqual(1);
+    // Nothing else moves, and a second point adds as much as the first (they add up, they do not compound).
+    expect(one.power).toBe(before.power);
+    expect(one.armor).toBe(before.armor);
+    expect(allocate(g, 'health', 1)).toBe(true);
+    expect(Math.abs(heroStats(c).maxHp - before.maxHp * (1 + 2 * POINT_SHARE))).toBeLessThanOrEqual(1);
+    // The same share of a bigger stat is more health: a point is worth more at a higher level.
+    const gain = heroStats(c).maxHp - one.maxHp;
+    c.level = 20;
+    const high = heroStats(c).maxHp;
+    c.points.health++;
+    expect(heroStats(c).maxHp - high).toBeGreaterThan(gain);
+  });
+
+  it('experience is banked: nothing levels a climber until a level is bought', () => {
+    const g = knight(1);
+    const c = hero(g);
+    c.points = { health: 0, armor: 0, power: 0, speed: 0 };
+    // Many times what the first levels cost, earned in a climb.
+    beginClimb(g);
+    c.xp = xpToNext(1) + xpToNext(2) + xpToNext(3) - 1;
+    const banked = c.xp;
+    for (let t = 0; t < 600 && g.run!.kills < 2 && g.run!.phase !== 'gate'; t += 0.05) step(g, 0.05);
+    expect(g.run!.kills).toBeGreaterThan(0);
+    expect(c.level).toBe(1);
+    expect(c.xp).toBe(banked + g.run!.xp);
+    expect(g.run!.xp).toBeGreaterThan(0);
+    expect(g.run!.log.some((l) => l.text.startsWith('Level '))).toBe(false);
+  });
+
+  it('a level is bought with banked experience, and what is left stays banked', () => {
+    const g = knight(1);
+    const c = hero(g);
+    c.points = { health: 0, armor: 0, power: 0, speed: 0 };
+    // Short of the price: refused, in words, and nothing changes.
+    c.xp = xpToNext(1) - 1;
+    expect(levelsReady(c)).toBe(0);
+    expect(levelProblem(c)).toMatch(/1 more XP to level 2/);
+    expect(levelUp(g)).toBe(levelProblem(c));
+    expect(c.level).toBe(1);
+    expect(c.xp).toBe(xpToNext(1) - 1);
+    // Enough for two levels and a bit: each is bought on its own, and the rest is kept.
+    c.xp = xpToNext(1) + xpToNext(2) + 7;
+    const earned = xpEarned(c.level, c.xp);
+    expect(levelsReady(c)).toBe(2);
+    expect(levelProblem(c)).toBeNull();
+    expect(levelUp(g)).toBeNull();
+    expect(c.level).toBe(2);
+    expect(c.xp).toBe(xpToNext(2) + 7);
+    expect(unspentPoints(c)).toBe(POINTS_PER_LEVEL);
+    expect(levelsReady(c)).toBe(1);
+    expect(levelUp(g)).toBeNull();
+    expect(c.level).toBe(3);
+    expect(c.xp).toBe(7);
+    expect(levelUp(g)).not.toBeNull();
+    expect(c.level).toBe(3);
+    // Buying levels moves experience from the bank into the level: none is lost.
+    expect(xpEarned(c.level, c.xp)).toBe(earned);
+    // Each level costs more than the last.
+    for (let l = 1; l < LEVEL_CAP; l++) expect(xpToNext(l + 1), `level ${l + 1}`).toBeGreaterThan(xpToNext(l));
+  });
+
+  it('no level is bought past the cap, whatever is banked', () => {
+    const g = knight(1);
+    const c = hero(g);
+    c.level = LEVEL_CAP - 1;
+    c.xp = xpToNext(LEVEL_CAP - 1) + xpToNext(LEVEL_CAP) * 3;
+    expect(levelsReady(c)).toBe(1);
+    expect(levelUp(g)).toBeNull();
+    expect(c.level).toBe(LEVEL_CAP);
+    const banked = c.xp;
+    expect(banked).toBe(xpToNext(LEVEL_CAP) * 3);
+    expect(levelsReady(c)).toBe(0);
+    expect(levelProblem(c)).toMatch(new RegExp(`Level ${LEVEL_CAP} is the highest`));
+    expect(levelUp(g)).toBe(levelProblem(c));
+    expect(c.level).toBe(LEVEL_CAP);
+    expect(c.xp).toBe(banked);
+  });
+
+  it('a level bought in a climb adds its health at once, and at the gate the climber is whole', () => {
+    const g = knight(3);
+    const c = hero(g);
+    intoFight(g);
+    const run = g.run!;
+    run.hp = Math.round(heroStats(c).maxHp / 2);
+    const hp = run.hp;
+    const max = heroStats(c).maxHp;
+    c.xp = xpToNext(c.level);
+    expect(levelUp(g)).toBeNull();
+    const grown = heroStats(c).maxHp - max;
+    expect(grown).toBeGreaterThan(0);
+    expect(run.hp).toBe(hp + grown);
+    expect(run.leveledAt).toBe(run.time);
+    expect(run.log.some((l) => l.text.startsWith(`Level ${c.level}!`))).toBe(true);
+    // A climber who has fallen is not raised by it.
+    run.phase = 'dead';
+    run.hp = 0;
+    c.xp = xpToNext(c.level);
+    expect(levelUp(g)).toBeNull();
+    expect(run.hp).toBe(0);
+    // At the gate the climber stands at full health, whatever the level adds.
+    const atGate = knight(3);
+    hero(atGate).xp = xpToNext(3);
+    expect(atGate.run!.phase).toBe('gate');
+    expect(levelUp(atGate)).toBeNull();
+    expect(atGate.run!.hp).toBe(heroStats(hero(atGate)).maxHp);
   });
 
   it('armor stops more of a small hit than of a big one', () => {
@@ -122,14 +262,14 @@ describe('what each stat is for', () => {
   });
 
   it('speed brings skills back sooner, by the fourth root of how much faster the hits come', () => {
-    const g = knight(8, 0);
+    // Level 1, so no growth: with forms that take nothing from speed and no speed points, the climber is at the class's base speed.
+    const g = knight(1, 0);
     const c = hero(g);
-    // Forms that take nothing from speed, so the climber with no speed points is at the class's base speed.
     c.form = { weapon: 'sword', offhand: 'buckler', armor: 'pilgrim' };
     const slow = heroStats(c);
     expect(slow.speed).toBeCloseTo(CLASSES.knight.base.speed, 5);
     c.points = { health: 0, armor: 0, power: 0, speed: 0 };
-    c.points.speed = Math.round(1 / POINT_VALUE.speed); // about +1.0 speed: close to twice the knight's base
+    c.points.speed = Math.ceil(0.9 / POINT_SHARE); // +90% speed or a little more: close to twice the knight's base
     const fast = heroStats(c);
     expect(fast.speed / CLASSES.knight.base.speed).toBeGreaterThan(1.8);
     expect(skillCooldown(fast, 'bash')).toBeLessThan(skillCooldown(slow, 'bash'));

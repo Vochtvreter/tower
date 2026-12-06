@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, FLOOR_HP_GROWTH, POINT_VALUE, SCALAR_DIALS } from './data';
+import { CLASSES, ENEMIES, FLOOR_HP_GROWTH, SCALAR_DIALS } from './data';
 import { simulate } from './forecast';
 import { chooseClass, enterTower, newGame } from './sim';
 import { skillNumbers } from './skills';
@@ -21,10 +21,11 @@ describe('tuning dials', () => {
 
   it('sets single dials and patterns, and puts everything back', () => {
     const before = DIALS.map((d) => d.get());
-    const set = applyTuning({ FLOOR_HP_GROWTH: 1.5, 'enemy.*.hp': { x: 2 }, 'point.speed': { add: 0.1 }, 'skillnum.cleave': 3 });
+    const growth = CLASSES.knight.growth.speed;
+    const set = applyTuning({ FLOOR_HP_GROWTH: 1.5, 'enemy.*.hp': { x: 2 }, 'class.knight.growth.speed': { add: 0.1 }, 'skillnum.cleave': 3 });
     expect(FLOOR_HP_GROWTH).toBe(1.5);
     expect(ENEMIES.slime.hp).toBe(2);
-    expect(POINT_VALUE.speed).toBeCloseTo(0.4);
+    expect(CLASSES.knight.growth.speed).toBeCloseTo(growth + 0.1);
     expect(skillNumbers().cleave).toBe(3);
     expect(set.length).toBe(3 + matchDials('enemy.*.hp').length);
     resetTuning();

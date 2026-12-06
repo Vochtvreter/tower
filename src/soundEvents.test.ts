@@ -47,7 +47,8 @@ describe('sounds of a climb', () => {
   it('give the spellwright casts instead of swings, and a sound for each spell', () => {
     const g = atGate('spellwright');
     const c = hero(g);
-    c.level = 12;
+    // Sturdy, and not so strong that the first floors are over before every spell has been cast.
+    c.level = 6;
     c.points = { health: 20, armor: 6, power: 6, speed: 1 };
     c.skills = ['ember', 'ward', 'frost', 'storm'];
     // The Ward Codex's own ward at every door would keep Ward from being cast on these easy floors.

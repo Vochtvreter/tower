@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_VALUE, MAX_COST, SKILLS, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, MAX_COST, growthAt, SKILLS, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { STAT_IDS } from './types';
@@ -37,29 +37,29 @@ function curved(stat: StatId, total: number, base: number): number {
   return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
-/** The share of the climber's spent points in one stat (0 with none spent). */
-export function pointShare(c: Pick<Character, 'points'>, stat: StatId): number {
-  const total = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
-  return total > 0 ? c.points[stat] / total : 0;
-}
-
-/** How much stronger a skill is for the points leaning into its stat: 1 + `per` x that stat's share of the points. */
-export function skillLean(c: Pick<Character, 'points'>, stat: StatId, per: number): number {
-  return per ? 1 + per * pointShare(c, stat) : 1;
+/**
+ * How much stronger a skill is than its base number: 1 + `per` x `LEAN`. This
+ * used to follow the share of the climber's points in the skill's stat. With
+ * a point worth a small share of a stat, leaning every point one way cost
+ * next to nothing and tripled a skill, so every build now has what an even
+ * one had. (Skill ranks are to carry a skill's strength.)
+ */
+const LEAN = 0.25;
+export function skillLean(_c: Pick<Character, 'points'>, _stat: StatId, per: number): number {
+  return per ? 1 + per * LEAN : 1;
 }
 
 /** The climber's stats, gear included; `rule` is the tower's, for rules that change stats (the Weighing). */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
-  let health = cls.base.health + c.points.health * POINT_VALUE.health;
-  let armor = cls.base.armor + c.points.armor * POINT_VALUE.armor;
-  let power = cls.base.power + c.points.power * POINT_VALUE.power;
-  let speed = cls.base.speed + c.points.speed * POINT_VALUE.speed;
+  // What the class starts with, what its levels have grown and what the gear gives; each point then adds a share of the lot.
+  const grown = growthAt(c.classId, c.level);
   const gear = gearTotals(c);
-  health += gear.stats.health;
-  armor += gear.stats.armor;
-  power += gear.stats.power;
-  speed += gear.stats.speed;
+  const pointed = (stat: StatId) => 1 + POINT_SHARE * c.points[stat];
+  let health = (cls.base.health + grown.health + gear.stats.health) * pointed('health');
+  let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
+  let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');
+  let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
   const crit = BASE_CRIT + gear.stats.crit + (uses(c, 'wildfire') ? skillNumbers().wildfireCrit : 0);
   const regen = gear.stats.regen;
   const { fx, cost } = gear;
@@ -79,7 +79,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   } else {
     // Weigh the points in full and only `WEIGH_GEAR` of the rest (a tuning dial; the game weighs all of it).
     const part = (stat: StatId, total: number) => {
-      const pts = c.points[stat] * POINT_VALUE[stat];
+      const pts = total - total / pointed(stat);
       return total * keep(stat) * (1 + (weigh(stat) - 1) * (total > 0 ? (pts + WEIGH_GEAR * (total - pts)) / total : 0));
     };
     health = part('health', health);
@@ -144,8 +144,8 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId));
   const id = skillId as SkillId;
-  // How a stat strengthens a skill, when its dial is on: said once, after the skill's own words.
-  const leans = (stat: StatId, per: number, what: string) => (per ? ` ${what} grows with the share of your points in ${stat}.` : '');
+  // Skills no longer grow with the points' lean (`skillLean`), so there is nothing to add to their words.
+  const leans = (_stat: StatId, _per: number, _what: string) => '';
   switch (id) {
     case 'cleave':
       {

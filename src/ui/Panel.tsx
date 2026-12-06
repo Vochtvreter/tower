@@ -3,7 +3,7 @@
  * chart (Progress.tsx).
  */
 
-import { CLASSES, POINTS_PER_LEVEL, SKILLS, SKILL_ROWS, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
+import { CLASSES, LEVEL_CAP, POINTS_PER_LEVEL, SKILLS, SKILL_ROWS, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
 import { hero, hitHere } from '../game/sim';
 import type { BonusStat, HeroStats } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -29,8 +29,17 @@ function HeroHeader() {
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   const nextRow = SKILL_ROWS[c.classId].find((r) => r.level === nextLevel);
-  const nextUp = nextRow ? `Level ${nextLevel}: ${nextRow.skills.map((id) => SKILLS[id].name).join(' or ')}` : `Level ${nextLevel}: +${pointsText(POINTS_PER_LEVEL)}`;
-  const big = !!nextRow;
+  // A level is bought in the planner, so once the experience is there the bar says so.
+  const ready = c.level < LEVEL_CAP && c.xp >= need;
+  const nextUp =
+    c.level >= LEVEL_CAP
+      ? 'Highest level'
+      : ready
+        ? `Level ${nextLevel} is ready to buy`
+        : nextRow
+          ? `Level ${nextLevel}: ${nextRow.skills.map((id) => SKILLS[id].name).join(' or ')}`
+          : `Level ${nextLevel}: growth and ${pointsText(POINTS_PER_LEVEL)}`;
+  const big = !!nextRow || ready;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
@@ -53,7 +62,7 @@ function HeroHeader() {
               {cls.name} · Level {c.level}
             </span>
           </div>
-          <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
+          <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
           <div class="row-between muted small">
             <span>
               {fmt(c.xp)} / {fmt(need)} XP

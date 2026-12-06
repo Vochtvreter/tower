@@ -153,7 +153,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hit, and Iron Will would make the knight untouchable), enemy armor against the
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
-  fix. Levels give only points (`POINTS_PER_LEVEL`). Keep the roles sharp: a
+  fix. Experience is banked and a level is bought with it (`levelUp` in
+  `sim.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, the
+  cap `LEVEL_CAP`); nothing levels a climber for the player, and the bot buys
+  every level it can at the gate. A level gives the class's growth in every
+  stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
+  and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
+  stat's whole total, growth and gear included, so a stat is
+  `(base + growth + gear) x (1 + POINT_SHARE x points)`. Skills do not grow
+  with the points' lean (`skillLean` gives every build what an even one had):
+  with points this small, an all-in lean cost nothing. Keep the roles sharp: a
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.

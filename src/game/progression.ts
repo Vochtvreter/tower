@@ -74,6 +74,8 @@ export const RULES = {
   choiceRooms: 1,
   /** Depth (rooms) a split or skill must lead by to count as better, rather than luck between forecasts. */
   noise: 0.3,
+  /** One stat's dump may beat an even split at up to this share of a class's checkpoints; past it, that stat is doing every job. */
+  dumpShare: 0.5,
   /** The same for XP per minute, as a share. */
   xpNoise: 0.03,
   /**
@@ -715,14 +717,31 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
     const even = sw.rows.find((r) => r.split === '1111');
     const dumps = dumpSplits().map(splitName);
     const bestDump = sw.rows.filter((r) => dumps.includes(r.split)).reduce<SplitResult | null>((a, b) => (!a || b.depth > a.depth ? b : a), null);
+    // A point is a small share of its stat, so leaning every point one way can suit one place. It is one stat winning nearly everywhere that is wrong (below).
     if (bestDump && even && bestDump.depth > even.depth + RULES.noise)
-      add({ ...base, level: 'fail', topic: 'build', text: `${where}: putting every point in ${STAT_IDS[bestDump.split.indexOf('4')]} (${bestDump.depth.toFixed(1)} rooms) beats an even split (${even.depth.toFixed(1)}). One stat is doing every job.` });
+      add({ ...base, level: 'info', topic: 'build', text: `${where}: putting every point in ${STAT_IDS[bestDump.split.indexOf('4')]} (${bestDump.depth.toFixed(1)} rooms) beats an even split (${even.depth.toFixed(1)}).` });
     if (even && sw.rows.length > dumps.length + 1 && best.depth - even.depth < RULES.choiceRooms) {
       const how = best === even ? `the even split is the best one (${even.depth.toFixed(1)} rooms)` : `an even split is within ${(best.depth - even.depth).toFixed(1)} rooms of the best (${best.split}: ${best.depth.toFixed(1)})`;
       add({ ...base, level: 'warn', topic: 'build', text: `${where}: ${how}, so the point split barely matters (line: ${RULES.choiceRooms} room).` });
     }
     if (sw.rows.length > dumps.length + 1 && best.depth - sw.bot.depth > RULES.choiceRooms)
       add({ ...base, level: 'info', topic: 'build', text: `${where}: the bot's points (${STAT_IDS.map((s) => sw.bot.points[s]).join('/')}, nearest split ${sw.bot.nearest}) leave ${(best.depth - sw.bot.depth).toFixed(1)} rooms on the table against ${best.split}.` });
+  }
+
+  // One stat doing every job: the same stat, with every point in it, beating an even split at most of a class's checkpoints.
+  for (const classId of classIds) {
+    const mine = sweeps.filter((sw) => sw.classId === classId && STAT_IDS.reduce((n, st) => n + sw.bot.points[st], 0) >= RULES.splitMinPoints);
+    if (mine.length < 4) continue;
+    STAT_IDS.forEach((stat, i) => {
+      const name = splitName(dumpSplits()[i]);
+      const wins = mine.filter((sw) => {
+        const even = sw.rows.find((r) => r.split === '1111');
+        const dump = sw.rows.find((r) => r.split === name);
+        return !!even && !!dump && dump.depth > even.depth + RULES.noise;
+      });
+      if (wins.length > mine.length * RULES.dumpShare)
+        add({ level: 'fail', topic: 'build', classId, text: `${className(classId)}: putting every point in ${stat} beats an even split at ${wins.length} of ${mine.length} checkpoints (line: ${pct(RULES.dumpShare)}). One stat is doing every job.` });
+    });
   }
 
   // Skills: both skills of a row should be worth choosing somewhere. One that loses on depth

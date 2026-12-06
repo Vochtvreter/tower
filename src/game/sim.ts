@@ -89,7 +89,7 @@ import type {
 import { PIECES, STAT_IDS } from './types';
 import { pick, rand, spread } from './random';
 import { chooseProblem, chosenIn, resetCost, skillKnown, skillNumbers, tidySkills, unhandled, uses } from './skills';
-import { hero, unspentPoints } from './character';
+import { hero, levelProblem, unspentPoints } from './character';
 import { dropMaterials } from './gear';
 import { cleaveEvery, heroStats, skillCooldown, skillLean } from './stats';
 
@@ -432,20 +432,36 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   }
 }
 
+/** Experience is banked; the player spends it (`levelUp`). */
 function gainXp(g: Game, run: Run, amount: number) {
-  const c = hero(g);
-  c.xp += amount;
+  hero(g).xp += amount;
   run.xp += amount;
-  while (c.xp >= xpToNext(c.level)) {
-    c.xp -= xpToNext(c.level);
-    const before = statsAt(g).maxHp;
-    c.level++;
-    run.hp += statsAt(g).maxHp - before;
+}
+
+/**
+ * Buy the next level with banked experience: the class's growth in every
+ * stat and a point to place. Works at the gate and in a climb (the health it
+ * adds is there at once). Says what stopped it, or null when it is done.
+ */
+export function levelUp(g: Game): string | null {
+  const c = hero(g);
+  const problem = levelProblem(c);
+  if (problem) return problem;
+  const run = g.run;
+  const before = run ? statsAt(g).maxHp : 0;
+  c.xp -= xpToNext(c.level);
+  c.level++;
+  c.skills = tidySkills(c.classId, c.level, c.skills);
+  if (run) {
+    // The health a level adds is there at once, unless the climber has already fallen.
+    if (run.phase === 'gate') run.hp = statsAt(g).maxHp;
+    else if (run.phase !== 'dead') run.hp += statsAt(g).maxHp - before;
     run.leveledAt = run.time;
     pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
     const row = SKILL_ROWS[c.classId].find((r) => r.level === c.level);
     if (row) pushLog(run, `A new row in the skill tree: choose ${row.skills.map((id) => SKILLS[id].name).join(' or ')}.`, 'good');
   }
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
