@@ -41,6 +41,12 @@ export function overrideBotOrder(o: Partial<Record<ClassId, Record<string, StatI
   orderOverride = o ?? {};
 }
 
+/** Skill picks laid over `BOT_PICKS` while measuring, per tower or `*` for every tower (the tuning suite's lens; never set by the game). */
+let picksOverride: Partial<Record<ClassId, Record<string, SkillId[]>>> = {};
+export function overrideBotPicks(o: Partial<Record<ClassId, Record<string, SkillId[]>>> | null) {
+  picksOverride = o ?? {};
+}
+
 function orderFor(classId: ClassId, towerId: string): StatId[] {
   return orderOverride[classId]?.[towerId] ?? ORDER[classId][towerId] ?? ORDER[classId][FIRST];
 }
@@ -95,7 +101,8 @@ export function botGaps(classId: ClassId): string[] {
 function fillTree(g: Game) {
   const c = hero(g);
   const towerId = g.run?.towerId ?? g.save.towerId;
-  const wanted = BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId][FIRST];
+  const over = picksOverride[c.classId];
+  const wanted = over?.[towerId] ?? over?.['*'] ?? BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId][FIRST];
   const differs = c.skills.some((id) => SKILL_ROWS[c.classId].some((r, i) => i > 0 && r.skills.includes(id) && wanted.find((w) => r.skills.includes(w)) !== id));
   if (differs) resetTree(g);
   // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
