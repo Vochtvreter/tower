@@ -691,7 +691,7 @@ export function newRework(classId: ClassId, seed: number, d: Design): Game {
   return g;
 }
 
-export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean; splits?: boolean } = {}) {
+export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean; splits?: boolean; keepSaves?: boolean } = {}) {
   const d: Design = { ...DEFAULT, ...opts };
   const g = newRework(classId, seed, d);
   const legs: Leg[] = [];
@@ -737,7 +737,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
       gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
       stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed, crit: s.crit, regen: s.regen },
     });
-    if (opts.knockout) saves.push(JSON.stringify(g.save));
+    if (opts.knockout || opts.keepSaves) saves.push(JSON.stringify(g.save));
     if (opts.farm && p.cleared) farms.push(farmTrips(g, k, d, opts.splits ?? false));
     if (!p.cleared) break;
   }
@@ -745,6 +745,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
   const out: Record<string, unknown> = { classId, seed, legs, held: { ...u.mats }, gained: { ...u.gained }, spent: { ...u.spent } };
   if (opts.knockout) out.worth = knockouts(classId, saves, d);
   if (opts.farm) out.farms = farms;
+  if (opts.keepSaves) out.saves = saves;
   return out;
 }
 
