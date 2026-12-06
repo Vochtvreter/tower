@@ -187,6 +187,13 @@ export interface Design {
   meditateEvery?: number;
   /** How deeply to meditate (MEDITATION_SCALE: 0.5 brief, 1 deep). */
   meditateScale?: number;
+  /**
+   * What the meditating player meditates for: 'depth' always (the deepest
+   * climbs), 'split' (the deepest while pushing, the most experience a minute
+   * while farming), or 'wall' (as split, and also experience while pushing
+   * when no split it tried clears the tower).
+   */
+  meditateGoal?: 'depth' | 'split' | 'wall';
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
@@ -239,7 +246,8 @@ export interface Upgrades {
   /** Kills on each floor of the tower being climbed (index 0 is floor 1). */
   kills: number[];
   /** The last meditation's answer: for which tower, at which level. */
-  med?: { tower: string; level: number; points: Record<Stat4, number> };
+  /** The last meditation: for which tower, level and goal asked (`want`), and the goal it settled on. */
+  med?: { tower: string; level: number; points: Record<Stat4, number>; want?: 'depth' | 'xp'; goal?: 'depth' | 'xp' };
   /** Meditations run so far. */
   meditations?: number;
   /** Falls by the enemy that struck ("floor:type", floor from 1), reset each tower. */
@@ -510,7 +518,7 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
       const before = g.save.gold;
       manage(g);
       if (share) spreadShare(g, share);
-      else if (d.meditate) meditatePoints(g, towerId, d);
+      else if (d.meditate) meditatePoints(g, towerId, d, !track);
       const forms = JSON.stringify(rw(g).form);
       if (buy && shop(g, d) > 0) better(t);
       chooseForms(g, d);
@@ -770,13 +778,23 @@ function setPoints(g: Game, target: Record<Stat4, number>) {
 }
 
 /** Meditate on points for this tower when it is new or the climber has gained `meditateEvery` levels; otherwise keep the last answer. */
-function meditatePoints(g: Game, towerId: string, d: Design) {
+function meditatePoints(g: Game, towerId: string, d: Design, farming = false) {
   const c = hero(g);
   const u = rw(g);
   const budget = STAT4.reduce((n, s) => n + c.points[s], 0) + unspentPoints(c);
-  if (!u.med || u.med.tower !== towerId || c.level - u.med.level >= (d.meditateEvery ?? 2)) {
-    const res = meditateNow(g.save, towerId, { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } }, 'points', { scale: d.meditateScale ?? 0.5 });
-    u.med = { tower: towerId, level: c.level, points: { ...res.points } };
+  const how = d.meditateGoal ?? 'depth';
+  const want = how !== 'depth' && farming ? 'xp' : 'depth';
+  const fresh = u.med && u.med.tower === towerId && (u.med.want ?? 'depth') === want && c.level - u.med.level < (d.meditateEvery ?? 2);
+  if (!fresh) {
+    const build = { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } };
+    let res = meditateNow(g.save, towerId, build, 'points', { scale: d.meditateScale ?? 0.5, goal: want });
+    let goal: 'depth' | 'xp' = want;
+    // At a wall the deepest split is often the slowest to grow: when nothing clears, meditate for experience instead.
+    if (how === 'wall' && want === 'depth' && res.best.clears === 0 && res.start.clears === 0) {
+      res = meditateNow(g.save, towerId, build, 'points', { scale: d.meditateScale ?? 0.5, goal: 'xp' });
+      goal = 'xp';
+    }
+    u.med = { tower: towerId, level: c.level, points: { ...res.points }, want, goal };
     u.meditations = (u.meditations ?? 0) + 1;
   }
   const target = { ...u.med.points };

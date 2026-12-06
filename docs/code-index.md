@@ -127,9 +127,9 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `Tally`, `Forecast`, `SimulateOptions`
 - **items.ts** (192 lines): Items: what a kind grants and costs, how finds are rolled, and the collection.
   - Exports: `itemStats`, `itemEffect`, `itemCost`, `noEffects`, `itemName`, `itemSlot`, `canUse`, `itemRank`, `outranks`, `itemValue`, `sellValue`, `rollItem`, `owned`, `wouldKeep`, `storeItem`
-- **optimize.ts** (419 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and owned gear and settle on the deepest build, saying why each try is made (`Why`). It plays no climb itself.
-  - Exports: `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
-  - Types: `Points`, `Gear`, `MeditationMode`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`
+- **optimize.ts** (439 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and owned gear and settle on the build that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`).
+  - Exports: `goalFigure`, `MEDITATION_SCALE`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `searchGear`, `meditate`, `gearChoices`, `meditateNow`, `searchBudget`, `gearToWeigh`, `meditationProblem`
+  - Types: `Points`, `Gear`, `MeditationMode`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`
 - **progression.ts** (1100 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
   - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `checkProgression`, `powerJobs`, `reportData`, `compareReports`, `CLASS_IDS`
   - Types: `FloorMark`, `TowerLeg`, `Checkpoint`, `Journey`, `Split`, `SplitResult`, `Sweep`, `SkillResult`, `SkillSwap`, `SkillSweep`, `PowerSweep`, `FloorSummary`, `LegSummary`, `Finding`, `Extras`, `ReportData`
@@ -362,7 +362,7 @@ Tools run from the command line.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
   - Types: `Kills`, `Stretch`, `Leg`
 - **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
-- **rework-sim.ts** (940 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
+- **rework-sim.ts** (958 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
   - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
   - Types: `Role`, `Design`, `Upgrades`, `Leg`
 

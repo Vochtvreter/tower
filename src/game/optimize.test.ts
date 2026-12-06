@@ -34,6 +34,25 @@ function atGate(level: number): Game {
 }
 
 describe('point search', () => {
+  it('with the experience goal, looks for the most experience a minute, not the deepest climb', () => {
+    // A wall: piling into armor goes deeper, and power kills faster, which earns more a minute.
+    const tally = (p: Points, climbs: number): Tally => {
+      const t = tallyAt(3 + p.armor / 10, climbs);
+      return { ...t, xp: [(100 + 10 * p.power) * climbs, 0], elapsed: 60 * climbs };
+    };
+    const run = (goal?: 'xp') => {
+      const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10 }, {}, goal ? { goal } : {});
+      let step = search.next([]);
+      while (!step.done) step = search.next(step.value.wants.map((w) => tally(w.points, w.climbs)));
+      return step.value;
+    };
+    expect(run().points.armor).toBe(40);
+    const xp = run('xp');
+    expect(xp.points.power).toBe(40);
+    expect(xp.better).toBe(true);
+    expect(xp.best.xpPerMinute).toBeCloseTo(500);
+  });
+
   it('lists every split, and the splits in quarters, of a budget', () => {
     expect(everySplit(3)).toHaveLength(20);
     expect(everySplit(3).every((p) => sum(p) === 3)).toBe(true);
