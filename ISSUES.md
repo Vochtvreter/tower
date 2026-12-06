@@ -11,11 +11,6 @@ climb's luck moves a result by about ±0.8 rooms.
 Found items are gone: each class has three fixed pieces raised with materials
 (`src/game/gear.ts`, design in `docs/material-rework.md`). What that leaves open:
 
-- `scripts/rework-sim.ts` (and so `scripts/tune.ts` and `npm run metrics:run`,
-  which play its journeys) no longer runs: it worked by rewriting `ITEM_KINDS`,
-  which is gone. The gear numbers are dials in `src/game/tuning.ts` now, so the
-  suite needs re-pointing at the game's own bot (`playJourney`), or retiring.
-  `npm run balance`, `node scripts/drops.cjs` and the tests do run.
 - The planner's gear column (`src/ui/Gear.tsx`) is a plain working list. The
   Upgrades screen of the design, the materials' art and the gear's art by stage
   are not built.

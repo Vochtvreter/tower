@@ -1,22 +1,19 @@
-// The metrics dashboard: plays the simulations, saves what they found, and
+// The metrics dashboard: plays the balance report, saves what it found, and
 // builds a static page in metrics/ that charts it (open metrics/index.html
 // straight from disk). Nothing in the game uses any of this.
 //
-//   npm run metrics:run -- <name>                    # play the sims (slow) into metrics/runs/<name>.json
-//   npm run metrics:run -- <name> --only rework -- --seeds 4 --knockout off
-//   npm run metrics:run -- <name> --only balance -- --sweep off
-//   npm run metrics:run -- <name> --splits           # also try stat splits on the farm trips (slower)
+//   npm run metrics:run -- <name>                    # play the balance report into metrics/runs/<name>.json
+//   npm run metrics:run -- <name> -- --sweep off     # everything after a lone `--` goes to the report
 //   npm run metrics                                  # build the page from every saved run (fast)
 //   node scripts/metrics/metrics.cjs import <name> <file.json>   # bring in a JSON a sim already wrote
 //
-// run options (before a lone `--`; everything after it goes to the sims unchanged):
-//   --only rework|balance   play only one of the two (default: both)
+// run options (before a lone `--`):
 //   --note TEXT             a line about the run, shown in the run picker
-//   --splits                pass --splits to the rework sim (stat splits on every farm trip)
-//   --no-farm               leave out the farm trips ("Where to spend time")
-// The rework sim is scripts/rework-sim.cjs (about 20 minutes with --farm), the
-// balance report scripts/balance.cjs (about 2 minutes). A run file holds both
-// outputs untouched, plus the names and rules of the game when it was made.
+// The balance report is scripts/balance.cjs (about 2 minutes). Runs saved
+// before the gear rework came into the game also hold the old rework sim's
+// output (materials, farm trips, today's game beside the rework); the page
+// still draws them. A run file holds the outputs untouched, plus the names
+// and rules of the game when it was made.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
@@ -30,12 +27,8 @@ async function loadGame() {
   const { runnerImport } = await import('vite');
   const data = (await runnerImport(path.join(ROOT, 'src', 'game', 'data.ts'))).module;
   const progression = (await runnerImport(path.join(ROOT, 'src', 'game', 'progression.ts'))).module;
-  let mats = null;
-  try {
-    mats = (await runnerImport(path.join(ROOT, 'scripts', 'rework-sim.ts'))).module.MATS;
-  } catch (err) {
-    console.error(`(could not read the materials from scripts/rework-sim.ts: ${err.message.split('\n')[0]})`);
-  }
+  // Each tower's materials by job (offense, defense, speed, skills, rare, boss), as the game drops them.
+  const mats = data.TOWER_MATS ?? null;
   const { towerHours, wallShare, parityWarn, parityFail, spread, quietMinutes, dryMinutes, towerGrowth, goldUse } = progression.RULES;
   return {
     towers: data.TOWER_ORDER.map((id) => ({ id, name: data.TOWERS[id].name, numeral: data.TOWERS[id].numeral, floors: data.TOWERS[id].floors.length })),
@@ -109,25 +102,16 @@ async function runSims(argv) {
   };
   const name = own.find((a, i) => !a.startsWith('--') && !['--only', '--note'].includes(own[i - 1]));
   checkName(name);
-  const only = opt('--only');
-  if (only && !['rework', 'balance'].includes(only)) throw new Error('--only takes rework or balance.');
+  if (own.includes('--only') || own.includes('--splits') || own.includes('--no-farm'))
+    throw new Error('--only, --splits and --no-farm went with the rework sim: a run now plays the balance report alone.');
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'metrics-'));
   const parts = {};
-  if (only !== 'balance') {
-    const out = path.join(tmp, 'rework.json');
-    const args = ['--json', out, ...(own.includes('--no-farm') ? [] : ['--farm']), ...(own.includes('--splits') ? ['--splits'] : []), ...extra];
-    const status = play('rework-sim.cjs', args);
-    if (!fs.existsSync(out)) throw new Error(`The rework sim stopped (exit ${status}) without writing its JSON.`);
-    parts.rework = { args: args.filter((a) => a !== out && a !== '--json'), data: JSON.parse(fs.readFileSync(out, 'utf8')) };
-  }
-  if (only !== 'rework') {
-    const out = path.join(tmp, 'balance.json');
-    const args = ['--json', out, ...(only === 'balance' ? extra : [])];
-    // the balance report exits with 1 when a rule fails: that is a finding, not an error
-    const status = play('balance.cjs', args);
-    if (!fs.existsSync(out)) throw new Error(`The balance report stopped (exit ${status}) without writing its JSON.`);
-    parts.balance = { args: args.filter((a) => a !== out && a !== '--json'), data: JSON.parse(fs.readFileSync(out, 'utf8')) };
-  }
+  const out = path.join(tmp, 'balance.json');
+  const args = ['--json', out, ...extra];
+  // the balance report exits with 1 when a rule fails: that is a finding, not an error
+  const status = play('balance.cjs', args);
+  if (!fs.existsSync(out)) throw new Error(`The balance report stopped (exit ${status}) without writing its JSON.`);
+  parts.balance = { args: args.filter((a) => a !== out && a !== '--json'), data: JSON.parse(fs.readFileSync(out, 'utf8')) };
   fs.rmSync(tmp, { recursive: true, force: true });
   await save(name, parts, opt('--note'));
   await build();

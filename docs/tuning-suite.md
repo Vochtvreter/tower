@@ -2,12 +2,13 @@
 
 A plan for a set of tools that an AI session can use to find out which
 number in the game moves which result, and to find settings that meet the
-balance rules. Part of it is built (see "What is built so far"). It is written against the Upgrades
-rework (`scripts/rework-sim.ts`, `docs/material-rework.md`,
-`docs/meditation-goals.md`; on `main` since 11db96c as a harness, not yet in
-`src/game/`), which replaces found gear in the game. Where today's game and the rework differ, the
-rework's version is the one that counts and today's is noted only where the
-code still has it.
+balance rules. Part of it is built (see "What is built so far"). It was
+written against the Upgrades rework while that was a harness
+(`scripts/rework-sim.ts`, now retired; design in `docs/material-rework.md`,
+`docs/meditation-goals.md`). The rework is the game now (`src/game/gear.ts`),
+and the built suite plays the game's own balance bot. Parts of the plan
+below still name the old harness or its `Design` fields: read them as the
+game's dials, which is where those numbers went.
 
 ## What it is for
 
@@ -229,18 +230,21 @@ An outlier is fixed where it lives, not by moving the whole class:
   that a reset gives the same forecasts as before. Checked when it was built:
   six whole journeys (the rework's design, the rework with a meditating
   player and changed points, monsters and XP, and today's game, both
-  classes) came out byte for byte the same as on the commit before.
-- **The rework's design as dials:** every number in `DEFAULT` is
-  `rework.<path>` (`rework.KbClass.knight.3`), and the design takes a
-  `tuning` set for the game's dials. The rework sim now builds its tables
-  from the tuned values each journey instead of from copies taken at load.
-- **The runner** (`scripts/tune.cjs`, `scripts/tune.ts`): `dials`,
+  classes) came out byte for byte the same as on the commit before. The
+  gear rework brought its own numbers in as dials too (family `gear`).
+- **The runner** (`scripts/tune.cjs`, `scripts/tune.ts`) plays the game's
+  balance bot (`playJourney` in `progression.ts`, the same journeys as
+  `npm run balance`), from the start or from a tower's door saved in a
+  fixture (`playJourney`'s `from`). Checked when it moved there: a journey
+  through the suite matches `playJourney` to the minute, and a tower played
+  from its saved door matches the same tower inside the whole journey.
+  Commands: `dials`,
   `fixtures` (baseline journeys with a save at every tower's door), `run` (a
   set from scratch or from a fixture), `sens` (each dial or pattern x0.85
   and x1.15 on the same seeds: minutes and XP a minute per class and tower,
   clears, the class gap) and `outliers` (the fairness rule below, on floors).
-- **The fight probe** (`probe`): watches every step of the climbs (a hook in
-  the rework sim, `watchSteps`) and tallies each kind of monster per class
+- **The fight probe** (`probe`): watches every step of the climbs (the
+  `onStep` hook of `autoplay` and `playJourney`) and tallies each kind of monster per class
   and tower: fights, seconds a fight, share of the fighting time, its
   swings, how many Bulwark blocked, health lost, XP a second and share of
   the XP, falls. It answers "why is this class slow here" in one table.
@@ -252,15 +256,16 @@ An outlier is fixed where it lives, not by moving the whole class:
   measuring climber plays, not the game. The lens `picks` does the same for
   the bot's skill picks (`BOT_PICKS`), per tower or `*` for all, so a skill
   the bot never takes can still be measured.
-- **Two designs, two sets of point orders.** Today's game (found gear) and the
-  Upgrades rework (fixed gear raised with materials) want different leans, so
-  they keep separate orders: the game's bot uses `ORDER` in `bot.ts`, tuned
-  with `npm run balance`; the rework sim lays `REWORK_ORDER`
-  (`scripts/rework-sim.ts`, the design's `order`) over it while a rework
-  journey plays, and `baseline` puts the game's back. A lens's `order` goes
-  over the design's. Derive either set with `leans` tower by tower, then
-  check it on whole journeys on fresh seeds: levels gained in one tower carry
-  into the next, so the best lean for one tower alone can lose the journey.
+- **Point orders found for the rework while it was a harness.** The rework
+  sim kept its own bot orders (`REWORK_ORDER`, derived with `leans` tower by
+  tower and checked on whole journeys on fresh seeds: Knight Spire armor up
+  and health given up; Fangs even for him; Spellwright Fangs power up and
+  armor given up; Beacon and Needle even for her; the rest as `ORDER`). They
+  went with the harness; the game's bot keeps `ORDER`. Try them on the real
+  game with the lens `order` before adopting any. Derive orders the same way:
+  `leans` tower by tower, then whole journeys on fresh seeds, since levels
+  gained in one tower carry into the next and the best lean for one tower
+  alone can lose the journey.
 
 What the first runs found (the rework's design, 2026-12-06, in `ISSUES.md`):
 the class gaps that took hours to chase were mostly the bot's point orders,

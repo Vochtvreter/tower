@@ -59,12 +59,10 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 - `scripts/rework-sim.cjs` played the gear rework next to the item game
   before it was built (`docs/material-rework.md` holds its figures and the
   design). The rework is the game now and the sim no longer runs: it rewrote
-  the item tables, which are gone. `scripts/tune.cjs` and
-  `npm run metrics:run` play its journeys, so they do not run either until
-  they are re-pointed at the game's own bot (see `ISSUES.md`).
-- `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
-  every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
-  them, plus the rework design's fields as `rework.<field>`), and an
+  the item tables, which are gone, and has been deleted.
+- `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`). It
+  plays the game's own balance bot (`playJourney`). Every tuning number in
+  the game is a dial (`src/game/tuning.ts`), and an
   experiment is a tuning set (JSON) laid over them, never a patch to the
   source. `dials [pattern]` lists them; `fixtures --out fx.json` records
   baseline journeys with a save at every tower's door; `run --set ...`
@@ -77,8 +75,9 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   blaming the game's numbers); `outliers` flags the floors where one class is held back well
   past its own pace (the fairness rule: outliers, not trends). With no set,
   the game plays exactly as it does without the suite (tested).
-- `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and
-  the balance report and saves both in `metrics/runs/<name>.json`;
+- `npm run metrics:run -- <name>` plays the balance report and saves it in
+  `metrics/runs/<name>.json` (older runs there also hold the rework sim's
+  materials and farm trips, and still draw);
   `npm run metrics` rebuilds the dashboard from every saved run, and
   `metrics/index.html` opens it from disk (sections, a class switch, a run
   picker and "compare with" for before and after a change). Not part of the

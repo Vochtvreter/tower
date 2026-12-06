@@ -8,7 +8,7 @@ import { autoplay, botGaps } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
-import type { Build, Character, ClassId, Save, StatId } from './types';
+import type { Build, Character, ClassId, Game, Save, StatId } from './types';
 import { STAT_IDS } from './types';
 
 /**
@@ -195,10 +195,15 @@ function steps(reached: Record<number, FloorMark>, floors: number, total: number
   return out;
 }
 
-/** A fresh climber of one class plays every tower in order. */
-export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER): Journey {
+/**
+ * A fresh climber of one class plays every tower in order. The tuning suite
+ * (`scripts/tune.ts`) may start it from a saved game instead (`from`, a save as
+ * JSON, such as a journey's `entries`) and watch every step (`onStep`).
+ */
+export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER, opts: { from?: string; onStep?: (g: Game) => void } = {}): Journey {
   const g = newGame(seed);
   chooseClass(g, classId);
+  if (opts.from) g.save = JSON.parse(opts.from);
   enterTower(g);
   const journey: Journey = { classId, seed, legs: [], checkpoints: [], entries: [] };
   // What the player can see change: their level and their gear (a rank, a signature step, a reforge, another form).
@@ -231,6 +236,7 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
           wearing = worn();
         }
       },
+      opts.onStep,
     );
     const s = heroStats(hero(g));
     const minutes = r.seconds / 60;

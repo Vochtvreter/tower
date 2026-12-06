@@ -1,5 +1,5 @@
-// The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades
-// rework with a tuning set, records starting points, sweeps dials to see what
+// The tuning suite (docs/tuning-suite.md): lists every dial, plays the game's
+// balance bot with a tuning set, records starting points, sweeps dials to see what
 // they move, and finds the spots where one class is held back well past its
 // own pace (outliers, not trends).
 //
@@ -13,14 +13,15 @@
 //   node scripts/tune.cjs outliers --in out.json          # or --fixtures fx.json, or after run/sens with --outliers
 //
 // A tuning set is JSON (inline or a file): game dial ids or patterns
-// (`enemy.*.hp`) and `rework.<field>` ids for the design, each a number, a
+// (`enemy.*.hp`), each a number, a
 // multiple of the default ({"x": 1.1}) or an amount added ({"add": 2}).
 //
 // Options:
 //   --seeds N --first F   journeys per class, from the Fth seed (default 6 from 0)
 //   --class a,b           only these classes
 //   --set JSON|FILE       the tuning set (run, fixtures; sens sweeps on top of it)
-//   --lens JSON           how the climber plays: {"meditate":true}, {"mode":"goal"} (never shipped)
+//   --lens JSON           how the bot plays (never shipped): {"order":{"knight":{"needle":["power","speed"]}}},
+//                         {"picks":{"spellwright":{"*":["ward","frost"]}}}
 //   --fixtures FILE       starting points from `fixtures`; with --from, play from that tower's door
 //   --from T --to U       towers to play from the fixtures (default: T alone)
 //   --dials a,b           sens: one variant per pattern (all its dials move together); --each splits patterns into single dials;

@@ -28,24 +28,20 @@ line or light shading (the balance report keeps only the slow and fast tenth).
 npm run metrics:run -- <name>
 ```
 
-plays `scripts/rework-sim.cjs --farm` (about 20 minutes on four cores) and then
-`scripts/balance.cjs` (about 2), saves both outputs untouched into
-`metrics/runs/<name>.json` with the game's tower and class names, rules and
-the code version, and rebuilds the page. Options before a lone `--`:
-
-- `--only rework` or `--only balance`: play just one of the two
-- `--splits`: also try ten stat splits on every farm trip (fills the stat-split
-  charts in "Where to spend time"; slower)
-- `--no-farm`: leave out the farm trips
-- `--note "…"`: a line about the run, shown under the run picker
-
-Everything after `--` goes to the rework sim unchanged (or to the balance
-report with `--only balance`):
+plays `scripts/balance.cjs` (about 2 minutes on four cores), saves its output
+untouched into `metrics/runs/<name>.json` with the game's tower and class
+names, rules and the code version, and rebuilds the page. `--note "…"` before
+a lone `--` adds a line about the run, shown under the run picker; everything
+after `--` goes to the balance report unchanged:
 
 ```sh
-npm run metrics:run -- quick --only rework -- --seeds 4 --knockout off
-npm run metrics:run -- bal --only balance -- --sweep off --skills off
+npm run metrics:run -- bal -- --sweep off --skills off
 ```
+
+Runs saved before the gear rework came into the game also hold the output of
+the rework sim (`scripts/rework-sim.cjs`, now retired): materials, farm trips
+("Where to spend time") and today's game beside the rework. The page still
+draws those sections for them; new runs have the balance report's sections.
 
 A sim's JSON that was written some other way can be brought in as a run:
 

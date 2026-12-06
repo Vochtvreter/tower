@@ -29,7 +29,7 @@ const FOLDERS = [
   ['src/ui/meditation', 'The meditation scene\'s PNGs, made by `scripts/meditation-art/make.sh`.'],
   ['scripts', 'Tools run from the command line.'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
-  ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved rework-sim and balance runs.'],
+  ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved balance runs (older runs also hold the retired rework sim output).'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],
   ['docs', 'Notes and audits.'],
   ['.github/workflows', 'CI: Check on every branch push and pull request; Deploy on `main`.'],

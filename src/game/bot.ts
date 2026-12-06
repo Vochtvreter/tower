@@ -226,6 +226,8 @@ export function autoplay(
   towerId = g.save.towerId,
   onReach?: (floor: number, g: Game) => void,
   onGate?: (g: Game, seconds: number, moment: 'arrive' | 'leave') => void,
+  /** Called after every step (the tuning suite's fight probe watches combat through it). */
+  onStep?: (g: Game) => void,
 ): BotResult {
   const dt = 0.05;
   let t = 0;
@@ -241,6 +243,7 @@ export function autoplay(
       beginClimb(g);
     }
     step(g, dt);
+    onStep?.(g);
     t += dt;
     if (reached[progress.best] === undefined) {
       reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };
