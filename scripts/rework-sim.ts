@@ -11,6 +11,7 @@ import { canUse, itemRank } from '../src/game/items';
 import { CLASS_IDS, ENEMIES, ITEM_KINDS, SKILL_ROWS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
 import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen, unspentPoints } from '../src/game/sim';
 import { simulate } from '../src/game/forecast';
+import { meditateNow } from '../src/game/optimize';
 import { playJourney } from '../src/game/progression';
 import type { ClassId, Game, Item, Save, Slot } from '../src/game/types';
 
@@ -174,6 +175,16 @@ export interface Design {
   enemies?: Record<string, { hp?: number; power?: number; interval?: number; armor?: number }>;
   /** Armor piercing per class: the share of every monster's armor the class's hits ignore. */
   pierce?: Record<string, number>;
+  /**
+   * Spread points by meditating, as a player would: the game's own point
+   * search (`meditateNow`) for the tower about to be climbed, on arriving and
+   * again every `meditateEvery` levels; points gained in between go to the
+   * split's heaviest stat. Off: the bot's fixed order (`ORDER` in bot.ts).
+   */
+  meditate?: boolean;
+  meditateEvery?: number;
+  /** How deeply to meditate (MEDITATION_SCALE: 0.5 brief, 1 deep). */
+  meditateScale?: number;
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
@@ -225,6 +236,10 @@ export interface Upgrades {
   dry: Record<string, number>;
   /** Kills on each floor of the tower being climbed (index 0 is floor 1). */
   kills: number[];
+  /** The last meditation's answer: for which tower, at which level. */
+  med?: { tower: string; level: number; points: Record<Stat4, number> };
+  /** Meditations run so far. */
+  meditations?: number;
   /** Falls by the enemy that struck ("floor:type", floor from 1), reset each tower. */
   deaths: Record<string, number>;
   /** The game's own level and XP into it, kept here while the climber shows the new curve's level. */
@@ -493,6 +508,7 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
       const before = g.save.gold;
       manage(g);
       if (share) spreadShare(g, share);
+      else if (d.meditate) meditatePoints(g, towerId, d);
       const forms = JSON.stringify(rw(g).form);
       if (buy && shop(g, d) > 0) better(t);
       chooseForms(g, d);
@@ -738,7 +754,32 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
 
 const FARM_MINUTES = 30;
 
-type Share = Partial<Record<'health' | 'armor' | 'power' | 'speed', number>>;
+type Stat4 = 'health' | 'armor' | 'power' | 'speed';
+type Share = Partial<Record<Stat4, number>>;
+const STAT4: Stat4[] = ['health', 'armor', 'power', 'speed'];
+
+/** Put the climber's points exactly as given (as far as the points go). */
+function setPoints(g: Game, target: Record<Stat4, number>) {
+  const c = hero(g);
+  for (const s of STAT4) while (c.points[s] > target[s] && allocate(g, s, -1));
+  for (const s of STAT4) while (c.points[s] < target[s] && unspentPoints(c) > 0 && allocate(g, s, 1));
+}
+
+/** Meditate on points for this tower when it is new or the climber has gained `meditateEvery` levels; otherwise keep the last answer. */
+function meditatePoints(g: Game, towerId: string, d: Design) {
+  const c = hero(g);
+  const u = rw(g);
+  const budget = STAT4.reduce((n, s) => n + c.points[s], 0) + unspentPoints(c);
+  if (!u.med || u.med.tower !== towerId || c.level - u.med.level >= (d.meditateEvery ?? 2)) {
+    const res = meditateNow(g.save, towerId, { points: { ...c.points }, skills: [...c.skills], equipment: { ...c.equipment } }, 'points', { scale: d.meditateScale ?? 0.5 });
+    u.med = { tower: towerId, level: c.level, points: { ...res.points } };
+    u.meditations = (u.meditations ?? 0) + 1;
+  }
+  const target = { ...u.med.points };
+  const extra = budget - STAT4.reduce((n, s) => n + target[s], 0);
+  if (extra > 0) target[STAT4.reduce((a, b) => (target[b] > target[a] ? b : a))] += extra;
+  setPoints(g, target);
+}
 /** Stat splits a farming trip can try in place of the bot's, as shares of every point. */
 const SPLITS: Record<string, Share> = {
   power: { power: 1 },
