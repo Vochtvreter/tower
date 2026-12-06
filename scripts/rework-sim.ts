@@ -789,7 +789,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
     legs.push({
       towerId, cleared: p.cleared, xp: totalXp(g) - xp0, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level, gameLevel: d.levels.length ? u.gameLevel : hero(g).level,
-      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, farming: ('farmSeconds' in up ? up.farmSeconds : 0) / 60, kills: [...u.kills], deaths: { ...u.deaths },
+      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, farming: ('farmSeconds' in up ? (up.farmSeconds as number) : 0) / 60, kills: [...u.kills], deaths: { ...u.deaths },
       gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
       ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
       gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
@@ -844,7 +844,7 @@ function meditatePoints(g: Game, towerId: string, d: Design, farming = false) {
     u.med = { tower: towerId, level: c.level, points: { ...res.points }, want, goal };
     u.meditations = (u.meditations ?? 0) + 1;
   }
-  const target = { ...u.med.points };
+  const target = { ...u.med!.points };
   const extra = budget - STAT4.reduce((n, s) => n + target[s], 0);
   if (extra > 0) target[STAT4.reduce((a, b) => (target[b] > target[a] ? b : a))] += extra;
   setPoints(g, target);
