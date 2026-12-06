@@ -1,3 +1,8 @@
+/**
+ * Sound effects synthesized with Web Audio: a recipe of tones and noise for every
+ * `Sfx`.
+ */
+
 import { liveAudio, noiseBuffer, restAudio, wakeAudio } from './audio';
 import type { Sfx } from './soundEvents';
 

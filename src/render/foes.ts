@@ -1,3 +1,9 @@
+/**
+ * The enemy rigs (`FOE_RIGS`): how each enemy's parts move when idle, winding up,
+ * attacking, flinching, arriving and dying. Later towers' rigs come from
+ * render/towers/.
+ */
+
 import { clip, NONE, still } from './anim';
 import type { FoeRig } from './figure';
 

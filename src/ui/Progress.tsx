@@ -1,3 +1,8 @@
+/**
+ * The progress chart: the last climbs of this class in a tower, plotted and listed,
+ * against the forecast.
+ */
+
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { T_GATE, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Forecast } from '../game/forecast';

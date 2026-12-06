@@ -1,3 +1,9 @@
+/**
+ * Meditation's search: generators that ask for forecast climbs of stat-point splits
+ * and owned gear and settle on the deepest build, saying why each try is made (`Why`).
+ * It plays no climb itself.
+ */
+
 import { POINTS_PER_LEVEL } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';

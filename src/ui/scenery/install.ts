@@ -1,3 +1,8 @@
+/**
+ * Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>`
+ * image variables per theme.
+ */
+
 import type { Pic } from './paint';
 import {
   brickOverlay,

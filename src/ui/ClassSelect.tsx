@@ -1,3 +1,5 @@
+/** The class select screen: each class on a pedestal, showing off its moves. */
+
 import { useEffect, useState } from 'preact/hooks';
 import { CLASSES, CLASS_IDS, STAT_INFO, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';

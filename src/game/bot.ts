@@ -1,3 +1,9 @@
+/**
+ * The balance bot: plays a climber by its own rules of thumb (points by `ORDER`,
+ * skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks.
+ * Nothing in the UI may use it.
+ */
+
 import { SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, hitSize } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
 import { allocate, beginClimb, resetTree, canUse, cleaveEvery, enterTower, equipItem, hero, heroStats, itemSlot, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';

@@ -1,3 +1,8 @@
+/**
+ * Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS
+ * enemies had), playing a rig's clips and drawing it.
+ */
+
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
 import { bitmap, cellFor, chilled, glowBitmap, gridOf, PAD } from './bitmaps';

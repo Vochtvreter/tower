@@ -1,3 +1,5 @@
+/** The Hanging Ziggurat's enemy rigs and attack effects. */
+
 import { clip, still } from '../anim';
 import type { FoeRig } from '../figure';
 import type { FxNode } from '../fx';

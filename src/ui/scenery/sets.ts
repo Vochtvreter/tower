@@ -1,3 +1,8 @@
+/**
+ * How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the
+ * lights, per room kind, placed by RoomView.
+ */
+
 import type { TowerDef } from '../../game/data';
 
 /**

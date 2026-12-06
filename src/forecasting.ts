@@ -1,3 +1,9 @@
+/**
+ * Forecasts for the UI: asks the forecast workers for climbs of the climber as they
+ * are or of a planned build, keeps the answers and refines them while something on
+ * screen still asks.
+ */
+
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './game/forecast';

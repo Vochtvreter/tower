@@ -1,3 +1,5 @@
+/** Entry point: paints the scenery, renders `App` and starts the game loop. */
+
 import { render } from 'preact';
 import '@fontsource/jersey-10/400.css';
 import '@fontsource/silkscreen/400.css';

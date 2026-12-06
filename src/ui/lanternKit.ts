@@ -1,3 +1,8 @@
+/**
+ * What every Lantern-lit figure is made of: the palette, the colours that glow, the
+ * rims of light and the `Figure` shape.
+ */
+
 import type { Rim } from './pixel';
 
 /**

@@ -1,3 +1,8 @@
+/**
+ * Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every
+ * batch for the meditation screen to replay, and holds that screen's actions.
+ */
+
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge, summarize } from './game/forecast';

@@ -1,3 +1,8 @@
+/**
+ * `Hold` and `Keep`: components that stop their children redrawing until their inputs
+ * change.
+ */
+
 import { Component } from 'preact';
 import type { ComponentChildren } from 'preact';
 

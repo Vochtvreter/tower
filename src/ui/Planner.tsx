@@ -1,3 +1,8 @@
+/**
+ * The build planner window: points, skills, gear and tree resets, forecast before they
+ * are applied. Its draft lives in `ui.planner` in the store.
+ */
+
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { CLASSES, POINTS_PER_LEVEL, POINT_VALUE, SKILLS, SKILL_ROWS, SLOT_NAME, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, pointsText, rowOf, rowsOpen, statText } from '../game/data';

@@ -1,3 +1,5 @@
+/** The settings window and the buttons that open it. */
+
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';

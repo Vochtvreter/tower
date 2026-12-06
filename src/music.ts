@@ -1,3 +1,8 @@
+/**
+ * Plays the tunes in tunes.ts: schedules notes ahead of time on the music bus and
+ * fades between tunes.
+ */
+
 import { liveAudio, noiseBuffer, restAudio, wakeAudio } from './audio';
 import { TUNES, frequency, musicGain, stepSeconds, tuneSteps } from './tunes';
 import type { NoteEvent, Tune, TuneId } from './tunes';

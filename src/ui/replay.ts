@@ -1,3 +1,8 @@
+/**
+ * Restarting CSS animations by taking an attribute off and putting it back a frame
+ * later.
+ */
+
 import type { RefObject } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
 
