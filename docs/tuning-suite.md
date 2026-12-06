@@ -138,8 +138,21 @@ At every grain the data allows, from coarse to fine:
 The Ziggurat today shows how this reads. In the Beacon the Spellwright
 kills about 4x faster than the Knight; in the Ziggurat about 8x. A 4x gap
 everywhere would be her pace, which is allowed. The extra 2x in one tower is
-the outlier. The fight probe traces it to Scarab and Gargoyle armor against
-the Knight's small hits, and the Weighing cutting his lightest stat.
+the outlier. A first guess blamed Scarab and Gargoyle armor against the
+Knight's small hits. A factorial run at the Ziggurat's door by the rework
+session (her XP a minute against his, 1.79x) showed monster armor adds
+about nothing. Her speed-heavy build gives x1.41, and the Weighing x1.27 on
+top: it cuts his lightest stat, which he always needs, and her lightest,
+armor, which she does not. Two root causes:
+- a speed point is worth far more than a power point once gear has piled up
+  power, health and armor but not speed (class-wide);
+- the Weighing applies in full to gear stats, not only to points (local:
+  one tower's rule).
+
+Weighing points only brings 1.79x down to 1.52x. A speed point at half
+value as well brings it to 1.38x. This is why a flag goes to the
+sensitivity map and a factorial before any dial is turned: the obvious
+suspect was the wrong one.
 
 ### Margins
 
@@ -275,7 +288,8 @@ with the dials as the code names them today:
 
 **2. Experience and levels**
 - The level curve: `FIRST_LEVEL_XP`, the 260 and 1.7 in `xpToNext`, and the
-  rework's `levels` (a remapped curve) and `levelCap`
+  rework's `levels` (a remapped curve) and `levelCap`. Skill rows' opening
+  levels move with `levels` (`mapRows` in the rework sim)
 - XP per kill: `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, each enemy's `xp`
   weight, the elite multiplier (x3) and the boss's
 - Softening past the second tower: `REWARD_SOFTEN`
@@ -305,6 +319,9 @@ with the dials as the code names them today:
   kinds (elite rooms, chests)
 - Tower rules: `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`,
   `ECHO_SHARE`, `ECHO_DELAY`
+- What a rule applies to (new dials): the Weighing weighs points and gear
+  today; a scope dial (points only, or points and gear) is the strongest
+  single lever on the Ziggurat's class gap measured so far
 - Pools and rooms are structural dials: changed by choosing from a list, not
   by scaling. A search uses them only when a question allows it.
 
@@ -355,7 +372,8 @@ still has them and dropped from the registry when the rework removes them.
 - Gold prices per band (rework `gold`), tree resets, any new gold use
 
 **9. Prestige and the endgame**
-Planned by the redesign session but not built yet. The registry gets a family
+Planned, but neither prestige nor the skills redesign is built yet, and
+neither has numbers (rework session, 2026-12-06). The registry gets a family
 for it as soon as its numbers exist: what a prestige costs, what it keeps,
 what it grants and how that grows. The rework's ranks past the last band
 (`ascend`) are the first of these.
@@ -373,10 +391,13 @@ Some settings change how the game is played while it is measured, not the
 game itself. They are kept apart, can be set per question, and never ship:
 
 - **Player:** the balance bot (`ORDER`, `BOT_PICKS`, `buildWorth`), the
-  meditating player (`meditate`, `meditateEvery`, its search budget),
+  meditating player (`meditate`, `meditateEvery`, `meditateScale`),
   later a goal-driven player (`docs/meditation-goals.md`)
 - **Play mode:** `push`, `complete`, `goal`, with `stuck`, `farmFor`,
-  `farmCap`
+  `farmCap`; farm trips per point split (`--splits`)
+- **Class experiments:** `pierce` and `xpClass` in the rework sim are
+  experiment dials, not design. They live in the registry as game dials but
+  are marked so a search does not settle on them without asking
 - **Game speed:** 1x or 4x (`TOP_SPEED`)
 - **Rarity cap** for the "no lucky find needed" check (today's gear only)
 
@@ -719,7 +740,9 @@ lands before this does. So:
 
 **Phase 0: agree with the rework session** on the dial names for the
 `Design` fields, the skills redesign and prestige, and on where the
-rework's code will live in `src/game/`. Nothing in this plan changes
+rework's code will live in `src/game/` (not decided yet; everything is in
+`scripts/rework-sim.ts`, and all of `Design` already goes through `--set`
+as plain JSON). Nothing in this plan changes
 `scripts/rework-sim.ts` while that session uses it.
 
 **Phase 1: foundations** (after the rework's design settles)
