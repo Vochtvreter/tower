@@ -168,6 +168,8 @@ export interface Design {
   /** Ranks past the last band (bought with the last tower's materials), each adding this share to its line. */
   ascend: number;
   ascendRanks: number;
+  /** Changes to monsters' numbers (health, power, swing interval as multiples), by enemy id. */
+  enemies?: Record<string, { hp?: number; power?: number; interval?: number }>;
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
@@ -219,6 +221,8 @@ export interface Upgrades {
   dry: Record<string, number>;
   /** Kills on each floor of the tower being climbed (index 0 is floor 1). */
   kills: number[];
+  /** Falls by the enemy that struck ("floor:type", floor from 1), reset each tower. */
+  deaths: Record<string, number>;
   /** The game's own level and XP into it, kept here while the climber shows the new curve's level. */
   gameLevel: number;
   gameXp: number;
@@ -441,6 +445,8 @@ export interface Leg {
   gear: number[];
   /** Kills on each floor on the way up. */
   kills: number[];
+  /** Falls on the way up by the enemy that struck ("floor:type"). */
+  deaths: Record<string, number>;
   /** Minutes into the climb of each level-up. */
   levelUps: number[];
   /** Of `minutes`, how many went to experience goals ('goal' mode). */
@@ -490,8 +496,13 @@ function climb(g: Game, towerId: string, d: Design, maxSeconds: number, until: (
       spent += before - g.save.gold;
       beginClimb(g);
     }
+    const wasDead = g.run!.phase === 'dead';
     stepLevels(g, d);
     t += DT;
+    if (!wasDead && g.run!.phase === 'dead' && track) {
+      const key = `${g.run!.floor + 1}:${g.run!.enemy?.type ?? 'none'}`;
+      rw(g).deaths[key] = (rw(g).deaths[key] ?? 0) + 1;
+    }
     if (!pinned(g)) pinGear(g);
     const dying = g.run!.dying;
     if (dying && dying !== seen) {
@@ -622,6 +633,20 @@ function mapRows(d: Design) {
   for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => ((row as { level: number }).level = Math.max(1, newLevel(ROW_LEVELS[c][i], d))));
 }
 
+const ENEMY_BASE = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, { hp: e.hp, power: e.power, interval: e.interval }]));
+
+/** Put every monster back to the game's numbers, then apply the design's changes (the table is shared). */
+function tweakEnemies(d: Design) {
+  for (const [id, base] of Object.entries(ENEMY_BASE)) Object.assign(ENEMIES[id], base);
+  for (const [id, t] of Object.entries(d.enemies ?? {})) {
+    const e = ENEMIES[id];
+    if (!e) continue;
+    if (t.hp) e.hp = ENEMY_BASE[id].hp * t.hp;
+    if (t.power) e.power = ENEMY_BASE[id].power * t.power;
+    if (t.interval) e.interval = ENEMY_BASE[id].interval * t.interval;
+  }
+}
+
 /** Scale the experience every monster gives (the table is shared, so set it before every journey). */
 function scaleXp(f: number) {
   for (const [id, xp] of Object.entries(ENEMY_XP)) ENEMIES[id].xp = xp * f;
@@ -630,13 +655,14 @@ function scaleXp(f: number) {
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
   scaleXp(d.xpScale);
   mapRows(d);
+  tweakEnemies(d);
   scalePoints(d.pointScale);
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
   (g.save as RwSave).rw = {
     ranks: {}, sig: { weapon: 0, offhand: 0, armor: 0 }, form: Object.fromEntries(PIECES.map((p) => [p, FORMS[classId][p][0]])) as Record<Piece, string>, reforged: { weapon: 0, offhand: 0, armor: 0 },
-    mats: {}, gained: {}, spent: {}, dry: {}, kills: [], gameLevel: 1, gameXp: 0, bought: 0, gold: 0, rng: seed ^ 0x5bd1e995,
+    mats: {}, gained: {}, spent: {}, dry: {}, kills: [], deaths: {}, gameLevel: 1, gameXp: 0, bought: 0, gold: 0, rng: seed ^ 0x5bd1e995,
   };
   applyGear(g, d);
   return g;
@@ -658,6 +684,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const gained0 = snapshot(u.gained), spent0 = snapshot(u.spent), bought0 = u.bought;
     const progress = g.save.towers[towerId] ?? null;
     u.kills = [];
+    u.deaths = {};
     enterTower(g, towerId);
     const p = g.save.towers[towerId];
     const up = d.mode === 'goal' ? goalClimb(g, towerId, k, d, farmBest) : climb(g, towerId, d, 12 * 3600, () => p.cleared, true);
@@ -681,7 +708,7 @@ export function journey(classId: ClassId, seed: number, opts: Partial<Design> & 
     const diff = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((m) => [m, a[m] - (b[m] ?? 0)]).filter(([, v]) => (v as number) > 0));
     legs.push({
       towerId, cleared: p.cleared, xp: totalXp(g) - xp0, minutes, farmMinutes: farm.seconds / 60, runs: up.runs, levelStart, level: hero(g).level, gameLevel: d.levels.length ? u.gameLevel : hero(g).level,
-      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, farming: ('farmSeconds' in up ? up.farmSeconds : 0) / 60, kills: [...u.kills],
+      quiet: longestGap([...up.news, ...floorsAt], minutes), dry: longestGap(floorsAt, minutes), steps: stepsOut, gear: up.gear, levelUps: up.levelUps, farming: ('farmSeconds' in up ? up.farmSeconds : 0) / 60, kills: [...u.kills], deaths: { ...u.deaths },
       gold: { earned: g.save.gold - gold0 + spentGold, spent: spentGold, held: g.save.gold },
       ranks: { ...u.ranks }, sig: { ...u.sig }, form: { ...u.form }, reforged: { ...u.reforged },
       gained: diff(u.gained, gained0), spent: diff(u.spent, spent0), bought: u.bought - bought0, bandDone: bandDone(g, k, d),
@@ -830,6 +857,7 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
 export function baseline(classId: ClassId, seed: number) {
   scaleXp(1);
   mapRows(DEFAULT);
+  tweakEnemies(DEFAULT);
   scalePoints(1);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
