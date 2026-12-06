@@ -32,8 +32,9 @@ Actions**.
 
 Everything happens on one screen: the tower on the left; on the right your
 climber, the forecast for the next climb and a chart of how your climbs are
-going. The build (stat points, skills, the forms of the gear) is changed in the
-build planner, one button away. The climb keeps running while you plan.
+going. Everything the climber grows by (levels, stat points, skills, gear) is
+bought in the Upgrades window, one button away. The climb keeps running while
+you shop.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
@@ -61,7 +62,7 @@ build planner, one button away. The climb keeps running while you plan.
   48px) with no outline, a warm rim of torch light on one side and a few
   things that glow on their own, in dark rooms lit by torches.
 - **Stats.** Four stats, each with its own job. Experience from kills is
-  banked, and a **level is bought** with it in the build planner; nothing
+  banked, and a **level is bought** with it in the Upgrades window; nothing
   levels the climber for you. There are few of them: about 6 by the Spire's
   top, 11 by the Fangs' and 25 to 30 by the Needle's, with 35 the highest in
   these towers, each costing more than the last. A level gives the class's
@@ -101,13 +102,13 @@ build planner, one button away. The climb keeps running while you plan.
   - Spellwright: Ember Glyph, Ward Page, Frost Script, Storm Canto, Meteor
     Verse.
 
-  They grow with **skill points**, which come from **training** in the build
-  planner. A training costs experience and gold (the first 360 XP and 50
+  They grow with **skill points**, which come from **training** in the
+  Upgrades window. A training costs experience and gold (the first 360 XP and 50
   gold, each one more than the last), and the experience is the same that
   buys levels, so how much goes where is the player's choice. A skill point
   raises one of the five a **rank** (1 to 6: a harder hit, a longer stun, a
-  shorter cooldown; the planner says what the next rank brings before it is
-  bought). Two or three points instead learn an **alteration**, which changes
+  shorter cooldown; the Skills page says what the next rank brings before it
+  is bought, beside a loop of the skill in the climb). Two or three points instead learn an **alteration**, which changes
   what a skill does, for good:
   - Knight: Rend (Cleave leaves the wound open, so the enemy takes more
     damage for a few seconds) and Executioner (more damage to enemies below
@@ -123,10 +124,11 @@ build planner, one button away. The climb keeps running while you plan.
     each star, the other spells come back sooner).
 
   Nothing bought with skill points is taken back, and there is more to buy
-  than the towers' training pays for, so the order is the build. The Plan build button and the gate card say when there are skill
+  than the towers' training pays for, so the order is the build. The Upgrades button and the gate card say when there are skill
   points to spend or a training that can be paid for.
-- **Gear.** Every climber has three pieces for good: a weapon, an off hand
-  and armor. Nothing is found and nothing is replaced: the pieces are raised
+- **Gear.** Every climber has three pieces for good: one weapon, one off hand
+  and one armor (the Knight's Sword, Tower Shield and Plate; the
+  Spellwright's Grimoire, Ward Codex and Robe). Nothing is found and nothing is replaced: the pieces are raised
   with what the monsters drop. Each piece has two or three **lines**, one stat
   each (the Knight's blade has Edge for power, Balance for speed and Point for
   crit), and a line goes up a **rank** at a time for a material and some
@@ -135,20 +137,14 @@ build planner, one button away. The climb keeps running while you plan.
   fifteen smaller ranks past the last band. A band opens with its tower. A
   later tower's material pays for an earlier band one for one, and three of an
   earlier tower's stand in for one of a later.
-- **Forms.** Every piece can take three **forms**, and a form is a
-  **trade-off**: one thing stats cannot do, for a share of one of your stats.
-  A Tower Shield throws blocked damage back, for 10% of your speed; a Buckler
-  is a chance to block a hit outright, for 6% of your health; a War Horn
-  shortens skill cooldowns for 10% of your armor. The cost is taken off the
-  whole stat, so it bites harder the more of that stat a build has. Changing
-  form is free and keeps the piece's ranks, so it is the build's call, like
-  the points, and the planner forecasts it before it is applied. A form
-  starts at 30% of its strength; **signature steps**, two for each tower and
-  paid with that tower's rare material, bring it to full.
+- **Looks.** Every ten ranks across a piece's lines, it takes its next
+  **look** (the sword goes from Plain to Tempered, Engraved, Jeweled and
+  Drowned), and the climber wears it. The rank that brings a new look also
+  takes one of its tower's rare materials.
 - **Materials.** Every monster drops its own: commons on about one kill in
   four (elites drop three), more often the higher the floor. One monster in
   each tower also carries a **rare** (about one kill in ninety, and never more
-  than ninety kills apart), which pays for signature steps. A tower's boss
+  than ninety kills apart), which pays for new looks. A tower's boss
   always drops its own, and one of those **reforges** a piece, once for each
   tower: everything its lines give grows by 15%. Chests hold gold. Each
   climber keeps their own materials; gold is shared.
@@ -158,34 +154,32 @@ build planner, one button away. The climb keeps running while you plan.
   time on a copy of your save, and it updates whenever your build changes,
   with the change since your last edit next to each figure. A `≈` means the
   change is smaller than the luck between one climb and the next.
-- **Build planner.** The one place to change your build. The Plan build
-  button in the build bar opens it, and counts what is waiting there (a
-  level or a training to buy, points to place, skill points to spend, gear
-  to raise). Levels, training, ranks and gear upgrades are bought on the
-  spot. Stat points and the forms of the gear are a draft: nothing changes
-  until you apply, so move points and try on any form. A strip in its header follows the climb behind it,
-  so planning never hides a fall. It simulates 100,
-  500 or 1,000 runs for your current build and for the plan and shows them
-  side by side: how often each clears the tower, where the runs ended room by
-  room, the average run, climb time and gold per minute, plus the resulting
-  stats. Plans can be kept to compare with one another, and Apply puts the
-  chosen one on. The climb keeps running while the window is open.
+- **Upgrades.** The one place to change your climber: a window over the
+  whole game, opened by the Upgrades button in the build bar, which counts
+  what is waiting there. **Character**: buy levels and place stat points,
+  next to the climber in their gear and what this visit has changed.
+  **Skills** (or Spells): training, ranks and alterations. **Gear**: all
+  three pieces at a glance, each piece with its looks and lines, and the
+  **material bag** (every material, which monsters drop it, how rare it is,
+  how many you hold). The **Pentagram** has its place kept for later.
+  Everything is bought on the spot, and the forecast at the foot of the menu
+  moves with every purchase. A strip in the header follows the climb behind
+  it, so upgrading never hides a fall.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that look for a better
-  split of the stat points, a better form for each piece of gear, or both in
-  turn, for a tower of the player's choosing and as deeply as they like
+  split of the stat points, for a tower of the player's choosing and as deeply as they like
   (brief, deep, long). It is a Monte Carlo search: every build it tries is
   judged by simulated climbs on the same dice as every other, starting from a
   scan of the splits in quarters and walking from the best by moving points
-  between stats; gear is tried slot by slot. Its finalists are played again on
+  between stats. Its finalists are played again on
   fresh dice; a build nobody beats by more than luck is left as it is. The
   screen shows what it is looking at: ghost climbers act out the imagined
   climbs on a vision of the tower, the build being tried floats above the
   climber in words ("What if 3 points move from Armor to Power?"), every build
   weighed is listed best first with a glow for how sure, and the stages are
   named underneath. A quick search is replayed at a pace the eye can follow
-  (at least 10, 20 or 40 seconds). The answer opens in the planner next to the
-  player's own build; nothing is put on for them. The next climb waits until
+  (at least 10, 20 or 40 seconds). "Use these points" places the answer and
+  opens the Upgrades window; nothing is put on until the player says so. The next climb waits until
   the climber rises.
 - **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber
@@ -213,15 +207,15 @@ build planner, one button away. The climb keeps running while you plan.
     (Rend). A Knight without Rend or a Spellwright without Wildfire stalls.
   - **Hanging Ziggurat, the Weighing.** The stat with the most points counts
     25% more, every stat with the fewest 25% less; an even split is left as
-    it is. The planner marks what the scales do. Which lean works differs
+    it is. The Character page marks what the scales do. Which lean works differs
     by class, and the wrong one is ruinous.
   - **Starless Needle, echoes.** Every skill on a cooldown fires again a
     moment later at half strength (half the damage, stun, slow, ward or
     heal), replayed in violet glass; Bulwark's block echoes as a glass shield
     that halves the next hit.
 
-  Rules are part of the simulation, so forecasts and the build planner count
-  them: try a build for a tower in the planner before climbing it. More on the rules, and what forecasts show they do, is in
+  Rules are part of the simulation, so forecasts count them: the forecast in
+  the Upgrades window shows what a change does in the tower ahead. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a

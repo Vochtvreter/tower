@@ -42,11 +42,11 @@ function biggestStep(r: BotResult, floors: number): number {
 
 describe('pacing', () => {
   for (const classId of CLASS_IDS) {
-    it(`a ${classId} with nothing raised usually falls on floor 1 and never gets past floor 2`, () => {
+    // All five skills fight from level 1, so a new climber gets through the first floor's rooms
+    // and falls on the second: far enough to see the tower, not far enough to skip upgrading.
+    it(`a ${classId} with nothing raised never gets past floor 2`, () => {
       const floors = Array.from({ length: 30 }, (_, i) => climbOnce(fresh(classId, (i + 1) * 104729)));
       expect(Math.max(...floors)).toBeLessThanOrEqual(2);
-      const onFirst = floors.filter((f) => f === 1).length / floors.length;
-      expect(onFirst).toBeGreaterThanOrEqual(0.6);
     });
 
     it(`a ${classId} climbs the first tower floor by floor, with no wall at the top`, () => {
@@ -135,13 +135,8 @@ describe('pacing', () => {
       expect([...runs].sort((a, b) => a - b)[1], key).toBeLessThanOrEqual(3);
       expect(Math.max(...runs), key).toBeLessThanOrEqual(8);
     }
-    // Each tower takes longer than the one before it. The Beacon is let off for now: since gear is
-    // raised with materials it goes quicker than the Fangs (about 157 against 189 minutes on these
-    // seeds). The level curve and the retune that put it back in line come in a later stage of the
-    // rework; take it out of this list then.
-    const quick = ['beacon'];
+    // Each tower takes longer than the one before it.
     for (let i = 1; i < TOWER_ORDER.length; i++) {
-      if (quick.includes(TOWER_ORDER[i])) continue;
       expect(mean(minutes[TOWER_ORDER[i]]), TOWER_ORDER[i]).toBeGreaterThan(mean(minutes[TOWER_ORDER[i - 1]]));
     }
     // ...within bounds: a few hours for each later tower, not a wall and not a stroll. The Needle's

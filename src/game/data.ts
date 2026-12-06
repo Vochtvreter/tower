@@ -42,8 +42,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     heroName: 'Garrick',
     tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
     accent: '#ffb84a',
-    base: { health: 200, armor: 12, power: 15, speed: 1.0 },
-    growth: { health: 100, armor: 17, power: 10, speed: 0.085 },
+    base: { health: 180, armor: 12, power: 15, speed: 1.0 },
+    // Power grows a quarter faster than it did with forms: the axe, the mace and crit forms gave him his damage.
+    growth: { health: 100, armor: 17, power: 12.5, speed: 0.085 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     pieces: {
       weapon: { name: "Knight's Sword", short: 'sword', looks: ['Tempered', 'Engraved', 'Jeweled', 'Drowned'], icon: 'sword' },
@@ -91,7 +92,7 @@ export let POINTS_PER_LEVEL = 1;
 /** A spent stat point adds this share to its stat's whole total, growth and gear included. */
 export let POINT_SHARE = 0.02;
 /** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
-export let GROWTH_CURVE = 0.05;
+export let GROWTH_CURVE = 0.032;
 /** No climber passes this level in these towers; experience past it is kept for other uses. */
 export let LEVEL_CAP = 35;
 
@@ -186,7 +187,7 @@ export function xpToNext(level: number): number {
 }
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
 export let XP_CURVE_BASE = 110;
-export let XP_CURVE_POWER = 3.36;
+export let XP_CURVE_POWER = 3.1;
 
 /**
  * The first level comes cheap, around the fourth climb (third to seventh),
@@ -328,7 +329,7 @@ export let SKILL_MAX_RANK = 6;
  * alterations to spend them on.
  */
 export let TRAIN_XP_BASE = 360;
-export let TRAIN_XP_POWER = 3.36;
+export let TRAIN_XP_POWER = 3.1;
 /** The gold a training costs, as a share of its experience. */
 export let TRAIN_GOLD_SHARE = 0.15;
 
@@ -432,7 +433,7 @@ const SWIFT_WORTH = 1.75;
 /** Each class's seven lines over its three pieces. */
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   knight: [
-    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 9.9 } },
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 13.9 } },
     { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
     { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
     { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
@@ -467,8 +468,8 @@ export let BAND_SIZE_SOFT = 1.4;
  * (docs/material-rework.md): they kill at very different rates.
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [1.95, 1.58, 1.28, 0.9, 0.85],
-  spellwright: [1.88, 1.64, 1.33, 1.7, 1.1],
+  knight: [2.73, 2.77, 1.05, 2.15, 0.98],
+  spellwright: [2.63, 2.3, 2.66, 1.45, 1.98],
 };
 /** Gold all the ranks of a tower's band cost together. */
 export const BAND_GOLD = [25e3, 130e3, 260e3, 575e3, 3.6e6];
@@ -543,7 +544,7 @@ const ENEMY_DEFS = {
   scarab: { id: 'scarab', name: 'Gilded Scarab', hp: 0.9, power: 0.75, interval: 1.1, armor: [40, 10], xp: 1.3 },
   mummy: { id: 'mummy', name: 'Chained Mummy', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
   priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
-  king: { id: 'king', name: 'The Hanged King', hp: 4.2, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+  king: { id: 'king', name: 'The Hanged King', hp: 3.6, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 
   glass: { id: 'glass', name: 'Glass Shard', hp: 1.45, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
   eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
@@ -685,7 +686,7 @@ export let VENOM_STACKS = 3;
 /** The sea mends: share of an enemy's health regained per second; a boss mends half as fast. */
 export let MEND_RATE = 0.05;
 /** Seconds an Ember Glyph sears an enemy, holding off its mending. */
-export let SEAR_TIME = 2;
+export let SEAR_TIME = 3.5;
 /** The Weighing: how much more the heaviest stat counts, and less the lightest. */
 export let WEIGH = 0.25;
 /**
@@ -1082,9 +1083,16 @@ export const STAT_CURVE: Record<StatId, { knee: number; falloff: number }> = {
  * they give. 1 unless named here. The Needle's enemies hit 15% softer: its
  * echoes double every skill on a cooldown, so it felt the slower cooldowns
  * of `TEMPO_POWER` 0.25 twice over (the Knight went from about 5 hours to
- * failing to clear in 12).
+ * failing to clear in 12). The health multipliers set each tower's length
+ * after forms were taken out of gear: the Fangs a little easier, the later
+ * three a little harder, so each tower takes longer than the one before.
  */
-const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: number; gold: number }>> = { needle: { power: 0.85 } };
+const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: number; gold: number }>> = {
+  fangs: { hp: 0.85 },
+  beacon: { hp: 1.1 },
+  ziggurat: { hp: 1.2 },
+  needle: { hp: 1.2, power: 0.85 },
+};
 export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
 );

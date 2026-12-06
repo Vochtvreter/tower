@@ -118,32 +118,28 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `save.ts` (new saves, `migrateSave`, climb history) and `sim.ts` (the climb,
   combat and the player's changes to the build). `sim.ts` passes the others
   on, so code outside `src/game/` imports from `./sim`.
-- Gear: every class has three pieces for good (`PIECES`: weapon, off hand,
-  armor). Nothing is found: a piece's **lines** (`GEAR_LINES`, seven a
+- Gear: every class has one piece of each kind for good (`PIECES`: weapon,
+  off hand, armor; named in `pieces` on the class). Nothing is found and
+  there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
   class, one stat or one thing skills do) are raised a rank at a time with
   materials and gold (`rankCost`, `buyRank` in `gear.ts`). Ranks come in
   bands of `BAND_RANKS`, one band per tower, paid in that tower's material
   for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
   rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
-  A piece's **form** (`FORMS`, three a piece) is the build's choice: at most
-  one effect against a `cost` that takes a share of one stat's total, free
-  to change (`setForm`), and part of a `Build`, so the planner forecasts it.
-  Signature steps (`buySig`, a tower's rare) bring a form's effect from
-  `FORM_START` to full; a reforge (`reforge`, a boss drop, one a tower)
-  multiplies the piece's lines. Drops are `dropMaterials` (`DROPS` says what
-  each monster carries; rates and the rare's pity are the `DROP_*` dials),
-  and materials are the climber's own (`c.mats`). Every gear number is a dial
-  (`SCALAR_DIALS` family 'gear', and `form.*`, `line.*`, `band.*`, `yield.*`
-  in `tuning.ts`). Do not add a single "gear score" or a pick-best to the
-  game: choosing forms is the player's job. The one exception, which the
-  owner asked for, is meditating on gear: the player chooses to, it weighs
-  the forms of their own pieces by forecast climbs (not a score), and its
-  answer opens in the planner next to their own build; nothing is ever
-  changed for them. The balance bot has its own rule of thumb (`buildWorth`,
-  `shop` and `chooseForms` in `src/game/bot.ts`) and nothing in the UI may
-  use it. Buying is done in the planner's gear column (`src/ui/Gear.tsx`) and
-  is immediate: materials are spent, not forecast. There is no shop for gold
-  alone and no tempering (the owner removed tempering as not fun). After
+  Every `LOOK_RANKS` ranks across a piece's lines it takes its next look
+  (`looks` on the piece; `lookOf`, `lookName`), shown in the Upgrades window
+  and meant for the climber; the rank that crosses into a look also takes
+  one of its band's rares (`lookAhead`, `rankProblem`, `buyRank`). A reforge
+  (`reforge`, a boss drop, one a tower) multiplies the piece's lines. Drops
+  are `dropMaterials` (`DROPS` says what each monster carries; rates and the
+  rare's pity are the `DROP_*` dials), and materials are the climber's own
+  (`c.mats`). Every gear number is a dial (`SCALAR_DIALS` family 'gear', and
+  `line.*`, `band.*`, `yield.*` in `tuning.ts`). Do not add a single "gear
+  score" or a pick-best to the game. The balance bot has its own rule of
+  thumb (`shop` in `src/game/bot.ts`) and nothing in the UI may use it.
+  Buying is done on the Upgrades window's Gear page (`src/ui/UpgradesGear.tsx`)
+  and is immediate: materials are spent, not forecast. There is no shop for
+  gold alone and no tempering (the owner removed tempering as not fun). After
   changing gear or stat numbers, run the pacing test and look at more than
   its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
@@ -172,8 +168,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
 - Meditation (`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`)
-  is the one place the game looks for a build for the player: stat points,
-  owned gear, or both in turn, for a goal the player picks (`Goal`: deeper,
+  is the one place the game looks for a build for the player: stat points
+  (`searchPoints`), for a goal the player picks (`Goal`: deeper,
   experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the
   climb waits while `ui.meditation` is set; the main screen underneath is
@@ -183,7 +179,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   plays them on its own pool of forecast workers and keeps a log of every
   batch; the screen replays that log at a pace the eye can follow
   (`SHOW_SECONDS`), so what it shows is what the search looked at, in order.
-  The answer is a suggestion that opens in the planner; it never applies
+  The answer is a suggestion: the player's "Use these points" places them
+  and opens the Upgrades window on the Character page; it never applies
   itself. It has its own tune (`meditation` in `tunes.ts`, picked by
   `tuneFor` while `ui.meditation` is set).
 - The meditation scene is pixel art at one size (355x200, four design pixels
@@ -354,12 +351,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   venom in the Fangs, the sea mends in the Beacon, the Weighing in the
   Ziggurat, echoes in the Needle (`docs/tower-mechanics.md`). Each bends how
   a climber is best built, and they live in the simulation, so forecasts and
-  the planner count them with no special case (a test checks a forecast of
+  the Upgrades window count them with no special case (a test checks a forecast of
   each tower matches a real climb, and that taking a rule away changes it).
   The Weighing changes stats, so `heroStats(c, rule)` takes the tower's rule:
   combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
   stats for a tower must pass its rule. The UI states a rule (gate card,
-  Towers screen, the tag by the map key, the planner's weighed points) and
+  Towers screen, the tag by the map key, the weighed points on the Upgrades
+  window's Character page) and
   never says what to build. The bot has its own point spread (`ORDER`) per
   tower; when a rule changes, check it against forecasts and the pacing
   test. Tower I stays raw.
@@ -396,22 +394,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   pose, effect and sound. A new skill is a `SkillDef`, a place in
   `CLASS_SKILLS` or an `alters`, its numbers, a case in `skillText`, a
   12-grid icon in `sprites.tsx`, and, if it fires as a move, a pose, effect
-  and sound recipe (`ActKind` and `Sfx` follow from its `kind`; a timed skill
-  also needs its damage in `spellHits` in `bot.ts`). Skills are not part of
-  a `Build`: nothing about them is forecast before it is bought, since it
-  cannot be undone; the planner says in words what a rank or alteration
-  does. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
+  and sound recipe (`ActKind` and `Sfx` follow from its `kind`), and a loop
+  of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
+  checks every skill has one). Skills are not part of a `Build` (a build is
+  the stat points): nothing about them is forecast before it is bought,
+  since it cannot be undone; the Skills page says in words what a rank or
+  alteration does now and next. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
   its XP between levels and training by price (`spendXp`). After changing
   skill numbers or costs, read the skill-point tables in `npm run balance`,
   then rerun the pacing test.
-- The panel shows; the planner changes. The main screen's panel is the
-  climber, the build bar (forecast and the Plan build button, which counts
-  the `chores()` waiting in the planner) and the progress chart. Every change
-  to the climber is made in the build planner: points and forms are a draft,
-  forecast before they are applied; levels, training, ranks, alterations and
-  gear upgrades are bought there on the spot. Do not add build controls to
-  the panel. Change class and resetting progress are in
-  Settings.
+- The panel shows; the Upgrades window changes. The main screen's panel is
+  the climber (with the experience banked and when a level is ready), the
+  build bar (forecast and the Upgrades button, which counts the `chores()`
+  waiting) and the progress chart. Every change to the climber is made in
+  the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
+  `ui.upgrades` in the store): a full-stage window with Character, Skills,
+  Gear and a place kept for the Pentagram, following the owner's design
+  canvas. Levels, points, training, ranks, alterations, gear ranks and
+  reforges are all bought or placed on the spot, and the forecast at the foot
+  of its menu moves with them. A new upgrade system is a page there. Do not
+  add build controls to the panel. Change class and resetting progress are
+  in Settings.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
   class in each tower (`ClimbRecord`), written by `backAtGate` in the store
   through `recordClimb`; the simulation never reads it. It is left out of
@@ -451,7 +454,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   checked from the data in `src/content.test.ts` and the render tests; loop
   over `CLASS_IDS` and `classMoves`, never a hand-written list.
 - Saves: `src/persist.ts` reads the save and `migrateSave` upgrades it. Raise
-  `SAVE_VERSION` (and `Save['version']`) with every migration. Nothing may
+  `SAVE_VERSION` (and `Save['version']`) with every migration. Saves older
+  than `OLDEST_SAVE` (from before the gear rework) are retired: backed up,
+  and the game starts over with a notice (`isRetired`). Nothing may
   write over a save the game could not read: it is backed up first, and a
   save from a newer version is never touched. Saving and the climb run only
   while `live()` in `store.ts` holds (this tab plays, no notice is up), so new
@@ -464,8 +469,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Performance: the whole page redraws every frame while a climb moves, so
   keep per-frame work small. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
-  so the browser skips it), the build bar, the progress chart and the build
-  planner's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
+  so the browser skips it), the build bar, the progress chart and the
+  Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own per-frame redraw does not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that
