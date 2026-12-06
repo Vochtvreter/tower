@@ -370,7 +370,7 @@ Tools run from the command line.
 - **rework-sim.ts** (944 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
   - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
   - Types: `Role`, `Design`, `Upgrades`, `Leg`
-- **tune.cjs** (448 lines): The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades rework with a tuning set, records starting points, sweeps dials to see what they move, and finds the spots where one class is held back well past its own pace (outliers, not trends).
+- **tune.cjs** (454 lines): The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades rework with a tuning set, records starting points, sweeps dials to see what they move, and finds the spots where one class is held back well past its own pace (outliers, not trends).
 - **tune.ts** (114 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
   - Exports: `reworkDials`, `listDials`, `splitSet`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
   - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `PlayJob`

@@ -21,7 +21,8 @@
 //   --lens JSON           how the climber plays: {"meditate":true}, {"mode":"goal"} (never shipped)
 //   --fixtures FILE       starting points from `fixtures`; with --from, play from that tower's door
 //   --from T --to U       towers to play from the fixtures (default: T alone)
-//   --dials a,b           sens: one variant per pattern (all its dials move together); --each splits patterns into single dials
+//   --dials a,b           sens: one variant per pattern (all its dials move together); --each splits patterns into single dials;
+//                         a pattern may carry its own step, `HIT_SPREAD@0.001` (a null dial: how far luck alone moves things)
 //   --step S              sens: each variant at x(1-S) and x(1+S) (default 0.15)
 //   --ratio R --minutes M --share Q --window W   outlier margins (defaults 1.5, 15, 0.75, 3)
 //   --workers N --json FILE --md FILE
@@ -415,12 +416,17 @@ async function main() {
     if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, journeys }));
   } else if (o.cmd === 'sens') {
     if (!o.dials) throw new Error('sens needs --dials');
-    const groups = o.each ? o.dials.flatMap((p) => m.listDials(p).map((d) => d.id)) : o.dials;
-    for (const g of groups) if (!m.listDials(g).length) throw new Error(`No dial matches "${g}"`);
+    // A pattern may carry its own step: `HIT_SPREAD@0.001` (a tiny step shows how far luck alone moves the figures).
+    const parsed = o.dials.map((d) => {
+      const [p, st] = d.split('@');
+      return { p, step: st ? +st : o.step };
+    });
+    const groups = o.each ? parsed.flatMap((g) => m.listDials(g.p).map((d) => ({ p: d.id, step: g.step }))) : parsed;
+    for (const g of groups) if (!m.listDials(g.p).length) throw new Error(`No dial matches "${g.p}"`);
     const ss = starts(o, m);
     const variants = [{ name: 'baseline', set: o.set }];
     for (const g of groups)
-      for (const f of [1 - o.step, 1 + o.step]) variants.push({ name: `${g} x${+f.toFixed(3)}`, set: { ...o.set, [g]: { x: f } } });
+      for (const f of [1 - g.step, 1 + g.step]) variants.push({ name: `${g.p} x${+f.toFixed(4)}`, set: { ...o.set, [g.p]: { x: f } } });
     const jobs = variants.flatMap((v) => ss.map((s) => jobFor(s, v.set, o.lens, false)));
     console.error(`${variants.length} variants x ${ss.length} starts = ${jobs.length} journeys`);
     const res = await runAll(jobs, o.workers);
