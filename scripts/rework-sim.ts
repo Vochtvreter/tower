@@ -172,6 +172,8 @@ export interface Design {
   ascendRanks: number;
   /** Changes to monsters' numbers (health, power, swing interval as multiples), by enemy id. */
   enemies?: Record<string, { hp?: number; power?: number; interval?: number; armor?: number }>;
+  /** Armor piercing per class: the share of every monster's armor the class's hits ignore. */
+  pierce?: Record<string, number>;
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
@@ -659,6 +661,8 @@ export function newRework(classId: ClassId, seed: number, d: Design): Game {
   scaleXp(d.xpScale * (d.xpClass?.[classId] ?? 1));
   mapRows(d);
   tweakEnemies(d);
+  const pierce = d.pierce?.[classId] ?? 0;
+  if (pierce) for (const e of Object.values(ENEMIES)) e.armor = [e.armor[0] * (1 - pierce), e.armor[1] * (1 - pierce)];
   scalePoints(d.pointScale);
   const g = newGame(seed);
   chooseClass(g, classId);
