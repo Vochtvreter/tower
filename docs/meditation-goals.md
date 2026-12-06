@@ -6,6 +6,19 @@ the goals Deeper, Experience and Gold (`Goal` in `src/game/optimize.ts`, the
 goals (the rework is not in the game yet), "any open tower", and goals with an
 end that stop the climber.
 
+Which goal when, measured (`scripts/rework-sim.ts`, `meditateGoal`, 4 seeds a
+class, hours to clear each tower in turn, Knight / Spellwright):
+
+| Player | Crooked | Fangs | Beacon | Ziggurat | Needle | All |
+|---|---|---|---|---|---|---|
+| Deeper always, Experience only at a wall it cannot clear (`wall`) | 2.8 / 2.4 | 2.0 / 1.8 | 1.5 / 2.5 | 1.4 / 6.3 | 5.1 / 6.9 | 12.8 / 19.9 |
+| Experience on every farming trip (`split`) | 2.9 / 2.4 | 1.9 / 2.5 | 2.6 / 2.0 | 3.0 / 7.5 | 6.8 / 8.5 | 17.2 / 22.9 |
+
+Pushing for depth and switching to experience only at a wall is the faster
+player for both classes: farming for experience every trip costs the depth
+that brings richer rooms. (The Knight's 1.4 h Ziggurat is the speed lockout,
+see ISSUES.md.)
+
 ## The aim
 
 Progress comes from goals the player sets, not from a button that always wants
