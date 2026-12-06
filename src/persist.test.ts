@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_VERSION, newSave } from './game/sim';
+import { BAND_RANKS, CLASSES, GEAR_LINES, SIG_STEPS } from './game/data';
+import { SAVE_VERSION, newCharacter, newSave } from './game/sim';
+import type { ClassId, Save } from './game/types';
+import { PIECES } from './game/types';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -46,6 +49,51 @@ describe('reading the save', () => {
     expect(parseSave('{"version": 6}').kind).toBe('broken');
     expect(parseSave(JSON.stringify({ ...newSave(1), chars: 'nobody' })).kind).toBe('broken');
     expect(parseSave(JSON.stringify({ ...newSave(1), towers: [] })).kind).toBe('broken');
+  });
+
+  it('turns a save from before gear was raised with materials into one with gear', () => {
+    // Version 8: found items, worn by slot; a collection, an item counter and drop pity on the save.
+    const old = newSave(1) as unknown as Record<string, unknown>;
+    const climber = (classId: ClassId, level: number, equipment: Record<string, unknown>) => {
+      const { form: _form, ranks: _ranks, sig: _sig, reforged: _reforged, mats: _mats, dry: _dry, ...rest } = newCharacter(classId);
+      return { ...rest, level, equipment };
+    };
+    old.version = 8;
+    old.classId = 'knight';
+    old.collection = [{ id: 3, base: 'axe', rarity: 'rare', tier: 2 }];
+    old.nextItemId = 4;
+    old.pity = 2;
+    old.towers = { crooked: { best: 12, cleared: true, lastDeath: null }, fangs: { best: 6, cleared: false, lastDeath: null } };
+    old.chars = {
+      // Wears an axe and a buckler, and a trinket the game no longer has; cleared the first tower and half the second.
+      knight: climber('knight', 20, { weapon: { id: 3, base: 'axe', rarity: 'rare', tier: 2 }, offhand: { id: 2, base: 'buckler', rarity: 'common', tier: 1 }, trinket: { id: 1, base: 'charm', rarity: 'common', tier: 1 } }),
+      // Never played.
+      spellwright: climber('spellwright', 1, {}),
+    };
+    const read = parseSave(JSON.stringify(old));
+    expect(read.kind).toBe('ok');
+    if (read.kind !== 'ok') return;
+    const save = read.save as Save & Record<string, unknown>;
+    expect(save.version).toBe(SAVE_VERSION);
+    for (const gone of ['collection', 'nextItemId', 'pity']) expect(save[gone], gone).toBeUndefined();
+    const { knight, spellwright } = save.chars;
+    for (const c of [knight, spellwright]) expect((c as unknown as Record<string, unknown>).equipment).toBeUndefined();
+    // Forms follow what was worn; a piece with nothing worn (or nothing the game still has) keeps the class's own.
+    expect(knight.form).toEqual({ weapon: 'axe', offhand: 'buckler', armor: CLASSES.knight.gear.armor });
+    expect(knight.level).toBe(20);
+    // The cleared tower's whole band, and half of the next for the six floors of twelve beaten there.
+    const rank = BAND_RANKS + Math.floor((BAND_RANKS * 6) / 12);
+    expect(knight.ranks).toEqual(Object.fromEntries(GEAR_LINES.knight.map((l) => [l.id, rank])));
+    for (const piece of PIECES) {
+      expect(knight.sig[piece]).toBe(SIG_STEPS);
+      expect(knight.reforged[piece]).toBe(1);
+    }
+    expect(knight.mats).toEqual({});
+    expect(knight.dry).toEqual({});
+    // A climber who never climbed starts as a new one does.
+    expect(spellwright).toEqual(newCharacter('spellwright'));
+    // Reading it again changes nothing more.
+    expect(parseSave(JSON.stringify(save))).toEqual({ kind: 'ok', save });
   });
 
   it('gives a class the save has no climber for a new one, and mends a climber it can read', () => {

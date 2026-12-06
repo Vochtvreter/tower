@@ -358,8 +358,8 @@ export interface FormDef {
   name: string;
   /** What this form does with every signature step bought. It starts at `FORM_START` of this. */
   effect?: { id: EffectId; value: number };
-  /** What taking it costs: this share of the stat's total, after everything else is added up. */
-  cost: { stat: StatId; share: number };
+  /** What taking it costs: this share of the stat's total, after everything else is added up. A plain form has no effect and no cost. */
+  cost?: { stat: StatId; share: number };
 }
 
 export const FORMS: Record<string, FormDef> = {
@@ -372,7 +372,7 @@ export const FORMS: Record<string, FormDef> = {
   buckler: { id: 'buckler', piece: 'offhand', classId: 'knight', name: 'Buckler', effect: { id: 'avoid', value: 0.12 }, cost: { stat: 'health', share: 0.06 } },
   horn: { id: 'horn', piece: 'offhand', classId: 'knight', name: 'War Horn', effect: { id: 'haste', value: 0.15 }, cost: { stat: 'armor', share: 0.1 } },
   /* Knight: armor */
-  mail: { id: 'mail', piece: 'armor', classId: 'knight', name: 'Plate Harness', cost: { stat: 'speed', share: 0.06 } },
+  mail: { id: 'mail', piece: 'armor', classId: 'knight', name: 'Plate Harness' },
   harness: { id: 'harness', piece: 'armor', classId: 'knight', name: "Berserker's Harness", effect: { id: 'fury', value: 0.35 }, cost: { stat: 'armor', share: 0.12 } },
   pilgrim: { id: 'pilgrim', piece: 'armor', classId: 'knight', name: "Pilgrim's Mail", effect: { id: 'leech', value: 0.02 }, cost: { stat: 'power', share: 0.08 } },
 
@@ -385,9 +385,9 @@ export const FORMS: Record<string, FormDef> = {
   orb: { id: 'orb', piece: 'offhand', classId: 'spellwright', name: 'Focus Orb', effect: { id: 'haste', value: 0.12 }, cost: { stat: 'health', share: 0.08 } },
   aegis: { id: 'aegis', piece: 'offhand', classId: 'spellwright', name: 'Runed Aegis', effect: { id: 'armorDamage', value: 0.15 }, cost: { stat: 'speed', share: 0.08 } },
   /* Spellwright: armor */
-  robe: { id: 'robe', piece: 'armor', classId: 'spellwright', name: "Scribe's Robe", cost: { stat: 'speed', share: 0.06 } },
+  robe: { id: 'robe', piece: 'armor', classId: 'spellwright', name: "Scribe's Robe" },
   mantle: { id: 'mantle', piece: 'armor', classId: 'spellwright', name: 'Windcloak', effect: { id: 'avoid', value: 0.08 }, cost: { stat: 'armor', share: 0.2 } },
-  moss: { id: 'moss', piece: 'armor', classId: 'spellwright', name: 'Mossweave Robe', cost: { stat: 'power', share: 0.06 } },
+  moss: { id: 'moss', piece: 'armor', classId: 'spellwright', name: 'Mossweave Robe', effect: { id: 'mend', value: 0.005 }, cost: { stat: 'power', share: 0.06 } },
 };
 
 /** The forms each class's pieces can take, in table order. A new piece starts in the first. */

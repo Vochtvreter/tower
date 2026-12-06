@@ -46,6 +46,8 @@ export interface Effects {
   leech: number;
   /** Ward gained on entering a room with enemies, as a share of health. */
   roomWard: number;
+  /** Health restored every second, as a share of health. */
+  mend: number;
 }
 
 export type EffectId = keyof Effects;

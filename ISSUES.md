@@ -32,6 +32,23 @@ Found items are gone: each class has three fixed pieces raised with materials
 - The rule that no tower needs a lucky find (journeys keeping nothing above
   rare) was removed with rarities. Rares have a pity (`DROP_RARE`), but no rule
   plays a climber with the worst luck.
+- A new climber can wait many climbs for a first material. Early climbs end
+  on floor 1, where a common drops on about one kill in ten (`DROP_BOTTOM`
+  over `DROP_COMMON`): on ten seeds the Knight held nothing after six climbs on
+  five of them, the Spellwright on three. The first upgrade should come sooner.
+- The Spellwright starts with the Ward Codex, whose ward is renewed at every
+  door. On easy floors it never breaks, and Ward Page only casts with no ward
+  up, so the spell does nothing there. The old codex did the same, but it was
+  a choice then.
+- The bot only ever reforges the weapon (one boss drop a tower, spent on the
+  first piece that can take it), and `splits.test.ts` lets off one finding by
+  name: Knight, Crooked Spire F12, every point in armor beats an even split by
+  0.3 rooms (22.3 against 22.0 over 80 climbs, on two of three seeds, at level
+  9 to 10 with eight or nine points).
+- `balance.test.ts` lets the Beacon be quicker than the Fangs (about 157
+  against 189 minutes on its seeds) until the retune.
+- The Spellwright's Ziggurat takes about 300 climbs and ends near level 112,
+  against the Knight's 63.
 - Every entry below was measured on the game with found items. The figures
   need taking again before any of them is acted on.
 

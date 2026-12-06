@@ -102,10 +102,11 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     armor: Math.round(armor),
     power: Math.round(power * 10) / 10,
     speed,
-    // Skills feel speed half as much as hits do (the square root), so a speed build cannot keep Bulwark up nonstop.
+    // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
-    regen: Math.round(regen * 10) / 10,
+    // The Mossweave Robe mends a share of health on top of what the lines restore.
+    regen: Math.round((regen + health * fx.mend) * 10) / 10,
     fx,
   };
 }

@@ -310,14 +310,18 @@ describe('gear', () => {
     }
   });
 
-  it('gives every class three forms for every piece, each at a cost, and seven lines over the three pieces', () => {
+  it('gives every class three forms for every piece, each effect at a cost, and seven lines over the three pieces', () => {
     for (const classId of CLASS_IDS) {
       for (const piece of PIECES) {
         const forms = formsOf(classId, piece);
         expect(forms.length).toBeGreaterThanOrEqual(3);
         for (const form of forms) {
-          expect(form.cost.share).toBeGreaterThan(0);
-          expect(form.cost.share).toBeLessThan(0.25);
+          // An effect has a price; the plain form of a piece has neither.
+          expect(!!form.cost).toBe(!!form.effect);
+          if (form.cost) {
+            expect(form.cost.share).toBeGreaterThan(0);
+            expect(form.cost.share).toBeLessThan(0.25);
+          }
           if (form.effect) expect(form.effect.value).toBeGreaterThan(0);
         }
         expect(GEAR_LINES[classId].some((l) => l.piece === piece)).toBe(true);
@@ -564,23 +568,25 @@ describe('gear', () => {
   });
 
   it('takes each form\'s cost as a share of one stat off the whole total, never more than the cap', () => {
+    const share = (id: string) => FORMS[id].cost?.share ?? 0;
     const g = atGate('knight', 7);
     strengthen(g);
     const c = hero(g);
     c.ranks = { facing: 5, padding: 5 };
-    // The Duelist's Blade costs health, the Tower Shield and the Plate Harness speed.
-    expect(gearTotals(c).cost).toEqual({ health: FORMS.sword.cost.share, armor: 0, power: 0, speed: FORMS.shield.cost.share + FORMS.mail.cost.share });
+    // The Duelist's Blade costs health and the Tower Shield speed; the Plate Harness is the plain form and costs nothing.
+    expect(FORMS.mail.cost).toBeUndefined();
+    expect(gearTotals(c).cost).toEqual({ health: share('sword'), armor: 0, power: 0, speed: share('shield') });
     const sword = heroStats(c);
     setForm(g, 'weapon', 'axe');
     const axe = heroStats(c);
     // The Greataxe costs armor instead, gear's armor included, and gives the health back.
-    expect(gearTotals(c).cost).toMatchObject({ health: 0, armor: FORMS.axe.cost.share });
-    expect(axe.armor).toBe(Math.round(sword.armor * (1 - FORMS.axe.cost.share)));
-    expect(axe.maxHp).toBeCloseTo(sword.maxHp / (1 - FORMS.sword.cost.share), -1);
+    expect(gearTotals(c).cost).toMatchObject({ health: 0, armor: share('axe') });
+    expect(axe.armor).toBe(Math.round(sword.armor * (1 - share('axe'))));
+    expect(axe.maxHp).toBeCloseTo(sword.maxHp / (1 - share('sword')), -1);
     expect(axe.speed).toBe(sword.speed);
-    // Three forms that all cost speed: the shares add up.
+    // Two forms that both cost speed: the shares add up.
     setForm(g, 'weapon', 'mace');
-    expect(gearTotals(c).cost.speed).toBeCloseTo(FORMS.mace.cost.share + FORMS.shield.cost.share + FORMS.mail.cost.share);
+    expect(gearTotals(c).cost.speed).toBeCloseTo(share('mace') + share('shield'));
     expect(gearTotals(c).cost.speed).toBeLessThan(MAX_COST);
   });
 

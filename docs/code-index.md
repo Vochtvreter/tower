@@ -126,7 +126,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **forecast.ts** (217 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
   - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `RUN_CHOICES`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
   - Types: `Tally`, `Forecast`, `SimulateOptions`
-- **gear.ts** (384 lines): Gear: what the three pieces give at their ranks and in their forms, what ranks, signature steps and reforges cost, what monsters drop, and buying.
+- **gear.ts** (386 lines): Gear: what the three pieces give at their ranks and in their forms, what ranks, signature steps and reforges cost, what monsters drop, and buying.
   - Exports: `noEffects`, `maxRank`, `bandOf`, `scaleAt`, `lineOf`, `reforgeMult`, `lineAt`, `maxSig`, `formStrength`, `formEffect`, `effectText`, `gearTotals`, `rankCost`, `bandsOpen`, `paidWith`, `canPay`, `nextRank`, `rankProblem`, `buyRank`, `sigProblem`, `buySig`, `reforgeProblem`, `reforge`, `upgradesReady`, `matInfo`, `isPrize`, `prizes`, `dropMaterials`
   - Types: `GearTotals`
 - **optimize.ts** (440 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and gear forms and settle on the build that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`).
@@ -143,12 +143,12 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `formProblem`, `setForm`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
 - **skills.ts** (162 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
   - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
-- **stats.ts** (201 lines): The climber's stats, with the gear and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+- **stats.ts** (202 lines): The climber's stats, with the gear and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
   - Exports: `weighedStats`, `pointShare`, `skillLean`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
 - **tuning.ts** (147 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
-- **types.ts** (347 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
+- **types.ts** (349 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Dying`, `Run`, `Game`, `HeroStats`
 

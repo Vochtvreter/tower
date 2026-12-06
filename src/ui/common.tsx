@@ -56,7 +56,7 @@ export function skillsTitle(classId: ClassId): string {
 
 /** "−12% armor", or "no cost" for a plain form. */
 export function costText(form: FormDef): string {
-  return form.cost.share > 0 ? `−${Math.round(form.cost.share * 100)}% ${STAT_INFO[form.cost.stat].name.toLowerCase()}` : 'no cost';
+  return form.cost ? `−${Math.round(form.cost.share * 100)}% ${STAT_INFO[form.cost.stat].name.toLowerCase()}` : 'no cost';
 }
 
 /** What a form does for a climber right now, in a short line: "Crits deal 2.3x damage · −12% armor". */
@@ -70,7 +70,7 @@ export function formTip(c: Pick<Character, 'sig'>, form: FormDef): string {
   const e = form.effect;
   const strength = formStrength(c.sig[form.piece] ?? 0);
   const does = e ? `${effectText(e.id, e.value * strength)}${strength < 1 ? ` (at full strength: ${lower(effectText(e.id, e.value))})` : ''}. ` : 'The plain form: nothing special. ';
-  const costs = form.cost.share > 0 ? `Costs ${Math.round(form.cost.share * 100)}% of your ${STAT_INFO[form.cost.stat].name.toLowerCase()}.` : 'Costs nothing.';
+  const costs = form.cost ? `Costs ${Math.round(form.cost.share * 100)}% of your ${STAT_INFO[form.cost.stat].name.toLowerCase()}.` : 'Costs nothing.';
   return `${does}${costs} Changing form is free.`;
 }
 

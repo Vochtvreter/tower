@@ -114,15 +114,19 @@ describe('gear', () => {
         const forms = formsOf(classId, piece);
         expect(forms.length, `${classId} ${piece}`).toBeGreaterThanOrEqual(3);
         // Forms of a piece are a choice: no two do the same thing for the same price.
-        expect(new Set(forms.map((f) => `${f.effect?.id}|${f.cost.stat}`)).size, `${classId} ${piece}`).toBe(forms.length);
+        expect(new Set(forms.map((f) => `${f.effect?.id}|${f.cost?.stat}`)).size, `${classId} ${piece}`).toBe(forms.length);
       }
     }
     for (const [id, form] of Object.entries(FORMS)) {
       expect(form.id).toBe(id);
       expect(form.name, id).toBeTruthy();
       expect(ART[id], `icon for ${id}`).toBeDefined();
-      expect(form.cost.share, id).toBeGreaterThan(0);
-      expect(form.cost.share, id).toBeLessThanOrEqual(MAX_COST);
+      // An effect has a price; the plain form of a piece has neither.
+      expect(!!form.cost, id).toBe(!!form.effect);
+      if (form.cost) {
+        expect(form.cost.share, id).toBeGreaterThan(0);
+        expect(form.cost.share, id).toBeLessThanOrEqual(MAX_COST);
+      }
       if (form.effect) expect(form.effect.value, id).toBeGreaterThan(0);
     }
   });

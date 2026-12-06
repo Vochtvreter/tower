@@ -47,7 +47,7 @@ const BANDS = TOWER_ORDER.length;
 const SOFT = new Set<BonusStat>(['speed', 'crit']);
 
 export function noEffects(): Effects {
-  return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0 };
+  return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0, mend: 0 };
 }
 
 function roundStat(stat: BonusStat, value: number): number {
@@ -152,6 +152,8 @@ export function effectText(id: EffectId, value: number): string {
       return `Skill cooldowns are ${pct(value)} shorter`;
     case 'leech':
       return `Heals you for ${pct(value)} of the damage you deal`;
+    case 'mend':
+      return `Restores ${Math.round(value * 10000) / 100}% of your health every second`;
     case 'roomWard':
       return `Enter every fight behind a ward worth ${pct(value)} of your health`;
     default:
@@ -185,7 +187,7 @@ export function gearTotals(c: Character): GearTotals {
     if (!form) continue;
     const e = formEffect(c, piece);
     if (e) fx[e.id] += e.value;
-    cost[form.cost.stat] += form.cost.share;
+    if (form.cost) cost[form.cost.stat] += form.cost.share;
   }
   return { stats, fx, cost };
 }

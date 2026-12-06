@@ -86,7 +86,7 @@ function build(): Dial[] {
 
   for (const [id, f] of Object.entries(FORMS)) {
     if (f.effect) out.push(field(`form.${id}.effect`, 'gear', f.effect, 'value'));
-    out.push(field(`form.${id}.cost`, 'gear', f.cost, 'share'));
+    if (f.cost) out.push(field(`form.${id}.cost`, 'gear', f.cost, 'share'));
   }
   for (const c of CLASS_IDS) {
     for (const line of GEAR_LINES[c]) {
