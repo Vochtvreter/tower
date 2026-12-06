@@ -1,12 +1,11 @@
 /**
- * Small shared UI pieces: number formats, bars, coins, form and skill tiles,
+ * Small shared UI pieces: number formats, bars, coins, skill tiles,
  * material chips, tooltip and toast.
  */
 
-import { CLASSES, MAT_NAME, PIECE_NAME, SKILLS, STAT_INFO, TOWERS } from '../game/data';
-import { effectText, formStrength, hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
-import type { FormDef } from '../game/data';
-import type { Character, ClassId, Run } from '../game/types';
+import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
+import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
+import type { ClassId, Run } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
 import { css } from './css';
 import { Sprite } from './sprites';
@@ -54,70 +53,12 @@ export function skillsTitle(classId: ClassId): string {
   return `${word[0].toUpperCase()}${word.slice(1)}s`;
 }
 
-/** "−12% armor", or "no cost" for a plain form. */
-export function costText(form: FormDef): string {
-  return form.cost ? `−${Math.round(form.cost.share * 100)}% ${STAT_INFO[form.cost.stat].name.toLowerCase()}` : 'no cost';
-}
-
-/** What a form does for a climber right now, in a short line: "Crits deal 2.3x damage · −12% armor". */
-export function formSummary(c: Pick<Character, 'sig'>, form: FormDef): string {
-  const e = form.effect;
-  return [e ? effectText(e.id, e.value * formStrength(c.sig[form.piece] ?? 0)) : 'Plain', costText(form)].join(' · ');
-}
-
-/** A form in full, for its tip: what it does now and at full strength, and what it costs. */
-export function formTip(c: Pick<Character, 'sig'>, form: FormDef): string {
-  const e = form.effect;
-  const strength = formStrength(c.sig[form.piece] ?? 0);
-  const does = e ? `${effectText(e.id, e.value * strength)}${strength < 1 ? ` (at full strength: ${lower(effectText(e.id, e.value))})` : ''}. ` : 'The plain form: nothing special. ';
-  const costs = form.cost ? `Costs ${Math.round(form.cost.share * 100)}% of your ${STAT_INFO[form.cost.stat].name.toLowerCase()}.` : 'Costs nothing.';
-  return `${does}${costs} Changing form is free.`;
-}
-
-const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
-interface FormTileProps {
-  form: FormDef;
-  selected?: boolean;
-  /** Mark the tile as the form the piece has now. */
-  worn?: boolean;
-  height?: number;
-  icon?: number;
-  onClick?: () => void;
-}
-
-/** A square tile that shows one form of a piece of gear, with a tip. */
-export function FormTile({ form, selected, worn, height = 60, icon = 40, onClick }: FormTileProps) {
-  const body = formTip(hero(game), form);
-  const tip = tipProps(`${form.name} · ${PIECE_NAME[form.piece]}`, body);
-  const cls = `tile form ${selected ? 'selected' : ''} ${worn ? 'worn' : ''}`;
-  const inner = (
-    <>
-      <Sprite name={form.id} size={icon} />
-      {worn && <span class="tile-worn">Now</span>}
-    </>
-  );
-  const label = `${form.name}${worn ? ', in use' : ''}${selected ? ', selected' : ''}: ${body}`;
-  if (!onClick) {
-    return (
-      <div class={cls} style={css({ height })} tabIndex={0} role="img" aria-label={label} {...tip}>
-        {inner}
-      </div>
-    );
-  }
-  return (
-    <button type="button" class={cls} style={css({ height })} onClick={onClick} aria-label={label} {...tip}>
-      {inner}
-    </button>
-  );
-}
-
 /** Where a material comes from and what it is for, in a sentence. */
 export function matTip(mat: string): string {
   const info = matInfo(mat);
   if (!info) return '';
   const tower = TOWERS[info.towerId].name;
-  if (info.kind === 'rare') return `A rare find from ${tower}. Strengthens the form of a piece of gear.`;
+  if (info.kind === 'rare') return `A rare find from ${tower}. A piece of gear needs one to take its next look.`;
   if (info.kind === 'boss') return `Dropped by the boss of ${tower}. Reforges a piece of gear.`;
   return `From the monsters of ${tower}. Raises the ranks of your gear.`;
 }

@@ -73,11 +73,11 @@ function ClassCard({ classId }: { classId: ClassId }) {
         </div>
         <div class="stack6">
           {PIECES.map((slot) => {
-            const base = cls.gear[slot];
+            const piece = cls.pieces[slot];
             return (
               <div class="gear-line" key={slot}>
-                <Sprite name={base} size={24} />
-                {cls.gearText[slot]}
+                <Sprite name={piece.icon} size={24} />
+                {piece.name}
               </div>
             );
           })}

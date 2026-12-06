@@ -1,9 +1,9 @@
 /**
- * Reading the save from storage: upgrades it, backs up one that cannot be read, and
- * leaves one from a newer version alone.
+ * Reading the save from storage: reads it, backs up one that cannot be read or is
+ * from a game that is gone, and leaves one from a newer version alone.
  */
 
-import { SAVE_VERSION, migrateSave } from './game/sim';
+import { SAVE_VERSION, isRetired, migrateSave } from './game/sim';
 import type { Save } from './game/types';
 
 /**
@@ -28,6 +28,8 @@ export type ReadResult =
   | { kind: 'ok'; save: Save }
   /** A save this game knows how to read only once it is updated. Never write over it. */
   | { kind: 'newer'; version: number; raw: string }
+  /** A save from before `OLDEST_SAVE`: its game is gone. Back it up, then start over. */
+  | { kind: 'retired'; raw: string }
   /** Text that is no save this game can use. */
   | { kind: 'broken'; raw: string };
 
@@ -41,6 +43,7 @@ export function parseSave(raw: string): ReadResult {
   }
   const version = (data as { version?: unknown } | null)?.version;
   if (typeof version === 'number' && version > SAVE_VERSION) return { kind: 'newer', version, raw };
+  if (isRetired(data)) return { kind: 'retired', raw };
   try {
     const save = migrateSave(data);
     return save ? { kind: 'ok', save } : { kind: 'broken', raw };

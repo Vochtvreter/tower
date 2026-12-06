@@ -27,6 +27,8 @@ const FOLDERS = [
   ['src/ui/scenery', 'The rooms\' and the tower map\'s scenery, painted once at startup.'],
   ['src/ui/scenery/towers', 'Each later tower\'s own scenery pieces.'],
   ['src/ui/meditation', 'The meditation scene\'s PNGs, made by `scripts/meditation-art/make.sh`.'],
+  ['src/ui/upgrades', 'The Upgrades window\'s pixel art, read by `gearArt.ts`: each class\'s big climber in every look, every piece at every look, and the nav icons. The scripts that paint them are not in the repository yet (see `ISSUES.md`).'],
+  ['src/ui/upgrades/loops', 'A recorded loop of each skill (and each alteration that changes its move) in the climb, shown on the Upgrades window\'s Skills page.'],
   ['scripts', 'Tools run from the command line.'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved rework-sim and balance runs.'],

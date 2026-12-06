@@ -67,12 +67,8 @@ export interface Character {
   skillRanks: Record<string, number>;
   /** Trainings done: every one gave a skill point. What is not spent on ranks and alterations is free to spend. */
   trained: number;
-  /** The form each piece is in (an id in `FORMS`): the build choice gear gives. Free to change at the gate. */
-  form: Record<Piece, string>;
   /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */
   ranks: Record<string, number>;
-  /** Signature steps bought for each piece: they grow its form's effect, whichever form it is in. */
-  sig: Record<Piece, number>;
   /** Reforges bought for each piece: each makes its lines bigger. */
   reforged: Record<Piece, number>;
   /** Materials held, by material id. */
@@ -81,8 +77,8 @@ export interface Character {
   dry: Record<string, number>;
 }
 
-/** The parts of a climber the player is free to change: stat points and the forms of the gear. */
-export type Build = Pick<Character, 'points' | 'form'>;
+/** The part of a climber the player is free to change back and forth: where the stat points go. */
+export type Build = Pick<Character, 'points'>;
 
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
@@ -122,7 +118,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 11;
+  version: 12;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

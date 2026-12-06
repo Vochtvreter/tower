@@ -1,18 +1,18 @@
 /**
  * The meditation screen: the choices, the search shown as it happened, and the answer
- * to open in the planner.
+ * to use on the climber.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CLASSES, FORMS, PIECE_NAME, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
+import { CLASSES, STAT_INFO, TOWERS, TOWER_ORDER } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Forecast, Tally } from '../game/forecast';
-import { gearToWeigh, goalScore, meditationProblem, searchBudget } from '../game/optimize';
-import type { Gear, Goal, MeditationMode, Points, Why } from '../game/optimize';
+import { goalScore, meditationProblem, searchBudget } from '../game/optimize';
+import type { Goal, Points, Why } from '../game/optimize';
 import { hero, towerOpen } from '../game/sim';
 import type { ClassId } from '../game/types';
-import { PIECES, STAT_IDS } from '../game/types';
-import { SHOW_SECONDS, addClimbs, beginMeditation, bestSoFar, chooseMeditation, meditation, openMeditationInPlanner, resultGear, riseFromMeditation, showMeditationChoices, wakeMeditation } from '../meditating';
+import { STAT_IDS } from '../game/types';
+import { SHOW_SECONDS, addClimbs, beginMeditation, bestSoFar, chooseMeditation, meditation, riseFromMeditation, showMeditationChoices, useMeditationPoints, wakeMeditation } from '../meditating';
 import type { Depth, Meditation, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
 import { addPainter } from '../render/loop';
@@ -50,19 +50,7 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
   },
 };
 
-const MODES: { id: MeditationMode; name: string; text: string }[] = [
-  {
-    id: 'points',
-    name: 'Stat points',
-    text: 'The best way to spend the points, with the gear as it is',
-  },
-  { id: 'gear', name: 'Gear', text: 'Which form of each piece suits the points best' },
-  {
-    id: 'both',
-    name: 'Both',
-    text: 'Gear, then points, then gear again, until nothing changes',
-  },
-];
+
 
 const GOAL_WORDS: { id: Goal; name: string; text: string }[] = [
   { id: 'depth', name: 'Deeper', text: 'The build that climbs furthest. Pick it to push for a new floor or the clear.' },
@@ -153,7 +141,7 @@ function answer(goal: Goal, best: Forecast, start: Forecast): string {
   return `This earns ${rate(best)} ${what} a minute and ${reaches(best)}; the build you have earns ${rate(start)} and ${reaches(start)}.`;
 }
 
-function question(why: Why, name: string): string {
+function question(why: Why): string {
   switch (why.kind) {
     case 'start':
       return 'First: how far does the build you have get?';
@@ -163,24 +151,17 @@ function question(why: Why, name: string): string {
       return 'This one looked good. Luck? More climbs to be sure.';
     case 'move':
       return `What if ${why.step} ${why.step === 1 ? 'point moves' : 'points move'} from ${STAT_INFO[why.from].name} to ${STAT_INFO[why.to].name}?`;
-    case 'form':
-      return `What if ${name}'s ${PIECE_NAME[why.piece].toLowerCase()} were the ${FORMS[why.form].name}?`;
     case 'final':
       return 'One last look, on fresh climbs, so luck cannot fool it.';
   }
 }
 
 /** The stages of a meditation, and which kinds of climbs belong to each. */
-function stagesFor(mode: MeditationMode): { name: string; text: string; kinds: Why['kind'][] }[] {
+function stageList(): { name: string; text: string; kinds: Why['kind'][] }[] {
   const around = {
     name: 'Look around',
     text: 'Looking around: a spread of very different splits.',
     kinds: ['start', 'scan'] as Why['kind'][],
-  };
-  const forms = {
-    name: 'Try gear',
-    text: 'Trying each form, piece by piece.',
-    kinds: ['start', 'form'] as Why['kind'][],
   };
   const closer = {
     name: 'Look closer',
@@ -197,16 +178,12 @@ function stagesFor(mode: MeditationMode): { name: string; text: string; kinds: W
     text: 'Making sure: the best and yours, on fresh climbs.',
     kinds: ['final'] as Why['kind'][],
   };
-  if (mode === 'points') return [around, closer, tune, sure];
-  if (mode === 'gear') return [forms, closer, sure];
-  return [forms, { ...tune, name: 'Weigh points' }, closer, sure];
+  return [around, closer, tune, sure];
 }
 
-/** A label for a build in the list: its points, and the forms that differ from the start. */
-function buildLabel(t: Tried, m: Meditation): string {
-  const changed = PIECES.filter((s) => t.gear[s] && t.gear[s] !== m.start.form[s]).map((s) => FORMS[t.gear[s]!].name);
-  if (m.config.mode === 'gear') return changed.length ? changed.join(', ') : 'Gear as it is';
-  return changed.length ? `${splitText(t.points)} · ${changed.join(', ')}` : splitText(t.points);
+/** A label for a build in the list: its points. */
+function buildLabel(t: Tried): string {
+  return splitText(t.points);
 }
 
 /** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
@@ -393,10 +370,9 @@ function Idle() {
 function Choices() {
   const u = ui.meditation!;
   const c = hero(game);
-  const problem = meditationProblem(game, u.mode);
+  const problem = meditationProblem(game);
   const towers = TOWER_ORDER.filter((id) => towerOpen(game, id));
   const points = searchBudget(game);
-  const kinds = gearToWeigh(game);
   return (
     <>
       <div class="med-haze" />
@@ -409,23 +385,7 @@ function Choices() {
         </div>
         <p class="med-soft">{c.name} plays the climb over and over in the mind’s eye, thousands of times, looking for a better build. It is free.</p>
 
-        <span class="med-label">Meditate on</span>
-        {MODES.map((mode) => {
-          const on = u.mode === mode.id;
-          const why = meditationProblem(game, mode.id);
-          return (
-            <button type="button" key={mode.id} class={`med-mode ${on ? 'on' : ''} ${why ? 'off' : ''}`} aria-pressed={on} onClick={() => chooseMeditation({ mode: mode.id })}>
-              <i aria-hidden="true" />
-              <span>
-                <b>{mode.name}</b>
-                <span>
-                  {why ??
-                    (mode.id === 'points' ? `${mode.text}: ${points} of them.` : mode.id === 'gear' ? `${mode.text}: ${kinds} ${kinds === 1 ? 'piece has' : 'pieces have'} a choice.` : `${mode.text}.`)}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        <p class="med-dim">{problem ?? `It weighs where your ${points} stat points go, with the gear and skills as they are.`}</p>
 
         <span class="med-label">What for</span>
         <div class="med-words">
@@ -479,7 +439,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   const goal = m.config.goal;
   const best = bestSoFar(builds, goal);
   const start = builds.get(m.startKey) ?? null;
-  const resultKey = m.result ? keyFor(m.result.points, resultGear(m)) : null;
+  const resultKey = m.result ? keyFor(m.result.points) : null;
   // When done: yours against what was found. Before: the build on screen against the best so far.
   const cur = done ? start : shown ? (builds.get(shown.key) ?? null) : null;
   const top = done ? (resultKey ? (builds.get(resultKey) ?? best) : best) : best;
@@ -527,7 +487,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   const hi = goal === 'depth' ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
   const xOf = (d: number) => 120 + ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 190;
 
-  const stages = stagesFor(m.config.mode);
+  const stages = stageList();
   const kind = shown?.why.kind ?? 'start';
   const stageAt = done
     ? stages.length
@@ -626,8 +586,8 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
         ) : (
           <>
             <span class="med-head-small dim">The build being tried</span>
-            <p class="med-question">{shown ? question(shown.why, c.name) : 'Settling in…'}</p>
-            {cur && <BuildGlyphs points={cur.points} gear={cur.gear} m={m} against={shown?.why.kind === 'move' && best ? best.points : null} />}
+            <p class="med-question">{shown ? question(shown.why) : 'Settling in…'}</p>
+            {cur && <BuildGlyphs points={cur.points} against={shown?.why.kind === 'move' && best ? best.points : null} />}
             <div class="med-pips">
               {curT && Array.from({ length: Math.min(40, curT.climbs) }, (_, i) => <i key={i} />)}
               <span>{curT ? `${fmtNum(curT.climbs)} climbs · reaches ${floorText(towerId, mean(curT))}${goal === 'depth' ? '' : ` · ${goalText(goal, towerId, goalScore(curT, goal))}`}` : ''}</span>
@@ -678,7 +638,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
                   color: isStart ? '#84abf2' : isBest ? look.hi : '#9a94c4',
                 })}
               >
-                {isStart ? `Yours · ${buildLabel(t, m)}` : buildLabel(t, m)}
+                {isStart ? `Yours · ${buildLabel(t)}` : buildLabel(t)}
               </span>
               <i class="axis" />
               <i
@@ -738,42 +698,24 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   );
 }
 
-const keyFor = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${PIECES.map((s) => g[s] ?? '-').join(',')}`;
+const keyFor = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
 
-/** A build as four stat glyphs, with the forms of its gear when gear is part of the meditation. */
-function BuildGlyphs({ points, gear, m, against }: { points: Points; gear: Gear; m: Meditation; against: Points | null }) {
-  const showPoints = m.config.mode !== 'gear';
-  const showGear = m.config.mode !== 'points';
+/** A build as four stat glyphs, each with how far it moved from `against`. */
+function BuildGlyphs({ points, against }: { points: Points; against: Points | null }) {
   return (
     <div class="med-glyphs">
-      {showPoints && (
-        <div>
-          {STAT_IDS.map((s) => {
-            const d = against ? points[s] - against[s] : 0;
-            return (
-              <span key={s}>
-                <Sprite name={s} size={26} />
-                <b>{points[s]}</b>
-                <small class={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d ? (d > 0 ? `+${d}` : `${d}`) : STAT_INFO[s].name}</small>
-              </span>
-            );
-          })}
-        </div>
-      )}
-      {showGear && (
-        <div>
-          {PIECES.map((s) => {
-            const form = FORMS[gear[s] ?? m.start.form[s]];
-            const changed = !!gear[s] && gear[s] !== m.start.form[s];
-            return (
-              <span key={s} class={changed ? 'changed' : ''}>
-                <Sprite name={form.id} size={30} label={form.name} />
-                <small>{PIECE_NAME[s]}</small>
-              </span>
-            );
-          })}
-        </div>
-      )}
+      <div>
+        {STAT_IDS.map((s) => {
+          const d = against ? points[s] - against[s] : 0;
+          return (
+            <span key={s}>
+              <Sprite name={s} size={26} />
+              <b>{points[s]}</b>
+              <small class={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d ? (d > 0 ? `+${d}` : `${d}`) : STAT_INFO[s].name}</small>
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -781,14 +723,11 @@ function BuildGlyphs({ points, gear, m, against }: { points: Points; gear: Gear;
 function Found({ m }: { m: Meditation }) {
   const c = hero(game);
   const r = m.result!;
-  const gear = resultGear(m);
-  const changedPoints = STAT_IDS.some((s) => r.points[s] !== m.start.points[s]);
-  const changedGear = PIECES.some((s) => gear[s] !== m.start.form[s]);
-  const better = r.better && (changedPoints || changedGear);
+  const better = r.better && STAT_IDS.some((s) => r.points[s] !== m.start.points[s]);
   return (
     <>
       <span class="med-head-small">{c.name} wakes</span>
-      <BuildGlyphs points={r.points} gear={gear} m={m} against={m.config.mode !== 'gear' ? m.start.points : null} />
+      <BuildGlyphs points={r.points} against={m.start.points} />
       <p class="med-question small">
         {better
           ? `${answer(m.config.goal, r.best, r.start)}${r.early ? ' Woken early, so it was judged on fewer climbs.' : ''}`
@@ -796,8 +735,8 @@ function Found({ m }: { m: Meditation }) {
       </p>
       <div class="med-buttons">
         {better && (
-          <button type="button" class="btn med-solid" onClick={openMeditationInPlanner}>
-            Open in planner
+          <button type="button" class="btn med-solid" onClick={useMeditationPoints}>
+            Use these points
           </button>
         )}
         <button type="button" class="med-link" onClick={() => showMeditationChoices(true)}>

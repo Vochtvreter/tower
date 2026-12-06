@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, MAX_COST, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { STAT_IDS } from './types';
@@ -50,9 +50,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
   const crit = BASE_CRIT + gear.stats.crit;
   const regen = gear.stats.regen;
-  const { fx, cost } = gear;
-  // What the forms cost comes off the totals, gear included.
-  const keep = (stat: StatId) => 1 - Math.min(MAX_COST, cost[stat]);
+  const { fx } = gear;
   // The Weighing: the heaviest stat counts more and the lightest less, gear and all.
   const weigh = (stat: StatId) => {
     if (rule !== 'weighing') return 1;
@@ -60,15 +58,15 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     return w.heavy === stat ? 1 + WEIGH : w.light.includes(stat) ? 1 - WEIGH : 1;
   };
   if (WEIGH_GEAR === 1) {
-    health *= keep('health') * weigh('health');
-    armor *= keep('armor') * weigh('armor');
-    power *= keep('power') * weigh('power');
-    speed *= keep('speed') * weigh('speed');
+    health *= weigh('health');
+    armor *= weigh('armor');
+    power *= weigh('power');
+    speed *= weigh('speed');
   } else {
     // Weigh the points in full and only `WEIGH_GEAR` of the rest (a tuning dial; the game weighs all of it).
     const part = (stat: StatId, total: number) => {
       const pts = total - total / pointed(stat);
-      return total * keep(stat) * (1 + (weigh(stat) - 1) * (total > 0 ? (pts + WEIGH_GEAR * (total - pts)) / total : 0));
+      return total * (1 + (weigh(stat) - 1) * (total > 0 ? (pts + WEIGH_GEAR * (total - pts)) / total : 0));
     };
     health = part('health', health);
     armor = part('armor', armor);

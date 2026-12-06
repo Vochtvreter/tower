@@ -53,8 +53,8 @@ describe('what each stat is for', () => {
     expect(unspentPoints(c)).toBe(11 * POINTS_PER_LEVEL);
     const grown = growthAt('knight', 12);
     const high = heroStats(c);
-    // With no points placed, each stat is the class's base, its growth and the gear, less what the forms take.
-    const total = (stat: (typeof STAT_IDS)[number]) => (CLASSES.knight.base[stat] + grown[stat] + gear.stats[stat]) * (1 - gear.cost[stat]);
+    // With no points placed, each stat is the class's base, its growth and the gear.
+    const total = (stat: (typeof STAT_IDS)[number]) => CLASSES.knight.base[stat] + grown[stat] + gear.stats[stat];
     expect(Math.abs(high.maxHp - total('health'))).toBeLessThanOrEqual(1);
     expect(Math.abs(high.armor - total('armor'))).toBeLessThanOrEqual(1);
     for (const stat of STAT_IDS) expect(grown[stat], stat).toBeGreaterThan(0);
@@ -262,10 +262,9 @@ describe('what each stat is for', () => {
   });
 
   it('speed brings skills back sooner, by the fourth root of how much faster the hits come', () => {
-    // Level 1, so no growth: with forms that take nothing from speed and no speed points, the climber is at the class's base speed.
+    // Level 1, so no growth: with no speed points and no gear, the climber is at the class's base speed.
     const g = knight(1, 0);
     const c = hero(g);
-    c.form = { weapon: 'sword', offhand: 'buckler', armor: 'pilgrim' };
     const slow = heroStats(c);
     expect(slow.speed).toBeCloseTo(CLASSES.knight.base.speed, 5);
     c.points = { health: 0, armor: 0, power: 0, speed: 0 };

@@ -37,13 +37,18 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
     await page.locator('.build-bar .bb-reach').waitFor({ timeout: 15000 });
   });
-  await step('the build planner opens, compares a forecast and lists the gear', async () => {
-    await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
-    await page.getByRole('dialog', { name: /Build planner/ }).waitFor({ timeout: 5000 });
-    await page.locator('.planner .plan-table:not(.stats) .diff').first().waitFor({ timeout: 15000 });
-    await page.locator('.planner .plan-slots').waitFor({ timeout: 5000 });
+  await step('the Upgrades window opens and shows every page', async () => {
+    await page.getByRole('button', { name: /^Upgrades/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Upgrades' });
+    await dialog.getByRole('button', { name: /Level up/ }).waitFor({ timeout: 5000 });
+    await dialog.locator('.upg-navbtn').nth(1).click();
+    await dialog.getByRole('button', { name: 'Train' }).waitFor({ timeout: 5000 });
+    await dialog.locator('.upg-navbtn').nth(2).click();
+    await dialog.getByRole('tablist', { name: 'Gear' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('tab', { name: /Material bag/ }).click();
+    await dialog.getByRole('table', { name: 'Materials' }).waitFor({ timeout: 5000 });
     await page.keyboard.press('Escape');
-    await page.locator('.planner').waitFor({ state: 'detached', timeout: 5000 });
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
   });
   await step('the settings window opens with sound, music and default view', async () => {
     await page.getByRole('button', { name: 'Settings' }).click();

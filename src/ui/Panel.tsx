@@ -28,13 +28,13 @@ function HeroHeader() {
   const inRoom = ui.camera === 'room' && run.phase !== 'gate';
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
-  // A level is bought in the planner, so once the experience is there the bar says so.
+  // A level is bought in the Upgrades window, so once the experience is there the bar says so.
   const ready = c.level < LEVEL_CAP && c.xp >= need;
   const nextUp =
     c.level >= LEVEL_CAP
       ? 'Highest level'
       : ready
-        ? `Level ${nextLevel} is ready to buy`
+        ? `Level ${nextLevel} ready · ${fmt(need)} XP`
         : `Level ${nextLevel}: growth and ${pointsText(POINTS_PER_LEVEL)}`;
   const big = ready;
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
@@ -59,10 +59,10 @@ function HeroHeader() {
               {cls.name} · Level {c.level}
             </span>
           </div>
-          <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
+          <Bar value={Math.min(c.xp, need)} max={need} color={ready ? '#ffb84a' : '#8be05c'} class={`thin ${ready ? 'xp-ready' : ''}`} />
           <div class="row-between muted small">
-            <span>
-              {fmt(c.xp)} / {fmt(need)} XP
+            <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, in Upgrades.')}>
+              <span class="text">{fmt(c.xp)} XP</span> banked
             </span>
             <span class={big ? 'next-up big' : 'next-up'}>{nextUp}</span>
           </div>

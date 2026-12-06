@@ -178,8 +178,8 @@ export interface Journey {
   entries: Checkpoint[];
 }
 
-/** A climber's gear as the player sees it: what each piece is, and how far it has been raised. */
-const gearOf = (c: Character) => JSON.stringify([c.form, c.ranks, c.sig, c.reforged]);
+/** A climber's gear as the player sees it: how far each line has been raised, and the reforges. */
+const gearOf = (c: Character) => JSON.stringify([c.ranks, c.reforged]);
 
 /** The floors a split sweep looks at in a tower: two thirds of the way up, and the top. */
 export function checkpointFloors(towerId: string): number[] {
@@ -328,8 +328,7 @@ export interface Sweep {
 }
 
 function forecastPoints(save: Save, towerId: string, points: Record<StatId, number>, climbs: number) {
-  const c = save.chars[save.classId!];
-  const build: Build = { points, form: c.form };
+  const build: Build = { points };
   // Every split plays the same dice (forecast climbs are seeded by index), so the differences are mostly the build's.
   return summarize(simulate(save, { towerId, climbs, build }));
 }
@@ -464,7 +463,7 @@ export function sweepPower(entry: Checkpoint, top: Checkpoint, climbs: number): 
     const save = JSON.parse(top.save) as Save;
     const c = save.chars[top.classId];
     if (levels) Object.assign(c, { level: before.level, xp: before.xp, points: { ...before.points }, skills: [...before.skills] });
-    if (gear) Object.assign(c, JSON.parse(JSON.stringify({ form: before.form, ranks: before.ranks, sig: before.sig, reforged: before.reforged })));
+    if (gear) Object.assign(c, JSON.parse(JSON.stringify({ ranks: before.ranks, reforged: before.reforged })));
     return summarize(simulate(save, { towerId: top.towerId, climbs })).depth;
   };
   return { classId: top.classId, seed: top.seed, towerId: top.towerId, now: depth(false, false), noLevels: depth(true, false), noGear: depth(false, true), neither: depth(true, true) };

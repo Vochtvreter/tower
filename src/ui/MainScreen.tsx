@@ -12,7 +12,7 @@ import { Coin, Toast, Tooltip, fmt } from './common';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
-import { Planner } from './Planner';
+import { Upgrades } from './Upgrades';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
 import { Sprite } from './sprites';
@@ -135,7 +135,7 @@ export function MainScreen() {
         </main>
         <Panel />
       </div>
-      <Planner />
+      <Upgrades />
       <Tooltip />
       <Toast />
     </div>

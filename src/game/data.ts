@@ -22,10 +22,8 @@ export interface ClassDef {
   growth: Record<StatId, number>;
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
-  /** The form each of its pieces starts in. */
-  gear: Record<Piece, string>;
-  /** What the forms of each piece are, for the class select card. */
-  gearText: Record<Piece, string>;
+  /** Its three pieces of gear: one of each for good, raised rank by rank. */
+  pieces: Record<Piece, PieceDef>;
   attackVerb: string;
   /** What its skills are called: "skill" or "spell". */
   skillWord: string;
@@ -47,8 +45,11 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 200, armor: 12, power: 15, speed: 1.0 },
     growth: { health: 100, armor: 17, power: 10, speed: 0.085 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
-    gear: { weapon: 'sword', offhand: 'shield', armor: 'mail' },
-    gearText: { weapon: 'Blades, greataxes and maces', offhand: 'Tower shields or bucklers', armor: "Plate or a berserker's harness" },
+    pieces: {
+      weapon: { name: "Knight's Sword", short: 'sword', looks: ['Tempered', 'Engraved', 'Jeweled', 'Drowned'], icon: 'sword' },
+      offhand: { name: 'Tower Shield', short: 'shield', looks: ['Banded', 'Blazoned', 'Gilded', 'Barnacled'], icon: 'shield' },
+      armor: { name: 'Plate', short: 'plate', looks: ['Riveted', 'Fluted', 'Gilded', 'Brine-forged'], icon: 'mail' },
+    },
     attackVerb: 'slashes',
     skillWord: 'skill',
     attackWord: 'swing',
@@ -64,8 +65,11 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
     growth: { health: 106, armor: 7.5, power: 14.5, speed: 0.094 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
-    gear: { weapon: 'grimoire', offhand: 'codex', armor: 'robe' },
-    gearText: { weapon: 'Grimoires, folios and psalters', offhand: 'Ward codices or focus orbs', armor: 'Robes or windcloaks' },
+    pieces: {
+      weapon: { name: 'Grimoire', short: 'grimoire', looks: ['Inked', 'Gilded', 'Runed', 'Starbound'], icon: 'grimoire' },
+      offhand: { name: 'Ward Codex', short: 'codex', looks: ['Clasped', 'Warded', 'Sigiled', 'Astral'], icon: 'codex' },
+      armor: { name: 'Robe', short: 'robe', looks: ['Hemmed', 'Embroidered', 'Runed', 'Starwoven'], icon: 'robe' },
+    },
     attackVerb: 'blasts',
     skillWord: 'spell',
     attackWord: 'cast',
@@ -346,53 +350,19 @@ export function trainCost(done: number): { xp: number; gold: number } {
  */
 
 /**
- * A form a piece can take. Every form is a trade-off: one thing stats cannot
- * do, against a cost to one of your stats. Forms are chosen freely at the
- * gate and cost nothing to change; a piece's stats come from its lines, the
- * same in every form.
+ * One of a class's three pieces of gear. Every `LOOK_RANKS` ranks across its
+ * lines it takes its next look (`looks`, after a plain start), on the
+ * Upgrades screen and on the climber; crossing into a look also takes one of
+ * a tower's rares (`gear.ts`).
  */
-export interface FormDef {
-  id: string;
-  piece: Piece;
-  classId: ClassId;
+export interface PieceDef {
   name: string;
-  /** What this form does with every signature step bought. It starts at `FORM_START` of this. */
-  effect?: { id: EffectId; value: number };
-  /** What taking it costs: this share of the stat's total, after everything else is added up. A plain form has no effect and no cost. */
-  cost?: { stat: StatId; share: number };
-}
-
-export const FORMS: Record<string, FormDef> = {
-  /* Knight: weapons */
-  sword: { id: 'sword', piece: 'weapon', classId: 'knight', name: "Duelist's Blade", effect: { id: 'critDamage', value: 0.5 }, cost: { stat: 'health', share: 0.08 } },
-  axe: { id: 'axe', piece: 'weapon', classId: 'knight', name: 'Greataxe', effect: { id: 'cleaveFaster', value: 1 }, cost: { stat: 'armor', share: 0.12 } },
-  mace: { id: 'mace', piece: 'weapon', classId: 'knight', name: "Warden's Mace", effect: { id: 'armorDamage', value: 0.15 }, cost: { stat: 'speed', share: 0.06 } },
-  /* Knight: off hand */
-  shield: { id: 'shield', piece: 'offhand', classId: 'knight', name: 'Tower Shield', effect: { id: 'reflect', value: 0.4 }, cost: { stat: 'speed', share: 0.1 } },
-  buckler: { id: 'buckler', piece: 'offhand', classId: 'knight', name: 'Buckler', effect: { id: 'avoid', value: 0.12 }, cost: { stat: 'health', share: 0.06 } },
-  horn: { id: 'horn', piece: 'offhand', classId: 'knight', name: 'War Horn', effect: { id: 'haste', value: 0.15 }, cost: { stat: 'armor', share: 0.1 } },
-  /* Knight: armor */
-  mail: { id: 'mail', piece: 'armor', classId: 'knight', name: 'Plate Harness' },
-  harness: { id: 'harness', piece: 'armor', classId: 'knight', name: "Berserker's Harness", effect: { id: 'fury', value: 0.35 }, cost: { stat: 'armor', share: 0.12 } },
-  pilgrim: { id: 'pilgrim', piece: 'armor', classId: 'knight', name: "Pilgrim's Mail", effect: { id: 'leech', value: 0.02 }, cost: { stat: 'power', share: 0.08 } },
-
-  /* Spellwright: weapons */
-  grimoire: { id: 'grimoire', piece: 'weapon', classId: 'spellwright', name: 'Ember Grimoire', effect: { id: 'spellPower', value: 0.75 }, cost: { stat: 'armor', share: 0.12 } },
-  folio: { id: 'folio', piece: 'weapon', classId: 'spellwright', name: 'Storm Folio', effect: { id: 'critDamage', value: 0.5 }, cost: { stat: 'armor', share: 0.15 } },
-  psalter: { id: 'psalter', piece: 'weapon', classId: 'spellwright', name: 'Blood Psalter', effect: { id: 'leech', value: 0.04 }, cost: { stat: 'health', share: 0.07 } },
-  /* Spellwright: off hand */
-  codex: { id: 'codex', piece: 'offhand', classId: 'spellwright', name: 'Ward Codex', effect: { id: 'roomWard', value: 0.12 }, cost: { stat: 'power', share: 0.04 } },
-  orb: { id: 'orb', piece: 'offhand', classId: 'spellwright', name: 'Focus Orb', effect: { id: 'haste', value: 0.12 }, cost: { stat: 'health', share: 0.08 } },
-  aegis: { id: 'aegis', piece: 'offhand', classId: 'spellwright', name: 'Runed Aegis', effect: { id: 'armorDamage', value: 0.15 }, cost: { stat: 'speed', share: 0.08 } },
-  /* Spellwright: armor */
-  robe: { id: 'robe', piece: 'armor', classId: 'spellwright', name: "Scribe's Robe" },
-  mantle: { id: 'mantle', piece: 'armor', classId: 'spellwright', name: 'Windcloak', effect: { id: 'avoid', value: 0.08 }, cost: { stat: 'armor', share: 0.2 } },
-  moss: { id: 'moss', piece: 'armor', classId: 'spellwright', name: 'Mossweave Robe', effect: { id: 'mend', value: 0.005 }, cost: { stat: 'power', share: 0.06 } },
-};
-
-/** The forms each class's pieces can take, in table order. A new piece starts in the first. */
-export function formsOf(classId: ClassId, piece: Piece): FormDef[] {
-  return Object.values(FORMS).filter((f) => f.classId === classId && f.piece === piece);
+  /** A word for it in a sentence ("the sword"). */
+  short: string;
+  /** Its looks after the plain one, in order. */
+  looks: string[];
+  /** Its small icon in `sprites.tsx`. */
+  icon: string;
 }
 
 export const PIECE_NAME: Record<Piece, string> = { weapon: 'Weapon', offhand: 'Off hand', armor: 'Armor' };
@@ -521,10 +491,8 @@ export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
 /** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
 export let UP_PAY = 3;
-/** Signature steps a piece can take per tower, each for one of that tower's rares. */
-export let SIG_STEPS = 2;
-/** A form's effect with no signature steps, as a share of its full effect (reached with every step bought). */
-export let FORM_START = 0.3;
+/** Ranks across a piece's lines for each new look; the rank that crosses into one also takes a rare. */
+export let LOOK_RANKS = 10;
 /** Each reforge (one per tower per piece, for that boss's drop) makes the piece's lines this much bigger. */
 export let REFORGE = 0.15;
 /** A monster drops its common on 1 kill in this many, and its rare on 1 in `DROP_RARE` (always by the `DROP_RARE`th without one). */
@@ -536,8 +504,6 @@ export let ELITE_RARE = 5;
 /** Drops grow with the floor: this many times as likely on a tower's first floor, rising evenly to `DROP_TOP` at its top. */
 export let DROP_BOTTOM = 0.4;
 export let DROP_TOP = 1.6;
-/** The most the forms can take off one stat, however many cost it. */
-export let MAX_COST = 0.5;
 
 /* ------------------------------------------------------------------ */
 /* Enemies                                                             */
@@ -1209,8 +1175,7 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
-  SIG_STEPS: { family: 'gear', get: () => SIG_STEPS, set: (v) => (SIG_STEPS = v) },
-  FORM_START: { family: 'gear', get: () => FORM_START, set: (v) => (FORM_START = v) },
+  LOOK_RANKS: { family: 'gear', get: () => LOOK_RANKS, set: (v) => (LOOK_RANKS = v) },
   REFORGE: { family: 'gear', get: () => REFORGE, set: (v) => (REFORGE = v) },
   DROP_COMMON: { family: 'gear', get: () => DROP_COMMON, set: (v) => (DROP_COMMON = v) },
   DROP_RARE: { family: 'gear', get: () => DROP_RARE, set: (v) => (DROP_RARE = v) },
@@ -1218,7 +1183,6 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   ELITE_RARE: { family: 'gear', get: () => ELITE_RARE, set: (v) => (ELITE_RARE = v) },
   DROP_BOTTOM: { family: 'gear', get: () => DROP_BOTTOM, set: (v) => (DROP_BOTTOM = v) },
   DROP_TOP: { family: 'gear', get: () => DROP_TOP, set: (v) => (DROP_TOP = v) },
-  MAX_COST: { family: 'gear', get: () => MAX_COST, set: (v) => (MAX_COST = v) },
 
   T_GATE: { family: 'pace', get: () => T_GATE, set: (v) => (T_GATE = v) },
   T_INTRO: { family: 'pace', get: () => T_INTRO, set: (v) => (T_INTRO = v) },

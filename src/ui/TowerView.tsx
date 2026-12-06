@@ -10,7 +10,7 @@ import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { game, go, openUpgrades, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
@@ -507,7 +507,7 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
           {todo.map((t) => (
-            <button type="button" key={t.id} class="chore" onClick={openPlanner}>
+            <button type="button" key={t.id} class="chore" onClick={() => openUpgrades(t.page)}>
               <Sprite name={t.icon} size={20} />
               <span>{t.text}</span>
               <i aria-hidden="true">›</i>

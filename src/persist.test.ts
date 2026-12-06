@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BAND_RANKS, CLASSES, GEAR_LINES, LEVEL_CAP, SIG_STEPS, xpToNext } from './game/data';
-import { SAVE_VERSION, newCharacter, newSave } from './game/sim';
-import type { ClassId, Save } from './game/types';
-import { PIECES } from './game/types';
+import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './game/data';
+import { OLDEST_SAVE, SAVE_VERSION, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -46,62 +44,59 @@ describe('reading the save', () => {
   it('calls a save broken, without throwing, whatever is wrong with it', () => {
     expect(parseSave('{not json').kind).toBe('broken');
     expect(parseSave('null').kind).toBe('broken');
-    expect(parseSave('{"version": 6}').kind).toBe('broken');
     expect(parseSave(JSON.stringify({ ...newSave(1), chars: 'nobody' })).kind).toBe('broken');
     expect(parseSave(JSON.stringify({ ...newSave(1), towers: [] })).kind).toBe('broken');
   });
 
-  it('turns a save from before gear was raised with materials into one with gear', () => {
-    // Version 8: found items, worn by slot; a collection, an item counter and drop pity on the save.
-    const old = newSave(1) as unknown as Record<string, unknown>;
-    const climber = (classId: ClassId, level: number, equipment: Record<string, unknown>) => {
-      const { form: _form, ranks: _ranks, sig: _sig, reforged: _reforged, mats: _mats, dry: _dry, ...rest } = newCharacter(classId);
-      return { ...rest, level, equipment };
-    };
-    old.version = 8;
-    old.classId = 'knight';
-    old.collection = [{ id: 3, base: 'axe', rarity: 'rare', tier: 2 }];
-    old.nextItemId = 4;
-    old.pity = 2;
-    old.towers = { crooked: { best: 12, cleared: true, lastDeath: null }, fangs: { best: 6, cleared: false, lastDeath: null } };
-    old.chars = {
-      // Wears an axe and a buckler, and a trinket the game no longer has; cleared the first tower and half the second.
-      knight: climber('knight', 20, { weapon: { id: 3, base: 'axe', rarity: 'rare', tier: 2 }, offhand: { id: 2, base: 'buckler', rarity: 'common', tier: 1 }, trinket: { id: 1, base: 'charm', rarity: 'common', tier: 1 } }),
-      // Never played.
-      spellwright: climber('spellwright', 1, {}),
-    };
-    const read = parseSave(JSON.stringify(old));
+  it('backs up a save from before the oldest version it reads, instead of reading it', () => {
+    for (let version = 1; version < OLDEST_SAVE; version++) {
+      const raw = JSON.stringify({ ...newSave(1), version });
+      expect(parseSave(raw), `version ${version}`).toEqual({ kind: 'retired', raw });
+      expect(migrateSave(JSON.parse(raw)), `version ${version}`).toBeNull();
+    }
+    // Only the version says so: the rest of an old save need not be readable.
+    expect(parseSave('{"version": 6}').kind).toBe('retired');
+    expect(parseSave(JSON.stringify({ version: 11, equipment: {}, tree: [] })).kind).toBe('retired');
+    // A version that is no number, or no version at all, is broken, not retired.
+    expect(parseSave(JSON.stringify({ ...newSave(1), version: '11' })).kind).toBe('broken');
+    expect(parseSave(JSON.stringify({ ...newSave(1), version: 0 })).kind).toBe('broken');
+  });
+
+  it('reads a save of this version back as it was written, and changes nothing on a second read', () => {
+    const save = newSave(7);
+    const knight = save.chars.knight;
+    knight.level = 4;
+    knight.xp = 123;
+    knight.points = { health: 1, armor: 0, power: 1, speed: 0 };
+    knight.ranks = { [GEAR_LINES.knight[0].id]: 3 };
+    knight.reforged = { weapon: 1, offhand: 0, armor: 0 };
+    knight.mats = { [TOWER_MATS.crooked.rare]: 2 };
+    save.gold = 500;
+    const read = parseSave(JSON.stringify(save));
+    expect(read).toEqual({ kind: 'ok', save });
+    if (read.kind !== 'ok') return;
+    expect(read.save.version).toBe(SAVE_VERSION);
+    expect(parseSave(JSON.stringify(read.save))).toEqual(read);
+  });
+
+  it('puts right the gear and level of a broken climber of this version', () => {
+    const save = newSave(1);
+    const knight = save.chars.knight as unknown as Record<string, unknown>;
+    const [a, b] = GEAR_LINES.knight;
+    knight.level = LEVEL_CAP + 50;
+    knight.ranks = { [a.id]: maxRank() + 10, [b.id]: -3, nonsense: 4 };
+    knight.reforged = { weapon: 99, offhand: 'x' };
+    knight.mats = { [TOWER_MATS.crooked.rare]: 2, 'no such stone': 5, [TOWER_MATS.crooked.boss]: -1 };
+    const read = parseSave(JSON.stringify(save));
     expect(read.kind).toBe('ok');
     if (read.kind !== 'ok') return;
-    const save = read.save as Save & Record<string, unknown>;
-    expect(save.version).toBe(SAVE_VERSION);
-    for (const gone of ['collection', 'nextItemId', 'pity']) expect(save[gone], gone).toBeUndefined();
-    const { knight, spellwright } = save.chars;
-    for (const c of [knight, spellwright]) expect((c as unknown as Record<string, unknown>).equipment).toBeUndefined();
-    // Forms follow what was worn; a piece with nothing worn (or nothing the game still has) keeps the class's own.
-    expect(knight.form).toEqual({ weapon: 'axe', offhand: 'buckler', armor: CLASSES.knight.gear.armor });
-    // Level 20 on the old curve (260 x level^1.7 past the first): its experience buys what it can on today's, and the rest is banked.
-    let xp = 100;
-    for (let l = 2; l < 20; l++) xp += Math.round(260 * Math.pow(l, 1.7));
-    let level = 1;
-    while (level < LEVEL_CAP && xp >= xpToNext(level)) xp -= xpToNext(level++);
-    expect(level).toBeGreaterThan(1);
-    expect(level).toBeLessThan(20);
-    expect(knight.level).toBe(level);
-    expect(knight.xp).toBe(xp);
-    // The cleared tower's whole band, and half of the next for the six floors of twelve beaten there.
-    const rank = BAND_RANKS + Math.floor((BAND_RANKS * 6) / 12);
-    expect(knight.ranks).toEqual(Object.fromEntries(GEAR_LINES.knight.map((l) => [l.id, rank])));
-    for (const piece of PIECES) {
-      expect(knight.sig[piece]).toBe(SIG_STEPS);
-      expect(knight.reforged[piece]).toBe(1);
-    }
-    expect(knight.mats).toEqual({});
-    expect(knight.dry).toEqual({});
-    // A climber who never climbed starts as a new one does.
-    expect(spellwright).toEqual(newCharacter('spellwright'));
-    // Reading it again changes nothing more.
-    expect(parseSave(JSON.stringify(save))).toEqual({ kind: 'ok', save });
+    const c = read.save.chars.knight;
+    expect(c.level).toBe(LEVEL_CAP);
+    // Ranks within what can be bought, only for the class's own lines; none is no entry.
+    expect(c.ranks).toEqual({ [a.id]: maxRank() });
+    expect(c.reforged).toEqual({ weapon: TOWER_ORDER.length, offhand: 0, armor: 0 });
+    // Only materials the game knows, in whole positive counts.
+    expect(c.mats).toEqual({ [TOWER_MATS.crooked.rare]: 2 });
   });
 
   it('gives a class the save has no climber for a new one, and mends a climber it can read', () => {
@@ -121,12 +116,16 @@ describe('reading the save', () => {
     expect(read.save.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
   });
 
-  it('shrinks more points than the level gives to fit, keeping their shape', () => {
+  it('sends back every point when more are spent than the level gives, so they can be placed again', () => {
     const save = newSave(1);
     save.chars.knight.level = 3;
     save.chars.knight.points = { health: 40, armor: 20, power: 0, speed: 0 };
     const read = parseSave(JSON.stringify(save));
-    expect(read.kind === 'ok' && read.save.chars.knight.points).toEqual({ health: 1, armor: 1, power: 0, speed: 0 });
+    expect(read.kind === 'ok' && read.save.chars.knight.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0 });
+    // Points that fit the level are kept as they are.
+    save.chars.knight.points = { health: 1, armor: 0, power: 0, speed: 1 };
+    const fits = parseSave(JSON.stringify(save));
+    expect(fits.kind === 'ok' && fits.save.chars.knight.points).toEqual({ health: 1, armor: 0, power: 0, speed: 1 });
   });
 
   it('forgets a class it does not know instead of failing on it later', () => {

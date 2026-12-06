@@ -1,12 +1,12 @@
 /**
  * The balance bot: plays a climber by its own rules of thumb (points by `ORDER`,
- * skills by `BOT_SKILLS`, gear by `buildWorth`) for the balance and progression checks.
+ * skills by `BOT_SKILLS`, gear by `shop`) for the balance and progression checks.
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWERS, TOWER_ORDER, alterationsOf, blockShare, floorDepth, formsOf, hitSize, trainCost, xpToNext } from './data';
-import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, buyRank, buySig, cleaveEvery, enterTower, hero, heroStats, learn, levelUp, rankUp, ranked, reforge, setForm, skillCooldown, skillNumbers, skillPoints, skillPointsInAll, skillRankProblem, step, train, unspentPoints, uses } from './sim';
+import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import type { SkillId } from './data';
+import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, rankUp, reforge, skillPoints, skillPointsInAll, skillRankProblem, step, train, unspentPoints } from './sim';
 import type { Character, ClassId, Game, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 
@@ -61,16 +61,11 @@ function spreadOf(order: StatId[], total: number): Record<StatId, number> {
   return out;
 }
 
-/** Damage of the timed skills at a climber's ranks, as a multiple of power (0 for those that do not hit). Keyed by skill, so a new one needs an entry. */
-function spellHits(ranks: Record<string, number>): Record<CooldownSkillId, number> {
-  return { bash: skillNumbers().bash, ember: ranked(ranks, 'ember'), frost: ranked(ranks, 'frost'), meteor: ranked(ranks, 'meteor'), ward: 0, secondwind: 0, bulwark: 0 };
-}
-
 /**
  * What the bot spends its skill points on, in this order: one of the class's
  * five is a rank in it, an alteration is learning it. It keeps its points for
  * the next entry, and past the end of the list it levels its skills evenly
- * and then learns what is left. A rule of thumb like `buildWorth`, to be
+ * and then learns what is left. A rule of thumb, to be
  * checked against journeys, not worked out.
  */
 export const BOT_SKILLS: Record<ClassId, SkillId[]> = {
@@ -138,39 +133,8 @@ function spendSkillPoints(g: Game) {
 }
 
 /**
- * A rough worth of a whole build: how fast it kills times how much it can take.
- * The bot has no other way to tell forms apart, since no form is simply
- * "better". It is a rule of thumb for a sensible player, not something the
- * game shows anyone.
- */
-export function buildWorth(c: Character, heft?: number, rule?: TowerRule): number {
-  const s = heroStats(c, rule);
-  let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
-  if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + ranked(s.ranks, 'cleave')) / cleaveEvery(s);
-  if (uses(c, 'storm')) hits *= 1 + ranked(s.ranks, 'storm') / SKILLS.storm.nth!;
-  let spells = 0;
-  const hit: Partial<Record<string, number>> = spellHits(s.ranks);
-  for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
-  const blocked = blockShare(s.armor, heft);
-  // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
-  const offense = s.power * (hits + spells) * (1 + s.fx.fury * 0.35) * (1 + s.fx.reflect * blocked * 0.4);
-  const life = s.maxHp * (1 + s.fx.roomWard * 2) + s.regen * 30 + offense * s.fx.leech * 20;
-  const defense = life / ((1 - blocked) * (1 - s.fx.avoid));
-  return offense * defense;
-}
-
-function ruleOfTower(g: Game): TowerRule | undefined {
-  return TOWERS[g.run?.towerId ?? g.save.towerId].rule;
-}
-
-/** How big the usual hit counts against armor around the middle of the tower the bot is climbing. */
-function heftOf(g: Game): number {
-  return hitSize(floorDepth(TOWERS[g.run?.towerId ?? g.save.towerId], 7));
-}
-
-/**
  * Spend materials and gold as a sensible player would: the lowest line first,
- * so the gear rises evenly, then signature steps and reforges. Returns how
+ * so the gear rises evenly, then reforges. Returns how
  * many things were bought.
  */
 export function shop(g: Game): number {
@@ -188,33 +152,12 @@ export function shop(g: Game): number {
     }
   }
   for (const piece of PIECES) {
-    while (buySig(g, piece)) bought++;
     while (reforge(g, piece)) bought++;
   }
   return bought;
 }
 
-/** Put each piece in the form that makes the build worth most, trying every combination (a mace wants armor, so pieces are not judged alone). */
-export function chooseForms(g: Game) {
-  const c = hero(g);
-  let best = { ...c.form };
-  let worth = buildWorth(c, heftOf(g), ruleOfTower(g));
-  for (const weapon of formsOf(c.classId, 'weapon')) {
-    for (const offhand of formsOf(c.classId, 'offhand')) {
-      for (const armor of formsOf(c.classId, 'armor')) {
-        const form = { weapon: weapon.id, offhand: offhand.id, armor: armor.id };
-        const w = buildWorth({ ...c, form }, heftOf(g), ruleOfTower(g));
-        if (w > worth * 1.001) {
-          best = form;
-          worth = w;
-        }
-      }
-    }
-  }
-  for (const piece of PIECES) if (c.form[piece] !== best[piece]) setForm(g, piece, best[piece]);
-}
-
-/** What a sensible player does at the gate: buy levels and training, spend skill and stat points, buy what the materials allow, take the forms that suit. */
+/** What a sensible player does at the gate: buy levels and training, spend skill and stat points, buy what the materials allow. */
 export function manage(g: Game) {
   const c = hero(g);
   spendXp(g);
@@ -225,7 +168,6 @@ export function manage(g: Game) {
   for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
-  chooseForms(g);
 }
 
 export interface BotResult {

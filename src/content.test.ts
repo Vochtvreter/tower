@@ -5,11 +5,9 @@ import {
   CLASSES,
   CLASS_IDS,
   DROPS,
-  FORMS,
   GEAR_LINES,
   MAT_NAME,
   MAT_YIELD,
-  MAX_COST,
   CLASS_SKILLS,
   SKILLS,
   TIER_NAME,
@@ -21,7 +19,6 @@ import {
   alterationsOf,
   classMoves,
   classSkills,
-  formsOf,
   towerTier,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
@@ -30,6 +27,7 @@ import { PIECES } from './game/types';
 import { TUNES } from './tunes';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
+import { MAT_ART } from './ui/matArt';
 import css from './styles.css?raw';
 
 /**
@@ -37,19 +35,15 @@ import css from './styles.css?raw';
  * music and styles. Tables keyed by an id type are checked by the compiler
  * (a new skill, enemy, class or move missing from one does not build). The
  * ones that cannot be keyed that way are checked here, from the data, so a
- * new class, skill, tower, form or material is covered without editing this file.
+ * new class, skill, tower, piece or material is covered without editing this file.
  */
 
 describe('every class', () => {
-  it('shows off only moves it makes, and names the gear of every piece it starts with', () => {
+  it('shows off only moves it makes, and says how it plays', () => {
     for (const classId of CLASS_IDS) {
       const cls = CLASSES[classId];
       const moves = classMoves(classId);
       for (const move of cls.showcase) expect(moves, `${classId} showcase ${move}`).toContain(move);
-      for (const piece of PIECES) {
-        expect(cls.gearText[piece], `${classId} ${piece}`).toBeTruthy();
-        expect(FORMS[cls.gear[piece]], `${classId} starts with ${cls.gear[piece]}`).toMatchObject({ classId, piece });
-      }
       expect(cls.skillWord && cls.attackWord && cls.playStyle, classId).toBeTruthy();
     }
   });
@@ -85,6 +79,12 @@ describe('every skill', () => {
       // The moves a class shows include the alterations that change a skill's move.
       for (const s of classSkills(classId)) if (s.move) expect(classMoves(classId), s.id).toContain(s.id);
     }
+  });
+
+  it('has a loop of its move in the climb for the Upgrades window, and so does every alteration with a move of its own', () => {
+    const moves = [...CLASS_IDS.flatMap((c) => CLASS_SKILLS[c] as string[]), ...Object.values(SKILLS).filter((s) => s.alters && s.move).map((s) => s.id)];
+    const loops = Object.keys(import.meta.glob('./ui/upgrades/loops/*.webp'));
+    for (const id of moves) expect(loops, id).toContain(`./ui/upgrades/loops/${id}.webp`);
   });
 
   it('has an icon', () => {
@@ -130,26 +130,19 @@ const MAT_KINDS: MatKind[] = ['offense', 'defense', 'swift', 'arcane', 'rare', '
 const monstersOf = (towerId: string) => [...new Set([...TOWERS[towerId].pools.flatMap((p) => p.types), TOWERS[towerId].boss])] as EnemyType[];
 
 describe('gear', () => {
-  it('gives every class at least three forms for every piece, each with an icon and a cost', () => {
+  it('gives every class one piece of each kind, named, with an icon and four looks', () => {
     for (const classId of CLASS_IDS) {
       for (const piece of PIECES) {
-        const forms = formsOf(classId, piece);
-        expect(forms.length, `${classId} ${piece}`).toBeGreaterThanOrEqual(3);
-        // Forms of a piece are a choice: no two do the same thing for the same price.
-        expect(new Set(forms.map((f) => `${f.effect?.id}|${f.cost?.stat}`)).size, `${classId} ${piece}`).toBe(forms.length);
+        const def = CLASSES[classId].pieces[piece];
+        const at = `${classId} ${piece}`;
+        expect(def, at).toBeDefined();
+        expect(def.name, at).toBeTruthy();
+        expect(def.short, at).toBeTruthy();
+        expect(ART[def.icon], `icon ${def.icon} for ${at}`).toBeDefined();
+        expect(def.looks.length, at).toBe(4);
+        for (const look of def.looks) expect(look, at).toBeTruthy();
+        expect(new Set(def.looks).size, `${at} looks differ`).toBe(def.looks.length);
       }
-    }
-    for (const [id, form] of Object.entries(FORMS)) {
-      expect(form.id).toBe(id);
-      expect(form.name, id).toBeTruthy();
-      expect(ART[id], `icon for ${id}`).toBeDefined();
-      // An effect has a price; the plain form of a piece has neither.
-      expect(!!form.cost, id).toBe(!!form.effect);
-      if (form.cost) {
-        expect(form.cost.share, id).toBeGreaterThan(0);
-        expect(form.cost.share, id).toBeLessThanOrEqual(MAX_COST);
-      }
-      if (form.effect) expect(form.effect.value, id).toBeGreaterThan(0);
     }
   });
 
@@ -196,8 +189,15 @@ describe('gear', () => {
     }
     for (const id of TOWER_ORDER) {
       const dropped = new Set(monstersOf(id).flatMap((type) => DROPS[type] as string[]));
-      // Everything a line, a signature step or a reforge of this band asks for can be found here.
+      // Everything a line, a new look or a reforge of this band asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
+    }
+  });
+
+  it('draws every material, in a shape that exists', () => {
+    for (const mat of Object.keys(MAT_NAME)) {
+      expect(MAT_ART[mat], mat).toBeDefined();
+      expect(ART[MAT_ART[mat].icon], `${mat}: ${MAT_ART[mat].icon}`).toBeDefined();
     }
   });
 

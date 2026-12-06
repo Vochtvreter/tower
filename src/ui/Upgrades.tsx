@@ -1,0 +1,515 @@
+/**
+ * The Upgrades window: a full-screen window over the game for everything the
+ * climber grows by (Character, Skills, Gear, and a place kept for the Pentagram),
+ * bought on the spot while the climb goes on behind it.
+ */
+
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { buildKey, placeAt } from '../game/forecast';
+import type { Forecast } from '../game/forecast';
+import {
+  allocate,
+  currentRoom,
+  hero,
+  heroStats,
+  hitHere,
+  learn,
+  learnProblem,
+  levelProblem,
+  levelUp,
+  lookOf,
+  rankOf,
+  rankUp,
+  skillPoints,
+  skillRankProblem,
+  skillText,
+  train,
+  trainProblem,
+  unspentPoints,
+  upgradesReady,
+  weighedStats,
+} from '../game/sim';
+import type { StatId } from '../game/types';
+import { STAT_IDS } from '../game/types';
+import { forecastFor } from '../forecasting';
+import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, viewUpgrades } from '../store';
+import type { UpgradesPage, UpgradesView } from '../store';
+import { Bar, fmt, skillsTitle } from './common';
+import { figureStyle, looksOf, navIconStyle } from './gearArt';
+import { GearPage } from './UpgradesGear';
+import { Hold } from './Hold';
+import { Sprite } from './sprites';
+
+/** The recorded loops of each skill in the climb, by skill or alteration id (an alteration's loop shows once it is learned). */
+const LOOPS: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./upgrades/loops/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url]),
+);
+
+/** The XP glyph and the coin, as the design draws them beside costs. */
+export function XpGlyph() {
+  return <i class="upg-xp" aria-hidden="true" />;
+}
+export function CoinGlyph() {
+  return <i class="upg-coin" aria-hidden="true" />;
+}
+
+/** Move keyboard focus into the window when it opens. */
+function focusOnce(el: HTMLButtonElement | null) {
+  if (!el || el.dataset.focused) return;
+  el.dataset.focused = '1';
+  el.focus();
+}
+
+/** "F4 · 16%": where a forecast's climbs end on average, short. */
+function reachShort(f: Forecast): string {
+  if (f.clears === f.climbs) return 'Clears';
+  if (f.clears > 0) return `Clears ${Math.round((f.clears / f.climbs) * 100)}%`;
+  const at = placeAt(f.towerId, f.depth);
+  return `F${at.floor} · ${Math.round(at.done * 100)}%`;
+}
+
+export function Upgrades() {
+  const u = ui.upgrades;
+  const open = !!u;
+  // A layout effect, so Escape works from the first moment the window is on screen.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeUpgrades();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+  // Everything but the header's strip shows the save and the window's own state, never the
+  // climb itself, so it only redraws when one of those changed.
+  const inputs = u ? `${changeCount()}|${game.run?.phase === 'gate'}|${JSON.stringify([ui.layout, u])}|${saveShown()}` : '';
+  const shown = useRef('');
+  const same = shown.current === inputs;
+  shown.current = inputs;
+  if (!u) return null;
+  return (
+    <section class="upg" role="dialog" aria-modal="true" aria-label="Upgrades">
+      <header class="upg-head">
+        <h1>Upgrades</h1>
+        <LiveStrip />
+        <span class="upg-purse">
+          <span class="row" {...tipProps('Experience', 'Banked from every climb. Levels and training are bought with it.')}>
+            <XpGlyph />
+            {fmt(hero(game).xp)} <span class="dim">XP</span>
+          </span>
+          <span class="row" {...tipProps('Gold', 'For training and for raising your gear. Every climb earns more.')}>
+            <CoinGlyph />
+            {fmt(game.save.gold)} <span class="dim">gold</span>
+          </span>
+        </span>
+        <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
+          Close
+        </button>
+      </header>
+      <Hold hold={same}>
+        <Body u={u} />
+      </Hold>
+    </section>
+  );
+}
+
+/** How the climb behind the window is going, so upgrading never hides a fall. Drawn every frame. */
+function LiveStrip() {
+  const run = game.run;
+  if (!run) return null;
+  const max = heroStatsNow().maxHp;
+  const head = run.phase === 'gate' ? 'At the gate' : run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
+  const c = hero(game);
+  return (
+    <div class={`upg-live ${run.phase}`} role="status" aria-label={`${head}${run.phase === 'gate' ? '' : `, floor ${run.floor + 1}`}`}>
+      <span class="upg-lbl">{head}</span>
+      {run.phase === 'gate' ? (
+        <span class="dim">Waiting to climb.</span>
+      ) : (
+        <>
+          <span class="upg-live-room">
+            Floor {run.floor + 1} · {currentRoom(run).name}
+          </span>
+          <span class="dim">{c.name}</span>
+          <Bar value={run.hp} max={max} color="#e5484d" class="upg-live-bar" />
+          {run.enemy && (
+            <>
+              <span class="dim upg-live-foe">{run.enemy.name}</span>
+              <Bar value={run.enemy.hp} max={run.enemy.maxHp} color="#e5484d" class="upg-live-bar" />
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Body({ u }: { u: UpgradesView }) {
+  const c = hero(game);
+  const charReady = (levelProblem(c) ? 0 : 1) + (unspentPoints(c) > 0 ? 1 : 0);
+  const skillReady = (trainProblem(c, game.save.gold) ? 0 : 1) + (skillPoints(c) > 0 ? 1 : 0);
+  const gearReady = upgradesReady(game);
+  const nav: { id: UpgradesPage; name: string; icon: 'char' | 'skills' | 'gear'; ready: number }[] = [
+    { id: 'char', name: 'Character', icon: 'char', ready: charReady },
+    { id: 'skills', name: skillsTitle(c.classId), icon: 'skills', ready: skillReady },
+    { id: 'gear', name: 'Gear', icon: 'gear', ready: gearReady },
+  ];
+  // The forecast when the window opened, kept once it is known, against the forecast now.
+  const now = forecastFor(null);
+  if (!u.startForecast && now && buildKey(c, game.run?.towerId ?? game.save.towerId) === u.startKey) u.startForecast = now;
+  const start = u.startForecast;
+  return (
+    <>
+      <nav class="upg-nav" aria-label="Upgrade systems">
+        {nav.map((n) => (
+          <button type="button" key={n.id} class={`upg-navbtn ${u.page === n.id ? 'on' : ''}`} aria-current={u.page === n.id ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = n.id))}>
+            <span class="upg-ico">
+              <i aria-hidden="true" style={navIconStyle(c.classId, n.icon)} />
+              {n.ready > 0 && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">{n.name}</b>
+            {n.ready > 0 && <span class="sr">{n.ready} upgrades ready</span>}
+          </button>
+        ))}
+        <span class="upg-lbl upg-later">Later</span>
+        <button type="button" class={`upg-navbtn locked ${u.page === 'pent' ? 'on' : ''}`} aria-current={u.page === 'pent' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pent'))}>
+          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" class="upg-pent-ico">
+            <polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33" fill="none" stroke="#8a2432" stroke-width="2" />
+            <circle cx="20" cy="20" r="17" fill="none" stroke="#5a1424" stroke-width="2" />
+          </svg>
+          <span class="upg-col">
+            <b class="upg-navname">Pentagram</b>
+            <span class="dim fs16">After the Blood Moon</span>
+          </span>
+        </button>
+        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. The average of many simulated climbs.')}>
+          <span class="upg-lbl soft">Next climb · forecast</span>
+          <span class="fs18">
+            {start ? reachShort(start) : '…'} <span class="dim">→</span> <span class="green">{now ? reachShort(now) : '…'}</span>
+          </span>
+          <span class="dim fs15">Moves with every upgrade you buy here.</span>
+        </div>
+      </nav>
+      <main class="upg-main">
+        {u.page === 'char' && <CharacterPage u={u} />}
+        {u.page === 'skills' && <SkillsPage u={u} />}
+        {u.page === 'gear' && <GearPage u={u} />}
+        {u.page === 'pent' && <PentagramPage />}
+      </main>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Character */
+
+/** "+52 health, +7 armor, +6 power and +0.02 speed" */
+function growthWords(classId: Parameters<typeof growthNext>[0], level: number): string {
+  const g = growthNext(classId, level);
+  const parts = STAT_IDS.map((s) => `+${statText(s, g[s])} ${STAT_INFO[s].name.toLowerCase()}`);
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+function CharacterPage({ u }: { u: UpgradesView }) {
+  const c = hero(game);
+  const cls = CLASSES[c.classId];
+  const stats = heroStatsNow();
+  const capped = c.level >= LEVEL_CAP;
+  const need = capped ? 0 : xpToNext(c.level);
+  const problem = levelProblem(c);
+  const left = unspentPoints(c);
+  const rule = TOWERS[game.run?.towerId ?? game.save.towerId]?.rule;
+  // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
+  const scales = rule === 'weighing' ? weighedStats(c.points) : null;
+  const looks = looksOf((p) => lookOf(c, p));
+  const place = (stat: StatId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
+  return (
+    <div class="upg-char">
+      <section class="upg-card">
+        <h2 class="upg-h">Level</h2>
+        <div class="row upg-level">
+          <span class="upg-big">Level {c.level}</span>
+          <span class="dim fs17">
+            {cls.name} · {c.name}
+          </span>
+        </div>
+        <div class="upg-well">
+          {capped ? (
+            <span class="fs18">The highest level in these towers.</span>
+          ) : (
+            <>
+              <div class="row-between">
+                <span class="fs18">To level {c.level + 1}</span>
+                <span class="upg-cost">
+                  <XpGlyph />
+                  <span class={c.xp < need ? 'short' : ''}>{fmt(need)}</span>
+                </span>
+              </div>
+              <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="upg-bar10" />
+              <div class="row upg-gap12">
+                <button
+                  type="button"
+                  class={`upg-btn ${problem ? 'off' : 'amber'}`}
+                  disabled={!!problem}
+                  onClick={() => act(() => void levelUp(game))}
+                  {...tipProps(`Level ${c.level + 1}`, problem ?? `Costs ${fmt(need)} XP of the ${fmt(c.xp)} you hold. Experience is only spent when you choose to.`)}
+                >
+                  Level up
+                </button>
+                <span class="dim fs16">
+                  Level {c.level + 1} gives {growthWords(c.classId, c.level)} and 1 point.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div class="row-between upg-rule">
+          <h2 class="upg-h">Stat points</h2>
+          <span class="fs18">
+            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat</span>
+          </span>
+        </div>
+        {STAT_IDS.map((s) => {
+          const info = STAT_INFO[s];
+          const pts = c.points[s];
+          const value = shownStat(stats, s);
+          const gain = shownStat(heroStats({ ...c, points: { ...c.points, [s]: pts + 1 } }, rule), s) - value;
+          const weighed = scales?.heavy === s ? 1 : scales?.light.includes(s) ? -1 : 0;
+          return (
+            <div class="upg-well upg-stat" key={s}>
+              <i class="upg-swatch" style={{ background: info.color }} />
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(POINT_SHARE * 100)}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+                <span class="fs22">
+                  {info.name}
+                  {weighed !== 0 && (
+                    <span class={`upg-weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}>
+                      {' '}
+                      {weighed > 0 ? '+' : '−'}
+                      {Math.round(WEIGH * 100)}%
+                    </span>
+                  )}
+                </span>
+                <span class="dim fs16">
+                  {pts} {pts === 1 ? 'point' : 'points'} · +{Math.round(pts * POINT_SHARE * 100)}%
+                </span>
+              </span>
+              <span class="upg-col upg-statval">
+                <span class="fs26" style={{ color: info.color }}>
+                  {statText(s, value)}
+                </span>
+                <span class="fs16">
+                  <span class="dim">next point</span> <span class="hi">+{statText(s, gain)}</span>
+                </span>
+              </span>
+              <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
+                −
+              </button>
+              <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${info.name}`} onClick={() => place(s, 1)}>
+                +
+              </button>
+            </div>
+          );
+        })}
+      </section>
+
+      <section class="upg-card upg-figurecard">
+        <div class="upg-stage upg-stage-tall">
+          <span class="upg-lbl soft upg-stagelbl">
+            {c.name} · {cls.name} · Level {c.level}
+          </span>
+          <i class="upg-halo" />
+          <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
+        </div>
+        <div class="upg-statrow">
+          {STAT_IDS.map((s) => {
+            const info = STAT_INFO[s];
+            const v = shownStat(stats, s);
+            const d = v - u.before[s];
+            const changed = s === 'speed' ? Math.abs(d) >= 0.005 : Math.round(Math.abs(d)) >= 1;
+            return (
+              <div key={s}>
+                <span class="upg-lbl soft">{info.name}</span>
+                <span class="fs26" style={{ color: info.color }}>
+                  {statText(s, v)}
+                </span>
+                <span class={`fs16 ${changed ? (d > 0 ? 'green' : 'red') : 'faint'}`}>{changed ? `${d > 0 ? '+' : '−'}${statText(s, Math.abs(d))}` : 'no change'}</span>
+              </div>
+            );
+          })}
+        </div>
+        <span class="dim fs15 upg-note">Under each stat: what this visit to Upgrades has changed so far.</span>
+      </section>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Skills */
+
+/** The loop to show for a skill: its altered move's once that is learned. */
+function loopOf(skillId: string, learned: string[]): { url: string | undefined; alt: string | null } {
+  const alt = alterationsOf(skillId).find((a) => learned.includes(a.id) && LOOPS[a.id]);
+  return { url: LOOPS[alt?.id ?? skillId], alt: alt?.name ?? null };
+}
+
+function SkillsPage({ u }: { u: UpgradesView }) {
+  const c = hero(game);
+  const points = skillPoints(c);
+  const word = CLASSES[c.classId].skillWord;
+  const done = c.trained ?? 0;
+  const cost = trainCost(done);
+  const problem = trainProblem(c, game.save.gold);
+  const stats = heroStatsNow();
+  const heft = hitHere(game);
+  const five = CLASS_SKILLS[c.classId] as string[];
+  const id = five.includes(u.skill) ? u.skill : five[0];
+  const skill = SKILLS[id];
+  const rank = rankOf(c.skillRanks, id);
+  const rankWhy = skillRankProblem(c, id);
+  const loop = loopOf(id, c.skills);
+  return (
+    <div class="upg-skills">
+      <div class="upg-col upg-gap8 upg-skilllist">
+        <div class="upg-card upg-train">
+          <div class="row-between">
+            <h2 class="upg-h">Training</h2>
+            <span class="fs19">
+              <span class="hi fs26">{points}</span> <span class="dim">{word} points</span>
+            </span>
+          </div>
+          <span class="dim fs16">
+            +1 {word} point · {done} done · XP spent here does not go to levels
+          </span>
+          <div class="row-between">
+            <span class="upg-cost">
+              <XpGlyph />
+              <span class={c.xp < cost.xp ? 'short' : ''}>{fmt(cost.xp)}</span>
+              <CoinGlyph />
+              <span class={game.save.gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
+            </span>
+            <button
+              type="button"
+              class={`upg-btn ${problem ? 'off' : 'amber'}`}
+              disabled={!!problem}
+              onClick={() => act(() => void train(game))}
+              {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.`)}
+            >
+              Train
+            </button>
+          </div>
+        </div>
+        {five.map((k) => {
+          const alts = alterationsOf(k);
+          const learned = alts.filter((a) => c.skills.includes(a.id)).map((a) => a.name);
+          const why = skillRankProblem(c, k);
+          return (
+            <div key={k} class={`upg-skrow ${k === id ? 'on' : ''}`}>
+              <button type="button" class="upg-skpick" aria-pressed={k === id} onClick={() => viewUpgrades((v) => (v.skill = k))}>
+                <Sprite name={k} size={40} />
+                <span class="upg-col upg-gap2 upg-min0">
+                  <span class="row upg-gap8">
+                    <b class="upg-pix12">{SKILLS[k].name}</b>
+                    <span class="dim fs16">Rank {rankOf(c.skillRanks, k)}</span>
+                  </span>
+                  <span class="dim fs15 clip">{learned.length ? `With ${learned.join(', ')}` : `${alts.length} ${alts.length === 1 ? 'alteration' : 'alterations'} to learn`}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class={`upg-btn ${why ? 'off' : 'amber'}`}
+                disabled={!!why}
+                aria-label={`Rank up ${SKILLS[k].name}`}
+                onClick={() => act(() => void rankUp(game, k))}
+                {...tipProps(`${SKILLS[k].name}, rank ${rankOf(c.skillRanks, k) + 1}`, why ?? `Costs 1 of your ${points} ${word} points.`)}
+              >
+                +1
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <section class="upg-card upg-gap10">
+        <div class="upg-stage upg-loop">
+          {loop.url && <img src={loop.url} alt={`${c.name} using ${skill.name}${loop.alt ? ` with ${loop.alt}` : ''}, as in the climb`} width={880} height={400} />}
+          <span class="upg-lbl upg-loopwhat">
+            In the climb · {skill.name}
+            {loop.alt ? ` + ${loop.alt}` : ''}
+          </span>
+        </div>
+        <div class="row upg-gap12">
+          <Sprite name={id} size={40} />
+          <b class="upg-pix15">{skill.name}</b>
+          <span class="dim fs18">Rank {rank}</span>
+          <button
+            type="button"
+            class={`upg-btn ml-auto ${rankWhy ? 'off' : 'amber'}`}
+            disabled={!!rankWhy}
+            onClick={() => act(() => void rankUp(game, id))}
+            {...tipProps(`${skill.name}, rank ${rank + 1}`, rankWhy ?? `Costs 1 of your ${points} ${word} points.`)}
+          >
+            Rank up · 1 {word} point
+          </button>
+        </div>
+        <div class="upg-two">
+          <div class="upg-well">
+            <span class="upg-lbl soft">Now · rank {rank}</span>
+            <span class="fs18">{skillText(c, id, stats, heft)}</span>
+          </div>
+          <div class="upg-well upg-next">
+            <span class="upg-lbl">{rank >= SKILL_MAX_RANK ? `Rank ${SKILL_MAX_RANK} is the highest` : `Next · rank ${rank + 1}`}</span>
+            <span class="fs18 hi">{rank >= SKILL_MAX_RANK ? '' : skillText(c, id, stats, heft, rank + 1)}</span>
+          </div>
+        </div>
+        <span class="upg-lbl soft">Alterations · change how {skill.name} works</span>
+        <div class="row upg-gap8 upg-alts">
+          {alterationsOf(id).map((a) => {
+            const have = c.skills.includes(a.id);
+            const why = learnProblem(c, a.id);
+            return (
+              <div key={a.id} class={`upg-alt ${have ? 'have' : ''}`}>
+                <Sprite name={a.id} size={30} />
+                <span class="upg-col upg-gap4 grow upg-min0">
+                  <span class="row-between">
+                    <b class="upg-pix10">{a.name}</b>
+                    <button
+                      type="button"
+                      class={`upg-btn small ${have ? 'done' : why ? 'off' : 'amber'}`}
+                      disabled={have || !!why}
+                      onClick={() => act(() => void learn(game, a.id))}
+                      {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? `Costs ${a.cost} of your ${points} ${word} points. It stays learned.`)}
+                    >
+                      {have ? 'Learned' : `Learn · ${a.cost} pts`}
+                    </button>
+                  </span>
+                  <span class="fs16">{skillText(c, a.id, stats, heft)}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Pentagram */
+
+function PentagramPage() {
+  return (
+    <div class="upg-card upg-pent">
+      <svg width="220" height="220" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="#3a0c18" stroke-width="1" />
+        <polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33" fill="none" stroke="#5a1424" stroke-width="1" />
+        {[
+          [20, 4],
+          [35.2, 15],
+          [29.4, 33],
+          [10.6, 33],
+          [4.8, 15],
+        ].map(([x, y]) => (
+          <circle key={`${x}`} cx={x} cy={y} r="2" fill="#2a0a14" stroke="#5a1424" stroke-width=".6" />
+        ))}
+      </svg>
+      <h2 class="upg-penth">The Pentagram</h2>
+      <span class="fs20 upg-pentext">Opens after your first Blood Moon. Its stones, dust and pacts will be upgraded here, beside everything else.</span>
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+/**
+ * How each material looks: one of seven shapes (`mat_<shape>` in sprites.tsx) in
+ * its own tint, as the Upgrades design drew them.
+ */
+
+import { MAT_NAME } from '../game/data';
+
+export interface MatArt {
+  /** The sprite drawn for it. */
+  icon: string;
+  /** A CSS filter that tints the shape into this material, or '' for the shape's own colours. */
+  filter: string;
+}
+
+const art = (shape: string, filter = ''): MatArt => ({ icon: `mat_${shape}`, filter });
+
+/** Every material by id (a test checks each one in `MAT_NAME` has an entry). */
+export const MAT_ART: Record<string, MatArt> = {
+  gel: art('pearl', 'hue-rotate(100deg)'),
+  hide: art('hide'),
+  iron: art('iron'),
+  wick: art('sinew', 'grayscale(1) brightness(1.6)'),
+  lantern: art('pearl', 'hue-rotate(-150deg) saturate(2)'),
+  glyph: art('glyph'),
+  fang: art('fang'),
+  sinew: art('sinew'),
+  granite: art('shell', 'grayscale(1)'),
+  heartstone: art('pearl', 'hue-rotate(-30deg) brightness(.8)'),
+  broodsilk: art('sinew', 'hue-rotate(250deg)'),
+  stormgel: art('pearl', 'hue-rotate(40deg) saturate(1.5)'),
+  shell: art('shell'),
+  pearl: art('pearl'),
+  locket: art('iron', 'sepia(1) saturate(2.5)'),
+  lens: art('pearl', 'brightness(1.6)'),
+  scarab: art('iron', 'sepia(1) saturate(4) brightness(1.3)'),
+  linen: art('sinew', 'sepia(1) brightness(1.3)'),
+  sunstone: art('glyph', 'hue-rotate(-40deg) saturate(1.6)'),
+  sundisc: art('glyph', 'sepia(1) saturate(3)'),
+  crown: art('shell', 'hue-rotate(-100deg)'),
+  glass: art('pearl', 'brightness(.45) hue-rotate(120deg)'),
+  voidsilk: art('sinew', 'hue-rotate(220deg)'),
+  stariron: art('iron', 'hue-rotate(200deg) brightness(1.3)'),
+  fallenstar: art('pearl', 'hue-rotate(180deg) brightness(1.4)'),
+  ember: art('pearl', 'hue-rotate(-60deg) saturate(4)'),
+};
+
+/** A material's art, falling back to a plain shape for an id with none. */
+export function matArt(mat: string): MatArt {
+  return MAT_ART[mat] ?? art('pearl');
+}
+
+/** Materials in the order the game lists them. */
+export const MAT_IDS = Object.keys(MAT_NAME);

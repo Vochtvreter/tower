@@ -7,15 +7,15 @@ import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Tally } from './game/forecast';
-import { MEDITATION_SCALE, gearChoices, goalScore, meditate, searchBudget } from './game/optimize';
-import type { Gear, Goal, MeditationMode, Points, SearchResult, SearchStep, Why } from './game/optimize';
-import { hero, touchGate } from './game/sim';
+import { MEDITATION_SCALE, goalScore, searchBudget, searchPoints } from './game/optimize';
+import type { Goal, Points, SearchResult, SearchStep, Why } from './game/optimize';
+import { applyBuild, hero, touchGate } from './game/sim';
 import type { Build, Save } from './game/types';
-import { PIECES, STAT_IDS } from './game/types';
-import { act, game, notifySoon, openPlanner, ui } from './store';
+import { STAT_IDS } from './game/types';
+import { act, game, notifySoon, openUpgrades, ui } from './store';
 
 /**
- * Runs a meditation (`meditate` in src/game/optimize.ts) on web workers of
+ * Runs a meditation (`searchPoints` in src/game/optimize.ts) on web workers of
  * its own, the same as the forecasts', and keeps what the meditation screen
  * shows: every build tried and how its climbs ended, the build looked at
  * last and why, single climbs for the ghosts to act out, and the answer.
@@ -25,7 +25,6 @@ import { act, game, notifySoon, openPlanner, ui } from './store';
 export type Depth = 'brief' | 'deep' | 'long';
 
 export interface MeditationConfig {
-  mode: MeditationMode;
   /** What for: the deepest climbs, or the most experience or gold a minute. */
   goal: Goal;
   towerId: string;
@@ -36,7 +35,6 @@ export interface MeditationConfig {
 export interface Tried {
   key: string;
   points: Points;
-  gear: Gear;
   /** Why it was first played. */
   why: Why;
   /** Its climbs on the search's own dice. */
@@ -47,7 +45,7 @@ export interface Tried {
 
 export interface Meditation {
   config: MeditationConfig;
-  /** The build it started from: the climber's, with what is on order to be worn. */
+  /** The build it started from: the climber's own points. */
   start: Build;
   startKey: string;
   budget: number;
@@ -59,7 +57,7 @@ export interface Meditation {
   startedAt: number;
   builds: Map<string, Tried>;
   /** Every batch of climbs as it came in, in order: the screen replays these at a pace the eye can follow. */
-  log: { key: string; points: Points; gear: Gear; why: Why; fresh: boolean; tally: Tally }[];
+  log: { key: string; points: Points; why: Why; fresh: boolean; tally: Tally }[];
   /** Set once it is done (or woken early). */
   result: (SearchResult & { early: boolean }) | null;
   /** Set if it stopped without an answer. */
@@ -68,7 +66,7 @@ export interface Meditation {
   hurried: boolean;
 }
 
-const keyOf = (p: Points, g: Gear) => `${STAT_IDS.map((s) => p[s]).join(',')}|${PIECES.map((s) => g[s] ?? '-').join(',')}`;
+const keyOf = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
 
 /** The meditation under way or just finished, if any. */
 export let meditation: Meditation | null = null;
@@ -84,10 +82,10 @@ function poolSize(): number {
 export const SHOW_SECONDS: Record<Depth, number> = { brief: 10, deep: 20, long: 40 };
 
 /** Add a batch of climbs to what is known of a build. */
-export function addClimbs(builds: Map<string, Tried>, e: { key: string; points: Points; gear: Gear; why: Why; fresh: boolean; tally: Tally }): void {
+export function addClimbs(builds: Map<string, Tried>, e: { key: string; points: Points; why: Why; fresh: boolean; tally: Tally }): void {
   let t = builds.get(e.key);
   if (!t) {
-    t = { key: e.key, points: e.points, gear: e.gear, why: e.why, tally: null, fresh: null };
+    t = { key: e.key, points: e.points, why: e.why, tally: null, fresh: null };
     builds.set(e.key, t);
   }
   if (e.fresh) t.fresh = t.fresh ? merge(t.fresh, e.tally) : e.tally;
@@ -95,10 +93,10 @@ export function addClimbs(builds: Map<string, Tried>, e: { key: string; points: 
 }
 
 function record(m: Meditation, w: SearchStep['wants'][number], tally: Tally) {
-  const key = keyOf(w.points, w.gear);
-  addClimbs(m.builds, { key, points: w.points, gear: w.gear, why: w.why, fresh: w.fresh, tally });
+  const key = keyOf(w.points);
+  addClimbs(m.builds, { key, points: w.points, why: w.why, fresh: w.fresh, tally });
   m.climbs += tally.climbs;
-  m.log.push({ key, points: w.points, gear: w.gear, why: w.why, fresh: w.fresh, tally });
+  m.log.push({ key, points: w.points, why: w.why, fresh: w.fresh, tally });
 }
 
 /** The best build so far for the goal by its climbs: the deciding ones once there are any. */
@@ -122,14 +120,14 @@ export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth'): Tri
 function startMeditation(config: MeditationConfig, onDone: () => void): boolean {
   stopMeditation();
   const c = hero(game);
-  const start: Build = { points: { ...c.points }, form: { ...c.form } };
+  const start: Build = { points: { ...c.points } };
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
   const budget = searchBudget(game);
-  const search = meditate(config.mode, budget, { points: start.points, gear: start.form }, gearChoices(save), { scale: MEDITATION_SCALE[config.depth], goal: config.goal });
+  const search = searchPoints(budget, start.points, { scale: MEDITATION_SCALE[config.depth], goal: config.goal });
   const m: Meditation = {
     config,
     start,
-    startKey: keyOf(start.points, start.form),
+    startKey: keyOf(start.points),
     budget,
     progress: 0,
     climbs: 0,
@@ -163,7 +161,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     step.wants.forEach((w, i) => {
       for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
         const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
-        jobs.push({ key: `${i}`, save, towerId: config.towerId, build: { ...start, points: w.points, form: { ...start.form, ...w.gear } }, from, climbs });
+        jobs.push({ key: `${i}`, save, towerId: config.towerId, build: { points: w.points }, from, climbs });
       }
     });
     const count = jobs.length;
@@ -231,7 +229,6 @@ export function wakeEarly(): void {
   const s = (best.fresh && start.fresh) || start.tally;
   m.result = {
     points: best.points,
-    gear: best.gear,
     best: summarize(b),
     start: summarize(s),
     better: best.key !== m.startKey,
@@ -247,11 +244,6 @@ export function stopMeditation(): void {
   meditation = null;
 }
 
-/** The build a result suggests, as the form of each piece. */
-export function resultGear(m: Meditation): Gear {
-  return m.result ? { ...m.start.form, ...m.result.gear } : m.start.form;
-}
-
 /* ---- what the meditation screen's buttons do ---- */
 
 /** Sit down to meditate: the screen opens on its choices, and auto-climb waits. */
@@ -259,7 +251,7 @@ export function openMeditation(): void {
   act(() => {
     if (!game.run || game.run.phase !== 'gate') return;
     const last = ui.meditation;
-    ui.meditation = { screen: 'config', mode: last?.mode ?? 'points', goal: last?.goal ?? 'depth', towerId: game.run.towerId, depth: last?.depth ?? 'deep' };
+    ui.meditation = { screen: 'config', goal: last?.goal ?? 'depth', towerId: game.run.towerId, depth: last?.depth ?? 'deep' };
     ui.tip = null;
   });
 }
@@ -284,7 +276,7 @@ export function beginMeditation(): void {
     const u = ui.meditation;
     if (!u) return;
     u.screen = 'run';
-    const ok = startMeditation({ mode: u.mode, goal: u.goal, towerId: u.towerId, depth: u.depth }, () => act(() => {
+    const ok = startMeditation({ goal: u.goal, towerId: u.towerId, depth: u.depth }, () => act(() => {
       if (ui.meditation) ui.meditation.screen = meditation?.result ? 'done' : 'idle';
     }));
     if (!ok) u.screen = 'idle';
@@ -308,19 +300,15 @@ export function riseFromMeditation(): void {
   });
 }
 
-/** Put what the meditation found into the planner, next to the climber's own build. */
-export function openMeditationInPlanner(): void {
+/**
+ * Place the points as the meditation found them, as the player asked (points
+ * move freely, so it can be undone), and show them on the Upgrades window's
+ * Character page, where it says what this changed.
+ */
+export function useMeditationPoints(): void {
   const m = meditation;
   if (!m?.result) return;
-  const gear = resultGear(m);
   riseFromMeditation();
-  openPlanner();
-  act(() => {
-    if (!ui.planner) return;
-    ui.planner.points = { ...m.result!.points };
-    for (const piece of PIECES) {
-      const form = gear[piece];
-      if (form) ui.planner.form[piece] = form;
-    }
-  });
+  openUpgrades('char');
+  act(() => void applyBuild(game, { points: { ...m.result!.points } }));
 }

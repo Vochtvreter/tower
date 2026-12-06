@@ -7,7 +7,6 @@
 import {
   BOSS_GOLD,
   DROPS,
-  FORMS,
   MAT_NAME,
   CRIT_MULT,
   ELITE_GOLD,
@@ -83,10 +82,9 @@ import type {
   Outcome,
   Run,
   RunResult,
-  Piece,
   StatId,
 } from './types';
-import { PIECES, STAT_IDS } from './types';
+import { STAT_IDS } from './types';
 import { pick, rand, spread } from './random';
 import { learnProblem, rankOf, ranked, skillNumbers, skillRankProblem, tidySkills, trainProblem, unhandled, uses } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
@@ -964,7 +962,7 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    // Cleave comes every so many hits; a form can bring it a fraction of a hit sooner, so the count carries over.
+    // Cleave comes every so many hits; gear can bring it a fraction of a hit sooner, so the count carries over.
     if (uses(c, 'cleave')) {
       run.cleave = (run.cleave ?? 0) + 1;
       if (run.cleave >= cleaveEvery(stats) - 1e-9) {
@@ -1127,21 +1125,6 @@ export function allocate(g: Game, stat: StatId, delta: 1 | -1): boolean {
   return true;
 }
 
-/** Why a piece cannot take a form, in words for the player, or null if it can. */
-export function formProblem(g: Game, piece: Piece, formId: string): string | null {
-  const form = FORMS[formId];
-  if (!form || form.classId !== hero(g).classId || form.piece !== piece) return 'That is not a form this piece can take.';
-  return null;
-}
-
-/** Put a piece into another of its forms. Free, and the piece keeps its ranks, signature steps and reforges. */
-export function setForm(g: Game, piece: Piece, formId: string): boolean {
-  if (formProblem(g, piece, formId)) return false;
-  hero(g).form[piece] = formId;
-  clampHp(g);
-  return true;
-}
-
 /**
  * Train for a skill point, with experience and gold (`trainCost`). The same
  * experience a level costs, so each is a choice. Says what stopped it, or
@@ -1183,19 +1166,14 @@ export function buildProblem(g: Game, build: Build): string | null {
   const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
   if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
-  for (const piece of PIECES) {
-    const problem = formProblem(g, piece, build.form[piece]);
-    if (problem) return problem;
-  }
   return null;
 }
 
-/** Put a whole build on at once: stat points and the forms of the gear. */
+/** Put a whole build on at once: the stat points. */
 export function applyBuild(g: Game, build: Build): boolean {
   if (buildProblem(g, build)) return false;
   const c = hero(g);
   c.points = { ...build.points };
-  c.form = { ...build.form };
   clampHp(g);
   return true;
 }

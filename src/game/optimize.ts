@@ -1,16 +1,16 @@
 /**
  * Meditation's search: generators that ask for forecast climbs of stat-point splits
- * and gear forms and settle on the build that best meets the goal (the deepest, or
- * the most experience a minute), saying why each try is made (`Why`).
+ * and settle on the split that best meets the goal (the deepest, or the most
+ * experience a minute), saying why each try is made (`Why`).
  * It plays no climb itself.
  */
 
-import { formsOf, POINTS_PER_LEVEL } from './data';
+import { POINTS_PER_LEVEL } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
 import { hero } from './sim';
-import type { Build, Game, Piece, Save, StatId } from './types';
-import { PIECES, STAT_IDS } from './types';
+import type { Build, Game, Save, StatId } from './types';
+import { STAT_IDS } from './types';
 
 /**
  * Meditation: thousands of imagined climbs that look for a better build, for
@@ -22,17 +22,14 @@ import { PIECES, STAT_IDS } from './types';
  * every other build, so two builds are compared on equal luck. For points it
  * scans the splits in quarters, looks closer at the best few, then walks from
  * the best one by moving points between stats, a big step first and smaller
- * ones as it stops finding anything better. For gear it tries, piece by piece,
- * every form the piece can take, and keeps what climbs furthest. Both together
- * take turns until neither moves. The finalists, and the build it started
+ * ones as it stops finding anything better. The finalists, and the build it started
  * from, are then played again on fresh dice, and the best wins: the winner
  * is judged on climbs it was not picked on, so its figure is not flattered by
  * luck, and a build that does not beat the start by more than luck leaves the
  * start be.
  *
- * Gear meditation weighs the forms of the climber's own three pieces, as far
- * as they have been raised, and its answer is a suggestion that opens in the
- * planner next to the player's own build: nothing is changed for them.
+ * Its answer is a suggestion that opens in the Upgrades window next to the
+ * player's own points: nothing is changed for them.
  *
  * The generators here only decide what to play next and never play a climb
  * themselves, so the same search runs in a test (`meditateNow`) or spread
@@ -41,9 +38,6 @@ import { PIECES, STAT_IDS } from './types';
  */
 
 export type Points = Record<StatId, number>;
-/** Forms by piece (form ids); a piece left out keeps the form it has. */
-export type Gear = Partial<Record<Piece, string>>;
-export type MeditationMode = 'points' | 'gear' | 'both';
 /**
  * What meditation looks for: the deepest climbs (`depth`), or the most
  * experience (`xp`) or gold (`gold`) a minute, the wait at the gate counted.
@@ -73,13 +67,11 @@ export type Why =
   | { kind: 'scan' }
   | { kind: 'close' }
   | { kind: 'move'; from: StatId; to: StatId; step: number }
-  | { kind: 'form'; piece: Piece; form: string }
   | { kind: 'final' };
 
 /** Climbs the search needs played for one build: `climbs` of them, from climb number `from`. */
 export interface Want {
   points: Points;
-  gear: Gear;
   from: number;
   climbs: number;
   why: Why;
@@ -98,7 +90,6 @@ export interface SearchStep {
 export interface SearchResult {
   /** The best build found for the goal; the starting one when nothing beat it by more than luck. */
   points: Points;
-  gear: Gear;
   /** Its forecast, on the deciding climbs. */
   best: Forecast;
   /** The build the search started from, on the same climbs. */
@@ -131,8 +122,6 @@ const CLOSE = 30;
 const KEEP = 5;
 /** How many of a step's neighbours get a closer look. */
 const KEEP_NEAR = 3;
-/** How many of a piece's forms get a closer look. */
-const KEEP_ITEMS = 2;
 /** Walks the local search may take, so it always ends. */
 const MAX_MOVES = 24;
 /** Finalists played on fresh dice. */
@@ -143,14 +132,8 @@ const FINAL = 80;
 const FINAL_FROM = 1_000_000;
 /** Below this many splits in all, every one of them is tried. */
 const EVERY_SPLIT_UNDER = 40;
-/** Passes over the slots a gear search may take. */
-const GEAR_PASSES = 2;
-/** Turns of gear and points that meditating on both may take. */
-const BOTH_ROUNDS = 3;
 
 const pointsKey = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
-const gearKey = (g: Gear) => PIECES.map((p) => g[p] ?? '-').join(',');
-const keyOf = (p: Points, g: Gear = {}) => `${pointsKey(p)}|${gearKey(g)}`;
 const total = (p: Points) => STAT_IDS.reduce((n, s) => n + p[s], 0);
 const climbsFor = (base: number, scale = 1, least = 4) => Math.max(least, Math.round(base * scale));
 
@@ -199,7 +182,6 @@ function halvings(step: number): number {
 /** A build to try and why. */
 interface Try {
   points: Points;
-  gear: Gear;
   why: Why;
 }
 
@@ -209,15 +191,15 @@ interface Try {
  */
 export class Trials {
   constructor(readonly goal: Goal = 'depth') {}
-  readonly seen = new Map<string, { points: Points; gear: Gear; tally: Tally }>();
-  readonly fresh = new Map<string, { points: Points; gear: Gear; tally: Tally }>();
+  readonly seen = new Map<string, { points: Points; tally: Tally }>();
+  readonly fresh = new Map<string, { points: Points; tally: Tally }>();
 
-  climbs(p: Points, g: Gear): number {
-    return this.seen.get(keyOf(p, g))?.tally.climbs ?? 0;
+  climbs(p: Points): number {
+    return this.seen.get(pointsKey(p))?.tally.climbs ?? 0;
   }
   /** How well a build does at the goal, by the climbs played so far. */
-  score(p: Points, g: Gear): number {
-    return goalScore(this.seen.get(keyOf(p, g))!.tally, this.goal);
+  score(p: Points): number {
+    return goalScore(this.seen.get(pointsKey(p))!.tally, this.goal);
   }
   /** Bring every build in `list` up to `climbs` climbs (on fresh dice, when `fresh`). */
   *play(list: Try[], climbs: number, progress: [number, number], fresh = false): Generator<SearchStep, void, Tally[]> {
@@ -225,23 +207,23 @@ export class Trials {
     const base = fresh ? FINAL_FROM : 0;
     // The first reason given for a build is the one it is played for.
     const unique = new Map<string, Try>();
-    for (const t of list) if (!unique.has(keyOf(t.points, t.gear))) unique.set(keyOf(t.points, t.gear), t);
+    for (const t of list) if (!unique.has(pointsKey(t.points))) unique.set(pointsKey(t.points), t);
     const wants: Want[] = [];
     for (const t of unique.values()) {
-      const have = into.get(keyOf(t.points, t.gear))?.tally.climbs ?? 0;
-      if (have < climbs) wants.push({ points: t.points, gear: t.gear, from: base + have, climbs: climbs - have, why: t.why, fresh });
+      const have = into.get(pointsKey(t.points))?.tally.climbs ?? 0;
+      if (have < climbs) wants.push({ points: t.points, from: base + have, climbs: climbs - have, why: t.why, fresh });
     }
     if (wants.length === 0) return;
     const tallies = yield { wants, progress, tried: this.seen.size };
     wants.forEach((w, i) => {
-      const key = keyOf(w.points, w.gear);
+      const key = pointsKey(w.points);
       const had = into.get(key);
-      into.set(key, { points: w.points, gear: w.gear, tally: had ? merge(had.tally, tallies[i]) : tallies[i] });
+      into.set(key, { points: w.points, tally: had ? merge(had.tally, tallies[i]) : tallies[i] });
     });
   }
   /** The best of `list` by the climbs played so far. */
-  best<T extends { points: Points; gear: Gear }>(list: T[]): T[] {
-    return [...list].sort((a, b) => this.score(b.points, b.gear) - this.score(a.points, a.gear));
+  best<T extends { points: Points }>(list: T[]): T[] {
+    return [...list].sort((a, b) => this.score(b.points) - this.score(a.points));
   }
 }
 
@@ -249,7 +231,7 @@ export class Trials {
 function* decide(trials: Trials, finalists: Try[], start: Try, startComplete: boolean, climbs: number, progress: [number, number]): Generator<SearchStep, SearchResult, Tally[]> {
   const all = [...finalists, start].map((t) => ({ ...t, why: { kind: 'final' } as Why }));
   yield* trials.play(all, climbs, progress, true);
-  const deciding = (t: Try) => trials.fresh.get(keyOf(t.points, t.gear))!.tally;
+  const deciding = (t: Try) => trials.fresh.get(pointsKey(t.points))!.tally;
   const contenders = startComplete ? [...finalists, start] : finalists;
   const figure = (t: Try) => goalFigure(summarize(deciding(t)), trials.goal);
   const winner = contenders.reduce((a, b) => (figure(b)[0] > figure(a)[0] ? b : a));
@@ -261,25 +243,25 @@ function* decide(trials: Trials, finalists: Try[], start: Try, startComplete: bo
   // A build no better than the one it started from by more than luck leaves that one be.
   const keep = !better && startComplete;
   const pick = keep ? start : winner;
-  return { points: pick.points, gear: pick.gear, best: keep ? from : top, start: from, better, tried: trials.seen.size };
+  return { points: pick.points, best: keep ? from : top, start: from, better, tried: trials.seen.size };
 }
 
 /** The result of a round that skips the fresh dice: the best by the search's own climbs. */
 function roundResult(trials: Trials, best: Try, start: Try): SearchResult {
-  const of = (t: Try) => summarize(trials.seen.get(keyOf(t.points, t.gear))!.tally);
-  return { points: best.points, gear: best.gear, best: of(best), start: of(start), better: keyOf(best.points, best.gear) !== keyOf(start.points, start.gear), tried: trials.seen.size };
+  const of = (t: Try) => summarize(trials.seen.get(pointsKey(t.points))!.tally);
+  return { points: best.points, best: of(best), start: of(start), better: pointsKey(best.points) !== pointsKey(start.points), tried: trials.seen.size };
 }
 
 /**
  * The search for the deepest split of `budget` points, starting from `start`
- * (the split it is measured against; it may leave points unspent), wearing
- * `gear`. Each step yields the climbs it wants played and takes back a tally
+ * (the split it is measured against; it may leave points unspent).
+ * Each step yields the climbs it wants played and takes back a tally
  * for each, in the same order.
  */
-export function* searchPoints(budget: number, start: Points, gear: Gear = {}, options: SearchOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, SearchResult, Tally[]> {
+export function* searchPoints(budget: number, start: Points, options: SearchOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, SearchResult, Tally[]> {
   const scan = climbsFor(SCAN, options.scale);
   const close = climbsFor(CLOSE, options.scale, 10);
-  const at = (points: Points, why: Why): Try => ({ points, gear, why });
+  const at = (points: Points, why: Why): Try => ({ points, why });
   const startTry = at(start, { kind: 'start' });
   const startFull = total(start) === budget;
   const every = everySplit(budget);
@@ -295,7 +277,7 @@ export function* searchPoints(budget: number, start: Points, gear: Gear = {}, op
     yield* trials.play(startFull ? [startTry, ...spread] : spread, scan, [0, 0.15]);
     const leaders = trials.best(spread).slice(0, KEEP).map((t) => at(t.points, { kind: 'close' }));
     yield* trials.play(leaders, close, [0.15, 0.22]);
-    here = trials.best([...leaders, ...(startFull && trials.climbs(start, gear) >= close ? [startTry] : [])])[0];
+    here = trials.best([...leaders, ...(startFull && trials.climbs(start) >= close ? [startTry] : [])])[0];
   }
 
   // Walk from the best by moving points between stats, a smaller step each time a step finds nothing better.
@@ -309,8 +291,8 @@ export function* searchPoints(budget: number, start: Points, gear: Gear = {}, op
       const near = neighbours(here.points, step).map((n) => at(n.points, { kind: 'move', from: n.from, to: n.to, step }));
       yield* trials.play(near, scan, span);
       yield* trials.play(trials.best(near).slice(0, KEEP_NEAR), close, [span[1], span[1]]);
-      const best = trials.best([here, ...near.filter((t) => trials.climbs(t.points, gear) >= close)])[0];
-      if (keyOf(best.points, gear) !== keyOf(here.points, gear)) here = best;
+      const best = trials.best([here, ...near.filter((t) => trials.climbs(t.points) >= close)])[0];
+      if (pointsKey(best.points) !== pointsKey(here.points)) here = best;
       else {
         step = Math.floor(step / 2);
         round++;
@@ -320,103 +302,19 @@ export function* searchPoints(budget: number, start: Points, gear: Gear = {}, op
 
   if (options.final === false) return roundResult(trials, here, startTry);
   // The finalists, and the split the search started from, on fresh dice.
-  const pool = [...trials.seen.values()].filter((s) => s.tally.climbs >= close && gearKey(s.gear) === gearKey(gear));
+  const pool = [...trials.seen.values()].filter((s) => s.tally.climbs >= close);
   const finalists = trials.best(pool).slice(0, FINALISTS).map((s) => at(s.points, { kind: 'final' }));
   return yield* decide(trials, finalists, startTry, startFull, climbsFor(FINAL, options.scale, 30), [0.85, 1]);
 }
 
-/**
- * The search for the deepest gear among `choices` (the forms each piece can
- * take), with `points` spent, starting from `start`. Piece by piece it tries
- * every form with the rest as they are, looks closer at the best, and keeps
- * the deepest; a second pass sees whether an earlier piece now wants another.
- */
-export function* searchGear(points: Points, start: Gear, choices: Partial<Record<Piece, string[]>>, options: SearchOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, SearchResult, Tally[]> {
-  const scan = climbsFor(SCAN, options.scale);
-  const close = climbsFor(CLOSE, options.scale, 10);
-  const startTry: Try = { points, gear: start, why: { kind: 'start' } };
-  const open = PIECES.filter((p) => (choices[p] ?? []).some((f) => f !== start[p]));
-  let here = startTry;
-  yield* trials.play([startTry], close, [0, 0.05]);
-  const steps = Math.max(1, open.length * GEAR_PASSES);
-  let done = 0;
-  for (let pass = 0; pass < GEAR_PASSES; pass++) {
-    let changed = false;
-    for (const piece of open) {
-      const from = 0.05 + (0.8 * done++) / steps;
-      const span: [number, number] = [from, from + 0.8 / steps];
-      const others = (choices[piece] ?? []).filter((f) => f !== here.gear[piece]);
-      const tries = others.map((form): Try => ({ points, gear: { ...here.gear, [piece]: form }, why: { kind: 'form', piece, form } }));
-      if (tries.length === 0) continue;
-      yield* trials.play(tries, scan, [span[0], (span[0] + span[1]) / 2]);
-      yield* trials.play(trials.best(tries).slice(0, KEEP_ITEMS), close, [(span[0] + span[1]) / 2, span[1]]);
-      const best = trials.best([here, ...tries.filter((t) => trials.climbs(t.points, t.gear) >= close)])[0];
-      if (keyOf(points, best.gear) !== keyOf(points, here.gear)) {
-        here = best;
-        changed = true;
-      }
-    }
-    if (!changed) break;
-  }
-  if (options.final === false) return roundResult(trials, here, startTry);
-  const pool = [...trials.seen.values()].filter((s) => s.tally.climbs >= close && pointsKey(s.points) === pointsKey(points));
-  const finalists = trials.best(pool).slice(0, FINALISTS).map((s): Try => ({ points, gear: s.gear, why: { kind: 'final' } }));
-  return yield* decide(trials, finalists, startTry, true, climbsFor(FINAL, options.scale, 30), [0.85, 1]);
-}
-
-/** A search's steps with their progress squeezed into `span` of a longer one. */
-function* within<T>(search: Generator<SearchStep, T, Tally[]>, span: [number, number]): Generator<SearchStep, T, Tally[]> {
-  const map = (x: number) => span[0] + (span[1] - span[0]) * x;
-  let step = search.next([]);
-  while (!step.done) {
-    const tallies = yield { ...step.value, progress: [map(step.value.progress[0]), map(step.value.progress[1])] };
-    step = search.next(tallies);
-  }
-  return step.value;
-}
-
-/**
- * Meditate on points, gear or both, starting from `start`. `choices` are the
- * forms each piece can take (`gearChoices`). Both together take turns, a
- * round of gear and a round of points, until a round changes nothing.
- */
-export function* meditate(mode: MeditationMode, budget: number, start: { points: Points; gear: Gear }, choices: Partial<Record<Piece, string[]>>, options: SearchOptions = {}): Generator<SearchStep, SearchResult, Tally[]> {
-  if (mode === 'points') return yield* searchPoints(budget, start.points, start.gear, options);
-  if (mode === 'gear') return yield* searchGear(start.points, start.gear, choices, options);
-  const trials = new Trials(options.goal);
-  let points = start.points;
-  let gear = start.gear;
-  const share = 0.85 / BOTH_ROUNDS;
-  for (let round = 0; round < BOTH_ROUNDS; round++) {
-    const at = round * share;
-    const g = yield* within(searchGear(points, gear, choices, { ...options, final: false }, trials), [at, at + share * 0.35]);
-    const p = yield* within(searchPoints(budget, points, g.gear, { ...options, final: false, walkOnly: round > 0 }, trials), [at + share * 0.35, at + share]);
-    const moved = gearKey(g.gear) !== gearKey(gear) || pointsKey(p.points) !== pointsKey(points);
-    gear = g.gear;
-    points = p.points;
-    if (!moved && round > 0) break;
-  }
-  const startTry: Try = { ...start, why: { kind: 'start' } };
-  const found: Try = { points, gear, why: { kind: 'final' } };
-  return yield* decide(trials, [found], startTry, total(start.points) === budget, climbsFor(FINAL, options.scale, 30), [0.85, 1]);
-}
-
-/** The forms each of the class's pieces can take. */
-export function gearChoices(save: Save): Partial<Record<Piece, string[]>> {
-  const classId = save.classId!;
-  const out: Partial<Record<Piece, string[]>> = {};
-  for (const piece of PIECES) out[piece] = formsOf(classId, piece).map((f) => f.id);
-  return out;
-}
-
 /** Run a whole meditation here and now, playing every climb in turn. For tests and scripts. */
-export function meditateNow(save: Save, towerId: string, build: Build, mode: MeditationMode = 'points', options: SearchOptions = {}): SearchResult {
+export function meditateNow(save: Save, towerId: string, build: Build, options: SearchOptions = {}): SearchResult {
   const c = save.chars[save.classId!];
-  const search = meditate(mode, (c.level - 1) * POINTS_PER_LEVEL, { points: build.points, gear: build.form }, gearChoices(save), options);
+  const search = searchPoints((c.level - 1) * POINTS_PER_LEVEL, build.points, options);
   let step = search.next([]);
   while (!step.done) {
     const wants = step.value.wants;
-    step = search.next(wants.map((w) => simulate(save, { towerId, build: { ...build, points: w.points, form: { ...build.form, ...w.gear } }, from: w.from, climbs: w.climbs })));
+    step = search.next(wants.map((w) => simulate(save, { towerId, build: { points: w.points }, from: w.from, climbs: w.climbs })));
   }
   return step.value;
 }
@@ -426,15 +324,9 @@ export function searchBudget(g: Game): number {
   return (hero(g).level - 1) * POINTS_PER_LEVEL;
 }
 
-/** Pieces with more than one form to choose from. */
-export function gearToWeigh(g: Game): number {
-  return Object.values(gearChoices(g.save)).filter((forms) => forms.length > 1).length;
-}
-
-/** Why meditating on `mode` cannot start now, in words for the player, or null if it can. */
-export function meditationProblem(g: Game, mode: MeditationMode): string | null {
+/** Why meditating cannot start now, in words for the player, or null if it can. */
+export function meditationProblem(g: Game): string | null {
   if (!g.run || g.run.phase !== 'gate') return 'Meditation happens at the gate, between climbs.';
-  const points = searchBudget(g) > 0;
-  if (mode === 'points' && !points) return 'There are no points to weigh before level 2.';
+  if (searchBudget(g) <= 0) return 'There are no points to weigh before level 2.';
   return null;
 }

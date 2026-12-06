@@ -31,19 +31,15 @@ import {
   FLOOR_HP_BASE,
   FLOOR_POWER_BASE,
   floorDepth,
-  FORM_START,
-  FORMS,
-  formsOf,
   GEAR_LINES,
   HIT_SIZE,
   hitSize,
   LATE_KNEE,
   LEVEL_CAP,
+  LOOK_RANKS,
   MAT_NAME,
-  MAX_COST,
   POINTS_PER_LEVEL,
   REFORGE,
-  SIG_STEPS,
   T_GATE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -55,12 +51,11 @@ import {
   TWIN_FANGS,
   UP_PAY,
   VENOM_TIME,
-  xpToNext,
 } from './data';
 import {
   CLIMBS_KEPT,
+  OLDEST_SAVE,
   SAVE_VERSION,
-  skillPointsSpent,
   climbsOf,
   recordClimb,
   totalRooms,
@@ -68,20 +63,20 @@ import {
   bandOf,
   bandsOpen,
   buyRank,
-  buySig,
   canPay,
-  cleaveEvery,
   dropMaterials,
-  formEffect,
-  formProblem,
-  formStrength,
   gearTotals,
   isPrize,
   lineAt,
   lineOf,
+  lookAhead,
+  lookName,
+  lookOf,
+  looksOf,
+  pieceRanks,
+  pieceUpgradesReady,
   matInfo,
   maxRank,
-  maxSig,
   nextRank,
   paidWith,
   prizes,
@@ -91,8 +86,6 @@ import {
   reforgeMult,
   reforgeProblem,
   scaleAt,
-  setForm,
-  sigProblem,
   skillCooldown,
   skillNumbers,
   skillText,
@@ -112,11 +105,10 @@ import {
   towerOpen,
   unspentPoints,
   upgradesReady,
-  xpEarned,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
-import type { Build, ClimbRecord, Game, Piece } from './types';
-import { PIECES, STAT_IDS } from './types';
+import type { Build, ClimbRecord, Game } from './types';
+import { PIECES } from './types';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
@@ -194,7 +186,7 @@ describe('a climb', () => {
     runUntil(g, (x) => x.run!.phase === 'dead');
     expect(g.run!.hp).toBe(0);
     const c = hero(g);
-    const before = { level: c.level, xp: c.xp, gold: g.save.gold, floor: g.run!.floor + 1, mats: JSON.stringify(c.mats), form: JSON.stringify(c.form) };
+    const before = { level: c.level, xp: c.xp, gold: g.save.gold, floor: g.run!.floor + 1, mats: JSON.stringify(c.mats), ranks: JSON.stringify(c.ranks) };
     expect(before.xp + before.level).toBeGreaterThan(1);
     expect(before.gold).toBeGreaterThan(0);
 
@@ -212,7 +204,7 @@ describe('a climb', () => {
     expect(c.level).toBe(before.level);
     expect(c.xp).toBe(before.xp);
     expect(JSON.stringify(c.mats)).toBe(before.mats);
-    expect(JSON.stringify(c.form)).toBe(before.form);
+    expect(JSON.stringify(c.ranks)).toBe(before.ranks);
   });
 
   it('pays more for higher floors, nothing for floor 1, and a bonus for a clear', () => {
@@ -300,12 +292,14 @@ describe('luck', () => {
 });
 
 describe('gear', () => {
-  it('starts as the class\'s three pieces in their first forms, unraised, with nothing held', () => {
+  it('starts as the class\'s three pieces, plain and unraised, with nothing held', () => {
     for (const classId of CLASS_IDS) {
       const g = atGate(classId);
       const c = hero(g);
-      expect(c.form).toEqual(CLASSES[classId].gear);
-      for (const piece of PIECES) expect(c.form[piece]).toBe(formsOf(classId, piece)[0].id);
+      for (const piece of PIECES) {
+        expect(lookOf(c, piece)).toBe(0);
+        expect(c.reforged[piece]).toBe(0);
+      }
       expect(c.ranks).toEqual({});
       expect(c.mats).toEqual({});
       expect(g.save.gold).toBe(0);
@@ -314,22 +308,9 @@ describe('gear', () => {
     }
   });
 
-  it('gives every class three forms for every piece, each effect at a cost, and seven lines over the three pieces', () => {
+  it('gives every class seven lines over the three pieces', () => {
     for (const classId of CLASS_IDS) {
-      for (const piece of PIECES) {
-        const forms = formsOf(classId, piece);
-        expect(forms.length).toBeGreaterThanOrEqual(3);
-        for (const form of forms) {
-          // An effect has a price; the plain form of a piece has neither.
-          expect(!!form.cost).toBe(!!form.effect);
-          if (form.cost) {
-            expect(form.cost.share).toBeGreaterThan(0);
-            expect(form.cost.share).toBeLessThan(0.25);
-          }
-          if (form.effect) expect(form.effect.value).toBeGreaterThan(0);
-        }
-        expect(GEAR_LINES[classId].some((l) => l.piece === piece)).toBe(true);
-      }
+      for (const piece of PIECES) expect(GEAR_LINES[classId].some((l) => l.piece === piece)).toBe(true);
       expect(GEAR_LINES[classId].length).toBe(7);
       expect(new Set(GEAR_LINES[classId].map((l) => l.id)).size).toBe(7);
       // Every line gives one thing, and nothing takes anything away.
@@ -390,7 +371,7 @@ describe('gear', () => {
     expect(s.maxHp).toBeGreaterThan(base.maxHp);
     expect(s.regen).toBe(lineAt(c, lineOf('knight', 'mending')!, 3).stats.regen);
     expect(base.regen).toBe(0);
-    // A line that works on skills adds to what the forms do.
+    // A line that works on skills adds to the climber's effects.
     const haste = s.fx.haste;
     c.ranks.sigil = 3;
     expect(heroStats(c).fx.haste).toBeCloseTo(haste + lineAt(c, lineOf('knight', 'sigil')!, 3).fx!.value);
@@ -477,37 +458,115 @@ describe('gear', () => {
     expect(c.mats).toEqual({ fang: 0, iron: 5 });
   });
 
-  it('strengthens a form with rares, two steps a tower, from a part of its effect to all of it', () => {
-    expect(maxSig()).toBe(SIG_STEPS * TOWER_ORDER.length);
-    expect(formStrength(0)).toBeCloseTo(FORM_START);
-    expect(formStrength(maxSig())).toBeCloseTo(1);
-    expect(formStrength(maxSig() + 5)).toBeCloseTo(1);
-    for (let s = 1; s <= maxSig(); s++) expect(formStrength(s)).toBeGreaterThan(formStrength(s - 1));
+  it('gives a piece a new look every ten ranks across its lines, up to its last', () => {
+    expect(LOOK_RANKS).toBe(10);
+    const c = hero(atGate());
+    expect(looksOf('knight', 'weapon')).toBe(4);
+    expect(pieceRanks(c, 'weapon')).toBe(0);
+    expect(lookOf(c, 'weapon')).toBe(0);
+    // Ranks in any of the piece's lines count; another piece's do not.
+    c.ranks = { edge: 4, balance: 3, point: 2, facing: 5, padding: 5, mending: 5 };
+    expect(pieceRanks(c, 'weapon')).toBe(9);
+    expect(lookOf(c, 'weapon')).toBe(0);
+    expect(lookOf(c, 'offhand')).toBe(0);
+    expect(lookOf(c, 'armor')).toBe(1);
+    c.ranks.point = 3;
+    expect(lookOf(c, 'weapon')).toBe(1);
+    c.ranks = { edge: 19, balance: 0, point: 0 };
+    expect(lookOf(c, 'weapon')).toBe(1);
+    c.ranks.point = 1;
+    expect(lookOf(c, 'weapon')).toBe(2);
+    // Past the last look the piece stays at it.
+    c.ranks = { edge: maxRank(), balance: maxRank(), point: maxRank() };
+    expect(pieceRanks(c, 'weapon')).toBeGreaterThan(LOOK_RANKS * 5);
+    expect(lookOf(c, 'weapon')).toBe(4);
+  });
 
+  it('names a look: plain, then the piece\'s own words in order', () => {
+    expect(lookName('knight', 'weapon', 0)).toBe('Plain');
+    CLASSES.knight.pieces.weapon.looks.forEach((name, i) => expect(lookName('knight', 'weapon', i + 1)).toBe(name));
+    expect(lookName('knight', 'weapon', 1)).toBe('Tempered');
+    expect(lookName('knight', 'weapon', 4)).toBe('Drowned');
+    expect(lookName('spellwright', 'armor', 2)).toBe(CLASSES.spellwright.pieces.armor.looks[1]);
+  });
+
+  it('tells which rank crosses into a new look, and only that one', () => {
+    const c = hero(atGate());
+    const edge = lineOf('knight', 'edge')!;
+    const facing = lineOf('knight', 'facing')!;
+    for (let ranks = 0; ranks < LOOK_RANKS * 4 + 3; ranks++) {
+      c.ranks = { edge: ranks };
+      const crosses = (ranks + 1) % LOOK_RANKS === 0 && ranks + 1 <= LOOK_RANKS * 4;
+      expect(lookAhead(c, edge), `rank ${ranks + 1}`).toBe(crosses ? (ranks + 1) / LOOK_RANKS : 0);
+    }
+    // Ranks in the piece's other lines bring the crossing nearer; another piece's do not.
+    c.ranks = { balance: 5, point: 4 };
+    expect(lookAhead(c, edge)).toBe(1);
+    expect(lookAhead(c, facing)).toBe(0);
+    // Past the last look no rank crosses into another.
+    c.ranks = { edge: LOOK_RANKS * 5 - 1 };
+    expect(lookAhead(c, edge)).toBe(0);
+  });
+
+  it('takes a rare of the band for the rank that crosses into a new look, and none for the others', () => {
     const g = atGate();
     const c = hero(g);
-    expect(formEffect(c, 'weapon')).toEqual({ id: 'critDamage', value: FORMS.sword.effect!.value * FORM_START });
-    expect(formEffect(c, 'armor')).toBeUndefined();
-    expect(sigProblem(g, 'weapon')).toMatch(/Wraith Lantern/);
-    expect(buySig(g, 'weapon')).toBe(false);
-    c.mats.lantern = 1;
-    // A later tower's rare will do as well.
-    c.mats.heartstone = 1;
-    expect(upgradesReady(g)).toBe(PIECES.length);
-    expect(buySig(g, 'weapon')).toBe(true);
-    expect(buySig(g, 'weapon')).toBe(true);
-    expect(c.mats).toMatchObject({ lantern: 0, heartstone: 0 });
-    expect(c.sig.weapon).toBe(SIG_STEPS);
-    expect(formEffect(c, 'weapon')!.value).toBeCloseTo(FORMS.sword.effect!.value * formStrength(SIG_STEPS));
-    expect(heroStats(c).fx.critDamage).toBeCloseTo(FORMS.sword.effect!.value * formStrength(SIG_STEPS));
-    // The next steps belong to the second tower: it must be open, and the first tower's rare will not pay.
-    c.mats.lantern = 3;
-    expect(sigProblem(g, 'weapon')).toMatch(new RegExp(`opens with ${TOWERS.fangs.name}`));
+    g.save.gold = 1e9;
+    // Nine ranks across the sword: the tenth brings its first look.
+    c.ranks = { edge: 4, balance: 5 };
+    const next = nextRank(c, 'edge')!;
+    expect(next.band).toBe(1);
+    expect(lookAhead(c, lineOf('knight', 'edge')!)).toBe(1);
+    c.mats = { iron: next.n + 3 };
+    expect(rankProblem(g, 'edge')).toMatch(/Wraith Lantern/);
+    expect(rankProblem(g, 'edge')).toMatch(/sword's next look/);
+    expect(buyRank(g, 'edge')).toBe(false);
+    expect(c.ranks.edge).toBe(4);
+    expect(pieceUpgradesReady(g, 'weapon')).toBe(0);
+    // With a rare, the rank costs the usual material and gold and exactly one rare.
+    c.mats.lantern = 2;
+    expect(rankProblem(g, 'edge')).toBeNull();
+    expect(pieceUpgradesReady(g, 'weapon')).toBeGreaterThanOrEqual(1);
+    const gold = g.save.gold;
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.ranks.edge).toBe(5);
+    expect(lookOf(c, 'weapon')).toBe(1);
+    expect(c.mats).toEqual({ iron: 3, lantern: 1 });
+    expect(g.save.gold).toBe(gold - next.gold);
+    // The ranks after it take no rare.
+    const point = nextRank(c, 'point')!;
+    c.mats = { iron: point.n, lantern: 1 };
+    expect(lookAhead(c, lineOf('knight', 'point')!)).toBe(0);
+    expect(buyRank(g, 'point')).toBe(true);
+    expect(c.mats).toEqual({ iron: 0, lantern: 1 });
+    // Nor does a rank of a piece far from its next look, with no rare held.
+    c.mats = { hide: 1e6 };
+    expect(rankProblem(g, 'facing')).toBeNull();
+    expect(buyRank(g, 'facing')).toBe(true);
+    expect(c.mats).toEqual({ hide: 1e6 - rankCost('knight', lineOf('knight', 'facing')!, 1).n });
+  });
+
+  it('lets a later tower\'s rare pay for a look, and asks for the band\'s own rare by name', () => {
+    const g = atGate();
+    const c = hero(g);
+    g.save.gold = 1e9;
+    c.ranks = { edge: 5, balance: 4 };
+    const first = nextRank(c, 'balance')!;
+    c.mats = { [first.mat]: first.n, heartstone: 1 };
+    expect(buyRank(g, 'balance')).toBe(true);
+    expect(c.mats.heartstone).toBe(0);
+    expect(lookOf(c, 'weapon')).toBe(1);
+    // A crossing in the second tower's band wants that tower's rare: the first tower's will not do.
     g.save.towers.crooked.cleared = true;
-    expect(sigProblem(g, 'weapon')).toMatch(/Heartstone/);
-    c.sig.weapon = maxSig();
-    expect(sigProblem(g, 'weapon')).toMatch(/full strength/);
-    expect(buySig(g, 'weapon')).toBe(false);
+    c.ranks = { edge: BAND_RANKS + 4, balance: BAND_RANKS + 5, point: 10 };
+    const late = nextRank(c, 'edge')!;
+    expect(late.band).toBe(2);
+    expect(lookAhead(c, lineOf('knight', 'edge')!)).toBe(3);
+    c.mats = { [late.mat]: late.n, lantern: 5 };
+    expect(rankProblem(g, 'edge')).toMatch(new RegExp(MAT_NAME[TOWER_MATS.fangs.rare]));
+    c.mats[TOWER_MATS.fangs.rare] = 1;
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.mats).toMatchObject({ lantern: 5, [TOWER_MATS.fangs.rare]: 0 });
   });
 
   it('reforges a piece with a boss drop, once a tower, making that piece\'s lines bigger', () => {
@@ -547,51 +606,6 @@ describe('gear', () => {
     expect(upgradesReady(g)).toBe(GEAR_LINES.knight.filter((l) => l.role === 'offense').length);
     c.mats = { glyph: 1 };
     expect(upgradesReady(g)).toBe(PIECES.length);
-  });
-
-  it('changes a piece\'s form for nothing, keeping what was bought for it', () => {
-    const g = atGate();
-    const c = hero(g);
-    c.ranks = { edge: 3 };
-    c.sig.weapon = 2;
-    c.reforged.weapon = 1;
-    c.mats = { iron: 4 };
-    g.save.gold = 50;
-    expect(formProblem(g, 'weapon', 'axe')).toBeNull();
-    expect(setForm(g, 'weapon', 'axe')).toBe(true);
-    expect(c.form.weapon).toBe('axe');
-    expect(c).toMatchObject({ ranks: { edge: 3 }, sig: { weapon: 2 }, reforged: { weapon: 1 }, mats: { iron: 4 } });
-    expect(g.save.gold).toBe(50);
-    expect(g.run!.hp).toBe(heroStats(c).maxHp);
-    // Not another class's form, another piece's, or one that does not exist.
-    for (const [piece, form] of [['weapon', 'grimoire'], ['weapon', 'shield'], ['offhand', 'axe'], ['armor', 'nothing']] as const) {
-      expect(formProblem(g, piece, form)).toMatch(/not a form/);
-      expect(setForm(g, piece, form)).toBe(false);
-    }
-    expect(c.form).toEqual({ weapon: 'axe', offhand: 'shield', armor: 'mail' });
-  });
-
-  it('takes each form\'s cost as a share of one stat off the whole total, never more than the cap', () => {
-    const share = (id: string) => FORMS[id].cost?.share ?? 0;
-    const g = atGate('knight', 7);
-    strengthen(g);
-    const c = hero(g);
-    c.ranks = { facing: 5, padding: 5 };
-    // The Duelist's Blade costs health and the Tower Shield speed; the Plate Harness is the plain form and costs nothing.
-    expect(FORMS.mail.cost).toBeUndefined();
-    expect(gearTotals(c).cost).toEqual({ health: share('sword'), armor: 0, power: 0, speed: share('shield') });
-    const sword = heroStats(c);
-    setForm(g, 'weapon', 'axe');
-    const axe = heroStats(c);
-    // The Greataxe costs armor instead, gear's armor included, and gives the health back.
-    expect(gearTotals(c).cost).toMatchObject({ health: 0, armor: share('axe') });
-    expect(axe.armor).toBe(Math.round(sword.armor * (1 - share('axe'))));
-    expect(axe.maxHp).toBeCloseTo(sword.maxHp / (1 - share('sword')), -1);
-    expect(axe.speed).toBe(sword.speed);
-    // Two forms that both cost speed: the shares add up.
-    setForm(g, 'weapon', 'mace');
-    expect(gearTotals(c).cost.speed).toBeCloseTo(share('mace') + share('shield'));
-    expect(gearTotals(c).cost.speed).toBeLessThan(MAX_COST);
   });
 
   it('knows where a material is from and which ones are prizes', () => {
@@ -732,116 +746,28 @@ describe('drops', () => {
   });
 });
 
-describe('what forms do', () => {
-  /** A level 5 knight with these forms, each at full strength unless `sig` says otherwise. */
-  function shaped(form: Partial<Record<Piece, string>>, sig = maxSig()): Game {
-    const g = atGate('knight', 7);
-    strengthen(g);
+describe('what the gear\'s skill lines do', () => {
+  it('shortens skill cooldowns with the Sigil', () => {
+    const g = atGate('knight');
     const c = hero(g);
-    for (const piece of PIECES) {
-      if (form[piece]) expect(setForm(g, piece, form[piece]!)).toBe(true);
-      c.sig[piece] = sig;
-    }
-    return g;
-  }
-
-  it('adds each form\'s effect to the climber: a part of it at first, all of it at full strength', () => {
-    const plain = heroStats(hero(shaped({})));
-    // The knight's first forms: crits and thrown-back blocks, and a Plate Harness that does nothing more.
-    expect(plain.fx).toMatchObject({ critDamage: FORMS.sword.effect!.value, reflect: FORMS.shield.effect!.value, cleaveFaster: 0, avoid: 0, fury: 0, leech: 0 });
-    expect(cleaveEvery(plain)).toBe(4);
-    const s = heroStats(hero(shaped({ weapon: 'axe', offhand: 'buckler', armor: 'harness' })));
-    expect(s.fx.cleaveFaster).toBe(1);
-    expect(s.fx.avoid).toBeCloseTo(0.12);
-    expect(s.fx.fury).toBeCloseTo(FORMS.harness.effect!.value);
-    expect(s.fx.critDamage).toBe(0);
-    expect(cleaveEvery(s)).toBe(3);
-    const early = heroStats(hero(shaped({ weapon: 'axe', offhand: 'buckler', armor: 'harness' }, 0)));
-    expect(early.fx.cleaveFaster).toBeCloseTo(FORM_START);
-    expect(early.fx.avoid).toBeCloseTo(0.12 * FORM_START);
-    expect(cleaveEvery(early)).toBeCloseTo(4 - FORM_START);
-    expect(skillText(hero(shaped({ weapon: 'axe' }, 0)), 'cleave')).toContain(`One hit in ${4 - FORM_START}`);
-    expect(skillText(hero(shaped({ weapon: 'axe' })), 'cleave')).toContain('Every 3rd hit');
+    const before = skillCooldown(heroStats(c), 'bash');
+    c.ranks = { sigil: BAND_RANKS };
+    const haste = lineAt(c, lineOf('knight', 'sigil')!, BAND_RANKS).fx!.value;
+    expect(haste).toBeGreaterThan(0);
+    expect(heroStats(c).fx.haste).toBeCloseTo(haste);
+    expect(skillCooldown(heroStats(c), 'bash')).toBeCloseTo(before * (1 - haste));
   });
 
-  it('brings Cleave round a part of a hit sooner on average, never early', () => {
-    const g = shaped({ weapon: 'axe' }, 0);
-    const c = hero(g);
-    // Sturdy for the first tower, and not so strong that its fights are over in a swing or two.
-    c.level = 10;
-    c.points = { health: 20, armor: 10, power: 4, speed: 5 };
-    c.skills = ['cleave'];
-    const every = cleaveEvery(heroStats(c));
-    expect(every).toBeCloseTo(3.7);
-    beginClimb(g);
-    const swings: string[] = [];
-    let last = 0;
-    for (let t = 0; t < 400 && g.run!.phase !== 'gate'; t += 0.05) {
-      step(g, 0.05);
-      for (const act of g.run!.acts) if (act.id > last && (act.kind === 'attack' || act.kind === 'cleave')) swings.push(act.kind);
-      last = Math.max(last, ...g.run!.acts.map((a) => a.id));
-    }
-    expect(swings.length).toBeGreaterThan(150);
-    const cleaves = swings.filter((k) => k === 'cleave').length;
-    // One swing in 3.7 over the whole climb, give or take the one in the making: the count carries from fight to fight.
-    expect(Math.abs(cleaves - swings.length / every)).toBeLessThanOrEqual(1);
-    // Three or four hits apart, never fewer.
-    const at = swings.flatMap((k, i) => (k === 'cleave' ? [i] : []));
-    for (let i = 1; i < at.length; i++) expect([3, 4]).toContain(at[i] - at[i - 1]);
-    expect(at[0]).toBe(3);
-  });
-
-  it('turns armor into power with the mace, and more armor into more power', () => {
-    const light = shaped({ weapon: 'mace' });
-    const heavy = shaped({ weapon: 'mace' });
-    hero(heavy).ranks = { facing: 5 };
-    const a = heroStats(hero(light));
-    const b = heroStats(hero(heavy));
-    expect(b.armor).toBeGreaterThan(a.armor);
-    expect(b.power - a.power).toBeCloseTo((b.armor - a.armor) * FORMS.mace.effect!.value, 0);
-    // With another weapon the armor adds no power.
-    const sword = shaped({});
-    const before = heroStats(hero(sword)).power;
-    hero(sword).ranks = { facing: 5 };
-    expect(heroStats(hero(sword)).power).toBe(before);
-  });
-
-  it('shortens skill cooldowns with the orb', () => {
-    const g = atGate('spellwright');
-    const c = hero(g);
-    c.sig.offhand = maxSig();
-    const before = skillCooldown(heroStats(c), 'ember');
-    expect(setForm(g, 'offhand', 'orb')).toBe(true);
-    expect(skillCooldown(heroStats(c), 'ember')).toBeCloseTo(before * (1 - FORMS.orb.effect!.value));
-  });
-
-  it('throws blocked damage back with the tower shield, and not with the buckler', () => {
-    const thrown = (offhand: string) => {
-      const g = shaped({ offhand });
-      beginClimb(g);
-      runUntil(g, (x) => x.run!.phase === 'fight' && !!x.run!.enemy);
-      const e = g.run!.enemy!;
-      // Stop the climber hitting, so anything the enemy loses came back off the shield.
-      g.run!.swing = -1e9;
-      g.run!.cds = { bash: 1e9 };
-      const before = e.hp;
-      runUntil(g, (x) => x.run!.heroHurtSeq > 0 || x.run!.enemy !== e, 30);
-      expect(g.run!.heroHurtSeq).toBeGreaterThan(0);
-      return before - e.hp;
-    };
-    expect(thrown('shield')).toBeGreaterThan(0);
-    expect(thrown('horn')).toBe(0);
-  });
-
-  it('opens every fight behind a ward with the ward codex', () => {
+  it('opens every fight behind a ward with the Wards line', () => {
     const g = atGate('spellwright', 7);
     strengthen(g);
     const c = hero(g);
-    expect(c.form.offhand).toBe('codex');
-    c.sig.offhand = SIG_STEPS;
+    c.ranks = { wards: 3 };
+    const share = lineAt(c, lineOf('spellwright', 'wards')!, 3).fx!.value;
+    expect(heroStats(c).fx.roomWard).toBeCloseTo(share);
     beginClimb(g);
     runUntil(g, (x) => x.run!.phase === 'fight');
-    expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * FORMS.codex.effect!.value * formStrength(SIG_STEPS)));
+    expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * share));
     expect(g.run!.ward).toBeGreaterThan(0);
   });
 });
@@ -1138,10 +1064,9 @@ describe('climb history', () => {
     expect(climbsOf(g.save, 'spellwright', 'crooked').map((r) => r.n)).toEqual([2]);
   });
 
-  it('starts empty in an older save, and drops records it cannot read', () => {
+  it('starts empty in a save without any, and drops records it cannot read', () => {
     const g = atGate();
     const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 6;
     delete old.climbs;
     expect(migrateSave(old)!.climbs).toEqual([]);
     const kept = JSON.parse(JSON.stringify(g.save));
@@ -1162,216 +1087,65 @@ describe('climb history', () => {
   });
 });
 
-describe('old saves', () => {
-  it('are upgraded in place', () => {
+describe('stored saves', () => {
+  it('are read from the oldest version kept on, with what is missing put back', () => {
     const g = atGate();
-    const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 1;
-    delete old.autoClimb;
-    delete old.shop;
-    delete old.orders;
-    old.chars.knight.equipment = { weapon: { id: 5, base: 'axe', rarity: 'common', level: 1 } };
-    old.collection = [{ id: 5, base: 'axe', rarity: 'common', tier: 1 }];
-    old.nextItemId = 905;
-    old.pity = {};
-    old.backpack = [
-      { id: 900, base: 'band', rarity: 'rare', level: 8 },
-      { id: 901, base: 'mail', rarity: 'epic', level: 17, affixes: [] },
-      { id: 902, base: 'gone', rarity: 'common', level: 2 },
-      { id: 903, base: 'sword', rarity: 'rare', tier: 1, plus: 3, affixes: [{ stat: 'crit', roll: 1 }] },
-      { id: 904, base: 'band', rarity: 'common', tier: 1, plus: 5, affixes: [] },
-    ];
-    const save = migrateSave(old)!;
+    for (let version = 1; version < OLDEST_SAVE; version++) {
+      const old = JSON.parse(JSON.stringify(g.save));
+      old.version = version;
+      expect(migrateSave(old), `version ${version}`).toBeNull();
+    }
+    const raw = JSON.parse(JSON.stringify(g.save));
+    expect(raw.version).toBe(SAVE_VERSION);
+    delete raw.autoClimb;
+    delete raw.towerId;
+    delete raw.towers.fangs;
+    raw.speed = 3;
+    const save = migrateSave(raw)!;
     expect(save.version).toBe(SAVE_VERSION);
-    // Found items are gone, worn or not: gear is the class's three pieces now, in the form of what was worn.
-    for (const key of ['backpack', 'collection', 'nextItemId', 'pity']) expect(key in save).toBe(false);
-    const c = save.chars.knight;
-    expect('equipment' in c).toBe(false);
-    expect(c.form).toEqual({ weapon: 'axe', offhand: 'shield', armor: 'mail' });
-    // A climber who had not started gets nothing for it.
-    expect(c).toMatchObject({ ranks: {}, mats: {}, dry: {}, sig: { weapon: 0, offhand: 0, armor: 0 }, reforged: { weapon: 0, offhand: 0, armor: 0 } });
     expect(save.autoClimb).toBe(true);
-    expect('shop' in save).toBe(false);
-    expect('orders' in save).toBe(false);
-    delete (old as { towerId?: string }).towerId;
-    delete old.towers.fangs;
-    const again = migrateSave(old)!;
-    expect(again.towerId).toBe('crooked');
-    expect(again.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
+    expect(save.towerId).toBe('crooked');
+    expect(save.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
+    expect(save.speed).toBe(1);
+    expect(migrateSave({ version: SAVE_VERSION + 1 })).toBeNull();
     expect(migrateSave({ version: 99 })).toBeNull();
     expect(migrateSave(null)).toBeNull();
-  });
-
-  it('turn found items into gear: the forms of what was worn, raised as far as the towers climbed', () => {
-    const g = atGate();
-    const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 8;
-    old.collection = [{ id: 1, base: 'axe', rarity: 'epic', tier: 2 }];
-    old.nextItemId = 9;
-    old.pity = { crooked: 3 };
-    for (const c of [old.chars.knight, old.chars.spellwright]) {
-      for (const key of ['form', 'ranks', 'sig', 'reforged', 'mats', 'dry']) delete c[key];
-    }
-    // A knight in the second tower, wearing a Greataxe, a Buckler, a ring that no piece is, and a book it could never wear.
-    Object.assign(old.chars.knight, {
-      level: 20,
-      equipment: { weapon: { id: 1, base: 'axe', rarity: 'epic', tier: 2 }, offhand: { id: 2, base: 'buckler', rarity: 'rare', tier: 1 }, trinket: { id: 3, base: 'band', rarity: 'rare', tier: 1 }, armor: { id: 4, base: 'robe', rarity: 'rare', tier: 1 } },
-    });
-    old.chars.spellwright.equipment = { weapon: { id: 5, base: 'folio', rarity: 'common', tier: 1 } };
-    old.towers.crooked = { best: CROOKED_SPIRE.floors.length, cleared: true, lastDeath: null };
-    const beaten = Math.ceil(TWIN_FANGS.floors.length / 2);
-    old.towers.fangs = { best: beaten, cleared: false, lastDeath: null };
-    const save = migrateSave(old)!;
-    const c = save.chars.knight;
-    expect(c.form).toEqual({ weapon: 'axe', offhand: 'buckler', armor: 'mail' });
-    // Every rank of the cleared tower's band, and a share of the next for the floors beaten there.
-    const rank = BAND_RANKS + Math.floor((BAND_RANKS * beaten) / TWIN_FANGS.floors.length);
-    expect(rank).toBeGreaterThan(BAND_RANKS);
-    expect(rank).toBeLessThan(BAND_RANKS * 2);
-    expect(c.ranks).toEqual(Object.fromEntries(GEAR_LINES.knight.map((l) => [l.id, rank])));
-    expect(c.sig).toEqual({ weapon: SIG_STEPS, offhand: SIG_STEPS, armor: SIG_STEPS });
-    expect(c.reforged).toEqual({ weapon: 1, offhand: 1, armor: 1 });
-    expect(c.mats).toEqual({});
-    expect('equipment' in c).toBe(false);
-    // The other class never climbed: it takes the form of what it wore and nothing else.
-    expect(save.chars.spellwright).toMatchObject({ form: { weapon: 'folio', offhand: 'codex', armor: 'robe' }, ranks: {}, sig: { weapon: 0 }, reforged: { weapon: 0 } });
-    for (const key of ['collection', 'nextItemId', 'pity']) expect(key in save).toBe(false);
-    // Once upgraded, nothing changes on the next load.
-    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 
   it('mend gear a save holds wrongly', () => {
     const g = atGate();
     const raw = JSON.parse(JSON.stringify(g.save));
     Object.assign(raw.chars.knight, {
-      form: { weapon: 'grimoire', offhand: 'axe' },
       ranks: { edge: 1e6, ink: 4, point: -2, facing: 'many' },
-      sig: { weapon: 99 },
       reforged: { armor: 99 },
       mats: { iron: 12, nothing: 5, hide: -1 },
     });
     delete raw.chars.knight.dry;
     const c = migrateSave(raw)!.chars.knight;
-    expect(c.form).toEqual({ weapon: 'sword', offhand: 'shield', armor: 'mail' });
     expect(c.ranks.edge).toBe(maxRank());
     expect(c.ranks.ink).toBeUndefined();
     expect(c.ranks.point ?? 0).toBe(0);
     expect(c.ranks.facing ?? 0).toBe(0);
-    expect(c.sig).toEqual({ weapon: maxSig(), offhand: 0, armor: 0 });
     expect(c.reforged).toEqual({ weapon: 0, offhand: 0, armor: TOWER_ORDER.length });
     expect(c.mats).toEqual({ iron: 12 });
     expect(c.dry).toEqual({});
   });
 
-  /** XP from one level to the next in versions 5 to 9. */
-  const midXp = (level: number) => (level === 1 ? 100 : Math.round(260 * Math.pow(level, 1.7)));
-  /** The level the new curve gives for all the XP a climber ever earned, and what is left over. */
-  const bought = (total: number) => {
-    let level = 1;
-    let xp = total;
-    while (level < LEVEL_CAP && xp >= xpToNext(level)) xp -= xpToNext(level++);
-    return { level, xp };
-  };
-  /** The points are the old ones in the same proportions, fitted to the new budget. */
-  const expectShape = (points: Record<string, number>, old: Record<string, number>, budget: number) => {
-    const oldSpent = STAT_IDS.reduce((n, s) => n + old[s], 0);
-    expect(STAT_IDS.reduce((n, s) => n + points[s], 0)).toBeLessThanOrEqual(budget);
-    for (const s of STAT_IDS) expect(Math.abs(points[s] - (old[s] / oldSpent) * budget), s).toBeLessThan(1);
-  };
-
-  it('level a climber again on the slower curve, keeping the shape of the build', () => {
+  it('cap a level past the last, and send back points the level cannot pay for', () => {
     const g = atGate();
-    const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 4;
-    // Level 27 on the old curve, 104 points: 40 health, 20 armor, 32 power, 8 speed, 4 unspent.
-    const points = { health: 40, armor: 20, power: 32, speed: 8 };
-    Object.assign(old.chars.knight, {
-      level: 27,
-      xp: 500,
-      treeXp: 1234,
-      points: { ...points },
-      skills: ['cleave', 'bash', 'ironwill', 'secondwind', 'rend'],
-      tree: { honed: 3, rend: 1, ironhide: 3, laststand: 1, warcry: 1 },
-    });
-    const c = migrateSave(old)!.chars.knight;
-    // Every XP earned on the first curve is kept: it buys what it can on today's, and the rest is banked.
-    let earned = 500;
-    for (let l = 1; l < 27; l++) earned += Math.round(30 * Math.pow(l, 1.62));
-    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
-    expect(c.level).toBeGreaterThan(1);
-    expect(c.level).toBeLessThan(27);
-    expect(c.xp).toBeLessThan(xpToNext(c.level));
-    expect(xpEarned(c.level, c.xp)).toBe(earned);
-    const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
-    expect(spent).toBeLessThanOrEqual((c.level - 1) * POINTS_PER_LEVEL);
-    expect(unspentPoints(c)).toBe(0);
-    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
-    // The old skill tree is gone: the class's five are in use, and an old skill that is an alteration now stays learned.
-    expect('tree' in c).toBe(false);
-    expect('treeXp' in c).toBe(false);
-    expect(c.skills).toEqual([...CLASS_SKILLS.knight, 'rend']);
-    expect(c.trained).toBeGreaterThanOrEqual(skillPointsSpent(c));
-    // Once upgraded, nothing changes on the next load.
-    expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(old))))!.chars.knight).toEqual(c);
-  });
-
-  it('fit three points a level into one, three times the size', () => {
-    const g = atGate();
-    const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 5;
-    const points = { health: 12, armor: 6, power: 9, speed: 2 };
-    Object.assign(old.chars.knight, { level: 11, points: { ...points } });
-    const c = migrateSave(old)!.chars.knight;
-    // Level 11 then is fewer levels now (version 10), and the points follow the level, in the same proportions.
-    let earned = 0;
-    for (let l = 1; l < 11; l++) earned += midXp(l);
-    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
-    expect(unspentPoints(c)).toBeGreaterThanOrEqual(0);
-    expect(unspentPoints(c)).toBeLessThanOrEqual(1);
-    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
-  });
-
-  it('buy the levels a climber earned on the old curve, keep the rest banked, and shrink the points to fit', () => {
-    const g = atGate();
-    const old = JSON.parse(JSON.stringify(g.save));
-    old.version = 9;
-    // Level 60 on the curve of versions 5 to 9, every point spent: late in the fourth tower.
-    const points = { health: 20, armor: 9, power: 20, speed: 10 };
-    Object.assign(old.chars.knight, { level: 60, xp: 12345, points: { ...points } });
-    let earned = 12345;
-    for (let l = 1; l < 60; l++) earned += midXp(l);
-    const save = migrateSave(old)!;
-    expect(save.version).toBe(SAVE_VERSION);
-    const c = save.chars.knight;
-    expect({ level: c.level, xp: c.xp }).toEqual(bought(earned));
-    // Far fewer levels, none of the experience lost.
-    expect(c.level).toBeGreaterThan(10);
-    expect(c.level).toBeLessThan(LEVEL_CAP);
-    expect(c.xp).toBeLessThan(xpToNext(c.level));
-    expect(xpEarned(c.level, c.xp)).toBe(earned);
-    expect(unspentPoints(c)).toBe(0);
-    expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
-    // The other climber never played: still a new one.
-    expect(save.chars.spellwright.level).toBe(1);
-    expect(save.chars.spellwright.xp).toBe(0);
-    // Nothing more changes on the next load.
-    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
-
-    // More experience than every level costs: the climber stops at the cap and keeps the rest.
-    const far = JSON.parse(JSON.stringify(g.save));
-    far.version = 9;
-    Object.assign(far.chars.knight, { level: 400, xp: 0, points: { health: 399, armor: 0, power: 0, speed: 0 } });
-    let all = 0;
-    for (let l = 1; l < 400; l++) all += midXp(l);
-    const top = migrateSave(far)!.chars.knight;
+    const raw = JSON.parse(JSON.stringify(g.save));
+    Object.assign(raw.chars.knight, { level: LEVEL_CAP + 40, xp: 77, points: { health: LEVEL_CAP * POINTS_PER_LEVEL + 5, armor: 0, power: 0, speed: 0 } });
+    const top = migrateSave(raw)!.chars.knight;
     expect(top.level).toBe(LEVEL_CAP);
-    expect(top.xp).toBe(bought(all).xp);
-    expect(top.xp).toBeGreaterThan(0);
-    expect(xpEarned(top.level, top.xp)).toBe(all);
-    expect(top.points).toEqual({ health: (LEVEL_CAP - 1) * POINTS_PER_LEVEL, armor: 0, power: 0, speed: 0 });
+    expect(top.xp).toBe(77);
+    expect(top.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0 });
+    expect(unspentPoints(top)).toBe((LEVEL_CAP - 1) * POINTS_PER_LEVEL);
+    // Points the level pays for stay where they are.
+    Object.assign(raw.chars.knight, { level: 4, points: { health: 1, armor: 0, power: 2, speed: 0 } });
+    expect(migrateSave(raw)!.chars.knight.points).toEqual({ health: 1, armor: 0, power: 2, speed: 0 });
   });
 
-  it('come through a save and load unchanged once upgraded', () => {
+  it('come through a save and load unchanged', () => {
     const g = atGate('knight', 3);
     strengthen(g);
     beginClimb(g);
@@ -1385,31 +1159,28 @@ describe('old saves', () => {
 });
 
 describe('applying a whole build', () => {
-  /** A level 3 knight at the gate, with a plan of two points and the forms it has. */
+  /** A level 3 knight at the gate, with a plan of two points. */
   function planning(): { g: Game; build: Build } {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
     c.ranks = { edge: 2 };
-    c.sig.weapon = 1;
+    c.reforged.weapon = 1;
     g.save.gold = 10_000;
-    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, form: { ...c.form } } };
+    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0 } } };
   }
 
-  it('sets points and the forms of the gear, which keeps what was bought for it, and leaves the skills alone', () => {
+  it('sets the points, and leaves the gear and the skills alone', () => {
     const { g, build } = planning();
     const c = hero(g);
-    build.form.weapon = 'axe';
-    build.form.armor = 'pilgrim';
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
     expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0 });
+    // The plan's points are copied, not shared.
+    expect(c.points).not.toBe(build.points);
     expect(c.skills).toEqual(CLASS_SKILLS.knight);
-    expect(c.form).toEqual({ weapon: 'axe', offhand: 'shield', armor: 'pilgrim' });
-    // The plan's forms are copied, not shared.
-    expect(c.form).not.toBe(build.form);
     expect(c.ranks).toEqual({ edge: 2 });
-    expect(c.sig.weapon).toBe(1);
+    expect(c.reforged.weapon).toBe(1);
     expect(g.save.gold).toBe(10_000);
     expect(g.run!.hp).toBe(heroStats(c).maxHp);
   });
@@ -1422,18 +1193,17 @@ describe('applying a whole build', () => {
       expect(applyBuild(g, b)).toBe(false);
       expect(JSON.stringify(g.save)).toBe(before);
     };
-    refuse({ ...build, points: { ...build.points, power: 80 } }, /more stat points/);
-    refuse({ ...build, form: { ...build.form, weapon: 'grimoire' } }, /not a form/);
-    refuse({ ...build, form: { ...build.form, offhand: 'axe' } }, /not a form/);
-    refuse({ ...build, form: { ...build.form, armor: 'gone' } }, /not a form/);
+    refuse({ points: { ...build.points, power: 80 } }, /more stat points/);
+    refuse({ points: { ...build.points, power: -1, health: 2 } }, /whole numbers/);
+    refuse({ points: { ...build.points, power: 0.5 } }, /whole numbers/);
   });
 
-  it('can still move points and change forms during a climb', () => {
+  it('can still move points during a climb', () => {
     const { g, build } = planning();
     beginClimb(g);
-    build.form.weapon = 'axe';
+    build.points = { health: 0, armor: 0, power: 2, speed: 0 };
     expect(applyBuild(g, build)).toBe(true);
-    expect(hero(g).form.weapon).toBe('axe');
+    expect(hero(g).points.power).toBe(2);
     expect(g.run!.hp).toBeLessThanOrEqual(heroStats(hero(g)).maxHp);
   });
 });

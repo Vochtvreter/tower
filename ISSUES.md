@@ -9,10 +9,13 @@ climb's luck moves a result by about ±0.8 rooms.
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 
 In so far: gear raised with materials (`src/game/gear.ts`, design in
-`docs/material-rework.md`), and levels bought with experience (about thirty,
-a cap of 35, growth per level, a point worth 2% of its stat). Still to come:
-skills that are always in use and trained with skill points, the retune, and
-the Upgrades screen. What that leaves open:
+`docs/material-rework.md`), one piece of each kind a class that takes a new
+look every ten ranks (forms and signature steps are gone; a rare pays for each
+new look), levels bought with experience, skills that are always in use and
+grow with skill points, and the Upgrades window that replaced the build
+planner. Saves from before all this (version 11 and older) are backed up and
+the game starts over. Still to come: the retune, the climber wearing its looks
+in the room, and the docs. What that leaves open:
 
 - `scripts/rework-sim.ts` (and so `scripts/tune.ts` and `npm run metrics:run`,
   which play its journeys) no longer runs: it worked by rewriting `ITEM_KINDS`,
@@ -20,9 +23,21 @@ the Upgrades screen. What that leaves open:
   growth numbers are dials in `src/game/tuning.ts` now, so the suite needs
   re-pointing at the game's own bot (`playJourney`), or retiring.
   `npm run balance`, `node scripts/drops.cjs` and the tests do run.
-- The planner's gear column (`src/ui/Gear.tsx`) and its level block are plain
-  working controls. The Upgrades screen of the design, the materials' art and
-  the gear's art by stage are not built.
+- The Upgrades window's art (`src/ui/upgrades/`) was painted by Python
+  scripts that are not in the repository yet, and the climber in the room and
+  on the panel's portrait does not wear its looks yet.
+- Eight effects nothing gives any more: `cleaveFaster`, `critDamage`,
+  `armorDamage`, `reflect`, `avoid`, `fury`, `leech` and `mend`
+  (`src/game/types.ts`) came only from forms, and the gear lines give only
+  `haste`, `roomWard` and `spellPower`. The code that reads them (`sim.ts`,
+  `stats.ts`, `effectText` in `gear.ts`) can no longer do anything; remove it
+  or give the effects back through lines.
+- Five tests fail until the retune: the three pacing tests in
+  `balance.test.ts`, the parity rule in `progression.test.ts` (the Knight takes
+  1.64 times as long as the Spellwright in the Fangs, 480 against 294 minutes
+  by median; line 1.5) and `splits.test.ts`'s Knight test, whose journey stops
+  at the Ziggurat's floor 8 and never reaches the Needle. The level price is
+  steep too: level 13 costs 464,988 XP.
 - Nothing has been retuned on the real game yet. `npm run balance` on 4 seeds
   (dump sweeps, no skill swaps) with bought levels: every seed clears, about
   24 game hours for the Knight and 23 for the Spellwright (medians by tower:
@@ -55,13 +70,6 @@ the Upgrades screen. What that leaves open:
   The numbers `bashArmor`, `bulwarkArmor`, `tombPower`, `frostPower` and
   `wardHealth` are still there as a quarter-strength bonus; skill ranks are
   to replace them.
-- A save from before bought levels keeps all its experience and is levelled
-  on the new curve (`fewLevels` in `save.ts`), points shrunk in proportion.
-  Its strength is not the same as before: growth is fixed by class where the
-  old points were the player's to place.
-- The skill rows' levels (2, 3, 4, 6, 9) and the tree reset's price (900 a
-  level) were only moved to fit the new levels, not tuned; both go when
-  skills are always in use.
 - The rule that no tower needs a lucky find (journeys keeping nothing above
   rare) was removed with rarities. Rares have a pity (`DROP_RARE`), but no rule
   plays a climber with the worst luck.

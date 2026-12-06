@@ -7,7 +7,7 @@ import { useRef } from 'preact/hooks';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { changeCount, game, openPlanner, saveShown, tipProps, ui } from '../store';
+import { changeCount, game, openUpgrades, saveShown, tipProps, ui } from '../store';
 import { chores } from './chores';
 import { fmt } from './common';
 import { Hold } from './Hold';
@@ -209,11 +209,11 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where your climber grows: buy levels, train and rank up skills, place stat points, raise your gear and change its forms. Points and forms are forecast before you apply them.')}>
-          Plan build
+        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades()} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
+          Upgrades
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
-        <span class={`bb-todo ${todo.length ? '' : 'muted'}`}>{todo.length ? todo.map((t) => t.short).join(' · ') : 'Stats, skills, gear'}</span>
+        <span class="bb-todo">Level, skills, gear</span>
       </div>
     </div>
   );

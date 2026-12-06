@@ -82,6 +82,7 @@ function Progress() {
     if (read.kind === 'ok') {
       if (!replaceSave(read.save)) setProblem('The save could not be stored in this browser.');
     } else if (read.kind === 'newer') setProblem('That save is from a newer version of the game. Reload to get it first.');
+    else if (read.kind === 'retired') setProblem('That save is from before the game changed, and its progress cannot be carried over.');
     else setProblem('That is not a save this game can read.');
   };
   return (

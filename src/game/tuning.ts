@@ -16,7 +16,6 @@ import {
   BAND_GOLD,
   BAND_SIZE,
   ENEMIES,
-  FORMS,
   GEAR_LINES,
   MAT_YIELD,
   SCALAR_DIALS,
@@ -83,10 +82,6 @@ function build(): Dial[] {
     if (s.nth !== undefined) out.push(field(`skill.${id}.nth`, 'skill', s, 'nth'));
   }
 
-  for (const [id, f] of Object.entries(FORMS)) {
-    if (f.effect) out.push(field(`form.${id}.effect`, 'gear', f.effect, 'value'));
-    if (f.cost) out.push(field(`form.${id}.cost`, 'gear', f.cost, 'share'));
-  }
   for (const c of CLASS_IDS) {
     for (const line of GEAR_LINES[c]) {
       for (const stat of Object.keys(line.stats ?? {})) out.push(field(`line.${c}.${line.id}`, 'gear', line.stats!, stat as keyof NonNullable<typeof line.stats>));

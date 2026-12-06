@@ -4,7 +4,6 @@ import { CLASS_IDS, CLASS_SKILLS, SKILLS, SKILL_MAX_RANK, alterationsOf, blockSh
 import type { SkillId } from './data';
 import { buildKey } from './forecast';
 import {
-  SAVE_VERSION,
   applyBuild,
   beginClimb,
   buildProblem,
@@ -412,7 +411,6 @@ describe('a rank', () => {
     const warded = (rank: number) => {
       const g = leveled('spellwright', 10);
       hero(g).skills = ['ward'];
-      hero(g).form.offhand = 'orb';
       hero(g).skillRanks = rank > 1 ? { ward: rank } : {};
       const { run } = holding(g);
       run.enemy!.timer = 1e9;
@@ -453,21 +451,20 @@ describe('a rank', () => {
 });
 
 describe('a build', () => {
-  it('is points and forms: applying one leaves skills, ranks and trainings as they are', () => {
+  it('is points: applying one leaves skills, ranks and trainings as they are', () => {
     const g = leveled('knight', 3);
     const c = hero(g);
     c.trained = 5;
     rankUp(g, 'bash');
     learn(g, 'rend');
     const before = JSON.stringify([c.skills, c.skillRanks, c.trained]);
-    const build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, form: { ...c.form, weapon: 'axe' } };
+    const build = { points: { health: 1, armor: 0, power: 1, speed: 0 } };
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
     expect(c.points).toEqual(build.points);
-    expect(c.form.weapon).toBe('axe');
     expect(JSON.stringify([c.skills, c.skillRanks, c.trained])).toBe(before);
     // A build copied from another climber cannot bring its skills along: they are not part of it.
-    expect(Object.keys(build).sort()).toEqual(['form', 'points']);
+    expect(Object.keys(build).sort()).toEqual(['points']);
   });
 });
 
@@ -705,16 +702,17 @@ describe('the alterations in a fight', () => {
   it('Mirror Page puts up a ward as every room begins', () => {
     const g = leveled('spellwright', 40);
     hero(g).skills = ['ember', 'mirror'];
-    const run = inFight(g);
-    // The Ward Codex a spellwright starts with adds its own ward to the page's.
+    // With an off hand that wards nothing yet, the ward is the page's alone.
     const stats = heroStats(hero(g));
-    expect(stats.fx.roomWard).toBeGreaterThan(0);
-    expect(run.ward).toBe(Math.round(stats.maxHp * (skillNumbers().mirrorWard + stats.fx.roomWard)));
-    // With an off hand that wards nothing, the ward is the page's alone.
+    expect(stats.fx.roomWard).toBe(0);
+    expect(inFight(g).ward).toBe(Math.round(stats.maxHp * skillNumbers().mirrorWard));
+    // The codex's Wards line adds its own ward to the page's.
     const h = leveled('spellwright', 40);
     hero(h).skills = ['ember', 'mirror'];
-    hero(h).form.offhand = 'orb';
-    expect(inFight(h).ward).toBe(Math.round(heroStats(hero(h)).maxHp * skillNumbers().mirrorWard));
+    hero(h).ranks = { wards: 3 };
+    const warded = heroStats(hero(h));
+    expect(warded.fx.roomWard).toBeGreaterThan(0);
+    expect(inFight(h).ward).toBe(Math.round(warded.maxHp * (skillNumbers().mirrorWard + warded.fx.roomWard)));
   });
 
   it('Lifebind turns healing past full health into a ward', () => {
@@ -826,61 +824,6 @@ describe('the moves a climb reports', () => {
   });
 });
 
-describe('an older save', () => {
-  /** A save as version 10 wrote it: a skill tree with a skill chosen in each open row. */
-  function oldSave(change: (chars: Record<string, Record<string, unknown>>) => void) {
-    const save = JSON.parse(JSON.stringify(atGate().save));
-    save.version = SAVE_VERSION - 1;
-    for (const c of Object.values(save.chars) as Record<string, unknown>[]) {
-      delete c.skillRanks;
-      delete c.trained;
-      c.treeResets = 0;
-    }
-    change(save.chars);
-    return save;
-  }
-
-  it('keeps every alteration it was using, as if trained for, and gets the five', () => {
-    expect(SAVE_VERSION).toBe(11);
-    const old = oldSave((chars) => {
-      Object.assign(chars.knight, { level: 9, skills: ['cleave', 'warcry', 'riposte', 'unbroken', 'rend'], tree: { rend: 1 }, treeXp: 5000, treeResets: 2 });
-      Object.assign(chars.spellwright, { skills: ['ember'] });
-    });
-    const save = migrateSave(old)!;
-    expect(save.version).toBe(SAVE_VERSION);
-    const c = save.chars.knight;
-    for (const gone of ['tree', 'treeXp', 'treeResets']) expect(gone in c, gone).toBe(false);
-    expect(c.level).toBe(9);
-    expect(c.skills).toEqual(tidySkills('knight', ['warcry', 'riposte', 'unbroken', 'rend']));
-    expect(c.skills.slice(0, 5)).toEqual(CLASS_SKILLS.knight);
-    expect(c.skills.slice(5).sort()).toEqual(['rend', 'riposte', 'unbroken', 'warcry']);
-    expect(c.skillRanks).toEqual({});
-    const spent = ['warcry', 'riposte', 'unbroken', 'rend'].reduce((n, id) => n + SKILLS[id].cost!, 0);
-    expect(skillPointsSpent(c)).toBe(spent);
-    expect(c.trained).toBe(spent);
-    expect(skillPoints(c)).toBe(0);
-    // A climber with only its first skill gets the other four and nothing more.
-    const w = save.chars.spellwright;
-    expect(w.skills).toEqual(CLASS_SKILLS.spellwright);
-    expect(w.trained).toBe(0);
-    expect('treeResets' in w).toBe(false);
-    // Once upgraded, nothing changes on the next load.
-    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
-  });
-
-  it('drops skills that are not the class\'s, and a list that is not a list', () => {
-    const save = migrateSave(
-      oldSave((chars) => {
-        chars.knight.skills = ['ember', 'siphon', 'nothing', 7, 'executioner'];
-        chars.spellwright.skills = 'all of them';
-      }),
-    )!;
-    expect(save.chars.knight.skills).toEqual([...CLASS_SKILLS.knight, 'executioner']);
-    expect(save.chars.knight.trained).toBe(SKILLS.executioner.cost);
-    expect(save.chars.spellwright.skills).toEqual(CLASS_SKILLS.spellwright);
-  });
-});
-
 describe('a save with broken skill numbers', () => {
   it('is put right on loading: ranks of the five within range, and never fewer trainings than points spent', () => {
     const raw = JSON.parse(JSON.stringify(atGate().save));
@@ -904,6 +847,19 @@ describe('a save with broken skill numbers', () => {
     more.chars.knight.trained = c.trained + 3.9;
     expect(migrateSave(more)!.chars.knight.trained).toBe(c.trained + 3);
     expect(skillPoints(migrateSave(more)!.chars.knight)).toBe(3);
+  });
+
+  it('drops skills that are not the class\'s, and a list that is not a list', () => {
+    const raw = JSON.parse(JSON.stringify(atGate().save));
+    raw.chars.knight.skills = ['ember', 'siphon', 'nothing', 7, 'executioner'];
+    raw.chars.spellwright.skills = 'all of them';
+    const save = migrateSave(raw)!;
+    expect(save.chars.knight.skills).toEqual([...CLASS_SKILLS.knight, 'executioner']);
+    // An alteration a save holds was paid for: the trainings are never fewer than it took.
+    expect(save.chars.knight.trained).toBe(SKILLS.executioner.cost);
+    expect(save.chars.spellwright.skills).toEqual(CLASS_SKILLS.spellwright);
+    // Once read, nothing changes on the next load.
+    expect(migrateSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 });
 

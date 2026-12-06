@@ -1,14 +1,17 @@
 /**
- * UI state and the game loop: the game and save, screens, camera, planner and
+ * UI state and the game loop: the game and save, screens, camera, the Upgrades window and
  * meditation state, tooltips, notices, saving, and every action the UI takes (`act`,
  * `notify`).
  */
 
 import { useEffect, useState } from 'preact/hooks';
-import type { Goal, MeditationMode } from './game/optimize';
+import type { Goal } from './game/optimize';
+import { CLASS_SKILLS } from './game/data';
+import { buildKey } from './game/forecast';
+import type { Forecast } from './game/forecast';
 import { beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Piece, Save, StatId } from './game/types';
-import { PIECES, STAT_IDS } from './game/types';
+import { STAT_IDS } from './game/types';
 import { claimMilestones } from './milestones';
 import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
@@ -46,10 +49,32 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 /** What the progress chart plots for each climb. */
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
-/** A build being tried out in the planner: points and the form of each piece of gear. */
-export interface Plan {
-  points: Record<StatId, number>;
-  form: Record<Piece, string>;
+/** The pages of the Upgrades window, and the gear page's tabs. */
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'pent';
+export type GearTab = 'all' | Piece | 'bag';
+export type BagKind = 'all' | 'common' | 'rare' | 'boss';
+export type BagSort = 'tower' | 'name' | 'held';
+
+/**
+ * The Upgrades window while it is open: which page and tab, what the gear
+ * pages preview, the material bag's filters, and what the climber was like
+ * when it opened (for "what this visit has changed").
+ */
+export interface UpgradesView {
+  page: UpgradesPage;
+  gear: GearTab;
+  /** The skill the Skills page describes (one of the class's five). */
+  skill: string;
+  /** A look picked on a piece's page to see it; none shows the look it has. */
+  peek: Partial<Record<Piece, number>>;
+  bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
+  /** The climber's stats when the window opened. */
+  before: Record<StatId, number>;
+  /** The climber's forecast key when the window opened, and its forecast once known. */
+  startKey: string;
+  startForecast: Forecast | null;
+  /** The last gear bought here, which the figure lights up (`n` counts them, to restart the flash). */
+  lastBuy: { piece: Piece; n: number; text: string; look: string } | null;
 }
 
 /** A floating hint shown next to whatever the pointer is over. */
@@ -79,10 +104,15 @@ export type Notice =
   | { kind: 'elsewhere' }
   | { kind: 'crash'; message: string };
 
-function load(): { save: Save | null; notice: Notice | null } {
+function load(): { save: Save | null; notice: Notice | null; retired?: boolean } {
   const store = storage();
   const read = readSave(store);
   if (read.kind === 'ok') return { save: read.save, notice: null };
+  // A save from a game that is gone: kept as a backup, and play starts over. If it cannot be backed up, nothing is written over it.
+  if (read.kind === 'retired') {
+    const backupKey = backUp(store, read.raw, Date.now());
+    return backupKey ? { save: null, notice: null, retired: true } : { save: null, notice: { kind: 'broken', raw: read.raw, backupKey } };
+  }
   if (read.kind === 'newer') return { save: null, notice: { kind: 'newer', raw: read.raw } };
   if (read.kind === 'broken') return { save: null, notice: { kind: 'broken', raw: read.raw, backupKey: backUp(store, read.raw, Date.now()) } };
   return { save: null, notice: null };
@@ -119,8 +149,6 @@ export const ui = {
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
   waking: null as { to: Camera; step: WakeStep } | null,
-  /** The skill the planner describes, or null to let it pick one. */
-  skillShown: null as string | null,
   /** How many of the last climbs the progress chart shows; 0 for every one kept. */
   progressWindow: 25,
   /** What the progress chart plots. */
@@ -138,19 +166,15 @@ export const ui = {
   legendOpen: null as boolean | null,
   /** How the game is laid out in the current window (see ui/stage.ts). */
   layout: computeLayout(MIN_W, MIN_H),
-  /** The planner window's draft build, or null while the window is closed. */
-  planner: null as Plan | null,
-  /** How many runs the planner simulates for each build. */
-  plannerRuns: 500,
-  /** Plans set aside in the planner to compare with one another. Not saved. */
-  kept: [] as Plan[],
+  /** The Upgrades window, or null while it is closed. */
+  upgrades: null as UpgradesView | null,
   /** The settings window is open. */
   settingsOpen: false,
   /**
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
-  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; mode: MeditationMode; goal: Goal; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
+  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; goal: Goal; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
 };
@@ -309,7 +333,7 @@ export function crash(error: unknown) {
   if (ui.notice?.kind === 'crash') return;
   console.error(error);
   ui.notice = { kind: 'crash', message: error instanceof Error ? error.message : String(error) };
-  ui.planner = null;
+  ui.upgrades = null;
   ui.settingsOpen = false;
   ui.tip = null;
   notify();
@@ -326,35 +350,63 @@ export function act(fn: () => void) {
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, tone: 'good' | 'bad' = 'good') {
+export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600) {
   play(tone);
   ui.toast = { id: ++toastId, text, tone };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     ui.toast = null;
     notify();
-  }, 2600);
+  }, ms);
   notify();
 }
 
-/** A plan that matches the climber as they are. */
-export function currentPlan(): Plan {
-  const b = hero(game);
-  // Copies: the planner edits its draft in place, and nothing may reach the climber before Apply.
-  return { points: { ...b.points }, form: { ...b.form } };
+// Progress from before the rework starts over (its save is backed up): say so once, on the first screen.
+if (loaded.retired) toast('The game has changed: progress starts over. Your old save is kept as a backup.', 'good', 9000);
+
+/** A stat as the Upgrades window shows it: health is the climber's most. */
+export function shownStat(stats: HeroStats, stat: StatId): number {
+  return stat === 'health' ? stats.maxHp : stats[stat];
 }
 
-export function openPlanner() {
+/** The page and tab the window last showed, so it opens where the player left it. */
+let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null } = { page: 'char', gear: 'all', skill: null };
+
+/** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
+export function openUpgrades(page?: UpgradesPage) {
   act(() => {
-    ui.planner = currentPlan();
+    if (!game.save.classId) return;
+    const c = hero(game);
+    const stats = heroStatsNow();
+    const five = CLASS_SKILLS[c.classId] as string[];
+    ui.upgrades = {
+      page: page ?? lastPage.page,
+      gear: lastPage.gear,
+      skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
+      peek: {},
+      bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
+      before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
+      startKey: buildKey(c, game.run?.towerId ?? game.save.towerId),
+      startForecast: null,
+      lastBuy: null,
+    };
     ui.tip = null;
   });
 }
 
-export function closePlanner() {
+export function closeUpgrades() {
   act(() => {
-    ui.planner = null;
+    const u = ui.upgrades;
+    if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill };
+    ui.upgrades = null;
     ui.tip = null;
+  });
+}
+
+/** Change what the Upgrades window shows (no game state changes). */
+export function viewUpgrades(change: (u: UpgradesView) => void) {
+  act(() => {
+    if (ui.upgrades) change(ui.upgrades);
   });
 }
 
@@ -392,7 +444,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
-    ui.planner = null;
+    ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
     ui.confirmReset = false;
@@ -404,12 +456,10 @@ export function pickClass(classId: ClassId) {
     if (game.save.classId !== classId || !game.run) {
       chooseClass(game, classId);
       enterTower(game);
-      ui.skillShown = null;
       ui.progressTower = null;
       jumpCamera('tower');
     }
-    ui.planner = null;
-    ui.kept = [];
+    ui.upgrades = null;
     ui.screen = 'main';
   });
 }
@@ -467,9 +517,9 @@ function backAtGate() {
   });
 }
 
-/** A short fingerprint of what the player chose: points, skills and the form of each piece (a higher rank is not a change). */
+/** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */
 function buildPrint(c: Character): string {
-  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills, PIECES.map((piece) => c.form[piece])]);
+  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills]);
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
@@ -567,15 +617,13 @@ export function resetProgress() {
   game.run = null;
   ui.screen = 'class';
   jumpCamera('tower');
-  ui.skillShown = null;
   ui.progressTower = null;
   ui.tip = null;
   ui.confirmReset = false;
   ui.settingsOpen = false;
   ui.milestones = [];
   ui.legendOpen = null;
-  ui.planner = null;
-  ui.kept = [];
+  ui.upgrades = null;
   saveNow();
   notify();
 }

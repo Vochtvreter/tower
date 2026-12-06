@@ -1,6 +1,6 @@
 /**
- * Gear: what the three pieces give at their ranks and in their forms, what
- * ranks, signature steps and reforges cost, what monsters drop, and buying.
+ * Gear: what the three pieces give at their ranks, their looks, what ranks
+ * and reforges cost, what monsters drop, and buying.
  */
 
 import {
@@ -19,14 +19,13 @@ import {
   DROP_TOP,
   ELITE_COMMONS,
   ELITE_RARE,
-  FORMS,
-  FORM_START,
+  CLASSES,
   GEAR_LINES,
+  LOOK_RANKS,
   MAT_NAME,
   MAT_YIELD,
   RANK_GROWTH,
   REFORGE,
-  SIG_STEPS,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
@@ -35,7 +34,7 @@ import {
   UP_PAY,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
-import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run, Save, StatId } from './types';
+import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run, Save } from './types';
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
 import { hero } from './character';
@@ -111,23 +110,34 @@ export function lineAt(c: Pick<Character, 'classId' | 'reforged'>, line: LineDef
 }
 
 /* ------------------------------------------------------------------ */
-/* Forms                                                               */
+/* Looks                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Signature steps a piece can take in all. */
-export function maxSig(): number {
-  return SIG_STEPS * BANDS;
+/** Ranks bought across a piece's lines. */
+export function pieceRanks(c: Pick<Character, 'classId' | 'ranks'>, piece: Piece): number {
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece).reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0);
 }
 
-/** A form's effect as a share of its full effect: `FORM_START` with no signature steps, all of it with every step. */
-export function formStrength(sig: number): number {
-  return FORM_START + ((1 - FORM_START) * Math.min(sig, maxSig())) / maxSig();
+/** How many looks a piece has after its plain one. */
+export function looksOf(classId: ClassId, piece: Piece): number {
+  return CLASSES[classId].pieces[piece].looks.length;
 }
 
-/** What a piece's form does right now, if it does anything beyond its cost. */
-export function formEffect(c: Pick<Character, 'form' | 'sig'>, piece: Piece): { id: EffectId; value: number } | undefined {
-  const e = FORMS[c.form[piece]]?.effect;
-  return e ? { id: e.id, value: e.value * formStrength(c.sig[piece] ?? 0) } : undefined;
+/** The look a piece is at: 0 for plain, then one more every `LOOK_RANKS` ranks across its lines, up to its last. */
+export function lookOf(c: Pick<Character, 'classId' | 'ranks'>, piece: Piece): number {
+  return Math.min(looksOf(c.classId, piece), Math.floor(pieceRanks(c, piece) / LOOK_RANKS));
+}
+
+/** A look's name: "Plain", then the piece's own words. */
+export function lookName(classId: ClassId, piece: Piece, look: number): string {
+  return look <= 0 ? 'Plain' : CLASSES[classId].pieces[piece].looks[look - 1];
+}
+
+/** The look a line's next rank would take its piece into, or 0 if that rank does not cross into one. */
+export function lookAhead(c: Pick<Character, 'classId' | 'ranks'>, line: LineDef): number {
+  const now = lookOf(c, line.piece);
+  const after = Math.min(looksOf(c.classId, line.piece), Math.floor((pieceRanks(c, line.piece) + 1) / LOOK_RANKS));
+  return after > now ? after : 0;
 }
 
 /** An effect in words, with its number. */
@@ -168,28 +178,18 @@ export function effectText(id: EffectId, value: number): string {
 export interface GearTotals {
   stats: Record<BonusStat, number>;
   fx: Effects;
-  /** The share of each stat's total the forms take. */
-  cost: Record<StatId, number>;
 }
 
-/** Everything the gear gives: its lines at their ranks, its forms' effects and what the forms cost. */
+/** Everything the gear gives: its lines at their ranks, with the pieces' reforges. */
 export function gearTotals(c: Character): GearTotals {
   const stats: Record<BonusStat, number> = { health: 0, armor: 0, power: 0, speed: 0, crit: 0, regen: 0 };
   const fx = noEffects();
-  const cost: Record<StatId, number> = { health: 0, armor: 0, power: 0, speed: 0 };
   for (const line of GEAR_LINES[c.classId]) {
     const at = lineAt(c, line, c.ranks[line.id] ?? 0);
     for (const stat of BONUS_STATS) stats[stat] += at.stats[stat] ?? 0;
     if (at.fx) fx[at.fx.id] += at.fx.value;
   }
-  for (const piece of PIECES) {
-    const form = FORMS[c.form[piece]];
-    if (!form) continue;
-    const e = formEffect(c, piece);
-    if (e) fx[e.id] += e.value;
-    if (form.cost) cost[form.cost.stat] += form.cost.share;
-  }
-  return { stats, fx, cost };
+  return { stats, fx };
 }
 
 /* ------------------------------------------------------------------ */
@@ -264,6 +264,7 @@ export function rankProblem(g: Game, lineId: string): string | null {
   if (next.band > bandsOpen(g.save)) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (g.save.gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
+  if (lookAhead(c, line) && canPay(c, next.band, 'rare') < 1) return `Needs a ${MAT_NAME[TOWER_MATS[TOWER_ORDER[next.band - 1]].rare]} for the ${CLASSES[c.classId].pieces[line.piece].short}'s next look.`;
   return null;
 }
 
@@ -273,28 +274,10 @@ export function buyRank(g: Game, lineId: string): boolean {
   const c = hero(g);
   const line = lineOf(c.classId, lineId)!;
   const next = nextRank(c, lineId)!;
+  if (lookAhead(c, line)) pay(c, next.band, 'rare', 1);
   pay(c, next.band, line.role, next.n);
   g.save.gold -= next.gold;
   c.ranks[lineId] = next.rank;
-  return true;
-}
-
-/** Why a piece's next signature step cannot be bought, or null if it can. A step costs one rare of its tower (or a later one). */
-export function sigProblem(g: Game, piece: Piece): string | null {
-  const c = hero(g);
-  const step = (c.sig[piece] ?? 0) + 1;
-  if (step > maxSig()) return 'Its form is at full strength.';
-  const band = Math.ceil(step / SIG_STEPS);
-  if (band > bandsOpen(g.save)) return `The next step opens with ${TOWERS[TOWER_ORDER[band - 1]].name}.`;
-  if (canPay(c, band, 'rare') < 1) return `Needs a ${MAT_NAME[TOWER_MATS[TOWER_ORDER[band - 1]].rare]}.`;
-  return null;
-}
-
-export function buySig(g: Game, piece: Piece): boolean {
-  if (sigProblem(g, piece)) return false;
-  const c = hero(g);
-  pay(c, Math.ceil(((c.sig[piece] ?? 0) + 1) / SIG_STEPS), 'rare', 1);
-  c.sig[piece] = (c.sig[piece] ?? 0) + 1;
   return true;
 }
 
@@ -316,10 +299,16 @@ export function reforge(g: Game, piece: Piece): boolean {
   return true;
 }
 
-/** How many upgrades the climber can pay for right now: ranks, signature steps and reforges. */
+/** How many upgrades the climber can pay for right now: ranks and reforges. */
 export function upgradesReady(g: Game): number {
   const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !sigProblem(g, p)).length + PIECES.filter((p) => !reforgeProblem(g, p)).length;
+  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !reforgeProblem(g, p)).length;
+}
+
+/** How many upgrades one piece can pay for right now. */
+export function pieceUpgradesReady(g: Game, piece: Piece): number {
+  const c = hero(g);
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !rankProblem(g, l.id)).length + (reforgeProblem(g, piece) ? 0 : 1);
 }
 
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */

@@ -64,7 +64,7 @@ export interface Forecast {
 }
 
 export interface SimulateOptions {
-  /** Forecast as if the climber had these points, skills and forms instead of their own. */
+  /** Forecast as if the climber had these points instead of their own. */
   build?: Build | null;
   towerId?: string;
   /** Index of the first climb to play. Each index has its own fixed dice. */
@@ -94,9 +94,9 @@ function climbSeed(n: number): number {
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
-  // Points, forms and gear are listed in a fixed order so the same build always gives the same key.
+  // Points and gear are listed in a fixed order so the same build always gives the same key.
   // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => [b.form[p], c.sig[p], c.reforged[p]]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.reforged[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -129,7 +129,6 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     g.save.autoClimb = false;
     const c = hero(g);
     if (options.build) {
-      c.form = { ...options.build.form };
       c.points = { ...options.build.points };
     }
     const goldBefore = g.save.gold;
