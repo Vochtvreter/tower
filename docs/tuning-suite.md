@@ -226,7 +226,10 @@ An outlier is fixed where it lives, not by moving the whole class:
   (diminishing returns per stat) and `TOWER_TUNE` (each tower's monster
   health, power, XP and gold). `applyTuning` puts every dial back and lays a
   set over it; a test checks that every `let` in `data.ts` has a dial and
-  that a reset gives the same forecasts as before.
+  that a reset gives the same forecasts as before. Checked when it was built:
+  six whole journeys (the rework's design, the rework with a meditating
+  player and changed points, monsters and XP, and today's game, both
+  classes) came out byte for byte the same as on the commit before.
 - **The rework's design as dials:** every number in `DEFAULT` is
   `rework.<path>` (`rework.KbClass.knight.3`), and the design takes a
   `tuning` set for the game's dials. The rework sim now builds its tables
