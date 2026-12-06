@@ -35,7 +35,7 @@ export function unspentPoints(c: Character): number {
   return (c.level - 1) * POINTS_PER_LEVEL - spent;
 }
 
-/** A new climber: level 1, with its three pieces at rank 0 in their first forms and no materials. */
+/** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, and no materials. */
 export function newCharacter(classId: ClassId): Character {
   const cls = CLASSES[classId];
   return {
@@ -44,13 +44,14 @@ export function newCharacter(classId: ClassId): Character {
     level: 1,
     xp: 0,
     points: { health: 0, armor: 0, power: 0, speed: 0 },
-    skills: tidySkills(classId, 1, []),
+    skills: tidySkills(classId, []),
+    skillRanks: {},
+    trained: 0,
     form: { ...cls.gear },
     ranks: {},
     sig: { weapon: 0, offhand: 0, armor: 0 },
     reforged: { weapon: 0, offhand: 0, armor: 0 },
     mats: {},
     dry: {},
-    treeResets: 0,
   };
 }

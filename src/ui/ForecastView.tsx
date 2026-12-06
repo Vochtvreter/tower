@@ -174,7 +174,7 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
  * The build bar, at the top of the panel: where the next climb is likely to
  * end and what it earns, and the way into the build planner, which is where
  * every change to the build is made. The Plan button counts what is waiting
- * there (points to place, a skill to choose, an empty slot).
+ * there (a level or training to buy, points to place, skill points to spend, gear to raise).
  */
 function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {
   const todo = chores();
@@ -209,7 +209,7 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where you change your build: place stat points, choose skills, raise your gear and change its forms, and reset the skill tree. Everything is forecast before you apply it.')}>
+        <button type="button" class="btn primary bb-btn" onClick={openPlanner} {...tipProps('Build planner', 'Where your climber grows: buy levels, train and rank up skills, place stat points, raise your gear and change its forms. Points and forms are forecast before you apply them.')}>
           Plan build
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>

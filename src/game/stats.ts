@@ -3,11 +3,11 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, MAX_COST, growthAt, SKILLS, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, MAX_COST, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { STAT_IDS } from './types';
-import { skillNumbers, unhandled, uses } from './skills';
+import { rankOf, ranked, skillNumbers, unhandled } from './skills';
 import { gearTotals } from './gear';
 
 /**
@@ -37,18 +37,6 @@ function curved(stat: StatId, total: number, base: number): number {
   return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
-/**
- * How much stronger a skill is than its base number: 1 + `per` x `LEAN`. This
- * used to follow the share of the climber's points in the skill's stat. With
- * a point worth a small share of a stat, leaning every point one way cost
- * next to nothing and tripled a skill, so every build now has what an even
- * one had. (Skill ranks are to carry a skill's strength.)
- */
-const LEAN = 0.25;
-export function skillLean(_c: Pick<Character, 'points'>, _stat: StatId, per: number): number {
-  return per ? 1 + per * LEAN : 1;
-}
-
 /** The climber's stats, gear included; `rule` is the tower's, for rules that change stats (the Weighing). */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
@@ -60,7 +48,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
   let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');
   let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
-  const crit = BASE_CRIT + gear.stats.crit + (uses(c, 'wildfire') ? skillNumbers().wildfireCrit : 0);
+  const crit = BASE_CRIT + gear.stats.crit;
   const regen = gear.stats.regen;
   const { fx, cost } = gear;
   // What the forms cost comes off the totals, gear included.
@@ -91,8 +79,6 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   armor = curved('armor', armor, cls.base.armor);
   power = curved('power', power, cls.base.power);
   speed = curved('speed', speed, cls.base.speed);
-  // Quickened Ink works like the orb's haste, and shares its cap.
-  if (uses(c, 'quicken')) fx.haste += skillNumbers().quicken;
   fx.avoid = Math.min(AVOID_CAP, fx.avoid);
   fx.haste = Math.min(HASTE_CAP, fx.haste);
   power += Math.round(armor) * fx.armorDamage;
@@ -108,6 +94,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     // The Mossweave Robe mends a share of health on top of what the lines restore.
     regen: Math.round((regen + health * fx.mend) * 10) / 10,
     fx,
+    ranks: c.skillRanks ?? {},
   };
 }
 
@@ -121,9 +108,10 @@ export function skillEvery(stats: HeroStats, skillId: string): number {
   return skillId === 'cleave' ? cleaveEvery(stats) : (SKILLS[skillId].nth ?? 0);
 }
 
-/** A timed skill's cooldown in seconds, with speed, what is worn and the tree. */
-export function skillCooldown(stats: HeroStats, skillId: string): number {
-  const base = SKILLS[skillId].cooldown ?? 0;
+/** A timed skill's cooldown in seconds at the climber's rank in it, with speed and what is worn (`rank` to ask about another rank). */
+export function skillCooldown(stats: HeroStats, skillId: string, rank = rankOf(stats.ranks, skillId)): number {
+  const skill = SKILLS[skillId];
+  const base = Math.max(0.5, (skill.cooldown ?? 0) - (skill.cooldownRank ?? 0) * (rank - 1));
   return (base * (1 - stats.fx.haste)) / Math.max(0.1, stats.tempo);
 }
 
@@ -139,62 +127,101 @@ function blows(x: number): string {
   return `the next ${whole} or ${whole + 1} hits (${Math.round(x * 10) / 10} on average)`;
 }
 
-/** A skill's description with speed and gear counted in. */
-export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
+/**
+ * What the next rank of one of the five changes, in a few words ("260% power
+ * (now 240%), every 5.5s (now 5.9s)"), or '' at the top rank or for an
+ * alteration. Speed and gear are counted in, as in `skillText`.
+ */
+export function rankGain(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE): string {
+  const skill = SKILLS[skillId];
+  const rank = rankOf(stats.ranks, skillId);
+  if (!skill || skill.alters || rank >= SKILL_MAX_RANK) return '';
+  const step = (name: Parameters<typeof ranked>[1], show: (x: number) => string, what: string, value: (x: number) => number = (x) => x) => {
+    const now = show(value(ranked(stats.ranks, name, rank)));
+    const next = show(value(ranked(stats.ranks, name, rank + 1)));
+    return now === next ? '' : `${next} ${what} (now ${now})`;
+  };
+  const parts: string[] = [];
+  switch (skillId) {
+    case 'cleave': parts.push(step('cleave', pct, 'power')); break;
+    case 'bash': parts.push(step('bashStun', sec, 'stun')); break;
+    case 'ironwill':
+      parts.push(step('ironwillMaxHit', pct, 'of every hit blocked at least', (x) => blockShare(stats.armor, heft * x)), step('ironwill', pct, 'armor while hurt'));
+      break;
+    case 'secondwind': parts.push(step('secondwind', pct, 'of your health healed')); break;
+    case 'ember': parts.push(step('ember', pct, 'power')); break;
+    case 'ward': parts.push(step('ward', pct, 'of your health absorbed')); break;
+    case 'frost': parts.push(step('frost', pct, 'power')); break;
+    case 'storm': parts.push(step('storm', pct, 'power')); break;
+    case 'meteor': parts.push(step('meteor', pct, 'power')); break;
+  }
+  if (skill.cooldownRank) {
+    const now = sec(skillCooldown(stats, skillId, rank));
+    const next = sec(skillCooldown(stats, skillId, rank + 1));
+    if (now !== next) parts.push(`every ${next} (now ${now})`);
+  }
+  return parts.filter(Boolean).join(', ');
+}
+
+/**
+ * A skill's description with its rank, speed and gear counted in. `rank` asks
+ * about another rank of one of the five (the next one, for the button that
+ * buys it); an alteration has no ranks.
+ */
+export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE, rank = rankOf(stats.ranks, skillId)): string {
   const n = skillNumbers();
-  const cd = sec(skillCooldown(stats, skillId));
+  const cd = sec(skillCooldown(stats, skillId, rank));
+  const at = (name: Parameters<typeof ranked>[1]) => ranked(stats.ranks, name, rank);
   const id = skillId as SkillId;
-  // Skills no longer grow with the points' lean (`skillLean`), so there is nothing to add to their words.
-  const leans = (_stat: StatId, _per: number, _what: string) => '';
   switch (id) {
     case 'cleave':
       {
         const every = Math.round(cleaveEvery(stats) * 10) / 10;
         // Gear can bring Cleave round a part of a hit sooner: then it comes round that often on average.
-        return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(n.cleave)} power.`;
+        return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(at('cleave'))} power.`;
       }
     case 'bash':
-      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(n.bashStun * skillLean(c, 'armor', n.bashArmor))} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.${leans('armor', n.bashArmor, 'The stun')}`;
+      return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(at('bashStun'))} and knock the fury out of it: the fight's clock starts over. The stun does not land on an enemy still stunned or just out of a stun.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * n.ironwillMaxHit))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(n.ironwill)} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * at('ironwillMaxHit')))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(at('ironwill'))} higher.`;
     case 'secondwind':
-      return `When below ${pct(n.secondwindBelow)} health, heal ${pct(n.secondwind)} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
+      return `When below ${pct(n.secondwindBelow)} health, heal ${pct(at('secondwind'))} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
-      return `Every ${cd}, raise your shield to block ${blows(skillLean(c, 'armor', n.bulwarkArmor))} completely.${leans('armor', n.bulwarkArmor, 'How many hits it holds')}`;
+      return `Every ${cd}, raise your shield to block ${blows(n.bulwarkBlows)} completely.`;
     case 'rend':
-      return `Every ${cd}: cut for ${pct(n.rendCut)} power and leave the wound open: the enemy takes ${pct(n.rendOpen)} more damage for ${sec(n.rendTime)}.`;
+      return `Cleave leaves the wound open: the enemy takes ${pct(n.rendOpen)} more damage for ${sec(n.rendTime)}.`;
     case 'executioner':
-      return `Your hits deal ${pct(n.execute)} more damage to enemies below ${pct(n.executeBelow)} health.`;
+      return `Your hits deal ${pct(n.execute)} more damage to enemies below ${share(n.executeBelow)} health.`;
+    case 'warcry':
+      return `Each bash also roars: the enemy deals ${pct(n.warcry)} less damage for ${sec(n.warcryTime)}.`;
     case 'riposte':
       return `${pct(n.riposteChance)} of enemy hits are parried: you take ${pct(n.riposteSoften)} less from them and strike back for ${pct(n.riposte)} power.`;
     case 'laststand':
       return `Once per floor, a blow that would fell you leaves you standing with ${pct(n.laststand)} of your health.`;
     case 'unbroken':
       return `While below ${share(n.unbrokenBelow)} health, regain ${Math.round(n.unbroken * 1000) / 10}% of your health every second.`;
+    case 'ember':
+      return `Every ${cd}: burn the enemy for ${pct(at('ember'))} power.`;
     case 'wildfire':
-      return `+${n.wildfireCrit}% crit chance, and crits set the enemy burning for another ${pct(n.wildfire)} of their damage over 3s. Burning ignores armor.`;
+      return `Embers catch: the enemy burns for another ${pct(n.wildfire)} of the hit over 3s. Burning ignores armor.`;
+    case 'ward':
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(at('ward'))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
     case 'mirror':
       return `Enter every room behind a ward worth ${pct(n.mirrorWard)} of your health. Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
-    case 'quicken':
-      return `All your skill cooldowns are ${pct(n.quicken)} shorter.`;
     case 'lifebind':
       return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind)} of your health.`;
-    case 'warcry':
-      return `Every ${cd}: a roar that makes the enemy deal ${pct(n.warcry)} less damage for ${sec(n.warcryTime)}.`;
-    case 'ember':
-      return `Every ${cd}: burn the enemy for ${pct(n.ember)} power.`;
-    case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(n.ward * skillLean(c, 'health', n.wardHealth))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.${leans('health', n.wardHealth, 'The ward')}`;
     case 'frost':
-      return `Every ${cd}: hit for ${pct(n.frost)} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime * skillLean(c, 'power', n.frostPower))}.${leans('power', n.frostPower, 'The slow')}`;
+      return `Every ${cd}: hit for ${pct(at('frost'))} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
+    case 'tomb':
+      return `Frost Script freezes the enemy solid for ${sec(n.tombStun)} instead of slowing it. An enemy still stunned or just out of a stun is slowed as before.`;
+    case 'storm':
+      return `Every ${ordinal(SKILLS.storm.nth!)} hit echoes for another ${pct(at('storm'))} power.`;
     case 'siphon':
       return `Heal for ${Math.round(n.siphon * 1000) / 10}% of all damage you deal.`;
-    case 'storm':
-      return `Every ${ordinal(SKILLS.storm.nth!)} hit echoes for another ${pct(n.storm)} power.`;
     case 'meteor':
-      return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
-    case 'tomb':
-      return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun * skillLean(c, 'power', n.tombPower))} and hit for ${pct(n.tomb)} power. The freeze does not land on an enemy still stunned or just out of a stun.${leans('power', n.tombPower, 'The freeze')}`;
+      return `Every ${cd}: call down a falling star for ${pct(at('meteor'))} power.`;
+    case 'quicken':
+      return `After each star falls, your other spells come back ${pct(n.quicken)} sooner for ${sec(n.quickenTime)}.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

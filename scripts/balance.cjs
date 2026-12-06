@@ -13,12 +13,12 @@
 //   --sweep MODE    full: every split in quarters (35 per checkpoint, the
 //                   slow part); dumps: even and the four single-stat dumps;
 //                   off: no sweeps (default full)
-//   --skills on|off every skill the class could use in every slot, at the
-//                   same checkpoints (default on; about as slow as a full
-//                   split sweep)
+//   --skills on|off one more thing bought with skill points (a rank in each
+//                   skill, each alteration not learned), at the same
+//                   checkpoints (default on)
 //   --power on|off  where each tower's progress comes from: its levels or its
 //                   gear (default on; the first --power-seeds journeys, 3)
-//   --climbs N      forecast climbs per split, skill swap or power check
+//   --climbs N      forecast climbs per split, skill purchase or power check
 //                   (default 30)
 //   --workers N     threads (default: one per core)
 //   --md FILE       also write the report to FILE

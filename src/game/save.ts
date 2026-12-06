@@ -1,6 +1,6 @@
 /** Saves: a new one, bringing an old one up to date, and the climb history kept in it. */
 
-import { BAND_RANKS, CLASSES, CLASS_IDS, FORMS, GEAR_LINES, LEVEL_CAP, MAT_NAME, POINTS_PER_LEVEL, SIG_STEPS, TOWERS, TOWER_ORDER, xpToNext } from './data';
+import { BAND_RANKS, CLASSES, CLASS_IDS, CLASS_SKILLS, FORMS, GEAR_LINES, LEVEL_CAP, MAT_NAME, SKILL_MAX_RANK, POINTS_PER_LEVEL, SIG_STEPS, TOWERS, TOWER_ORDER, xpToNext } from './data';
 import type {
   Character,
   ClassId,
@@ -12,12 +12,12 @@ import type {
   StatId,
 } from './types';
 import { PIECES, STAT_IDS } from './types';
-import { tidySkills } from './skills';
+import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, unspentPoints } from './character';
 import { maxRank, maxSig } from './gear';
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export function newSave(seed = 12345): Save {
   const save: Save = {
@@ -132,6 +132,10 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
   c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
   c.dry = counts(c.dry, () => true);
+  // Skill ranks: only the class's five, from 2 up to the highest (rank 1 is not written down).
+  const skillRanks = (isObject(c.skillRanks) ? c.skillRanks : {}) as Record<string, unknown>;
+  c.skillRanks = Object.fromEntries(CLASS_SKILLS[classId].map((id) => [id, Math.min(SKILL_MAX_RANK, count(skillRanks[id], 1))]).filter(([, r]) => (r as number) > 1));
+  c.trained = count(c.trained, 0);
   return c as Character;
 }
 
@@ -186,13 +190,16 @@ export function migrateSave(raw: unknown): Save | null {
     if (save.version < 10) fewLevels(c);
     // More points than the level gives (a broken save) shrink to fit, keeping the build's shape.
     if (unspentPoints(c) < 0) shrinkPoints(c, STAT_IDS.reduce((n, stat) => n + c.points[stat], 0));
-    // The skill tree used to be minor upgrades bought with XP and skills unlocked with skill
-    // points, on top of skill slots. Now it is rows of skills: keep what was in use where it fits.
-    const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown };
+    // The skill tree is gone (version 11): a class's five skills are in use from the first climb,
+    // and the others are alterations learned with skill points. A climber from before keeps every
+    // alteration it was using, as if trained for; skills that were its tree's are in use anyway.
+    const old = c as Partial<Character> & { tree?: unknown; treeXp?: unknown; treeResets?: unknown };
     delete old.tree;
     delete old.treeXp;
-    c.skills = tidySkills(c.classId, c.level, Array.isArray(c.skills) ? c.skills : []);
-    if (typeof c.treeResets !== 'number') c.treeResets = 0;
+    delete old.treeResets;
+    c.skills = tidySkills(c.classId, Array.isArray(c.skills) ? c.skills : []);
+    // Never fewer trainings than the points that are spent (an older or a broken save).
+    c.trained = Math.max(c.trained, skillPointsSpent(c));
     const before = c as { equipment?: unknown };
     if (save.version < 9) gearFromItems(c, before, save.towers);
     delete before.equipment;

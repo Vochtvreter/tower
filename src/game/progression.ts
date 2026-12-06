@@ -5,7 +5,7 @@
  */
 
 import { autoplay, botGaps } from './bot';
-import { CLASSES, CLASS_IDS, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER } from './data';
+import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
 import type { Build, Character, ClassId, Save, StatId } from './types';
@@ -329,7 +329,7 @@ export interface Sweep {
 
 function forecastPoints(save: Save, towerId: string, points: Record<StatId, number>, climbs: number) {
   const c = save.chars[save.classId!];
-  const build: Build = { points, skills: c.skills, form: c.form };
+  const build: Build = { points, form: c.form };
   // Every split plays the same dice (forecast climbs are seeded by index), so the differences are mostly the build's.
   return summarize(simulate(save, { towerId, climbs, build }));
 }
@@ -372,9 +372,8 @@ export interface SkillResult {
 }
 
 export interface SkillSwap extends SkillResult {
-  /** The skill tried, and the bot's choice in its row that it replaced. */
+  /** What a skill point was spent on: a rank more in one of the five, or an alteration learned. */
   skill: string;
-  out: string;
 }
 
 export interface SkillSweep {
@@ -384,49 +383,53 @@ export interface SkillSweep {
   floor: number;
   level: number;
   climbs: number;
-  /** The bot's skills at the checkpoint, and how they forecast. */
+  /** The bot's skills at the checkpoint (the five and the alterations learned), their ranks, and how they forecast. */
   skills: string[];
+  ranks: Record<string, number>;
   base: SkillResult & { error: number; xpError: number };
-  /** For every open row of two, its other skill in place of the bot's choice. */
+  /** One more thing bought, for each thing there is to buy: a rank in each of the five, each alteration not learned. */
   swaps: SkillSwap[];
 }
 
-/** The skills in the rows of a class's tree that are open at a level. */
-export function skillCandidates(classId: ClassId, level: number): string[] {
-  return SKILL_ROWS[classId].filter((r) => level >= r.level).flatMap((r) => r.skills);
+/** Every skill a class has: its five, each followed by its alterations. */
+export function skillCandidates(classId: ClassId): string[] {
+  return classSkills(classId).map((s) => s.id);
 }
 
 /**
- * Forecast the other choice in every row of the tree the climber has chosen in.
- * The tree binds a choice until a paid reset, so the question each row asks is
- * whether its other skill would have done better, all else kept.
+ * Forecast everything the climber could spend skill points on next, one at a
+ * time: a rank more in each of its five skills, and each alteration it has
+ * not learned. Skill points are never taken back, so the question each asks
+ * is whether it is worth buying anywhere.
  */
 export function sweepSkills(cp: Checkpoint, climbs: number): SkillSweep {
   const save = JSON.parse(cp.save) as Save;
   const c = save.chars[save.classId!];
-  const result = (skills: string[]) => {
-    const f = summarize(simulate(save, { towerId: cp.towerId, climbs, build: { points: c.points, skills, form: c.form } }));
+  const result = (change?: (c: Character) => void) => {
+    const with_ = JSON.parse(cp.save) as Save;
+    change?.(with_.chars[with_.classId!]);
+    const f = summarize(simulate(with_, { towerId: cp.towerId, climbs }));
     return { depth: f.depth, xpPerMinute: f.xpPerMinute, error: f.depthError, xpError: f.xpError };
   };
   const swaps: SkillSwap[] = [];
-  for (const row of SKILL_ROWS[cp.classId]) {
-    if (row.skills.length < 2 || c.level < row.level) continue;
-    const out = row.skills.find((id) => c.skills.includes(id));
-    if (!out) continue;
-    for (const skill of row.skills.filter((id) => id !== out)) {
-      const { depth, xpPerMinute } = result(c.skills.map((s) => (s === out ? skill : s)));
-      swaps.push({ skill, out, depth, xpPerMinute });
-    }
+  for (const skill of skillCandidates(cp.classId)) {
+    const rank = c.skillRanks?.[skill] ?? 1;
+    if (SKILLS[skill].alters ? c.skills.includes(skill) : rank >= SKILL_MAX_RANK) continue;
+    const { depth, xpPerMinute } = result((x) => {
+      if (SKILLS[skill].alters) x.skills = [...x.skills, skill];
+      else x.skillRanks = { ...x.skillRanks, [skill]: rank + 1 };
+    });
+    swaps.push({ skill, depth, xpPerMinute });
   }
-  return { classId: cp.classId, seed: cp.seed, towerId: cp.towerId, floor: cp.floor, level: c.level, climbs, skills: [...c.skills], base: result(c.skills), swaps };
+  return { classId: cp.classId, seed: cp.seed, towerId: cp.towerId, floor: cp.floor, level: c.level, climbs, skills: [...c.skills], ranks: { ...c.skillRanks }, base: result(), swaps };
 }
 
-/** How a swap compares with the bot's skills: depth in rooms, XP per minute as a share. */
+/** How one more thing bought compares with the bot's skills as they are: depth in rooms, XP per minute as a share. */
 export function swapGain(sw: SkillSweep, swap: SkillResult): { depth: number; xp: number } {
   return { depth: swap.depth - sw.base.depth, xp: sw.base.xpPerMinute > 0 ? swap.xpPerMinute / sw.base.xpPerMinute - 1 : 0 };
 }
 
-/** A skill's best showing at a checkpoint: the swap that does most for depth and XP together. */
+/** What buying a skill (a rank, or the alteration) does at a checkpoint, if it could be bought there. */
 export function bestSwap(sw: SkillSweep, skill: string): SkillSwap | null {
   const score = (s: SkillSwap) => {
     const g = swapGain(sw, s);
@@ -738,33 +741,23 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
     });
   }
 
-  // Skills: both skills of a row should be worth choosing somewhere. One that loses on depth
-  // and on XP rate against its partner at every checkpoint is dead weight in the tree.
+  // Skills: every rank and alteration should be worth a skill point somewhere. One that gains nothing
+  // on depth or on XP rate at any checkpoint where it could be bought is dead weight.
   const gain = (sw: SkillSweep, s: SkillSwap) => swapGain(sw, s);
   const fmtGain = (g: { depth: number; xp: number }) => `${g.depth >= 0 ? '+' : ''}${g.depth.toFixed(1)} rooms, ${g.xp >= 0 ? '+' : ''}${Math.round(g.xp * 100)}% XP/min`;
   for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
     const mine = skillSweeps.filter((s) => s.classId === classId);
     const tried = [...new Set(mine.flatMap((s) => s.swaps.map((w) => w.skill)))];
     for (const skill of tried) {
-      // Checkpoints where the bot already chooses it count in its favour.
-      const where = mine.filter((sw) => sw.skills.includes(skill) || sw.swaps.some((w) => w.skill === skill));
-      const worse = where.filter((sw) => {
-        if (sw.skills.includes(skill)) return false;
+      const where = mine.filter((sw) => sw.swaps.some((w) => w.skill === skill));
+      const idle = where.filter((sw) => {
         const g = gain(sw, bestSwap(sw, skill)!);
-        return g.depth < -RULES.noise && g.xp < -RULES.xpNoise;
+        return g.depth < RULES.noise && g.xp < RULES.xpNoise;
       });
-      if (where.length >= 2 && worse.length === where.length) {
-        const showings = worse.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} ${fmtGain(gain(sw, bestSwap(sw, skill)!))}`).join('; ');
-        add({ level: 'warn', topic: 'skill', classId, text: `${className(classId)}: ${SKILLS[skill].name} is never worth choosing over ${SKILLS[bestSwap(worse[0], skill)!.out].name}. In its place it loses on depth and XP rate at every checkpoint: ${showings}.` });
-      }
-    }
-    // A row's other skill beating the bot's choice on both counts, at a checkpoint: BOT_PICKS could be better.
-    for (const sw of mine) {
-      for (const skill of [...new Set(sw.swaps.map((w) => w.skill))]) {
-        const b = bestSwap(sw, skill)!;
-        const g = gain(sw, b);
-        if (g.depth > RULES.swapRooms && g.xp > RULES.swapXp)
-          add({ level: 'info', topic: 'skill', classId, towerId: sw.towerId, text: `${className(classId)}, ${towerName(sw.towerId)} F${sw.floor} (level ${sw.level}): ${SKILLS[skill].name} in place of ${SKILLS[b.out].name} beats the bot's choice (${fmtGain(g)}).` });
+      if (where.length >= 2 && idle.length === where.length) {
+        const showings = idle.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} ${fmtGain(gain(sw, bestSwap(sw, skill)!))}`).join('; ');
+        const what = SKILLS[skill].alters ? `learning ${SKILLS[skill].name}` : `a rank in ${SKILLS[skill].name}`;
+        add({ level: 'warn', topic: 'skill', classId, text: `${className(classId)}: ${what} is never worth a skill point. It gains nothing on depth or XP rate at any checkpoint: ${showings}.` });
       }
     }
   }
@@ -927,23 +920,23 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   for (const classId of [...new Set(skillSweeps.map((s) => s.classId))]) {
     const mine = skillSweeps.filter((s) => s.classId === classId);
     out.push(
-      `## Skill rows: ${className(classId)}`,
+      `## Skill points: ${className(classId)}`,
       '',
-      "Each row's other skill in place of the bot's choice, at each checkpoint of one seed: change in forecast depth (rooms) and XP per minute. \"chosen\" is the bot's pick; a row not open yet is blank.",
+      'One more thing bought with skill points, at each checkpoint of one seed: a rank in each of the five skills, or an alteration learned. Change in forecast depth (rooms) and XP per minute. "learned" and "top rank" are what the bot already has.',
       '',
     );
-    const skills = skillCandidates(classId, Infinity);
+    const skills = skillCandidates(classId);
     out.push(
       table(
         ['Skill', ...mine.map((sw) => `${TOWERS[sw.towerId].numeral} F${sw.floor} (L${sw.level})`)],
         skills.map((skill) => [
-          SKILLS[skill].name,
+          SKILLS[skill].alters ? `${SKILLS[skill].name} (${SKILLS[SKILLS[skill].alters!].name})` : `${SKILLS[skill].name}, a rank`,
           ...mine.map((sw) => {
-            if (sw.skills.includes(skill)) return 'chosen';
             const b = bestSwap(sw, skill);
-            if (!b) return '-';
+            if (!b) return SKILLS[skill].alters ? 'learned' : 'top rank';
             const g = swapGain(sw, b);
-            return `${g.depth >= 0 ? '+' : ''}${fmt(g.depth, 1)} / ${g.xp >= 0 ? '+' : ''}${fmt(g.xp * 100)}%`;
+            const at = SKILLS[skill].alters ? '' : ` (to ${(sw.ranks[skill] ?? 1) + 1})`;
+            return `${g.depth >= 0 ? '+' : ''}${fmt(g.depth, 1)} / ${g.xp >= 0 ? '+' : ''}${fmt(g.xp * 100)}%${at}`;
           }),
         ]),
       ),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botGaps } from './bot';
-import { GEAR_LINES, SKILL_ROWS, TOWER_ORDER } from './data';
+import { CLASS_SKILLS, GEAR_LINES, SKILLS, SKILL_MAX_RANK, TOWER_ORDER, classSkills } from './data';
 import type { Journey, SkillSweep, Sweep, TowerLeg } from './progression';
 import {
   CLASS_IDS,
@@ -162,54 +162,91 @@ describe('split sweeps', () => {
   });
 });
 
-/** A made-up skill sweep: the bot's skills forecast at 20 rooms and 100 XP/min; `swaps` gives others as [skill, out, rooms, xp/min]. */
-function skillSweep(floor: number, skills: string[], swaps: [string, string, number, number][]): SkillSweep {
+/** A made-up skill sweep: the bot's skills forecast at 20 rooms and 100 XP/min; `swaps` gives what one more thing bought would forecast, as [skill, rooms, xp/min]. */
+function skillSweep(floor: number, skills: string[], swaps: [string, number, number][], classId: ClassId = 'knight'): SkillSweep {
   return {
-    classId: 'knight', seed: 1, towerId: 'crooked', floor, level: 20, climbs: 30, skills,
+    classId, seed: 1, towerId: 'crooked', floor, level: 20, climbs: 30, skills, ranks: {},
     base: { depth: 20, xpPerMinute: 100, error: 0.2, xpError: 3 },
-    swaps: swaps.map(([skill, out, depth, xpPerMinute]) => ({ skill, out, depth, xpPerMinute })),
+    swaps: swaps.map(([skill, depth, xpPerMinute]) => ({ skill, depth, xpPerMinute })),
   };
 }
 
 describe('skill checks', () => {
-  const skills = ['cleave', 'bash', 'ironwill', 'secondwind'];
+  const skills: string[] = [...CLASS_SKILLS.knight];
   const skillFindings = (sweeps: SkillSweep[]) => progressionChecks(fine(), [], CLASS_IDS, sweeps).filter((f) => f.topic === 'skill');
+  // Gains just inside and just outside what counts as noise.
+  const idleDepth = 20 + RULES.noise * 0.5;
+  const idleXp = 100 * (1 + RULES.xpNoise * 0.5);
+  const realDepth = 20 + RULES.noise * 2;
+  const realXp = 100 * (1 + RULES.xpNoise * 2);
 
-  it('warn about a skill that loses on depth and XP rate at every checkpoint', () => {
-    const losing = (floor: number) => skillSweep(floor, skills, [['riposte', 'ironwill', 19, 90]]);
-    const found = skillFindings([losing(8), losing(12)]);
-    expect(found.map((f) => f.level)).toEqual(['warn']);
-    expect(found[0].text).toContain('Riposte is never worth choosing over Iron Will');
+  it('warn about an alteration or a rank that gains nothing on depth or XP rate at every checkpoint', () => {
+    const idle = (floor: number) => skillSweep(floor, skills, [['riposte', idleDepth, idleXp], ['cleave', 19, 90]]);
+    const found = skillFindings([idle(8), idle(12)]);
+    expect(found.map((f) => f.level)).toEqual(['warn', 'warn']);
+    expect(found.map((f) => f.classId)).toEqual(['knight', 'knight']);
+    const text = found.map((f) => f.text).join('\n');
+    expect(text).toContain(`learning ${SKILLS.riposte.name} is never worth a skill point`);
+    expect(text).toContain(`a rank in ${SKILLS.cleave.name} is never worth a skill point`);
   });
 
-  it('do not warn when it wins somewhere, trades depth for XP, or is slotted', () => {
-    const lose = skillSweep(8, skills, [['riposte', 'cleave', 19, 90]]);
-    expect(skillFindings([lose, skillSweep(12, skills, [['riposte', 'cleave', 20.1, 100]])])).toEqual([]);
-    // Deeper but slower is a trade, not dead weight.
-    expect(skillFindings([lose, skillSweep(12, skills, [['riposte', 'cleave', 21, 90]])])).toEqual([]);
-    expect(skillFindings([lose, skillSweep(12, [...skills.slice(0, 3), 'riposte'], [])])).toEqual([]);
-    // One checkpoint is not enough to call a skill dead.
-    expect(skillFindings([lose])).toEqual([]);
+  it('do not warn when it gains somewhere, on depth or on XP rate, or was only tried once', () => {
+    const idle = skillSweep(8, skills, [['riposte', idleDepth, idleXp]]);
+    expect(skillFindings([idle, skillSweep(12, skills, [['riposte', realDepth, 100]])])).toEqual([]);
+    // Faster levels at the same depth are a gain too.
+    expect(skillFindings([idle, skillSweep(12, skills, [['riposte', 20, realXp]])])).toEqual([]);
+    // Already learned at the second checkpoint: one showing is not enough to call it dead.
+    expect(skillFindings([idle, skillSweep(12, [...skills, 'riposte'], [])])).toEqual([]);
+    expect(skillFindings([idle])).toEqual([]);
   });
 
-  it('note a swap that clearly beats the bot on both counts, and only then', () => {
-    const found = skillFindings([skillSweep(8, skills, [['rend', 'cleave', 20.6, 107], ['warcry', 'bash', 20.4, 110], ['laststand', 'bash', 21, 104]])]);
-    expect(found.map((f) => [f.level, f.text.includes('Rend in place of Cleave')])).toEqual([['info', true]]);
+  it('judge each class by its own sweeps', () => {
+    const knight = (floor: number) => skillSweep(floor, skills, [['riposte', realDepth, realXp]]);
+    const wright = (floor: number) => skillSweep(floor, [...CLASS_SKILLS.spellwright], [['siphon', idleDepth, idleXp]], 'spellwright');
+    const found = skillFindings([knight(8), knight(12), wright(8), wright(12)]);
+    expect(found.map((f) => [f.classId, f.text.includes(SKILLS.siphon.name)])).toEqual([['spellwright', true]]);
   });
 
-  it('try the other skill of every row the climber has chosen in', () => {
+  it('are laid out in the report, a row for every skill and a column for every checkpoint', () => {
+    const learned = skillSweep(12, [...skills, 'riposte'], [['cleave', realDepth, realXp]]);
+    learned.ranks = { cleave: 2 };
+    const report = progressionReport(fine(), [], [], [skillSweep(8, skills, [['riposte', realDepth, realXp], ['cleave', 20, 100]]), learned]);
+    expect(report).toContain('## Skill points: Knight');
+    const row = (label: string) => report.split('\n').find((l) => l.startsWith(`| ${label}`)) ?? '';
+    // An alteration names the skill it changes, and reads "learned" where the bot has it.
+    expect(row(`${SKILLS.riposte.name} (${SKILLS.ironwill.name})`)).toContain('learned');
+    // A rank says which rank it would be.
+    expect(row(`${SKILLS.cleave.name}, a rank`)).toContain('(to 3)');
+  });
+
+  it('try one more of everything the climber could spend a skill point on', () => {
     const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
     const cp = journey.checkpoints[0];
     const c = JSON.parse(cp.save).chars.knight;
     const sw = sweepSkills(cp, 2);
-    // Rows not open yet are left out.
-    expect(skillCandidates('knight', 5)).not.toContain('bulwark');
-    expect(skillCandidates('knight', 5)).toContain('unbroken');
-    const rows = SKILL_ROWS.knight.filter((r) => r.skills.length === 2 && c.level >= r.level && r.skills.some((id) => c.skills.includes(id)));
-    expect(rows.length).toBeGreaterThan(1);
+    // Every skill of the class is a candidate: its five and their alterations.
+    expect(skillCandidates('knight')).toEqual(classSkills('knight').map((x) => x.id));
     expect(sw.skills).toEqual(c.skills);
-    expect(sw.swaps.map((s) => [s.out, s.skill]).sort()).toEqual(rows.map((r) => (c.skills.includes(r.skills[0]) ? r.skills : [r.skills[1], r.skills[0]])).sort());
+    expect(sw.ranks).toEqual(c.skillRanks);
+    // One swap for each rank still to buy and each alteration not learned, and none for the rest.
+    const open = skillCandidates('knight').filter((id) => (SKILLS[id].alters ? !c.skills.includes(id) : (c.skillRanks[id] ?? 1) < SKILL_MAX_RANK));
+    expect(open.length).toBeGreaterThan(1);
+    expect(sw.swaps.map((x) => x.skill)).toEqual(open);
+    for (const x of sw.swaps) expect(x.depth).toBeGreaterThan(0);
     expect(sw.base.xpPerMinute).toBeGreaterThan(0);
+  });
+
+  it('leave out a skill at its top rank and an alteration already learned', () => {
+    const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
+    const cp = journey.checkpoints[0];
+    const save = JSON.parse(cp.save);
+    const c = save.chars.knight;
+    c.skillRanks = { ...c.skillRanks, cleave: SKILL_MAX_RANK };
+    c.skills = [...new Set([...c.skills, 'riposte'])];
+    const tried = sweepSkills({ ...cp, save: JSON.stringify(save) }, 1).swaps.map((x) => x.skill);
+    expect(tried).not.toContain('cleave');
+    expect(tried).not.toContain('riposte');
+    expect(tried).toContain('bash');
   });
 });
 

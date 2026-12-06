@@ -10,15 +10,17 @@ import {
   MAT_NAME,
   MAT_YIELD,
   MAX_COST,
+  CLASS_SKILLS,
   SKILLS,
-  SKILL_ROWS,
   TIER_NAME,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
   TOWER_MATS,
   TOWER_ORDER,
+  alterationsOf,
   classMoves,
+  classSkills,
   formsOf,
   towerTier,
 } from './game/data';
@@ -54,14 +56,34 @@ describe('every class', () => {
 });
 
 describe('every skill', () => {
-  it('sits in exactly one row of its own class, which names it', () => {
+  it('is one of its own class\'s five, or an alteration of one of them', () => {
     for (const [id, skill] of Object.entries(SKILLS)) {
-      const homes = CLASS_IDS.flatMap((c) => SKILL_ROWS[c].filter((r) => r.skills.includes(id)).map(() => c));
+      const homes = CLASS_IDS.filter((c) => classSkills(c).some((s) => s.id === id));
       expect(homes, id).toEqual([skill.classId]);
       expect(skill.id).toBe(id);
+      const five = CLASS_SKILLS[skill.classId] as string[];
+      if (skill.alters) {
+        // An alteration changes one of the five, costs skill points, and never fires by itself.
+        expect(five, id).toContain(skill.alters);
+        expect(skill.cost, id).toBeGreaterThan(0);
+        expect(skill.kind, id).toBe('passive');
+        expect(five, id).not.toContain(id);
+      } else {
+        expect(five, id).toContain(id);
+        expect(skill.cost, id).toBeUndefined();
+        expect(skill.move, id).toBeUndefined();
+      }
     }
     for (const classId of CLASS_IDS) {
-      for (const row of SKILL_ROWS[classId]) for (const id of row.skills) expect(SKILLS[id], `${classId} row ${row.role}: ${id}`).toBeDefined();
+      const five = CLASS_SKILLS[classId];
+      expect(new Set(five).size, classId).toBe(five.length);
+      for (const id of five) {
+        expect(SKILLS[id]?.classId, `${classId}: ${id}`).toBe(classId);
+        // Every one of the five can be changed by something.
+        expect(alterationsOf(id).length, `alterations of ${id}`).toBeGreaterThan(0);
+      }
+      // The moves a class shows include the alterations that change a skill's move.
+      for (const s of classSkills(classId)) if (s.move) expect(classMoves(classId), s.id).toContain(s.id);
     }
   });
 

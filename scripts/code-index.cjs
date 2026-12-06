@@ -40,7 +40,7 @@ const JOBS = [
   ['Combat, the climb, rewards', '`src/game/sim.ts`, numbers in `src/game/data.ts`'],
   ['A tuning number (stats, enemies, depth, drops)', '`src/game/data.ts`; then `npm run balance` and `src/game/balance.test.ts`'],
   ['Stats with gear and tower rule, skill text', '`src/game/stats.ts`'],
-  ['A skill', '`SKILLS`/`SKILL_ROWS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
+  ['A skill', '`SKILLS`/`CLASS_SKILLS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
   ['Gear: a form, a line, ranks and their prices, materials and drops', '`FORMS`, `GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data.ts`, `src/game/gear.ts`; the planner\'s gear column is `src/ui/Gear.tsx`'],
   ['An enemy (first two towers)', '`ENEMIES` in `data.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts`'],
   ['An enemy (later towers)', '`ENEMIES` in `data.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts`'],

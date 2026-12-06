@@ -134,24 +134,16 @@ export function MatChip({ mat, n, short }: { mat: string; n: number; short?: boo
 }
 
 interface SkillTileProps {
-  id?: string;
+  id: string;
   run?: Run | null;
   size?: number;
   selected?: boolean;
-  lockedLabel?: string;
   onClick?: () => void;
 }
 
 /** A skill slot with a live cooldown sweep when a run is passed in. */
-export function SkillTile({ id, run, size = 60, selected, lockedLabel, onClick }: SkillTileProps) {
+export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTileProps) {
   const icon = Math.round(size * 0.72);
-  if (!id) {
-    return (
-      <div class="tile empty skill" style={css({ height: size })} role="img" aria-label={lockedLabel ?? 'No skill'} tabIndex={lockedLabel ? 0 : undefined} {...(lockedLabel ? tipProps('Skill tree', lockedLabel) : {})}>
-        {lockedLabel && <Sprite name="lock" size={icon} />}
-      </div>
-    );
-  }
   const skill = SKILLS[id];
   // Gear can shorten cooldowns and bring Cleave round sooner, so the timing comes from the build.
   const stats = heroStatsNow();

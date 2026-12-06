@@ -23,7 +23,7 @@ function raise(g: Game, rank: number) {
 /** The climber's own build with some parts swapped. */
 function buildOf(g: Game, change: Partial<Build> = {}): Build {
   const c = hero(g);
-  return { points: { ...c.points }, skills: [...c.skills], form: { ...c.form }, ...change };
+  return { points: { ...c.points }, form: { ...c.form }, ...change };
 }
 
 describe('forecast', () => {
@@ -85,11 +85,10 @@ describe('forecast', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['bash'], form: { ...c.form, weapon: 'axe' } };
+    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 }, form: { ...c.form, weapon: 'axe' } };
     const tried = forecast(g.save, { build });
     expect(tried).not.toEqual(forecast(g.save));
     c.points = build.points;
-    c.skills = build.skills;
     c.form.weapon = build.form.weapon;
     expect(forecast(g.save)).toEqual(tried);
   });
@@ -246,7 +245,7 @@ describe('buildKey', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 }, skills: [...c.skills], form: { ...c.form, weapon: 'axe' } };
+    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 }, form: { ...c.form, weapon: 'axe' } };
     const tried = buildKey(c, 'crooked', build);
     expect(tried).not.toBe(buildKey(c, 'crooked'));
     // Put the pieces together in another order than they are listed in.

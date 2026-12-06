@@ -122,7 +122,7 @@ export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth'): Tri
 function startMeditation(config: MeditationConfig, onDone: () => void): boolean {
   stopMeditation();
   const c = hero(game);
-  const start: Build = { points: { ...c.points }, skills: [...c.skills], form: { ...c.form } };
+  const start: Build = { points: { ...c.points }, form: { ...c.form } };
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
   const budget = searchBudget(game);
   const search = meditate(config.mode, budget, { points: start.points, gear: start.form }, gearChoices(save), { scale: MEDITATION_SCALE[config.depth], goal: config.goal });

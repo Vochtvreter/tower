@@ -186,7 +186,7 @@ export let XP_CURVE_POWER = 3.36;
 
 /**
  * The first level comes cheap, around the fourth climb (third to seventh),
- * so a new climber has a level to buy and a skill row open early.
+ * so a new climber has a level to buy early.
  */
 export let FIRST_LEVEL_XP = 100;
 
@@ -222,34 +222,49 @@ export interface SkillDef {
   classId: ClassId;
   name: string;
   kind: 'nth' | 'cooldown' | 'passive';
+  /** Seconds between uses at rank 1, before speed and gear. */
   cooldown?: number;
+  /** Seconds each rank past the first takes off the cooldown. */
+  cooldownRank?: number;
   nth?: number;
+  /** An alteration: the skill of the class it changes. A skill without this is one of the class's five, in use from level 1. */
+  alters?: string;
+  /** Skill points an alteration costs to learn. */
+  cost?: number;
+  /** An alteration that changes how its skill's move looks: once learned, the move is reported under the alteration's id. */
+  move?: true;
 }
 
+/*
+ * A class has five skills, all in use from the first climb, and each can be
+ * ranked up with skill points (`SKILL_MAX_RANK`). The other skills are
+ * alterations: each changes how one of the five works, and is learned once,
+ * for a few skill points. Nothing is ever chosen between or reset.
+ */
 const SKILL_DEFS = {
   cleave: { id: 'cleave', classId: 'knight', name: 'Cleave', kind: 'nth', nth: 4 },
-  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', kind: 'cooldown', cooldown: 8 },
-  warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', kind: 'cooldown', cooldown: 12 },
+  rend: { id: 'rend', classId: 'knight', name: 'Rend', kind: 'passive', alters: 'cleave', cost: 2, move: true },
+  executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', kind: 'passive', alters: 'cleave', cost: 3 },
+  bash: { id: 'bash', classId: 'knight', name: 'Shield Bash', kind: 'cooldown', cooldown: 8.5, cooldownRank: 0.6 },
+  warcry: { id: 'warcry', classId: 'knight', name: 'War Cry', kind: 'passive', alters: 'bash', cost: 2, move: true },
   ironwill: { id: 'ironwill', classId: 'knight', name: 'Iron Will', kind: 'passive' },
-  riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', kind: 'passive' },
-  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', kind: 'cooldown', cooldown: 120 },
-  unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', kind: 'passive' },
-  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', kind: 'cooldown', cooldown: 10 },
-  laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', kind: 'passive' },
-  rend: { id: 'rend', classId: 'knight', name: 'Rend', kind: 'cooldown', cooldown: 6 },
-  executioner: { id: 'executioner', classId: 'knight', name: 'Executioner', kind: 'passive' },
+  riposte: { id: 'riposte', classId: 'knight', name: 'Riposte', kind: 'passive', alters: 'ironwill', cost: 2 },
+  secondwind: { id: 'secondwind', classId: 'knight', name: 'Second Wind', kind: 'cooldown', cooldown: 120, cooldownRank: 10 },
+  unbroken: { id: 'unbroken', classId: 'knight', name: 'Unbroken', kind: 'passive', alters: 'secondwind', cost: 2 },
+  bulwark: { id: 'bulwark', classId: 'knight', name: 'Bulwark', kind: 'cooldown', cooldown: 10.5, cooldownRank: 0.7 },
+  laststand: { id: 'laststand', classId: 'knight', name: 'Last Stand', kind: 'passive', alters: 'bulwark', cost: 3 },
 
-  ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', kind: 'cooldown', cooldown: 6 },
-  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', kind: 'cooldown', cooldown: 14 },
-  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', kind: 'passive' },
-  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', kind: 'cooldown', cooldown: 9 },
-  tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', kind: 'cooldown', cooldown: 16 },
+  ember: { id: 'ember', classId: 'spellwright', name: 'Ember Glyph', kind: 'cooldown', cooldown: 6.3, cooldownRank: 0.3 },
+  wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', kind: 'passive', alters: 'ember', cost: 2 },
+  ward: { id: 'ward', classId: 'spellwright', name: 'Ward Page', kind: 'cooldown', cooldown: 14.5, cooldownRank: 0.5 },
+  mirror: { id: 'mirror', classId: 'spellwright', name: 'Mirror Page', kind: 'passive', alters: 'ward', cost: 3 },
+  lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', kind: 'passive', alters: 'ward', cost: 2 },
+  frost: { id: 'frost', classId: 'spellwright', name: 'Frost Script', kind: 'cooldown', cooldown: 9.4, cooldownRank: 0.4 },
+  tomb: { id: 'tomb', classId: 'spellwright', name: 'Glacial Tomb', kind: 'passive', alters: 'frost', cost: 3, move: true },
   storm: { id: 'storm', classId: 'spellwright', name: 'Storm Canto', kind: 'nth', nth: 5 },
-  meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', kind: 'cooldown', cooldown: 12 },
-  mirror: { id: 'mirror', classId: 'spellwright', name: 'Mirror Page', kind: 'passive' },
-  lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', kind: 'passive' },
-  wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', kind: 'passive' },
-  quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', kind: 'passive' },
+  siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', kind: 'passive', alters: 'storm', cost: 2 },
+  meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', kind: 'cooldown', cooldown: 12.5, cooldownRank: 0.5 },
+  quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', kind: 'passive', alters: 'meteor', cost: 3 },
 } satisfies Record<string, SkillDef>;
 
 /** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
@@ -259,95 +274,64 @@ type SkillOfKind<K extends SkillDef['kind']> = { [Id in SkillId]: (typeof SKILL_
 export type CooldownSkillId = SkillOfKind<'cooldown'>;
 /** Skills that fire every so many hits. */
 export type NthSkillId = SkillOfKind<'nth'>;
+/** Alterations whose skill's move is shown under their own id once they are learned. */
+export type AlteredMoveId = { [Id in SkillId]: (typeof SKILL_DEFS)[Id] extends { move: true } ? Id : never }[SkillId];
 
 /** Skills by id. Looked up with any string (a save may hold anything), so it is typed loosely. */
 export const SKILLS: Record<string, SkillDef> = SKILL_DEFS;
 
-/* ------------------------------------------------------------------ */
-/* Skill tree                                                          */
-/* ------------------------------------------------------------------ */
+/** A class's five skills, in the order they are shown. */
+export const CLASS_SKILLS: Record<ClassId, SkillId[]> = {
+  knight: ['cleave', 'bash', 'ironwill', 'secondwind', 'bulwark'],
+  spellwright: ['ember', 'ward', 'frost', 'storm', 'meteor'],
+};
 
-/**
- * One row of a class's skill tree: a job to fill, the level it opens at and
- * the skills that can fill it. The first row is the class's own skill, always
- * known. Every row after it holds two skills that do the same job in
- * different ways; the climber uses one of them and can switch at any time.
- * Everything chosen fights: there are no slots to fill besides the rows.
- */
-export interface SkillRow {
-  level: number;
-  /** The job the row's skills do, in a word or two. */
-  role: string;
-  skills: string[];
+/** The alterations of one of a class's five skills, in the order they are written above. */
+export function alterationsOf(skillId: string): SkillDef[] {
+  return Object.values(SKILLS).filter((s) => s.alters === skillId);
 }
 
-export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
-  knight: [
-    { level: 1, role: 'Weapon', skills: ['cleave'] },
-    { level: 2, role: 'Control', skills: ['bash', 'warcry'] },
-    { level: 3, role: 'Guard', skills: ['ironwill', 'riposte'] },
-    { level: 4, role: 'Recovery', skills: ['secondwind', 'unbroken'] },
-    { level: 6, role: 'Last line', skills: ['bulwark', 'laststand'] },
-    { level: 9, role: 'Finisher', skills: ['rend', 'executioner'] },
-  ],
-  spellwright: [
-    { level: 1, role: 'Spell', skills: ['ember'] },
-    { level: 2, role: 'Protection', skills: ['ward', 'siphon'] },
-    { level: 3, role: 'Control', skills: ['frost', 'tomb'] },
-    { level: 4, role: 'Power', skills: ['storm', 'meteor'] },
-    { level: 6, role: 'Binding', skills: ['mirror', 'lifebind'] },
-    { level: 9, role: 'Mastery', skills: ['wildfire', 'quicken'] },
-  ],
-};
+/** Every skill a class has: each of its five followed by that skill's alterations. */
+export function classSkills(classId: ClassId): SkillDef[] {
+  return CLASS_SKILLS[classId].flatMap((id) => [SKILLS[id], ...alterationsOf(id)]);
+}
 
 /**
  * The moves a class's climber can make, as `ActKind`s and rig clips: the
- * plain attack (and its second form, `attack-b`), every skill that fires, and
- * the block a raised Bulwark makes. Each needs a pose; each but the second
- * attack form and the raising of the shield needs an effect.
+ * plain attack (and its second form, `attack-b`), every skill that fires,
+ * the alterations that change a skill's move, and the block a raised Bulwark
+ * makes. Each needs a pose; each but the second attack form and the raising
+ * of the shield needs an effect.
  */
 export function classMoves(classId: ClassId): string[] {
   const moves = ['attack', 'attack-b'];
-  for (const row of SKILL_ROWS[classId]) {
-    for (const id of row.skills) {
-      if (SKILLS[id].kind === 'passive') continue;
-      moves.push(id);
-      if (id === 'bulwark') moves.push('block');
-    }
+  for (const skill of classSkills(classId)) {
+    if (skill.kind === 'passive' && !skill.move) continue;
+    moves.push(skill.id);
+    if (skill.id === 'bulwark') moves.push('block');
   }
   return moves;
 }
 
-/** Where a skill sits in its class's tree. */
-export function rowOf(skillId: string): number {
-  const skill = SKILLS[skillId];
-  return skill ? SKILL_ROWS[skill.classId].findIndex((r) => r.skills.includes(skillId)) : -1;
-}
-
-/** The level a skill's row opens at. */
-export function skillLevel(skillId: string): number {
-  return SKILL_ROWS[SKILLS[skillId].classId][rowOf(skillId)].level;
-}
+/** The highest rank a skill takes. Every skill starts at rank 1. */
+export let SKILL_MAX_RANK = 6;
 
 /**
- * A skill chosen in a row stays until the tree is reset, and a reset costs
- * gold: this much per climber level, doubled for every earlier reset. The
- * first clear of each tower takes one doubling back off.
+ * Skill points are bought by training, with experience and gold: the same
+ * experience a level costs, so each is a choice. The price grows with every
+ * training done, about as fast as a level's, so a climber trains some
+ * fifteen times in the five towers against some forty points of ranks and
+ * alterations to spend them on.
  */
-export let TREE_RESET_PER_LEVEL = 900;
+export let TRAIN_XP_BASE = 360;
+export let TRAIN_XP_POWER = 3.36;
+/** The gold a training costs, as a share of its experience. */
+export let TRAIN_GOLD_SHARE = 0.15;
 
-export function treeResetCost(level: number, resets: number): number {
-  return TREE_RESET_PER_LEVEL * level * 2 ** Math.max(0, resets);
-}
-
-/** How many of a class's rows are open at a level. */
-export function rowsOpen(classId: ClassId, level: number): number {
-  return SKILL_ROWS[classId].filter((r) => level >= r.level).length;
-}
-
-/** Every skill a class has, in tree order. The first is the class's own. */
-export function classSkills(classId: ClassId): SkillDef[] {
-  return SKILL_ROWS[classId].flatMap((r) => r.skills.map((id) => SKILLS[id]));
+/** What the next training costs after `done` of them. */
+export function trainCost(done: number): { xp: number; gold: number } {
+  const xp = Math.round(TRAIN_XP_BASE * Math.pow(Math.max(0, done) + 1, TRAIN_XP_POWER));
+  return { xp, gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE) / 10) * 10) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1147,6 +1131,10 @@ export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number;
  */
 export const SCALAR_DIALS: Record<string, { family: string; get: () => number; set: (v: number) => void }> = {
   POINTS_PER_LEVEL: { family: 'levels', get: () => POINTS_PER_LEVEL, set: (v) => (POINTS_PER_LEVEL = v) },
+  SKILL_MAX_RANK: { family: 'skills', get: () => SKILL_MAX_RANK, set: (v) => (SKILL_MAX_RANK = v) },
+  TRAIN_XP_BASE: { family: 'skills', get: () => TRAIN_XP_BASE, set: (v) => (TRAIN_XP_BASE = v) },
+  TRAIN_XP_POWER: { family: 'skills', get: () => TRAIN_XP_POWER, set: (v) => (TRAIN_XP_POWER = v) },
+  TRAIN_GOLD_SHARE: { family: 'skills', get: () => TRAIN_GOLD_SHARE, set: (v) => (TRAIN_GOLD_SHARE = v) },
   POINT_SHARE: { family: 'levels', get: () => POINT_SHARE, set: (v) => (POINT_SHARE = v) },
   GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
   LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
@@ -1212,7 +1200,6 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   BOSS_GOLD: { family: 'gold', get: () => BOSS_GOLD, set: (v) => (BOSS_GOLD = v) },
   GOLD_ROLL_MIN: { family: 'gold', get: () => GOLD_ROLL_MIN, set: (v) => (GOLD_ROLL_MIN = v) },
   GOLD_ROLL_SPAN: { family: 'gold', get: () => GOLD_ROLL_SPAN, set: (v) => (GOLD_ROLL_SPAN = v) },
-  TREE_RESET_PER_LEVEL: { family: 'gold', get: () => TREE_RESET_PER_LEVEL, set: (v) => (TREE_RESET_PER_LEVEL = v) },
 
   BAND_RANKS: { family: 'gear', get: () => BAND_RANKS, set: (v) => (BAND_RANKS = v) },
   RANK_GROWTH: { family: 'gear', get: () => RANK_GROWTH, set: (v) => (RANK_GROWTH = v) },

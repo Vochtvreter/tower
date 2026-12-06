@@ -41,7 +41,7 @@ issue, add it there; when you fix one, remove its entry in the same commit.
 - `npm run balance` plays every class through every tower on 12 seeds with
   the balance bot and checks the progression curve (every seed clears, no
   floor is a wall, classes keep pace with each other, the point split still
-  matters, every skill is worth choosing somewhere, something new comes along
+  matters, every rank and alteration is worth a skill point somewhere, something new comes along
   often enough, later towers take longer, gold gets used, no one system
   carries a tower). It also reports each tower's time at 1x and 4x, the gold
   earned, spent and held, and how much of each tower's progress its levels
@@ -49,7 +49,7 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   exits with 1 when a rule fails. Save the figures with `--json before.json`
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
-  and `--skills off` the skill-row swaps.
+  and `--skills off` the skill-point sweeps.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its
@@ -113,7 +113,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   is lives in the spread constants in `src/game/data.ts`. UI state lives in
   `src/store.ts`. The simulation's code is split by job, each module
   importing only from those before it: `random.ts`, `skills.ts` (skill
-  numbers, the tree's rules), `character.ts`, `gear.ts` (what the gear gives,
+  numbers, ranks, training and alterations), `character.ts`, `gear.ts` (what the gear gives,
   prices, buying, drops), `stats.ts` (`heroStats`, skill timings and `skillText`),
   `save.ts` (new saves, `migrateSave`, climb history) and `sim.ts` (the climb,
   combat and the player's changes to the build). `sim.ts` passes the others
@@ -162,8 +162,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
   `(base + growth + gear) x (1 + POINT_SHARE x points)`. Skills do not grow
-  with the points' lean (`skillLean` gives every build what an even one had):
-  with points this small, an all-in lean cost nothing. Keep the roles sharp: a
+  with where the points go (they grow with their ranks): with points this
+  small, an all-in lean cost nothing. Keep the roles sharp: a
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
@@ -360,54 +360,57 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   combat uses `statsAt(g)`, the UI `heroStatsNow()`, and anything that shows
   stats for a tower must pass its rule. The UI states a rule (gate card,
   Towers screen, the tag by the map key, the planner's weighed points) and
-  never says what to build. The bot has its own point spread (`ORDER`) and
-  picks (`BOT_PICKS`) per tower; when a rule changes, check them against
-  forecasts and the pacing test. Tower I stays raw.
+  never says what to build. The bot has its own point spread (`ORDER`) per
+  tower; when a rule changes, check it against forecasts and the pacing
+  test. Tower I stays raw.
 - Progression across classes and towers is checked by
   `src/game/progression.ts` (rules in `RULES`, run by `npm run balance` and,
   on fewer seeds, by `progression.test.ts` and `splits.test.ts`). It reads
   classes from `CLASSES` and towers from `TOWER_ORDER`, so a new class or
   tower is covered as soon as the bot can play it: a new class needs its
-  entries in `ORDER` and `BOT_PICKS` in `bot.ts` (`botGaps` says what is
-  missing). Run it after any change to stats, gear, enemies, towers or the
-  tree, and log what it warns about in `ISSUES.md`. Its skill-row tables try
-  the other skill of every row the bot has chosen in, and judge by forecast
-  depth and XP per minute together: depth alone undervalues offense (faster
+  entries in `ORDER` and `BOT_SKILLS` in `bot.ts` (`botGaps` says what is
+  missing). Run it after any change to stats, gear, enemies, towers or
+  skills, and log what it warns about in `ISSUES.md`. Its skill-point tables
+  try one more thing bought at every checkpoint (a rank in each of the five,
+  each alteration not yet learned), and judge by forecast depth and XP per
+  minute together: depth alone undervalues offense (faster
   kills level faster). One cell is one seed and one checkpoint, so read them
   for patterns, and settle a close call with journeys (the bot playing it),
   not one forecast.
-- Skill tree: the rows are `SKILL_ROWS` in `src/game/data.ts`, one list per
-  class: the class's own skill first, then rows of two skills that do the same
-  job in different ways, each opening at a level. The climber uses one skill
-  per open row (`c.skills`, kept in shape by `tidySkills` in `skills.ts`); every
-  skill in use fights. There are no slots and no skill points. A choice stays
-  until the tree is reset for gold (`resetTree`; the price is
-  `treeResetCost` in `data.ts`: per level, doubled per reset, one doubling
-  off at each tower's first clear, counted in `c.treeResets`). Nothing else
-  may change a chosen row: `chooseSkill` only fills empty rows, and
-  `buildProblem` refuses a plan that swaps one unless it is asked to reset
-  (`applyBuild(g, build, true)`, the planner's "Reset tree and apply", which
-  calls `resetTree` first and is charged for it). The bot resets only on
-  arriving at a tower whose `BOT_PICKS` differ from what it chose, as a
-  player would for a tower rule.
-  The planner (`Planner.tsx`) draws whatever the rows say, so reshaping the
-  tree is a data change. What every skill does comes from `skillNumbers` in `src/game/skills.ts`:
-  combat, `skillText` (the descriptions the UI shows) and the bot all read it
-  there. A new skill is a `SkillDef`, a place in a row, its numbers, a case in
-  `skillText`, a 12-grid icon in `sprites.tsx`, and, if it fires as a move, a
-  pose, effect and sound recipe like any other skill (`ActKind` and `Sfx`
-  follow from its `kind`; a timed skill also needs its damage in `spellHits`
-  in `bot.ts`). The two skills of a
-  row should stay close in forecasts overall and differ by situation (tower,
-  build): after changing their numbers, read the skill-row tables in
-  `npm run balance` (both skills of each row at checkpoints in every tower),
-  then rerun the pacing test. The bot's choices are `BOT_PICKS` in `bot.ts`.
+- Skills: a class has five (`CLASS_SKILLS` in `src/game/data.ts`) and all
+  five fight from level 1; there are no rows, no slots and no choice between
+  skills. They grow two ways, both bought with skill points and never taken
+  back: a **rank** (`rankUp`; 1 to `SKILL_MAX_RANK`, one point each, kept in
+  `c.skillRanks`) and an **alteration** (`learn`; a `SkillDef` with `alters`
+  and a `cost`, added to `c.skills`), which changes what its skill does.
+  Skill points come from training (`train`: `trainCost(c.trained)` in XP and
+  gold, so experience is a choice between levels and skills). The checks are
+  `trainProblem`, `skillRankProblem` and `learnProblem` in `skills.ts`.
+  What every skill does comes from `skillNumbers` in `src/game/skills.ts`,
+  where a number that grows with rank has a `<name>Rank` twin and is read
+  with `ranked(ranks, name)`; a timed skill's cooldown shortens by
+  `cooldownRank` a rank (`skillCooldown`). Combat, `skillText` and `rankGain`
+  (the words the UI shows) and the bot all read them there. An alteration
+  that changes its skill's move (`move` on the `SkillDef`: Rend, War Cry,
+  Glacial Tomb) reports the move under its own `ActKind`, so it has its own
+  pose, effect and sound. A new skill is a `SkillDef`, a place in
+  `CLASS_SKILLS` or an `alters`, its numbers, a case in `skillText`, a
+  12-grid icon in `sprites.tsx`, and, if it fires as a move, a pose, effect
+  and sound recipe (`ActKind` and `Sfx` follow from its `kind`; a timed skill
+  also needs its damage in `spellHits` in `bot.ts`). Skills are not part of
+  a `Build`: nothing about them is forecast before it is bought, since it
+  cannot be undone; the planner says in words what a rank or alteration
+  does. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
+  its XP between levels and training by price (`spendXp`). After changing
+  skill numbers or costs, read the skill-point tables in `npm run balance`,
+  then rerun the pacing test.
 - The panel shows; the planner changes. The main screen's panel is the
   climber, the build bar (forecast and the Plan build button, which counts
   the `chores()` waiting in the planner) and the progress chart. Every change
-  to the build (points, skills, forms, a tree reset) is
-  made in the build planner and forecast before it is applied; do not add
-  build controls to the panel. Change class and resetting progress are in
+  to the climber is made in the build planner: points and forms are a draft,
+  forecast before they are applied; levels, training, ranks, alterations and
+  gear upgrades are bought there on the spot. Do not add build controls to
+  the panel. Change class and resetting progress are in
   Settings.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
   class in each tower (`ClimbRecord`), written by `backAtGate` in the store

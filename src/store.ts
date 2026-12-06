@@ -46,10 +46,9 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 /** What the progress chart plots for each climb. */
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
-/** A build being tried out in the planner: points, skills and the form of each piece of gear. */
+/** A build being tried out in the planner: points and the form of each piece of gear. */
 export interface Plan {
   points: Record<StatId, number>;
-  skills: string[];
   form: Record<Piece, string>;
 }
 
@@ -120,8 +119,8 @@ export const ui = {
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
   waking: null as { to: Camera; step: WakeStep } | null,
-  /** The row of the skill tree the planner describes, or null to let it pick one. */
-  treeRow: null as number | null,
+  /** The skill the planner describes, or null to let it pick one. */
+  skillShown: null as string | null,
   /** How many of the last climbs the progress chart shows; 0 for every one kept. */
   progressWindow: 25,
   /** What the progress chart plots. */
@@ -342,7 +341,7 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good') {
 export function currentPlan(): Plan {
   const b = hero(game);
   // Copies: the planner edits its draft in place, and nothing may reach the climber before Apply.
-  return { points: { ...b.points }, skills: [...b.skills], form: { ...b.form } };
+  return { points: { ...b.points }, form: { ...b.form } };
 }
 
 export function openPlanner() {
@@ -405,7 +404,7 @@ export function pickClass(classId: ClassId) {
     if (game.save.classId !== classId || !game.run) {
       chooseClass(game, classId);
       enterTower(game);
-      ui.treeRow = null;
+      ui.skillShown = null;
       ui.progressTower = null;
       jumpCamera('tower');
     }
@@ -568,7 +567,7 @@ export function resetProgress() {
   game.run = null;
   ui.screen = 'class';
   jumpCamera('tower');
-  ui.treeRow = null;
+  ui.skillShown = null;
   ui.progressTower = null;
   ui.tip = null;
   ui.confirmReset = false;

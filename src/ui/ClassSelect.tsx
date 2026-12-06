@@ -1,10 +1,10 @@
 /** The class select screen: each class on a pedestal, showing off its moves. */
 
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, CLASS_IDS, STAT_INFO, classSkills } from '../game/data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, SKILLS, STAT_INFO } from '../game/data';
 import type { ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
-import { game, go, pickClass } from '../store';
+import { game, go, pickClass, tipProps } from '../store';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './sprites';
 import { css } from './css';
@@ -40,7 +40,7 @@ function countWord(n: number): string {
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];
   const char = game.save.chars[classId];
-  const first = classSkills(classId)[0];
+  const five = CLASS_SKILLS[classId];
   const started = char.level > 1;
   const show = useShowcase(classId);
   return (
@@ -81,9 +81,10 @@ function ClassCard({ classId }: { classId: ClassId }) {
               </div>
             );
           })}
-          <div class="gear-line">
-            <Sprite name={first.id} size={24} />
-            First {cls.skillWord}: {first.name}
+          <div class="gear-line" {...tipProps(`Five ${cls.skillWord}s`, `${five.map((id) => SKILLS[id].name).join(', ')}: all in use from the first climb.`)}>
+            {five.map((id) => (
+              <Sprite key={id} name={id} size={24} />
+            ))}
           </div>
         </div>
       </div>

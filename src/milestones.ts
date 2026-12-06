@@ -19,7 +19,7 @@ const ALL: Milestone[] = [
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
   { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold.' },
   { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
-  { id: 'level', title: 'Experience for a level', text: 'Buy level 2 in the build planner: a level gives growth in every stat and a stat point, and the next row of the skill tree opens.' },
+  { id: 'level', title: 'Experience for a level', text: 'Buy level 2 in the build planner: a level gives growth in every stat and a stat point. The same experience, with gold, also trains skill points.' },
   { id: 'loot', title: 'First materials found', text: 'Monsters drop what your gear is raised with. Spend it on your three pieces in the build planner.' },
 ];
 

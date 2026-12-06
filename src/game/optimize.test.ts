@@ -96,11 +96,11 @@ describe('point search', () => {
   it('spends every point of a real climber and gets further than none spent', () => {
     const g = atGate(3);
     const c = hero(g);
-    const r = meditateNow(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], form: { ...c.form } });
+    const r = meditateNow(g.save, 'crooked', { points: { ...c.points }, form: { ...c.form } });
     expect(sum(r.points)).toBe(2);
     expect(r.best.depth).toBeGreaterThan(r.start.depth);
     // The same save always gets the same answer: all the luck is in the fixed climbs.
-    expect(meditateNow(g.save, 'crooked', { points: { ...c.points }, skills: [...c.skills], form: { ...c.form } })).toEqual(r);
+    expect(meditateNow(g.save, 'crooked', { points: { ...c.points }, form: { ...c.form } })).toEqual(r);
   }, 30_000);
 
   it('is free, and only at the gate with something to weigh', () => {
@@ -191,7 +191,7 @@ describe('gear meditation', () => {
     const g = atGate(4);
     const c = hero(g);
     c.points = { health: 3, armor: 3, power: 3, speed: 0 };
-    const build = { points: { ...c.points }, skills: [...c.skills], form: { ...c.form } };
+    const build = { points: { ...c.points }, form: { ...c.form } };
     const r = meditateNow(g.save, 'crooked', build, 'gear', { scale: 0.25 });
     expect(r.points).toEqual(c.points);
     for (const piece of PIECES) expect(formsOf(c.classId, piece).map((f) => f.id)).toContain(r.gear[piece] ?? c.form[piece]);

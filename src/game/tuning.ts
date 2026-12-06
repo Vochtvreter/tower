@@ -21,7 +21,6 @@ import {
   MAT_YIELD,
   SCALAR_DIALS,
   SKILLS,
-  SKILL_ROWS,
   STAT_CURVE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -79,9 +78,10 @@ function build(): Dial[] {
   for (const k of Object.keys(numbers)) out.push(field(`skillnum.${k}`, 'skill', numbers, k));
   for (const [id, s] of Object.entries(SKILLS)) {
     if (s.cooldown !== undefined) out.push(field(`skill.${id}.cooldown`, 'skill', s, 'cooldown'));
+    if (s.cooldownRank !== undefined) out.push(field(`skill.${id}.cooldownRank`, 'skill', s, 'cooldownRank'));
+    if (s.cost !== undefined) out.push(field(`skill.${id}.cost`, 'skill', s, 'cost'));
     if (s.nth !== undefined) out.push(field(`skill.${id}.nth`, 'skill', s, 'nth'));
   }
-  for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => out.push(field(`row.${c}.${i}.level`, 'skill', row, 'level')));
 
   for (const [id, f] of Object.entries(FORMS)) {
     if (f.effect) out.push(field(`form.${id}.effect`, 'gear', f.effect, 'value'));

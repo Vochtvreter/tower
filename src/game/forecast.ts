@@ -3,7 +3,7 @@
  * (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
  */
 
-import { GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
+import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
 import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -95,7 +95,8 @@ function climbSeed(n: number): number {
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points, forms and gear are listed in a fixed order so the same build always gives the same key.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, PIECES.map((p) => [b.form[p], c.sig[p], c.reforged[p]]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
+  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => [b.form[p], c.sig[p], c.reforged[p]]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -130,7 +131,6 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     if (options.build) {
       c.form = { ...options.build.form };
       c.points = { ...options.build.points };
-      c.skills = [...options.build.skills];
     }
     const goldBefore = g.save.gold;
     const xpBefore = xpEarned(c.level, c.xp);

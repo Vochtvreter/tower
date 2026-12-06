@@ -34,7 +34,6 @@ import {
   pointsText,
   ROOM_HEAL,
   SKILLS,
-  SKILL_ROWS,
   TOWERS,
   TOWER_ORDER,
   T_CLIMB,
@@ -60,8 +59,8 @@ import {
   rewardSteps,
   floorDepth,
   floorEnemyPool,
-  rowOf,
   xpToNext,
+  trainCost,
   ECHO_DELAY,
   ECHO_SHARE,
   STUN_GUARD,
@@ -73,6 +72,7 @@ import type { CooldownSkillId, EnemyType, TowerDef, TowerRule } from './data';
 import type {
   ActKind,
   Build,
+  Character,
   ClassId,
   Dot,
   Enemy,
@@ -88,10 +88,10 @@ import type {
 } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { pick, rand, spread } from './random';
-import { chooseProblem, chosenIn, resetCost, skillKnown, skillNumbers, tidySkills, unhandled, uses } from './skills';
+import { learnProblem, rankOf, ranked, skillNumbers, skillRankProblem, tidySkills, trainProblem, unhandled, uses } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
 import { dropMaterials } from './gear';
-import { cleaveEvery, heroStats, skillCooldown, skillLean } from './stats';
+import { cleaveEvery, heroStats, skillCooldown } from './stats';
 
 export * from './gear';
 export * from './stats';
@@ -418,17 +418,10 @@ function roomCleared(g: Game, run: Run, heal: boolean) {
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
     const progress = g.save.towers[run.towerId];
-    const first = !progress.cleared;
     progress.cleared = true;
     progress.best = tower.floors.length;
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, `${tower.name} is cleared!`, 'gold');
-    // A first clear takes one doubling off the price of a tree reset.
-    const c = hero(g);
-    if (first && c.treeResets > 0) {
-      c.treeResets--;
-      pushLog(run, `Tree resets are cheaper again: the next costs ${resetCost(c).toLocaleString('en-US')} gold.`, 'gold');
-    }
   }
 }
 
@@ -451,15 +444,12 @@ export function levelUp(g: Game): string | null {
   const before = run ? statsAt(g).maxHp : 0;
   c.xp -= xpToNext(c.level);
   c.level++;
-  c.skills = tidySkills(c.classId, c.level, c.skills);
   if (run) {
     // The health a level adds is there at once, unless the climber has already fallen.
     if (run.phase === 'gate') run.hp = statsAt(g).maxHp;
     else if (run.phase !== 'dead') run.hp += statsAt(g).maxHp - before;
     run.leveledAt = run.time;
     pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
-    const row = SKILL_ROWS[c.classId].find((r) => r.level === c.level);
-    if (row) pushLog(run, `A new row in the skill tree: choose ${row.skills.map((id) => SKILLS[id].name).join(' or ')}.`, 'good');
   }
   return null;
 }
@@ -481,9 +471,10 @@ function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
   }
 }
 
-function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null) {
+/** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). */
+function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null): number {
   const e = run.enemy;
-  if (!e) return;
+  if (!e) return 0;
   const c = hero(g);
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit;
@@ -499,8 +490,8 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
   const leech = (uses(c, 'siphon') ? n.siphon : 0) + stats.fx.leech;
   if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
-  if (crit && e.hp > 0 && uses(c, 'wildfire')) addBurn(run, e, dmg * n.wildfire, 3);
   if (e.hp <= 0) enemyDies(g, run);
+  return dmg;
 }
 
 /**
@@ -633,7 +624,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
-  if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + n.ironwill;
+  if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(e.age ?? 0);
@@ -643,7 +634,7 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const heft = e.heft ?? HIT_SIZE;
   let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
-  if (uses(c, 'ironwill')) size = Math.min(size, heft * n.ironwillMaxHit);
+  if (uses(c, 'ironwill')) size = Math.min(size, heft * ranked(stats.ranks, 'ironwillMaxHit'));
   let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
   if (run.glassGuard) {
     run.glassGuard = false;
@@ -762,75 +753,79 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   } else if (p.time <= 0) run.poison = null;
 }
 
+/** Rend: a Cleave that lands leaves the wound open for `seconds`. */
+function openWound(run: Run, e: Enemy, seconds: number) {
+  if (run.enemy !== e || e.hp <= 0) return;
+  if (e.open <= 0) pushFx(run, 'enemy', 'status', 'Wounded');
+  e.open = Math.max(e.open, seconds);
+}
+
+/** Frost Script's chill: a slow, or with Glacial Tomb a freeze (and the slow when the freeze cannot land). `share` is 1, or an echo's part. */
+function chill(c: Character, e: Enemy, share: number) {
+  const n = skillNumbers();
+  if (uses(c, 'tomb') && stunFor(e, n.tombStun * share)) e.frozen = Math.max(e.frozen, n.tombStun * share);
+  else e.slow = Math.max(e.slow, n.frostTime * share);
+}
+
 function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   const c = hero(g);
+  const n = skillNumbers();
+  // Quickened Ink: for a while after a star falls, the other spells come back sooner.
+  const quick = (run.quick ?? 0) > 0;
+  if (quick) run.quick = Math.max(0, run.quick! - dt);
   for (const id of c.skills) {
     const skill = SKILLS[id];
     if (skill.kind !== 'cooldown') continue;
     const full = skillCooldown(stats, id);
-    const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt);
+    const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt * (quick && id !== 'meteor' ? 1 + n.quicken : 1));
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
     const spell = 1 + stats.fx.spellPower;
-    const n = skillNumbers();
     const seq = run.actSeq;
     const fired = id as CooldownSkillId;
     switch (fired) {
-      case 'bash':
-        run.cds[id] = full;
-        stunFor(run.enemy, n.bashStun * skillLean(c, 'armor', n.bashArmor));
-        // Knocked back: the enemy's fury starts over.
-        run.enemy.age = 0;
-        pushAct(run, 'bash');
-        heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
-        break;
-      case 'rend': {
+      case 'bash': {
         run.cds[id] = full;
         const e = run.enemy;
-        pushAct(run, 'rend');
-        heroDeals(g, run, stats, n.rendCut * spell, 'Rend');
-        if (run.enemy === e && e.hp > 0) {
-          if (e.open <= 0) pushFx(run, 'enemy', 'status', 'Wounded');
-          e.open = n.rendTime;
+        stunFor(e, ranked(stats.ranks, 'bashStun'));
+        // Knocked back: the enemy's fury starts over.
+        e.age = 0;
+        // War Cry: the bash is also a roar, and the enemy hits softer for a while.
+        if (uses(c, 'warcry')) {
+          e.weak = n.warcryTime;
+          pushFx(run, 'enemy', 'status', 'Cowed');
         }
+        pushAct(run, uses(c, 'warcry') ? 'warcry' : 'bash');
+        heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
         break;
       }
-      case 'warcry':
+      case 'ember': {
         run.cds[id] = full;
-        run.enemy.weak = n.warcryTime;
-        pushAct(run, 'warcry');
-        pushFx(run, 'enemy', 'status', 'Cowed');
-        break;
-      case 'ember':
-        run.cds[id] = full;
+        const e = run.enemy;
         // Seared: the Beacon's mending holds off for a while.
-        run.enemy.sear = SEAR_TIME;
+        e.sear = SEAR_TIME;
         pushAct(run, 'ember');
-        heroDeals(g, run, stats, n.ember * spell, 'Ember Glyph');
+        const dmg = heroDeals(g, run, stats, ranked(stats.ranks, 'ember') * spell, 'Ember Glyph');
+        // Wildfire: the ember catches.
+        if (uses(c, 'wildfire') && run.enemy === e && e.hp > 0) addBurn(run, e, dmg * n.wildfire, 3);
         break;
+      }
       case 'meteor':
         run.cds[id] = full;
         pushAct(run, 'meteor');
-        heroDeals(g, run, stats, n.meteor * spell, 'Meteor Verse');
+        heroDeals(g, run, stats, ranked(stats.ranks, 'meteor') * spell, 'Meteor Verse');
+        if (uses(c, 'quicken')) run.quick = n.quickenTime;
         break;
       case 'frost':
         run.cds[id] = full;
-        run.enemy.slow = n.frostTime * skillLean(c, 'power', n.frostPower);
-        pushAct(run, 'frost');
-        heroDeals(g, run, stats, n.frost * spell, 'Frost Script');
+        chill(c, run.enemy, 1);
+        pushAct(run, uses(c, 'tomb') ? 'tomb' : 'frost');
+        heroDeals(g, run, stats, ranked(stats.ranks, 'frost') * spell, uses(c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
         break;
-      case 'tomb': {
-        run.cds[id] = full;
-        const freeze = n.tombStun * skillLean(c, 'power', n.tombPower);
-        if (stunFor(run.enemy, freeze)) run.enemy.frozen = freeze;
-        pushAct(run, 'tomb');
-        heroDeals(g, run, stats, n.tomb * spell, 'Glacial Tomb');
-        break;
-      }
       case 'ward':
         if (run.ward <= 0) {
           run.cds[id] = full;
-          run.ward = Math.round(stats.maxHp * n.ward * skillLean(c, 'health', n.wardHealth));
+          run.ward = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
           pushAct(run, 'ward');
           pushFx(run, 'hero', 'ward', 'Ward');
         }
@@ -838,7 +833,7 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
       case 'secondwind':
         if (run.hp < stats.maxHp * n.secondwindBelow) {
           run.cds[id] = full;
-          const heal = Math.round(stats.maxHp * n.secondwind);
+          const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind'));
           healHero(g, run, stats, heal);
           pushAct(run, 'secondwind');
           pushFx(run, 'hero', 'heal', `+${heal}`);
@@ -849,9 +844,9 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
         // Raising the shield does not echo; the block it makes does (in enemyHits).
         if (!run.bulwark) {
           run.bulwark = true;
-          // Armor makes the raised shield hold more blows; the fraction of one carries over to the next raise.
-          const blows = skillLean(c, 'armor', n.bulwarkArmor) + (run.bulwarkCarry ?? 0);
-          run.bulwarkHolds = Math.floor(blows) - 1;
+          // A shield can hold more than one blow; the fraction of one carries over to the next raise.
+          const blows = n.bulwarkBlows + (run.bulwarkCarry ?? 0);
+          run.bulwarkHolds = Math.max(0, Math.floor(blows) - 1);
           run.bulwarkCarry = blows - Math.floor(blows);
           pushAct(run, 'bulwark');
         }
@@ -878,67 +873,50 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
   if (!due.length) return;
   run.echoes = run.echoes.filter((x) => x.at > run.time);
   const n = skillNumbers();
+  const c = hero(g);
   const half = ECHO_SHARE;
   const spell = 1 + stats.fx.spellPower;
   for (const x of due) {
     if (run.phase !== 'fight') return;
     const e = run.enemy;
-    const name = `${SKILLS[x.skill].name}'s echo`;
-    const strike = (mult: number) => {
-      pushAct(run, x.skill as ActKind, true);
-      heroDeals(g, run, stats, mult * half, name);
+    const strike = (mult: number, act: ActKind, name: string) => {
+      pushAct(run, act, true);
+      return heroDeals(g, run, stats, mult * half, `${name}'s echo`);
     };
     const echoed = x.skill as CooldownSkillId;
     switch (echoed) {
       case 'bash':
         if (e) {
-          stunFor(e, n.bashStun * skillLean(hero(g), 'armor', n.bashArmor) * half);
-          strike(n.bash * spell);
-        }
-        break;
-      case 'rend':
-        if (e) {
-          strike(n.rendCut * spell);
-          if (run.enemy === e && e.hp > 0) e.open = Math.max(e.open, n.rendTime * half);
-        }
-        break;
-      case 'warcry':
-        if (e) {
-          e.weak = Math.max(e.weak, n.warcryTime * half);
-          pushAct(run, 'warcry', true);
+          stunFor(e, ranked(stats.ranks, 'bashStun') * half);
+          if (uses(c, 'warcry')) e.weak = Math.max(e.weak, n.warcryTime * half);
+          strike(n.bash * spell, uses(c, 'warcry') ? 'warcry' : 'bash', 'Shield Bash');
         }
         break;
       case 'ember':
         if (e) {
           e.sear = SEAR_TIME;
-          strike(n.ember * spell);
+          const dmg = strike(ranked(stats.ranks, 'ember') * spell, 'ember', 'Ember Glyph');
+          if (uses(c, 'wildfire') && run.enemy === e && e.hp > 0) addBurn(run, e, dmg * n.wildfire, 3);
         }
         break;
       case 'meteor':
-        if (e) strike(n.meteor * spell);
+        if (e) strike(ranked(stats.ranks, 'meteor') * spell, 'meteor', 'Meteor Verse');
         break;
       case 'frost':
         if (e) {
-          e.slow = Math.max(e.slow, n.frostTime * skillLean(hero(g), 'power', n.frostPower) * half);
-          strike(n.frost * spell);
-        }
-        break;
-      case 'tomb':
-        if (e) {
-          const freeze = n.tombStun * skillLean(hero(g), 'power', n.tombPower) * half;
-          if (stunFor(e, freeze)) e.frozen = Math.max(e.frozen, freeze);
-          strike(n.tomb * spell);
+          chill(c, e, half);
+          strike(ranked(stats.ranks, 'frost') * spell, uses(c, 'tomb') ? 'tomb' : 'frost', uses(c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
         }
         break;
       case 'ward': {
-        const full = Math.round(stats.maxHp * n.ward * skillLean(hero(g), 'health', n.wardHealth));
+        const full = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
         run.ward = Math.min(full, run.ward + Math.round(full * half));
         pushAct(run, 'ward', true);
         pushFx(run, 'hero', 'ward', 'Echo');
         break;
       }
       case 'secondwind': {
-        const heal = Math.round(stats.maxHp * n.secondwind * half);
+        const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind') * half);
         healHero(g, run, stats, heal);
         pushAct(run, 'secondwind', true);
         pushFx(run, 'hero', 'heal', `+${heal}`);
@@ -991,15 +969,19 @@ function stepFight(g: Game, run: Run, dt: number) {
       run.cleave = (run.cleave ?? 0) + 1;
       if (run.cleave >= cleaveEvery(stats) - 1e-9) {
         run.cleave -= cleaveEvery(stats);
-        mult = n.cleave;
+        mult = ranked(stats.ranks, 'cleave');
         label = 'Cleave';
       }
     }
-    pushAct(run, label ? 'cleave' : 'attack');
+    // Rend: the wide swing is a cut that leaves the wound open.
+    const rends = !!label && uses(c, 'rend');
+    const struck = run.enemy;
+    pushAct(run, rends ? 'rend' : label ? 'cleave' : 'attack');
     heroDeals(g, run, stats, mult, label);
+    if (rends) openWound(run, struck, n.rendTime);
     if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
-      heroDeals(g, run, stats, n.storm, 'Storm Canto');
+      heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto');
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;
@@ -1160,71 +1142,47 @@ export function setForm(g: Game, piece: Piece, formId: string): boolean {
   return true;
 }
 
-/** Use a skill in a row that has nothing chosen yet. It stays until the tree is reset. */
-export function chooseSkill(g: Game, skillId: string): boolean {
+/**
+ * Train for a skill point, with experience and gold (`trainCost`). The same
+ * experience a level costs, so each is a choice. Says what stopped it, or
+ * null when it is done.
+ */
+export function train(g: Game): string | null {
   const c = hero(g);
-  if (chooseProblem(c, skillId)) return false;
-  c.skills = tidySkills(c.classId, c.level, [...c.skills, skillId]);
-  clampHp(g);
-  return true;
-}
-
-/** Why the tree cannot be reset right now, in words for the player, or null if it can. */
-export function resetProblem(g: Game): string | null {
-  const c = hero(g);
-  if (c.skills.length <= 1) return 'Nothing is chosen in the tree yet.';
-  const cost = resetCost(c);
-  if (g.save.gold < cost) return `A reset costs ${cost.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
+  const problem = trainProblem(c, g.save.gold);
+  if (problem) return problem;
+  const cost = trainCost(c.trained ?? 0);
+  c.xp -= cost.xp;
+  g.save.gold -= cost.gold;
+  c.trained = (c.trained ?? 0) + 1;
   return null;
 }
 
-/**
- * Empty every row of the tree for gold, to choose again. The class's own
- * skill stays. Each reset doubles the price of the next.
- */
-export function resetTree(g: Game): boolean {
-  if (resetProblem(g)) return false;
+/** Raise one of the five skills a rank, for a skill point. Works at the gate and in a climb. Says what stopped it, or null when it is done. */
+export function rankUp(g: Game, skillId: string): string | null {
   const c = hero(g);
-  g.save.gold -= resetCost(c);
-  c.treeResets++;
-  c.skills = tidySkills(c.classId, c.level, []);
-  if (g.run) g.run.bulwark = false;
+  const problem = skillRankProblem(c, skillId);
+  if (problem) return problem;
+  c.skillRanks = { ...c.skillRanks, [skillId]: rankOf(c.skillRanks, skillId) + 1 };
+  return null;
+}
+
+/** Learn an alteration, for its skill points. It is in use from then on. Says what stopped it, or null when it is done. */
+export function learn(g: Game, skillId: string): string | null {
+  const c = hero(g);
+  const problem = learnProblem(c, skillId);
+  if (problem) return problem;
+  c.skills = tidySkills(c.classId, [...c.skills, skillId]);
   clampHp(g);
-  return true;
+  return null;
 }
 
-
-/** Why a build cannot be put on right now, in words for the player, or null if it can. */
-/** Whether a build swaps a skill chosen in the tree, which only a tree reset allows (the class's own skill is always in, so its row is left out). */
-export function needsReset(g: Game, build: Build): boolean {
-  const c = hero(g);
-  for (let row = 1; row < SKILL_ROWS[c.classId].length; row++) {
-    const chosen = chosenIn(c, row);
-    if (chosen && chosenIn({ classId: c.classId, skills: build.skills }, row) !== chosen) return true;
-  }
-  return false;
-}
-
-/**
- * Why a build cannot be put on, in words for the player, or null if it can.
- * With `reset`, a build that swaps a chosen skill is allowed if the tree reset
- * it takes can be paid for.
- */
-export function buildProblem(g: Game, build: Build, reset = false): string | null {
+/** Why a build cannot be put on, in words for the player, or null if it can. */
+export function buildProblem(g: Game, build: Build): string | null {
   const c = hero(g);
   const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
   if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
-  for (const id of build.skills) if (!skillKnown(c, id)) return 'One of those skills is not open yet.';
-  if (new Set(build.skills.map(rowOf)).size !== build.skills.length) return 'That uses two skills from the same row of the tree.';
-  // A row that has a choice in it keeps it, unless the tree is reset.
-  const resetting = needsReset(g, build);
-  if (resetting && !reset) {
-    const row = SKILL_ROWS[c.classId].findIndex((_, i) => i > 0 && chosenIn(c, i) && chosenIn({ classId: c.classId, skills: build.skills }, i) !== chosenIn(c, i));
-    return `That changes a skill chosen in the tree (${SKILLS[chosenIn(c, row)!].name}). Reset the tree first.`;
-  }
-  const resetGold = resetting ? resetCost(c) : 0;
-  if (resetting && g.save.gold < resetGold) return `Changing a chosen skill takes a tree reset for ${resetGold.toLocaleString('en-US')} gold. You have ${g.save.gold.toLocaleString('en-US')}.`;
   for (const piece of PIECES) {
     const problem = formProblem(g, piece, build.form[piece]);
     if (problem) return problem;
@@ -1232,18 +1190,11 @@ export function buildProblem(g: Game, build: Build, reset = false): string | nul
   return null;
 }
 
-/**
- * Put a whole build on at once: stat points, skills and the forms of the
- * gear. With `reset`, a build that swaps a chosen skill resets the tree
- * first (`resetTree`), for gold.
- */
-export function applyBuild(g: Game, build: Build, reset = false): boolean {
-  if (buildProblem(g, build, reset)) return false;
-  if (reset && needsReset(g, build)) resetTree(g);
+/** Put a whole build on at once: stat points and the forms of the gear. */
+export function applyBuild(g: Game, build: Build): boolean {
+  if (buildProblem(g, build)) return false;
   const c = hero(g);
   c.points = { ...build.points };
-  c.skills = tidySkills(c.classId, c.level, build.skills);
-  if (!uses(c, 'bulwark') && g.run) g.run.bulwark = false;
   c.form = { ...build.form };
   clampHp(g);
   return true;

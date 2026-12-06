@@ -84,12 +84,6 @@ build planner, one button away. The climb keeps running while you plan.
   - **Speed**: hits per second, and skills come back a little sooner too, by the
     fourth root of how much faster you are than your class's base speed.
 
-  Where your points go also strengthens skills, by that stat's share of all
-  your points: armor lengthens Shield Bash's stun and lets Bulwark turn aside
-  more blows before it drops (two with half your points in armor, three with
-  all of them); power lengthens Glacial Tomb's freeze and Frost Script's
-  slow; health makes Ward Page's ward bigger.
-
   After the first 5 seconds of a fight, enemies hit 3% harder for every
   second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. A fight that
@@ -101,38 +95,36 @@ build planner, one button away. The climb keeps running while you plan.
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
   tough boss or a soft one can decide a climb, so a build has odds of getting
   somewhere, not a fixed end point.
-- **Skills and the skill tree.** A class's skills are its skill tree, in the
-  build planner: a row of skills for each level it opens at. The first is the class's own
-  skill (Cleave, Ember Glyph), always in use. Every row above it opens at a
-  level (2, 3, 4, 6 and 9) and holds two skills that do the same job in
-  different ways. The climber uses one skill from each open row, and every
-  skill in use fights: there are no slots, no skill points and no XP to spend.
-  Choosing is one click and an Apply, and the choice stays: the card under
-  the skills sets a row's two skills side by side with the numbers the
-  climber would get, and the planner forecasts either, so it pays to look
-  before choosing.
-  - Knight: Shield Bash or War Cry (control), Iron Will or Riposte (guard),
-    Second Wind or Unbroken (recovery), Bulwark or Last Stand (last line),
-    Rend or Executioner (finisher).
-  - Spellwright: Ward Page or Siphon Verse (protection), Frost Script or
-    Glacial Tomb (control), Storm Canto or Meteor Verse (power), Mirror Page
-    or Lifebind (binding), Wildfire or Quickened Ink (mastery).
+- **Skills.** A class has five skills and all five fight from the first
+  climb: there is nothing to slot and nothing to choose between.
+  - Knight: Cleave, Shield Bash, Iron Will, Second Wind, Bulwark.
+  - Spellwright: Ember Glyph, Ward Page, Frost Script, Storm Canto, Meteor
+    Verse.
 
-  The two skills of a row are close overall and differ by situation: Iron
-  Will halves poison and is the pick in the Twin Fangs, where Riposte falls
-  behind; in the Spire they are even. Ward Page halves poison too, and a ward
-  soaks up the rest while it holds, so a Spellwright who wards (with Mirror
-  Page) keeps pace in the Fangs with one who heals (Siphon Verse with
-  Lifebind). Rows also work together: Mirror Page bursts the wards Ward Page
-  puts up, and Lifebind turns Siphon's healing into wards. A new row is named on the level bar
-  before it opens, then called out in the log, on the Plan build button and
-  on the gate card until something is chosen.
-- **Resetting the tree.** To swap a chosen skill, pick the other one of its
-  row in the planner: it is forecast like anything else, and applying it
-  resets the tree and puts the plan's skills in every row, for gold: 900 per climber level,
-  doubled for every earlier reset. The first clear of each tower takes one
-  doubling back off, so a new tower is a cheaper moment to rethink the build.
-  A level 4 climber pays 3,600 for a first reset and 7,200 for a second.
+  They grow with **skill points**, which come from **training** in the build
+  planner. A training costs experience and gold (the first 360 XP and 50
+  gold, each one more than the last), and the experience is the same that
+  buys levels, so how much goes where is the player's choice. A skill point
+  raises one of the five a **rank** (1 to 6: a harder hit, a longer stun, a
+  shorter cooldown; the planner says what the next rank brings before it is
+  bought). Two or three points instead learn an **alteration**, which changes
+  what a skill does, for good:
+  - Knight: Rend (Cleave leaves the wound open, so the enemy takes more
+    damage for a few seconds) and Executioner (more damage to enemies below
+    half health); War Cry (each bash also weakens the enemy's blows); Riposte
+    (some hits are parried and answered); Unbroken (health comes back while
+    below half); Last Stand (once a floor, a felling blow leaves you
+    standing).
+  - Spellwright: Wildfire (embers keep burning, through armor); Mirror Page
+    (enter every room behind a ward, and wards burst on the attacker when
+    they break) and Lifebind (stronger healing, and healing past full becomes
+    a ward); Glacial Tomb (Frost Script freezes solid instead of slowing);
+    Siphon Verse (heal for a share of all damage dealt); Quickened Ink (after
+    each star, the other spells come back sooner).
+
+  Nothing bought with skill points is taken back, and there is more to buy
+  than the towers' training pays for, so the order is the build. The Plan build button and the gate card say when there are skill
+  points to spend or a training that can be paid for.
 - **Gear.** Every climber has three pieces for good: a weapon, an off hand
   and armor. Nothing is found and nothing is replaced: the pieces are raised
   with what the monsters drop. Each piece has two or three **lines**, one stat
@@ -167,10 +159,11 @@ build planner, one button away. The climb keeps running while you plan.
   with the change since your last edit next to each figure. A `≈` means the
   change is smaller than the luck between one climb and the next.
 - **Build planner.** The one place to change your build. The Plan build
-  button in the build bar opens it, and counts what is waiting there (points
-  to place, a skill to choose, an empty slot). Nothing changes
-  until you apply: move stat points, choose skills, and try on anything you
-  own. A strip in its header follows the climb behind it,
+  button in the build bar opens it, and counts what is waiting there (a
+  level or a training to buy, points to place, skill points to spend, gear
+  to raise). Levels, training, ranks and gear upgrades are bought on the
+  spot. Stat points and the forms of the gear are a draft: nothing changes
+  until you apply, so move points and try on any form. A strip in its header follows the climb behind it,
   so planning never hides a fall. It simulates 100,
   500 or 1,000 runs for your current build and for the plan and shows them
   side by side: how often each clears the tower, where the runs ended room by
@@ -228,9 +221,7 @@ build planner, one button away. The climb keeps running while you plan.
     that halves the next hit.
 
   Rules are part of the simulation, so forecasts and the build planner count
-  them: try a build for a tower in the planner before climbing it. A tree
-  reset is cheaper after each tower's first clear, which is the moment to
-  rebuild. More on the rules, and what forecasts show they do, is in
+  them: try a build for a tower in the planner before climbing it. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a

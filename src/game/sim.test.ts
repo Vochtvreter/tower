@@ -8,6 +8,7 @@ import {
   BAND_START,
   blockShare,
   CLASS_IDS,
+  CLASS_SKILLS,
   CLASSES,
   climbReward,
   CROOKED_SPIRE,
@@ -43,7 +44,6 @@ import {
   POINTS_PER_LEVEL,
   REFORGE,
   SIG_STEPS,
-  skillLevel,
   T_GATE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -60,6 +60,7 @@ import {
 import {
   CLIMBS_KEPT,
   SAVE_VERSION,
+  skillPointsSpent,
   climbsOf,
   recordClimb,
   totalRooms,
@@ -1001,6 +1002,8 @@ describe('poison', () => {
     const c = hero(g);
     c.level = 16;
     c.points = { health: 4, armor: 6, power: 2, speed: 0 };
+    // Without Iron Will, which shrugs off a share of poison (tested with the skills).
+    c.skills = ['cleave'];
     beginClimb(g);
     runUntil(g, (x) => x.run!.poison !== null || x.run!.phase === 'gate');
     const p = g.run!.poison!;
@@ -1059,8 +1062,8 @@ describe('moves', () => {
   });
 
   it('lets Bulwark hold more blows when its dial is turned up, whatever the points', () => {
-    function blowsPerRaise(perArmor: number): number {
-      applyTuning({ 'skillnum.bulwarkArmor': perArmor });
+    function blowsPerRaise(blows: number): number {
+      applyTuning({ 'skillnum.bulwarkBlows': blows });
       try {
         const g = climbing('knight');
         strengthen(g);
@@ -1079,10 +1082,10 @@ describe('moves', () => {
         resetTuning();
       }
     }
-    expect(blowsPerRaise(0)).toBeLessThanOrEqual(1);
-    // A quarter of the dial is added (`skillLean`): 1.5 blows a raise at 2, every other raise holding a second, and 2 at 4.
-    expect(blowsPerRaise(2)).toBeGreaterThan(1.2);
-    expect(blowsPerRaise(4)).toBeGreaterThan(blowsPerRaise(2));
+    expect(blowsPerRaise(1)).toBeLessThanOrEqual(1);
+    // At 1.5 blows a raise every other raise holds a second (the half carries over), and at 2 every raise does.
+    expect(blowsPerRaise(1.5)).toBeGreaterThan(1.2);
+    expect(blowsPerRaise(2)).toBeGreaterThan(blowsPerRaise(1.5));
   });
 
   it('reports the spellwright\'s moves so the room can animate them', () => {
@@ -1303,12 +1306,11 @@ describe('old saves', () => {
     expect(spent).toBeLessThanOrEqual((c.level - 1) * POINTS_PER_LEVEL);
     expect(unspentPoints(c)).toBe(0);
     expectShape(c.points, points, (c.level - 1) * POINTS_PER_LEVEL);
-    // The old skill tree is gone; what was in use stays where its row is open at the new level.
+    // The old skill tree is gone: the class's five are in use, and an old skill that is an alteration now stays learned.
     expect('tree' in c).toBe(false);
     expect('treeXp' in c).toBe(false);
-    expect(skillLevel('secondwind')).toBeLessThanOrEqual(c.level);
-    expect(skillLevel('rend')).toBeGreaterThan(c.level);
-    expect(c.skills).toEqual(['cleave', 'bash', 'ironwill', 'secondwind']);
+    expect(c.skills).toEqual([...CLASS_SKILLS.knight, 'rend']);
+    expect(c.trained).toBeGreaterThanOrEqual(skillPointsSpent(c));
     // Once upgraded, nothing changes on the next load.
     expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(old))))!.chars.knight).toEqual(c);
   });
@@ -1383,7 +1385,7 @@ describe('old saves', () => {
 });
 
 describe('applying a whole build', () => {
-  /** A level 3 knight at the gate, with a plan of two points, two skills and the forms it has. */
+  /** A level 3 knight at the gate, with a plan of two points and the forms it has. */
   function planning(): { g: Game; build: Build } {
     const g = atGate();
     const c = hero(g);
@@ -1391,10 +1393,10 @@ describe('applying a whole build', () => {
     c.ranks = { edge: 2 };
     c.sig.weapon = 1;
     g.save.gold = 10_000;
-    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, skills: ['cleave', 'bash'], form: { ...c.form } } };
+    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0 }, form: { ...c.form } } };
   }
 
-  it('sets points, skills and the forms of the gear, which keeps what was bought for it', () => {
+  it('sets points and the forms of the gear, which keeps what was bought for it, and leaves the skills alone', () => {
     const { g, build } = planning();
     const c = hero(g);
     build.form.weapon = 'axe';
@@ -1402,7 +1404,7 @@ describe('applying a whole build', () => {
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
     expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0 });
-    expect(c.skills).toEqual(['cleave', 'bash']);
+    expect(c.skills).toEqual(CLASS_SKILLS.knight);
     expect(c.form).toEqual({ weapon: 'axe', offhand: 'shield', armor: 'pilgrim' });
     // The plan's forms are copied, not shared.
     expect(c.form).not.toBe(build.form);
@@ -1421,9 +1423,6 @@ describe('applying a whole build', () => {
       expect(JSON.stringify(g.save)).toBe(before);
     };
     refuse({ ...build, points: { ...build.points, power: 80 } }, /more stat points/);
-    refuse({ ...build, skills: ['cleave', 'bash', 'warcry'] }, /same row/);
-    refuse({ ...build, skills: ['bulwark'] }, /not open/);
-    refuse({ ...build, skills: ['ember'] }, /not open/);
     refuse({ ...build, form: { ...build.form, weapon: 'grimoire' } }, /not a form/);
     refuse({ ...build, form: { ...build.form, offhand: 'axe' } }, /not a form/);
     refuse({ ...build, form: { ...build.form, armor: 'gone' } }, /not a form/);

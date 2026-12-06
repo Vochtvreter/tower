@@ -4,8 +4,8 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { CLASSES, SKILLS, SKILL_ROWS, TOWERS, floorRuns } from '../game/data';
-import { chosenIn, currentRoom, hero } from '../game/sim';
+import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../game/data';
+import { currentRoom, hero } from '../game/sim';
 import { changeCount, game, heroStatsNow, setCamera, ui } from '../store';
 import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
@@ -385,15 +385,11 @@ export function RoomView() {
               <Bar value={run.phase === 'fight' && e ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
             </div>
             <div class="skill-row">
-              {SKILL_ROWS[c.classId].map((row, i) => {
-                const id = chosenIn(c, i);
-                const label = c.level < row.level ? `${row.skills.map((s) => SKILLS[s].name).join(' or ')}: opens at level ${row.level}` : `${row.skills.map((s) => SKILLS[s].name).join(' or ')}: choose one in the skill tree`;
-                return (
-                  <div key={i} style={css({ width: 48 })}>
-                    <SkillTile id={id} run={run} size={48} lockedLabel={id ? undefined : label} />
-                  </div>
-                );
-              })}
+              {CLASS_SKILLS[c.classId].map((id) => (
+                <div key={id} style={css({ width: 48 })}>
+                  <SkillTile id={id} run={run} size={48} />
+                </div>
+              ))}
             </div>
           </div>
 

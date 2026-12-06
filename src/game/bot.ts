@@ -1,12 +1,12 @@
 /**
  * The balance bot: plays a climber by its own rules of thumb (points by `ORDER`,
- * skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks.
+ * skills by `BOT_SKILLS`, gear by `buildWorth`) for the balance and progression checks.
  * Nothing in the UI may use it.
  */
 
-import { GEAR_LINES, SKILLS, SKILL_ROWS, TOWERS, TOWER_ORDER, blockShare, floorDepth, formsOf, hitSize } from './data';
+import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWERS, TOWER_ORDER, alterationsOf, blockShare, floorDepth, formsOf, hitSize, trainCost, xpToNext } from './data';
 import type { CooldownSkillId, SkillId, TowerRule } from './data';
-import { allocate, beginClimb, buyRank, buySig, resetTree, cleaveEvery, enterTower, hero, heroStats, levelUp, reforge, setForm, skillCooldown, tidySkills, skillNumbers, step, unspentPoints, uses } from './sim';
+import { allocate, beginClimb, buyRank, buySig, cleaveEvery, enterTower, hero, heroStats, learn, levelUp, rankUp, ranked, reforge, setForm, skillCooldown, skillNumbers, skillPoints, skillPointsInAll, skillRankProblem, step, train, unspentPoints, uses } from './sim';
 import type { Character, ClassId, Game, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 
@@ -35,7 +35,7 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
   },
 };
 
-/** The first tower: what a tower not named in `ORDER` or `BOT_PICKS` falls back to. */
+/** The first tower: what a tower not named in `ORDER` falls back to. */
 const FIRST = TOWER_ORDER[0];
 
 /** Point orders laid over `ORDER` while measuring (the tuning suite's lens; never set by the game). */
@@ -44,10 +44,10 @@ export function overrideBotOrder(o: Partial<Record<ClassId, Record<string, StatI
   orderOverride = o ?? {};
 }
 
-/** Skill picks laid over `BOT_PICKS` while measuring, per tower or `*` for every tower (the tuning suite's lens; never set by the game). */
-let picksOverride: Partial<Record<ClassId, Record<string, SkillId[]>>> = {};
-export function overrideBotPicks(o: Partial<Record<ClassId, Record<string, SkillId[]>>> | null) {
-  picksOverride = o ?? {};
+/** A skill order laid over `BOT_SKILLS` while measuring (the tuning suite's lens; never set by the game). */
+let skillsOverride: Partial<Record<ClassId, SkillId[]>> = {};
+export function overrideBotSkills(o: Partial<Record<ClassId, SkillId[]>> | null) {
+  skillsOverride = o ?? {};
 }
 
 function orderFor(classId: ClassId, towerId: string): StatId[] {
@@ -61,56 +61,80 @@ function spreadOf(order: StatId[], total: number): Record<StatId, number> {
   return out;
 }
 
-/** Damage of the timed skills, as a multiple of power (0 for those that do not hit). Keyed by skill, so a new one needs an entry. */
-function spellHits(n: ReturnType<typeof skillNumbers>): Record<CooldownSkillId, number> {
-  return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb, warcry: 0, ward: 0, secondwind: 0, bulwark: 0 };
+/** Damage of the timed skills at a climber's ranks, as a multiple of power (0 for those that do not hit). Keyed by skill, so a new one needs an entry. */
+function spellHits(ranks: Record<string, number>): Record<CooldownSkillId, number> {
+  return { bash: skillNumbers().bash, ember: ranked(ranks, 'ember'), frost: ranked(ranks, 'frost'), meteor: ranked(ranks, 'meteor'), ward: 0, secondwind: 0, bulwark: 0 };
 }
 
 /**
- * Which skill the bot chooses in each row of the tree, by tower: the first of
- * a row's skills listed here wins. A rule of thumb like buildWorth, checked
- * against forecasts of each row's two skills rather than worked out.
+ * What the bot spends its skill points on, in this order: one of the class's
+ * five is a rank in it, an alteration is learning it. It keeps its points for
+ * the next entry, and past the end of the list it levels its skills evenly
+ * and then learns what is left. A rule of thumb like `buildWorth`, to be
+ * checked against journeys, not worked out.
  */
-export const BOT_PICKS: Record<ClassId, Record<string, SkillId[]>> = {
-  knight: {
-    crooked: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
-    fangs: ['bash', 'ironwill', 'secondwind', 'bulwark', 'rend'],
-  },
-  spellwright: {
-    // Glacial Tomb over Frost Script: freezing the Bell Warden keeps the Spire's boss from becoming a wall.
-    crooked: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
-    fangs: ['siphon', 'tomb', 'storm', 'lifebind', 'quicken'],
-    // The sea mends unless the enemy burns: Wildfire's burns hold it off.
-    beacon: ['siphon', 'tomb', 'storm', 'lifebind', 'wildfire'],
-    // The Needle's echoes lift every row; forecasts still put Siphon Verse (echoed hits leech too) and Storm Canto ahead.
-  },
+export const BOT_SKILLS: Record<ClassId, SkillId[]> = {
+  knight: ['rend', 'cleave', 'secondwind', 'bulwark', 'bash', 'warcry', 'ironwill', 'cleave', 'secondwind', 'riposte', 'bulwark', 'cleave', 'executioner'],
+  spellwright: ['siphon', 'ember', 'tomb', 'meteor', 'lifebind', 'storm', 'wildfire', 'ember', 'meteor', 'quicken'],
 };
+
+/**
+ * How the bot shares its experience between levels and training: it trains
+ * when the next training costs no more than this many times the next level,
+ * and waits for whichever it is after.
+ */
+const TRAIN_BIAS = 1;
 
 /** What the bot would need to play a class well: an empty list means it knows the class. */
 export function botGaps(classId: ClassId): string[] {
   const gaps: string[] = [];
   if (!ORDER[classId]?.[FIRST]?.length) gaps.push('no point order in ORDER');
-  const picks = BOT_PICKS[classId];
-  if (!picks || !Object.keys(picks).length) gaps.push('no skill picks in BOT_PICKS');
-  for (const id of Object.values(picks ?? {}).flat()) if (!SKILL_ROWS[classId].some((r) => r.skills.includes(id))) gaps.push(`BOT_PICKS names ${id}, which is not in the tree`);
+  const order = BOT_SKILLS[classId];
+  if (!order?.length) gaps.push('no skill order in BOT_SKILLS');
+  for (const id of order ?? []) if (SKILLS[id]?.classId !== classId) gaps.push(`BOT_SKILLS names ${id}, which is not one of the class's skills`);
   return gaps;
 }
 
-/**
- * Choose a skill in every open row of the tree that has none yet. A tower that
- * wants other picks than the ones made is worth a tree reset, as a sensible
- * player would pay for one on arriving there.
- */
-function fillTree(g: Game) {
+/** Spend the banked experience: levels and trainings, the cheaper first (`TRAIN_BIAS`). */
+function spendXp(g: Game) {
   const c = hero(g);
-  const towerId = g.run?.towerId ?? g.save.towerId;
-  const over = picksOverride[c.classId];
-  const wanted = over?.[towerId] ?? over?.['*'] ?? BOT_PICKS[c.classId][towerId] ?? BOT_PICKS[c.classId][FIRST];
-  const differs = c.skills.some((id) => SKILL_ROWS[c.classId].some((r, i) => i > 0 && r.skills.includes(id) && wanted.find((w) => r.skills.includes(w)) !== id));
-  if (differs) resetTree(g);
-  // What is chosen stays (the bot never pays for a reset); a row the list does not name gets its first skill.
-  const rest = SKILL_ROWS[c.classId].map((r) => r.skills[0]);
-  c.skills = tidySkills(c.classId, c.level, [...c.skills, ...wanted, ...rest]);
+  for (;;) {
+    const level = c.level >= LEVEL_CAP ? Infinity : xpToNext(c.level);
+    const next = trainCost(c.trained);
+    // A training the gold cannot pay for does not hold the levels up.
+    const training = c.trained < skillPointsInAll(c.classId) && g.save.gold >= next.gold ? next.xp : Infinity;
+    if (level === Infinity && training === Infinity) return;
+    if (training <= level * TRAIN_BIAS ? train(g) : levelUp(g)) return;
+  }
+}
+
+/** What the next skill point goes to: the next entry of the order not yet bought, then the lowest rank, then any alteration left. */
+function nextSkill(c: Character): SkillId | null {
+  const order = skillsOverride[c.classId] ?? BOT_SKILLS[c.classId];
+  // Walk the list, counting what the climber already has: the nth mention of a skill is its rank n + 1.
+  const seen: Record<string, number> = {};
+  for (const id of order) {
+    if (SKILLS[id].alters) {
+      if (!c.skills.includes(id)) return id;
+    } else {
+      seen[id] = (seen[id] ?? 1) + 1;
+      if ((c.skillRanks[id] ?? 1) < seen[id] && !skillRankProblem({ ...c, trained: Infinity }, id)) return id;
+    }
+  }
+  const five = [...CLASS_SKILLS[c.classId]].sort((a, b) => (c.skillRanks[a] ?? 1) - (c.skillRanks[b] ?? 1));
+  const low = five.find((id) => !skillRankProblem({ ...c, trained: Infinity }, id));
+  if (low) return low;
+  return (CLASS_SKILLS[c.classId].flatMap((id) => alterationsOf(id)).find((a) => !c.skills.includes(a.id))?.id as SkillId | undefined) ?? null;
+}
+
+/** Spend skill points down the order; a point short of the next entry is kept for it. */
+function spendSkillPoints(g: Game) {
+  const c = hero(g);
+  while (skillPoints(c) > 0) {
+    const id = nextSkill(c);
+    if (!id) return;
+    if (SKILLS[id].alters ? learn(g, id) : rankUp(g, id)) return;
+  }
 }
 
 /**
@@ -122,10 +146,10 @@ function fillTree(g: Game) {
 export function buildWorth(c: Character, heft?: number, rule?: TowerRule): number {
   const s = heroStats(c, rule);
   let hits = s.speed * (1 + (s.crit / 100) * (1 + s.fx.critDamage));
-  if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + skillNumbers().cleave) / cleaveEvery(s);
-  if (uses(c, 'storm')) hits *= 1 + skillNumbers().storm / SKILLS.storm.nth!;
+  if (uses(c, 'cleave')) hits *= (cleaveEvery(s) - 1 + ranked(s.ranks, 'cleave')) / cleaveEvery(s);
+  if (uses(c, 'storm')) hits *= 1 + ranked(s.ranks, 'storm') / SKILLS.storm.nth!;
   let spells = 0;
-  const hit: Partial<Record<string, number>> = spellHits(skillNumbers());
+  const hit: Partial<Record<string, number>> = spellHits(s.ranks);
   for (const id of c.skills) if (hit[id]) spells += (hit[id] * (1 + s.fx.spellPower)) / skillCooldown(s, id);
   const blocked = blockShare(s.armor, heft);
   // Fury is worth about a third of its top value over a fight; reflect pays out on what armor stops.
@@ -190,12 +214,11 @@ export function chooseForms(g: Game) {
   for (const piece of PIECES) if (c.form[piece] !== best[piece]) setForm(g, piece, best[piece]);
 }
 
-/** What a sensible player does at the gate: buy levels, spend points, buy what the materials allow, take the forms that suit. */
+/** What a sensible player does at the gate: buy levels and training, spend skill and stat points, buy what the materials allow, take the forms that suit. */
 export function manage(g: Game) {
   const c = hero(g);
-  // Every level the banked experience buys (a level is never worth holding back from).
-  while (!levelUp(g));
-  fillTree(g);
+  spendXp(g);
+  spendSkillPoints(g);
   // Spread every point the way this tower's order says (points move freely).
   const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);
   const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);

@@ -1,32 +1,36 @@
 /**
- * The build planner window: points, skills, gear and tree resets, forecast before they
- * are applied. Its draft lives in `ui.planner` in the store.
+ * The build planner window: levels, skill training, and the points and gear forms that
+ * are forecast before they are applied. Its draft lives in `ui.planner` in the store.
  */
 
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, FORMS, LEVEL_CAP, POINTS_PER_LEVEL, POINT_SHARE, SKILLS, SKILL_ROWS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, growthNext, pointsText, rowOf, rowsOpen, statText, xpToNext } from '../game/data';
+import { CLASSES, CLASS_SKILLS, FORMS, LEVEL_CAP, POINTS_PER_LEVEL, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, pointsText, statText, trainCost, xpToNext } from '../game/data';
 import { RUN_CHOICES, buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import type { TowerRule } from '../game/data';
 import {
   applyBuild,
   buildProblem,
-  chosenIn,
   currentRoom,
   hitHere,
-  needsReset,
-  resetCost,
   skillText,
-  unchosenRows,
+  rankGain,
+  rankOf,
+  rankUp,
+  learn,
+  learnProblem,
+  skillPoints,
+  skillPointsInAll,
+  skillRankProblem,
+  train,
+  trainProblem,
   weighedStats,
   hero,
   heroStats,
   levelProblem,
   levelUp,
   atGate,
-  skillKnown,
-  tidySkills,
 } from '../game/sim';
 import type { BonusStat, Build, Character, HeroStats, StatId } from '../game/types';
 import { BONUS_STATS, PIECES, STAT_IDS } from '../game/types';
@@ -49,7 +53,7 @@ function planBuild(plan: Plan): Build {
     const f = FORMS[plan.form[piece]];
     if (f && f.classId === c.classId && f.piece === piece) form[piece] = f.id;
   }
-  return { points: { ...plan.points }, skills: plan.skills.filter((id) => SKILLS[id]?.classId === c.classId), form };
+  return { points: { ...plan.points }, form };
 }
 
 const MAX_KEPT = 3;
@@ -57,7 +61,7 @@ const MAX_KEPT = 3;
 const MAX_END_ROWS = 5;
 
 function copyPlan(plan: Plan): Plan {
-  return { points: { ...plan.points }, skills: [...plan.skills], form: { ...plan.form } };
+  return { points: { ...plan.points }, form: { ...plan.form } };
 }
 
 function statValue(stats: HeroStats, stat: BonusStat): number {
@@ -186,11 +190,6 @@ function PointRow({ plan, stat, left, bars }: { plan: Plan; stat: StatId; left: 
   );
 }
 
-/** "A, B and C" */
-function listNames(names: string[]): string {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
 function share(part: number, whole: number): string {
   const pct = (part / whole) * 100;
   return part > 0 && pct < 1 ? '<1%' : part < whole && pct > 99 ? '>99%' : `${Math.round(pct)}%`;
@@ -271,7 +270,7 @@ export function Planner() {
   // The body shows the save, its own draft and forecasts, never the climb itself
   // (only whether it is at the gate), so it only redraws when one of those changed.
   // The strip in the header is the one part that follows the climb.
-  const inputs = plan ? `${changeCount()}|${atGate(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns, ui.treeRow])}|${saveShown()}` : '';
+  const inputs = plan ? `${changeCount()}|${atGate(game)}|${game.run?.towerId}|${JSON.stringify([ui.layout, plan, ui.kept, ui.plannerRuns, ui.skillShown])}|${saveShown()}` : '';
   const shown = useRef('');
   const same = shown.current === inputs;
   shown.current = inputs;
@@ -327,45 +326,148 @@ function LiveStrip() {
   );
 }
 
-/** The row of the tree the planner describes: the one last clicked, else one waiting for a choice, else the next to open. */
-function shownRow(c: Character): number {
-  const rows = SKILL_ROWS[c.classId];
-  if (ui.treeRow !== null && ui.treeRow < rows.length) return ui.treeRow;
-  const waiting = unchosenRows(c);
-  if (waiting.length) return waiting[0];
-  return Math.min(rows.length - 1, rowsOpen(c.classId, c.level));
+/** The skill the planner describes: the one last clicked, else the first there is something to buy for, else the class's own. */
+function shownSkill(c: Character): string {
+  const all = CLASS_SKILLS[c.classId].flatMap((id) => [id as string, ...alterationsOf(id).map((a) => a.id as string)]);
+  if (ui.skillShown && all.includes(ui.skillShown)) return ui.skillShown;
+  return all.find((id) => !(SKILLS[id].alters ? learnProblem(c, id) : skillRankProblem(c, id))) ?? all[0];
 }
 
-/** The two skills of a row side by side, with the numbers the plan would give them. */
-function RowCard({ row, draft, build, onPick }: { row: number; draft: Character; build: Build; onPick: (id: string) => void }) {
+/** One skill in full: what it does now, what the next rank or learning it brings, and the button that buys it. */
+function SkillCard({ id }: { id: string }) {
   const c = hero(game);
-  const def = SKILL_ROWS[c.classId][row];
-  const open = c.level >= def.level;
-  const trunk = def.skills.length === 1;
-  const chosen = chosenIn(c, row);
-  const note = trunk ? 'Your class’s own skill, always in use.' : !open ? `Opens at level ${def.level}.` : chosen ? 'Chosen. Swapping it resets the tree.' : 'Choose one. It stays until a tree reset.';
+  const skill = SKILLS[id];
+  const heft = hitHere(game);
+  const stats = heroStatsNow();
+  if (skill.alters) {
+    const learned = c.skills.includes(id);
+    const problem = learnProblem(c, id);
+    const cost = skill.cost ?? 0;
+    return (
+      <div class="plan-rowcard">
+        <div class="plan-rowcard-head">
+          <span class="row-between baseline">
+            <span class="pix12 amber">{skill.name}</span>
+            <span class="muted fs14">{learned ? 'Learned' : `Alters ${SKILLS[skill.alters].name}`}</span>
+          </span>
+        </div>
+        <div class="fs15 soft">{skillText(c, id, stats, heft)}</div>
+        {!learned && (
+          <div class="level-row">
+            <span class="grow muted fs14">Stays learned.</span>
+            <button
+              type="button"
+              class={`btn small ${problem ? '' : 'primary'}`}
+              disabled={!!problem}
+              onClick={() => act(() => void learn(game, id))}
+              {...tipProps(`Learn ${skill.name}`, problem ?? `Costs ${cost} of your ${skillPoints(c)} skill points.`)}
+            >
+              Learn · {cost} points
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  const rank = rankOf(c.skillRanks, id);
+  const problem = skillRankProblem(c, id);
+  const gain = rankGain(c, id, stats, heft);
   return (
     <div class="plan-rowcard">
       <div class="plan-rowcard-head">
-        <span class="pix12 amber">{trunk ? def.role : `Level ${def.level} · ${def.role}`}</span>
-        <span class="muted">{note}</span>
+        <span class="row-between baseline">
+          <span class="pix12 amber">{skill.name}</span>
+          <span class="muted fs14">
+            Rank {rank} of {SKILL_MAX_RANK}
+          </span>
+        </span>
       </div>
-      <div class={`plan-rowcard-pair ${trunk ? 'single' : ''}`}>
-        {def.skills.map((id) => {
-          const planned = build.skills.includes(id);
-          const tag = !open ? '' : chosen === id ? 'In use' : planned ? 'Planned' : '';
+      <div class="fs15 soft">{skillText(c, id, stats, heft)}</div>
+      {rank < SKILL_MAX_RANK && (
+        <div class="level-row">
+          <span class="grow muted fs14">
+            Rank {rank + 1}: {gain || 'a little more of the same'}.
+          </span>
+          <button
+            type="button"
+            class={`btn small ${problem ? '' : 'primary'}`}
+            disabled={!!problem}
+            onClick={() => act(() => void rankUp(game, id))}
+            {...tipProps(`${skill.name}, rank ${rank + 1}`, problem ?? `Costs 1 of your ${skillPoints(c)} skill points.`)}
+          >
+            Rank up · 1 point
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The climber's skills: all five fight from the start. Training turns
+ * experience and gold into skill points; a point raises a skill a rank, and
+ * a few buy an alteration that changes what a skill does. Bought at once,
+ * like a level: nothing here is part of the draft.
+ */
+function SkillsBlock() {
+  const c = hero(game);
+  const points = skillPoints(c);
+  const done = c.trained ?? 0;
+  const all = done >= skillPointsInAll(c.classId);
+  const cost = trainCost(done);
+  const problem = trainProblem(c, game.save.gold);
+  const shown = shownSkill(c);
+  const show = (id: string) => act(() => { ui.skillShown = id; });
+  return (
+    <section class={`block plan-skills ${points > 0 ? 'todo' : ''}`}>
+      <div class="row-between">
+        <h2>{skillsTitle(c.classId)}</h2>
+        <span class={points > 0 ? 'points' : 'muted fs14'}>{points > 0 ? `${points} skill ${points === 1 ? 'point' : 'points'} to spend` : 'All in use, always'}</span>
+      </div>
+      <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${CLASS_SKILLS[c.classId].length}, minmax(0, 1fr))` })}>
+        {CLASS_SKILLS[c.classId].map((id) => {
+          const rank = rankOf(c.skillRanks, id);
           return (
-            <button key={id} type="button" class={`plan-rowcard-skill ${planned ? 'on' : ''}`} disabled={!open || trunk} aria-pressed={planned} onClick={() => onPick(id)}>
-              <span class="row-between baseline">
-                <span class="pix12">{SKILLS[id].name}</span>
-                <span class="fs14 muted">{tag}</span>
+            <div key={id} class={`plan-row ${shown === id ? 'shown' : ''}`}>
+              <div class="pick on">
+                <SkillTile id={id} size={46} selected={shown === id} onClick={() => show(id)} />
+              </div>
+              <span class="pick-tag">
+                Rank {rank}
               </span>
-              <span class="fs15 soft">{skillText(draft, id, undefined, hitHere(game))}</span>
-            </button>
+              <div class="plan-alts">
+                {alterationsOf(id).map((a) => (
+                  <div key={a.id} class={`pick ${c.skills.includes(a.id) ? 'on' : ''}`}>
+                    <SkillTile id={a.id} size={30} selected={shown === a.id} onClick={() => show(a.id)} />
+                  </div>
+                ))}
+              </div>
+            </div>
           );
         })}
       </div>
-    </div>
+      <SkillCard id={shown} />
+      {!all && (
+        <div class="level-row">
+          <span class="grow muted fs14">
+            Training {done + 1}: a skill point for {fmt(cost.xp)} XP and{' '}
+            <span class="plan-price">
+              <Coin size={12} /> {fmt(cost.gold)}
+            </span>
+            .
+          </span>
+          <button
+            type="button"
+            class={`btn small ${problem ? '' : 'primary'}`}
+            disabled={!!problem}
+            onClick={() => act(() => void train(game))}
+            {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.`)}
+          >
+            Train
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -383,7 +485,6 @@ function PlannerBody({ plan }: { plan: Plan }) {
 
   const budget = (c.level - 1) * POINTS_PER_LEVEL;
   const left = budget - STAT_IDS.reduce((n, s) => n + plan.points[s], 0);
-  const rows = SKILL_ROWS[c.classId];
 
   const runs = ui.plannerRuns;
   const now = forecastFor(null, runs);
@@ -392,37 +493,17 @@ function PlannerBody({ plan }: { plan: Plan }) {
   const planLines = now && planned ? readings(planned, now) : null;
   const done = Math.min(runs, now?.climbs ?? 0, planned?.climbs ?? 0);
 
-  const problem = buildProblem(game, build, true);
-  // Swapping a skill chosen in the tree resets the tree as the plan is applied.
-  const resetting = needsReset(game, build);
-  const resetGold = resetCost(c);
-  // Skills the plan chooses in rows still empty: applying makes them stay.
-  const choosing = build.skills.filter((id) => !c.skills.includes(id) && !chosenIn(c, rowOf(id)));
+  const problem = buildProblem(game, build);
   // The plan is what the climber has on now.
   const settled = !changed;
-  const note = settled ? 'Change something on the left to compare it with what you have now.' : problem ?? 'Applying puts these points, skills and forms on your climber.';
-  const notes = [
-    !settled && !problem && resetting ? `Applying resets the skill tree for ${fmt(resetGold)} gold (the next reset costs ${fmt(resetGold * 2)}) and chooses ${listNames(build.skills.filter((id) => rowOf(id) > 0).map((id) => SKILLS[id].name))}.` : '',
-    !settled && !problem && !resetting && choosing.length > 0 ? `${listNames(choosing.map((id) => SKILLS[id].name))} ${choosing.length === 1 ? 'stays' : 'stay'} chosen until a tree reset.` : '',
-    // A reset says what applying does already.
-    resetting && !problem ? '' : note,
-  ].filter(Boolean);
+  const note = settled ? 'Change something on the left to compare it with what you have now.' : problem ?? 'Applying puts these points and forms on your climber.';
+  const notes = [note];
 
   const isKept = ui.kept.some((k) => buildKey(c, towerId, planBuild(k)) === buildKey(c, towerId, build));
 
-  // Choosing a skill puts down the other one in its row, as in the tree.
-  const pick = (id: string) =>
-    act(() => {
-      if (!skillKnown(c, id)) return;
-      plan.skills = tidySkills(c.classId, c.level, [id, ...plan.skills.filter((s) => rowOf(s) !== rowOf(id))]);
-      ui.treeRow = rowOf(id);
-    });
-  const cardRow = shownRow(c);
-
-  // What the plan still leaves undone of what the build bar counts (points, open rows):
-  // each box glows until the plan fills it, and Apply glows once the plan has filled them all.
-  const waitingRows = rows.filter((row, i) => c.level >= row.level && !chosenIn({ classId: c.classId, skills: build.skills }, i)).length;
-  const planDone = left <= 0 && waitingRows === 0;
+  // What the plan still leaves undone of what the build bar counts: the points box glows
+  // until the plan places them, and Apply glows once it has.
+  const planDone = left <= 0;
   const applyNext = planDone && !settled && !problem && chores().length > 0;
 
   return (
@@ -438,42 +519,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 <PointRow key={stat} plan={plan} stat={stat} left={left} bars={bars} />
               ))}
             </section>
-            <section class={`block ${waitingRows > 0 ? 'todo' : ''}`}>
-              <div class="row-between">
-                <h2>{skillsTitle(c.classId)}</h2>
-                <span
-                  class="muted fs14 plan-reset-price"
-                  {...tipProps(
-                    'Tree reset',
-                    `A skill chosen in the tree stays until the tree is reset. Pick the other skill of a chosen row to try it here; applying it resets the tree for ${fmt(resetGold)} gold. Each reset doubles the price of the next, the first clear of each tower halves it again, and it grows with your level.`,
-                  )}
-                >
-                  Reset <Coin size={12} /> {fmt(resetGold)}
-                </span>
-              </div>
-              <div class="plan-rows" style={css({ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` })}>
-                {rows.map((row, i) => {
-                  const open = c.level >= row.level;
-                  const chosen = chosenIn(c, i);
-                  const planned = chosenIn({ classId: c.classId, skills: build.skills }, i);
-                  const state = !open ? 'locked' : !chosen && !planned ? 'waiting' : chosen && planned !== chosen ? 'swap' : '';
-                  return (
-                    <div key={i} class={`plan-row ${state} ${state === 'waiting' ? 'todo' : ''} ${cardRow === i ? 'shown' : ''}`}>
-                      {row.skills.map((id) => {
-                        const on = build.skills.includes(id);
-                        return (
-                          <div key={id} class={`pick ${on ? 'on' : ''}`}>
-                            <SkillTile id={id} size={46} selected={on} onClick={() => (open ? pick(id) : act(() => { ui.treeRow = i; }))} />
-                          </div>
-                        );
-                      })}
-                      <span class="pick-tag">{!open ? `Level ${row.level}` : state === 'waiting' ? 'Choose' : state === 'swap' ? 'Reset' : row.role}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <RowCard row={cardRow} draft={draft} build={build} onPick={pick} />
-            </section>
+            <SkillsBlock />
           </div>
 
           <div class="planner-col">
@@ -482,7 +528,7 @@ function PlannerBody({ plan }: { plan: Plan }) {
                 <h2>Gear</h2>
                 <span class="row8">
                   <span class="muted fs14">Click a form to try it</span>
-                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for raising your gear and resetting the skill tree. Every climb earns more.')}>
+                  <span class="plan-purse-gold" {...tipProps('Gold', 'What you have for raising your gear and for training. Every climb earns more.')}>
                     <Coin size={16} />
                     {fmt(game.save.gold)}
                   </span>
@@ -623,14 +669,14 @@ function PlannerBody({ plan }: { plan: Plan }) {
                   disabled={settled || !!problem}
                   onClick={() =>
                     act(() => {
-                      if (applyBuild(game, build, true)) {
+                      if (applyBuild(game, build)) {
                         ui.planner = currentPlan();
-                        toast(`${resetting ? `Skill tree reset for ${fmt(resetGold)} gold. ` : ''}Build applied.`);
+                        toast('Build applied.');
                       }
                     })
                   }
                 >
-                  {!settled && resetting ? `Reset tree and apply` : 'Apply this build'}
+                  Apply this build
                 </button>
                 <button type="button" class="btn" disabled={settled} onClick={() => act(() => { ui.planner = currentPlan(); })}>
                   Reset

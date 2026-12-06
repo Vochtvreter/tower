@@ -3,7 +3,7 @@
  * (enemies, moves, effects, the log) and the game.
  */
 
-import type { CooldownSkillId, NthSkillId } from './data';
+import type { AlteredMoveId, CooldownSkillId, NthSkillId } from './data';
 
 export type ClassId = 'knight' | 'spellwright';
 /** Stats the player can put points into. */
@@ -61,8 +61,12 @@ export interface Character {
   xp: number;
   /** Stat points the player has spent. */
   points: Record<StatId, number>;
-  /** The skills in use: the one chosen in each open row of the skill tree, in tree order. */
+  /** The skills in use: the class's five, and every alteration learned for them. */
   skills: string[];
+  /** The rank of each of the five skills, by skill id. One not named is at rank 1. */
+  skillRanks: Record<string, number>;
+  /** Trainings done: every one gave a skill point. What is not spent on ranks and alterations is free to spend. */
+  trained: number;
   /** The form each piece is in (an id in `FORMS`): the build choice gear gives. Free to change at the gate. */
   form: Record<Piece, string>;
   /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */
@@ -75,12 +79,10 @@ export interface Character {
   mats: Record<string, number>;
   /** Kills of each monster since it last dropped its rare, for the guarantee. */
   dry: Record<string, number>;
-  /** Tree resets that still count towards the price of the next: one per reset, less one for each tower cleared for the first time. */
-  treeResets: number;
 }
 
-/** The parts of a climber the player chooses: stat points, skills and the forms of the gear. */
-export type Build = Pick<Character, 'points' | 'skills' | 'form'>;
+/** The parts of a climber the player is free to change: stat points and the forms of the gear. */
+export type Build = Pick<Character, 'points' | 'form'>;
 
 export interface TowerProgress {
   /** Highest floor reached (1-based), 0 if never entered. */
@@ -120,7 +122,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 10;
+  version: 11;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -200,10 +202,11 @@ export interface Fx {
 /**
  * A move the climber just made: the plain attack, every skill that fires (on
  * a cooldown or every so many hits, read from the skills' kinds in data.ts),
- * and the block a raised Bulwark makes. The room view plays the matching
+ * the alterations that change how a skill's move looks (Cleave with Rend is
+ * a 'rend'), and the block a raised Bulwark makes. The room view plays the matching
  * class animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId;
+export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId | AlteredMoveId;
 
 export interface Act {
   id: number;
@@ -294,8 +297,10 @@ export interface Run {
   /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
   cleave?: number;
   cds: Record<string, number>;
+  /** Seconds Quickened Ink still hurries the other spells. Missing in older saves. */
+  quick?: number;
   bulwark: boolean;
-  /** Blows the raised Bulwark still holds after the next (armor makes it hold more), and the fraction carried to the next raise. Missing in older saves. */
+  /** Blows the raised Bulwark still holds after the next, and the fraction carried to the next raise (`bulwarkBlows` need not be whole). Missing in older saves. */
   bulwarkHolds?: number;
   bulwarkCarry?: number;
   /** Last Stand has saved the climber already on this climb. */
@@ -346,4 +351,6 @@ export interface HeroStats {
   regen: number;
   /** What the gear does beyond stats. */
   fx: Effects;
+  /** The climber's skill ranks, by skill id (one not named is at rank 1). */
+  ranks: Record<string, number>;
 }
