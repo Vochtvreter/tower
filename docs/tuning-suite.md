@@ -17,8 +17,8 @@ takes about 20 minutes, one change usually moves several things at once,
 and an experiment today means patching a source file, running it and
 patching it back. The suite should let a session:
 
-1. **Look up** what a dial moves: "what does `POINT_VALUE.speed` change, and
-   where?"
+1. **Look up** what a dial moves: "what does `class.knight.growth.speed` change,
+   and where?"
 2. **Look up** what moves a result: "the Spellwright's Ziggurat XP a minute is
    3x the Knight's: which dials move that, and what else do they move?"
 3. **Try** a change without touching the code, on many settings at once.
@@ -356,9 +356,10 @@ with the dials as the code names them today:
 
 **1. Classes and stats**
 - Base stats per class: `CLASSES.<class>.base` (health, armor, power, speed)
-- What a stat point is worth: `POINT_VALUE` (health 225, armor 40, power 24,
-  speed 0.3), and the rework's `pointScale` (all stats) and `pointMult`
-  (per stat, e.g. `{"speed": 0.5}`; an experiment dial)
+- What a level gives: growth per class and stat, `class.<class>.growth.<stat>`,
+  bent by `GROWTH_CURVE`; levels are bought with banked XP up to `LEVEL_CAP`
+  (`POINT_VALUE` and the `point.<stat>` dials went with the level stage)
+- What a stat point is worth: `POINT_SHARE` (2% of the stat's total a point)
 - Points per level: `POINTS_PER_LEVEL`
 - Stat curves (new dials). Today each stat grows in a straight line. Give
   each stat a curve shape: a knee (as a multiple of base) and a falloff above
@@ -867,7 +868,7 @@ as plain JSON). Nothing in this plan changes
 ## Open questions for the owner
 
 1. Which dials are owner-held (never moved by a search without asking)? For
-   example `POINT_VALUE`, the class bases, the tower rules.
+   example `POINT_SHARE`, the class growth, the class bases, the tower rules.
 2. The outlier margins: `outlierRatio`, `outlierMinutes`, `outlierSeeds`
    and `paceBound` (the plan's suggestions are 1.5x, 15 game minutes, three
    seeds in four, and 1.6x). Which of the other `RULES` are hard limits and

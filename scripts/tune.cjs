@@ -7,7 +7,7 @@
 //   node scripts/tune.cjs fixtures --seeds 6 --out fx.json  # baseline journeys and a save at every tower's door
 //   node scripts/tune.cjs run --set set.json --seeds 6 --json out.json
 //   node scripts/tune.cjs run --fixtures fx.json --from ziggurat --set '{"WEIGH":0.15}'
-//   node scripts/tune.cjs sens --fixtures fx.json --from ziggurat --dials 'WEIGH,point.speed,enemy.scarab.*'
+//   node scripts/tune.cjs sens --fixtures fx.json --from ziggurat --dials 'WEIGH,POINT_SHARE,enemy.scarab.*'
 //   node scripts/tune.cjs probe --fixtures fx.json --from ziggurat   # every fight, by monster: time, swings, blocks, XP a second
 //   node scripts/tune.cjs leans --fixtures fx.json --from needle   # every point lean the bot could take in a tower, played
 //   node scripts/tune.cjs outliers --in out.json          # or --fixtures fx.json, or after run/sens with --outliers
