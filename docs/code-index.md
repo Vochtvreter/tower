@@ -142,7 +142,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `equipItem`, `unequipSlot`, `findItem`, `chooseSkill`, `resetProblem`, `resetTree`, `needsReset`, `buildProblem`, `applyBuild`
 - **skills.ts** (160 lines): Skills and the skill tree: the numbers every skill works with, and which skills a climber may use. Changing the tree for gold is in `sim.ts`.
   - Exports: `skillNumbers`, `uses`, `unhandled`, `skillKnown`, `tidySkills`, `chosenIn`, `unchosenRows`, `chooseProblem`, `resetCost`
-- **stats.ts** (203 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+- **stats.ts** (211 lines): The climber's stats, with what is worn and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
   - Exports: `weighedStats`, `pointShare`, `skillLean`, `heroStats`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `skillText`
 - **tuning.ts** (149 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
