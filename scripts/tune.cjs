@@ -214,24 +214,46 @@ function summary(journeys, m) {
  * leftover's slow drift along the climb (a rolling median) is the class's
  * trend, which is allowed; what stands out from it is the outlier.
  */
-function outliers(journeys, m, o) {
+/** Minutes on each floor of every tower every class reached on this seed (a stalled tower ends the list). */
+function floorPieces(js, towers) {
+  const pieces = [];
+  for (const t of towers) {
+    const legs = js.map((j) => j.legs.find((l) => l.towerId === t));
+    if (legs.some((l) => !l)) break;
+    const n = Math.min(...legs.map((l) => l.floors.length));
+    for (let f = 0; f < n; f++) pieces.push({ id: `${t} F${f + 1}`, v: legs.map((l) => l.floors[f]), scale: legs.map(() => 1) });
+    if (legs.some((l) => !l.cleared)) break;
+  }
+  return pieces;
+}
+
+/**
+ * Minutes per 1,000 XP in each tower: how slowly each class levels there.
+ * The cost of a slow tower is the minutes its XP would have taken at the
+ * expected rate, subtracted from the minutes it did take.
+ */
+function xpPieces(js, towers) {
+  const pieces = [];
+  for (const t of towers) {
+    const legs = js.map((j) => j.legs.find((l) => l.towerId === t));
+    if (legs.some((l) => !l || l.xp <= 0 || l.minutes <= 0)) break;
+    pieces.push({ id: `${t} XP`, v: legs.map((l) => (1000 * l.minutes) / l.xp), scale: legs.map((l) => l.xp / 1000) });
+    if (legs.some((l) => !l.cleared)) break;
+  }
+  return pieces;
+}
+
+function outliers(journeys, m, o, measure = 'floors') {
   const classes = [...new Set(journeys.map((j) => j.classId))];
   const towers = towersIn(journeys, m.TOWER_ORDER);
   const seeds = [...new Set(journeys.map((j) => j.seed))];
   const flags = {};
-  const ln = (x) => Math.log(x + 1);
+  const ln = measure === 'floors' ? (x) => Math.log(x + 1) : (x) => Math.log(x);
+  const window = measure === 'floors' ? o.window : 1;
   for (const seed of seeds) {
     const js = classes.map((c) => journeys.find((j) => j.classId === c && j.seed === seed));
     if (js.some((j) => !j)) continue;
-    // Pieces every class has on this seed.
-    const pieces = [];
-    for (const t of towers) {
-      const legs = js.map((j) => j.legs.find((l) => l.towerId === t));
-      if (legs.some((l) => !l)) break;
-      const n = Math.min(...legs.map((l) => l.floors.length));
-      for (let f = 0; f < n; f++) pieces.push({ id: `${t} F${f + 1}`, v: legs.map((l) => (l.cleared || f < l.floors.length ? l.floors[f] : BUDGET)) });
-      if (legs.some((l) => !l.cleared)) break;
-    }
+    const pieces = measure === 'floors' ? floorPieces(js, towers) : xpPieces(js, towers);
     if (pieces.length < 3) continue;
     const y = classes.map((_, c) => pieces.map((p) => ln(p.v[c])));
     const row = classes.map(() => 0);
@@ -251,12 +273,12 @@ function outliers(journeys, m, o) {
     }
     for (let c = 0; c < classes.length; c++) {
       for (let p = 0; p < pieces.length; p++) {
-        const lo = Math.max(0, p - o.window), hi = Math.min(pieces.length, p + o.window + 1);
+        const lo = Math.max(0, p - window), hi = Math.min(pieces.length, p + window + 1);
         const near = res[c].slice(lo, hi).filter((_, i) => lo + i !== p);
         const trend = near.length ? median(near) : 0;
         const excess = res[c][p] - trend;
-        const expected = Math.exp(row[c] + col[p] + trend) - 1;
-        const cost = pieces[p].v[c] - expected;
+        const expected = measure === 'floors' ? Math.exp(row[c] + col[p] + trend) - 1 : Math.exp(row[c] + col[p] + trend);
+        const cost = (pieces[p].v[c] - expected) * pieces[p].scale[c];
         const key = `${classes[c]}|${pieces[p].id}`;
         const f = (flags[key] ??= { cls: classes[c], piece: pieces[p].id, order: p, seeds: 0, hits: 0, excess: [], cost: [], minutes: [] });
         f.seeds++;
@@ -273,17 +295,20 @@ function outliers(journeys, m, o) {
     .map((f) => ({ ...f, ratio: Math.exp(median(f.excess)), costMin: median(f.cost), mins: median(f.minutes) }))
     .sort((a, b) => b.costMin - a.costMin);
   const near = all
-    .filter((f) => !found.includes(f) && f.hits > 0)
+    .filter((f) => !found.some((x) => x.cls === f.cls && x.piece === f.piece) && f.hits > 0)
     .map((f) => ({ ...f, ratio: Math.exp(median(f.excess)), costMin: median(f.cost), mins: median(f.minutes) }))
     .sort((a, b) => b.hits / b.seeds - a.hits / a.seeds || b.costMin - a.costMin)
     .slice(0, 8);
-  const rowOf = (f) => [f.cls, f.piece, `${f.hits}/${f.seeds}`, `${fmt(f.ratio, 2)}x`, fmt(f.mins, 0), fmt(f.costMin, 0)];
-  const head = ['class', 'floor', 'seeds flagged', 'past own pace', 'minutes there', 'minutes it costs'];
-  let md = `### Outliers (past ${o.ratio}x its own pace, costing ${o.minutes}+ min, on ${Math.round(o.share * 100)}%+ of seeds)\n\n`;
+  const rowOf = (f) => [f.cls, f.piece, `${f.hits}/${f.seeds}`, `${fmt(f.ratio, 2)}x`, measure === 'floors' ? fmt(f.mins, 0) : `${+f.mins.toPrecision(2)}`, fmt(f.costMin, 0)];
+  const head = measure === 'floors' ? ['class', 'floor', 'seeds flagged', 'past own pace', 'minutes there', 'minutes it costs'] : ['class', 'tower', 'seeds flagged', 'slower levelling than own pace', 'minutes per 1,000 XP', 'minutes it costs'];
+  const what = measure === 'floors' ? 'Floors' : 'Levelling (minutes per 1,000 XP, by tower)';
+  let md = `### Outliers: ${what} (past ${o.ratio}x its own pace, costing ${o.minutes}+ min, on ${Math.round(o.share * 100)}%+ of seeds)\n\n`;
   md += found.length ? table(head, found.map(rowOf)) : 'None.';
   if (near.length) md += `\n\nNearly (flagged on some seeds):\n\n${table(head, near.map(rowOf))}`;
   return { md, found };
 }
+
+const bothOutliers = (journeys, m, o) => `${outliers(journeys, m, o, 'floors').md}\n\n${outliers(journeys, m, o, 'xp').md}`;
 
 /* ------------------------------------------------------------------ */
 /* Sensitivity: what a dial moves                                      */
@@ -380,13 +405,13 @@ async function main() {
     const journeys = await runAll(ss.map((s) => jobFor(s, o.set, o.lens, true)), o.workers);
     fs.writeFileSync(o.out, JSON.stringify({ meta: { set: o.set, lens: o.lens, seeds: o.seeds, first: o.first, made: new Date().toISOString() }, journeys }));
     out(summary(journeys, m));
-    out(outliers(journeys, m, o).md);
+    out(bothOutliers(journeys, m, o));
     out(`Wrote ${o.out}: ${journeys.length} journeys, with a save at every tower's door.`);
   } else if (o.cmd === 'run') {
     const ss = starts(o, m);
     const journeys = await runAll(ss.map((s) => jobFor(s, o.set, o.lens, false)), o.workers);
     out(summary(journeys, m));
-    if (o.outliers || !o.fixtures) out(outliers(journeys, m, o).md);
+    if (o.outliers || !o.fixtures) out(bothOutliers(journeys, m, o));
     if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, journeys }));
   } else if (o.cmd === 'sens') {
     if (!o.dials) throw new Error('sens needs --dials');
@@ -407,7 +432,7 @@ async function main() {
     out(`## What each dial moves (median change against the baseline on the same seeds; ● = 3 seeds in 4 the same way and clear of their spread)\n\n${table(['variant', 'class', 'figure', 'all towers', ...towers, 'clears'], rows)}`);
     const pr = by.slice(1).flatMap((v) => parityRows(v.name, base, v.journeys, m));
     if (pr.length) out(`## The class gap (second class's median minutes over the first's), baseline → variant\n\n${table(['variant', ...towers], pr)}`);
-    if (o.outliers) for (const v of by) out(`### ${v.name}\n\n${outliers(v.journeys, m, o).md}`);
+    if (o.outliers) for (const v of by) out(`### ${v.name}\n\n${bothOutliers(v.journeys, m, o)}`);
     if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, variants: by.map((v) => ({ name: v.name, set: v.set, journeys: v.journeys })) }));
   } else if (o.cmd === 'outliers') {
     const file = o.inFile ?? o.fixtures;
@@ -415,7 +440,7 @@ async function main() {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     const journeys = data.journeys ?? data.variants?.[0]?.journeys;
     out(summary(journeys, m));
-    out(outliers(journeys, m, o).md);
+    out(bothOutliers(journeys, m, o));
   } else {
     console.log('Commands: dials, fixtures, run, sens, outliers. See the top of scripts/tune.cjs.');
   }
