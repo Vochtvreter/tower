@@ -5,6 +5,57 @@ when you find one; delete it in the commit that fixes it. "Rooms" below is
 forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
+
+## The Knight's Ziggurat sits on a cooldown cliff
+
+Found 2026-12-06 with the tuning suite (`node scripts/tune.cjs sens
+--fixtures ... --from ziggurat`, the rework's design, the bot, 6 seeds per
+class from each one's Ziggurat door, every dial x0.85 and x1.15). Luck alone
+(a null dial, `HIT_SPREAD@0.001`) moves these figures by 2 to 4%.
+
+The Knight's Ziggurat time answers one way only to anything that brings his
+Shield Bash and Bulwark round sooner:
+
+| Dial | x0.85 | x1.15 |
+|---|---|---|
+| `skill.bash.cooldown` | -55% | -1% |
+| `skill.bulwark.cooldown` | -53% | +3% |
+| `skillnum.bashStun` | +18% | -39% |
+| `TEMPO_POWER` (speed's effect on cooldowns) | +21% | -61% |
+| `class.knight.base.speed` | -40% | +4% |
+| `point.speed` | +25% | -41% |
+
+So he stands just short of a threshold: a little more speed, or a slightly
+shorter cooldown, and Bash and Bulwark cancel most of the Sun Priests' and
+Chained Mummies' blows (his falls there are to them, floors 7 to 10, most
+of his time on floors 7 to 12), and the tower takes half as long. That is
+why earlier experiments with speed swung his Ziggurat so far (diminishing
+returns on speed left 10 of 12 Knights stuck). His clear time is even with
+the Spellwright's today (4.42 h against 4.40), but only by sitting at the
+edge: any change near it flips his pacing.
+
+## The Knight levels at half his own pace in the Ziggurat, the Spellwright in the Needle
+
+Found 2026-12-06 with `node scripts/tune.cjs fixtures --seeds 6` (the
+rework's design, the bot) and its outlier rule (each class against its own
+trend, past 1.5x, costing 15+ minutes, on 3 seeds in 4). On every seed:
+
+- the Knight's XP a minute stays flat from the Beacon to the Ziggurat (16.0k
+  to 15.6k) while the Spellwright's goes from 22k to 97k; against his own
+  trend he levels 2.0x slower there, which costs him about 133 minutes of
+  levelling; he arrives at the Needle level 65 against her 108;
+- the Spellwright levels 1.9x slower than her own trend in the Needle (about
+  132 minutes).
+
+Tower times stay even (no floor is an outlier on 3 seeds in 4; the nearest
+are her Needle F11, Ziggurat F7 and Beacon F11 and his Needle F7, on 4 of 6).
+No dial tried moves the Knight's Ziggurat XP a minute by more than about 18%
+at x0.85/x1.15: the Weighing and how much gear it weighs, every point value,
+speed's effect on cooldowns, his base speed, the tower's monster health and
+power, Scarab armor, Mummy health, every Knight skill's cooldown and number,
+crits. The gap is how fast each class kills there, not one number a little
+off. Point values are shared by both classes, so a per-class lever needs a
+per-class dial (not built yet).
 ## Gold has almost nothing to buy since tempering went
 
 Found 2026-12-03, removing tempering (the owner found it not fun). With it
