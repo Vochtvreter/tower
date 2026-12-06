@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, MAX_CRIT, POINT_VALUE, MAX_COST, SKILLS, HIT_SIZE, blockShare, WEIGH } from './data';
+import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_VALUE, MAX_COST, SKILLS, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { SLOTS, STAT_IDS } from './types';
@@ -22,6 +22,19 @@ export function weighedStats(points: Record<StatId, number>): { heavy: StatId | 
   if (most === least) return { heavy: null, light: [] };
   const top = STAT_IDS.filter((s) => points[s] === most);
   return { heavy: top.length === 1 ? top[0] : null, light: STAT_IDS.filter((s) => points[s] === least) };
+}
+
+/**
+ * Diminishing returns on a stat's total (`STAT_CURVE`, off in the game): above
+ * `knee` times the class's base the excess grows at the power `falloff`, with
+ * slope 1 at the knee.
+ */
+function curved(stat: StatId, total: number, base: number): number {
+  const { knee, falloff } = STAT_CURVE[stat];
+  if (knee <= 0 || falloff === 1 || base <= 0) return total;
+  const r = total / base;
+  if (r <= knee) return total;
+  return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
 /** The climber's stats, with what is worn; `rule` is the tower's, for rules that change stats (the Weighing). */
@@ -58,16 +71,32 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     const w = weighedStats(c.points);
     return w.heavy === stat ? 1 + WEIGH : w.light.includes(stat) ? 1 - WEIGH : 1;
   };
-  health *= keep('health') * weigh('health');
-  armor *= keep('armor') * weigh('armor');
-  power *= keep('power') * weigh('power');
-  speed *= keep('speed') * weigh('speed');
+  if (WEIGH_GEAR === 1) {
+    health *= keep('health') * weigh('health');
+    armor *= keep('armor') * weigh('armor');
+    power *= keep('power') * weigh('power');
+    speed *= keep('speed') * weigh('speed');
+  } else {
+    // Weigh the points in full and only `WEIGH_GEAR` of the rest (a tuning dial; the game weighs all of it).
+    const part = (stat: StatId, total: number) => {
+      const pts = c.points[stat] * POINT_VALUE[stat];
+      return total * keep(stat) * (1 + (weigh(stat) - 1) * (total > 0 ? (pts + WEIGH_GEAR * (total - pts)) / total : 0));
+    };
+    health = part('health', health);
+    armor = part('armor', armor);
+    power = part('power', power);
+    speed = part('speed', speed);
+  }
+  health = curved('health', health, cls.base.health);
+  armor = curved('armor', armor, cls.base.armor);
+  power = curved('power', power, cls.base.power);
+  speed = curved('speed', speed, cls.base.speed);
   // Quickened Ink works like the orb's haste, and shares its cap.
   if (uses(c, 'quicken')) fx.haste += skillNumbers().quicken;
   // Wildfire's crit chance is counted with the rest.
   if (uses(c, 'wildfire')) crit += skillNumbers().wildfireCrit;
-  fx.avoid = Math.min(0.6, fx.avoid);
-  fx.haste = Math.min(0.6, fx.haste);
+  fx.avoid = Math.min(AVOID_CAP, fx.avoid);
+  fx.haste = Math.min(HASTE_CAP, fx.haste);
   fx.antivenom = Math.min(1, fx.antivenom);
   power += Math.round(armor) * fx.armorDamage;
   speed = Math.round(speed * 100) / 100;
@@ -77,7 +106,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     power: Math.round(power * 10) / 10,
     speed,
     // Skills feel speed half as much as hits do (the square root), so a speed build cannot keep Bulwark up nonstop.
-    tempo: Math.sqrt(speed / cls.base.speed),
+    tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
     regen: Math.round(regen * 10) / 10,
     fx,

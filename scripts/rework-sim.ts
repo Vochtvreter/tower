@@ -11,6 +11,8 @@ import { canUse, itemRank } from '../src/game/items';
 import { CLASS_IDS, ENEMIES, ITEM_KINDS, SKILL_ROWS, POINT_VALUE, RARITY_MULT, TIER_SCALE, TIER_SCALE_SOFT, TOWERS, TOWER_ORDER, floorDepth, hitSize, xpToNext } from '../src/game/data';
 import { allocate, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step, towerOpen, unspentPoints } from '../src/game/sim';
 import { simulate } from '../src/game/forecast';
+import { applyTuning } from '../src/game/tuning';
+import type { Tuning } from '../src/game/tuning';
 import { meditateNow } from '../src/game/optimize';
 import { playJourney } from '../src/game/progression';
 import type { ClassId, Game, Item, Save, Slot } from '../src/game/types';
@@ -177,6 +179,8 @@ export interface Design {
   pierce?: Record<string, number>;
   /** Each stat point's worth times this, per stat (an experiment, e.g. { speed: 0.5 }). */
   pointMult?: Record<string, number>;
+  /** Game dials laid over the game's numbers for this design (`applyTuning` in src/game/tuning.ts): ids or patterns to values. */
+  tuning?: Tuning;
   /**
    * Spread points by meditating, as a player would: the game's own point
    * search (`meditateNow`) for the tower about to be climbed, on arriving and
@@ -611,6 +615,12 @@ function goalClimb(g: Game, towerId: string, k: number, d: Design, best: Record<
  * the climber shows its level on the new curve, held at the cap. Stat points
  * follow the shown level; combat reads only spent points.
  */
+/** Called after every step of every climb when set (the tuning suite's fight probe watches combat through it). */
+let stepWatch: ((g: Game) => void) | null = null;
+export function watchSteps(f: ((g: Game) => void) | null) {
+  stepWatch = f;
+}
+
 function stepLevels(g: Game, d: Design) {
   const c = hero(g);
   const u = rw(g);
@@ -620,6 +630,7 @@ function stepLevels(g: Game, d: Design) {
     c.xp = u.gameXp;
   }
   step(g, DT);
+  stepWatch?.(g);
   if (custom) {
     u.gameLevel = c.level;
     u.gameXp = c.xp;
@@ -635,12 +646,9 @@ function snapshot(o: Record<string, number>) {
   return { ...o };
 }
 
-const ENEMY_XP = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, e.xp]));
-const POINTS = { ...POINT_VALUE };
-
-/** Every stat point worth `f` times the game's own (the table is shared, so set it before every journey). */
+/** Every stat point worth `f` times what it is now (`applyTuning` has just put the tables back, so this never stacks). */
 function scalePoints(f: number) {
-  for (const s of Object.keys(POINTS) as (keyof typeof POINTS)[]) POINT_VALUE[s] = POINTS[s] * f;
+  for (const s of Object.keys(POINT_VALUE) as (keyof typeof POINT_VALUE)[]) POINT_VALUE[s] *= f;
 }
 
 /** The climber's level on the new curve for a game level (fractions dropped). */
@@ -656,34 +664,31 @@ function newLevel(game: number, d: Design): number {
   return Math.floor(l1 + ((l1 - l0) * (game - g1)) / (g1 - g0));
 }
 
-const ROW_LEVELS = Object.fromEntries(CLASS_IDS.map((c) => [c, SKILL_ROWS[c].map((r) => r.level)]));
-
-/** Open the skill tree's rows at the levels the design's curve puts where the game's own levels were (the table is shared). */
+/** Open the skill tree's rows at the levels the design's curve puts where the game's own levels were (after `applyTuning`, so this never stacks). */
 function mapRows(d: Design) {
-  for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => ((row as { level: number }).level = Math.max(1, newLevel(ROW_LEVELS[c][i], d))));
+  for (const c of CLASS_IDS) for (const row of SKILL_ROWS[c]) (row as { level: number }).level = Math.max(1, newLevel(row.level, d));
 }
 
-const ENEMY_BASE = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, { hp: e.hp, power: e.power, interval: e.interval, armor: [...e.armor] as [number, number] }]));
-
-/** Put every monster back to the game's numbers, then apply the design's changes (the table is shared). */
+/** Apply the design's changes to the monsters (`applyTuning` has just put them back, so this never stacks). */
 function tweakEnemies(d: Design) {
-  for (const [id, base] of Object.entries(ENEMY_BASE)) Object.assign(ENEMIES[id], { ...base, armor: [...base.armor] });
   for (const [id, t] of Object.entries(d.enemies ?? {})) {
     const e = ENEMIES[id];
     if (!e) continue;
-    if (t.hp) e.hp = ENEMY_BASE[id].hp * t.hp;
-    if (t.power) e.power = ENEMY_BASE[id].power * t.power;
-    if (t.interval) e.interval = ENEMY_BASE[id].interval * t.interval;
-    if (t.armor) e.armor = [ENEMY_BASE[id].armor[0] * t.armor, ENEMY_BASE[id].armor[1] * t.armor];
+    if (t.hp) e.hp *= t.hp;
+    if (t.power) e.power *= t.power;
+    if (t.interval) e.interval *= t.interval;
+    if (t.armor) e.armor = [e.armor[0] * t.armor, e.armor[1] * t.armor];
   }
 }
 
-/** Scale the experience every monster gives (the table is shared, so set it before every journey). */
+/** Scale the experience every monster gives (`applyTuning` has just put it back, so this never stacks). */
 function scaleXp(f: number) {
-  for (const [id, xp] of Object.entries(ENEMY_XP)) ENEMIES[id].xp = xp * f;
+  for (const e of Object.values(ENEMIES)) e.xp *= f;
 }
 
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
+  // Every shared table back to the game's numbers with the design's dials laid over them; the design's own changes go on top.
+  applyTuning(d.tuning ?? {});
   scaleXp(d.xpScale * (d.xpClass?.[classId] ?? 1));
   mapRows(d);
   tweakEnemies(d);
@@ -702,14 +707,23 @@ export function newRework(classId: ClassId, seed: number, d: Design): Game {
   return g;
 }
 
-export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean; splits?: boolean; keepSaves?: boolean } = {}) {
+/**
+ * A climber's way up. With `from`, it starts from a saved game (a fixture: a
+ * save `keepSaves` returned) and plays only `from.towers`, so one tower can be
+ * measured alone; the design and its dials apply as they would from the start.
+ */
+export function journey(classId: ClassId, seed: number, opts: Partial<Design> & { knockout?: boolean; farm?: boolean; splits?: boolean; keepSaves?: boolean; from?: { save: string; towers: string[] } } = {}) {
   const d: Design = { ...DEFAULT, ...opts };
   const g = newRework(classId, seed, d);
+  if (opts.from) {
+    g.save = JSON.parse(opts.from.save);
+    g.run = null;
+  }
   const legs: Leg[] = [];
   const saves: string[] = [];
   const farms: ReturnType<typeof farmTrips>[] = [];
   const farmBest: Record<string, number> = {};
-  for (const towerId of TOWER_ORDER) {
+  for (const towerId of opts.from?.towers ?? TOWER_ORDER) {
     const k = TOWER_ORDER.indexOf(towerId) + 1;
     const u = rw(g);
     const levelStart = hero(g).level;
@@ -924,11 +938,8 @@ function knockouts(classId: ClassId, saves: string[], d: Design) {
  * and the same climber replayed with the balance bot to note when its gear got
  * better (a find it keeps, or a change in what it wears), for the pacing view.
  */
-export function baseline(classId: ClassId, seed: number) {
-  scaleXp(1);
-  mapRows(DEFAULT);
-  tweakEnemies(DEFAULT);
-  scalePoints(1);
+export function baseline(classId: ClassId, seed: number, tuning: Tuning = {}) {
+  applyTuning(tuning);
   const j = playJourney(classId, seed);
   const g = newGame(seed);
   chooseClass(g, classId);

@@ -5,6 +5,80 @@ when you find one; delete it in the commit that fixes it. "Rooms" below is
 forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
+
+## The bot's point orders are wrong for the rework, and the class gaps follow from them
+
+Found 2026-12-06 with the tuning suite (the rework's design, the bot, 6 seeds
+per class from each tower's door in `fixtures`). The bot spends points by a
+fixed order per tower (`ORDER` in `src/game/bot.ts`), chosen before the
+rework. Under the rework it is wrong in at least two towers, and that, not
+the game's numbers, is most of the class gap the balance runs show:
+
+- **Knight, Ziggurat.** His order leans on armor and gives up power, so the
+  Weighing also cuts his gear's power by 25%: his power falls from about 500
+  in the Beacon to about 270. The fight probe (`tune.cjs probe`) shows him
+  taking 40 s to kill a Chained Mummy (her: 3.7 s), 24.5 s a Scarab (2.1 s),
+  16.5 s a Sun Priest (1.4 s, and priests have no armor). His XP a minute
+  stays at 16k from the Beacon (hers goes 22k to 97k); he reaches the Needle
+  at level 65 against her 108. Leaning on power and giving up armor instead:
+  6/6 cleared, 3.06 h instead of 4.42 h, XP a minute 51k instead of 15.6k,
+  level 79 instead of 65. Even spread 7.6 h; giving up speed never clears.
+- **Both classes, Needle.** Neither has a Needle order, so both fall back to
+  their first tower's. The Knight on power and speed (health, no armor
+  heavy) clears in 2.61 h instead of 4.67. The Spellwright's XP a minute is
+  flat from the Ziggurat (96.8k both); leaning on speed more than doubles it
+  (218k) but takes 9.1 h to clear instead of 5.0: fast levels and a fast
+  clear pull apart for her there, so XP a minute alone misjudges her.
+
+The cliff the Knight's Ziggurat sat on (Bash and Bulwark cooldowns a few
+percent shorter halved his time, longer did nothing; his base speed lower
+made him faster) belongs to the armor lean: his fights lasted 40 s, he
+survived them only by Bulwark (it blocked 65% of a Mummy's swings: it lifts
+after a block, so it blocks every second or third swing depending on
+cooldown against swing time), so a step in that ratio moved the whole
+tower. With power, fights are short and Bulwark blocks most of the few
+swings there are.
+
+Every tower, both classes (`leans`, hours to clear from the tower's door,
+the bot's lean against the best one): Spire Knight 2.43 against 2.27,
+Spellwright 2.16 against 2.05; Fangs 2.88 against 2.49 (even), 2.78 against
+2.33 (power, no armor); Beacon 2.95 against 1.96 (speed, no health), 3.01
+against 2.28 (speed, no armor); Ziggurat 4.42 against 0.71 (speed, no armor;
+see the entry below), 4.40 against 3.64 (power, no armor); Needle 4.67
+against 1.54 (speed, no power), 4.99 against 3.41 (even).
+
+To do: fix the Bulwark lockout first (it decides the Knight's best lean),
+then `node scripts/tune.cjs leans --fixtures fx.json --from <tower>` for
+every tower, set `ORDER` from it, record new fixtures, then rerun the
+balance report and the outliers before tuning any game number. The
+meditating player (`meditate` lens) chooses its own points and should be
+judged the same way.
+## Speed makes the Knight nearly untouchable through Bulwark
+
+Found 2026-12-06 with `tune.cjs leans` and `probe` (the rework's design,
+the bot, 6 seeds from each tower's door). Leaning the Knight's points on
+speed (half to speed, a quarter to health and power, none to armor):
+
+| Tower | Knight, speed lean | Knight, bot today | Spellwright, best lean |
+|---|---|---|---|
+| Beacon (speed up, health given up) | 1.96 h | 2.95 h | 2.28 h |
+| Ziggurat (speed up, armor given up) | **0.71 h** | 4.42 h | 3.64 h |
+| Needle (speed up, power given up) | **1.54 h** | 4.67 h | 3.41 h |
+
+The probe shows why. Bulwark blocks the next hit and comes back after its
+cooldown, which speed shortens (`tempo`); Bash stuns, which stretches the
+time between an enemy's swings. With speed, Bulwark is back before nearly
+every swing: in the Ziggurat it blocked 95% of the Chained Mummies' swings
+and 98% of the Hanged King's, who did no damage at all in fights of a
+minute. The stun guard (`STUN_GUARD`) keeps Bash from holding an enemy for
+good, but nothing does the same for Bulwark. With the armor lean the bot
+uses, the same mechanism made the cliff his Ziggurat sat on (see the entry
+above): a few percent of cooldown moved him from every third swing blocked
+to every second. Possible fixes (an owner's choice, not made): Bulwark's
+cooldown not shortened by speed, a guard after each block like the stun's,
+or a block that softens a hit instead of stopping it. The Spellwright has
+no equivalent, so this is an outlier by class, not a trend.
+
 ## Gold has almost nothing to buy since tempering went
 
 Found 2026-12-03, removing tempering (the owner found it not fun). With it

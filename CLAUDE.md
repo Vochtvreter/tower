@@ -65,6 +65,21 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   (the choice `docs/meditation-goals.md` builds meditation goals on).
   `docs/material-rework.md` holds its figures. Nothing in `src/` depends on
   it. About 20 minutes on four cores; `--knockout off` halves that.
+- `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
+  every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
+  them, plus the rework design's fields as `rework.<field>`), and an
+  experiment is a tuning set (JSON) laid over them, never a patch to the
+  source. `dials [pattern]` lists them; `fixtures --out fx.json` records
+  baseline journeys with a save at every tower's door; `run --set ...`
+  plays a set (from scratch, or `--fixtures fx.json --from <tower>` for one
+  tower alone); `sens --dials a,b` moves each dial (or pattern) 15% each way
+  on the same seeds and shows what it moved, per class and tower, and the
+  class gap; `probe` tallies every fight by monster (seconds, swings,
+  blocks, XP a second); `leans --from <tower>` plays every point lean the
+  bot could take there (its `ORDER` is a rule of thumb: check it before
+  blaming the game's numbers); `outliers` flags the floors where one class is held back well
+  past its own pace (the fairness rule: outliers, not trends). With no set,
+  the game plays exactly as it does without the suite (tested).
 - `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and
   the balance report and saves both in `metrics/runs/<name>.json`;
   `npm run metrics` rebuilds the dashboard from every saved run, and

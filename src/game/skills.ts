@@ -15,62 +15,68 @@ import type { Character, ClassId } from './types';
  * The numbers each skill works with. Everything that fights, describes or
  * rates a skill reads them from here, so retuning a skill is one line.
  */
+const SKILL_NUMBERS = {
+  cleave: 2.6,
+  bash: 1.4,
+  bashStun: 1.5,
+  ironwill: 0.6,
+  /** Iron Will's armor bonus holds below this share of health. */
+  ironwillBelow: 0.5,
+  /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
+  ironwillMaxHit: 1.25,
+  /** Share of poison an Iron Will knight shrugs off. */
+  ironwillVenom: 0.5,
+  secondwind: 0.35,
+  /** Second Wind fires below this share of health. */
+  secondwindBelow: 0.35,
+  /**
+   * Share of Second Wind's cooldown that each full health's worth of hits takes off it.
+   * Its slow clock alone suits long fights against slow hitters; this lets it keep pace
+   * with fast, hard ones (Spire Serpents) too.
+   */
+  secondwindRecharge: 1.5,
+  rendCut: 1.5,
+  rendOpen: 0.35,
+  rendTime: 4,
+  warcry: 0.4,
+  warcryTime: 8,
+  executeBelow: 0.5,
+  execute: 0.7,
+  riposteChance: 0.25,
+  riposteSoften: 0.5,
+  riposte: 1.8,
+  laststand: 0.35,
+  unbroken: 0.02,
+  /** Unbroken mends below this share of health. */
+  unbrokenBelow: 0.5,
+  ember: 2.2,
+  ward: 0.16,
+  /** Share of poison Ward Page turns aside. */
+  wardVenom: 0.5,
+  frost: 1.6,
+  frostSlow: 0.5,
+  /** Seconds Frost Script's slow lasts. */
+  frostTime: 4,
+  siphon: 0.05,
+  storm: 1.9,
+  meteor: 6,
+  wildfireCrit: 12,
+  wildfire: 0.6,
+  tomb: 2.2,
+  tombStun: 2.75,
+  mirror: 4,
+  mirrorWard: 0.2,
+  lifebind: 0.3,
+  lifebindHeal: 0.25,
+  quicken: 0.25,
+};
+
+/**
+ * The numbers each skill works with, one shared table: the tuning suite
+ * (`tuning.ts`) changes them in place, so nothing may write to it otherwise.
+ */
 export function skillNumbers() {
-  return {
-    cleave: 2.6,
-    bash: 1.4,
-    bashStun: 1.5,
-    ironwill: 0.6,
-    /** Iron Will's armor bonus holds below this share of health. */
-    ironwillBelow: 0.5,
-    /** Against an Iron Will knight's armor, no hit counts as bigger than this many usual hits. */
-    ironwillMaxHit: 1.25,
-    /** Share of poison an Iron Will knight shrugs off. */
-    ironwillVenom: 0.5,
-    secondwind: 0.35,
-    /** Second Wind fires below this share of health. */
-    secondwindBelow: 0.35,
-    /**
-     * Share of Second Wind's cooldown that each full health's worth of hits takes off it.
-     * Its slow clock alone suits long fights against slow hitters; this lets it keep pace
-     * with fast, hard ones (Spire Serpents) too.
-     */
-    secondwindRecharge: 1.5,
-    rendCut: 1.5,
-    rendOpen: 0.35,
-    rendTime: 4,
-    warcry: 0.4,
-    warcryTime: 8,
-    executeBelow: 0.5,
-    execute: 0.7,
-    riposteChance: 0.25,
-    riposteSoften: 0.5,
-    riposte: 1.8,
-    laststand: 0.35,
-    unbroken: 0.02,
-    /** Unbroken mends below this share of health. */
-    unbrokenBelow: 0.5,
-    ember: 2.2,
-    ward: 0.16,
-    /** Share of poison Ward Page turns aside. */
-    wardVenom: 0.5,
-    frost: 1.6,
-    frostSlow: 0.5,
-    /** Seconds Frost Script's slow lasts. */
-    frostTime: 4,
-    siphon: 0.05,
-    storm: 1.9,
-    meteor: 6,
-    wildfireCrit: 12,
-    wildfire: 0.6,
-    tomb: 2.2,
-    tombStun: 2.75,
-    mirror: 4,
-    mirrorWard: 0.2,
-    lifebind: 0.3,
-    lifebindHeal: 0.25,
-    quicken: 0.25,
-  };
+  return SKILL_NUMBERS;
 }
 
 /** Whether a climber uses a skill. Takes a `SkillId`, so a misspelt skill does not compile. */
