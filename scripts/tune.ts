@@ -111,7 +111,7 @@ function fightProbe() {
   const tally: Record<string, FightTally> = {};
   let cur: Enemy | null = null;
   let key = '';
-  let seq = 0, hp = 0, xp = 0, bulwark = false, time = 0;
+  let seq = 0, hp = 0, xp = 0, bulwark = false, holds = 0, time = 0;
   let last: Game['run'] = null;
   const watch = (g: Game) => {
     const run = g.run;
@@ -129,7 +129,8 @@ function fightProbe() {
       const swings = run.enemyAttackSeq - seq;
       if (swings > 0) {
         t.swings += swings;
-        if (bulwark && !run.bulwark) t.blocked++;
+        // A block: the shield came down, or it holds one blow fewer (a shield that holds more blows stays up).
+        if (bulwark && (!run.bulwark || (run.bulwarkHolds ?? 0) < holds)) t.blocked++;
       }
       t.hurt += Math.max(0, hp - run.hp);
       t.seconds += run.time - time;
@@ -153,6 +154,7 @@ function fightProbe() {
     seq = run.enemyAttackSeq;
     hp = run.hp;
     bulwark = run.bulwark;
+    holds = run.bulwarkHolds ?? 0;
     time = run.time;
     xp = run.xp;
   };
