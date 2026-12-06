@@ -115,8 +115,8 @@ Tests:
 
 The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `items` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.
 
-- **bot.ts** (220 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks. Nothing in the UI may use it.
-  - Exports: `BOT_PICKS`, `botGaps`, `buildWorth`, `manage`, `autoplay`
+- **bot.ts** (226 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_PICKS`, gear by `buildWorth`) for the balance and progression checks. Nothing in the UI may use it.
+  - Exports: `overrideBotOrder`, `BOT_PICKS`, `botGaps`, `buildWorth`, `manage`, `autoplay`
   - Types: `BotResult`
 - **character.ts** (37 lines): The climber: who is playing, and the XP and points of a level.
   - Exports: `hero`, `xpEarned`, `unspentPoints`, `newCharacter`
@@ -367,13 +367,13 @@ Tools run from the command line.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
   - Types: `Kills`, `Stretch`, `Leg`
 - **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
-- **rework-sim.ts** (944 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
-  - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
+- **rework-sim.ts** (951 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
+  - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `watchSteps`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
   - Types: `Role`, `Design`, `Upgrades`, `Leg`
-- **tune.cjs** (454 lines): The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades rework with a tuning set, records starting points, sweeps dials to see what they move, and finds the spots where one class is held back well past its own pace (outliers, not trends).
-- **tune.ts** (114 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
+- **tune.cjs** (525 lines): The tuning suite (docs/tuning-suite.md): lists every dial, plays the Upgrades rework with a tuning set, records starting points, sweeps dials to see what they move, and finds the spots where one class is held back well past its own pace (outliers, not trends).
+- **tune.ts** (198 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
   - Exports: `reworkDials`, `listDials`, `splitSet`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
-  - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `PlayJob`
+  - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `FightTally`, `PlayJob`
 
 ## scripts/meditation-art/
 

@@ -8,6 +8,8 @@
 //   node scripts/tune.cjs run --set set.json --seeds 6 --json out.json
 //   node scripts/tune.cjs run --fixtures fx.json --from ziggurat --set '{"WEIGH":0.15}'
 //   node scripts/tune.cjs sens --fixtures fx.json --from ziggurat --dials 'WEIGH,point.speed,enemy.scarab.*'
+//   node scripts/tune.cjs probe --fixtures fx.json --from ziggurat   # every fight, by monster: time, swings, blocks, XP a second
+//   node scripts/tune.cjs leans --fixtures fx.json --from needle   # every point lean the bot could take in a tower, played
 //   node scripts/tune.cjs outliers --in out.json          # or --fixtures fx.json, or after run/sens with --outliers
 //
 // A tuning set is JSON (inline or a file): game dial ids or patterns
@@ -161,6 +163,40 @@ const jobFor = (s, set, lens, keepSaves) => ({ classId: s.classId, seed: s.seed,
 /* ------------------------------------------------------------------ */
 /* Figures                                                             */
 /* ------------------------------------------------------------------ */
+
+/** The fight probe's tallies, summed over seeds: one row per class, tower and monster. */
+function probeTable(journeys) {
+  const sum = {};
+  for (const j of journeys)
+    for (const [k, t] of Object.entries(j.fights ?? {})) {
+      const key = `${j.classId}|${k}`;
+      const s = (sum[key] ??= { fights: 0, kills: 0, seconds: 0, swings: 0, blocked: 0, hurt: 0, xp: 0, falls: 0 });
+      for (const f of Object.keys(s)) s[f] += t[f];
+    }
+  const byClassTower = {};
+  for (const [key, s] of Object.entries(sum)) {
+    const [c, k] = key.split('|');
+    const t = k.split(':')[0];
+    const ct = (byClassTower[`${c}|${t}`] ??= { seconds: 0, xp: 0 });
+    ct.seconds += s.seconds;
+    ct.xp += s.xp;
+  }
+  const rows = Object.entries(sum).sort(([a], [b]) => a.localeCompare(b));
+  const p = (x) => (Number.isFinite(x) ? +x.toPrecision(3) : '-');
+  const lines = rows.map(([key, s]) => {
+    const [c, k] = key.split('|');
+    const t = k.split(':')[0];
+    const ct = byClassTower[`${c}|${t}`];
+    return `| ${c} | ${k} | ${s.fights} | ${p(s.seconds / s.fights)} | ${p((100 * s.seconds) / ct.seconds)}% | ${p(s.swings / s.fights)} | ${p((100 * s.blocked) / s.swings)}% | ${p(s.hurt / s.fights)} | ${p(s.xp / s.seconds)} | ${p((100 * s.xp) / ct.xp)}% | ${s.falls} |`;
+  });
+  return [
+    '## Every fight, by monster (all seeds together; * elite, ! boss)',
+    '',
+    '| class | tower:monster | fights | s a fight | share of fighting time | swings a fight | blocked | hurt a fight | XP a second | share of XP | falls |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...lines,
+  ].join('\n');
+}
 
 const BUDGET = 720;
 const median = (xs) => {
@@ -408,6 +444,41 @@ async function main() {
     out(summary(journeys, m));
     out(bothOutliers(journeys, m, o));
     out(`Wrote ${o.out}: ${journeys.length} journeys, with a save at every tower's door.`);
+  } else if (o.cmd === 'probe') {
+    const ss = starts(o, m);
+    const journeys = await runAll(ss.map((s) => ({ ...jobFor(s, o.set, o.lens, false), probe: true })), o.workers);
+    out(summary(journeys, m));
+    out(probeTable(journeys));
+    if (o.json) fs.writeFileSync(o.json, JSON.stringify({ set: o.set, lens: o.lens, journeys }));
+  } else if (o.cmd === 'leans') {
+    // The bot's point order is a rule of thumb; each lean is one stat heavy (half the points), one given up, two at a quarter.
+    if (!o.fixtures || !o.from) throw new Error('leans needs --fixtures and --from (one tower at a time)');
+    const tower = o.from;
+    const stats = ['health', 'armor', 'power', 'speed'];
+    const leans = [{ name: 'the bot today', order: null }, { name: 'even', order: stats }];
+    for (const h of stats)
+      for (const d of stats) {
+        if (h === d) continue;
+        const rest = stats.filter((x) => x !== h && x !== d);
+        leans.push({ name: `${h} up, ${d} given up`, order: [h, ...rest, h, ...rest, h, h] });
+      }
+    const ss = starts(o, m);
+    const classes = [...new Set(ss.map((s) => s.classId))];
+    const jobs = leans.flatMap((l) =>
+      ss.map((s) => jobFor(s, o.set, l.order ? { ...(o.lens ?? {}), order: { ...(o.lens?.order ?? {}), [s.classId]: { ...(o.lens?.order?.[s.classId] ?? {}), [tower]: l.order } } } : o.lens, false)),
+    );
+    console.error(`${leans.length} leans x ${ss.length} starts = ${jobs.length} journeys`);
+    const res = await runAll(jobs, o.workers);
+    for (const c of classes) {
+      const rows = leans.map((l, i) => {
+        const js = res.slice(i * ss.length, (i + 1) * ss.length).filter((j) => j.classId === c);
+        const ls = js.map((j) => legMinutes(j, tower)).filter(Boolean);
+        const cleared = ls.filter((x) => x.cleared).length;
+        return { l, cleared, n: js.length, hours: median(ls.map((x) => x.minutes)) / 60, level: median(ls.map((x) => x.level)), xp: median(ls.map((x) => x.xpMin)) / 1000 };
+      });
+      rows.sort((a, b) => b.cleared - a.cleared || a.hours - b.hours);
+      out(`## ${c} in ${tower}: every lean (fastest clear first)\n\n${table(['lean', 'cleared', 'hours (median)', 'level at end', 'XP/min (k)'], rows.map((r) => [r.l.name, `${r.cleared}/${r.n}`, fmt(r.hours, 2), fmt(r.level, 0), fmt(r.xp, 1)]))}`);
+    }
   } else if (o.cmd === 'run') {
     const ss = starts(o, m);
     const journeys = await runAll(ss.map((s) => jobFor(s, o.set, o.lens, false)), o.workers);
@@ -448,7 +519,7 @@ async function main() {
     out(summary(journeys, m));
     out(bothOutliers(journeys, m, o));
   } else {
-    console.log('Commands: dials, fixtures, run, sens, outliers. See the top of scripts/tune.cjs.');
+    console.log('Commands: dials, fixtures, run, probe, leans, sens, outliers. See the top of scripts/tune.cjs.');
   }
   if (o.md) fs.writeFileSync(o.md, md);
 }

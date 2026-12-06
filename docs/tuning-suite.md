@@ -239,8 +239,26 @@ An outlier is fixed where it lives, not by moving the whole class:
   set from scratch or from a fixture), `sens` (each dial or pattern x0.85
   and x1.15 on the same seeds: minutes and XP a minute per class and tower,
   clears, the class gap) and `outliers` (the fairness rule below, on floors).
+- **The fight probe** (`probe`): watches every step of the climbs (a hook in
+  the rework sim, `watchSteps`) and tallies each kind of monster per class
+  and tower: fights, seconds a fight, share of the fighting time, its
+  swings, how many Bulwark blocked, health lost, XP a second and share of
+  the XP, falls. It answers "why is this class slow here" in one table.
+- **Leans** (`leans --from <tower>`): the bot spends points by a fixed order
+  per tower (`ORDER` in `bot.ts`), a rule of thumb set before the rework. This
+  plays every lean it could take there instead (one stat heavy, one given up,
+  or an even spread) through the lens `order`, so a slow tower can be told
+  apart from a bot that plays it badly. Never a dial: it changes how the
+  measuring climber plays, not the game.
 
-Not built yet: read tracking, the cache, the fight probe, noise measured per
+What the first runs found (the rework's design, 2026-12-06, in `ISSUES.md`):
+the class gaps that took hours to chase were mostly the bot's point orders,
+not the game's numbers. In the Ziggurat the Knight's armor lean gives up all
+his power; leaning on power and giving up armor takes his climb from 4.4 to
+3.1 hours and his XP a minute from 16k to 51k. Judge a balance change only
+after checking that the bot's leans are still right where it bites.
+
+Not built yet: read tracking, the cache, noise measured per
 metric, calibrate, explain, search, the ledger and atlas, and luck split by
 job (paired seeds still drift apart after the first change).
 

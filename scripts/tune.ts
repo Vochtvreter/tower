@@ -3,16 +3,21 @@
 // the start or from a saved starting point, and reduces each journey to the
 // figures the sweeps and the outlier finder read. Run by scripts/tune.cjs.
 import { DIALS, matchDials } from '../src/game/tuning';
+import { overrideBotOrder } from '../src/game/bot';
+import type { StatId } from '../src/game/types';
 import type { Tuning, TuningValue } from '../src/game/tuning';
-import { DEFAULT, journey } from './rework-sim';
+import { DEFAULT, journey, watchSteps } from './rework-sim';
 import type { Design } from './rework-sim';
-import type { ClassId } from '../src/game/types';
+import type { ClassId, Enemy, Game } from '../src/game/types';
 
 /** A tuning set as the scripts take it: game dial ids (or patterns) and `rework.<field path>` ids for the design. */
 export type TuneSet = Record<string, TuningValue>;
 
 /** How the climber plays while measuring (not a dial; never shipped): rework `mode`, `meditate` and the like. */
-export type Lens = Partial<Pick<Design, 'mode' | 'stuck' | 'farmFor' | 'farmCap' | 'meditate' | 'meditateEvery' | 'meditateScale'>>;
+export type Lens = Partial<Pick<Design, 'mode' | 'stuck' | 'farmFor' | 'farmCap' | 'meditate' | 'meditateEvery' | 'meditateScale'>> & {
+  /** The bot's point order per class and tower, laid over `ORDER` in bot.ts: {"knight":{"ziggurat":["power","health"]}}. */
+  order?: Partial<Record<ClassId, Record<string, StatId[]>>>;
+};
 
 /** The design's numeric fields, as dial ids with their defaults (`rework.KbClass.knight.3`). */
 export function reworkDials(): { id: string; family: string; def: number }[] {
@@ -80,6 +85,78 @@ export interface JourneyFigures {
   seed: number;
   legs: LegFigures[];
   saves?: string[];
+  fights?: Record<string, FightTally>;
+}
+
+/** What the fights against one kind of monster in one tower came to (keyed "tower:type", elites as "type*", bosses as "type!"). */
+export interface FightTally {
+  /** Fights that ended (killed, or the climber fell or left). */
+  fights: number;
+  kills: number;
+  /** Seconds spent fighting it. */
+  seconds: number;
+  /** Its swings, and how many Bulwark blocked outright. */
+  swings: number;
+  blocked: number;
+  /** Health the climber lost while it was the one fighting (poison included). */
+  hurt: number;
+  /** XP the climber gained while it was the one fighting (its kill, mostly). */
+  xp: number;
+  /** Times the climber fell to it. */
+  falls: number;
+}
+
+/** Tallies fights from the run, one step at a time. */
+function fightProbe() {
+  const tally: Record<string, FightTally> = {};
+  let cur: Enemy | null = null;
+  let key = '';
+  let seq = 0, hp = 0, xp = 0, bulwark = false, time = 0;
+  let last: Game['run'] = null;
+  const watch = (g: Game) => {
+    const run = g.run;
+    if (run !== last) {
+      // A new climb: nothing carries over from the last one.
+      last = run;
+      if (cur) tally[key].fights++;
+      cur = null;
+      xp = run?.xp ?? 0;
+    }
+    if (!run) return;
+    const e = run.enemy;
+    if (cur && e === cur) {
+      const t = tally[key];
+      const swings = run.enemyAttackSeq - seq;
+      if (swings > 0) {
+        t.swings += swings;
+        if (bulwark && !run.bulwark) t.blocked++;
+      }
+      t.hurt += Math.max(0, hp - run.hp);
+      t.seconds += run.time - time;
+      t.xp += Math.max(0, run.xp - xp);
+      if (run.hp <= 0 && hp > 0) t.falls++;
+    }
+    if (cur && e !== cur) {
+      const t = tally[key];
+      t.fights++;
+      if (cur.hp <= 0) t.kills++;
+      // The kill's XP lands on the step the enemy leaves.
+      t.xp += Math.max(0, run.xp - xp);
+      if (run.hp <= 0 && hp > 0) t.falls++;
+      cur = null;
+    }
+    if (e && !cur) {
+      cur = e;
+      key = `${run.towerId}:${e.type}${e.boss ? '!' : e.elite ? '*' : ''}`;
+      tally[key] ??= { fights: 0, kills: 0, seconds: 0, swings: 0, blocked: 0, hurt: 0, xp: 0, falls: 0 };
+    }
+    seq = run.enemyAttackSeq;
+    hp = run.hp;
+    bulwark = run.bulwark;
+    time = run.time;
+    xp = run.xp;
+  };
+  return { tally, watch };
 }
 
 export interface PlayJob {
@@ -90,12 +167,18 @@ export interface PlayJob {
   /** Start from this save and play only these towers. */
   from?: { save: string; towers: string[] };
   keepSaves?: boolean;
+  /** Watch every fight and tally it by tower and monster (`JourneyFigures.fights`). */
+  probe?: boolean;
 }
 
 /** Play one journey and keep the figures the suite reads. */
 export function play(job: PlayJob): JourneyFigures {
   const { tuning, design } = splitSet(job.set ?? {});
-  const r = journey(job.classId, job.seed, { ...design, ...(job.lens ?? {}), tuning, knockout: false, farm: false, keepSaves: job.keepSaves, from: job.from }) as {
+  const probe = job.probe ? fightProbe() : null;
+  watchSteps(probe ? probe.watch : null);
+  const { order, ...lens } = job.lens ?? {};
+  overrideBotOrder(order ?? null);
+  const r = journey(job.classId, job.seed, { ...design, ...lens, tuning, knockout: false, farm: false, keepSaves: job.keepSaves, from: job.from }) as {
     legs: { towerId: string; cleared: boolean; minutes: number; levelStart: number; level: number; xp: number; runs: number; quiet: number; dry: number; steps: number[]; deaths: Record<string, number>; stats: Record<string, number> }[];
     saves?: string[];
   };
@@ -107,6 +190,7 @@ export function play(job: PlayJob): JourneyFigures {
       floors: l.steps.map((s) => s * l.minutes), deaths: l.deaths, stats: l.stats,
     })),
     saves: r.saves,
+    fights: probe?.tally,
   };
 }
 

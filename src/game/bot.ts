@@ -35,8 +35,14 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
 /** The first tower: what a tower not named in `ORDER` or `BOT_PICKS` falls back to. */
 const FIRST = TOWER_ORDER[0];
 
+/** Point orders laid over `ORDER` while measuring (the tuning suite's lens; never set by the game). */
+let orderOverride: Partial<Record<ClassId, Record<string, StatId[]>>> = {};
+export function overrideBotOrder(o: Partial<Record<ClassId, Record<string, StatId[]>>> | null) {
+  orderOverride = o ?? {};
+}
+
 function orderFor(classId: ClassId, towerId: string): StatId[] {
-  return ORDER[classId][towerId] ?? ORDER[classId][FIRST];
+  return orderOverride[classId]?.[towerId] ?? ORDER[classId][towerId] ?? ORDER[classId][FIRST];
 }
 
 /** Points the order hands each stat out of `total`. */

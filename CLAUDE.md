@@ -74,7 +74,10 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   plays a set (from scratch, or `--fixtures fx.json --from <tower>` for one
   tower alone); `sens --dials a,b` moves each dial (or pattern) 15% each way
   on the same seeds and shows what it moved, per class and tower, and the
-  class gap; `outliers` flags the floors where one class is held back well
+  class gap; `probe` tallies every fight by monster (seconds, swings,
+  blocks, XP a second); `leans --from <tower>` plays every point lean the
+  bot could take there (its `ORDER` is a rule of thumb: check it before
+  blaming the game's numbers); `outliers` flags the floors where one class is held back well
   past its own pace (the fairness rule: outliers, not trends). With no set,
   the game plays exactly as it does without the suite (tested).
 - `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and

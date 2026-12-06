@@ -607,6 +607,12 @@ function goalClimb(g: Game, towerId: string, k: number, d: Design, best: Record<
  * the climber shows its level on the new curve, held at the cap. Stat points
  * follow the shown level; combat reads only spent points.
  */
+/** Called after every step of every climb when set (the tuning suite's fight probe watches combat through it). */
+let stepWatch: ((g: Game) => void) | null = null;
+export function watchSteps(f: ((g: Game) => void) | null) {
+  stepWatch = f;
+}
+
 function stepLevels(g: Game, d: Design) {
   const c = hero(g);
   const u = rw(g);
@@ -616,6 +622,7 @@ function stepLevels(g: Game, d: Design) {
     c.xp = u.gameXp;
   }
   step(g, DT);
+  stepWatch?.(g);
   if (custom) {
     u.gameLevel = c.level;
     u.gameXp = c.xp;
