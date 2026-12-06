@@ -51,6 +51,12 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   (the choice `docs/meditation-goals.md` builds meditation goals on).
   `docs/material-rework.md` holds its figures. Nothing in `src/` depends on
   it. About 20 minutes on four cores; `--knockout off` halves that.
+- `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and
+  the balance report and saves both in `metrics/runs/<name>.json`;
+  `npm run metrics` rebuilds the dashboard from every saved run, and
+  `metrics/index.html` opens it from disk (sections, a class switch, a run
+  picker and "compare with" for before and after a change). Not part of the
+  game. See `metrics/README.md`.
 
 ## Deploying
 

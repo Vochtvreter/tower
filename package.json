@@ -10,6 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "balance": "node scripts/balance.cjs",
+    "metrics": "node scripts/metrics/metrics.cjs build",
+    "metrics:run": "node scripts/metrics/metrics.cjs run",
     "lint": "oxlint src scripts"
   },
   "dependencies": {
