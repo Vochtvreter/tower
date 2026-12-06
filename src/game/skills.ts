@@ -70,6 +70,38 @@ export function skillNumbers() {
     lifebind: 0.3,
     lifebindHeal: 0.25,
     quicken: 0.25,
+    /** Custard Pie's damage; the enemy's next attack misses. */
+    custard: 1.8,
+    /** Seconds the custard stays on: the Beacon's sea cannot mend a creamed enemy. */
+    cream: 3.5,
+    /** Banana Peel: the slip's stun, its damage, and how much more a slipped enemy takes while it is down. */
+    peelStun: 1.75,
+    peel: 1.2,
+    peelDown: 0.3,
+    /** Seltzer Spray: its damage and how long its slow (as strong as Frost Script's) lasts. */
+    seltzer: 1.3,
+    seltzerTime: 6,
+    /** Rubber Bones: heavy blows land no harder than ordinary ones, every blow this much softer, and poison runs out this much faster. */
+    rubber: 0.05,
+    rubberVenom: 1,
+    /** Pratfall: chance to fall over out of a blow's way; the next hit is then a sure crit. */
+    pratfall: 0.15,
+    /** Take a Bow fires below this share of health, heals this share of it, and the enemy stops to clap (its fury starts over). */
+    bowBelow: 0.4,
+    bow: 0.25,
+    /** Applause: health back for every enemy that falls (more for an elite or a boss). */
+    applause: 0.07,
+    applauseBig: 0.3,
+    /** Clown Car: once per floor, a blow that would fell the clown leaves them at this share of health, the enemy stunned. */
+    clowncar: 0.35,
+    clowncarStun: 2,
+    /** Whoopee Cushion: the next blow lands at this share, and the startled enemy is stunned. */
+    cushion: 0.5,
+    cushionStun: 0.75,
+    cannon: 5.5,
+    /** Encore: Custard Pie is thrown again this many seconds later, at this share of its damage. */
+    encoreDelay: 0.5,
+    encore: 0.6,
   };
 }
 

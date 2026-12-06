@@ -1,6 +1,7 @@
 /** Items: what a kind grants and costs, how finds are rolled, and the collection. */
 
 import {
+  CLASSES,
   CLASS_IDS,
   ITEM_KINDS,
   ITEM_PRICE,
@@ -149,7 +150,8 @@ function towerProgress(tower: TowerDef, floor: number): number {
 export function rollItem(g: Game, tower: TowerDef, floor: number, source: DropSource): Item {
   const classId = g.save.classId ?? CLASS_IDS[0];
   const own = Object.values(ITEM_KINDS).filter((k) => k.classId === classId || k.classId === null);
-  const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId);
+  // A secret class's gear only drops for it, so the other classes' climbs do not change when it is found.
+  const other = Object.values(ITEM_KINDS).filter((k) => k.classId !== null && k.classId !== classId && !CLASSES[k.classId].hidden);
   const kind = rand(g) < 0.85 ? pick(g, own) : pick(g, other);
   return makeItem(g, kind.id, rollRarity(g, source, towerProgress(tower, floor)), towerTier(tower));
 }

@@ -476,12 +476,16 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   if (!e) return;
   const c = hero(g);
   const n = skillNumbers();
-  const crit = rand(g) * 100 < stats.crit;
+  // After a pratfall the next hit is a sure crit (ta-da!); the dice are thrown all the same.
+  const crit = rand(g) * 100 < stats.crit || !!run.tada;
+  run.tada = false;
   // Fury: the less health is left, the harder the hit.
   const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
-  const raw = stats.power * fury * execute * open * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
+  // Banana Peel: an enemy on the floor takes more from everything.
+  const down = e.stun > 0 && uses(c, 'peel') ? 1 + n.peelDown : 1;
+  const raw = stats.power * fury * execute * open * down * mult * (crit ? 2 + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
@@ -548,11 +552,25 @@ function tickEnemy(g: Game, run: Run, dt: number): boolean {
  * standing instead. Returns true if it did.
  */
 function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
-  if (run.lastStand || !uses(hero(g), 'laststand')) return false;
+  if (run.lastStand) return false;
+  const c = hero(g);
+  const n = skillNumbers();
+  if (uses(c, 'clowncar')) {
+    // Clown Car: it screeches in, honking, and the clown piles out again; the enemy stares.
+    run.lastStand = true;
+    run.hp = Math.round(stats.maxHp * n.clowncar);
+    run.poison = null;
+    if (run.enemy) stunFor(run.enemy, n.clowncarStun);
+    pushAct(run, 'clowncar');
+    pushFx(run, 'hero', 'heal', 'Honk honk!');
+    pushLog(run, `A tiny car screeches in and ${c.name} piles back out of it. Clown Car!`, 'good');
+    return true;
+  }
+  if (!uses(c, 'laststand')) return false;
   run.lastStand = true;
-  run.hp = Math.round(stats.maxHp * skillNumbers().laststand);
+  run.hp = Math.round(stats.maxHp * n.laststand);
   pushFx(run, 'hero', 'heal', 'Last Stand');
-  pushLog(run, `${hero(g).name} refuses to fall. Last Stand!`, 'good');
+  pushLog(run, `${c.name} refuses to fall. Last Stand!`, 'good');
   return true;
 }
 
@@ -571,6 +589,14 @@ function enemyDies(g: Game, run: Run) {
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${gold}`);
   pushLog(run, `${e.name} falls. +${e.xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
+  if (uses(hero(g), 'applause')) {
+    // Applause: the crowd loves a fall that is not the clown's.
+    const stats = statsAt(g);
+    const n = skillNumbers();
+    const heal = Math.round(stats.maxHp * (e.elite || e.boss ? n.applauseBig : n.applause));
+    healHero(g, run, stats, heal);
+    pushFx(run, 'hero', 'heal', `+${heal}`);
+  }
   gainXp(g, run, e.xp);
   if (e.boss) addLoot(g, run, rollItem(g, tower, floor, 'best'));
   else if (e.elite) addLoot(g, run, rollItem(g, tower, floor, 'good'));
@@ -608,9 +634,25 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     echoLater(run, 'bulwark');
     return;
   }
+  if (e.blind) {
+    // Custard Pie: it swings at where the clown was.
+    const miss = e.blind >= 1 || rand(g) < e.blind;
+    e.blind = 0;
+    if (miss) {
+      pushFx(run, 'hero', 'block', 'Missed!');
+      return;
+    }
+  }
   if (stats.fx.avoid > 0 && rand(g) < stats.fx.avoid) {
     pushAct(run, 'block');
     pushFx(run, 'hero', 'block', 'Avoided');
+    return;
+  }
+  if (uses(c, 'pratfall') && rand(g) < n.pratfall) {
+    // Pratfall: the clown trips over their own shoes, the blow sails over, and the next hit is a sure crit.
+    run.tada = true;
+    pushAct(run, 'block');
+    pushFx(run, 'hero', 'block', 'Whoops!');
     return;
   }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
@@ -620,7 +662,11 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(e.age ?? 0);
-  const raw = Math.round(e.power * fury * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1));
+  // Rubber Bones: heavy blows bounce off like ordinary ones, and every blow a little.
+  const rubber = uses(c, 'rubber');
+  const raw = Math.round(
+    e.power * fury * spread(g, HIT_SPREAD) * (heavy && !rubber ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * (rubber ? 1 - n.rubber : 1),
+  );
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
   const heft = e.heft ?? HIT_SIZE;
@@ -634,6 +680,16 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     pushFx(run, 'hero', 'block', 'Glass');
   }
   const blocked = Math.max(0, raw - taken);
+  if (run.cushion) {
+    // Whoopee Cushion: the blow lands on it, it lets rip, and the enemy jumps back startled.
+    run.cushion = false;
+    run.cds.cushion = skillCooldown(stats, 'cushion');
+    taken = Math.max(1, Math.round(taken * n.cushion));
+    stunFor(e, n.cushionStun);
+    pushAct(run, 'block');
+    pushFx(run, 'hero', 'block', 'Pfffft!');
+    echoLater(run, 'cushion');
+  }
   let broke = false;
   if (run.ward > 0) {
     // Poison wears a ward down by fractions; a blow takes whole points, so what gets through stays whole.
@@ -731,10 +787,12 @@ function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
     }
   }
   run.hp -= hurt;
-  p.time -= dt;
+  // Rubber Bones: poison runs through a clown faster.
+  const wear = uses(c, 'rubber') ? dt * (1 + n.rubberVenom) : dt;
+  p.time -= wear;
   if (p.stacks) {
     // Each stacked poison runs its own course.
-    for (const x of p.stacks) x.time -= dt;
+    for (const x of p.stacks) x.time -= wear;
     p.stacks = p.stacks.filter((x) => x.time > 0);
     p.dps = p.stacks.reduce((t, x) => t + x.dps, 0);
     p.time = p.stacks.length ? Math.max(...p.stacks.map((x) => x.time)) : 0;
@@ -833,12 +891,79 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
           pushAct(run, 'bulwark');
         }
         break;
+      case 'custard': {
+        run.cds[id] = full;
+        const e = run.enemy;
+        pushAct(run, 'custard');
+        heroDeals(g, run, stats, n.custard * spell, 'Custard Pie');
+        if (run.enemy === e && e.hp > 0) {
+          e.blind = 1;
+          // Creamed: like a sear, it holds off the Beacon's mending.
+          e.sear = Math.max(e.sear ?? 0, n.cream);
+          pushFx(run, 'enemy', 'status', 'Splat!');
+        }
+        if (uses(c, 'encore')) run.encore = run.time + n.encoreDelay;
+        break;
+      }
+      case 'peel':
+        run.cds[id] = full;
+        stunFor(run.enemy, n.peelStun);
+        pushAct(run, 'peel');
+        pushFx(run, 'enemy', 'status', 'Slipped');
+        heroDeals(g, run, stats, n.peel * spell, 'Banana Peel');
+        break;
+      case 'seltzer':
+        run.cds[id] = full;
+        run.enemy.slow = n.seltzerTime;
+        pushAct(run, 'seltzer');
+        pushFx(run, 'enemy', 'status', 'Soaked');
+        heroDeals(g, run, stats, n.seltzer * spell, 'Seltzer Spray');
+        break;
+      case 'bow':
+        if (run.hp < stats.maxHp * n.bowBelow) {
+          run.cds[id] = full;
+          const heal = Math.round(stats.maxHp * n.bow);
+          healHero(g, run, stats, heal);
+          // The enemy stops to clap: its fury starts over.
+          run.enemy.age = 0;
+          pushAct(run, 'bow');
+          pushFx(run, 'hero', 'heal', `+${heal}`);
+          pushLog(run, `${c.name} takes a bow and ${run.enemy.name} applauds. +${heal} health.`, 'good');
+        }
+        break;
+      case 'cushion':
+        // Laying the cushion does not echo; the blow that lands on it does (in enemyHits).
+        if (!run.cushion) {
+          run.cushion = true;
+          pushAct(run, 'cushion');
+        }
+        break;
+      case 'cannon':
+        run.cds[id] = full;
+        pushAct(run, 'cannon');
+        heroDeals(g, run, stats, n.cannon * spell, 'Human Cannonball');
+        break;
       default:
         // Every cooldown skill needs a case above, or it would count down and never fire.
         unhandled(fired, undefined);
     }
     // Anything that fired echoes in the Needle.
-    if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);
+    if (run.actSeq !== seq && id !== 'bulwark' && id !== 'cushion') echoLater(run, id);
+  }
+}
+
+/** Encore: Custard Pie's second pie, thrown a moment after the first. Lost if the enemy it was meant for is gone. */
+function encorePie(g: Game, run: Run, stats: HeroStats) {
+  if (run.encore === undefined || run.time < run.encore) return;
+  run.encore = undefined;
+  const e = run.enemy;
+  if (!e || run.phase !== 'fight') return;
+  const n = skillNumbers();
+  pushAct(run, 'custard');
+  heroDeals(g, run, stats, n.custard * n.encore * (1 + stats.fx.spellPower), 'Encore');
+  if (run.enemy === e && e.hp > 0) {
+    e.blind = 1;
+    e.sear = Math.max(e.sear ?? 0, n.cream);
   }
 }
 
@@ -925,6 +1050,42 @@ function landEchoes(g: Game, run: Run, stats: HeroStats) {
         run.glassGuard = true;
         pushAct(run, 'bulwark', true);
         break;
+      case 'cushion':
+        // A cushion of glass: the next hit lands at half.
+        run.glassGuard = true;
+        pushAct(run, 'cushion', true);
+        break;
+      case 'custard':
+        if (e) {
+          strike(n.custard * spell);
+          if (run.enemy === e && e.hp > 0) {
+            e.blind = Math.max(e.blind ?? 0, half);
+            e.sear = Math.max(e.sear ?? 0, n.cream * half);
+          }
+        }
+        break;
+      case 'peel':
+        if (e) {
+          stunFor(e, n.peelStun * half);
+          strike(n.peel * spell);
+        }
+        break;
+      case 'seltzer':
+        if (e) {
+          e.slow = Math.max(e.slow, n.seltzerTime * half);
+          strike(n.seltzer * spell);
+        }
+        break;
+      case 'cannon':
+        if (e) strike(n.cannon * spell);
+        break;
+      case 'bow': {
+        const heal = Math.round(stats.maxHp * n.bow * half);
+        healHero(g, run, stats, heal);
+        pushAct(run, 'bow', true);
+        pushFx(run, 'hero', 'heal', `+${heal}`);
+        break;
+      }
       default:
         // Every cooldown skill echoes: a new one needs a case above.
         unhandled(echoed, undefined);
@@ -951,6 +1112,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   const stats = statsAt(g);
 
   fireSkills(g, run, stats, dt);
+  encorePie(g, run, stats);
   landEchoes(g, run, stats);
   if (run.phase !== 'fight' || !run.enemy) return;
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
@@ -1232,6 +1394,7 @@ export function applyBuild(g: Game, build: Build, reset = false): boolean {
   c.points = { ...build.points };
   c.skills = tidySkills(c.classId, c.level, build.skills);
   if (!uses(c, 'bulwark') && g.run) g.run.bulwark = false;
+  if (!uses(c, 'cushion') && g.run) g.run.cushion = false;
   const wanted = SLOTS.map((slot) => build.equipment[slot]).filter((i): i is Item => !!i);
   for (const item of wanted) {
     if (g.save.collection.some((i) => i.id === item.id)) equipItem(g, item.id);

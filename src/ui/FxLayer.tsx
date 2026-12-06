@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, uses } from '../game/sim';
 import type { Dying, Enemy, Run } from '../game/types';
 import { game, heroStatsNow, ui } from '../store';
-import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { bulwarkAura, cushionProp, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
@@ -71,6 +71,7 @@ interface FxState {
   aim: number;
   wardAt: number | null;
   bulwarkAt: number | null;
+  cushionAt: number | null;
   moves: FxRun[];
   foes: FxRun[];
   floats: Float[];
@@ -181,6 +182,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
+  if (run.cushion && s.cushionAt === null) s.cushionAt = now;
+  if (!run.cushion) s.cushionAt = null;
 
   // effects aim at the middle of the enemy, and stay there while it dies
   const target = run.enemy ?? run.dying;
@@ -250,6 +253,7 @@ export function FxLayer() {
     aim: 222,
     wardAt: null,
     bulwarkAt: null,
+    cushionAt: null,
     moves: [],
     foes: [],
     floats: [],
@@ -317,6 +321,7 @@ export function FxLayer() {
         draw();
         g.restore();
       };
+      if (s.cushionAt !== null) inBox(() => drawFx(g, cushionProp(still), (now - s.cushionAt!) / 1000, 1, apx, NO_TINT, 'plain'));
       if (s.wardAt !== null) inBox(() => drawFx(g, wardAura(still), (now - s.wardAt!) / 1000, 1, apx, NO_TINT, 'plain'));
       drawHero(g, s.look, now, apx, still);
       if (s.bulwarkAt !== null) inBox(() => drawFx(g, bulwarkAura(still), (now - s.bulwarkAt!) / 1000, 1, apx, NO_TINT, 'plain'));

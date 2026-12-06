@@ -24,6 +24,12 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
     // Speed up, armor given up: her spells come round fast enough to end fights before they turn.
     ziggurat: ['speed', 'power', 'health', 'speed', 'power', 'speed'],
   },
+  clown: {
+    crooked: ['health', 'power', 'speed', 'armor', 'power', 'health'],
+    // Armor alone given up: the even order weighs speed down too (500 minutes), a speed lean like hers
+    // blows through the tower (40) and leaves too few levels for the Needle.
+    ziggurat: ['health', 'power', 'speed', 'health', 'power', 'speed', 'armor'],
+  },
 };
 
 /** The first tower: what a tower not named in `ORDER` or `BOT_PICKS` falls back to. */
@@ -42,7 +48,24 @@ function spreadOf(order: StatId[], total: number): Record<StatId, number> {
 
 /** Damage of the timed skills, as a multiple of power (0 for those that do not hit). Keyed by skill, so a new one needs an entry. */
 function spellHits(n: ReturnType<typeof skillNumbers>): Record<CooldownSkillId, number> {
-  return { bash: n.bash, ember: n.ember, frost: n.frost, rend: n.rendCut, meteor: n.meteor, tomb: n.tomb, warcry: 0, ward: 0, secondwind: 0, bulwark: 0 };
+  return {
+    bash: n.bash,
+    ember: n.ember,
+    frost: n.frost,
+    rend: n.rendCut,
+    meteor: n.meteor,
+    tomb: n.tomb,
+    warcry: 0,
+    ward: 0,
+    secondwind: 0,
+    bulwark: 0,
+    custard: n.custard,
+    peel: n.peel,
+    seltzer: n.seltzer,
+    cannon: n.cannon,
+    bow: 0,
+    cushion: 0,
+  };
 }
 
 /**
@@ -62,6 +85,17 @@ export const BOT_PICKS: Record<ClassId, Record<string, SkillId[]>> = {
     // The sea mends unless the enemy burns: Wildfire's burns hold it off.
     beacon: ['siphon', 'tomb', 'storm', 'lifebind', 'wildfire'],
     // The Needle's echoes lift every row; forecasts still put Siphon Verse (echoed hits leech too) and Storm Canto ahead.
+  },
+  clown: {
+    // The Spire's swarms suit Applause; from the Fangs on, rubber bones and a bow outlast them (forecasts of each row).
+    crooked: ['peel', 'pratfall', 'applause', 'clowncar', 'cannon'],
+    fangs: ['seltzer', 'rubber', 'bow', 'clowncar', 'cannon'],
+    // The sea mends unless the custard is on: Encore's second pie keeps it on.
+    beacon: ['seltzer', 'rubber', 'bow', 'clowncar', 'encore'],
+    ziggurat: ['seltzer', 'rubber', 'bow', 'clowncar', 'encore'],
+    // Forecasts rate the Whoopee Cushion far ahead in the Needle (its echo is a glass guard), but a bot
+    // playing it opened on floor 7 and then stuck at The Last Hall; with the Clown Car it climbs evenly.
+    needle: ['seltzer', 'rubber', 'bow', 'clowncar', 'encore'],
   },
 };
 

@@ -59,6 +59,13 @@ export const MOVE_LOOKS: Record<ActKind, MoveLook> = {
   warcry: {},
   meteor: { shake: 0.32, drains: true },
   tomb: { shake: 0.2, drains: true },
+  custard: {},
+  peel: {},
+  seltzer: {},
+  bow: {},
+  cushion: {},
+  cannon: { shake: 0.33 },
+  clowncar: { shake: 0.4 },
 };
 
 /** The latest move of this fight that jolts the room. Echoes (the Needle's rule) do not. */

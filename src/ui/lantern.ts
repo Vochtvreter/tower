@@ -45,6 +45,20 @@ const ROBE_RAMPS: Record<string, string> = {
   F: '#561a3c',
 };
 
+/** The clown's colours: a pink suit, face paint, orange hair, yellow pompoms and the shoes' shine. */
+const CLOWN_RAMPS: Record<string, string> = {
+  a: '#ff6fb5',
+  i: '#c23f86',
+  v: '#7a1f56',
+  f: '#efe6d2',
+  F: '#b9ad9c',
+  g: '#ff8a3d',
+  x: '#b8501e',
+  Y: '#ffd23f',
+  E: '#141d4a',
+  s: '#ff9aa4',
+};
+
 const CLIMBER_PARTS: Record<string, Part> = {
   knightBody: {
     rim: WARM,
@@ -246,6 +260,116 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '........................tTWTt',
       '..........................T',
       '..........................t',
+    ],
+  },
+  clownBody: {
+    rim: WARM,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '...............ff',
+      '.........xgg.ffffff.gx',
+      '........xggggfffbffbgg',
+      '........gggggfffKffK.W',
+      '........gggggfffbffbzz',
+      '........xgggFfrfffffzz',
+      '.......xggggFffrrrrr',
+      '........gxg..fffRRR',
+      '...............ff',
+      '.........nNnNnNnNnNnNn',
+      '........NNnNnNnNnNnNnNN',
+      '........vv.viiiiiiaa',
+      '........vvvviiiYYiaaa',
+      '........vvvviiiiiiaaaa',
+      '........vvvviiiiiiaaaa',
+      '........vvvviiiYYiaaaa',
+      '........vvYYiiiiiiaaaa',
+      '........nvYYiiiiiiaaaa',
+      '.......NnnvviiiYYiaaa',
+      '..........BviiiiiiaaE',
+      '..........BbbbiiibbbE',
+      '..........BbbbE.BbbbE',
+      '..........BbbbE.BbbbE',
+      '..........BEEEE.BEEEE',
+      '.......rrrrrsr...rrrrrrssrr',
+      '......rrrrrrrrr.rrrrrrrrrrrr',
+      '......RRrrrrrrr.rrrrrrrrrrrr',
+      '.......RRRRRRR...RRRRRRRRRR',
+    ],
+  },
+  // The throwing arm, apart from the body so it can wind up from the shoulder (see hero.ts).
+  clownArm: {
+    rim: null,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '...................iaa',
+      '...................aaa',
+      '...................aaaa',
+      '.....................iaa',
+      '.....................aaannW',
+      '........................nnn',
+      '........................Nnn',
+    ],
+  },
+  // The squeaky mallet, carried on the arm.
+  clownMallet: {
+    rim: null,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.......................RYzzzzYR',
+      '.......................rYrrrrYr',
+      '.......................rYrrrrYr',
+      '.......................rYrrrrYr',
+      '.......................RYRRRRYR',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+      '.........................Uu',
+    ],
+  },
+  // A little hat that bobs on its own and pops off in a fright.
+  clownHat: {
+    rim: WARM,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '.............dmkkkk',
+      '.............kmkkkktY',
+      '.............kkkkkkYt',
+      '.............aaaaaa',
+      '..........kkkkkkkkkkkk',
     ],
   },
 };
@@ -1237,6 +1361,7 @@ function build(): Record<string, LanternArt> {
   };
   const knight = climber('knight', ['knightBody', 'knightArm', 'knightShield', 'knightSword']);
   climber('spellwright', ['spellwrightBody', 'spellwrightBook', 'spellwrightSpark']);
+  climber('clown', ['clownBody', 'clownArm', 'clownMallet', 'clownHat']);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
 
   for (const [type, fig] of Object.entries(ALL_MONSTERS)) {

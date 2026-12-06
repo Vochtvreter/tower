@@ -27,6 +27,11 @@ export interface ClassDef {
   playStyle: string;
   /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
   showcase: string[];
+  /**
+   * A secret class: not offered on the class screen until found (`save.unlocked`), and its
+   * gear never drops for the other classes, so their climbs are the same with or without it.
+   */
+  hidden?: boolean;
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
@@ -62,10 +67,32 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     playStyle: 'Fast and fragile',
     showcase: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
   },
+  clown: {
+    id: 'clown',
+    name: 'Clown',
+    heroName: 'Pippo',
+    tagline: 'Pies, peels and pratfalls. Nobody takes a clown seriously, right up until the floor is clear.',
+    accent: '#ff6fb5',
+    base: { health: 170, armor: 6, power: 14, speed: 1.1 },
+    pips: { health: 3, armor: 2, power: 3, speed: 3 },
+    gear: { weapon: 'mallet', offhand: 'honker', armor: 'suit' },
+    gearText: { weapon: 'Mallets, juggling pins and rubber chickens', offhand: 'Horns, trick umbrellas or balloons', armor: 'Baggy suits, motley or a ringmaster\'s coat' },
+    attackVerb: 'bonks',
+    skillWord: 'gag',
+    attackWord: 'bonk',
+    playStyle: 'Silly and slippery',
+    showcase: ['attack', 'custard', 'attack-b', 'peel', 'attack', 'cannon', 'bow'],
+    hidden: true,
+  },
 };
 
 /** Every class, in the order they are shown. */
 export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+
+/** Whether a class can be chosen in a save: every class but a secret one, which must be found first. */
+export function classOpen(save: { unlocked?: string[]; classId: ClassId | null }, classId: ClassId): boolean {
+  return !CLASSES[classId].hidden || save.classId === classId || !!save.unlocked?.includes(classId);
+}
 
 /** What one spent stat point buys. A level gives only one, so each one should be felt. */
 export const POINT_VALUE: Record<StatId, number> = {
@@ -216,6 +243,18 @@ const SKILL_DEFS = {
   lifebind: { id: 'lifebind', classId: 'spellwright', name: 'Lifebind', kind: 'passive' },
   wildfire: { id: 'wildfire', classId: 'spellwright', name: 'Wildfire', kind: 'passive' },
   quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', kind: 'passive' },
+
+  custard: { id: 'custard', classId: 'clown', name: 'Custard Pie', kind: 'cooldown', cooldown: 7 },
+  peel: { id: 'peel', classId: 'clown', name: 'Banana Peel', kind: 'cooldown', cooldown: 9 },
+  seltzer: { id: 'seltzer', classId: 'clown', name: 'Seltzer Spray', kind: 'cooldown', cooldown: 10 },
+  rubber: { id: 'rubber', classId: 'clown', name: 'Rubber Bones', kind: 'passive' },
+  pratfall: { id: 'pratfall', classId: 'clown', name: 'Pratfall', kind: 'passive' },
+  bow: { id: 'bow', classId: 'clown', name: 'Take a Bow', kind: 'cooldown', cooldown: 30 },
+  applause: { id: 'applause', classId: 'clown', name: 'Applause', kind: 'passive' },
+  clowncar: { id: 'clowncar', classId: 'clown', name: 'Clown Car', kind: 'passive' },
+  cushion: { id: 'cushion', classId: 'clown', name: 'Whoopee Cushion', kind: 'cooldown', cooldown: 11 },
+  cannon: { id: 'cannon', classId: 'clown', name: 'Human Cannonball', kind: 'cooldown', cooldown: 14 },
+  encore: { id: 'encore', classId: 'clown', name: 'Encore', kind: 'passive' },
 } satisfies Record<string, SkillDef>;
 
 /** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
@@ -264,21 +303,31 @@ export const SKILL_ROWS: Record<ClassId, SkillRow[]> = {
     { level: 8, role: 'Binding', skills: ['mirror', 'lifebind'] },
     { level: 14, role: 'Mastery', skills: ['wildfire', 'quicken'] },
   ],
+  clown: [
+    { level: 1, role: 'Gag', skills: ['custard'] },
+    { level: 2, role: 'Prank', skills: ['peel', 'seltzer'] },
+    { level: 3, role: 'Pratfall', skills: ['rubber', 'pratfall'] },
+    { level: 4, role: 'Encore', skills: ['bow', 'applause'] },
+    { level: 8, role: 'Big top', skills: ['clowncar', 'cushion'] },
+    { level: 14, role: 'Finale', skills: ['cannon', 'encore'] },
+  ],
 };
 
 /**
  * The moves a class's climber can make, as `ActKind`s and rig clips: the
- * plain attack (and its second form, `attack-b`), every skill that fires, and
- * the block a raised Bulwark makes. Each needs a pose; each but the second
- * attack form and the raising of the shield needs an effect.
+ * plain attack (and its second form, `attack-b`), every skill that fires, the
+ * block a raised Bulwark makes (and the clown's jump out of a blow's way) and
+ * the clown car's rescue. Each needs a pose; each but the second attack form
+ * and the raising of the shield needs an effect.
  */
 export function classMoves(classId: ClassId): string[] {
   const moves = ['attack', 'attack-b'];
   for (const row of SKILL_ROWS[classId]) {
     for (const id of row.skills) {
-      if (SKILLS[id].kind === 'passive') continue;
-      moves.push(id);
-      if (id === 'bulwark') moves.push('block');
+      // A move of its own for a passive that shows: the clown car pulls up when it saves the climber.
+      if (SKILLS[id].kind !== 'passive' || id === 'clowncar') moves.push(id);
+      // Bulwark's raised shield blocks; a pratfall or a whoopee cushion makes the clown jump.
+      if ((id === 'bulwark' || id === 'pratfall' || id === 'cushion') && !moves.includes('block')) moves.push('block');
     }
   }
   return moves;
@@ -367,7 +416,20 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
   mantle: { id: 'mantle', slot: 'armor', classId: 'spellwright', name: 'Windcloak', stats: { health: 28, speed: 0.1 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' }, cost: { stat: 'armor', share: 0.2 } },
   moss: { id: 'moss', slot: 'armor', classId: 'spellwright', name: 'Mossweave Robe', stats: { health: 56, regen: 2.3 }, cost: { stat: 'power', share: 0.06 } },
 
-  /* Trinkets: either class */
+  /* Clown: weapons */
+  mallet: { id: 'mallet', slot: 'weapon', classId: 'clown', name: 'Squeaky Mallet', stats: { power: 14 }, effect: { id: 'spellPower', value: 0.7, text: 'Gags that fire on a timer deal 70% more damage' }, cost: { stat: 'armor', share: 0.12 } },
+  pins: { id: 'pins', slot: 'weapon', classId: 'clown', name: 'Juggling Pins', stats: { power: 11, speed: 0.13, crit: 6 }, effect: { id: 'critDamage', value: 0.5, text: 'Crits deal 2.5x damage instead of 2x' }, cost: { stat: 'armor', share: 0.14 } },
+  chicken: { id: 'chicken', slot: 'weapon', classId: 'clown', name: 'Rubber Chicken', stats: { power: 12 }, effect: { id: 'leech', value: 0.035, text: 'Heals you for 3.5% of the damage you deal' }, cost: { stat: 'health', share: 0.07 } },
+  /* Clown: off hand */
+  honker: { id: 'honker', slot: 'offhand', classId: 'clown', name: 'Bicycle Horn', stats: { health: 25, power: 3.6 }, effect: { id: 'haste', value: 0.13, text: 'Gag cooldowns are 13% shorter' }, cost: { stat: 'armor', share: 0.1 } },
+  umbrella: { id: 'umbrella', slot: 'offhand', classId: 'clown', name: 'Trick Umbrella', stats: { armor: 9, speed: 0.06 }, effect: { id: 'avoid', value: 0.1, text: '10% chance to duck a hit completely' }, cost: { stat: 'health', share: 0.06 } },
+  balloons: { id: 'balloons', slot: 'offhand', classId: 'clown', name: 'Balloon Bouquet', stats: { health: 34, armor: 6.8 }, effect: { id: 'roomWard', value: 0.12, text: 'Enter every fight behind a ward worth 12% of your health' }, cost: { stat: 'power', share: 0.04 } },
+  /* Clown: armor */
+  suit: { id: 'suit', slot: 'armor', classId: 'clown', name: 'Baggy Suit', stats: { health: 62, armor: 13 }, cost: { stat: 'speed', share: 0.06 } },
+  motley: { id: 'motley', slot: 'armor', classId: 'clown', name: 'Patchwork Motley', stats: { health: 28, speed: 0.1 }, effect: { id: 'avoid', value: 0.08, text: '8% chance to dodge a hit completely' }, cost: { stat: 'armor', share: 0.18 } },
+  coat: { id: 'coat', slot: 'armor', classId: 'clown', name: "Ringmaster's Coat", stats: { health: 29, power: 3.2 }, effect: { id: 'fury', value: 0.35, text: 'Up to 35% more power as your health runs out' }, cost: { stat: 'armor', share: 0.12 } },
+
+  /* Trinkets: every class */
   band: { id: 'band', slot: 'trinket', classId: null, name: 'Quick Band', stats: { speed: 0.18 }, cost: { stat: 'health', share: 0.05 } },
   charm: { id: 'charm', slot: 'trinket', classId: null, name: 'Heart Charm', stats: { health: 40, power: 3.2 }, cost: { stat: 'armor', share: 0.06 } },
   purse: { id: 'purse', slot: 'trinket', classId: null, name: "Miser's Purse", stats: { health: 14 }, effect: { id: 'goldFind', value: 0.25, text: '25% more gold from enemies, chests and the climb reward' }, cost: { stat: 'power', share: 0.05 } },
@@ -603,7 +665,7 @@ export type TowerRule = 'stacking' | 'mending' | 'weighing' | 'echoes';
 
 export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
   stacking: { name: 'Stacking venom', text: 'Poison stacks: up to 3 bites at once, each running its own course. A parried bite leaves no poison, nor does one that is dodged, blocked or warded.' },
-  mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph, burning or wounded by Rend.' },
+  mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph, creamed by a Custard Pie, burning or wounded by Rend.' },
   weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. A tie for most tips nothing, and an even split is left as it is.' },
   echoes: { name: 'Echoes', text: 'Every skill on a timer echoes a moment later at half strength: half the damage, stun, slow, ward or heal. Skills that come with hits (Cleave, Storm Canto) and skills that never fire do not.' },
 };

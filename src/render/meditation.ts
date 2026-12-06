@@ -1,4 +1,7 @@
 import type { ClassId } from '../game/types';
+import clBase from '../ui/meditation/cl-base.png';
+import clPom from '../ui/meditation/cl-pom.png';
+import clUpper from '../ui/meditation/cl-upper.png';
 import knBase from '../ui/meditation/kn-base.png';
 import knPlume from '../ui/meditation/kn-plume.png';
 import knUpper from '../ui/meditation/kn-upper.png';
@@ -47,10 +50,11 @@ interface Figure {
 const FIGURES: Record<ClassId, Figure> = {
   knight: { base: knBase, upper: knUpper, sway: knPlume, swaySeconds: 2.8, x: 114, y: 76, w: 128, h: 116, glow: '255,184,74' },
   spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
+  clown: { base: clBase, upper: clUpper, sway: clPom, swaySeconds: 2.2, x: 114, y: 60, w: 128, h: 132, glow: '255,111,181' },
 };
 
 /** Where the climber's head is in the art, for the motes of a meditation under way. */
-export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 } };
+export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, clown: { x: 178, y: 70 } };
 
 /** Candles on the terrace: the left of each flame, and its top. */
 const FLAMES: [number, number, number][] = [
@@ -208,7 +212,7 @@ export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId,
   for (const [x, y] of [FLAMES[1], FLAMES[4]]) glow(ctx, x + 3, y + 6, 26, 26, '255,184,74', 0.16 + 0.05 * Math.sin(t * 2.4 + x));
   for (const [x, y, secs] of FLAMES) frame(ctx, scFlame, 4, stepOf(t, secs, 4), x, y);
 
-  // The climber: the lower half sits still, the upper half breathes a pixel, the plume or hat tip sways.
+  // The climber: the lower half sits still, the upper half breathes a pixel, the plume, hat tip or pompom sways.
   const p = (t % 5.2) / 5.2;
   const lift = p >= 0.38 && p < 0.72 ? -1 : 0;
   const spell = classId === 'spellwright';

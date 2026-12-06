@@ -133,6 +133,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   closed eyes; each class needs a figure in `FIGURES` there (a base, a
   breathing upper half and a swaying part) and a ghost. The terrace uses the
   Crooked Spire's painted wall, floor and banner from `inputs/`.
+- A class may be secret (`hidden` on its `ClassDef`; the clown): the class
+  screen offers it only once found (`classOpen`, `save.unlocked`), and its
+  gear never drops for the other classes, so finding it changes nothing for
+  them. The clown is found only by clicking him when he peeks up from the
+  bottom of the main screen, very rarely (`src/ui/ClownPeek.tsx`; its luck is
+  the page's own `Math.random`, never the simulation's). Do not add another
+  way in.
 - Preact 11 does not add `px` to numeric inline styles. Use `css()` from
   `src/ui/css.ts` for inline style objects.
 - Drawing the room: everything that moves in the room (the climber, the

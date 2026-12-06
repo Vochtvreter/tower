@@ -33,6 +33,10 @@ const AT = {
   guard: [350, 520] as const,
   book: [319, 531] as const,
   head: [330, 482] as const,
+  /** The clown's throwing hand as the arm comes over, and where it holds the seltzer out. */
+  toss: [300, 470] as const,
+  squirt: [318, 512] as const,
+  clownHead: [270, 470] as const,
 };
 
 /**
@@ -82,6 +86,40 @@ function spellBolt(p: MoveFxParams): FxNode {
     onFoe(p.ey, [bit('burst', 88, { clip: fx(0.28, 'ease-out', [[0, { o: 0, s: 0.3, rot: 0 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.2, rot: 45 }]], 0.15) })]),
   ]);
 }
+
+function clownBonk(p: MoveFxParams): FxNode {
+  // a rubbery bonk: a pink pow and a few stars knocked loose
+  return onFoe(p.ey, [
+    { box: [-50, -50, 100, 100], paint: { sprite: 'impact', ink: '#ff6fb5' }, clip: fx(0.3, 'ease-out', p.alt ? IMPACT : POW, 0.13) },
+    {
+      box: [-3, -3, 6, 6],
+      paint: { squares: [[0, -40, '#ffd23f'], [34, -20, '#3fe0c5'], [-36, -14, '#ff6fb5'], [20, 30, '#ffd23f']] },
+      clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5 }]], 0.14),
+    },
+  ]);
+}
+
+/** Confetti, falling over `w` pixels for `dur` seconds from `delay`. */
+const confetti = (w: number, dur: number, delay: number): FxNode => ({
+  box: [-3, -3, 6, 6],
+  paint: { squares: [[0, -60, '#ff6fb5'], [-w * 0.5, -80, '#ffd23f'], [w * 0.4, -90, '#3fe0c5'], [-w * 0.8, -40, '#3f5fbf'], [w * 0.7, -50, '#ff6fb5'], [-w * 0.2, -110, '#8be05c'], [w * 0.2, -70, '#ffd23f']] },
+  clip: fx(dur, 'ease-in', [[0, { o: 0, y: -30 }], [0.15, { o: 1 }], [1, { o: 0, y: 90 }]], delay),
+});
+
+/** Puffs of dust round the clown's feet as it jumps out of a blow's way (or a cushion lets rip under the blow). */
+function clownJump(): FxNode {
+  return at(
+    ...AT.feet,
+    [[-60, 0, -30], [50, 4, 30], [-10, 8, 0]].map(([x, y, drift], i) =>
+      at(x, y, [bit('puff', 60, { clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.2, { o: 0.95, s: 1 }], [1, { o: 0, s: 1.4, x: drift, y: -14 }]], i * 0.04) })]),
+    ),
+  );
+}
+
+/** Moves a class shows its own way: the clown's block is a jump, not a shield. */
+const CLASS_MOVES: Partial<Record<ClassId, Partial<Record<ActKind, (p: MoveFxParams) => FxNode>>>> = {
+  clown: { block: clownJump },
+};
 
 const ARC: Keys = [[0, { o: 0, sx: -0.7, sy: 0.7, rot: 70 }], [0.2, { o: 1 }], [0.55, { o: 1, sx: -1.15, sy: 1.15, rot: -10 }], [1, { o: 0, sx: -1.3, sy: 1.3, rot: -45 }]];
 const GASH = (m: number): Keys => [[0, { o: 0, sx: -0.5, sy: 0.5 * m, rot: 30 }], [0.3, { o: 1 }], [0.7, { o: 1, sx: -1, sy: m, rot: 0 }], [1, { o: 0, sx: -1.05, sy: 1.05 * m, rot: -6 }]];
@@ -241,6 +279,77 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       },
       { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
     ]),
+
+  /* ---- clown ---- */
+  custard: (p) =>
+    at(0, 0, [
+      // the pie leaves the hand on the release and arcs over, then splats and drips
+      at(...AT.toss, [at(0, 0, [bit('pie', 56, { rest: { rot: -10 } })], { clip: fx(0.26, 'ease-out', [[0, { y: 0 }], [0.5, { y: -60 }], [1, { y: 0 }]], 0.2) })], {
+        clip: fx(0.26, 'linear', [[0, { x: 0, y: 0, o: 0 }], [0.05, { o: 1 }], [0.95, { o: 1 }], [1, { x: 592 - AT.toss[0], y: 744 - p.ey - AT.toss[1], o: 0 }]], 0.2),
+      }),
+      onFoe(p.ey, [
+        bit('splat', 120, { clip: fx(0.7, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.12, { o: 1, s: 1.15 }], [0.3, { s: 1 }], [0.7, { o: 1 }], [1, { o: 0, y: 16 }]], 0.44) }),
+        { box: [-3, 0, 6, 8], paint: { squares: [[0, 0, '#fff3d6'], [-30, 10, '#fff3d6'], [24, 6, '#ffffff']] }, clip: fx(0.6, 'ease-in', [[0, { o: 0, y: 0 }], [0.2, { o: 1 }], [1, { o: 0, y: 60 }]], 0.55) },
+      ]),
+    ]),
+  peel: (p) =>
+    at(0, 0, [
+      // bowled along the floor, spinning, and left under the enemy as it goes over
+      at(320, 588, [bit('peelFx', 48)], { clip: fx(0.3, 'ease-out', [[0, { x: 0, o: 0, rot: 0 }], [0.1, { o: 1 }], [1, { x: 272, rot: 540, o: 1 }]], 0.22) }),
+      at(592, 588, [bit('peelFx', 48, { clip: fx(0.6, 'ease-out', [[0, { o: 1 }], [0.7, { o: 1 }], [1, { o: 0 }]], 0.52) })]),
+      onFoe(p.ey, [{ box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffd23f' }, clip: fx(0.34, 'ease-out', POW, 0.52) }]),
+    ]),
+  seltzer: (p) =>
+    at(0, 0, [
+      // a stream of drops from the bottle, then the splash
+      ...[0, 0.06, 0.12, 0.18, 0.24, 0.3].map((d, i) =>
+        at(...AT.squirt, [bit('drop', 26)], {
+          clip: fx(0.18, 'linear', [[0, { x: 0, y: 0, o: 0 }], [0.1, { o: 1 }], [0.9, { o: 1 }], [1, { x: 592 - AT.squirt[0], y: 744 - p.ey - AT.squirt[1] + (i % 2 ? -14 : 10), o: 0 }]], 0.1 + d),
+        }),
+      ),
+      onFoe(p.ey, [
+        {
+          box: [-3, -3, 6, 6],
+          paint: { squares: [[0, 0, '#e6f7ff'], [-40, -20, '#7fd4ff'], [36, -30, '#e6f7ff'], [-30, 24, '#7fd4ff'], [44, 16, '#e6f7ff'], [0, -46, '#7fd4ff']] },
+          clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5 }]], 0.3),
+        },
+      ]),
+    ]),
+  bow: () =>
+    at(...AT.clownHead, [
+      // the crowd showers it in confetti, and it feels better for it
+      confetti(100, 0.9, 0.2),
+      ...[[-60, -20, 0.35], [0, -40, 0.45], [60, -20, 0.55]].map(([x, y, d]) => ({
+        box: [x - 18, y - 18, 36, 36] as [number, number, number, number],
+        paint: { sprite: 'secondwind' },
+        clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 24, s: 0.5 }], [0.2, { o: 1 }], [1, { o: 0, y: -90, s: 1 }]], d),
+      })),
+    ]),
+  // laying it raises a little dust; the cushion itself lies there until stepped on (cushionProp)
+  cushion: () => at(382, 590, [bit('puff', 50, { clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.3, { o: 0.9 }], [1, { o: 0, s: 1.3, y: -10 }]], 0.22) })]),
+  cannon: (p) =>
+    at(0, 0, [
+      // a cannon where the clown stood, a boom of smoke, and the landing. Impact at 0.33s.
+      at(272, 560, [bit('cannonFx', 110, { clip: fx(0.9, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.1, { o: 1, s: 1.1 }], [0.18, { s: 1 }], [0.22, { sx: 1.15, sy: 0.85 }], [0.3, { s: 1 }], [0.75, { o: 1 }], [1, { o: 0 }]]) })]),
+      at(320, 500, [bit('puff', 90, { clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.15, { o: 1, s: 1.1 }], [1, { o: 0, s: 1.6, x: 30, y: -30 }]], 0.17) })]),
+      onFoe(p.ey, [{ box: [-80, -80, 160, 160], paint: { sprite: 'impact', ink: '#ff6fb5' }, clip: fx(0.45, 'ease-out', POW, 0.3) }, confetti(120, 0.7, 0.32)]),
+    ]),
+  clowncar: () =>
+    at(0, 0, [
+      // a tiny car screeches in behind the clown, honks, lets it out and drives off
+      at(150, 560, [bit('car', 150)], {
+        clip: fx(0.9, 'ease-out', [[0, { x: -420 }], [0.4, { x: 0, sx: 1.1, sy: 0.9 }], [0.5, { x: 0, s: 1 }], [0.62, { x: 0, sx: 0.95, sy: 1.08 }], [0.72, { x: 0, s: 1, ease: 'ease-in' }], [1, { x: -520 }]]),
+      }),
+      at(
+        230,
+        520,
+        [0, 0.12, 0.24].map((d) => ({
+          box: [-24, -24, 48, 48] as [number, number, number, number],
+          paint: { ring: 6, color: '#ffd23f', chevron: true },
+          clip: fx(0.5, 'ease-out', [[0, { o: 0, x: 0, rot: 45, s: 0.4 }], [0.2, { o: 1 }], [1, { o: 0, x: 140, rot: 45, s: 1.4 }]], 0.4 + d),
+        })),
+      ),
+    ]),
 };
 
 /** Siphon Verse: red motes drawn out of the enemy and back to the caster (wDrain, wDrainArc). */
@@ -256,11 +365,12 @@ function siphon(p: MoveFxParams): FxNode {
 }
 
 /** Each class's plain attack. */
-const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt };
+const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt, clown: clownBonk };
 
 /** The effect for one of the climber's moves, or null if it has none. */
 export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode | null {
-  const make = kind === 'attack' ? (ATTACKS as Partial<Record<string, (p: MoveFxParams) => FxNode>>)[classId] : (MOVES as Partial<Record<string, ((p: MoveFxParams) => FxNode) | null>>)[kind];
+  const own = (CLASS_MOVES as Partial<Record<string, Partial<Record<string, (p: MoveFxParams) => FxNode>>>>)[classId]?.[kind];
+  const make = kind === 'attack' ? (ATTACKS as Partial<Record<string, (p: MoveFxParams) => FxNode>>)[classId] : (own ?? (MOVES as Partial<Record<string, ((p: MoveFxParams) => FxNode) | null>>)[kind]);
   const body = make ? make(p) : null;
   if (!body) return null;
   return p.drain ? at(0, 0, [body, siphon(p)]) : body;
@@ -355,6 +465,18 @@ function makeBulwarkAura(still: boolean): FxNode {
       ? undefined
       : [clip(0.25, [0.2, 0.8, 0.2, 1], [[0, { o: 0, s: 1.5 }], [1, { o: 0.42, s: 1 }]], { scaled: false }), loop(1.2, 'ease-in-out', [[0, { o: 0.42 }], [0.5, { o: 0.24 }], [1, { o: 0.42 }]], { delay: 0.25 })],
   };
+}
+
+/** The Whoopee Cushion, lying in wait on the floor in front of the clown, in the climber's box: it drops in and puffs gently. */
+export function cushionProp(still: boolean): FxNode {
+  return once(`cushion|${still}`, () => ({
+    box: [150, 86, 64, 64],
+    origin: [0.5, 0.8] as [number, number],
+    paint: { sprite: 'cushionFx' },
+    clip: still
+      ? undefined
+      : [clip(0.3, [0.2, 0.8, 0.2, 1], [[0, { o: 0, y: -40, s: 0.6 }], [0.7, { o: 1, y: 0, sx: 1.2, sy: 0.8 }], [1, { o: 1, s: 1 }]], { scaled: false }), loop(1.8, 'ease-in-out', [[0, { s: 1 }], [0.5, { sx: 1.04, sy: 0.95 }], [1, { s: 1 }]], { delay: 0.3 })],
+  }));
 }
 
 /** Ward Page: a turning circle of script under the spellwright, and a veil of light (wardIn, wOrbit, wVeil). */

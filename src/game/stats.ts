@@ -156,6 +156,28 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
       return `Every ${cd}: call down a falling star for ${pct(n.meteor)} power.`;
     case 'tomb':
       return `Every ${cd}: freeze the enemy solid for ${sec(n.tombStun)} and hit for ${pct(n.tomb)} power. The freeze does not land on an enemy still stunned or just out of a stun.`;
+    case 'custard':
+      return `Every ${cd}: a pie in the face for ${pct(n.custard)} power. With custard in its eyes, the enemy's next attack misses, and for ${sec(n.cream)} the Drowned Beacon's sea cannot mend it.`;
+    case 'peel':
+      return `Every ${cd}: the enemy slips on a banana peel, takes ${pct(n.peel)} power and lies stunned for ${sec(n.peelStun)}. While it is down it takes ${pct(n.peelDown)} more from everything. The slip does not land on an enemy still stunned or just out of a stun.`;
+    case 'seltzer':
+      return `Every ${cd}: a squirt of seltzer for ${pct(n.seltzer)} power, and the soaked enemy is slowed by ${pct(n.frostSlow)} for ${sec(n.seltzerTime)}.`;
+    case 'rubber':
+      return `Heavy blows bounce off you: they land no harder than ordinary ones. Every blow lands ${pct(n.rubber)} softer, and poison wears off ${n.rubberVenom + 1} times as fast.`;
+    case 'pratfall':
+      return `${pct(n.pratfall)} of enemy blows sail over you as you trip over your own shoes. The next hit you deal after a pratfall is a sure crit.`;
+    case 'bow':
+      return `When below ${pct(n.bowBelow)} health, take a bow: heal ${pct(n.bow)} of your health while the enemy stops to clap, and its fury starts over. Comes back after ${cd}.`;
+    case 'applause':
+      return `Every enemy that falls heals you for ${pct(n.applause)} of your health, an elite or a boss for ${pct(n.applauseBig)}.`;
+    case 'clowncar':
+      return `Once per floor, a blow that would fell you is the clown car's cue: you pile back out with ${pct(n.clowncar)} of your health, poison shaken off, and the enemy is stunned for ${sec(n.clowncarStun)}.`;
+    case 'cushion':
+      return `Every ${cd}, lay a whoopee cushion: the next blow lands on it at ${pct(n.cushion)} and the startled enemy is stunned for ${sec(n.cushionStun)}.`;
+    case 'cannon':
+      return `Every ${cd}: fire yourself from a cannon for ${pct(n.cannon)} power.`;
+    case 'encore':
+      return `Custard Pie is thrown twice: a second pie follows ${sec(n.encoreDelay)} later for ${pct(n.encore)} of the first, and blinds again.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

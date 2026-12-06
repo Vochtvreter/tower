@@ -362,7 +362,11 @@ export function sweepSplits(cp: Checkpoint, climbs: number, splits: Split[] = qu
     const f = forecastPoints(save, cp.towerId, points, climbs);
     return { split, depth: f.depth, error: f.depthError, clears: f.clears };
   };
-  const rows = splits.map((s) => row(splitName(s), splitPoints(total, s)));
+  // Under the Weighing, rounding an even split would make a stat or two heaviest and dock the
+  // rest, so there the even split leaves the one to three spare points unspent and stays even.
+  const weighing = TOWERS[cp.towerId].rule === 'weighing';
+  const pointsFor = (s: Split) => (weighing && s.every((q) => q === s[0]) ? splitPoints(total - (total % 4), s) : splitPoints(total, s));
+  const rows = splits.map((s) => row(splitName(s), pointsFor(s)));
   const own = { ...c.points };
   return {
     classId: cp.classId,

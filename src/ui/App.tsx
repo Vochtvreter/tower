@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
+import { ClownPeek } from './ClownPeek';
 import { css } from './css';
 import { MainScreen } from './MainScreen';
 import { MeditationScreen } from './Meditation';
@@ -44,6 +45,7 @@ export function App() {
           )}
           {screen === 'main' && ui.meditation && <MeditationScreen />}
           {screen !== 'main' && <SettingsButton label />}
+          <ClownPeek />
           <SettingsWindow />
         </ErrorBoundary>
         <NoticeLayer />

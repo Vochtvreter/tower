@@ -6,7 +6,8 @@ you fall back to the gate, keep everything you earned, and climb again stronger.
 
 Five towers are playable, each 12 floors with a boss at the top and each
 opening when the one before it is cleared: The Crooked Spire, The Twin Fangs,
-The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes.
+The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes,
+and a secret third.
 
 ## Run it
 
@@ -43,6 +44,18 @@ build planner, one button away. The climb keeps running while you plan.
   Ember Glyph, lightning for Storm Canto, a falling star for Meteor Verse, a
   block of ice for Glacial Tomb and so on), and so do getting hurt, levelling
   up and falling.
+- **The secret clown.** On very rare occasions (a roll a minute while the main
+  screen is in view, about once in eight hours of play) **Pippo the Clown**
+  pops his head up from the bottom edge of the screen for a few seconds and
+  looks round. Click him before he ducks down and he jumps out, takes a bow,
+  and is found for good (`save.unlocked`): the class screen offers him from
+  then on. That is the only way to find him (`src/ui/ClownPeek.tsx`). He is a
+  full class through all five towers, slippery rather than tough: he bonks
+  with a squeaky mallet, cartwheels into rooms, slips over when he falls, pies
+  enemies so their next attack misses, and meditates on a whoopee cushion. His
+  gear (mallets, juggling pins, rubber chickens; horns, trick umbrellas,
+  balloons; baggy suits, motley, a ringmaster's coat) only drops for him, so
+  finding him changes nothing for the other two.
 - **Enemies.** Each kind has its own way of moving and fighting too, and winds
   up visibly just before it strikes. The **Gloom Slime** drops from the
   ceiling, coils flat and jumps on you; the **Belfry Bat** beats its wings,
@@ -102,6 +115,9 @@ build planner, one button away. The climb keeps running while you plan.
   - Spellwright: Ward Page or Siphon Verse (protection), Frost Script or
     Glacial Tomb (control), Storm Canto or Meteor Verse (power), Mirror Page
     or Lifebind (binding), Wildfire or Quickened Ink (mastery).
+  - Clown: Custard Pie first, then Banana Peel or Seltzer Spray (prank),
+    Rubber Bones or Pratfall (pratfall), Take a Bow or Applause (encore),
+    Clown Car or Whoopee Cushion (big top), Human Cannonball or Encore (finale).
 
   The two skills of a row are close overall and differ by situation: Iron
   Will halves poison and is the pick in the Twin Fangs, where Riposte falls
@@ -337,6 +353,7 @@ page.
 | `src/ui/climbView.ts` | What the climber shows and where things stand, worked out from the run for the canvas and the DOM alike |
 | `src/ui/FoeFigure.tsx` | An enemy in the room: notes when its moves start, and leaves an empty box for its plate and shadow while the canvas draws it |
 | `src/ui/HeroFigure.tsx` | A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own |
+| `src/ui/ClownPeek.tsx` | The easter egg: the clown peeking up from the bottom of the main screen, the only way to find him |
 
 The simulation draws all its luck from a seeded generator, so it is repeatable
 for a given seed, and it has no DOM dependencies,

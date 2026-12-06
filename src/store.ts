@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { classOpen } from './game/data';
 import type { MeditationMode } from './game/optimize';
 import { beginClimb, chooseClass, enterTower, hero, recordClimb, heroStats, idleAtGate, newSave, ruleHere, retreat, step, touchGate, towerOpen } from './game/sim';
 import type { Character, ClassId, Game, HeroStats, Item, Save, Slot, StatId } from './game/types';
@@ -147,6 +148,8 @@ export const ui = {
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
   meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; mode: MeditationMode; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
+  /** A secret climber just found, welcomed (confetti) the next time the class screen shows. */
+  arrived: null as ClassId | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
 };
@@ -397,6 +400,16 @@ export function go(screen: Screen) {
     ui.settingsOpen = false;
     ui.tip = null;
     ui.confirmReset = false;
+  });
+}
+
+/** Find a secret climber (ClownPeek): from now on, for good, the class screen offers them. */
+export function unlockClass(classId: ClassId) {
+  if (classOpen(game.save, classId)) return;
+  play('honk');
+  act(() => {
+    game.save.unlocked = [...(game.save.unlocked ?? []), classId];
+    ui.arrived = classId;
   });
 }
 

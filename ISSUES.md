@@ -5,6 +5,33 @@ when you find one; delete it in the commit that fixes it. "Rooms" below is
 forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
+## The clown is not balanced yet
+
+Found 2026-12-06, adding the secret clown. The owner asked to leave his
+balance for later. The tests that loop over every class fail for him (four of
+296; the Knight and Spellwright still pass):
+
+- `balance.test.ts`, Spire: he reaches floor 6 on climb 7 of seed 1 (line: 8).
+- `balance.test.ts`, Fangs: seed 2 clears in 86 minutes (line: more than 90).
+- `balance.test.ts`, all five towers: two of three seeds take 4 climbs to
+  reach floor 3 of the Beacon (line: 3).
+- `splits.test.ts`, Needle F8 and F12: all points in speed (24.6 and 29.0
+  rooms) beat an even split (21.5 and 25.9).
+
+On 8 seeds his towers take 96 / 147 / 173 / 182 / 352 minutes (Knight
+110 / 151 / 168 / 237 / 285, Spellwright 111 / 171 / 200 / 264 / 380), every
+seed clearing. The speed problem has a cause: speed brings Custard Pie round
+sooner, and every pie makes the next attack miss, so speed is his defense as
+well as his offense. With all points in speed and none in health or armor he
+reaches 24 rooms of the Needle; with all in power, 2. Tried: a shorter
+Seltzer slow (no effect; late fights end before it runs out), no blind from
+Encore (helps, not enough), a pie only 60% sure to blind (every split falls
+to 2 to 10 rooms: the clown lives on the blinds), and a pie whose cooldown
+ignores speed (a 3.5 s pie gives a healthy split table, with the even split
+best, but the Spire and Fangs get too quick and the Needle walls on two of
+four seeds). A middle way (speed shortening the pie at half strength) was
+not measured. The bot's picks and point orders for him are in `bot.ts`.
+
 ## Gold has almost nothing to buy since tempering went
 
 Found 2026-12-03, removing tempering (the owner found it not fun). With it

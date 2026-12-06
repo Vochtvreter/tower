@@ -1,6 +1,6 @@
 import type { CooldownSkillId, NthSkillId } from './data';
 
-export type ClassId = 'knight' | 'spellwright';
+export type ClassId = 'knight' | 'spellwright' | 'clown';
 /** Stats the player can put points into. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
 /** Every stat an item can grant: the four core stats plus two item-only ones. */
@@ -149,6 +149,8 @@ export interface Save {
   pity: number;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
   firsts?: string[];
+  /** Secret classes found (`hidden` in CLASSES), which the class screen then offers. */
+  unlocked?: ClassId[];
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
 }
@@ -181,6 +183,8 @@ export interface Enemy {
   open: number;
   /** Seconds left frozen by Glacial Tomb. The stun does the holding; this only says how it looks. */
   frozen: number;
+  /** Custard in its eyes: its next attack misses for sure at 1, with this chance below 1. */
+  blind?: number;
   /** Seconds left seared by Ember Glyph, which holds off the Beacon's mending. */
   sear?: number;
   /** Health mended and not yet shown, so the floating number comes once a second. */
@@ -213,10 +217,11 @@ export interface Fx {
 /**
  * A move the climber just made: the plain attack, every skill that fires (on
  * a cooldown or every so many hits, read from the skills' kinds in data.ts),
- * and the block a raised Bulwark makes. The room view plays the matching
+ * the block a raised Bulwark makes (the clown's jump clear of a blow shares
+ * it) and the clown car pulling up. The room view plays the matching
  * class animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId;
+export type ActKind = 'attack' | 'block' | 'clowncar' | CooldownSkillId | NthSkillId;
 
 export interface Act {
   id: number;
@@ -307,8 +312,14 @@ export interface Run {
   hits: number;
   cds: Record<string, number>;
   bulwark: boolean;
-  /** Last Stand has saved the climber already on this climb. */
+  /** Last Stand (or the clown car) has saved the climber already on this floor. */
   lastStand: boolean;
+  /** A whoopee cushion lies in wait for the next blow. */
+  cushion?: boolean;
+  /** The clown fell over out of a blow's way: the next hit dealt is a sure crit. */
+  tada?: boolean;
+  /** When Encore's second pie flies. */
+  encore?: number;
   enemy: Enemy | null;
   dying: Dying | null;
   queue: Enemy[];

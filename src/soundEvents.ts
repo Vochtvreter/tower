@@ -6,7 +6,9 @@ export type Sfx =
   // the climber's moves: each class's plain attack, then every other move by its own name
   | 'swing'
   | 'cast'
+  | 'bonk'
   | Exclude<ActKind, 'attack'>
+  | 'boing'
   | 'laststand'
   // enemy attacks
   | 'squelch'
@@ -43,10 +45,14 @@ export type Sfx =
   // the interface
   | 'click'
   | 'good'
-  | 'bad';
+  | 'bad'
+  // a secret found
+  | 'honk';
 
 /** The sound of each class's plain attack. */
-const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast' };
+const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', clown: 'bonk' };
+/** The sound of each class's block: a shield rings, the clown boings out of the way. */
+const BLOCK: Record<ClassId, Sfx> = { knight: 'block', spellwright: 'block', clown: 'boing' };
 
 /** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
 const FOE_ATTACK: Record<Exclude<EnemyType, BossType>, Sfx> = {
@@ -140,6 +146,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   for (const act of run.acts) {
     if (act.id <= prev.actSeq) continue;
     if (act.kind === 'attack') out.push(g.save.classId ? ATTACK[g.save.classId] : 'swing');
+    else if (act.kind === 'block') out.push(g.save.classId ? BLOCK[g.save.classId] : 'block');
     else out.push(act.kind);
   }
 

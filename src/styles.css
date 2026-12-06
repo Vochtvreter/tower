@@ -719,6 +719,12 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .title-block.left { position: absolute; left: 64px; top: 28px; align-items: flex-start; }
 .class-row { position: relative; display: flex; gap: 40px; }
 .class-card { flex: 0 1 520px; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--panel); }
+/* Three climbers (the secret one found): narrower cards, a shorter stage, tighter rows. */
+.class-row.three { max-width: calc(100% - 48px); gap: 24px; }
+.class-row.three .class-card { padding: 16px; gap: 10px; }
+.class-row.three .pedestal-stage { height: 176px; }
+.class-row.three .class-tag, .class-row.three .class-cols { font-size: 19px; }
+.class-row.three .class-cols { gap: 14px; }
 .pedestal-stage { position: relative; height: 200px; background: var(--night); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; }
 .pedestal-stage.tall { height: 220px; }
 /* a climber on a pedestal (HeroFigure): its canvas reaches past its box for swings and lunges */
@@ -735,6 +741,39 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pips5 { display: flex; gap: 3px; }
 .pips5 i { width: 18px; height: 10px; }
 .gear-line { display: flex; align-items: center; gap: 10px; }
+.class-arrived { position: relative; font-size: 22px; color: #ff9ad0; text-shadow: 3px 3px 0 var(--ink); }
+.class-card.arrived { animation: card-tumble .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes card-tumble { 0% { transform: translateY(-40px) rotate(-6deg); opacity: 0; } 60% { transform: translateY(6px) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; animation: confetti-fall 1.8s ease-in both; }
+@keyframes confetti-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx), 230px) rotate(var(--spin)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .class-card.arrived, .confetti i { animation: none; } .confetti { display: none; } }
+/*
+ * The secret clown (ClownPeek): its head pops up from the bottom edge of the main screen
+ * for a few seconds, looks round and ducks back down. Caught, it jumps out and takes a bow.
+ * The window clips the rest of it below the edge (and clicks there with it).
+ */
+.clown-peek { position: absolute; bottom: 0; width: 144px; height: 120px; z-index: 45; pointer-events: none; }
+.peek-window { position: absolute; inset: 0; overflow: hidden; }
+.peek-body { position: absolute; left: 24px; top: 24px; width: 96px; height: 96px; transform: translateY(130px); animation: clown-peek 7s linear both; }
+.peek-body .confetti { inset: -40px -24px 0; }
+.peek-hit { display: block; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.peek-hit:focus-visible { outline: 2px solid var(--amber-hi); outline-offset: -2px; }
+.clown-peek.caught .peek-body { animation: clown-caught .5s cubic-bezier(.3, 1.6, .5, 1) both, clown-leave .6s 4.4s ease-in forwards; }
+@keyframes clown-peek {
+  0% { transform: translateY(130px); }
+  7% { transform: translateY(44px); }
+  10% { transform: translateY(52px); }
+  13%, 30% { transform: translateY(50px) rotate(0); }
+  36%, 48% { transform: translateY(50px) rotate(-8deg); }
+  54%, 66% { transform: translateY(50px) rotate(8deg); }
+  72%, 88% { transform: translateY(50px) rotate(0); }
+  100% { transform: translateY(130px); }
+}
+@keyframes clown-caught { 0% { transform: translateY(50px); } 60% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
+@keyframes clown-leave { to { transform: translateY(130px); } }
+.peek-bubble { position: absolute; bottom: 126px; left: 50%; width: 320px; transform: translateX(-50%); padding: 10px 12px; background: var(--panel); color: #ffc8e6; box-shadow: 0 0 0 3px #ff6fb5, 0 0 0 6px var(--ink); font-size: 19px; line-height: 1.15; text-align: center; animation: toastIn 5s var(--ease-out) forwards; }
+@media (prefers-reduced-motion: reduce) { .peek-body { animation: none; transform: translateY(50px); } .clown-peek.caught .peek-body { animation: none; transform: none; } }
 
 /* ------------------------------------------------------------------
    Tower select

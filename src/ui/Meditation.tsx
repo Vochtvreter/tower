@@ -14,6 +14,7 @@ import { addPainter } from '../render/loop';
 import { game, ui } from '../store';
 import { css } from './css';
 import { averageEnd } from './ForecastView';
+import clGhost from './meditation/cl-ghost.png';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
 import { Sprite } from './sprites';
@@ -42,6 +43,13 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
     hi: '#b8fff0',
     lo: '#2c8f85',
     ghost: swGhost,
+  },
+  clown: {
+    accent: '#ff6fb5',
+    soft: 'rgba(255,111,181,.45)',
+    hi: '#ffc8e6',
+    lo: '#c23f86',
+    ghost: clGhost,
   },
 };
 

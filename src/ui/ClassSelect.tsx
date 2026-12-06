@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, CLASS_IDS, STAT_INFO, classSkills } from '../game/data';
+import { CLASSES, CLASS_IDS, STAT_INFO, classOpen, classSkills } from '../game/data';
 import type { ClassId } from '../game/types';
 import { SLOTS, STAT_IDS } from '../game/types';
-import { game, go, pickClass } from '../store';
+import { game, go, pickClass, ui } from '../store';
+import { Confetti } from './Confetti';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './sprites';
 import { css } from './css';
@@ -42,12 +43,13 @@ function ClassCard({ classId }: { classId: ClassId }) {
   const started = char.level > 1;
   const show = useShowcase(classId);
   return (
-    <section class="class-card" style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
+    <section class={`class-card ${ui.arrived === classId ? 'arrived' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
         <HeroFigure classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
         <div class="slab a" />
         <div class="slab b" />
+        {ui.arrived === classId && <Confetti />}
       </div>
       <div class="stack6">
         <div class="row-between baseline">
@@ -94,18 +96,31 @@ function ClassCard({ classId }: { classId: ClassId }) {
 }
 
 export function ClassSelect() {
+  const shown = CLASS_IDS.filter((id) => classOpen(game.save, id));
+  // A climber found a while ago (ClownPeek) is welcomed the first time this screen shows them.
+  useEffect(
+    () => () => {
+      ui.arrived = null;
+    },
+    [],
+  );
   return (
     <div class="screen class-select wall">
       <div class="hall-floor" />
       <div class="title-block">
         <h1>Choose your climber</h1>
-        <div>{countWord(CLASS_IDS.length)} ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
+        <div>{countWord(shown.length)} ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
       </div>
-      <div class="class-row">
-        {CLASS_IDS.map((id) => (
+      <div class={`class-row ${shown.length > 2 ? 'three' : ''}`}>
+        {shown.map((id) => (
           <ClassCard classId={id} key={id} />
         ))}
       </div>
+      {ui.arrived && (
+        <div class="class-arrived" role="status">
+          Honk! {CLASSES[ui.arrived].heroName} the {CLASSES[ui.arrived].name} has joined the climbers.
+        </div>
+      )}
       <div class="class-note">You can switch climber at any time. Each keeps their own level; gold and items are shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
