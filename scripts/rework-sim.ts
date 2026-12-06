@@ -149,6 +149,8 @@ export interface Design {
   gate: boolean;
   /** Experience from kills, as a share of the game's own (below 1: slower levels). */
   xpScale: number;
+  /** On top of `xpScale`, per class (a class that kills slower can learn more from each kill). */
+  xpClass?: Record<string, number>;
   /** The highest level in this set of towers (0: none). Experience past it is not kept. */
   levelCap: number;
   /**
@@ -169,7 +171,7 @@ export interface Design {
   ascend: number;
   ascendRanks: number;
   /** Changes to monsters' numbers (health, power, swing interval as multiples), by enemy id. */
-  enemies?: Record<string, { hp?: number; power?: number; interval?: number }>;
+  enemies?: Record<string, { hp?: number; power?: number; interval?: number; armor?: number }>;
 }
 export const DEFAULT: Design = {
   K: 1.4, KbClass: { knight: [1.95, 1.58, 1.28, 0.9, 0.85], spellwright: [1.88, 1.64, 1.33, 1.7, 1.1] }, alpha: 0.9, ranks: 5, growth: 1.16, gold: [25e3, 130e3, 260e3, 575e3, 3.6e6],
@@ -633,17 +635,18 @@ function mapRows(d: Design) {
   for (const c of CLASS_IDS) SKILL_ROWS[c].forEach((row, i) => ((row as { level: number }).level = Math.max(1, newLevel(ROW_LEVELS[c][i], d))));
 }
 
-const ENEMY_BASE = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, { hp: e.hp, power: e.power, interval: e.interval }]));
+const ENEMY_BASE = Object.fromEntries(Object.entries(ENEMIES).map(([id, e]) => [id, { hp: e.hp, power: e.power, interval: e.interval, armor: [...e.armor] as [number, number] }]));
 
 /** Put every monster back to the game's numbers, then apply the design's changes (the table is shared). */
 function tweakEnemies(d: Design) {
-  for (const [id, base] of Object.entries(ENEMY_BASE)) Object.assign(ENEMIES[id], base);
+  for (const [id, base] of Object.entries(ENEMY_BASE)) Object.assign(ENEMIES[id], { ...base, armor: [...base.armor] });
   for (const [id, t] of Object.entries(d.enemies ?? {})) {
     const e = ENEMIES[id];
     if (!e) continue;
     if (t.hp) e.hp = ENEMY_BASE[id].hp * t.hp;
     if (t.power) e.power = ENEMY_BASE[id].power * t.power;
     if (t.interval) e.interval = ENEMY_BASE[id].interval * t.interval;
+    if (t.armor) e.armor = [ENEMY_BASE[id].armor[0] * t.armor, ENEMY_BASE[id].armor[1] * t.armor];
   }
 }
 
@@ -653,7 +656,7 @@ function scaleXp(f: number) {
 }
 
 export function newRework(classId: ClassId, seed: number, d: Design): Game {
-  scaleXp(d.xpScale);
+  scaleXp(d.xpScale * (d.xpClass?.[classId] ?? 1));
   mapRows(d);
   tweakEnemies(d);
   scalePoints(d.pointScale);
