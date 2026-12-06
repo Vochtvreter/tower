@@ -3,8 +3,9 @@
 // the start or from a saved starting point, and reduces each journey to the
 // figures the sweeps and the outlier finder read. Run by scripts/tune.cjs.
 import { DIALS, matchDials } from '../src/game/tuning';
-import { overrideBotOrder } from '../src/game/bot';
+import { overrideBotOrder, overrideBotPicks } from '../src/game/bot';
 import type { StatId } from '../src/game/types';
+import type { SkillId } from '../src/game/data';
 import type { Tuning, TuningValue } from '../src/game/tuning';
 import { DEFAULT, journey, watchSteps } from './rework-sim';
 import type { Design } from './rework-sim';
@@ -17,6 +18,8 @@ export type TuneSet = Record<string, TuningValue>;
 export type Lens = Partial<Pick<Design, 'mode' | 'stuck' | 'farmFor' | 'farmCap' | 'meditate' | 'meditateEvery' | 'meditateScale'>> & {
   /** The bot's point order per class and tower, laid over `ORDER` in bot.ts: {"knight":{"ziggurat":["power","health"]}}. */
   order?: Partial<Record<ClassId, Record<string, StatId[]>>>;
+  /** The bot's skill picks per class and tower (or "*" for every tower), laid over `BOT_PICKS`: {"spellwright":{"*":["ward","frost"]}}. */
+  picks?: Partial<Record<ClassId, Record<string, SkillId[]>>>;
 };
 
 /** The design's numeric fields, as dial ids with their defaults (`rework.KbClass.knight.3`). */
@@ -111,7 +114,7 @@ function fightProbe() {
   const tally: Record<string, FightTally> = {};
   let cur: Enemy | null = null;
   let key = '';
-  let seq = 0, hp = 0, xp = 0, bulwark = false, time = 0;
+  let seq = 0, hp = 0, xp = 0, bulwark = false, holds = 0, time = 0;
   let last: Game['run'] = null;
   const watch = (g: Game) => {
     const run = g.run;
@@ -129,7 +132,8 @@ function fightProbe() {
       const swings = run.enemyAttackSeq - seq;
       if (swings > 0) {
         t.swings += swings;
-        if (bulwark && !run.bulwark) t.blocked++;
+        // A block: the shield came down, or it holds one blow fewer (a shield that holds more blows stays up).
+        if (bulwark && (!run.bulwark || (run.bulwarkHolds ?? 0) < holds)) t.blocked++;
       }
       t.hurt += Math.max(0, hp - run.hp);
       t.seconds += run.time - time;
@@ -153,6 +157,7 @@ function fightProbe() {
     seq = run.enemyAttackSeq;
     hp = run.hp;
     bulwark = run.bulwark;
+    holds = run.bulwarkHolds ?? 0;
     time = run.time;
     xp = run.xp;
   };
@@ -176,8 +181,9 @@ export function play(job: PlayJob): JourneyFigures {
   const { tuning, design } = splitSet(job.set ?? {});
   const probe = job.probe ? fightProbe() : null;
   watchSteps(probe ? probe.watch : null);
-  const { order, ...lens } = job.lens ?? {};
+  const { order, picks, ...lens } = job.lens ?? {};
   overrideBotOrder(order ?? null);
+  overrideBotPicks(picks ?? null);
   const r = journey(job.classId, job.seed, { ...design, ...lens, tuning, knockout: false, farm: false, keepSaves: job.keepSaves, from: job.from }) as {
     legs: { towerId: string; cleared: boolean; minutes: number; levelStart: number; level: number; xp: number; runs: number; quiet: number; dry: number; steps: number[]; deaths: Record<string, number>; stats: Record<string, number> }[];
     saves?: string[];

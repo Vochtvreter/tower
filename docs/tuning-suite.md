@@ -249,7 +249,9 @@ An outlier is fixed where it lives, not by moving the whole class:
   plays every lean it could take there instead (one stat heavy, one given up,
   or an even spread) through the lens `order`, so a slow tower can be told
   apart from a bot that plays it badly. Never a dial: it changes how the
-  measuring climber plays, not the game.
+  measuring climber plays, not the game. The lens `picks` does the same for
+  the bot's skill picks (`BOT_PICKS`), per tower or `*` for all, so a skill
+  the bot never takes can still be measured.
 
 What the first runs found (the rework's design, 2026-12-06, in `ISSUES.md`):
 the class gaps that took hours to chase were mostly the bot's point orders,
