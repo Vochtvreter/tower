@@ -28,6 +28,9 @@ patching it back. The suite should let a session:
 6. **Remember** what was tried, with the evidence, so the next session starts
    from it instead of from scratch.
 
+Its main use is keeping the classes fair: every class should be able to
+progress, and none should hit a wall the others don't (see "The goal" below).
+
 ## Principles
 
 - **Every dial can be touched; none has to be.** The suite knows every
@@ -54,6 +57,130 @@ patching it back. The suite should let a session:
   "Invariants") is rejected before it is measured.
 - **The suite suggests; the owner decides.** A search's answer is a tuning set
   and a report. Turning it into new defaults is a separate, reviewed step.
+
+## The goal: every class can progress, no class gets stuck on one thing
+
+The owner's aim for the suite's balancing, and the yardstick every search
+works to:
+
+- **Allowed:** one class being slower overall than another. One class being
+  slower in one stretch and faster in another, so the two cross over. Smooth
+  trends of any kind.
+- **Not allowed:** one class held back hard on one specific thing (a floor, a
+  monster, a boss, a tower rule, an upgrade, a stretch with nothing new)
+  while everything else is within margins. That spot hurts pacing: the
+  player hits a wall the other class never sees.
+
+So the suite catches **outliers, not trends**. It compares each class with
+its own pace, not with the other classes' pace.
+
+### How an outlier is found
+
+Take any measure that can be broken into pieces along the climb: minutes per
+floor, kill time per monster, falls per monster, the wait for the next
+upgrade, quiet and dry minutes. For every class and every piece (a floor, a
+monster at a tower, a boss), work on the log of the figure, so that "twice
+as slow" counts the same everywhere, and split it three ways:
+
+    log(figure[class, piece]) = class's pace + piece's difficulty + leftover
+
+- **The class's pace:** how fast this class is in general. A class that is
+  1.3x slower everywhere has a pace of 1.3x and no leftovers. Fine.
+- **The piece's difficulty:** how hard this piece is for everyone. A floor
+  that is a slog for every class is a pacing question for the tower (the
+  wall rule), not a fairness one.
+- **The leftover:** what is left once those two are taken out. This is the
+  class-specific trouble. A big leftover is an outlier.
+
+The split is done with a robust fit (median polish, not averages), so one
+bad piece cannot drag the class's pace towards it and hide itself.
+
+**Trends are taken out too.** A class that starts slower and catches up
+later has leftovers that drift slowly from negative to positive. That is a
+crossover, which is allowed. So each leftover is compared with its
+neighbours along the climb (a rolling median over nearby floors, or over
+the towers either side). Only a jump that stands out from that smooth line
+counts. A slow drift never does.
+
+### When an outlier counts
+
+A piece is flagged for a class when all of these hold:
+
+1. **It is big:** the leftover, after the trend, is at least `outlierRatio`
+   (say 1.5x) slower than the class's own pace.
+2. **It is not luck:** it shows on most seeds (say three in four), and it is
+   larger than the measured noise for that measure at that level.
+3. **It costs time:** what it costs, in minutes of the climb against the
+   class's own pace, is at least `outlierMinutes` (say 15 game minutes).
+   A boss that takes one class 3x longer but lasts 40 seconds is noted,
+   not flagged.
+4. **It is not the player:** the same outlier shows with the meditating
+   player as with the bot. If only the bot shows it, the bot's build is the
+   suspect, and the finding goes in `ISSUES.md` as a bot problem.
+
+Each flag is ranked by the minutes it costs, so the worst wall comes first.
+
+### Where outliers are looked for
+
+At every grain the data allows, from coarse to fine:
+
+| Grain | Measure | Example of an outlier |
+|---|---|---|
+| Tower | hours to clear | one class's Ziggurat jumps far above its own trend |
+| Floor | minutes to get past it | the Spellwright stuck 270 minutes at the Needle's Last Hall (F11) |
+| Monster at a tower | kill time, time to die, falls | the Knight's kill time on Scarabs and Mummies in the Ziggurat |
+| Boss | attempts and minutes | one class needs ten tries at a boss, the other two |
+| Tower rule | the rule's cost to the class (rule on against rule off) | the Weighing costing one class far more than the other |
+| Upgrade moments | the longest wait for better gear | one class waits 60 minutes for a band the other gets in 15 |
+| Quiet and dry stretches | the longest stretch with nothing new | only one class has a dry hour in the Beacon |
+| Material | what it is worth to each class | a class gets nothing from a whole tower's materials |
+
+The Ziggurat today shows how this reads. In the Beacon the Spellwright
+kills about 4x faster than the Knight; in the Ziggurat about 8x. A 4x gap
+everywhere would be her pace, which is allowed. The extra 2x in one tower is
+the outlier. The fight probe traces it to Scarab and Gargoyle armor against
+the Knight's small hits, and the Weighing cutting his lightest stat.
+
+### Margins
+
+The margins are dials of the suite, not of the game, set by the owner:
+
+- `outlierRatio`: how far past its own pace a piece may be (e.g. 1.5x)
+- `outlierMinutes`: how much time it must cost to count (e.g. 15 game
+  minutes)
+- `outlierSeeds`: on what share of seeds it must show (e.g. 0.75)
+- `trendWindow`: how many neighbouring floors or towers the trend is taken
+  over
+- `paceBound`: a wide outer limit on overall pace, so "slower overall is
+  fine" cannot drift into "one class takes three times as long" (e.g. the
+  slowest class's whole climb within 1.6x the fastest's)
+
+Today's per-tower parity rule (`parityWarn`, `parityFail` in `RULES`)
+compares the classes' clear times tower by tower. Under this goal it is too
+strict on trends (it flags a class that is simply slower) and too coarse
+for outliers (one bad floor hides in a tower's total). It becomes a report
+line, and the outlier rule and `paceBound` take over its job.
+
+### Tuning an outlier away
+
+An outlier is fixed where it lives, not by moving the whole class:
+
+- **Local dials first.** The search uses the sensitivity map to find dials
+  whose effect is concentrated on the flagged piece: that monster's armor or
+  health, that floor's pool, that boss, that rule's number, that band's
+  price. It avoids class-wide dials (base stats, XP scale, point values),
+  which would move the class's pace, not the outlier.
+- **Change both sides where that is fairer.** A wall can be fixed by easing
+  the monster, or by giving the stuck class an answer to it (armor
+  piercing, a skill's number, a form's effect). The search offers both, and
+  says what each one moves elsewhere.
+- **The fix may not make new outliers.** Every other piece's leftover must
+  stay inside the margins, for every class.
+- **Leave the trend alone.** The class's pace and the tower's difficulty may
+  move only a little (a cost in the search's score). Making the slower class
+  faster overall is not the aim.
+- **Done is when no flag remains** and `paceBound` holds, confirmed on a
+  second set of seeds with both lenses.
 
 ## The parts
 
@@ -355,7 +482,11 @@ Every metric can be split by class, tower, floor and lens.
 - Forms: how often each is the best, by tower
 
 **Classes**
-- Parity on every metric above: the slower class against the faster
+- Each class's pace, each piece's difficulty and each leftover, for every
+  measure that splits along the climb (see "The goal")
+- Outlier flags, ranked by the minutes they cost
+- Overall pace between the slowest and fastest class (`paceBound`)
+- Parity tower by tower, as a report line
 
 ## Analyses
 
@@ -438,7 +569,9 @@ match today's: the Spellwright's XP lead in the Ziggurat goes from 3.1x to
 ### 4. Search (find settings that pass the rules)
 
 The question gives the targets (which `RULES`, which metrics, with limits),
-the allowed dials, and a budget. The suite:
+the allowed dials, and a budget. The default target is the goal above: no
+outlier flagged for any class, `paceBound` held, and every other rule still
+passing. The suite:
 1. Starts from the sensitivity map: a Newton-style step, using the map as the
    slope, gives a first guess
 2. Refines with a search suited to a few noisy dials (coordinate steps, or
@@ -538,9 +671,10 @@ Rules a tuning set must keep, checked before it is measured. They come from
 
 ## How a session uses it
 
-1. **State the question** in terms of metrics: "make the Ziggurat's XP a
-   minute within 1.5x between the classes, keeping every tower's hours
-   within 10%."
+1. **State the question** in terms of metrics. The usual one is "clear the
+   outlier flags": "the Knight's Ziggurat is flagged (Scarabs and Mummies,
+   costing 90 minutes); fix it without moving any class's pace by more than
+   5% or raising a new flag."
 2. **Read the atlas and ledger:** what moves those metrics, and what has been
    tried already.
 3. **Pick the dials:** the allowed list, smallest first, group dials before
@@ -610,6 +744,8 @@ rework's code will live in `src/game/`. Nothing in this plan changes
 - The ledger, read by the metrics dashboard
 
 **Phase 4: decisions**
+- The outlier finder: the three-way split, trend removal, flags and
+  margins, as a rule in the balance report in place of tower-by-tower parity
 - Explain, calibrate, compare, drift (drift in CI)
 
 **Phase 5: search**
@@ -625,9 +761,11 @@ rework's code will live in `src/game/`. Nothing in this plan changes
 
 1. Which dials are owner-held (never moved by a search without asking)? For
    example `POINT_VALUE`, the class bases, the tower rules.
-2. Which `RULES` are hard limits and which are preferences a search may trade
-   off? The rework already dropped the hour targets in favour of even classes
-   and meaningful steps.
+2. The outlier margins: `outlierRatio`, `outlierMinutes`, `outlierSeeds`
+   and `paceBound` (the plan's suggestions are 1.5x, 15 game minutes, three
+   seeds in four, and 1.6x). Which of the other `RULES` are hard limits and
+   which may a search trade off? The rework already dropped the hour
+   targets in favour of even classes and meaningful steps.
 3. How much compute may one question spend before asking?
 4. Should balance be judged by the bot, the meditating player, or both with
    a band between them?
