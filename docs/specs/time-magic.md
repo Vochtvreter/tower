@@ -261,3 +261,10 @@ and with gear for the same stock.
   reference's proportions. The glass is about 0.45 as wide as it is
   tall, with round, heart-shaped bulbs, widest two thirds of the way out,
   and a long, curving taper into the neck.
+- 2026-12-07: depth (owner): the hourglass moves right and comes forward,
+  standing large on the terrace's near ledge in front of the parapet. The
+  black hole hangs far off on the left, hazed by the sky between. The
+  stream crosses the sky between them, its particles small and dim at
+  the far end and larger, brighter and wider as they come near, and
+  falls into the hourglass's open crown. The moving part is now
+  256x200 art pixels.

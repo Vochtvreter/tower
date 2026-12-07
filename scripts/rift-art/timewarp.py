@@ -1,4 +1,4 @@
-"""The timewarp as chosen from siphon.py's designs (Siphon): a big, tilted black hole close in the sky, ringed by the even glow of its event horizon, a funnel of particles drawn off the underside of its disk and falling into an ornate hourglass shaped like the owner's reference whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each, 192x152 art pixels at 4x for the moving part.
+"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that grows as it comes nearer, crossing the sky to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each; the moving part is 256x200 art pixels at 4x.
 
 Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png sheets, timewarp-bg.png (the still scene, 1420x800) and timewarp-<state>-still.png.
 """
@@ -7,13 +7,14 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene as sc
-from scene import Px, W, H, S, CX, MER_TOP, TEAL, GOLD, dith, ramp, mix, hsh, rgb
+from scene import Px, W, H, S, TEAL, GOLD, dith, ramp, mix, hsh, rgb
 from siphon import DISK, NEBULA, PILE, MOTES, nebula_at
 
 F = 12
-RX, RY, RW, RH = 10, 0, 192, 152     # the part that moves; the rest of the scene is a still
-BX, BY, BR, BA, BT, ROT = 70, 36, 12, 52, 0.26, math.radians(-14)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
-GLASS_H, GLASS_W = 78, 15        # glass about 0.45 as wide as it is tall, as in the owner's reference
+RX, RY, RW, RH = 32, 0, 256, 200     # the part that moves; the rest of the scene is a still
+BX, BY, BR, BA, BT, ROT = 96, 52, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
+HAZE = 0.32                          # how much of the sky lies between us and the black hole
+HX, HB, HH, HW = 236, 193, 124, 25   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
 STATES = {
     #          how bright the hole burns, motes in the ribbon, its speed, the bulbs' fill, the energy's colour
     'dormant': dict(bright=0.55, motes=36, speed=1, top=0.3, low=0.2, hue='teal', stream=0.5),
@@ -128,55 +129,63 @@ def bez(p, t):
 
 
 def siphon(px, f, st, mouth):
-    """Motes drawn off the underside of the disk all along its near edge: a funnel of them twisting down, slow where they
-    leave the disk and faster and faster as they fall, narrowing into the hourglass's open crown."""
+    """Particles drawn off the disk's near edge and carried across the sky to the hourglass. They start far off, small and
+    dim through the haze, and grow and brighten as they come nearer; slow where they leave the disk, faster and faster as
+    they fall into the open crown. Three strands twist round the stream's line, wide in the middle and drawn together at
+    each end."""
     n = st['motes']
     if not n:
         return
     pal = MOTES if st['hue'] != 'white' else ['#ffffff', '#b8fff0', '#3fe0c5', '#ffe9a8']
     spin = 2 * math.pi * f / F * st['speed']
     def start(s):
-        u = BA * (-0.15 + 0.95 * s)                   # along the near edge, from under the hole to the right tip
-        v = BT * math.sqrt(max(0.0, BA * BA - u * u)) * 0.85
+        u = BA * (0.2 + 0.75 * s)                     # along the near edge, toward the right tip
+        v = BT * math.sqrt(max(0.0, BA * BA - u * u)) * 0.8
         dx, dy = unrot(u, v)
         return BX + dx, BY + dy
+    mx, my = mouth
     def at(s, t, ph):
         sx, sy = start(s)
-        p = ((sx, sy), (sx + 6, sy + 10), (mouth[0] + (sx - mouth[0]) * 0.25, mouth[1] - 14), mouth)
+        p = ((sx, sy), (sx + 40, sy + 4), (mx - 6, my - 64), (mx, my))
         x, y = bez(p, t)
-        w = 5 * (1 - t) ** 1.2                        # each strand twists round its own line, less as the funnel narrows
-        return x + w * math.sin(t * 3 * math.pi + ph - spin), y
-    # a faint veil where the funnel runs
-    for k in range(24):
-        s = k / 23
-        for j in range(60):
-            t = j / 60
-            x, y = at(s, t, k)
+        w = (1.5 + 9 * t) * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8    # nearer is wider, closed at the crown
+        return x + w * math.sin(t * 4 * math.pi + ph - spin) * 0.6, y + w * math.cos(t * 4 * math.pi + ph - spin) * 0.35
+    def far(c, x, y, t):
+        # the haze between us and the far end of the stream
+        return mix(c, px.get(int(x) % W, int(y) % H), max(0.0, 0.55 - t * 0.9))
+    for k in range(20):                               # a faint veil where the stream runs
+        s = k / 19
+        for j in range(90):
+            t = j / 90
+            x, y = at(s, t, k * 1.7)
             if dith(int(x), int(y), 0.5):
-                px.put(x, y, mix(px.get(int(x) % W, int(y) % H), '#ffb84a' if t < 0.35 else '#3fe0c5', 0.16 * st['stream'] * (0.5 + t)))
-    for i in range(n):
+                px.put(x, y, mix(px.get(int(x) % W, int(y) % H), '#ffb84a' if t < 0.3 else '#3fe0c5', (0.08 + 0.14 * t) * st['stream']))
+    order = sorted(range(n), key=lambda i: (((f / F) * st['speed'] + hsh(i, 2)) % 1))
+    for i in order:                                   # the far ones first, so the near ones cover them
         s = hsh(i, 1)
         t0 = ((f / F) * st['speed'] + hsh(i, 2)) % 1
-        t = t0 ** 1.5                                 # gravity: slow off the disk, fast into the glass
+        t = t0 ** 1.4                                 # gravity: slow off the disk, fast into the glass
         ph = hsh(i, 3) * 2 * math.pi
         x, y = at(s, t, ph)
-        c = pal[i % len(pal)]
-        px.put(x, y, c)
-        if t > 0.45:                                  # falling fast: a streak behind it
+        c = far(pal[i % len(pal)], x, y, t)
+        if t > 0.6:                                   # near: two pixels, three at the nearest, with a streak as it falls
+            px.put(x, y, c)
+            px.put(x + 1, y, c if t > 0.75 else mix(c, '#12101f', 0.4))
+            if t > 0.75:
+                px.put(x, y + 1, mix(c, '#12101f', 0.35))
             for k in (1, 2, 3):
-                x2, y2 = at(s, max(0, t - 0.03 * k), ph)
-                px.put(x2, y2, mix(c, px.get(int(x2) % W, int(y2) % H), 0.3 * k))
-        elif i % 3 == 1:
-            px.put(x + 1, y, c)
-    # a few motes still circling the hole before they are torn away
-    for i in range(n // 5):
+                x2, y2 = at(s, max(0, t - 0.02 * k), ph)
+                px.put(x2, y2, mix(c, px.get(int(x2) % W, int(y2) % H), 0.25 * k))
+        else:
+            px.put(x, y, c)
+    for i in range(n // 5):                           # motes still circling the hole before they are torn away
         th = -((f / F) * st['speed'] + i / (n // 5)) * 2 * math.pi
         rr = BA * (0.55 + 0.4 * hsh(i, 3))
         u, v = rr * math.cos(th), rr * math.sin(th) * BT
         if v < 0 and abs(u) < BR * 2:
             continue                                  # behind the hole
         dx, dy = unrot(u, v)
-        px.put(BX + dx, BY + dy, pal[i % len(pal)])
+        px.put(BX + dx, BY + dy, mix(pal[i % len(pal)], px.get(int(BX + dx) % W, int(BY + dy) % H), HAZE))
 
 
 def profile(u):
@@ -188,42 +197,56 @@ def profile(u):
     return math.sqrt(1 - 0.62 * k * k)
 
 
+def disc(px, cx, cy, rx, ry, light, dark, rim=None):
+    """A brass disc seen a little from above or below: an ellipse, lit on the left, with a bright rim on its near edge."""
+    for y in range(int(cy - ry - 1), int(cy + ry + 2)):
+        for x in range(int(cx - rx - 1), int(cx + rx + 2)):
+            e = ((x - cx) / rx) ** 2 + ((y - cy) / max(0.5, ry)) ** 2
+            if e <= 1:
+                v = light - (x - cx) / rx * 0.25 - 0.15 * e
+                px.put(x, y, ramp(GOLD, v, x, y) if e < 0.7 or rim is None else rim)
+
+
 def hourglass(px, f, st):
-    """A slender hourglass of brass and glass. A stepped base on clawed feet, a cap with an open crown that takes in the
-    siphon, a lit gem on a spire, three twisted posts with beads and scrolls, a waist collar and a tilted ring of brass
-    round the waist. Inside, time with weight: it pools at the foot of the upper bulb and dips where it drains, falls
-    faster as it drops (the motes spread out), and splashes back in arcs off the heap below."""
-    cx, base = CX, MER_TOP - 1
+    """An hourglass standing close, on the terrace's near ledge: glass in the reference's shape between a stepped base seen
+    a little from above and a cap seen a little from below, held by two twisted posts,
+    a brass ring tilted round the waist and an open crown that takes in the stream. Inside, time with weight: it pools at
+    the foot of the upper bulb and dips where it drains, falls faster as it drops (the motes spread out), and splashes back
+    in arcs off the heap below."""
+    cx, base = HX, HB
     hue = st['hue']
     lo_ramp = {'teal': PILE, 'amber': ['#8a5a1c', '#c98a2b', '#ffb84a', '#ffd27a', '#ffe9a8', '#ffffff'],
                'white': ['#1f6f7a', '#3fe0c5', '#b8fff0', '#ffffff']}[hue]
+    hi_ramp = {'teal': NEBULA, 'amber': ['#3d2f6e', '#8a5a1c', '#ffb84a', '#ffe9a8'],
+               'white': ['#1b1740', '#1f6f7a', '#3fe0c5', '#b8fff0', '#ffffff']}[hue]
     light = {'teal': '#3fe0c5', 'amber': '#ffb84a', 'white': '#b8fff0'}[hue]
     gem = {'teal': TEAL[6], 'amber': GOLD[5], 'white': '#ffffff'}[hue]
-    top = base - GLASS_H
-    cap = 5
-    g0, g1 = top + cap + 1, base - cap - 1           # the glass runs between the caps
+    top = base - HH
+    capb, capt = 10, 8                                # the base's and the cap's height
+    g0, g1 = top + capt + 1, base - capb - 1          # the glass runs between them
     neck = (g0 + g1) // 2
     rows = {}
     for y in range(g0, g1 + 1):
         u = (neck - y) / (neck - g0) if y <= neck else (y - neck) / (g1 - neck)
-        rows[y] = 0.9 + (GLASS_W - 0.9) * profile(min(1.0, u))
-    PW = GLASS_W + 3                                  # where the posts stand
-    # its light on the air and the stone, in even rings
-    for y in range(top - 10, base + 3):
-        for x in range(cx - 48, cx + 49):
-            d = math.hypot((x - cx) / 1.25, (y - (neck + g1) / 2) / 1.1)
-            bands(px, x, y, max(0.0, 1 - d / 38) ** 1.6 * (0.5 + 0.5 * st['low']), [light], 0.22, 4)
-    # the ring round the waist, its back half first
+        rows[y] = 1.2 + (HW - 1.2) * profile(min(1.0, u))
+    PW = HW + 5                                       # where the posts stand
+    # its light on the air, the parapet and the ledge, in even rings
+    for y in range(top - 14, base + 6):
+        for x in range(cx - 66, cx + 67):
+            d = math.hypot((x - cx) / 1.2, (y - (neck + g1) / 2) / 1.05)
+            bands(px, x, y, max(0.0, 1 - d / 54) ** 1.6 * (0.5 + 0.5 * st['low']), [light], 0.24, 4)
+    R, r = HW * 0.6, 3.5                              # the ring round the waist
     def ring(front):
-        for k in range(120):
-            a = k / 120 * 2 * math.pi
-            x, y = cx + 10 * math.cos(a), neck + 2.6 * math.sin(a) - 1.5 * math.cos(a)
+        for k in range(240):
+            a = k / 240 * 2 * math.pi
+            x, y = cx + R * math.cos(a), neck + r * math.sin(a) - 2 * math.cos(a)
             if (math.sin(a) > 0) == front:
                 px.put(x, y, GOLD[4] if math.cos(a) < -0.3 else GOLD[3] if math.cos(a) < 0.4 else GOLD[1])
-        for k in range(6):                            # runes riding the ring
-            a = k / 6 * 2 * math.pi + 2 * math.pi * f / F * 0.5 * st['speed'] / 3
+                px.put(x, y + 1, GOLD[1] if front else GOLD[0])
+        for k in range(8):                            # runes riding the ring
+            a = k / 8 * 2 * math.pi + 2 * math.pi * f / F * st['speed'] / 8
             if (math.sin(a) > 0) == front:
-                px.put(cx + 10 * math.cos(a), neck + 2.6 * math.sin(a) - 1.5 * math.cos(a), gem)
+                px.put(cx + R * math.cos(a), neck + r * math.sin(a) - 2 * math.cos(a), gem)
     ring(False)
     upper = [y for y in rows if y < neck]
     lower = [y for y in rows if y > neck]
@@ -236,95 +259,118 @@ def hourglass(px, f, st):
             if dxn == wi:
                 px.put(x, y, '#e8f6ff' if x < cx else '#5a86dd')
                 continue
+            if dxn == wi - 1 and wi > 4:
+                px.put(x, y, mix(px.get(x, y), '#9ad0ff' if x < cx else '#2c3f8a', 0.45))   # the glass's thickness
+                continue
             if y < neck:
-                dip = (1 - dxn / (wi + 0.5)) * 3      # the surface sinks where it drains
+                dip = (1 - dxn / (wi + 0.5)) * 4      # the surface sinks where it drains
                 if y >= surf + dip:
                     depth = (y - surf) / max(1, neck - surf)
-                    v = 0.22 + nebula_at(x, y, f) * 0.35 + depth ** 1.2 * 0.5      # denser and brighter as it settles
-                    c = ramp({'teal': NEBULA, 'amber': ['#3d2f6e', '#8a5a1c', '#ffb84a', '#ffe9a8'],
-                              'white': ['#1b1740', '#1f6f7a', '#3fe0c5', '#b8fff0', '#ffffff']}[hue], v, x, y)
-                    if hsh(x * 5 + f, y * 3) > 0.95:
+                    v = 0.22 + nebula_at(x * 0.7, y * 0.7, f) * 0.35 + depth ** 1.2 * 0.5   # denser and brighter as it settles
+                    c = ramp(hi_ramp, v, x, y)
+                    if hsh(x * 5 + f, y * 3) > 0.96:
                         c = '#ffffff'
                     px.put(x, y, c)
                     continue
-            elif y >= heap + (dxn * 0.7) ** 1.3 * 0.7:   # the heap, a mound with a meniscus
+            elif y >= heap + (dxn * 0.6) ** 1.3 * 0.55:   # the heap, a mound with a meniscus
                 k = (y - heap) / max(1, g1 - heap)
                 v = 0.95 - 0.5 * k - 0.25 * dxn / (wi + 1) + (hsh(x, y + f * 5) - 0.5) * 0.25
                 c = ramp(lo_ramp, v, x, y)
-                if hsh(x * 3 + f, y) > 0.95:
+                if hsh(x * 3 + f, y) > 0.96:
                     c = '#ffffff'
                 px.put(x, y, c)
                 continue
             px.put(x, y, mix(px.get(x, y), '#5a86dd', 0.12))   # the glass
-        if wi >= 3:
-            px.put(cx - wi + 1, y, mix(px.get(cx - wi + 1, y), '#ffffff', 0.5 if (y // 3) % 2 else 0.25))   # a long glint
+        if wi >= 4:
+            px.put(cx - wi + 2, y, mix(px.get(cx - wi + 2, y), '#ffffff', 0.55 if (y // 3) % 2 else 0.3))   # a long glint
+        if wi >= 8 and abs(y - (neck - (neck - g0) * 0.62)) < 3 or wi >= 8 and abs(y - (neck + (g1 - neck) * 0.6)) < 2:
+            px.put(cx + wi - 4, y, '#ffffff')                                                          # and a small one
     # the falling thread: motes spread wider as they fall faster
     if st['low'] < 1:
         span = heap - neck
-        for k in range(7):
-            t = ((f / F) * st['speed'] + k / 7) % 1
+        for k in range(9):
+            t = ((f / F) * st['speed'] + k / 9) % 1
             y = neck + 1 + span * t * t
             px.put(cx, y, '#ffffff' if k % 2 else lo_ramp[-2])
-            if t > 0.4:
+            if t > 0.35:
                 px.put(cx, y - 1, lo_ramp[-3])
-        for k in range(6):                            # splashes thrown up off the heap, falling back in arcs
-            t = ((f / F) * st['speed'] + k / 6 + 0.08) % 1
-            vx = (0.8 + (k % 3) * 0.6) * (1 if k % 2 else -1)
-            x = cx + vx * t * 3
-            y = heap - 1 - (4 * t - 4 * t * t) * 1.8
-            if abs(x - cx) < rows.get(int(y), 1) - 0.5:
+        for k in range(8):                            # splashes thrown up off the heap, falling back in arcs
+            t = ((f / F) * st['speed'] + k / 8 + 0.08) % 1
+            vx = (1 + (k % 4) * 0.8) * (1 if k % 2 else -1)
+            x = cx + vx * t * 4
+            y = heap - 1 - (4 * t - 4 * t * t) * 3
+            if abs(x - cx) < rows.get(int(y), 1) - 1.5:
                 px.put(x, y, lo_ramp[-1] if k % 3 else light)
-    # the frame
-    def brass(y, x0, x1, l=0.75):
-        for x in range(x0, x1 + 1):
-            px.put(x, y, ramp(GOLD[:6], l - abs(x - cx) / 45 + (0.12 if x < cx else 0), x, y))
-    for i, (wd, l) in enumerate([(PW + 4, 0.5), (PW + 3, 0.85), (PW + 2, 0.6), (PW + 1, 0.9), (PW - 1, 0.55)]):
-        brass(base - i, cx - wd, cx + wd, l)          # the stepped base
-        brass(top + i, cx - wd, cx + wd, l + 0.05)    # and cap
-    for side in (-1, 1):                              # clawed feet
-        for (ox, oy) in [(0, 1), (1, 1), (-1, 1), (0, 0)]:
-            px.put(cx + side * (PW + 3) + ox, base + oy, GOLD[2] if ox * side > 0 else GOLD[4])
-    for x in range(cx - PW - 1, cx + PW + 2, 3):     # runes set in the base and cap
-        px.put(x, base - 1, gem)
-        px.put(x, top + 1, gem)
-    # the open crown on the cap that takes in the siphon
+    # the base: a stepped plinth seen a little from above, on clawed feet
     for side in (-1, 1):
-        for (ox, oy) in [(3, -1), (4, -1), (4, -2), (5, -2), (5, -3), (6, -3), (6, -4)]:
+        for (ox, oy, c) in [(0, 0, GOLD[4]), (1, 0, GOLD[3]), (-1, 0, GOLD[3]), (0, -1, GOLD[3]), (2, 1, GOLD[1]), (-2, 1, GOLD[2]), (0, 1, GOLD[2]), (1, 1, GOLD[1]), (-1, 1, GOLD[3])]:
+            px.put(cx + side * (PW + 2) + ox, base + oy, c)
+    for y in range(base - 3, base + 1):
+        for x in range(cx - PW - 6, cx + PW + 7):
+            px.put(x, y, ramp(GOLD, 0.5 - (x - cx) / (PW + 6) * 0.3 - (y - base + 3) * 0.08, x, y))
+    disc(px, cx, base - 4, PW + 6, 2.5, 0.85, GOLD[1], rim=GOLD[5])
+    for y in range(base - 8, base - 4):
+        for x in range(cx - PW - 2, cx + PW + 3):
+            px.put(x, y, ramp(GOLD, 0.55 - (x - cx) / (PW + 2) * 0.3, x, y))
+    for x in range(cx - PW, cx + PW + 1, 4):         # runes set round the plinth
+        px.put(x, base - 6, gem)
+        px.put(x, base - 1, gem if (x // 4) % 2 else GOLD[2])
+    disc(px, cx, base - 9, PW + 2, 2, 0.95, GOLD[1], rim=GOLD[5])
+    # the cap: seen a little from below, its underside in shadow
+    for y in range(top + 1, top + capt - 1):
+        for x in range(cx - PW - 2, cx + PW + 3):
+            px.put(x, y, ramp(GOLD, 0.7 - (x - cx) / (PW + 2) * 0.3 - (0.15 if y == top + 1 else 0), x, y))
+    disc(px, cx, top + capt - 1, PW + 2, 2, 0.35, GOLD[0], rim=GOLD[2])
+    for x in range(cx - PW - 4, cx + PW + 5):
+        px.put(x, top, ramp(GOLD, 0.95 - (x - cx) / (PW + 4) * 0.3, x, top))
+    for (ox, oy, c) in [(0, 0, gem), (-1, 0, light), (1, 0, light), (0, -1, light), (0, 1, light), (0, 0, '#ffffff')]:
+        px.put(cx + ox, top + 4 + oy, c if (ox, oy) != (0, 0) or f % 4 else gem)                   # a gem set in the cap's face
+    for x in range(cx - PW, cx + PW + 1, 4):
+        if abs(x - cx) > 3:
+            px.put(x, top + 4, gem)
+    # the open crown that takes in the stream
+    for side in (-1, 1):
+        for (ox, oy) in [(4, -1), (5, -1), (5, -2), (6, -2), (6, -3), (7, -4), (7, -5), (8, -5), (8, -6), (9, -7)]:
             px.put(cx + side * ox, top + oy, GOLD[4] if side < 0 else GOLD[2])
-    for x in range(cx - 2, cx + 3):
-        px.put(x, top, '#12101f' if abs(x - cx) < 2 else GOLD[1])
-    # the posts: twisted, beaded, with scrolls under the cap and over the base; the middle one stands behind the glass
+        for (ox, oy) in [(11, -1), (12, -2), (12, -3)]:
+            px.put(cx + side * ox, top + oy, GOLD[3])
+    for x in range(cx - 3, cx + 4):
+        px.put(x, top, '#12101f' if abs(x - cx) < 3 else GOLD[1])
+        px.put(x, top - 1, mix(light, '#12101f', 0.3) if abs(x - cx) < 3 else None)
+    # the front posts: twisted, two pixels thick, with beads, and scrolls under the cap and over the base
     for side in (-1, 1):
         x0 = cx + side * PW
-        for y in range(top + cap, base - cap + 1):
-            twist = (y + (side > 0) * 2) % 4
-            px.put(x0, y, GOLD[5] if twist == 0 else GOLD[3] if twist == 1 else GOLD[2] if side < 0 else GOLD[1])
-            if (y - top) % 10 == 5 and abs(y - neck) > 3:
-                for ox in (-1, 0, 1):
-                    px.put(x0 + ox, y, GOLD[4] if ox * side <= 0 else GOLD[2])   # beads
-                px.put(x0, y - 1, GOLD[4])
-                px.put(x0, y + 1, GOLD[2])
-        for (ox, oy) in [(1, 0), (2, 0), (2, 1), (1, 2), (3, 0)]:   # scrolls curling in
-            px.put(x0 - side * ox, top + cap + oy, GOLD[3])
-            px.put(x0 - side * ox, base - cap - oy, GOLD[3])
-        for (ox, oy) in [(1, -1), (2, -1), (2, 0), (1, 1), (2, 1)]: # curls out at the waist
-            px.put(x0 + side * ox, neck + oy, GOLD[3] if oy else GOLD[4])
+        for y in range(top + capt, base - capb + 1):
+            tw = (y + (side > 0) * 2) % 5
+            px.put(x0, y, [GOLD[5], GOLD[4], GOLD[3], GOLD[2], GOLD[3]][tw] if side < 0 else [GOLD[3], GOLD[2], GOLD[1], GOLD[1], GOLD[2]][tw])
+            px.put(x0 + side, y, GOLD[2] if tw < 2 else GOLD[1] if side < 0 else GOLD[0])
+            if (y - top) % 14 == 7 and abs(y - neck) > 4:
+                for ox in (-2, -1, 0, 1, 2, 3):
+                    px.put(x0 + ox * side, y, GOLD[5] if ox <= 0 else GOLD[3] if ox < 2 else GOLD[1])
+                for ox in (-1, 0, 1, 2):
+                    px.put(x0 + ox * side, y - 1, GOLD[4])
+                    px.put(x0 + ox * side, y + 1, GOLD[1])
+        for (ox, oy) in [(1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (2, 2), (4, 0)]:   # scrolls curling in
+            px.put(x0 - side * ox, top + capt + oy, GOLD[3])
+            px.put(x0 - side * ox, base - capb - oy, GOLD[3])
+        for (ox, oy) in [(2, -1), (3, -2), (4, -2), (5, -1), (5, 0), (4, 1), (3, 0)]:  # curls out at the waist
+            px.put(x0 + side * ox, neck + oy, GOLD[4] if oy < 0 else GOLD[2])
     # the collar at the waist
-    for x in range(cx - 2, cx + 3):
+    for x in range(cx - 3, cx + 4):
         px.put(x, neck, GOLD[4] if x < cx else GOLD[2])
-        px.put(x, neck - 1, GOLD[2] if abs(x - cx) == 2 else None)
-        px.put(x, neck + 1, GOLD[2] if abs(x - cx) == 2 else None)
+        for dy in (-1, 1):
+            px.put(x, neck + dy, GOLD[3] if abs(x - cx) >= 2 else None)
     ring(True)
-    # the spire and its lit gem, with a small even halo
-    for y in range(top - 18, top - 4):
-        for x in range(cx - 6, cx + 7):
-            d = math.hypot(x - cx, y - (top - 11))
-            bands(px, x, y, max(0.0, 1 - d / 4.5) ** 1.3, [light], 0.3, 2)
-    for (ox, oy, c) in [(0, -5, GOLD[4]), (0, -6, GOLD[3]), (0, -7, GOLD[4]), (-1, -8, GOLD[2]), (1, -8, GOLD[2]),
-                        (0, -9, gem), (-1, -10, gem), (1, -10, gem), (0, -10, '#ffffff'), (0, -11, gem),
-                        (-1, -12, GOLD[2]), (1, -12, GOLD[2]), (0, -13, GOLD[4]), (0, -14, GOLD[5]), (0, -15, '#ffffff')]:
-        px.put(cx + ox, top + oy, c)
     return top
+
+
+def haze(px, bg):
+    """The sky between us and the black hole: everything painted over the sky in its bounds is drawn toward it."""
+    for y in range(max(0, BY - 46), min(H, BY + 42)):
+        for x in range(max(0, BX - BA - 8), min(W, BX + BA + 9)):
+            c, b = px.c[y][x], bg.c[y][x]
+            if c != b:
+                px.c[y][x] = mix(c, mix(b, '#2c2a5a', 0.4), HAZE)
 
 
 def paint(state, f, bg):
@@ -332,6 +378,7 @@ def paint(state, f, bg):
     px = Px()
     px.c = [row[:] for row in bg.c]
     blackhole(px, f, st)
+    haze(px, bg)
     img = Image.new('RGBA', (W, H))
     data = img.load()
     for y in range(H):
@@ -342,8 +389,9 @@ def paint(state, f, bg):
     top = Px()
     top.c = [['#%02x%02x%02x' % data[x, y][:3] for x in range(W)] for y in range(H)]
     sc.flames(top)
-    gtop = hourglass(top, f, st)
-    siphon(top, f, st, (CX, gtop))
+    siphon_top = HB - HH - 2
+    siphon(top, f, st, (HX, siphon_top))
+    hourglass(top, f, st)
     for y in range(H):
         for x in range(W):
             data[x, y] = rgb(top.c[y][x]) + (255,)
@@ -361,7 +409,7 @@ def main(out):
             im = paint(st, f, bg)
             sheet.paste(im.crop((RX, RY, RX + RW, RY + RH)), (RW * f, 0))
             if f == 0:
-                im.crop((RX, RY, RX + RW, RY + RH)).resize((RW * 4, RH * 4), Image.NEAREST).save(f'{out}/timewarp-{st}-still.png')
+                im.crop((RX, RY, RX + RW, RY + RH)).resize((RW * 3, RH * 3), Image.NEAREST).save(f'{out}/timewarp-{st}-still.png')
         sheet.resize((RW * F * S, RH * S), Image.NEAREST).save(f'{out}/timewarp-{st}.png', optimize=True)
         print(st, 'ok')
 
