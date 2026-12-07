@@ -164,7 +164,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `GearTotals`
 - **moves.ts** (203 lines): The timed skills in a fight: what each does when its cooldown runs out and its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops that fire and echo them every tick.
   - Exports: `fireSkills`, `landEchoes`
-- **optimize.ts** (543 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
+- **optimize.ts** (554 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
   - Exports: `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationTowers`, `meditationProblem`
   - Types: `Points`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`, `UpgradeRow`, `PlanResult`, `PlanOptions`
 - **progression.ts** (1163 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
@@ -337,7 +337,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (149 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (972 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot), kept for when it is opened again.
+- **Meditation.tsx** (965 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot), kept for when it is opened again.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`

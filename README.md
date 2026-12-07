@@ -201,9 +201,12 @@ you shop.
   being tried floats above the climber ("Edge 7?", F7.1 → F7.9), everything
   weighed is listed best first with a glow for how sure, and the stages are
   named underneath. On waking, one list: the point move and every upgrade,
-  each with its **impact** (the gain, with how sure), its **wait** (now,
-  minutes of climbing, or what it needs) and its **value** (the gain for
-  each minute waited, a climb counted). The player sorts it by best value,
+  each with its **impact** (as a share of the climber now, "+25% deeper";
+  "no significant impact" when the imagined climbs cannot tell it from
+  luck), its **wait** (now, minutes of climbing, or what it needs) and its
+  **value** (the gain for each minute waited, a climb counted). Every
+  upgrade is played on enough climbs to be read on its own, and the biggest
+  and the most worth get a closer look. The player sorts it by best value,
   soonest or biggest and narrows it to points, levels, skills, gear or
   tiers. Each row is weighed alone against the climber now, so every order
   is honest. A tap shows an upgrade in the Upgrades window, or places the

@@ -739,17 +739,6 @@ const minutesAgo = (at: number) => {
 /** Which kind of row an upgrade is, as the list narrows. */
 const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' ? 'gear' : up.kind === 'tier' ? 'tier' : 'skills');
 
-/** Where a depth in rooms is, as a floor and how far through it: 6.7 is most of the way through floor 6. */
-function floorAt(towerId: string, depth: number): number {
-  const floors = TOWERS[towerId].floors;
-  const rooms = floors.reduce((n, f) => n + f.rooms.length, 0);
-  if (depth >= rooms) return floors.length + 1 + (depth - rooms);
-  const at = placeAt(towerId, depth);
-  let before = 0;
-  for (let f = 0; f < at.floor - 1; f++) before += floors[f].rooms.length;
-  return at.floor + (depth - before) / floors[at.floor - 1].rooms.length;
-}
-
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {
   key: string;
@@ -825,20 +814,20 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const show = u.show !== 'all' && counts.has(u.show) ? u.show : 'all';
   const sorted = sortRows(show === 'all' ? rows : rows.filter((r) => r.kind === show), u.sort);
   const live = rows.filter((r) => !r.bought && r.wait !== null);
-  const maxGain = Math.max(1e-9, ...live.map((r) => r.gain + r.error));
+  const maxGain = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.gain));
   const bestWorth = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.worth));
   const anyBetter = live.some((r) => r.better);
   const listW = Math.min(1250, width - 100);
   const bar = listW >= 1150 ? 170 : 110;
   const share = (v: number) => Math.max(0, Math.min(1, v / maxGain)) * bar;
   const goalName = GOAL_WORDS.find((g) => g.id === goal)!.name;
-  const unit = goal === 'depth' ? 'floors' : goal === 'xp' ? 'XP/min' : 'gold/min';
-  const gainText = (r: ListRow) => {
-    const g = goal === 'depth' ? floorAt(towerId, r.figure) - floorAt(towerId, s0) : r.gain;
-    const sign = g < 0 ? '−' : '+';
-    return `${stale ? '~' : ''}${sign}${goal === 'depth' ? Math.abs(g).toFixed(1) : shortNum(Math.abs(g))}`;
+  /** A gain as a share of the climber now: +25%. */
+  const pct = (gain: number) => {
+    const p = (100 * gain) / Math.max(1e-9, s0);
+    const whole = Math.round(Math.abs(p));
+    return `${stale ? '~' : ''}${p < 0 ? '−' : '+'}${whole < 1 ? '<1' : whole}%`;
   };
-  const toText = (v: number) => (goal === 'depth' ? floorText(towerId, v) : shortNum(v));
+  const more = goal === 'depth' ? 'deeper' : goal === 'xp' ? 'more XP' : 'more gold';
   const head = kept ? `Last list · ${minutesAgo(kept.at)} · ${goalName}` : answer.early ? `Woken early · ${fmtNum(answer.climbs)} climbs · ${goalName}` : `${c.name} wakes · ${goalName}`;
   const farm = goal !== 'depth' && answer.towers.length > 1;
   const topTower = Math.max(1e-9, s0, ...answer.towers.map((t) => t.figure));
@@ -894,7 +883,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             <span />
             <span class="med-label">What</span>
             <span class={`med-label ${u.sort === 'big' ? 'lit' : ''}`}>
-              Impact <Ask title="Impact" text={`How much it moves ${goalName.toLowerCase()} on your climber now: the bar is the gain, the glow round its end how sure (about 95% of the time the true gain is inside it), then where it takes you.`} />
+              Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% ${more}. "No significant impact": the imagined climbs could not tell it from luck, so it may do nothing, or a little.`} />
             </span>
             <span class={`med-label ${u.sort === 'soon' ? 'lit' : ''}`}>
               Wait <Ask title="Wait" text="How long until it can be had, climbing here at your pace: now, minutes of climbing, or what it needs when a climb here never brings it." />
@@ -907,7 +896,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
           {sorted.map((r, i) => {
             const pips = r.better && r.worth > 0 && !r.bought ? Math.max(1, Math.round((5 * r.worth) / bestWorth)) : 0;
             return (
-              <button type="button" key={r.key} class={`med-lrow ${i === 0 && !stale && r.better && !r.bought ? 'med-first' : ''} ${r.kind === 'points' ? 'pts' : ''} ${r.bought ? 'bought' : ''} ${stale && !r.bought ? 'stale' : ''} ${!r.better && r.wait !== null && !r.bought ? 'luck' : ''}`} onClick={r.use}>
+              <button type="button" key={`${u.sort}|${show}|${r.key}`} class={`med-lrow ${i === 0 && !stale && r.better && !r.bought ? 'med-first' : ''} ${r.kind === 'points' ? 'pts' : ''} ${r.bought ? 'bought' : ''} ${stale && !r.bought ? 'stale' : ''} ${!r.better && r.wait !== null && !r.bought ? 'luck' : ''}`} onClick={r.use}>
                 <span class="n">{i + 1}</span>
                 {r.icon}
                 <span class="what">
@@ -919,19 +908,23 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                     <b>✓ {r.kind === 'points' ? 'moved' : 'bought'}</b>
                   ) : r.wait === null ? (
                     <b class="med-dim">—</b>
-                  ) : (
+                  ) : r.better ? (
                     <>
                       <span class="track">
-                        <i class="doubt" style={css({ left: Math.round(share(r.gain - r.error)), width: Math.round(share(r.gain + r.error) - share(r.gain - r.error)) })} />
-                        <i class="fill" style={css({ width: Math.round(share(r.gain)) })} />
+                        <i class="fill" style={css({ width: Math.max(3, Math.round(share(r.gain))) })} />
                       </span>
                       <b>
-                        {gainText(r)}
-                        <small>
-                          {unit} → {toText(r.figure)}
-                        </small>
+                        {pct(r.gain)}
+                        <small>{more}</small>
                       </b>
                     </>
+                  ) : r.gain < -2 * r.error ? (
+                    <b class="med-worse">
+                      {pct(r.gain)}
+                      <small>worse</small>
+                    </b>
+                  ) : (
+                    <b class="med-luck">no significant impact</b>
                   )}
                 </span>
                 {r.bought ? (

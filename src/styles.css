@@ -1145,9 +1145,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-imp { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .med-imp .track { position: relative; flex: none; width: var(--bar); height: 12px; background: rgba(154, 148, 196, .12); }
 .med-imp .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #9a94c4; }
-.med-imp .doubt { position: absolute; top: -3px; bottom: -3px; border-radius: 6px; background: rgba(154, 148, 196, .25); }
 .med-imp b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .med-imp b small { font-size: 17px; color: #9a94c4; margin-left: 5px; }
+.med-imp b.med-luck { font-size: 19px; color: #7d76a6; }
+.med-imp b.med-worse { color: #ff8087; }
 .med-wait { display: flex; align-items: center; gap: 10px; white-space: nowrap; overflow: hidden; color: #9a94c4; font-size: 20px; }
 .med-wait .clock { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px #5b5580; }
 .med-wait.now { color: #a5ec7c; }
@@ -1158,7 +1159,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-val i.on { background: #9a94c4; box-shadow: none; }
 .med-act { justify-self: end; font-family: var(--pix); font-size: 11px; letter-spacing: 2px; color: var(--acc); text-transform: uppercase; padding: 10px 8px; box-shadow: inset 0 0 0 2px var(--acc-soft); }
 .by-big .med-imp .fill { background: var(--acc); box-shadow: 0 0 10px var(--acc-soft); }
-.by-big .med-imp .doubt { background: rgba(255, 184, 74, .22); }
 .by-soon .med-wait:not(.now):not(.never) { color: var(--acc-hi); }
 .by-soon .med-wait:not(.now):not(.never) .clock { box-shadow: inset 0 0 0 2px var(--acc); }
 .by-value .med-val i.on { background: var(--acc); box-shadow: 0 0 8px var(--acc-soft); }

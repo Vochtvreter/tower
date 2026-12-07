@@ -336,7 +336,7 @@ export interface UpgradeRow {
   up: Upgrade;
   /** The goal's figure with it bought (rooms, or XP or gold a minute), on the same footing as `PlanResult.start`. */
   figure: number;
-  /** How far luck could move `figure` (one standard error). */
+  /** How far luck could move its gain on the climber now (one standard error of the difference). */
   error: number;
   /** Climbs it was judged on. */
   climbs: number;
@@ -372,8 +372,12 @@ export interface PlanOptions extends SearchOptions {
   needOf?: (up: Upgrade, income: Income) => string | null;
 }
 
-/** Finalist upgrades played again on fresh dice. */
+/** Finalist upgrades played again on fresh dice: the most worth, */
 const FINAL_UPGRADES = 4;
+/** and the biggest gains, so the list holds up sorted either way. */
+const FINAL_BIGGEST = 2;
+/** Climbs for an upgrade's closer look (every upgrade gets `CLOSE`). */
+const CLOSER = 80;
 
 /** Pass on a search's steps with their progress drawn into `[from, to]`. */
 function* within<T>(search: Generator<SearchStep, T, Tally[]>, [from, to]: [number, number]): Generator<SearchStep, T, Tally[]> {
@@ -396,7 +400,8 @@ export function incomeOf(t: Tally): Income {
  * The planner: which upgrade to go for next for the goal. The climber as
  * they are is played first (its climbs are also what pays: the income every
  * wait is worked out from); every candidate upgrade is then imagined bought
- * and played on the same dice, the most worth it played closer, the stat
+ * and played on the same dice (every one on enough climbs to be read on its
+ * own), the most worth and the biggest gains played closer, the stat
  * points searched on the climber as they are (if asked), and the finalists
  * and the start played again on fresh dice. Each upgrade's worth is what it
  * gains on the goal for every minute it takes to have it (the wait until it
@@ -404,18 +409,18 @@ export function incomeOf(t: Tally): Income {
  * in an hour.
  */
 export function* searchUpgrades(budget: number, start: Points, candidates: Upgrade[], options: PlanOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, PlanResult, Tally[]> {
-  const scan = climbsFor(SCAN, options.scale);
   const close = climbsFor(CLOSE, options.scale, 10);
+  const closer = climbsFor(CLOSER, options.scale, 20);
   const final = climbsFor(FINAL, options.scale, 30);
   const goal = options.goal ?? 'depth';
   const startTry: Try = { points: start, why: { kind: 'start' } };
   const weighPoints = options.points !== false;
 
-  // The climber as they are, on enough climbs to say what a climb pays. Its first `scan`
-  // climbs are kept apart, to set beside upgrades played on those same dice only.
-  yield* trials.play([startTry], scan, [0, 0.03]);
-  const startScan = trials.seen.get(tryKey(start))!.tally;
-  yield* trials.play([startTry], close, [0.03, 0.08]);
+  // The climber as they are, on enough climbs to say what a climb pays (the income
+  // every wait is worked out from). What it did on its first `close` climbs is kept
+  // apart, to set beside upgrades played on those same dice only.
+  yield* trials.play([startTry], close, [0, 0.06]);
+  const startClose = trials.seen.get(tryKey(start))!.tally;
   const startTally = () => trials.seen.get(tryKey(start))!.tally;
   const income = incomeOf(startTally());
   const minutesPerClimb = startTally().elapsed / startTally().climbs / 60;
@@ -430,25 +435,31 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   const tryOf = (up: Upgrade, why: Why): Try => ({ points: pointsAfter(up, start), up, why });
   const worthOn = (gain: number, up: Upgrade) => gain / (waits.get(upgradeKey(up))! + minutesPerClimb);
 
-  // Each one, then the most worth it closer.
+  // Every one on `close` climbs: the player reads and sorts every row, so none may stand
+  // on a handful of climbs (ten left a good upgrade looking like a loss). Then the
+  // closer look, for the most worth and the biggest gains alike.
   const span = weighPoints ? 0.45 : 0.8;
-  yield* trials.play(weighed.map((up) => tryOf(up, { kind: 'scan' })), scan, [0.08, span * 0.75]);
+  yield* trials.play(weighed.map((up) => tryOf(up, { kind: 'scan' })), close, [0.06, span * 0.6]);
+  yield* trials.play([startTry], closer, [span * 0.6, span * 0.65]);
+  const startCloser = trials.seen.get(tryKey(start))!.tally;
+  /** The start on the same dice as an upgrade's climbs so far. */
+  const startFor = (climbs: number) => (climbs >= closer ? startCloser : startClose);
   // An upgrade's gain so far, against the start on the same dice.
   const gainSoFar = (up: Upgrade) => {
-    const key = tryKey(pointsAfter(up, start), up);
-    const mine = trials.seen.get(key)!.tally;
-    return goalScore(mine, goal) - goalScore(mine.climbs >= close ? startTally() : startScan, goal);
+    const mine = trials.seen.get(tryKey(pointsAfter(up, start), up))!.tally;
+    return goalScore(mine, goal) - goalScore(startFor(mine.climbs), goal);
   };
   const byWorth = (ups: Upgrade[]) => [...ups].sort((a, b) => worthOn(gainSoFar(b), b) - worthOn(gainSoFar(a), a));
-  const leaders = byWorth(weighed).slice(0, KEEP);
-  yield* trials.play(leaders.map((up) => tryOf(up, { kind: 'close' })), close, [span * 0.75, span]);
+  const byGain = (ups: Upgrade[]) => [...ups].sort((a, b) => gainSoFar(b) - gainSoFar(a));
+  const leaders = [...new Set([...byWorth(weighed).slice(0, KEEP), ...byGain(weighed).slice(0, KEEP)])];
+  yield* trials.play(leaders.map((up) => tryOf(up, { kind: 'close' })), closer, [span * 0.65, span]);
 
   // The points, on the climber as they are.
   let points: SearchResult | null = null;
   if (weighPoints && budget > 0) points = yield* within(searchPoints(budget, start, { ...options, final: false, walkOnly: total(start) === budget }, trials), [span, 0.8]);
 
   // The finalists and the start on fresh dice, and the points' best beside them.
-  const finalists = byWorth(leaders).slice(0, FINAL_UPGRADES);
+  const finalists = [...new Set([...byWorth(leaders).slice(0, FINAL_UPGRADES), ...byGain(leaders).slice(0, FINAL_BIGGEST)])];
   const fresh: Try[] = [startTry, ...finalists.map((up) => tryOf(up, { kind: 'final' }))];
   if (points && pointsKey(points.points) !== pointsKey(start)) fresh.push({ points: points.points, why: { kind: 'final' } });
   yield* trials.play(fresh.map((t) => ({ ...t, why: { kind: 'final' } as Why })), final, [0.8, 1], true);
@@ -461,11 +472,11 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
     const key = tryKey(pointsAfter(up, start), up);
     const onFresh = trials.fresh.get(key);
     const mine = summarize((onFresh ?? trials.seen.get(key)!).tally);
-    const base = onFresh ? startF : summarize(mine.climbs >= close ? startTally() : startScan);
+    const base = onFresh ? startF : summarize(startFor(mine.climbs));
     const [v, e] = goalFigure(mine, goal);
     const [b, be] = goalFigure(base, goal);
     const gain = v - b;
-    return { up, figure: startValue + gain, error: e, climbs: mine.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(gain, up), better: gain > 0 && differs(v, b, e, be) };
+    return { up, figure: startValue + gain, error: Math.hypot(e, be), climbs: mine.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(gain, up), better: gain > 0 && differs(v, b, e, be) };
   });
   rows.sort(rowOrder);
 
@@ -497,7 +508,7 @@ export function rowsSoFar(start: Tally, tried: { up: Upgrade; tally: Tally }[], 
     const wait = waitOf(up, income);
     if (wait === null) continue;
     const [v, e] = goalFigure(summarize(tally), goal);
-    rows.push({ up, figure: v, error: e, climbs: tally.climbs, wait, worth: (v - s) / (wait + minutesPerClimb), better: v > s && differs(v, s, e, se) });
+    rows.push({ up, figure: v, error: Math.hypot(e, se), climbs: tally.climbs, wait, worth: (v - s) / (wait + minutesPerClimb), better: v > s && differs(v, s, e, se) });
   }
   return rows.sort(rowOrder);
 }

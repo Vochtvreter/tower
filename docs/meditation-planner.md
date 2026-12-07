@@ -533,6 +533,18 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
   with everything counted; the player should not pick what to take into
   account. The results give the information and the player picks which rows
   to look at. So: no "⋯ More", a kind filter on the answer. Built.
+- 2026-12-07: owner, on the live list: upgrades showed losing floors
+  (Bulwark 3 −0.7, Shield Bash 2 −0.3), which makes no sense. Measured with
+  300 climbs each (bot Knight, Beacon): no upgrade loses; the losses were
+  rows judged on 10 climbs (Riposte −0.18 on 10, +1.92 on 300; Cleave −2.83
+  against +0.30), only the best-looking few got a closer look, and Last
+  Stand (truly third biggest) was never looked at again. Fixed: every
+  upgrade gets 30 climbs, the five most worth and the five biggest 80, the
+  finalists four by worth and two by gain; the rows then match the 300-climb
+  figures. Owner: "just have a % impact where anything insignificant is
+  marked as no significant impact": the row's forecast (F7.6) is gone, impact
+  is "+25% deeper" against the climber now, and a row not beyond luck says
+  "no significant impact" (a sure loss would show in red as "worse").
 
 ## Build plan (the simple version)
 

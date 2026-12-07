@@ -264,7 +264,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   upgrades, each with impact, wait and value), sorted by the player (best
   value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
   (`show`); every row is weighed alone against the climber now, which is
-  what keeps any order honest. `src/meditating.ts` plays them on its own pool
+  what keeps any order honest. Impact is a percentage of the climber now,
+  and a row luck cannot rule out says "no significant impact" (owner's
+  call, after rows judged on ten climbs showed upgrades losing floors):
+  never show a gain as a figure it is not sure of. So every upgrade gets
+  `CLOSE` climbs, and the most worth and the biggest gains `CLOSER`. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
   the search looked at, in order. The answer is a suggestion: "Show" opens
