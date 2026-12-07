@@ -14,7 +14,7 @@ F = 12
 RX, RY, RW, RH = 32, 0, 256, 200     # the part that moves; the rest of the scene is a still
 BX, BY, BR, BA, BT, ROT = 96, 52, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
 HAZE = 0.32                          # how much of the sky lies between us and the black hole
-HX, HB, HH, HW = 236, 193, 124, 25   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
+HX, HB, HH, HW = 236, 193, 104, 21   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
 STATES = {
     #          how bright the hole burns, motes in the ribbon, its speed, the bulbs' fill, the energy's colour
     'dormant': dict(bright=0.55, motes=36, speed=1, top=0.3, low=0.2, hue='teal', stream=0.5),
@@ -128,64 +128,124 @@ def bez(p, t):
             m ** 3 * y0 + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t ** 3 * y3)
 
 
+# the stream's colours from the disk to the glass: the disk's fire cooling through rose and violet into the hourglass's
+# own time-blue and teal, so it arrives already the colour of what the glass holds
+STREAM = {'teal': ['#ff8a2a', '#ffb84a', '#ff6a8a', '#a65bff', '#5a86dd', '#3fe0c5', '#b8fff0'],
+          'white': ['#ffb84a', '#ffe9a8', '#d8b8ff', '#b8fff0', '#ffffff', '#ffffff', '#ffffff']}
+
+
+def stream_colour(hue, t, x, y):
+    return ramp(STREAM['white' if hue == 'white' else 'teal'], t, x, y)
+
+
 def siphon(px, f, st, mouth):
-    """Particles drawn off the disk's near edge and carried across the sky to the hourglass. They start far off, small and
-    dim through the haze, and grow and brighten as they come nearer; slow where they leave the disk, faster and faster as
-    they fall into the open crown. Three strands twist round the stream's line, wide in the middle and drawn together at
-    each end."""
+    """A river of time drawn off the disk's near edge and carried across the sky to the hourglass. It starts far off,
+    thin and dim through the haze, and grows wider and brighter as it comes nearer: a bright core, three strands twisting
+    round it, a soft glow in even bands and motes riding it, its colour cooling from the disk's fire to the glass's teal.
+    Over the crown it winds into a whirlpool, tighter and faster, and pours in (the hourglass carries it on inside)."""
     n = st['motes']
     if not n:
         return
-    pal = MOTES if st['hue'] != 'white' else ['#ffffff', '#b8fff0', '#3fe0c5', '#ffe9a8']
+    hue = st['hue']
     spin = 2 * math.pi * f / F * st['speed']
-    def start(s):
-        u = BA * (0.2 + 0.75 * s)                     # along the near edge, toward the right tip
-        v = BT * math.sqrt(max(0.0, BA * BA - u * u)) * 0.8
-        dx, dy = unrot(u, v)
-        return BX + dx, BY + dy
     mx, my = mouth
-    def at(s, t, ph):
-        sx, sy = start(s)
-        p = ((sx, sy), (sx + 40, sy + 4), (mx - 6, my - 64), (mx, my))
-        x, y = bez(p, t)
-        w = (1.5 + 9 * t) * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8    # nearer is wider, closed at the crown
-        return x + w * math.sin(t * 4 * math.pi + ph - spin) * 0.6, y + w * math.cos(t * 4 * math.pi + ph - spin) * 0.35
-    def far(c, x, y, t):
-        # the haze between us and the far end of the stream
-        return mix(c, px.get(int(x) % W, int(y) % H), max(0.0, 0.55 - t * 0.9))
-    for k in range(20):                               # a faint veil where the stream runs
-        s = k / 19
-        for j in range(90):
-            t = j / 90
-            x, y = at(s, t, k * 1.7)
-            if dith(int(x), int(y), 0.5):
-                px.put(x, y, mix(px.get(int(x) % W, int(y) % H), '#ffb84a' if t < 0.3 else '#3fe0c5', (0.08 + 0.14 * t) * st['stream']))
-    order = sorted(range(n), key=lambda i: (((f / F) * st['speed'] + hsh(i, 2)) % 1))
-    for i in order:                                   # the far ones first, so the near ones cover them
-        s = hsh(i, 1)
-        t0 = ((f / F) * st['speed'] + hsh(i, 2)) % 1
-        t = t0 ** 1.4                                 # gravity: slow off the disk, fast into the glass
-        ph = hsh(i, 3) * 2 * math.pi
-        x, y = at(s, t, ph)
-        c = far(pal[i % len(pal)], x, y, t)
-        if t > 0.6:                                   # near: two pixels, three at the nearest, with a streak as it falls
-            px.put(x, y, c)
-            px.put(x + 1, y, c if t > 0.75 else mix(c, '#12101f', 0.4))
-            if t > 0.75:
-                px.put(x, y + 1, mix(c, '#12101f', 0.35))
-            for k in (1, 2, 3):
-                x2, y2 = at(s, max(0, t - 0.02 * k), ph)
-                px.put(x2, y2, mix(c, px.get(int(x2) % W, int(y2) % H), 0.25 * k))
-        else:
-            px.put(x, y, c)
-    for i in range(n // 5):                           # motes still circling the hole before they are torn away
+    sx, sy = unrot(BA * 0.85, BT * BA * 0.45)
+    sx, sy = BX + sx, BY + sy
+    path = ((sx, sy), (sx + 46, sy - 2), (mx + 2, my - 70), (mx, my))
+    def turn(t):
+        return t * 4 * math.pi + 26 * max(0.0, t - 0.8) ** 1.6 * math.pi    # the whirl speeds up over the crown
+    def width(t):
+        w = 1 + 8 * t
+        return w * (1 - max(0.0, (t - 0.78) / 0.22) ** 0.7)                 # drawn in to nothing at the crown
+    def at(t, ph, k=1.0):
+        x, y = bez(path, t)
+        a = turn(t) + ph - spin
+        w = width(t) * k
+        return x + w * math.sin(a), y + w * math.cos(a) * 0.4, math.cos(a)
+    def near(t):
+        return 0.25 + 0.75 * t                                             # how much of it shows through the haze
+    def over(x, y, c, k):
+        px.put(x, y, mix(px.get(int(x) % W, int(y) % H), c, min(1.0, k)))
+    flow = st['stream']
+    # a soft glow round the whole stream, in even bands
+    glow = {}
+    for j in range(400):
+        t = j / 400
+        x, y = bez(path, t)
+        r = 2 + 7 * t * (1 - max(0.0, (t - 0.85) / 0.15))
+        for yy in range(int(y - r - 1), int(y + r + 2)):
+            for xx in range(int(x - r - 1), int(x + r + 2)):
+                d = math.hypot(xx - x, yy - y) / r
+                if d < 1:
+                    v = (1 - d) * near(t)
+                    if v > glow.get((xx, yy), (0, 0))[0]:
+                        glow[(xx, yy)] = (v, t)
+    for (xx, yy), (v, t) in glow.items():
+        k = math.ceil(v * 3) / 3
+        over(xx, yy, STREAM['teal'][min(6, int(t * 6.99))] if hue != 'white' else '#b8fff0', 0.16 * k * flow)
+    # three strands twisting round the core, the side turning away first, then the core, then the side toward us
+    for side in (-1, 1):
+        for s3 in range(3):
+            for j in range(500):
+                t = j / 500
+                x, y, z = at(t, s3 * 2 * math.pi / 3)
+                if (z < 0) == (side < 0):
+                    c = stream_colour(hue, t, int(x), int(y))
+                    over(x, y, c if z > 0.3 else mix(c, '#12101f', 0.45), (0.35 + 0.5 * t) * near(t) * flow)
+        if side < 0:
+            for j in range(500):                                           # the bright core
+                t = j / 500
+                x, y = bez(path, t)
+                over(x, y, '#ffffff' if t > 0.5 else stream_colour(hue, min(1.0, t + 0.3), int(x), int(y)), (0.2 + 0.6 * t) * near(t) * flow)
+    # motes riding the stream, far ones first so the near ones cover them
+    order = sorted(range(n), key=lambda i: ((f / F) * st['speed'] + hsh(i, 2)) % 1)
+    for i in order:
+        t = (((f / F) * st['speed'] + hsh(i, 2)) % 1) ** 1.4               # gravity: slow off the disk, fast at the end
+        x, y, z = at(t, hsh(i, 3) * 2 * math.pi, 0.6 + 0.9 * hsh(i, 4))
+        c = stream_colour(hue, t, int(x), int(y))
+        if hsh(i, 5) > 0.85:
+            c = '#ffffff'
+        k = near(t)
+        over(x, y, c, k + 0.2)
+        if t > 0.55:
+            over(x + 1, y, c, k * 0.6)
+            for kk in (1, 2):                                              # a short trail behind it
+                x2, y2, _ = at(max(0, t - 0.018 * kk), hsh(i, 3) * 2 * math.pi, 0.6 + 0.9 * hsh(i, 4))
+                over(x2, y2, c, k * (0.5 - 0.18 * kk))
+            if i % 9 == 0 and t < 0.85:                                    # a few spark as they come close
+                for (ox, oy) in ((0, -1), (0, 1), (-1, 0), (2, 0)):
+                    over(x + ox, y + oy, c, 0.5)
+                px.put(x, y, '#ffffff')
+    for i in range(n // 5):                                                # motes still circling the hole
         th = -((f / F) * st['speed'] + i / (n // 5)) * 2 * math.pi
         rr = BA * (0.55 + 0.4 * hsh(i, 3))
         u, v = rr * math.cos(th), rr * math.sin(th) * BT
         if v < 0 and abs(u) < BR * 2:
-            continue                                  # behind the hole
+            continue                                                       # behind the hole
         dx, dy = unrot(u, v)
-        px.put(BX + dx, BY + dy, mix(pal[i % len(pal)], px.get(int(BX + dx) % W, int(BY + dy) % H), HAZE))
+        over(BX + dx, BY + dy, MOTES[i % len(MOTES)], 1 - HAZE)
+
+
+def inflow(px, f, st, rows, g0, surf):
+    """The stream carried on inside the glass: from the crown it fans out and falls through the empty top of the upper
+    bulb, faster as it drops, and sinks into the energy there, so the stream and what the glass holds are one."""
+    if not st['motes']:
+        return
+    hue = st['hue']
+    for i in range(int(st['motes'] * 0.3)):
+        t = (((f / F) * st['speed'] + hsh(i, 7)) % 1) ** 2               # gravity
+        y = g0 + (surf + 3 - g0) * t
+        lim = rows.get(int(y), 1) - 1.5
+        x = HX + (hsh(i, 8) - 0.5) * 2 * lim * min(1.0, t * 1.6 + 0.1) + math.sin(t * 6 + i) * 1.2
+        if abs(x - HX) < lim:
+            c = stream_colour(hue, 0.8 + 0.2 * hsh(i, 9), int(x), int(y))
+            px.put(x, y, c)
+            if t > 0.3:
+                px.put(x, y - 1, mix(c, px.get(int(x), int(y) - 1), 0.5))
+    for y in range(g0, g0 + 5):                                            # where it pours in under the crown
+        for x in range(HX - 2, HX + 3):
+            if abs(x - HX) < rows.get(y, 1) - 1:
+                px.put(x, y, mix(px.get(x, y), '#ffffff' if abs(x - HX) < 1 and y < g0 + 3 else stream_colour(hue, 0.95, x, y), 0.7 - 0.1 * (y - g0)))
 
 
 def profile(u):
@@ -285,6 +345,7 @@ def hourglass(px, f, st):
             px.put(cx - wi + 2, y, mix(px.get(cx - wi + 2, y), '#ffffff', 0.55 if (y // 3) % 2 else 0.3))   # a long glint
         if wi >= 8 and abs(y - (neck - (neck - g0) * 0.62)) < 3 or wi >= 8 and abs(y - (neck + (g1 - neck) * 0.6)) < 2:
             px.put(cx + wi - 4, y, '#ffffff')                                                          # and a small one
+    inflow(px, f, st, rows, g0, surf)
     # the falling thread: motes spread wider as they fall faster
     if st['low'] < 1:
         span = heap - neck
@@ -335,8 +396,8 @@ def hourglass(px, f, st):
         for (ox, oy) in [(11, -1), (12, -2), (12, -3)]:
             px.put(cx + side * ox, top + oy, GOLD[3])
     for x in range(cx - 3, cx + 4):
-        px.put(x, top, '#12101f' if abs(x - cx) < 3 else GOLD[1])
-        px.put(x, top - 1, mix(light, '#12101f', 0.3) if abs(x - cx) < 3 else None)
+        px.put(x, top, ('#ffffff' if st['motes'] and abs(x - cx) < 2 else '#12101f') if abs(x - cx) < 3 else GOLD[1])
+        px.put(x, top - 1, (stream_colour(hue, 0.95, x, top) if st['motes'] else mix(light, '#12101f', 0.3)) if abs(x - cx) < 3 else None)
     # the front posts: twisted, two pixels thick, with beads, and scrolls under the cap and over the base
     for side in (-1, 1):
         x0 = cx + side * PW
@@ -389,7 +450,7 @@ def paint(state, f, bg):
     top = Px()
     top.c = [['#%02x%02x%02x' % data[x, y][:3] for x in range(W)] for y in range(H)]
     sc.flames(top)
-    siphon_top = HB - HH - 2
+    siphon_top = HB - HH - 1
     siphon(top, f, st, (HX, siphon_top))
     hourglass(top, f, st)
     for y in range(H):

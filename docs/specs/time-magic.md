@@ -268,3 +268,10 @@ and with gear for the same stock.
   the far end and larger, brighter and wider as they come near, and
   falls into the hourglass's open crown. The moving part is now
   256x200 art pixels.
+- 2026-12-07: the hourglass is a little smaller (104 art pixels tall),
+  and the stream is reworked as a river of time. It has a bright core,
+  three twisting strands and a banded glow. Its colour cools from the
+  disk's fire through rose and violet into the glass's teal, and it
+  winds tight over the crown. It carries on inside the glass: it fans
+  out, falls and sinks into the energy, so the stream and the hourglass
+  read as one.
