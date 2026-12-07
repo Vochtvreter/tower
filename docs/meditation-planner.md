@@ -11,12 +11,14 @@ This file is the session's memory outside its context. Keep the status and the
 decisions log below current with every step, and commit it with the step.
 
 - Branch: `claude/meditation-optimization-calc-76xxn2`.
-- Status (2026-12-07): designs drawn and sent to the owner; then a UX/UI audit
-  (glitches fixed in the mockups, design findings listed) and a feature audit
-  against the ask (below). **Waiting on the owner's pick** (setup layout,
-  results layout, which engines) and the open questions before any code.
-- Next: once the owner picks, write the build plan under "Build plan" below,
-  then build in the order given there, one engine at a time, each with tests.
+- Status (2026-12-07): owner answered the audits (see the decisions log):
+  **a simple version first**. Mockups redrawn for it: setup with a "More
+  choices" fold, calculating, the answer, the kept answer, the states, and
+  two more stage sizes; the aim, the path and the odds are kept as "later".
+  Open: question 1 (may meditation weigh skills, so training?), asked again
+  in plain words.
+- Next: once the owner agrees the simple mockups, write the build plan under
+  "Build plan" below and build it with tests. `main` is merged (19ede34).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
   refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
   `actions.ts` (`sim.ts` still re-exports them); `<Sprite>` moved to
@@ -378,6 +380,18 @@ the bot's buying rules in the game, the price.
 - 2026-12-07: owner asked for a UX/UI audit (no keyboard navigation), fixes to
   glitches and alignment, and a feature audit; done, see the two audit
   sections. Open questions 6 to 8 added from it.
+- 2026-12-07, owner's answers to the audit:
+  - **Simple version first**; the complex things (paths, odds, aims, weigh my
+    plan, bundles, away mode, history) come later.
+  - **Keep the latest meditation answer**: reopening meditation shows it,
+    marked once the climber has changed since.
+  - **As few words as possible** without becoming a jumble: no paragraphs on
+    the screens; a chip, a figure or an icon where a sentence was, and the
+    explanation in its tip (tips open on hover and on a tap).
+  - **Gains as where the climb ends** (F7.1 → F7.9), not "+0.8 rooms".
+  - Fix: tap areas, the goal set in one place, S2 only as a "More choices"
+    fold under S1, draw the empty and error states and other stage sizes.
+  - Question 1 (skills and training) asked again, explained simply.
 
 ## Build plan
 
