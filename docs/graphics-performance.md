@@ -166,8 +166,17 @@ three runs each with pinned luck): much of what is left is per second, not
 per frame (the fight itself, sound). With the room drawing only the frames it
 should, what is left there is the cost of each frame, which is where (1) and
 (4) come in. Each frame of the room redraws its canvas, and here the
-compositor also puts most of the window together again: the changes span
-the room on the left and the panel's health bar on the right.
+compositor also puts most of the window together again.
+
+The panel's health bar was taken out next (2026-12-07, the owner's call: the
+room shows the climber's health over its figure). It changed every frame on
+the far side of the window from the room, so the changes of each frame
+spanned most of the window. Taking it out spared the main thread a part
+redrawn every frame (the room at 4x, 1420x800: 222 to 161 ms/s, one run
+each), but the compositor's work did not move here (229 to 249, and 452–463
+to 475 at 1920x1080 at 2x, within the runs' spread): this software
+compositor seems to put the whole window together whatever changed. A GPU
+may differ.
 
 ### 4. Draw the canvas smaller
 

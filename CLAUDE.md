@@ -565,7 +565,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   steps and at least every `FULL_REDRAW_MS`. Every other frame only the parts
   that show the climb as it moves redraw themselves, each with `useFrame(ref)`:
   the enemy (`FoeSpot`), the climber's plate (`HeroSpot`), the action bar and
-  the room's jolts (all in `src/ui/room/`), the panel's health, the Upgrades
+  the room's jolts (all in `src/ui/room/`), the Upgrades
   window's live strip, the gate's countdown and the tower map's focus bar. A
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
@@ -598,8 +598,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
   of the room that only change with a few inputs (the scenery, the title and
   pips, the feed, the minimap, the top bar), the tower map (which changes
-  from room to room), the gate card's result and the panel's climber (all
-  but its health) are wrapped in `Keep` with those inputs and
+  from room to room), the gate card's result and the panel's climber (which
+  has no health bar: the room shows it over the climber) are wrapped in `Keep` with those inputs and
   `changeCount()`; what follows from the save alone is keyed on `saveShown()`
   (`heroStats` keeps its own last answer, so `heroStatsNow()` is cheap to ask
   every frame). Animate bars and sweeps with `transform`, not `width` or
