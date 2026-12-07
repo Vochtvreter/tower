@@ -576,6 +576,9 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
   Speed: alike"). Checked with 200 paired climbs a place: Spellwright,
   Fangs, XP: Wisdom +42% against +24 to 26% elsewhere, picked; Knight,
   Beacon, depth: all four within 14.6 to 16.6%, shown as alike.
+- 2026-12-07: owner: "Level 9 -> Stat". The stat is in the row's name, not
+  a line under it: "Level 9 → Wisdom", ties "Level 15 → Power / Speed", and
+  "Level 15 → any stat" when all four are alike.
 
 ## Build plan (the simple version)
 
