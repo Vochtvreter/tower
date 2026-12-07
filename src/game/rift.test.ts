@@ -16,7 +16,6 @@ import {
   sootheCost,
   speedProblem,
   spendWarp,
-  toggleLock,
   topUpCravings,
   warpShare,
 } from './sim';
@@ -53,19 +52,6 @@ describe('the rift', () => {
     expect(a.c.rift.cravings).toEqual(b.c.rift.cravings);
     expect(a.c.rift.cravings.length).toBe(CRAVINGS);
     expect(new Set(a.c.rift.cravings.map((k) => k.id)).size).toBe(CRAVINGS);
-  });
-
-  it('never craves a locked material, and locking a craved one replaces it', () => {
-    const { save, c } = stocked(PLENTY);
-    topUpCravings(save, c);
-    const craved = c.rift.cravings.find((k) => k.id !== 'gold')!.id;
-    toggleLock(save, c, craved);
-    expect(c.rift.cravings.some((k) => k.id === craved)).toBe(false);
-    expect(c.rift.cravings.length).toBe(CRAVINGS);
-    for (let i = 0; i < 300; i++) {
-      const k = newCraving(save, c);
-      expect(k?.id).not.toBe(craved);
-    }
   });
 
   it('asks easy dumps of at most a share of the stack, and hungers for more than is held', () => {
@@ -190,30 +176,29 @@ describe('the rift in saves', () => {
     old.version = 14;
     for (const c of Object.values(old.chars) as Record<string, unknown>[]) {
       delete c.rift;
-      delete c.matLocks;
     }
     const back = migrateSave(old)!;
     expect(back.version).toBe(SAVE_VERSION);
     expect(back.speed).toBe(1);
     expect(back.chars.knight.rift.warps).toBeGreaterThanOrEqual(1);
     expect(back.chars.knight.rift.running).toBeNull();
-    expect(back.chars.knight.matLocks).toEqual([]);
+    expect('matLocks' in back.chars.knight).toBe(false);
     // A save already migrated comes back as it was.
     const again = migrateSave(JSON.parse(JSON.stringify(back)))!;
     expect(again).toEqual(back);
   });
 
-  it('keeps a running warp, its speed and the locks through a reload', () => {
+  it('keeps a running warp and its speed through a reload, and drops old locks', () => {
     const save = newSave(5);
     save.classId = 'knight';
     const c = save.chars.knight;
     c.mats = { iron: 40 };
-    c.matLocks = ['iron', 'nonsense'];
+    (c as Character & { matLocks?: string[] }).matLocks = ['iron'];
     activateWarp(save, c);
     save.speed = 2;
     const back = migrateSave(JSON.parse(JSON.stringify(save)))!;
     expect(back.speed).toBe(2);
     expect(back.chars.knight.rift.running).toBe(WARP_GAIN);
-    expect(back.chars.knight.matLocks).toEqual(['iron']);
+    expect('matLocks' in back.chars.knight).toBe(false);
   });
 });

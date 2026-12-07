@@ -2,7 +2,7 @@
  * The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the
  * rift's scene (the black hole and the hourglass on its altar) covers the
  * page, and over its dark corner float the gauge and the warps, and the three
- * cravings to feed, lock or soothe. The game's rules say what can be done
+ * cravings to feed or soothe. The game's rules say what can be done
  * (`cravingProblem` and the rest in game/rift.ts); this only shows them.
  */
 
@@ -17,7 +17,6 @@ import {
   soothe,
   sootheCost,
   sootheProblem,
-  toggleLock,
   warpProblem,
 } from '../game/sim';
 import type { Character, Craving } from '../game/types';
@@ -167,7 +166,6 @@ function Cravings({ c }: { c: Character }) {
       {c.rift.cravings.map((k, i) => (
         <CravingRow key={`${k.id}-${i}`} c={c} k={k} i={i} />
       ))}
-      <Locks c={c} />
     </div>
   );
 }
@@ -202,37 +200,15 @@ function CravingRow({ c, k, i }: { c: Character; k: Craving; i: number }) {
       <span class="upg-pix12 tw-teal" {...tipProps('Gauge', `Fed in full, it fills the gauge ${k.fill}%.`)}>
         +{k.fill}%
       </span>
-      <span class="upg-col upg-gap3">
-        <button
-          type="button"
-          class={`upg-btn small ${problem ? 'off' : full ? 'amber' : ''}`}
-          disabled={!!problem}
-          onClick={() => act(() => void feedCraving(save, c, i))}
-          {...tipProps(full ? 'Feed' : 'Feed what you hold', problem ?? (full ? `Give ${fmt(left)}: the gauge fills ${k.fill}%.` : `Give the ${fmt(held)} you hold. ${fmt(left - held)} more fills it.`))}
-        >
-          {problem || full ? 'Feed' : `Feed ${fmt(held)}`}
-        </button>
-        {!gold && (
-          <button type="button" class="tw-lock" onClick={() => act(() => toggleLock(save, c, k.id))} {...tipProps(`Lock ${name}`, 'The rift will never crave it again; a new craving takes this one\'s place.')}>
-            Lock
-          </button>
-        )}
-      </span>
-    </div>
-  );
-}
-
-/** Locked materials, only when there are any: click one to unlock it. */
-function Locks({ c }: { c: Character }) {
-  if (!c.matLocks.length) return null;
-  return (
-    <div class="row upg-gap4 wrap tw-locks">
-      <span class="faint fs15">Never craved:</span>
-      {c.matLocks.map((m) => (
-        <button key={m} type="button" class="tw-chip" aria-label={`Unlock ${MAT_NAME[m]}`} onClick={() => act(() => toggleLock(game.save, c, m))} {...tipProps(MAT_NAME[m], 'Locked: the rift never craves it. Click to unlock.')}>
-          <MatIcon mat={m} size={18} />
-        </button>
-      ))}
+      <button
+        type="button"
+        class={`upg-btn small ${problem ? 'off' : full ? 'amber' : ''}`}
+        disabled={!!problem}
+        onClick={() => act(() => void feedCraving(save, c, i))}
+        {...tipProps(full ? 'Feed' : 'Feed what you hold', problem ?? (full ? `Give ${fmt(left)}: the gauge fills ${k.fill}%.` : `Give the ${fmt(held)} you hold. ${fmt(left - held)} more fills it.`))}
+      >
+        {problem || full ? 'Feed' : `Feed ${fmt(held)}`}
+      </button>
     </div>
   );
 }

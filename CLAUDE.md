@@ -271,8 +271,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
   idle gate or while the game is held); when spent, the game drops to 1x
   with a toast. The climb never reads any of it: speed changes no outcome,
-  so forecasts, meditation and the pacing test are in game time. One lock
-  per material (`c.matLocks`, `toggleLock`) and every sink honours it. The
+  so forecasts, meditation and the pacing test are in game time. The
   UI says why something cannot be done from the rift's `*Problem`s, never
   works it out again. The Timewarp page (`src/ui/UpgradesRift.tsx`) draws
   the scene on one small canvas (`src/render/timewarp.ts`) from sheets

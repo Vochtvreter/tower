@@ -80,7 +80,6 @@ export function newCharacter(classId: ClassId): Character {
     mats: {},
     dry: {},
     rift: newRift(riftSeed(0, classId)),
-    matLocks: [],
   };
 }
 

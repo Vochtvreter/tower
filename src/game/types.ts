@@ -72,8 +72,6 @@ export interface Character {
   dry: Record<string, number>;
   /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
   rift: Rift;
-  /** Materials the player has locked: no sink takes them (the rift never craves one). */
-  matLocks: string[];
 }
 
 /** What the rift asks for: a material's id, or `'gold'`. */

@@ -75,9 +75,9 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
   spent on a perk is not there for the ranks past the last band, and an
   earlier tower's common spent on a perk does not pay a later band at
   `UP_PAY` to one. That is a real choice now, and part of the min-maxing.
-  A player can **lock** a material so perks never take it. The lock is one
-  per material and every sink honours it: perks and the rift
-  ([time-magic.md](time-magic.md), R5).
+  ~~A player can **lock** a material so perks never take it.~~ The owner
+  removed material locks from the game (2026-12-07, with the rift's,
+  [time-magic.md](time-magic.md), R5); ask before bringing one back here.
 - **P10 (Must)** It is a lot, sized in real nights, not hours: the bot
   maxes all five perks in about the endgame's target, a week of nights
   ([endgame.md](endgame.md), Q1), counted with the warps it readies
@@ -119,7 +119,6 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
     material bag does);
   - a Buy button, with the reason it cannot be bought from the game
     (`perkProblem`), never worked out again in the UI;
-  - the lock on each material (P9).
 - **P16 (Must)** Buying is immediate and moves the forecast at the foot of
   the Upgrades menu, as every other purchase does.
 - **P17 (Must)** The page never recommends a perk or ranks them against
@@ -138,8 +137,8 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
 ### Simulation, saves and tools
 
 - **P21 (Must)** Save: `c.perks: Readonly<Record<string, number>>`, empty
-  for a new climber, and `c.matLocks: string[]` for P9. Raise
-  `SAVE_VERSION` from 14 to 15; `migrateSave` adds both. `c.perks` is
+  for a new climber. Raise
+  `SAVE_VERSION` from 14 to 15; `migrateSave` adds it. `c.perks` is
   replaced, never changed in place, and `inputsOf` / `sameInputs` in
   `stats.ts` read every perk's rank, or `heroStats`'s cache goes stale
   (`CLAUDE.md`, "Stats").

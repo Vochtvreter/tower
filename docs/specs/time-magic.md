@@ -82,9 +82,9 @@ and with gear for the same stock.
     stack. Fills 12–20%.
   - No two cravings name the same thing. Only materials of towers this
     character has entered can be craved.
-- **R5 (Must)** A **locked** material is never craved, and locking one that
-  is craved replaces that craving. The lock is one per material and every
-  sink honours it (perks too, [perks.md](perks.md), P9).
+- **R5 (Dropped)** ~~A **locked** material is never craved, and locking one
+  that is craved replaces that craving.~~ The owner removed material locks
+  (2026-12-07): soothe is the way past a craving.
 - **R6 (Must)** **Soothe** replaces the top craving with a new one, for a
   share of the gold held (`WARP_SOOTHE`, 4%, at least a floor). So a hunger
   can be passed over at a price, but never for free.
@@ -119,8 +119,8 @@ and with gear for the same stock.
 - **R13 (Must)** The Timewarp page in the Upgrades window (`CLAUDE.md`: "A
   new upgrade system is a page there"): the rift's scene covers the page,
   and over it float the gauge and the warps (Activate, or the running
-  warp's time and speeds) and the three cravings with Feed, Lock and
-  Soothe; locked materials show only when there are some. The game says why a
+  warp's time and speeds) and the three cravings with Feed and
+  Soothe. The game says why a
   craving cannot be fed (`cravingProblem`); the UI never works it out again.
 - **R13b (Must)** The rift is pixel art, painted by
   `scripts/rift-art/timewarp.py` (the scene) and `altar.py` (its setting):
@@ -147,13 +147,13 @@ and with gear for the same stock.
 ### Saves, the simulation and the bot
 
 - **R16 (Must)** Save, per character: `c.rift = { gauge, warps, seed,
-  cravings, running }` and `c.matLocks`. Raise `SAVE_VERSION`. `migrateSave`
+  cravings, running }`. Raise `SAVE_VERSION`. `migrateSave`
   sets the speed to 1x and gives every played character one ready warp, with
   a notice saying what changed (Q2). A new character starts with one ready
   warp, so the speed control can be tried at once.
 - **R17 (Must)** Measure, then set the numbers. The bot plays with the rift:
   it feeds every craving it can after `shop` (and, in the endgame, after
-  perks), never a locked material, and runs every warp at 4x as soon as it is
+  perks), never a rare or a boss drop, and runs every warp at 4x as soon as it is
   ready. `npm run balance` reports per tower the warps readied, the real time
   that gives against plain 1x, and what the rift sank (gold, each material).
   The dials are set so that a warp is a real but steady trickle: about one
@@ -172,8 +172,8 @@ and with gear for the same stock.
 | Part | Place |
 | --- | --- |
 | `WARP_*` dials, worths | new `src/game/data/rift.ts`, passed on by `data.ts` |
-| `cravingsFor`, `feedCraving`, `cravingProblem`, `soothe`, `activateWarp`, `spendWarp`, `materialWorth` | new `src/game/rift.ts`, after `gear.ts`; `materialWorth` and the locks may move to a shared module once perks use them |
-| `c.rift`, `c.matLocks`, the migration | `types.ts`, `save.ts` |
+| `cravingsFor`, `feedCraving`, `cravingProblem`, `soothe`, `activateWarp`, `spendWarp`, `materialWorth` | new `src/game/rift.ts`, after `gear.ts`; `materialWorth` may move to a shared module once perks use it |
+| `c.rift`, the migration | `types.ts`, `save.ts` |
 | spending in the loop, dropping to 1x | `store/loop.ts`, `store/actions.ts` (`setSpeed` refuses 2x and 4x with no warp running) |
 | the speed control | `MainScreen.tsx` |
 | the Timewarp page | new `src/ui/UpgradesRift.tsx`, a nav entry in `Upgrades.tsx` |
@@ -182,7 +182,7 @@ and with gear for the same stock.
 ## Checks that prove it works
 
 - Unit tests (`src/game/rift.test.ts`): the same seed gives the same
-  cravings; a locked material is never craved; easy cravings ask at most
+  cravings; easy cravings ask at most
   `dumpMax` of the stack, and hungers more than is held; feeding in part
   keeps the craving; feeding in full adds its fill and replaces it; the
   gauge readies warps and stops at `WARP_MAX`; Soothe costs what it says;
@@ -196,8 +196,7 @@ and with gear for the same stock.
 - `npm test`, `npm run typecheck`, `npm run lint` (with `npm run index`),
   `npm run build`, then play it in `npm run preview` against the canvas.
 - When done: `README.md` ("How it plays") and `CLAUDE.md` (a **Speed**
-  convention: 1x free, warps from the rift, the craving rule's owner, one
-  lock for every sink). This spec moves to Done.
+  convention: 1x free, warps from the rift, the craving rule's owner). This spec moves to Done.
 
 ## Open questions for the owner
 
@@ -384,3 +383,8 @@ and with gear for the same stock.
   the scene is no longer cropped to fill the page. It is fitted whole into
   the bottom-right corner, and the space it leaves is filled with the
   art's own night colours, so no edge shows.
+- 2026-12-07: "remove the lock feature" (owner): material locks are gone
+  (R5 dropped). `c.matLocks`, `toggleLock` and `isLocked` are removed, and a
+  save that has locks drops them when it loads. Each craving row has only
+  Feed. The bot no longer locks rares and boss drops. It now never feeds
+  them, and soothes when every craving is stuck.

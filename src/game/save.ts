@@ -91,7 +91,8 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   const skillRanks = (isObject(c.skillRanks) ? c.skillRanks : {}) as Record<string, unknown>;
   c.skillRanks = Object.fromEntries(CLASS_SKILLS[classId].map((id) => [id, Math.min(SKILL_MAX_RANK, count(skillRanks[id], 1))]).filter(([, r]) => (r as number) > 1));
   c.trained = count(c.trained, 0);
-  c.matLocks = Array.isArray(c.matLocks) ? [...new Set(c.matLocks.filter((m) => typeof m === 'string' && !!MAT_NAME[m]))] : [];
+  // Material locks were taken out again: a save that has them drops them.
+  delete (c as { matLocks?: unknown }).matLocks;
   c.rift = repairRift(c.rift, classId);
   return c as Character;
 }

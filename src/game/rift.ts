@@ -76,10 +76,6 @@ export function heldFor(save: Save, c: Character, id: string): number {
   return id === 'gold' ? Math.floor(save.gold) : (c.mats[id] ?? 0);
 }
 
-export function isLocked(c: Character, mat: string): boolean {
-  return c.matLocks.includes(mat);
-}
-
 /** A round figure for a gold ask: two significant digits. */
 function roundGold(n: number): number {
   if (n < 100) return Math.max(1, Math.round(n));
@@ -107,14 +103,14 @@ function pickWeighted(r: Rift, list: string[], weight: (id: string) => number): 
 /**
  * A new craving, from the rift's own luck (R4): gold now and then, a hunger
  * for something scarce and precious sometimes, and mostly an easy dump of a
- * big stack. Never something already craved or locked, and only materials of
+ * big stack. Never something already craved, and only materials of
  * towers the save has entered. Null when there is nothing it could ask for.
  */
 export function newCraving(save: Save, c: Character): Craving | null {
   const r = c.rift;
   const taken = new Set(r.cravings.map((k) => k.id));
   const towers = enteredTowers(save);
-  const free = riftMats().filter((m) => !taken.has(m) && !isLocked(c, m) && towers.has(matInfo(m)!.towerId));
+  const free = riftMats().filter((m) => !taken.has(m) && towers.has(matInfo(m)!.towerId));
   const held = (m: string) => c.mats[m] ?? 0;
   const roll = randOf(r);
   const between = (lo: number, hi: number) => lo + (hi - lo) * randOf(r);
@@ -149,16 +145,6 @@ export function newCraving(save: Save, c: Character): Craving | null {
 export function topUpCravings(save: Save, c: Character): boolean {
   const r = c.rift;
   let changed = false;
-  // A craving for something locked since is replaced where it stands.
-  for (let i = 0; i < r.cravings.length; i++) {
-    if (r.cravings[i].id !== 'gold' && isLocked(c, r.cravings[i].id)) {
-      r.cravings.splice(i, 1);
-      const next = newCraving(save, c);
-      if (next) r.cravings.splice(i, 0, next);
-      else i--;
-      changed = true;
-    }
-  }
   while (r.cravings.length < CRAVINGS) {
     const next = newCraving(save, c);
     if (!next) break;
@@ -178,7 +164,6 @@ export function cravingProblem(save: Save, c: Character, index: number): string 
   const k = c.rift.cravings[index];
   if (!k) return 'The rift craves nothing there.';
   if (riftSated(c)) return `Every warp is ready (${WARP_MAX} of ${WARP_MAX}): start one, and the rift can be fed again.`;
-  if (k.id !== 'gold' && isLocked(c, k.id)) return `${MAT_NAME[k.id]} is locked.`;
   if (heldFor(save, c, k.id) <= 0) return k.id === 'gold' ? 'You carry no gold.' : `You carry no ${MAT_NAME[k.id]}. It drops in its tower.`;
   return null;
 }
@@ -242,13 +227,6 @@ export function soothe(save: Save, c: Character): boolean {
   c.rift.cravings.pop();
   if (next) c.rift.cravings.unshift(next);
   return true;
-}
-
-/** Lock a material (no sink takes it, the rift never craves it) or unlock it. A craving for it is replaced. */
-export function toggleLock(save: Save, c: Character, mat: string) {
-  if (!MAT_NAME[mat]) return;
-  c.matLocks = isLocked(c, mat) ? c.matLocks.filter((m) => m !== mat) : [...c.matLocks, mat];
-  topUpCravings(save, c);
 }
 
 /* ------------------------------------------------------------------ */

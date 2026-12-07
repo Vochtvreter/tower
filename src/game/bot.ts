@@ -17,13 +17,11 @@ import {
   feedCraving,
   hero,
   heldFor,
-  isLocked,
   learn,
   levelUp,
   matInfo,
   pointsOwned,
   rankUp,
-  riftMats,
   soothe,
   sootheCost,
   sootheProblem,
@@ -225,7 +223,7 @@ export function newRiftTally(): RiftTally {
 
 /**
  * Feed the rift as a sensible player would, after the gear is bought: rares
- * and boss drops are locked (the gear's capstones and tiers need every one),
+ * and boss drops are never fed (the gear's capstones and tiers need every one),
  * and gold is kept for the gear and training. A craving is fed only in
  * full: an easy one (a share of a big stack) always, a hunger only for the
  * materials of a tower behind the one being climbed (whose band is done),
@@ -234,13 +232,14 @@ export function newRiftTally(): RiftTally {
  */
 export function feedRift(g: Game, tally: RiftTally = newRiftTally()): RiftTally {
   const c = hero(g);
-  for (const m of riftMats()) {
-    const kind = matInfo(m)?.kind;
-    if ((kind === 'rare' || kind === 'boss') && !isLocked(c, m)) c.matLocks = [...c.matLocks, m];
-  }
   topUpCravings(g.save, c);
   const here = TOWER_ORDER.indexOf(g.run?.towerId ?? g.save.towerId);
-  const spare = (k: { id: string; kind: string }) => k.id !== 'gold' && (k.kind === 'easy' || TOWER_ORDER.indexOf(matInfo(k.id)?.towerId ?? '') < here);
+  const spare = (k: { id: string; kind: string }) => {
+    if (k.id === 'gold') return false;
+    const info = matInfo(k.id);
+    if (info?.kind === 'rare' || info?.kind === 'boss') return false;
+    return k.kind === 'easy' || TOWER_ORDER.indexOf(info?.towerId ?? '') < here;
+  };
   const feedable = (i: number) => {
     const k = c.rift.cravings[i];
     return spare(k) && !cravingProblem(g.save, c, i) && heldFor(g.save, c, k.id) >= k.want - k.fed;
