@@ -198,12 +198,16 @@ you shop.
   looks for experience, luck for gold), and the finalists are played again
   on fresh dice. The screen shows what it is looking at: ghost climbers act
   out the imagined climbs on a vision of the tower, the tower or upgrade
-  being tried floats above the climber ("Edge 7?", F7.1 → F7.9), everything
+  being tried floats above the climber ("Edge 7?", "+12%"), everything
   weighed is listed best first with a glow for how sure, and the stages are
   named underneath. On waking, one list: the point move and every upgrade,
-  each with its **impact** (the gain, with how sure), its **wait** (now,
-  minutes of climbing, or what it needs) and its **value** (the gain for
-  each minute waited, a climb counted). The player sorts it by best value,
+  each with its **impact** (as a share of the climber now, "+25%";
+  "no significant impact" when it surely adds under 5%, "unclear" when
+  luck could not tell), its **wait** (now, minutes of climbing, or what it
+  needs) and its **value** (the gain for each minute waited, a climb
+  counted). Every upgrade is imagined on the same dice as the climber, climb
+  by climb, and played until luck has decided it either way; the biggest and
+  the most worth get a closer look. The player sorts it by best value,
   soonest or biggest and narrows it to points, levels, skills, gear or
   tiers. Each row is weighed alone against the climber now, so every order
   is honest. A tap shows an upgrade in the Upgrades window, or places the

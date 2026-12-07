@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from './forecast';
-import { everySplit, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
+import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
 import type { Upgrade } from './sim';
 import { boonAt } from './sim';
 import type { Points } from './optimize';
@@ -212,6 +212,50 @@ describe('upgrade search', () => {
     expect(r.points!.points.power).toBe(4);
     expect(r.points!.better).toBe(true);
     expect(run(ups.slice(0, 1), {}).r.points).toBeNull();
+  });
+
+  /** Climbs `from` on, each on its own dice: the dice move every build alike (`shared`), and a build's own part is `own`. */
+  const onDice = (from: number, climbs: number, depth: (n: number) => number): Tally => {
+    const t = tallyAt(0, climbs);
+    t.each = Array.from({ length: climbs }, (_, i) => [from + i, depth(from + i), 0, 0, 60]);
+    t.depth = [t.each.reduce((x, c) => x + c[1], 0), t.each.reduce((x, c) => x + c[1] ** 2, 0)];
+    return t;
+  };
+  const shared = (n: number) => ((n * 7919) % 13) - 6;
+
+  it('sets an upgrade beside the climber climb by climb, on the same dice', () => {
+    const base = onDice(0, 40, (n) => 10 + shared(n));
+    const mine = onDice(0, 40, (n) => 11 + shared(n));
+    const g = gainOver(mine, base, 'depth');
+    expect(g.gain).toBeCloseTo(1);
+    expect(g.error).toBeCloseTo(0);
+    // Apart, the dice's own swing would hide it.
+    const apart = gainOver({ ...mine, each: undefined }, base, 'depth');
+    expect(apart.error).toBeGreaterThan(0.5);
+    // Only the climbs both played count.
+    expect(gainOver(onDice(20, 40, (n) => 11 + shared(n)), base, 'depth').climbs).toBe(20);
+  });
+
+  it('plays each upgrade until luck has decided it, and says when it could not', () => {
+    // The level changes nothing and the tier loses a little: both surely small at once. Edge surely gains.
+    // Cleave gains a sliver under a swing of its own that no number of climbs here can rule out.
+    const own: Record<string, (n: number) => number> = { level: () => 0, 'rank:edge': () => 2, 'skill:cleave': (n) => 0.15 + (n % 2 ? 1.5 : -1.5), 'tier:weapon': () => -0.2 };
+    const search = searchUpgrades(4, start, ups, { points: false });
+    const played = new Map<string, number>();
+    let step = search.next([]);
+    while (!step.done) {
+      for (const w of step.value.wants) if (!w.fresh) played.set(key(w.upgrade), Math.max(played.get(key(w.upgrade)) ?? 0, w.from + w.climbs));
+      step = search.next(step.value.wants.map((w) => onDice(w.from, w.climbs, (n) => 5 + shared(n) + (own[key(w.upgrade)]?.(n) ?? 0))));
+    }
+    const rows = Object.fromEntries(step.value.rows.map((r) => [key(r.up), r]));
+    expect(played.get('level')).toBe(20);
+    expect(played.get('tier:weapon')).toBe(20);
+    expect(played.get('skill:cleave')).toBe(110);
+    expect(rows['rank:edge'].better).toBe(true);
+    expect(rows['rank:edge'].figure).toBeCloseTo(step.value.start.depth + 2);
+    expect(rows.level.better || rows.level.unsure).toBe(false);
+    expect(rows['skill:cleave'].unsure).toBe(true);
+    expect(rows['tier:weapon'].unsure).toBe(false);
   });
 
   it('imagines each upgrade in a real climb', () => {

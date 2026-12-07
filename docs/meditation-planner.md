@@ -533,6 +533,40 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
   with everything counted; the player should not pick what to take into
   account. The results give the information and the player picks which rows
   to look at. So: no "⋯ More", a kind filter on the answer. Built.
+- 2026-12-07: owner, on the live list: upgrades showed losing floors
+  (Bulwark 3 −0.7, Shield Bash 2 −0.3), which makes no sense. Measured with
+  300 climbs each (bot Knight, Beacon): no upgrade loses; the losses were
+  rows judged on 10 climbs (Riposte −0.18 on 10, +1.92 on 300; Cleave −2.83
+  against +0.30), only the best-looking few got a closer look, and Last
+  Stand (truly third biggest) was never looked at again. Fixed: every
+  upgrade gets 30 climbs, the five most worth and the five biggest 80, the
+  finalists four by worth and two by gain; the rows then match the 300-climb
+  figures. Owner: "just have a % impact where anything insignificant is
+  marked as no significant impact": the row's forecast (F7.6) is gone, impact
+  is "+25% deeper" against the climber now, and a row not beyond luck says
+  "no significant impact" (a sure loss would show in red as "worse").
+- 2026-12-07: owner: "judging something that's actually +1.9 vs +3.7 is
+  actually rather significant if it gets disregarded so early", and "stop
+  expressing improvements in floors". Measured: one random stream per climb
+  lets a single changed fight shift every later room's dice, so an upgrade
+  and the climber drift apart (paired difference 4.6 rooms a climb, Knight,
+  Beacon); starting each room's luck afresh from the climb's seed and the
+  room's place (`roomSeed`) brings it to 2.9 (a seed per enemy gains
+  nothing more). Built: per-room luck; each climb's figures kept in the
+  tally (`each`), so a row is set beside the climber climb by climb
+  (`gainOver`, with XP and gold a minute weighed as ratios); every upgrade
+  played 20, 35, 55, 80, 110 climbs (`STEPS`) until it is surely better
+  (2.5 standard errors, for the five looks) or surely under 5% of the
+  climber now (`SMALL`), else "unclear". Checked against 300 paired climbs
+  each (Knight Beacon for depth, Spellwright Fangs for XP): every "better"
+  row is truly better, every "small" one truly under 5%, and Riposte (the
+  one the old search lost) is better after 35 climbs. The calculating
+  screen shows "+12% deeper" against yours, not F7.0 → F7.6. Pacing: per-room
+  luck moves no figure over 16 seeds a class; three seed-pinned pacing
+  checks were re-pinned on their typical case (ISSUES.md).
+- 2026-12-07: owner: "it should just say +x% not deeper". Impact is the
+  bare percentage everywhere ("+12%", a loss "−3%" in red); the words for
+  what it is more of stay in the tips.
 
 ## Build plan (the simple version)
 

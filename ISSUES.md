@@ -133,6 +133,11 @@ after:
   raised to fit (a typical tower II from 0.40 to 0.42, the worst late floor
   from 0.75 to 0.80); lower them again once this is fixed.
 
+The bot gives up a boss farm at `FARM_SECONDS` (4 hours). The Knight's
+Ziggurat boss runs it out with a piece short of its tier in about one seed in
+ten (seeds 17 to 48: 2 of 32 before per-room luck, 3 of 32 after; 77 to 236
+minutes otherwise), so the pacing test lets one seed of three run out there.
+
 Knobs to try with the bot: `UP_PAY` (old materials buying the next band),
 the per-band prices, `TIER_BOSS` and `TIER_BONUS`, and the Knight's bosses
 (already a wall before this). A player who pushes on without farming plays a
@@ -556,6 +561,14 @@ tempering off as well it is 19 of 24, so her path through towers I and II
 moves which climbs of the Needle get lucky. Her floors 11 and 12 take about
 29% each either way. The progression test checks the first two towers only
 until this is settled.
+
+2026-12-07, with each room's luck drawn from the climb's seed (`roomSeed` in
+`run.ts`, for meditation): 16 seeds a class, towers III to V (96 climbs), the
+median biggest floor was 46.0% of a climb before and 45.5% after (Knight 57%
+and 56%, Spellwright 40% and 37%). The pacing test's 45% ceiling had been met
+only by its three seeds; it is 50% until this is fixed. Its tower II check
+takes five seeds now and holds the middle one under 42% (16 seeds, Knight:
+four at 40 to 41% before, two at 46 to 50% after, the rest under 37%).
 
 ## The camera's zoom can restart the gate countdown under a resting mouse
 

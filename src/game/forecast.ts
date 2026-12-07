@@ -36,7 +36,15 @@ export interface Tally {
   ends: number[];
   /** Materials dropped in all the climbs, by material. */
   mats: Record<string, number>;
+  /**
+   * Each climb's own figures, by the number of the dice it was played on, so two
+   * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
+   */
+  each?: ClimbFigures[];
 }
+
+/** One climb: the number of its dice (`climbSeed`), depth, experience, gold, and seconds with the wait at the gate. */
+export type ClimbFigures = [n: number, depth: number, xp: number, gold: number, seconds: number];
 
 export interface Forecast {
   towerId: string;
@@ -126,7 +134,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
   const frozen = JSON.stringify(save);
-  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0), mats: {} };
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0), mats: {}, each: [] };
 
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
@@ -163,10 +171,13 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     tally.ends[Math.min(rooms, Math.floor(depth))]++;
     add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
-    add(tally.gold, g.save.gold - goldBefore);
-    add(tally.xp, xpEarned(hero(g).level, hero(g).xp) - xpBefore);
+    const gold = g.save.gold - goldBefore;
+    const xp = xpEarned(hero(g).level, hero(g).xp) - xpBefore;
+    add(tally.gold, gold);
+    add(tally.xp, xp);
     for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
     tally.elapsed += t + T_GATE;
+    tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
   return tally;
 }
@@ -185,6 +196,7 @@ export function merge(a: Tally, b: Tally): Tally {
     elapsed: a.elapsed + b.elapsed,
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
+    ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
   };
 }
 
