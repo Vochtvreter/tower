@@ -47,8 +47,13 @@ export interface Character {
   points: Record<StatId, number>;
   /** The skills in use: the class's five, and every alteration learned for them. */
   skills: string[];
-  /** The rank of each of the five skills, by skill id. One not named is at rank 1. */
-  skillRanks: Record<string, number>;
+  /**
+   * The rank of each of the five skills, by skill id. One not named is at
+   * rank 1. Replaced, never changed in place (`rankUp` makes a new object):
+   * `heroStats` and the skill tips' cache (`common.tsx`) notice a rank-up by
+   * the new object.
+   */
+  skillRanks: Readonly<Record<string, number>>;
   /** Trainings done: every one gave a skill point. What is not spent on ranks and alterations is free to spend. */
   trained: number;
   /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */
