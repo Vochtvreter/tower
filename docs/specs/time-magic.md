@@ -117,9 +117,10 @@ and with gear for the same stock.
 ### Where it shows
 
 - **R13 (Must)** The Timewarp page in the Upgrades window (`CLAUDE.md`: "A
-  new upgrade system is a page there"), as on the canvas: the rift and its
-  gauge, the warp slots and Activate, the three cravings with Feed, Soothe,
-  and the satchel (every material held, click to lock). The game says why a
+  new upgrade system is a page there"): the rift's scene covers the page,
+  and over it float the gauge and the warps (Activate, or the running
+  warp's time and speeds) and the three cravings with Feed, Lock and
+  Soothe; locked materials show only when there are some. The game says why a
   craving cannot be fed (`cravingProblem`); the UI never works it out again.
 - **R13b (Must)** The rift is pixel art, painted by
   `scripts/rift-art/timewarp.py` (the scene) and `altar.py` (its setting):
@@ -210,8 +211,8 @@ and with gear for the same stock.
   by itself (good overnight) or wait (keeps it a choice)? *Recommendation:*
   a setting, off by default; overnight players turn it on.
 - **Q6. Where does the rift live?** *Settled (built):* the Timewarp page
-  in the Upgrades window, with the scene as its big picture over the
-  cravings, and the warps and the satchel beside it.
+  in the Upgrades window, the scene covering the page and the controls
+  floating over it.
 - **Q7. How generous?** With the spec's numbers, the bot feeding the rift
   and soothing when stuck keeps a warp running nearly all the time (see the
   progress log). Smaller fills, a shorter `WARP_GAIN` or a dearer Soothe
@@ -369,3 +370,13 @@ and with gear for the same stock.
     bot keeps, and the rift readies about one warp a tower in I and II and
     none later. Open (Q7): is "nearly always 4x for an engaged player" what
     the owner wants?
+- 2026-12-07: the Timewarp page reworked (owner: the hourglass and the black
+  hole take up the whole page, with the buttons and overlays on top of the
+  art, and only what is relevant). The scene covers the page. Over its dark
+  lower-left corner, under the black hole, float two glass panels:
+  - the gauge, with the warps as three small hourglasses, and either
+    Activate or the running warp's time left with 1x, 2x and 4x;
+  - the three cravings with Feed and Soothe.
+  The satchel is gone. Each material craving has a Lock under its Feed, and
+  locked materials show (click to unlock) only when there are some. The
+  help texts are tips now.

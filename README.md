@@ -192,7 +192,7 @@ you shop.
   top bar or the page: the game runs at 4x for 30 minutes, or switch to 2x
   to make it last 90; 1x pauses it, and it burns only while the climb moves.
   **Soothe** swaps the top craving for a share of your gold, and a material
-  you **lock** in the satchel is never craved. Speed changes no outcome,
+  you **lock** (from its craving) is never craved again. Speed changes no outcome,
   only how soon it comes: forecasts and meditation count in game time.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping

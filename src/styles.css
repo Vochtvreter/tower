@@ -396,50 +396,41 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-alt { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: var(--night); border: 1px dashed var(--line); }
 .upg-alt.have { background: #121a1a; border: 1px solid #2f5a2a; }
 
-/* Timewarp (UpgradesRift.tsx): the rift's scene over its cravings on the left, the warps and the satchel on the right. */
+/* Timewarp (UpgradesRift.tsx): the rift's scene covers the whole page, and what can be done floats over its dark side, under the black hole. */
 .upg-tw-ico { width: 40px; height: 40px; align-items: center; justify-content: center; }
 .tw-teal { color: var(--teal); }
-.tw-amber { color: var(--amber); }
 .tw-pale { color: #b5fff0; }
-.tw { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; }
-.tw-left, .tw-right { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-/* The scene is the art's own 355x200 canvas, scaled up without smoothing to cover what is left above the cravings. */
-.tw-stage { position: relative; flex: 1; min-height: 240px; overflow: hidden; background: #07060d; border: 2px solid #262248; }
-.tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; image-rendering: pixelated; }
-.tw-over { position: absolute; left: 12px; bottom: 12px; width: 300px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #0b0a14d9; border: 1px solid #1f6f67; }
-.tw-mood { color: #8ee8d8; }
-.tw-gauge-box { display: flex; flex-direction: column; gap: 6px; }
+.upg-main > .tw { position: absolute; inset: 0; height: auto; overflow: hidden; background: #07060d; }
+/* The art's own 355x200 canvas, scaled up without smoothing to cover the page. */
+.tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; image-rendering: pixelated; }
+.tw-panels { position: absolute; left: 18px; bottom: 18px; width: 430px; max-height: calc(100% - 36px); display: flex; flex-direction: column; gap: 10px; }
+.tw-glass { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #0b0a14c7; border: 1px solid #1f6f67; }
+.tw-rift.on { border-color: var(--teal); }
+.tw-rift > .row-between { justify-content: flex-start; }
+.tw-rift > .row-between > .upg-pix15 { margin-left: auto; }
 .tw-gauge { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
-.tw-gauge span { height: 14px; background: #1d1a33; }
+.tw-gauge span { height: 12px; background: #1d1a33; }
 .tw-gauge span.on { background: var(--teal); box-shadow: 0 0 6px #3fe0c566; }
-.tw-warps.on { border-color: var(--teal); }
-.tw-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.tw-slot { height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--night); border: 2px solid #262248; }
-.tw-slot .upg-pix10 { color: #6f6a93; }
-.tw-slot.held { background: #2a1f0e; border-color: #8a5a1a; }
-.tw-slot.held .upg-pix10 { color: var(--amber); }
-.upg-btn.tw-activate { padding: 11px; font-size: 13px; }
-.tw-running { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #0f2624; border: 2px solid var(--teal); }
-.tw-run-bar { height: 8px; background: var(--ink); border: 1px solid #1f6f67; overflow: hidden; }
+.upg-btn.tw-activate { padding: 10px; font-size: 12px; }
+.tw-running { display: flex; flex-direction: column; gap: 6px; }
+.tw-run-bar { height: 6px; background: var(--ink); border: 1px solid #1f6f67; overflow: hidden; }
 .tw-run-bar span, .tw-crave-bar span { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: 0 50%; }
 .tw-run-bar span { will-change: transform; }
-.tw-cravings { flex: none; gap: 8px; }
-.tw-crave { display: grid; grid-template-columns: 48px minmax(0, 1fr) 150px 52px 104px; align-items: center; gap: 12px; padding: 7px 10px; background: var(--night); border: 2px solid #262248; }
+.tw-cravings { min-height: 0; overflow-y: auto; }
+.tw-crave { display: grid; grid-template-columns: 40px minmax(0, 1fr) 42px 76px; align-items: center; gap: 10px; padding: 6px 8px; background: #12101fcc; border: 1px solid #262248; }
 .tw-crave.hunger { border-color: #5a2a2a; }
-.tw-crave-ico { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 2px solid #262248; }
-.tw-crave-bar { height: 7px; background: var(--ink); border: 1px solid #262248; overflow: hidden; }
+.tw-crave-ico { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 1px solid #262248; }
+.tw-crave-bar { height: 5px; background: var(--ink); border: 1px solid #262248; overflow: hidden; }
 .tw-crave.hunger .tw-crave-bar span { background: #ff8a6b; }
 .tw-crave.gold .tw-crave-bar span { background: var(--amber); }
-.tw-fill { align-items: center; gap: 2px; }
+.tw-crave .upg-btn.small { width: 100%; }
 .tw-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tw-tag { padding: 2px 5px; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; border: 1px solid var(--teal); color: var(--teal); }
+.tw-tag { flex: none; padding: 1px 4px; font-family: var(--pix); font-size: 8px; letter-spacing: 1px; border: 1px solid var(--teal); color: var(--teal); }
 .tw-tag.hunger { border-color: #ff8a6b; color: #ff8a6b; }
 .tw-tag.gold { border-color: var(--amber); color: var(--amber); }
-.tw-satchel { flex: 1; min-height: 0; }
-.tw-chips { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-content: start; }
-.tw-chip { height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; background: var(--night); border: 2px solid #262248; color: var(--text); font-family: var(--body); font-size: 16px; cursor: pointer; }
-.tw-chip:hover { border-color: var(--line); }
-.tw-chip.locked { background: #2a1214; border-color: #8a2432; opacity: .7; }
+.tw-lock { padding: 0; background: none; border: 0; color: #6f6a93; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; cursor: pointer; }
+.tw-lock:hover { color: var(--soft); }
+.tw-chip { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: #2a1214; border: 1px solid #8a2432; cursor: pointer; }
 
 /* Pentagram: a place kept for a system that comes later. */
 .upg-card.upg-pent { align-items: center; justify-content: center; gap: 16px; text-align: center; }

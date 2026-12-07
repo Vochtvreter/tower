@@ -1,9 +1,9 @@
 /**
  * The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the
- * rift's scene (the black hole and the hourglass on its altar), its gauge and
- * warps, the three cravings to feed, Soothe, and the satchel where a
- * material is locked so no sink takes it. The game's rules say what can be
- * done (`cravingProblem` and the rest in game/rift.ts); this only shows them.
+ * rift's scene (the black hole and the hourglass on its altar) covers the
+ * page, and over its dark corner float the gauge and the warps, and the three
+ * cravings to feed, lock or soothe. The game's rules say what can be done
+ * (`cravingProblem` and the rest in game/rift.ts); this only shows them.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
@@ -13,10 +13,7 @@ import {
   feedCraving,
   heldFor,
   hero,
-  isLocked,
   matInfo,
-  riftMats,
-  riftSated,
   soothe,
   sootheCost,
   sootheProblem,
@@ -66,45 +63,35 @@ function RiftCanvas({ scene }: { scene: RiftScene }) {
   return <canvas ref={ref} class="tw-scene" width={RIFT_W} height={RIFT_H} aria-hidden="true" />;
 }
 
-const MOOD: Record<RiftScene, string> = {
-  dormant: 'The rift is hungry.',
-  filling: 'The glass is filling.',
-  ready: 'A warp is ready in the glass.',
-  warping: 'Time runs fast around you.',
-};
-
 export function RiftPage() {
   const c = hero(game);
   const scene = riftScene(c);
-  const sated = riftSated(c);
-  const mood = sated ? 'Sated: start a warp to feed it again.' : MOOD[scene];
   return (
-    <div class="tw">
-      <div class="tw-left">
-        <section class="tw-stage" aria-label={`The rift: ${mood}`}>
-          <RiftCanvas scene={scene} />
-          <div class="tw-over">
-            <h2 class="upg-h tw-teal">The rift</h2>
-            <span class="fs18 tw-mood">{mood}</span>
-            <Gauge c={c} />
-          </div>
-        </section>
+    <section class="tw" aria-label="Timewarp">
+      <RiftCanvas scene={scene} />
+      <div class="tw-panels">
+        <Rift c={c} />
         <Cravings c={c} />
       </div>
-      <div class="tw-right">
-        <Warps c={c} />
-        <Satchel c={c} />
-      </div>
-    </div>
+    </section>
   );
 }
 
-function Gauge({ c }: { c: Character }) {
-  const g = Math.floor(c.rift.gauge);
+/** The gauge and the warps: what is ready, starting one, and the one running. */
+function Rift({ c }: { c: Character }) {
+  const r = c.rift;
+  const g = Math.floor(r.gauge);
+  const running = r.running !== null;
+  const problem = warpProblem(c);
   return (
-    <div class="tw-gauge-box" {...tipProps('The gauge', 'Every craving you feed in full fills it by its share. A full gauge readies a warp and starts again from what overflowed.')}>
-      <div class="row-between">
+    <div class={`tw-glass tw-rift ${running ? 'on' : ''}`}>
+      <div class="row-between" {...tipProps('The gauge', 'Every craving fed in full fills it by its share. A full gauge readies a warp.')}>
         <span class="upg-lbl tw-teal">Gauge</span>
+        <span class="row upg-gap4" aria-label={`${r.warps} of ${WARP_MAX} warps ready`}>
+          {Array.from({ length: WARP_MAX }, (_, i) => (
+            <Glass key={i} glass={i < r.warps ? '#ffb84a' : '#3c3470'} sand={i < r.warps ? '#ffe9a8' : '#262248'} size={18} />
+          ))}
+        </span>
         <span class="upg-pix15 tw-pale">{g}%</span>
       </div>
       <div class="tw-gauge" role="meter" aria-label="Rift gauge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={g}>
@@ -112,54 +99,22 @@ function Gauge({ c }: { c: Character }) {
           <span key={i} class={(i + 1) * 4 <= g ? 'on' : ''} />
         ))}
       </div>
-    </div>
-  );
-}
-
-function Warps({ c }: { c: Character }) {
-  const r = c.rift;
-  const running = r.running !== null;
-  const problem = warpProblem(c);
-  const at4 = clockText(WARP_GAIN / 3);
-  const at2 = clockText(WARP_GAIN);
-  return (
-    <section class={`upg-card tw-warps ${running ? 'on' : ''}`}>
-      <div class="row-between">
-        <h2 class="upg-h tw-amber">Warps</h2>
-        <span class="dim fs17">
-          {r.warps} of {WARP_MAX} ready
-        </span>
-      </div>
-      <div class="tw-slots">
-        {Array.from({ length: WARP_MAX }, (_, i) => {
-          const held = i < r.warps;
-          return (
-            <div key={i} class={`tw-slot ${held ? 'held' : ''}`}>
-              <Glass glass={held ? '#ffb84a' : '#3c3470'} sand={held ? '#ffe9a8' : '#262248'} size={26} />
-              <span class="upg-pix10">{held ? 'Ready' : 'Empty'}</span>
-            </div>
-          );
-        })}
-      </div>
       {running ? (
         <WarpRunning c={c} />
       ) : (
-        <>
+        r.warps > 0 && (
           <button
             type="button"
             class={`upg-btn ${problem ? 'off' : 'amber'} tw-activate`}
             disabled={!!problem}
             onClick={startWarp}
-            {...tipProps('Activate a warp', problem ?? `The game runs at 4x for ${at4}, or at 2x for ${at2}. 1x pauses it.`)}
+            {...tipProps('Activate a warp', problem ?? `The game runs at 4x for ${clockText(WARP_GAIN / 3)}, or at 2x for ${clockText(WARP_GAIN)}. 1x pauses it.`)}
           >
             Activate a warp
           </button>
-          <span class="dim fs16">
-            A warp is {at4} at 4x, or {at2} at 2x. It burns only while the climb moves.
-          </span>
-        </>
+        )
       )}
-    </section>
+    </div>
   );
 }
 
@@ -171,20 +126,18 @@ function WarpRunning({ c }: { c: Character }) {
   const speed = game.save.speed;
   return (
     <div ref={box} class="tw-running">
-      <div class="row-between">
-        <span class="upg-lbl tw-teal">Time is warped</span>
-        <span class="fs20">{speed > 1 ? `${clockText(left / (speed - 1))} at ${speed}x` : 'Paused at 1x'}</span>
-      </div>
       <div class="tw-run-bar" aria-hidden="true">
         <span style={css({ transform: `scaleX(${Math.max(0, Math.min(1, left / WARP_GAIN))})` })} />
       </div>
-      <div class="row upg-gap8">
-        <span class="dim fs16">Run at</span>
-        {[1, 2, 4].map((n) => (
-          <button key={n} type="button" class={`upg-btn small ${speed === n ? 'amber' : ''}`} aria-pressed={speed === n} onClick={() => setSpeed(n)}>
-            {n}x
-          </button>
-        ))}
+      <div class="row upg-gap6">
+        <span class="fs18 tw-pale">{speed > 1 ? `${clockText(left / (speed - 1))} at ${speed}x` : 'Paused'}</span>
+        <span class="ml-auto row upg-gap4">
+          {[1, 2, 4].map((n) => (
+            <button key={n} type="button" class={`upg-btn small ${speed === n ? 'amber' : ''}`} aria-pressed={speed === n} onClick={() => setSpeed(n)}>
+              {n}x
+            </button>
+          ))}
+        </span>
       </div>
     </div>
   );
@@ -196,12 +149,10 @@ function Cravings({ c }: { c: Character }) {
   const save = game.save;
   const cost = sootheCost(save);
   const sootheNo = sootheProblem(save, c);
-  const sated = riftSated(c);
   return (
-    <section class="upg-card tw-cravings">
-      <div class="row upg-gap12">
-        <h2 class="upg-h tw-teal">The rift craves</h2>
-        <span class="dim fs16">{sated ? 'waiting while every warp is ready' : 'feed one to fill the gauge'}</span>
+    <div class="tw-glass tw-cravings">
+      <div class="row upg-gap8">
+        <span class="upg-lbl tw-teal">The rift craves</span>
         <button
           type="button"
           class={`upg-btn small ml-auto ${sootheNo ? 'off' : ''}`}
@@ -212,11 +163,12 @@ function Cravings({ c }: { c: Character }) {
           Soothe · {fmt(cost)}
         </button>
       </div>
-      {c.rift.cravings.length === 0 && <span class="dim fs17">The rift craves nothing yet. Climb, and bring something back.</span>}
+      {c.rift.cravings.length === 0 && <span class="dim fs16">Nothing yet. Climb, and bring something back.</span>}
       {c.rift.cravings.map((k, i) => (
         <CravingRow key={`${k.id}-${i}`} c={c} k={k} i={i} />
       ))}
-    </section>
+      <Locks c={c} />
+    </div>
   );
 }
 
@@ -229,72 +181,58 @@ function CravingRow({ c, k, i }: { c: Character; k: Craving; i: number }) {
   const full = held >= left;
   const info = gold ? null : matInfo(k.id);
   const name = gold ? 'Gold' : MAT_NAME[k.id];
-  const where = gold ? 'from every climb' : `${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' · rare' : info!.kind === 'boss' ? ' · boss drop' : ''}`;
+  const where = gold ? 'Earned on every climb.' : `From ${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' (its rare)' : info!.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(held)}.`;
   return (
     <div class={`tw-crave ${k.kind}`}>
-      <span class="tw-crave-ico">{gold ? <CoinGlyph /> : <MatIcon mat={k.id} size={30} />}</span>
-      <span class="upg-col upg-min0 upg-gap3">
-        <span class="row upg-gap8">
-          <span class="fs20">{name}</span>
-          <span class={`tw-tag ${k.kind}`}>{KIND_TAG[k.kind]}</span>
-        </span>
-        <span class="dim fs15 tw-ellip">{where}</span>
+      <span class="tw-crave-ico" {...tipProps(name, where)}>
+        {gold ? <CoinGlyph /> : <MatIcon mat={k.id} size={26} />}
       </span>
-      <span class="upg-col upg-gap4">
-        <span class="fs17">
-          {fmt(k.fed)} / {fmt(k.want)}
+      <span class="upg-col upg-min0 upg-gap3">
+        <span class="row upg-gap6">
+          <span class="fs18 tw-ellip">{name}</span>
+          <span class={`tw-tag ${k.kind}`}>{KIND_TAG[k.kind]}</span>
         </span>
         <span class="tw-crave-bar" aria-hidden="true">
           <span style={css({ transform: `scaleX(${k.fed / k.want})` })} />
         </span>
-        <span class={`fs15 ${full ? 'green' : 'dim'}`}>you carry {fmt(held)}</span>
+        <span class="fs15 dim">
+          {fmt(k.fed)} / {fmt(k.want)} · <span class={full ? 'green' : ''}>{fmt(held)} held</span>
+        </span>
       </span>
-      <span class="upg-col tw-fill">
-        <span class="upg-pix13 tw-teal">+{k.fill}%</span>
-        <span class="faint fs14">gauge</span>
+      <span class="upg-pix12 tw-teal" {...tipProps('Gauge', `Fed in full, it fills the gauge ${k.fill}%.`)}>
+        +{k.fill}%
       </span>
-      <button
-        type="button"
-        class={`upg-btn small ${problem ? 'off' : full ? 'amber' : ''}`}
-        disabled={!!problem}
-        onClick={() => act(() => void feedCraving(save, c, i))}
-        {...tipProps(full ? 'Feed' : 'Feed what you carry', problem ?? (full ? `Give ${fmt(left)} ${name.toLowerCase()}: the gauge fills ${k.fill}%.` : `Give the ${fmt(held)} you carry. ${fmt(left - held)} more fills it.`))}
-      >
-        {problem ? 'Feed' : full ? 'Feed' : `Feed ${fmt(held)}`}
-      </button>
+      <span class="upg-col upg-gap3">
+        <button
+          type="button"
+          class={`upg-btn small ${problem ? 'off' : full ? 'amber' : ''}`}
+          disabled={!!problem}
+          onClick={() => act(() => void feedCraving(save, c, i))}
+          {...tipProps(full ? 'Feed' : 'Feed what you hold', problem ?? (full ? `Give ${fmt(left)}: the gauge fills ${k.fill}%.` : `Give the ${fmt(held)} you hold. ${fmt(left - held)} more fills it.`))}
+        >
+          {problem || full ? 'Feed' : `Feed ${fmt(held)}`}
+        </button>
+        {!gold && (
+          <button type="button" class="tw-lock" onClick={() => act(() => toggleLock(save, c, k.id))} {...tipProps(`Lock ${name}`, 'The rift will never crave it again; a new craving takes this one\'s place.')}>
+            Lock
+          </button>
+        )}
+      </span>
     </div>
   );
 }
 
-function Satchel({ c }: { c: Character }) {
-  const mats = riftMats().filter((m) => (c.mats[m] ?? 0) > 0 || isLocked(c, m));
+/** Locked materials, only when there are any: click one to unlock it. */
+function Locks({ c }: { c: Character }) {
+  if (!c.matLocks.length) return null;
   return (
-    <section class="upg-card tw-satchel">
-      <h2 class="upg-h">Your satchel</h2>
-      <span class="dim fs16">Click a material to lock it: the rift never craves a locked one.</span>
-      {mats.length === 0 ? (
-        <span class="dim fs17">Nothing yet: monsters drop materials as you climb.</span>
-      ) : (
-        <div class="tw-chips">
-          {mats.map((m) => {
-            const locked = isLocked(c, m);
-            return (
-              <button
-                key={m}
-                type="button"
-                class={`tw-chip ${locked ? 'locked' : ''}`}
-                aria-pressed={locked}
-                aria-label={`${MAT_NAME[m]}, ${c.mats[m] ?? 0}${locked ? ', locked' : ''}`}
-                onClick={() => act(() => toggleLock(game.save, c, m))}
-                {...tipProps(MAT_NAME[m], locked ? 'Locked: the rift never craves it. Click to unlock.' : 'Click to lock: the rift will never crave it.')}
-              >
-                <MatIcon mat={m} size={24} />
-                <span>{fmt(c.mats[m] ?? 0)}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </section>
+    <div class="row upg-gap4 wrap tw-locks">
+      <span class="faint fs15">Never craved:</span>
+      {c.matLocks.map((m) => (
+        <button key={m} type="button" class="tw-chip" aria-label={`Unlock ${MAT_NAME[m]}`} onClick={() => act(() => toggleLock(game.save, c, m))} {...tipProps(MAT_NAME[m], 'Locked: the rift never craves it. Click to unlock.')}>
+          <MatIcon mat={m} size={18} />
+        </button>
+      ))}
+    </div>
   );
 }
