@@ -1,0 +1,374 @@
+/**
+ * The five towers as data (floors, rooms in walking order, scenery, enemy
+ * pools, boss, theme, rule), how a floor maps to a depth, the per-tower
+ * multipliers on enemies, the climb's phase timings and its end-of-climb gold.
+ */
+
+import type { Outcome, RoomType } from '../types';
+import type { TowerRule } from './rules';
+import type { ScalarDial } from './dials';
+
+export interface RoomDef {
+  name: string;
+  type: RoomType;
+  /** First and last grid column the room spans, inclusive (1-based). */
+  cols: [number, number];
+}
+
+/** Solid masonry that is part of the tower's shape but cannot be entered. */
+export interface SceneryDef {
+  cols: [number, number];
+  /** Finish this block with a pointed roof. */
+  roof?: boolean;
+}
+
+export interface FloorDef {
+  /** Rooms in the order the climber walks through them. */
+  rooms: RoomDef[];
+  /** Column of the ladder up to the next floor. */
+  ladder?: number;
+  scenery?: SceneryDef[];
+}
+
+/** How a tower looks: its map roof, room styles, banner and tune are all keyed by this. */
+export type TowerTheme = 'spire' | 'fangs' | 'beacon' | 'ziggurat' | 'needle';
+
+export interface TowerDef {
+  id: string;
+  numeral: string;
+  name: string;
+  /** One line shown at the gate. */
+  blurb: string;
+  theme: TowerTheme;
+  columns: number;
+  /** Depth added to every floor: floor 1 of this tower is as hard as depth `baseDepth + 1`. */
+  baseDepth: number;
+  boss: string;
+  /** Enemy types by floor: the last entry whose `from` is not above the floor applies. */
+  pools: { from: number; types: string[] }[];
+  /** The tower that must be cleared before this one opens. */
+  requires?: string;
+  /** The tower's own rule (TOWER_RULES), if it has one. The first tower has none. */
+  rule?: TowerRule;
+  /** Floors from the ground up. */
+  floors: FloorDef[];
+}
+
+export const CROOKED_SPIRE: TowerDef = {
+  id: 'crooked',
+  numeral: 'I',
+  name: 'The Crooked Spire',
+  blurb: 'A teetering stack of halls under a red roof, with a bell at the top.',
+  theme: 'spire',
+  columns: 9,
+  baseDepth: 0,
+  boss: 'warden',
+  pools: [
+    { from: 1, types: ['slime'] },
+    { from: 2, types: ['slime', 'bat'] },
+    { from: 3, types: ['slime', 'bat', 'bones'] },
+    { from: 5, types: ['bat', 'bones'] },
+    { from: 7, types: ['bones', 'wraith', 'bat'] },
+    { from: 9, types: ['bones', 'wraith'] },
+  ],
+  floors: [
+    { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 3] }, { name: 'Entry Passage', type: 'corridor', cols: [4, 6] }, { name: 'Guard Room', type: 'combat', cols: [7, 9] }] },
+    { ladder: 3, rooms: [{ name: 'Barracks', type: 'combat', cols: [7, 9] }, { name: 'Low Passage', type: 'corridor', cols: [5, 6] }, { name: 'Armory', type: 'combat', cols: [3, 4] }] },
+    { ladder: 6, rooms: [{ name: 'Mess Hall', type: 'combat', cols: [2, 4] }, { name: 'Larder', type: 'combat', cols: [5, 6] }] },
+    { ladder: 3, rooms: [{ name: 'Chapel', type: 'combat', cols: [5, 7] }, { name: 'Vestry', type: 'combat', cols: [3, 4] }] },
+    { ladder: 5, rooms: [{ name: 'Vault', type: 'treasure', cols: [1, 2] }, { name: 'Great Hall', type: 'combat', cols: [3, 5] }] },
+    { ladder: 7, rooms: [{ name: 'Library', type: 'combat', cols: [4, 5] }, { name: 'Reading Room', type: 'combat', cols: [6, 7] }] },
+    { ladder: 5, rooms: [{ name: 'Bone Gallery', type: 'combat', cols: [7, 8] }, { name: 'Ossuary', type: 'combat', cols: [5, 6] }] },
+    { ladder: 7, rooms: [{ name: 'The Narrows', type: 'elite', cols: [5, 7] }] },
+    { ladder: 5, rooms: [{ name: 'Overlook', type: 'treasure', cols: [7, 9] }, { name: 'Wind Hall', type: 'combat', cols: [4, 6] }] },
+    { ladder: 6, rooms: [{ name: 'Clockworks', type: 'combat', cols: [4, 5] }, { name: 'Gear Loft', type: 'combat', cols: [6, 7] }] },
+    { ladder: 6, rooms: [{ name: 'Antechamber', type: 'elite', cols: [5, 6] }] },
+    { rooms: [{ name: 'The Belfry', type: 'boss', cols: [4, 7] }] },
+  ],
+};
+
+/**
+ * Two thin spires joined by bridges. The climb goes up the east fang, crosses
+ * to the west one, crosses back higher up and ends at the east fang's point.
+ */
+export const TWIN_FANGS: TowerDef = {
+  id: 'fangs',
+  rule: 'stacking',
+  numeral: 'II',
+  name: 'The Twin Fangs',
+  blurb: 'Two thin spires joined by rope bridges. Its dwellers bite, and the bites are poisoned.',
+  theme: 'fangs',
+  columns: 9,
+  baseDepth: 8,
+  boss: 'matriarch',
+  requires: 'crooked',
+  pools: [
+    { from: 1, types: ['spider', 'bat'] },
+    { from: 3, types: ['spider', 'serpent'] },
+    { from: 5, types: ['spider', 'serpent', 'gargoyle'] },
+    { from: 8, types: ['serpent', 'gargoyle', 'wraith'] },
+    { from: 10, types: ['serpent', 'gargoyle'] },
+  ],
+  floors: [
+    { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Root Hall', type: 'combat', cols: [3, 5] }, { name: 'East Cellar', type: 'combat', cols: [6, 9] }] },
+    { ladder: 6, scenery: [{ cols: [1, 4] }], rooms: [{ name: 'Fang Stair', type: 'combat', cols: [8, 9] }, { name: 'Rookery', type: 'combat', cols: [6, 7] }] },
+    { ladder: 8, scenery: [{ cols: [1, 4] }], rooms: [{ name: 'Web Loft', type: 'combat', cols: [6, 7] }, { name: 'Silk Hoard', type: 'treasure', cols: [8, 9] }] },
+    { ladder: 2, rooms: [{ name: 'East Landing', type: 'combat', cols: [6, 9] }, { name: 'Low Bridge', type: 'bridge', cols: [5, 5] }, { name: 'West Landing', type: 'combat', cols: [1, 4] }] },
+    { ladder: 4, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Hatchery', type: 'combat', cols: [1, 2] }, { name: 'Shed Skins', type: 'combat', cols: [3, 4] }] },
+    { ladder: 2, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Statue Row', type: 'combat', cols: [3, 4] }, { name: 'Sculptor Cell', type: 'combat', cols: [1, 2] }] },
+    { ladder: 3, scenery: [{ cols: [7, 8] }], rooms: [{ name: 'The Pinch', type: 'elite', cols: [2, 3] }] },
+    { ladder: 2, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Venom Still', type: 'combat', cols: [3, 4] }, { name: 'Antidote Store', type: 'treasure', cols: [1, 2] }] },
+    { ladder: 8, rooms: [{ name: 'West Landing', type: 'combat', cols: [1, 4] }, { name: 'High Bridge', type: 'bridge', cols: [5, 5] }, { name: 'East Landing', type: 'combat', cols: [6, 9] }] },
+    { ladder: 7, scenery: [{ cols: [2, 3], roof: true }], rooms: [{ name: 'Perch', type: 'combat', cols: [8, 9] }, { name: 'Brood Hall', type: 'combat', cols: [6, 7] }] },
+    { ladder: 7, rooms: [{ name: 'Fang Root', type: 'elite', cols: [7, 8] }] },
+    { rooms: [{ name: 'The Point', type: 'boss', cols: [7, 8] }] },
+  ],
+};
+
+/**
+ * A lighthouse half sunk in the sea: a wide, flooded base on the rocks, a
+ * narrow shaft, the gallery that runs round the outside, and the lamp.
+ */
+export const DROWNED_BEACON: TowerDef = {
+  id: 'beacon',
+  rule: 'mending',
+  numeral: 'III',
+  name: 'The Drowned Beacon',
+  blurb: 'A lighthouse half sunk in a stormy sea. Its lamp still burns, and something still keeps it.',
+  theme: 'beacon',
+  columns: 9,
+  baseDepth: 18,
+  boss: 'keeper',
+  requires: 'fangs',
+  pools: [
+    { from: 1, types: ['jelly', 'crab'] },
+    { from: 3, types: ['jelly', 'crab', 'serpent'] },
+    { from: 5, types: ['crab', 'drowned', 'jelly'] },
+    { from: 8, types: ['drowned', 'crab', 'wraith'] },
+    { from: 10, types: ['drowned', 'crab'] },
+  ],
+  floors: [
+    { ladder: 8, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Jetty', type: 'bridge', cols: [3, 3] }, { name: 'Boathouse', type: 'combat', cols: [4, 6] }, { name: 'Net Loft', type: 'combat', cols: [7, 9] }] },
+    { ladder: 2, rooms: [{ name: 'Tide Pools', type: 'combat', cols: [7, 9] }, { name: 'Flooded Hall', type: 'combat', cols: [4, 6] }, { name: 'Cistern', type: 'combat', cols: [1, 3] }] },
+    { ladder: 6, scenery: [{ cols: [7, 9] }], rooms: [{ name: 'Salt Store', type: 'combat', cols: [1, 3] }, { name: 'Bilge Stair', type: 'combat', cols: [4, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Oil Room', type: 'combat', cols: [5, 7] }, { name: 'Wick Store', type: 'treasure', cols: [3, 4] }] },
+    { ladder: 6, rooms: [{ name: 'Spiral Stair', type: 'corridor', cols: [3, 4] }, { name: 'Barnacle Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'Drowned Chapel', type: 'combat', cols: [5, 7] }, { name: 'Bell Buoy', type: 'combat', cols: [3, 4] }] },
+    { ladder: 6, rooms: [{ name: 'Chart Room', type: 'combat', cols: [3, 4] }, { name: 'Logbook Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 4, rooms: [{ name: 'The Undertow', type: 'elite', cols: [4, 7] }] },
+    { ladder: 6, rooms: [{ name: 'Lens Store', type: 'treasure', cols: [3, 4] }, { name: 'Weather Room', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'East Gallery', type: 'combat', cols: [6, 8] }, { name: 'Storm Walk', type: 'bridge', cols: [5, 5] }, { name: 'West Gallery', type: 'combat', cols: [2, 4] }] },
+    { ladder: 5, rooms: [{ name: 'Watch Room', type: 'elite', cols: [3, 6] }] },
+    { rooms: [{ name: 'The Lamp', type: 'boss', cols: [4, 6] }] },
+  ],
+};
+
+/**
+ * An upside-down stepped pyramid hung from chains over the desert: it is
+ * entered at its point, and every few floors it grows a step wider, up to
+ * the throne that spans the whole top.
+ */
+export const HANGING_ZIGGURAT: TowerDef = {
+  id: 'ziggurat',
+  rule: 'weighing',
+  numeral: 'IV',
+  name: 'The Hanging Ziggurat',
+  blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
+  theme: 'ziggurat',
+  columns: 9,
+  baseDepth: 27,
+  boss: 'king',
+  requires: 'beacon',
+  pools: [
+    { from: 1, types: ['scarab', 'bat'] },
+    { from: 3, types: ['scarab', 'mummy'] },
+    { from: 5, types: ['scarab', 'mummy', 'priest'] },
+    { from: 8, types: ['mummy', 'priest', 'gargoyle'] },
+    { from: 10, types: ['mummy', 'priest', 'scarab'] },
+  ],
+  floors: [
+    { ladder: 6, rooms: [{ name: 'The Gate', type: 'gate', cols: [4, 5] }, { name: 'Tip Shrine', type: 'corridor', cols: [6, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Scarab Pit', type: 'combat', cols: [5, 6] }, { name: 'Dust Stair', type: 'corridor', cols: [4, 4] }] },
+    { ladder: 7, rooms: [{ name: 'Low Vault', type: 'combat', cols: [3, 4] }, { name: 'Weighing Hall', type: 'combat', cols: [5, 7] }] },
+    { ladder: 3, rooms: [{ name: 'Embalmers', type: 'combat', cols: [6, 7] }, { name: 'Canopic Store', type: 'treasure', cols: [3, 5] }] },
+    { ladder: 7, rooms: [{ name: 'Hall of Chains', type: 'combat', cols: [3, 5] }, { name: 'Jade Steps', type: 'combat', cols: [6, 7] }] },
+    { ladder: 2, rooms: [{ name: 'Sun Court', type: 'combat', cols: [6, 8] }, { name: 'Glyph Hall', type: 'combat', cols: [4, 5] }, { name: 'Priest Cells', type: 'combat', cols: [2, 3] }] },
+    { ladder: 7, rooms: [{ name: 'Mirror Hall', type: 'combat', cols: [2, 4] }, { name: 'Incense Walk', type: 'corridor', cols: [5, 6] }, { name: 'Gold Store', type: 'treasure', cols: [7, 8] }] },
+    { ladder: 4, scenery: [{ cols: [2, 3] }], rooms: [{ name: 'The Weighing', type: 'elite', cols: [4, 8] }] },
+    { ladder: 8, scenery: [{ cols: [1, 2] }], rooms: [{ name: 'Star Chart', type: 'combat', cols: [3, 5] }, { name: 'Lamp Hall', type: 'combat', cols: [6, 9] }] },
+    { ladder: 2, rooms: [{ name: 'Sky Court', type: 'combat', cols: [7, 9] }, { name: 'Chain Bridge', type: 'bridge', cols: [6, 6] }, { name: 'Throne Walk', type: 'combat', cols: [3, 5] }, { name: 'Hanging Garden', type: 'treasure', cols: [1, 2] }] },
+    { ladder: 4, scenery: [{ cols: [6, 9] }], rooms: [{ name: 'Antechamber', type: 'elite', cols: [1, 5] }] },
+    { rooms: [{ name: 'The Sun Throne', type: 'boss', cols: [1, 9] }] },
+  ],
+};
+
+/**
+ * A needle of black glass, three columns wide, with islands of glass that
+ * float beside it and are reached on bridges of starlight.
+ */
+export const STARLESS_NEEDLE: TowerDef = {
+  id: 'needle',
+  rule: 'echoes',
+  numeral: 'V',
+  name: 'The Starless Needle',
+  blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
+  theme: 'needle',
+  columns: 9,
+  baseDepth: 37,
+  boss: 'eclipse',
+  requires: 'ziggurat',
+  pools: [
+    { from: 1, types: ['glass', 'wraith'] },
+    { from: 3, types: ['glass', 'eye'] },
+    { from: 5, types: ['glass', 'eye', 'herald'] },
+    { from: 8, types: ['herald', 'eye', 'glass'] },
+    { from: 10, types: ['herald', 'glass'] },
+  ],
+  floors: [
+    { ladder: 5, rooms: [{ name: 'The Gate', type: 'gate', cols: [1, 2] }, { name: 'Starwalk', type: 'bridge', cols: [3, 3] }, { name: 'Needle Foot', type: 'combat', cols: [4, 6] }] },
+    { ladder: 4, rooms: [{ name: 'Glass Stair', type: 'combat', cols: [5, 6] }, { name: 'Echo Cell', type: 'corridor', cols: [4, 4] }] },
+    { ladder: 9, rooms: [{ name: 'Prism Hall', type: 'combat', cols: [4, 6] }, { name: 'East Span', type: 'bridge', cols: [7, 7] }, { name: 'Shard Isle', type: 'treasure', cols: [8, 9] }] },
+    { ladder: 4, rooms: [{ name: 'Isle Crown', type: 'combat', cols: [8, 9] }, { name: 'High Span', type: 'bridge', cols: [7, 7] }, { name: 'Hollow Hall', type: 'combat', cols: [4, 6] }] },
+    { ladder: 6, scenery: [{ cols: [1, 2], roof: true }], rooms: [{ name: 'Black Choir', type: 'combat', cols: [4, 5] }, { name: 'Lens Cell', type: 'corridor', cols: [6, 6] }] },
+    { ladder: 2, rooms: [{ name: 'Orrery', type: 'combat', cols: [4, 6] }, { name: 'West Span', type: 'bridge', cols: [3, 3] }, { name: 'Comet Isle', type: 'combat', cols: [1, 2] }] },
+    { ladder: 5, rooms: [{ name: 'Moon Isle', type: 'treasure', cols: [1, 2] }, { name: 'Low Span', type: 'bridge', cols: [3, 3] }, { name: 'Hall of Echoes', type: 'combat', cols: [4, 6] }] },
+    { ladder: 5, scenery: [{ cols: [8, 9], roof: true }], rooms: [{ name: 'The Gaze', type: 'elite', cols: [4, 6] }] },
+    { ladder: 8, rooms: [{ name: 'Star Vault', type: 'combat', cols: [4, 6] }, { name: 'Far Span', type: 'bridge', cols: [7, 7] }, { name: 'Nova Isle', type: 'combat', cols: [8, 9] }] },
+    { ladder: 5, rooms: [{ name: 'Nova Rise', type: 'combat', cols: [8, 9] }, { name: 'Thin Span', type: 'bridge', cols: [7, 7] }, { name: 'Needle Eye', type: 'combat', cols: [4, 6] }] },
+    { ladder: 5, scenery: [{ cols: [1, 2], roof: true }], rooms: [{ name: 'The Last Hall', type: 'elite', cols: [4, 6] }] },
+    { rooms: [{ name: 'The Cage', type: 'boss', cols: [4, 6] }] },
+  ],
+};
+
+/** Every tower, in the order they are climbed. A new tower goes in here once; `TOWERS` and `TOWER_ORDER` follow. */
+const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGING_ZIGGURAT, STARLESS_NEEDLE];
+export const TOWERS: Record<string, TowerDef> = Object.fromEntries(TOWER_LIST.map((t) => [t.id, t]));
+export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
+
+/** A tower's place in the order, from 1: its band of ranks. */
+export function towerTier(tower: TowerDef): number {
+  return Math.max(1, TOWER_ORDER.indexOf(tower.id) + 1);
+}
+
+/** How hard a floor is, counted across towers. Floor is 1-based. */
+export function floorDepth(tower: TowerDef, floor: number): number {
+  return tower.baseDepth + floor;
+}
+
+/** Which enemy types roam a floor (1-based) of a tower. */
+export function floorEnemyPool(tower: TowerDef, floor: number): string[] {
+  let types = tower.pools[0].types;
+  for (const pool of tower.pools) if (pool.from <= floor) types = pool.types;
+  return types;
+}
+
+/** Leftmost and rightmost column a floor's rooms occupy. */
+export function floorExtent(floor: FloorDef): [number, number] {
+  let a = Infinity;
+  let b = -Infinity;
+  for (const r of floor.rooms) {
+    a = Math.min(a, r.cols[0]);
+    b = Math.max(b, r.cols[1]);
+  }
+  return [a, b];
+}
+
+/*
+ * Floor shapes are worked out once per floor: the tower map and the minimap
+ * ask for them on every frame, and towers never change shape.
+ */
+const columnsOf = new WeakMap<FloorDef, ReadonlySet<number>>();
+const runsOf = new WeakMap<FloorDef, readonly (readonly [number, number])[]>();
+const NO_COLUMNS: ReadonlySet<number> = new Set();
+
+/** Columns of a floor that hold masonry: rooms and scenery, but not open-air bridges. */
+export function floorColumns(floor: FloorDef | undefined): ReadonlySet<number> {
+  if (!floor) return NO_COLUMNS;
+  let cols = columnsOf.get(floor);
+  if (!cols) {
+    const out = new Set<number>();
+    for (const r of floor.rooms) {
+      if (r.type === 'bridge') continue;
+      for (let c = r.cols[0]; c <= r.cols[1]; c++) out.add(c);
+    }
+    for (const s of floor.scenery ?? []) for (let c = s.cols[0]; c <= s.cols[1]; c++) out.add(c);
+    columnsOf.set(floor, (cols = out));
+  }
+  return cols;
+}
+
+/** Every stretch of a floor that shows on a map (rooms, bridges and scenery), merged into runs. */
+export function floorRuns(floor: FloorDef): readonly (readonly [number, number])[] {
+  let runs = runsOf.get(floor);
+  if (!runs) {
+    const cols = new Set(floorColumns(floor));
+    for (const r of floor.rooms) for (let c = r.cols[0]; c <= r.cols[1]; c++) cols.add(c);
+    const sorted = [...cols].sort((a, b) => a - b);
+    const out: [number, number][] = [];
+    for (const c of sorted) {
+      const last = out[out.length - 1];
+      if (last && last[1] === c - 1) last[1] = c;
+      else out.push([c, c]);
+    }
+    runsOf.set(floor, (runs = out));
+  }
+  return runs;
+}
+
+/* Phase durations in seconds. */
+export let T_GATE = 12;
+export let T_INTRO = 1.4;
+export let T_WALK = 1.2;
+export let T_CLIMB = 1.5;
+export let T_LOOT = 1.4;
+export let T_NEXT_ENEMY = 0.7;
+export let T_DEAD = 1.8;
+export let T_VICTORY = 3.2;
+export let ROOM_HEAL = 0.1;
+
+/**
+ * Bonus gold paid when a climb ends. It grows with the depth reached and is
+ * nothing for a tower's first floor, so retreating at once earns nothing.
+ */
+export function climbReward(tower: TowerDef, floor: number, outcome: Outcome): number {
+  const worth = (depth: number) => 10 * (depth - 1) * depth;
+  const base = worth(floorDepth(tower, floor)) - worth(floorDepth(tower, 1));
+  return Math.round(outcome === 'cleared' ? base * 1.5 + 300 : base);
+}
+
+/** Chance that a combat room holds three enemies instead of two. */
+export let ROOM_THREE_CHANCE = 0.45;
+/**
+ * Multipliers on every enemy of a tower: health, power, and the XP and gold
+ * they give. 1 unless named here. The Needle's enemies hit 15% softer: its
+ * echoes double every skill on a cooldown, so it felt the slower cooldowns
+ * of `TEMPO_POWER` 0.25 twice over (the Knight went from about 5 hours to
+ * failing to clear in 12). The health multipliers set each tower's length
+ * after forms were taken out of gear: the Fangs a little easier, the later
+ * three a little harder, so each tower takes longer than the one before.
+ */
+const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: number; gold: number }>> = {
+  fangs: { hp: 0.85 },
+  beacon: { hp: 1.1 },
+  ziggurat: { hp: 1.2 },
+  needle: { hp: 1.3, power: 0.85 },
+};
+export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
+  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
+);
+
+/** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
+export const TOWER_DIALS: Record<string, ScalarDial> = {
+  ROOM_HEAL: { family: 'stats', get: () => ROOM_HEAL, set: (v) => (ROOM_HEAL = v) },
+
+  ROOM_THREE_CHANCE: { family: 'enemy', get: () => ROOM_THREE_CHANCE, set: (v) => (ROOM_THREE_CHANCE = v) },
+
+  T_GATE: { family: 'pace', get: () => T_GATE, set: (v) => (T_GATE = v) },
+  T_INTRO: { family: 'pace', get: () => T_INTRO, set: (v) => (T_INTRO = v) },
+  T_WALK: { family: 'pace', get: () => T_WALK, set: (v) => (T_WALK = v) },
+  T_CLIMB: { family: 'pace', get: () => T_CLIMB, set: (v) => (T_CLIMB = v) },
+  T_LOOT: { family: 'pace', get: () => T_LOOT, set: (v) => (T_LOOT = v) },
+  T_NEXT_ENEMY: { family: 'pace', get: () => T_NEXT_ENEMY, set: (v) => (T_NEXT_ENEMY = v) },
+  T_DEAD: { family: 'pace', get: () => T_DEAD, set: (v) => (T_DEAD = v) },
+  T_VICTORY: { family: 'pace', get: () => T_VICTORY, set: (v) => (T_VICTORY = v) },
+};

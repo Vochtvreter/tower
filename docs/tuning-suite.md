@@ -215,9 +215,10 @@ An outlier is fixed where it lives, not by moving the whole class:
 
 ## What is built so far
 
-- **The dials** (`src/game/tuning.ts`): every tuning number in `data.ts`
-  and `skills.ts` by a dotted id with its default. The single numbers in
-  `data.ts` are `let` bindings with setters in `SCALAR_DIALS`, so the code
+- **The dials** (`src/game/tuning.ts`): every tuning number in the data
+  modules (`src/game/data/`) and `skills.ts` by a dotted id with its default. The single numbers in
+  them are `let` bindings with setters in `SCALAR_DIALS` (each module's
+  own, gathered by `data.ts`), so the code
   that reads them needed no change. Numbers that sat inside formulas have
   names now (`XP_CURVE_BASE`, `XP_CURVE_POWER`, `ELITE_XP`, `ELITE_GOLD`,
   `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`,
@@ -225,7 +226,7 @@ An outlier is fixed where it lives, not by moving the whole class:
   `WEIGH_GEAR` (how much of the gear the Weighing weighs), `STAT_CURVE`
   (diminishing returns per stat) and `TOWER_TUNE` (each tower's monster
   health, power, XP and gold). `applyTuning` puts every dial back and lays a
-  set over it; a test checks that every `let` in `data.ts` has a dial and
+  set over it; a test checks that every `let` in the data modules has a dial and
   that a reset gives the same forecasts as before. Checked when it was built:
   six whole journeys (the rework's design, the rework with a meditating
   player and changed points, monsters and XP, and today's game, both

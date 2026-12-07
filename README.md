@@ -270,7 +270,7 @@ about two hours, the Fangs in three and a half, the Beacon in four, the
 Ziggurat in six and the Needle in seven, some twenty-two hours of climbing
 in all (these are the figures before the retune that follows the rework;
 see `ISSUES.md`). Past the second tower enemies and
-rewards both grow more gently per floor (`LATE_KNEE` in `data.ts`), so gear
+rewards both grow more gently per floor (`LATE_KNEE` in `src/game/data/enemies.ts`), so gear
 bands and levels can keep up. A new tower starts fast (it overlaps the
 top of the last one, so the first climb gets several floors in) before it
 slows again. The aim is the first tower within a few hours and all five over

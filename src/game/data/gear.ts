@@ -1,0 +1,213 @@
+/**
+ * The gear tables: each class's pieces and seven lines, the bands of ranks
+ * and their sizes, gold and materials per tower, what each monster drops and
+ * how often, and reforges. The rules that use them are in `gear.ts` one level up.
+ */
+
+import type { BonusStat, ClassId, EffectId, Piece } from '../types';
+import type { EnemyType } from './enemies';
+import type { ScalarDial } from './dials';
+
+/*
+ * A climber owns three pieces of gear (weapon, off hand, armor) for good.
+ * Nothing is found: monsters drop materials, and materials and gold raise
+ * the pieces' lines, rank by rank. `gear.ts` holds the rules; the numbers
+ * and tables are here. docs/material-rework.md has the reasons.
+ */
+
+/**
+ * One of a class's three pieces of gear. Every `LOOK_RANKS` ranks across its
+ * lines it takes its next look (`looks`, after a plain start), on the
+ * Upgrades screen and on the climber.
+ */
+export interface PieceDef {
+  name: string;
+  /** A word for it in a sentence ("the sword"). */
+  short: string;
+  /** Its looks after the plain one, in order. */
+  looks: string[];
+  /** Its small icon in `sprites.ts`. */
+  icon: string;
+}
+
+/** Roman numerals for towers and their bands of ranks. */
+export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
+/**
+ * How big gear is at the top of each tower's band (index 0 is the first
+ * tower's), before the class's `BAND_SIZE`. Speed, crit and the lines that
+ * strengthen skills multiply everything else, so they grow on the gentler
+ * scale.
+ */
+export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
+export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
+
+/** What a material is for. Every tower has one material for each. */
+export type MatRole = 'offense' | 'defense' | 'swift' | 'arcane';
+/** A material's place in its tower: a common for one or two roles, the rare, or the boss's. */
+export type MatKind = MatRole | 'rare' | 'boss';
+
+/**
+ * Each tower's materials by what they buy. Commons raise the lines of their
+ * role, the rare pays for each line's last rank of the band (its capstone)
+ * and the boss's a reforge. The first
+ * tower has a material for speed and another for skills (it has four
+ * monsters, and it is where the roles are learned); later towers have one
+ * for both.
+ */
+export const TOWER_MATS: Record<string, Record<MatKind, string>> = {
+  crooked: { offense: 'iron', defense: 'hide', swift: 'gel', arcane: 'wick', rare: 'lantern', boss: 'glyph' },
+  fangs: { offense: 'fang', defense: 'granite', swift: 'sinew', arcane: 'sinew', rare: 'heartstone', boss: 'broodsilk' },
+  beacon: { offense: 'pearl', defense: 'shell', swift: 'stormgel', arcane: 'stormgel', rare: 'locket', boss: 'lens' },
+  ziggurat: { offense: 'scarab', defense: 'linen', swift: 'sunstone', arcane: 'sunstone', rare: 'sundisc', boss: 'crown' },
+  needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember' },
+};
+
+export const MAT_NAME: Record<string, string> = {
+  iron: 'Iron', hide: 'Hide', gel: 'Gloom Gel', wick: 'Ghost Wick', lantern: 'Wraith Lantern', glyph: 'Bell Glyph',
+  fang: 'Fang', granite: 'Granite Chip', sinew: 'Sinew', heartstone: 'Heartstone', broodsilk: 'Brood Silk',
+  pearl: 'Pearl', shell: 'Shell', stormgel: 'Storm Gel', locket: 'Drowned Locket', lens: 'Beacon Lens',
+  scarab: 'Scarab Gold', linen: 'Grave Linen', sunstone: 'Sunstone', sundisc: 'Sun Disc', crown: 'Crown Shard',
+  glass: 'Black Glass', stariron: 'Star Iron', voidsilk: 'Void Silk', fallenstar: 'Fallen Star', ember: 'Corona Ember',
+};
+
+/** What every monster drops: its common, and its rare if it has one. A boss always drops its own. */
+export const DROPS: Record<EnemyType, [common: string, rare?: string]> = {
+  slime: ['gel'], bat: ['hide'], bones: ['iron'], wraith: ['wick', 'lantern'], warden: ['glyph'],
+  spider: ['fang'], serpent: ['sinew'], gargoyle: ['granite', 'heartstone'], matriarch: ['broodsilk'],
+  jelly: ['stormgel'], crab: ['shell'], drowned: ['pearl', 'locket'], keeper: ['lens'],
+  scarab: ['scarab'], mummy: ['linen'], priest: ['sunstone', 'sundisc'], king: ['crown'],
+  glass: ['glass'], eye: ['voidsilk'], herald: ['stariron', 'fallenstar'], eclipse: ['ember'],
+};
+
+/** A line of a piece: one stat (or one thing skills do) that ranks raise. */
+export interface LineDef {
+  id: string;
+  name: string;
+  piece: Piece;
+  role: MatRole;
+  /** What the line gives at the size of a first-tower band's top (times `scaleAt`). */
+  stats?: Partial<Record<BonusStat, number>>;
+  fx?: { id: EffectId; value: number };
+}
+
+/** Speed and the skill lines are worth this much more than their plain size, so the materials for them buy something that counts. */
+const SWIFT_WORTH = 1.75;
+/** Each class's seven lines over its three pieces. */
+export const GEAR_LINES: Record<ClassId, LineDef[]> = {
+  knight: [
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 13.9 } },
+    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
+    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
+    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
+    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 1.4 } },
+  ],
+  spellwright: [
+    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
+    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SWIFT_WORTH } },
+    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
+    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'roomWard', value: 0.03 * SWIFT_WORTH } },
+    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
+    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
+    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },
+  ],
+};
+
+/** Ranks in a tower's band. Five bigger ranks rather than ten small ones keep upgrades about as frequent as finds were. */
+export let BAND_RANKS = 5;
+/** Each rank of a band costs this much more than the one before. */
+export let RANK_GROWTH = 1.16;
+/** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
+export let BAND_SHARE = 0.9;
+/** Gear before the first rank's band is done starts from this share of the first band's top. */
+export let BAND_START = 0.6;
+/** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
+export let BAND_SIZE_SOFT = 1.4;
+/**
+ * The top of each tower's band for the big stats, per class, as a multiple of
+ * `TIER_SCALE`. Set so the two classes keep pace tower by tower
+ * (docs/material-rework.md): they kill at very different rates. Each band
+ * must still end above the one before it (size x tier), or gear would shrink
+ * as it ranks up (a test checks).
+ */
+export const BAND_SIZE: Record<ClassId, number[]> = {
+  knight: [2.73, 3.03, 1.7, 2.3, 1.28],
+  spellwright: [2.63, 2.3, 2.66, 1.45, 2.3],
+};
+/**
+ * Gold all the ranks of a tower's band cost together, per class: sized from
+ * what each class earns in the tower (they earn at very different rates), so
+ * that gold runs short somewhere in every tower and the player weighs gear
+ * against training.
+ */
+export const BAND_GOLD: Record<ClassId, number[]> = {
+  knight: [30e3, 230e3, 500e3, 0.9e6, 2.2e6],
+  spellwright: [45e3, 350e3, 750e3, 2.2e6, 4.2e6],
+};
+/**
+ * What each class gathers of every common on the way up through its tower
+ * (measured with the bot). Rank prices are sized from these, per class.
+ */
+export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
+  knight: {
+    iron: 118, hide: 120, gel: 59, wick: 57, fang: 117, sinew: 110, granite: 85, pearl: 42,
+    shell: 72, stormgel: 44, scarab: 35, linen: 43, sunstone: 30, glass: 100, voidsilk: 75, stariron: 46,
+  },
+  spellwright: {
+    iron: 166, hide: 163, gel: 85, wick: 88, fang: 149, sinew: 153, granite: 109, pearl: 55,
+    shell: 110, stormgel: 69, scarab: 327, linen: 287, sunstone: 163, glass: 218, voidsilk: 149, stariron: 110,
+  },
+};
+/** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
+export let ASCEND_RANKS = 15;
+export let ASCEND_STEP = 0.04;
+/** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
+export let UP_PAY = 3;
+/** Ranks across a piece's lines for each new look. */
+export let LOOK_RANKS = 10;
+/**
+ * The rares a line's capstone takes: its last rank in a band (every
+ * `BAND_RANKS`th rank, the ranks past the last band included) costs this many
+ * of that band's rare on top of its material and gold.
+ */
+export let CAP_RARES = 1;
+/** Each reforge (one per tower per piece, for that boss's drop) makes the piece's lines this much bigger. */
+export let REFORGE = 0.15;
+/** A monster drops its common on 1 kill in this many. */
+export let DROP_COMMON = 4;
+/**
+ * A monster that carries a rare drops it on 1 kill in this many (always by
+ * the this-many-th kill without one). Each is set from how many of the
+ * monster a climber meets on the way up its tower, so that the climb brings
+ * a little under the rares its band's last ranks take (one per line): the
+ * rest is farmed. Every monster with a rare in `DROPS` needs one (a test
+ * checks).
+ */
+export const RARE_EVERY: Partial<Record<EnemyType, number>> = { wraith: 32, gargoyle: 65, drowned: 45, priest: 55, herald: 70 };
+/** An elite drops this many commons, and its rare this many times as often. */
+export let ELITE_COMMONS = 3;
+export let ELITE_RARE = 5;
+/** Drops grow with the floor: this many times as likely on a tower's first floor, rising evenly to `DROP_TOP` at its top. */
+export let DROP_BOTTOM = 0.4;
+export let DROP_TOP = 1.6;
+
+/** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
+export const GEAR_DIALS: Record<string, ScalarDial> = {
+  BAND_RANKS: { family: 'gear', get: () => BAND_RANKS, set: (v) => (BAND_RANKS = v) },
+  RANK_GROWTH: { family: 'gear', get: () => RANK_GROWTH, set: (v) => (RANK_GROWTH = v) },
+  BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
+  BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },
+  BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
+  ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
+  ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
+  UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  LOOK_RANKS: { family: 'gear', get: () => LOOK_RANKS, set: (v) => (LOOK_RANKS = v) },
+  CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
+  REFORGE: { family: 'gear', get: () => REFORGE, set: (v) => (REFORGE = v) },
+  DROP_COMMON: { family: 'gear', get: () => DROP_COMMON, set: (v) => (DROP_COMMON = v) },
+  ELITE_COMMONS: { family: 'gear', get: () => ELITE_COMMONS, set: (v) => (ELITE_COMMONS = v) },
+  ELITE_RARE: { family: 'gear', get: () => ELITE_RARE, set: (v) => (ELITE_RARE = v) },
+  DROP_BOTTOM: { family: 'gear', get: () => DROP_BOTTOM, set: (v) => (DROP_BOTTOM = v) },
+  DROP_TOP: { family: 'gear', get: () => DROP_TOP, set: (v) => (DROP_TOP = v) },
+};

@@ -3,8 +3,7 @@ import { DIALS } from '../game/tuning';
 import { figures } from './figures';
 import { dataNotes, num, notesFrom, sections, skillNotes } from './sheet';
 import type { Cell, Section } from './sheet';
-import dataSrc from '../game/data.ts?raw';
-import skillsSrc from '../game/skills.ts?raw';
+import { DATA_SRC, SKILLS_SRC } from './sources';
 
 function cellsOf(s: Section): Cell[] {
   const l = s.layout;
@@ -32,12 +31,12 @@ describe('the dials page', () => {
   });
 
   it("finds what a number is for in the comment above it, and a group's shared comment", () => {
-    const notes = dataNotes(dataSrc);
+    const notes = dataNotes(DATA_SRC);
     expect(notes.POINT_SHARE).toMatch(/stat point/);
     expect(notes.DROP_COMMON).toMatch(/drops its common/);
     expect(notes.DROP_TOP).toBe('See `DROP_BOTTOM`.');
     expect(notes.MAX_CRIT).toBeUndefined();
-    expect(skillNotes(skillsSrc).frostTime).toMatch(/Frost Script/);
+    expect(skillNotes(SKILLS_SRC).frostTime).toMatch(/Frost Script/);
     expect(notesFrom('/* ---- Banner ---- */\nexport let A = 1;\n\n/** Gone. */\nfoo();\nexport let B = 2;', /^export let (\w+)/)).toEqual({});
   });
 

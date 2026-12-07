@@ -17,12 +17,12 @@ const SOURCES: Record<string, string> = Object.fromEntries(
 
 /**
  * The simulation's modules in order: each may import from those before it
- * (and from data.ts and types.ts), never from those after. `sim.ts` is the
+ * (and from data.ts, data/ and types.ts), never from those after. `sim.ts` is the
  * public face; the services after it build on it.
  */
 const GAME_CHAIN = ['random', 'skills', 'character', 'gear', 'stats', 'save', 'run', 'combat', 'moves', 'actions', 'sim'];
-/** The tables and types under everything in the simulation. */
-const GAME_BASE = ['data', 'types'];
+/** The tables and types under everything in the simulation: `data.ts`, the modules it passes on (`data/`) and `types.ts`. */
+const isBase = (m: string) => m === 'data' || m === 'types' || m.startsWith('data/');
 /** What code outside src/game/ may import from it: the public face, the tables and types, and the services built on the climb. */
 const GAME_PUBLIC = ['sim', 'data', 'types', 'forecast', 'optimize', 'tuning'];
 
@@ -121,11 +121,17 @@ describe('architecture', () => {
         if (!inGame(from) || !imp.file) return false;
         const a = moduleOf(from);
         const b = moduleOf(imp.file);
-        if (GAME_BASE.includes(a)) return !GAME_BASE.includes(b);
-        if (!GAME_CHAIN.includes(a) || GAME_BASE.includes(b)) return false;
+        if (isBase(a)) return !isBase(b);
+        if (!GAME_CHAIN.includes(a) || isBase(b)) return false;
         return !GAME_CHAIN.includes(b) || GAME_CHAIN.indexOf(b) >= GAME_CHAIN.indexOf(a);
       }),
     ).toEqual([]);
+  });
+
+  it('keeps the data modules under data.ts: they import only each other and types.ts, never data.ts itself', () => {
+    const data = FILES.filter((f) => f.startsWith('src/game/data/'));
+    expect(data.length).toBeGreaterThan(3);
+    expect(breaches((from, imp) => data.includes(from) && !!imp.file && !data.includes(imp.file) && imp.file !== 'src/game/types.ts')).toEqual([]);
   });
 
   it('lets code outside src/game/ use only its public modules', () => {

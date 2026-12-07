@@ -41,6 +41,9 @@ game in a browser.
 | The room view asks the game whether the sea is mending an enemy (`seaMends`) instead of repeating the rule | A rule had two copies, one in the UI, that could drift apart |
 | `sprites.tsx` split into the art (`sprites.ts`, plain data) and the `Sprite` component (`Sprite.tsx`) | The canvas renderer read its art from a Preact component file, against its own rule |
 | The price glyphs moved to `common.tsx` | `Upgrades.tsx` and `UpgradesGear.tsx` imported each other |
+| `data.ts` (1240 lines) split into a module a kind under `src/game/data/` (`classes`, `skills`, `gear`, `enemies`, `rules`, `towers`, and `dials` for what the tuning suite needs); `data.ts` passes them on, so no import outside changed. Each module keeps its own dials' setters (`CLASS_DIALS` and the rest) and `data.ts` gathers them into `SCALAR_DIALS`, family by family. The architecture test keeps the data modules under everything | A tuning number, its comment and its dial are now in one place, a file small enough to read; the tables' own dependencies are explicit imports (enemies read the classes' hit size and the towers' depths) |
+| The dials page reads its notes from every data module (`src/dials/sources.ts`) | It read them from `data.ts` |
+| Unused `PIECE_NAME` and `ROLE_NAME` removed | Nothing read them |
 
 Every step was checked as above: the golden hashes match, all tests pass.
 
@@ -52,8 +55,8 @@ these before reaching for anything new.
 - **Layers point one way.** `src/game/` (the simulation) imports nothing
   outside itself; inside it, modules import only from those before them
   (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` →
-  `combat` → `moves` → `actions` → `sim`, with `data.ts` and `types.ts` under
-  all). Code outside uses only the public modules (`sim`, `data`, `types`,
+  `combat` → `moves` → `actions` → `sim`, with `data.ts` (the tables in
+  `data/`, passed on) and `types.ts` under all). Code outside uses only the public modules (`sim`, `data`, `types`,
   `forecast`, `optimize`, `tuning`). `src/render/` draws on canvases and never
   reaches Preact. `src/architecture.test.ts` enforces all of it; if it fails,
   move the code to the layer it belongs in rather than loosening the test.
@@ -92,23 +95,19 @@ files other sessions are working in wait until those land.
    game loop and saving, the camera, the Upgrades window, tips and toasts,
    with `store.ts` keeping the shared state and passing the rest on. Waits for
    the meditation work, which changes its meditation state.
-2. **`data.ts` split by what it holds** (1200 lines): classes and stats,
-   skills, gear, enemies, towers, timings, each a module under `game/data/`,
-   with `data.ts` passing them on so no import changes. Waits for the drop
-   economy work, which is changing its gear tables.
-3. **Long components split into parts:** `RoomView` (260 lines),
+2. **Long components split into parts:** `RoomView` (260 lines),
    `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
    `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
    gate card. Each has sections that read as components of their own.
-4. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
+3. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
    Markdown report are four jobs. An unmerged branch (`hopeful-johnson`)
    changes it; wait for it to land or be dropped.
-5. **The pixel art in its own layer.** The canvas renderer reads figures
+4. **The pixel art in its own layer.** The canvas renderer reads figures
    from `src/ui/lantern.ts`, `src/ui/sprites.ts` and `src/ui/meditation/`:
    art that both the UI and the renderer use, living in the UI's folder. A
    `src/art/` folder under both would make the layers honest; it moves many
    files, so do it when no branch is changing figures.
-6. **Run and enemy fields always present.** `Run` and `Enemy` have optional
+5. **Run and enemy fields always present.** `Run` and `Enemy` have optional
    fields read everywhere as `x ?? 0`. A run is never saved, so `freshRun` and
    `spawnEnemy` can set them all and the `?? 0`s go. (The golden frame hashes
    are then taken on a copy with the new fields' zeros left out.)
@@ -124,9 +123,8 @@ files other sessions are working in wait until those land.
   because only its own module can reassign an export. Holding them in one
   object (`TUNE.FLOOR_HP_BASE`) would remove the table but touch every line
   that reads one.
-- `PIECE_NAME` and `ROLE_NAME` in `data.ts` and `clearDiff` in
-  `ForecastView.tsx` are unused; left for now because other sessions are
-  working in those files.
+- `clearDiff` in `ForecastView.tsx` is unused; left for now because the
+  per-frame UI work was in that file.
 
 ## Working alongside other sessions
 
@@ -134,5 +132,8 @@ Sessions that will deploy are working in the same repository. Before a step,
 check which files they touch and keep out of them, or wait for them to land
 and rebase onto `main`. So far: the per-frame UI work owns `src/ui/`
 (`TowerView`, `RoomView`, `Panel`, `ForecastView`, `Upgrades`) and
-`scripts/bench.cjs`; the drop economy owns the gear and drop tables in
-`data.ts`, the drop code in `gear.ts` and its tests.
+`scripts/bench.cjs`; the drop economy owned the gear and drop tables (now
+`data/gear.ts`), the drop code in `gear.ts` and its tests, and is done.
+The unmerged clown climber (`claude/epic-johnson-cytrsp`) adds a class in
+`data.ts` from before the gear rework; its hunks now go to `data/classes.ts`
+and `data/skills.ts`.

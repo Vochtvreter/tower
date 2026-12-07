@@ -13,10 +13,9 @@ import { figures } from './figures';
 import type { Figure } from './figures';
 import { dataNotes, num, sections, skillNotes } from './sheet';
 import type { Cell, Section } from './sheet';
-import dataSrc from '../game/data.ts?raw';
-import skillsSrc from '../game/skills.ts?raw';
+import { DATA_SRC, SKILLS_SRC } from './sources';
 
-const NOTES = { ...dataNotes(dataSrc), ...skillNotes(skillsSrc) };
+const NOTES = { ...dataNotes(DATA_SRC), ...skillNotes(SKILLS_SRC) };
 const SECTIONS = sections(DIALS, NOTES);
 const FAMILIES = new Set(DIALS.map((d) => d.family)).size;
 

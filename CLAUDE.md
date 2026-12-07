@@ -129,7 +129,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The simulation in `src/game/` is DOM-free and repeatable for a given seed:
   all luck comes from `rand(g)` (`random.ts`), never `Math.random()`. Keep it
   that way so it stays testable and forecasts stay stable. How much luck there
-  is lives in the spread constants in `src/game/data.ts`. UI state lives in
+  is lives in the spread constants in `src/game/data/classes.ts`. UI state lives in
   `src/store.ts`. The simulation's code is split by job, each module
   importing only from those before it: `random.ts`, `skills.ts` (skill
   numbers, ranks, training and alterations), `character.ts`, `gear.ts` (what the gear gives,
@@ -143,6 +143,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   outside `src/game/` may use, by name, so code there imports from `./sim`
   and the modules behind it can change freely. `src/architecture.test.ts`
   fails on a module that imports from one after it, or on any import cycle.
+  Under all of them are the tables and tuning numbers, one module a kind in
+  `src/game/data/` (`classes.ts` with levels and stats, `skills.ts`,
+  `gear.ts`, `enemies.ts` with depth scaling and rewards, `rules.ts`,
+  `towers.ts` with the climb's timings), which import only each other and
+  `types.ts`. `data.ts` passes them all on: import from `./data`, not from
+  `data/`. A new single-number tuning constant is an `export let` with an
+  entry in its own module's `*_DIALS` (only that module can set it);
+  `data.ts` gathers them into `SCALAR_DIALS`.
 - Gear: every class has one piece of each kind for good (`PIECES`: weapon,
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
@@ -367,7 +375,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the bottom of a 900x744 space) and drawn scaled by 2/3 (the canvas does
   what `.authored` does in the DOM). Enemies are drawn at the scene's own
   scale, so their motion is written in fractions of the sprite.
-- Towers are data (`TOWERS` in `src/game/data.ts`): floors, rooms in walking
+- Towers are data (`TOWERS` in `src/game/data/towers.ts`): floors, rooms in walking
   order, optional `scenery` blocks, a `baseDepth`, enemy `pools`, a `boss` and
   a `theme`. Difficulty is counted in depth across towers (`floorDepth`,
   `depthSteps`), not in floor numbers. Past `LATE_KNEE` (the second tower's
@@ -392,7 +400,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Retune there, with the bot, not by feel, and look at more seeds than the
   test does.
 - Tower rules: every tower after the first has one (`rule` on `TowerDef`,
-  described in `TOWER_RULES`, numbers next to it in `data.ts`): stacking
+  described in `TOWER_RULES`, numbers next to it in `data/rules.ts`): stacking
   venom in the Fangs, the sea mends in the Beacon, the Weighing in the
   Ziggurat, echoes in the Needle (`docs/tower-mechanics.md`). Each bends how
   a climber is best built, and they live in the simulation, so forecasts and
@@ -420,7 +428,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   kills level faster). One cell is one seed and one checkpoint, so read them
   for patterns, and settle a close call with journeys (the bot playing it),
   not one forecast.
-- Skills: a class has five (`CLASS_SKILLS` in `src/game/data.ts`) and all
+- Skills: a class has five (`CLASS_SKILLS` in `src/game/data/skills.ts`) and all
   five fight from level 1; there are no rows, no slots and no choice between
   skills. They grow two ways, both bought with skill points and never taken
   back: a **rank** (`rankUp`; 1 to `SKILL_MAX_RANK`, one point each, kept in
@@ -492,7 +500,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the context in `src/audio.ts`; route new audio through its buses.
 - Content tables: a table that needs an entry for every skill, enemy, class
   or move is keyed by its id type (`SkillId`, `CooldownSkillId`, `EnemyType`,
-  `BossType` in `data.ts`, `ClassId`, `ActKind`), so a new one missing from
+  `BossType` in `data/`, `ClassId`, `ActKind`), so a new one missing from
   it does not compile; a switch that must name every case ends in
   `unhandled()` (`skills.ts`). The lookup tables (`SKILLS`, `ENEMIES`) stay
   `Record<string, …>` because saves hold plain strings. What the compiler
