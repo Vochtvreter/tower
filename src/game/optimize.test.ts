@@ -276,6 +276,7 @@ describe('upgrade search', () => {
     const r = playNow(g.save, 'crooked', searchUpgrades(5, hero(g).points, [{ kind: 'rank', line: 'edge' }, { kind: 'level' }], { scale: 0.5, points: false }));
     expect(r.rows).toHaveLength(2);
     for (const row of r.rows) expect(row.figure).toBeGreaterThan(r.start.depth - 0.5);
-  });
+    // The level is played once for each stat its point could go to, so this plays a few thousand climbs.
+  }, 60_000);
 });
 
