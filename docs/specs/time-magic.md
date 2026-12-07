@@ -257,3 +257,7 @@ and with gear for the same stock.
   hourglass is ornate: twisted posts, a waist ring and an open crown. Its
   energy pools and drains, and splashes arc back onto the heap. It is on
   the canvas's "Siphon, refined" board.
+- 2026-12-07: "not that slender" (owner): the hourglass now has the
+  reference's proportions. The glass is about 0.45 as wide as it is
+  tall, with round, heart-shaped bulbs, widest two thirds of the way out,
+  and a long, curving taper into the neck.

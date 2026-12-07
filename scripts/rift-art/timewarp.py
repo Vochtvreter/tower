@@ -1,4 +1,4 @@
-"""The timewarp as chosen from siphon.py's designs (Siphon): a big, tilted black hole close in the sky, ringed by the even glow of its event horizon, a funnel of particles drawn off the underside of its disk and falling into a slender, ornate hourglass whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each, 192x152 art pixels at 4x for the moving part.
+"""The timewarp as chosen from siphon.py's designs (Siphon): a big, tilted black hole close in the sky, ringed by the even glow of its event horizon, a funnel of particles drawn off the underside of its disk and falling into an ornate hourglass shaped like the owner's reference whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each, 192x152 art pixels at 4x for the moving part.
 
 Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png sheets, timewarp-bg.png (the still scene, 1420x800) and timewarp-<state>-still.png.
 """
@@ -13,7 +13,7 @@ from siphon import DISK, NEBULA, PILE, MOTES, nebula_at
 F = 12
 RX, RY, RW, RH = 10, 0, 192, 152     # the part that moves; the rest of the scene is a still
 BX, BY, BR, BA, BT, ROT = 70, 36, 12, 52, 0.26, math.radians(-14)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
-GLASS_H, GLASS_W = 78, 6
+GLASS_H, GLASS_W = 78, 15        # glass about 0.45 as wide as it is tall, as in the owner's reference
 STATES = {
     #          how bright the hole burns, motes in the ribbon, its speed, the bulbs' fill, the energy's colour
     'dormant': dict(bright=0.55, motes=36, speed=1, top=0.3, low=0.2, hue='teal', stream=0.5),
@@ -180,7 +180,12 @@ def siphon(px, f, st, mouth):
 
 
 def profile(u):
-    return math.sin(math.pi * u * 0.84) ** 0.9
+    """A bulb's half-width from the neck (0) to its end (1), as in the reference: a long, curving taper into the neck,
+    widest two thirds of the way out, then rounding off to the cap."""
+    if u < 0.66:
+        return math.sin(math.pi / 2 * u / 0.66) ** 1.6
+    k = (u - 0.66) / 0.34
+    return math.sqrt(1 - 0.62 * k * k)
 
 
 def hourglass(px, f, st):
@@ -201,24 +206,24 @@ def hourglass(px, f, st):
     rows = {}
     for y in range(g0, g1 + 1):
         u = (neck - y) / (neck - g0) if y <= neck else (y - neck) / (g1 - neck)
-        rows[y] = 0.7 + (GLASS_W - 0.7) * profile(min(1.0, u))
+        rows[y] = 0.9 + (GLASS_W - 0.9) * profile(min(1.0, u))
     PW = GLASS_W + 3                                  # where the posts stand
     # its light on the air and the stone, in even rings
     for y in range(top - 10, base + 3):
-        for x in range(cx - 40, cx + 41):
+        for x in range(cx - 48, cx + 49):
             d = math.hypot((x - cx) / 1.25, (y - (neck + g1) / 2) / 1.1)
-            bands(px, x, y, max(0.0, 1 - d / 30) ** 1.6 * (0.5 + 0.5 * st['low']), [light], 0.22, 4)
+            bands(px, x, y, max(0.0, 1 - d / 38) ** 1.6 * (0.5 + 0.5 * st['low']), [light], 0.22, 4)
     # the ring round the waist, its back half first
     def ring(front):
         for k in range(120):
             a = k / 120 * 2 * math.pi
-            x, y = cx + 13 * math.cos(a), neck + 3.2 * math.sin(a) - 1.5 * math.cos(a)
+            x, y = cx + 10 * math.cos(a), neck + 2.6 * math.sin(a) - 1.5 * math.cos(a)
             if (math.sin(a) > 0) == front:
                 px.put(x, y, GOLD[4] if math.cos(a) < -0.3 else GOLD[3] if math.cos(a) < 0.4 else GOLD[1])
         for k in range(6):                            # runes riding the ring
             a = k / 6 * 2 * math.pi + 2 * math.pi * f / F * 0.5 * st['speed'] / 3
             if (math.sin(a) > 0) == front:
-                px.put(cx + 13 * math.cos(a), neck + 3.2 * math.sin(a) - 1.5 * math.cos(a), gem)
+                px.put(cx + 10 * math.cos(a), neck + 2.6 * math.sin(a) - 1.5 * math.cos(a), gem)
     ring(False)
     upper = [y for y in rows if y < neck]
     lower = [y for y in rows if y > neck]
@@ -272,7 +277,7 @@ def hourglass(px, f, st):
     # the frame
     def brass(y, x0, x1, l=0.75):
         for x in range(x0, x1 + 1):
-            px.put(x, y, ramp(GOLD[:6], l - abs(x - cx) / 30 + (0.12 if x < cx else 0), x, y))
+            px.put(x, y, ramp(GOLD[:6], l - abs(x - cx) / 45 + (0.12 if x < cx else 0), x, y))
     for i, (wd, l) in enumerate([(PW + 4, 0.5), (PW + 3, 0.85), (PW + 2, 0.6), (PW + 1, 0.9), (PW - 1, 0.55)]):
         brass(base - i, cx - wd, cx + wd, l)          # the stepped base
         brass(top + i, cx - wd, cx + wd, l + 0.05)    # and cap
