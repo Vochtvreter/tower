@@ -122,14 +122,20 @@ and with gear for the same stock.
   and the satchel (every material held, click to lock). The game says why a
   craving cannot be fed (`cravingProblem`); the UI never works it out again.
 - **R13b (Must)** The rift is pixel art, painted by `scripts/rift-art/paint.py`
-  (96 × 54 art pixels at 4×, as on the canvas's Rift artboard): a ring of
-  tower stone with twelve hour runes, a vortex inside, an hourglass at its
-  heart, and specks of material drawn in. It has four states, each an
-  eight-frame loop: dormant (gauge under 40%), filling, a warp ready (runes
-  amber), and warping (fast, runes white, light streaking out). In the game
-  it is drawn on one small canvas, stepped on the game's beat like the
-  meditation scene (`CLAUDE.md`, "Performance"), never by a CSS animation
-  with its own clock, and only while the Timewarp page is open.
+  (96 × 54 art pixels at 4×, as on the canvas's Rift artboard), drawn the
+  way the game's monsters are: flat shapes in the Lantern palette
+  (`lanternKit.ts`), no outline, the torch's amber rim on the left and top
+  edges (`rimLight`), and only the runes, the vortex and the hourglass
+  glowing on their own. A ring of tower stone with twelve hour runes over an
+  altar between two torches, a teal vortex and a brass hourglass inside, a
+  corona of solid tongues round it like the Crimson Eclipse's, the five
+  towers on the horizon, and specks of material drawn in. It has four
+  states, each an eight-frame loop: dormant (gauge under 40%, no corona),
+  filling (teal corona), a warp ready (runes and corona amber), and warping
+  (fast, runes white, the stars streaking past). In the game it is drawn on
+  one small canvas, stepped on the game's beat like the meditation scene
+  (`CLAUDE.md`, "Performance"), never by a CSS animation with its own clock,
+  and only while the Timewarp page is open.
 - **R14 (Must)** The nav entry shows a dot when a warp is ready and none is
   running. It does not count in `chores()`.
 - **R15 (Must)** Forecasts and meditation stay in game time. Where the UI
@@ -217,3 +223,6 @@ and with gear for the same stock.
   painted by `scripts/rift-art/paint.py`; on the canvas's Rift artboard and
   in the prototype. A warp at 2x lasts three times as long as at 4x (90
   minutes against 30), not twice: fixed on the canvas.
+- 2026-12-07: the rift repainted in the monsters' style (owner: match the
+  Lantern-lit monsters and the Blood Moon art): the Lantern palette, flat
+  fills, the torch rim, an Eclipse-like corona, the towers on the horizon.
