@@ -26,8 +26,12 @@ decisions log below current with every step, and commit it with the step.
   `docs/refactoring.md`. Since 59cf82d `src/game/data.ts` is split into
   `src/game/data/` (classes, skills, gear, enemies, rules, towers, dials;
   `data.ts` re-exports all): edit the matching module, and a new `export let`
-  tuning number needs an entry in that module's `*_DIALS`. `src/store.ts` may
-  be split by job too (meditation state included), so read it fresh.
+  tuning number needs an entry in that module's `*_DIALS`. Since ccb358d
+  `src/store.ts` is split into `src/store/` (`state.ts` holds `ui`, with
+  `ui.meditation`, `game` and `settings`; the meditation wait is in
+  `advance` in `loop.ts`; also `redraw`, `saving` (`act`), `tips`, `camera`,
+  `upgrades`, `actions`). Code outside `src/store/` imports only from
+  `store.ts`, a test checks it, so add new names to its export list.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
