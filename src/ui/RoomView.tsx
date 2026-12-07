@@ -5,14 +5,15 @@
 
 import { useRef } from 'preact/hooks';
 import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../game/data';
-import { currentRoom, hero } from '../game/sim';
+import { currentRoom, hero, seaMends } from '../game/sim';
 import { changeCount, game, heroStatsNow, setCamera, ui } from '../store';
 import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
 import { FoeFigure } from './FoeFigure';
 import { Bar, SkillTile, fmt } from './common';
 import { useReplay } from './replay';
-import { FOE_PARTS, Sprite, iconOf } from './sprites';
+import { Sprite } from './Sprite';
+import { FOE_PARTS, iconOf } from './sprites';
 import { css } from './css';
 import { CROWD } from '../render/flags';
 import { MOVE_LOOKS, foeLook, shakingMove } from '../render/looks';
@@ -149,7 +150,6 @@ export function RoomView() {
   const speed = game.save.speed;
   const e = run.enemy;
   // The Beacon's rule: the sea mends an enemy that is not seared, burning or wounded.
-  const mending = (x: NonNullable<typeof e>) => tower.rule === 'mending' && x.hp < x.maxHp && !x.burn && x.open <= 0 && (x.sear ?? 0) <= 0;
 
   const lastRoom = run.room === floor.rooms.length - 1;
   const hasLadder = lastRoom && run.floor < tower.floors.length - 1;
@@ -178,7 +178,7 @@ export function RoomView() {
   const attacks = run.enemyAttackSeq;
   const windup = !!e && fighting && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // What is being done to the enemy, for the line under its health.
-  const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', mending(e) ? 'Mending' : ''].filter(Boolean);
+  const foeStatus = !e ? [] : [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(tower.rule, e) ? 'Mending' : ''].filter(Boolean);
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const foeState = e ? [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ') : '';
   const foeAct = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;

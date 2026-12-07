@@ -15,7 +15,7 @@ import { Panel } from './Panel';
 import { Upgrades } from './Upgrades';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 import { TowerView, roomCenter } from './TowerView';
 
 function Hud() {

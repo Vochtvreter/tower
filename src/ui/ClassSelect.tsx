@@ -6,7 +6,7 @@ import type { ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps } from '../store';
 import { HeroFigure } from './HeroFigure';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 import { css } from './css';
 
 /** Step through a class's moves on a timer (not at all if the player asked for less motion). */

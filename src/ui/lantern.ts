@@ -20,7 +20,7 @@ import type { ClassId, Piece } from '../game/types';
  *
  * Everything is split into loose parts so it can move on its own terms: the
  * climbers for their rigs in render/hero.ts, the monsters for theirs in
- * render/foes.ts (their parts are listed in FOE_PARTS in sprites.tsx).
+ * render/foes.ts (their parts are listed in FOE_PARTS in sprites.ts).
  */
 // The palette, the rims and the shape of a monster are shared with the
 // towers' own figure files (src/ui/towers/), so they live in lanternKit.ts.
@@ -1397,7 +1397,7 @@ function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
 /** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
 const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...TOWER_FIGURES };
 
-/** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.tsx). */
+/** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.ts). */
 export const MONSTER_PARTS: Record<string, string[]> = Object.fromEntries(
   Object.entries(ALL_MONSTERS).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
 );

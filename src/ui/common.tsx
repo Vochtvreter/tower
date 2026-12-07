@@ -8,7 +8,7 @@ import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '..
 import type { ClassId, HeroStats, Run } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
 import { css } from './css';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 /**
  * One shared formatter: `toLocaleString` builds a new one on every call, and
@@ -182,4 +182,12 @@ export function Toast() {
       {t.text}
     </div>
   );
+}
+
+/** The Upgrades window's experience and gold marks, set beside a price. */
+export function XpGlyph() {
+  return <i class="upg-xp" aria-hidden="true" />;
+}
+export function CoinGlyph() {
+  return <i class="upg-coin" aria-hidden="true" />;
 }

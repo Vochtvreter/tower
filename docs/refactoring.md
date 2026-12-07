@@ -32,52 +32,93 @@ game in a browser.
 | Dead exports removed: `renderTune`, `nowPlaying`, `RUN_CHOICES`, `checkProgression`, `GOALS` | Nothing called them | |
 | The code index's "Where to start" no longer points at the removed planner | It sent readers to files that do not exist | |
 
+## Second pass: structure (2026-12-07)
+
+| Change | Why |
+| --- | --- |
+| `sim.ts` (1150 lines, four jobs) split into `run.ts` (a climb's state, the gate, rooms, how a climb ends), `combat.ts` (hits, kills, poison, burns, stuns), `moves.ts` (each timed skill's move and echo) and `actions.ts` (the player's changes); `sim.ts` keeps the tick and is the public face, passing on by name what code outside `src/game/` may use | Each file has one reason to change, and they import in one direction (`run` ← `combat` ← `moves`, `run` ← `actions`, all ← `sim`), so a change to combat cannot reach back into how rooms work |
+| `src/architecture.test.ts` checks the layers on the real imports | The rules were prose in `CLAUDE.md`; now a change that tangles them fails the tests, with the offending import named |
+| The room view asks the game whether the sea is mending an enemy (`seaMends`) instead of repeating the rule | A rule had two copies, one in the UI, that could drift apart |
+| `sprites.tsx` split into the art (`sprites.ts`, plain data) and the `Sprite` component (`Sprite.tsx`) | The canvas renderer read its art from a Preact component file, against its own rule |
+| The price glyphs moved to `common.tsx` | `Upgrades.tsx` and `UpgradesGear.tsx` imported each other |
+
+Every step was checked as above: the golden hashes match, all tests pass.
+
+## Design rules
+
+What keeps the code from tangling, and the patterns it already uses. Follow
+these before reaching for anything new.
+
+- **Layers point one way.** `src/game/` (the simulation) imports nothing
+  outside itself; inside it, modules import only from those before them
+  (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` →
+  `combat` → `moves` → `actions` → `sim`, with `data.ts` and `types.ts` under
+  all). Code outside uses only the public modules (`sim`, `data`, `types`,
+  `forecast`, `optimize`, `tuning`). `src/render/` draws on canvases and never
+  reaches Preact. `src/architecture.test.ts` enforces all of it; if it fails,
+  move the code to the layer it belongs in rather than loosening the test.
+- **One owner for each rule.** Game rules live in `src/game/` and nowhere
+  else. When the UI needs to show one (a status, a price, whether something
+  can be bought), it asks the game (`seaMends`, `rankProblem`, `skillText`),
+  never re-derives it.
+- **A table keyed by an id type, not a switch scattered over files.** This
+  is the game's main extension pattern (`CLASSES`, `SKILL_MOVES`,
+  `FOE_RIGS`, `ROOM_SETS`, `THEME_LOOKS`, the tunes): adding a skill, enemy,
+  tower or class is adding entries, and the compiler names any table that
+  is missing one. Use it when the same set of cases is handled in two or more
+  places. Do not use it for two or three small checks in one place (the
+  tower rules are four one-line checks in `combat.ts` and `stats.ts`; if a new
+  rule needs hooks in more places, then gather them into a table of rules).
+- **A facade per area.** `sim.ts` names what the simulation offers; the
+  modules behind it can be split or rearranged without touching the UI.
+  `store.ts` is meant to be the same for UI state.
+- **Observers, not polling or prop chains.** The store notifies its
+  listeners (`notify`, `useGame`), the canvas loop calls registered painters
+  (`addPainter`), and sounds are named by comparing the run with a frame ago
+  (`soundsSince`). New UI that must follow the game subscribes the same way.
+- **Plain data across boundaries.** Saves, runs and forecasts are JSON-safe
+  data, so workers, forecasts and tests can copy them. Behaviour lives in
+  functions over that data, not in classes with methods.
+- **Small files with one job.** A file that has grown past about 400 lines,
+  or a component past about 120, usually holds two jobs; split it along
+  them when you next work in it.
+
 ## Next steps, in order
 
 Each is its own branch and merge, checked as above. The ones that touch
-files other sessions are working in wait until those land (see
-"Working alongside other sessions").
+files other sessions are working in wait until those land.
 
-1. **One way to fire a skill, at any strength.** `fireSkills` and
-   `landEchoes` in `sim.ts` are two parallel switches over the same seven
-   skills; an echo is the same move at `ECHO_SHARE`. Give each cooldown skill
-   one record (`when` it can fire, and `fire(ctx, share)`) in a table keyed by
-   `CooldownSkillId`, so a new skill is one entry and the compiler checks it
-   (open for extension, closed for change). The two differ in small ways that
-   must be kept exactly (an echoed War Cry keeps the longer of two weakenings,
-   an echoed Ward tops up rather than replaces, an echoed Bulwark is the glass
-   guard), so each difference becomes an explicit branch on `share < 1`.
-2. **`sim.ts` split by job** (it is 1150 lines): `climb.ts` (the gate,
-   rooms, phases, finishing a climb), `combat.ts` (hits, skills, echoes,
-   poison, burns), `actions.ts` (the player's changes: levels, points,
-   training, ranks, alterations, builds). `sim.ts` stays the one module code
-   outside `src/game/` imports from, as now. Pass the tick's stats down from
-   `step` instead of calling `statsAt(g)` in eight places, so each function
-   says what it reads.
-3. **Run and enemy fields always present.** `Run` has optional fields
-   (`cleave`, `quick`, `echoes`, `glassGuard`, `bulwarkHolds`,
-   `bulwarkCarry`) and `Enemy` has six (`age`, `rage`, `calmed`, `steady`,
-   `sear`, `mended`), read everywhere as `x ?? 0`. A run is never saved, so
-   `freshRun` and `spawnEnemy` can set them all and the `?? 0`s go. (The run
-   then serializes with more fields, so the golden frame hashes are taken on a
-   copy with the new fields' zeros left out.)
-4. **`store.ts` split by job** (814 lines): the game loop and saving,
-   the camera, the Upgrades window, tips and toasts. `store.ts` keeps the
-   shared state and re-exports.
-5. **`data.ts` split by what it holds** (1200 lines): classes and stats,
+1. **`store.ts` split by job** (800 lines, imported by 22 modules): the
+   game loop and saving, the camera, the Upgrades window, tips and toasts,
+   with `store.ts` keeping the shared state and passing the rest on. Waits for
+   the meditation work, which changes its meditation state.
+2. **`data.ts` split by what it holds** (1200 lines): classes and stats,
    skills, gear, enemies, towers, timings, each a module under `game/data/`,
-   with `data.ts` re-exporting them so no import changes.
-6. **`progression.ts`** (1070 lines): journeys, sweeps, checks and the
-   Markdown report are four jobs; the report alone is 180 lines.
-7. **`Meditation.tsx`** (750 lines): `Vision` is a 270-line component;
-   its presenter (`usePresenter`) and the ghosts belong in their own file.
+   with `data.ts` passing them on so no import changes. Waits for the drop
+   economy work, which is changing its gear tables.
+3. **Long components split into parts:** `RoomView` (260 lines),
+   `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
+   `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
+   gate card. Each has sections that read as components of their own.
+4. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
+   Markdown report are four jobs. An unmerged branch (`hopeful-johnson`)
+   changes it; wait for it to land or be dropped.
+5. **The pixel art in its own layer.** The canvas renderer reads figures
+   from `src/ui/lantern.ts`, `src/ui/sprites.ts` and `src/ui/meditation/`:
+   art that both the UI and the renderer use, living in the UI's folder. A
+   `src/art/` folder under both would make the layers honest; it moves many
+   files, so do it when no branch is changing figures.
+6. **Run and enemy fields always present.** `Run` and `Enemy` have optional
+   fields read everywhere as `x ?? 0`. A run is never saved, so `freshRun` and
+   `spawnEnemy` can set them all and the `?? 0`s go. (The golden frame hashes
+   are then taken on a copy with the new fields' zeros left out.)
 
 ## For the owner to decide
 
 - **The rework's scripts.** `scripts/rework-sim.ts` (1000 lines),
   `scripts/tune.ts` / `tune.cjs` and `npm run metrics:run` no longer run
-  (`ISSUES.md`). Re-point them at the game's own bot (`playJourney`) or retire
-  them; until then they are code nobody can run.
+  (`ISSUES.md`). The unmerged branch `claude/hopeful-johnson-32de3u` retires
+  the rework sim and re-points the tuning suite; merging it, or not, is yours.
 - **Scalar dials.** Every single-number tuning constant is an `export let`
   with a getter and setter in `SCALAR_DIALS` (110 lines of boilerplate),
   because only its own module can reassign an export. Holding them in one

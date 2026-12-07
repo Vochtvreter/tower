@@ -6,7 +6,7 @@ import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui } from '../store';
 import { css } from './css';
 import { CopyButton } from './Notice';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 function focusOnce(el: HTMLElement | null) {
   if (!el || el.dataset.focused) return;

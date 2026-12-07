@@ -16,6 +16,15 @@ start for the usual jobs. Read it before searching the code. It is made by
 - After adding, removing or renaming a file or an export, run `npm run index`
   and commit `docs/code-index.md` with the change.
 
+## Structure
+
+How the code is layered, and the patterns to follow when adding to it (a
+table keyed by an id type, one owner for each rule, a facade per area), are
+in `docs/refactoring.md` under "Design rules"; read them before adding a
+module or a new kind of content. `src/architecture.test.ts` enforces the
+layers: if it fails, move the code to where it belongs rather than loosening
+the test.
+
 ## Known issues
 
 `ISSUES.md` is the running log of problems found and not yet fixed, with the
@@ -125,9 +134,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   importing only from those before it: `random.ts`, `skills.ts` (skill
   numbers, ranks, training and alterations), `character.ts`, `gear.ts` (what the gear gives,
   prices, buying, drops), `stats.ts` (`heroStats`, skill timings and `skillText`),
-  `save.ts` (new saves, `migrateSave`, climb history) and `sim.ts` (the climb,
-  combat and the player's changes to the build). `sim.ts` passes the others
-  on, so code outside `src/game/` imports from `./sim`.
+  `save.ts` (new saves, `migrateSave`, climb history), `run.ts` (a climb's
+  state, the gate, rooms and how a climb ends), `combat.ts` (hits, kills,
+  poison, burns, stuns, the rules that change a fight), `moves.ts` (each
+  timed skill's move and echo, `SKILL_MOVES`), `actions.ts` (the player's
+  changes: levels, points, training, ranks, alterations, builds) and `sim.ts`
+  (the tick, `step`). `sim.ts` is the public face: it passes on what code
+  outside `src/game/` may use, by name, so code there imports from `./sim`
+  and the modules behind it can change freely. `src/architecture.test.ts`
+  fails on a module that imports from one after it, or on any import cycle.
 - Gear: every class has one piece of each kind for good (`PIECES`: weapon,
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
@@ -161,7 +176,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
-  `sim.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, the
+  `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, the
   cap `LEVEL_CAP`); nothing levels a climber for the player, and the bot buys
   every level it can at the gate. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
@@ -413,8 +428,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Glacial Tomb) reports the move under its own `ActKind`, so it has its own
   pose, effect and sound. A new skill is a `SkillDef`, a place in
   `CLASS_SKILLS` or an `alters`, its numbers, a case in `skillText`, a
-  12-grid icon in `sprites.tsx`, for a timed skill its move and its echo in
-  `SKILL_MOVES` (`sim.ts`), and, if it fires as a move, a pose, effect
+  12-grid icon in `sprites.ts`, for a timed skill its move and its echo in
+  `SKILL_MOVES` (`moves.ts`), and, if it fires as a move, a pose, effect
   and sound recipe (`ActKind` and `Sfx` follow from its `kind`), and a loop
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is

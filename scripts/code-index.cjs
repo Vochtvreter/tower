@@ -19,7 +19,7 @@ const OUT = 'docs/code-index.md';
 /** What each folder is, in the order the index lists them. */
 const FOLDERS = [
   ['src', 'Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.'],
-  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.'],
+  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.'],
   ['src/dials', 'The dials page (`dials.html`, or `?dials` on the game\'s address): every tuning dial with what it is for, and the figures they make. Not part of the game.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
@@ -40,10 +40,10 @@ const FOLDERS = [
 
 /** Where to start for the usual jobs. CLAUDE.md has the rules for each. */
 const JOBS = [
-  ['Combat, the climb, rewards', '`src/game/sim.ts`, numbers in `src/game/data.ts`'],
+  ['Combat, the climb, rewards', 'the tick in `src/game/sim.ts`, rooms and the gate in `run.ts`, fights in `combat.ts`, timed skills in `moves.ts`, the player\'s changes in `actions.ts`; numbers in `src/game/data.ts`'],
   ['A tuning number (stats, enemies, depth, drops)', '`src/game/data.ts`; then `npm run balance` and `src/game/balance.test.ts`'],
   ['Stats with gear and tower rule, skill text', '`src/game/stats.ts`'],
-  ['A skill', '`SKILLS`/`CLASS_SKILLS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
+  ['A skill', '`SKILLS`/`CLASS_SKILLS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.ts`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
   ['Gear: a line, ranks and their prices, looks, reforges, materials and drops', '`GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data.ts`, `src/game/gear.ts`; the Gear page is `src/ui/UpgradesGear.tsx`'],
   ['An enemy (first two towers)', '`ENEMIES` in `data.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts`'],
   ['An enemy (later towers)', '`ENEMIES` in `data.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts`'],

@@ -35,11 +35,11 @@ import { STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
 import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
-import { Bar, fmt, skillsTitle } from './common';
+import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
 import { Hold } from './Hold';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 /** The recorded loops of each skill in the climb, by skill or alteration id (an alteration's loop shows once it is learned). */
 const LOOPS: Record<string, string> = Object.fromEntries(
@@ -47,12 +47,6 @@ const LOOPS: Record<string, string> = Object.fromEntries(
 );
 
 /** The XP glyph and the coin, as the design draws them beside costs. */
-export function XpGlyph() {
-  return <i class="upg-xp" aria-hidden="true" />;
-}
-export function CoinGlyph() {
-  return <i class="upg-coin" aria-hidden="true" />;
-}
 
 /** Move keyboard focus into the window when it opens. */
 function focusOnce(el: HTMLButtonElement | null) {

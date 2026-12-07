@@ -7,7 +7,7 @@ import { spriteArt } from '../ui/sprites';
 
 /**
  * Sprites as images for canvas drawing. The art stays as text (lantern.ts,
- * sprites.tsx); the first time a sprite is drawn at a given sharpness and tone
+ * sprites.ts); the first time a sprite is drawn at a given sharpness and tone
  * it is painted once, cell by cell, onto an offscreen canvas, and that image
  * is reused for every frame after.
  *

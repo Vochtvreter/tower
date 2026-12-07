@@ -21,7 +21,7 @@ import { css } from './css';
 import { averageEnd } from './ForecastView';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 /**
  * The meditation screen: the climber sits on top of the tower with closed

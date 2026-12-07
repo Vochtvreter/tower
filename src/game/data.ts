@@ -363,7 +363,7 @@ export interface PieceDef {
   short: string;
   /** Its looks after the plain one, in order. */
   looks: string[];
-  /** Its small icon in `sprites.tsx`. */
+  /** Its small icon in `sprites.ts`. */
   icon: string;
 }
 

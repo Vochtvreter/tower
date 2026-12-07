@@ -10,11 +10,10 @@ import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, game, tipProps, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
-import { fmt } from './common';
+import { CoinGlyph, fmt } from './common';
 import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
 import { MAT_IDS, matArt } from './matArt';
-import { Sprite } from './sprites';
-import { CoinGlyph } from './Upgrades';
+import { Sprite } from './Sprite';
 
 /** What the lines' skill effects are called, and their colour. */
 const FX_LABEL: Partial<Record<EffectId, string>> = { haste: 'cooldowns', spellPower: 'timed skills', roomWard: 'opening ward' };

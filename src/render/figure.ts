@@ -36,7 +36,7 @@ export type { Pivot };
 export type Slot = Clip | Clip[];
 
 export interface RigPart {
-  /** Sprite name (see ART in ui/sprites.tsx). */
+  /** Sprite name (see ART in ui/sprites.ts). */
   art: string;
   pivot: Pivot;
   /** Colour of the part's glow, and how far it reaches when nothing animates it (a static drop-shadow). */
@@ -62,7 +62,7 @@ export interface Bits {
 }
 
 export interface FoeRig {
-  /** Back to front, as FOE_PARTS in ui/sprites.tsx. */
+  /** Back to front, as FOE_PARTS in ui/sprites.ts. */
   parts: RigPart[];
   /** Pivot of the whole-figure layers (all, idle), and of enter unless `enterPivot` is given. */
   pivot: Pivot;

@@ -5,7 +5,7 @@ import { tipProps } from '../store';
 import { climbing, hero, towerOpen } from '../game/sim';
 import { game, go, travel } from '../store';
 import { Bar } from './common';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 import { css } from './css';
 import { THEME_LOOKS } from './themes';
 import type { JSX } from 'preact';
