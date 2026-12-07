@@ -42,7 +42,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **audio.ts** (82 lines): The one audio context the game uses, shared by the sound effects (sound.ts) and the music (music.ts), each on its own volume.
   - Exports: `wakeAudio`, `restAudio`, `liveAudio`, `initAudio`, `noiseBuffer`
   - Types: `LiveAudio`
-- **forecast.worker.ts** (33 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
+- **forecast.worker.ts** (36 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
   - Types: `ForecastJob`, `ForecastReply`
 - **forecasting.ts** (171 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
@@ -153,7 +153,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **data.ts** (31 lines): The game's content and tuning numbers, one module a kind under `data/` (classes and stats, skills, gear, enemies, tower rules, towers), passed on from here so the rest of the game imports them from one place.
   - Exports: `SCALAR_DIALS`, `retuned`, `tuningChanges`
   - Types: `ScalarDial`
-- **forecast.ts** (222 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
+- **forecast.ts** (226 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
   - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
   - Types: `Tally`, `Forecast`, `SimulateOptions`
 - **gear.ts** (359 lines): Gear: what the three pieces give at their ranks, their looks, what ranks and reforges cost, what monsters drop, and buying.
@@ -173,7 +173,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `pushLog`, `pushFx`, `ACT_LIFE`, `pushAct`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `ruleOf`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `finishRun`, `setPhase`, `enterRoom`, `roomCleared`, `gainXp`, `healHero`
 - **save.ts** (176 lines): Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `OLDEST_SAVE`, `newSave`, `migrateSave`, `isRetired`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
-- **sim.ts** (173 lines): The simulation's tick (`step`) and its public face.
+- **sim.ts** (174 lines): The simulation's tick (`step`) and its public face.
   - Exports: `step`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `seaMends`, `levelUp`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **skills.ts** (201 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
@@ -186,6 +186,9 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **types.ts** (349 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Dying`, `Run`, `Game`, `HeroStats`
+- **upgrades.ts** (297 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a reforge, a skill rank or an alteration, each with the training it needs), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
+  - Exports: `WEIGH_KINDS`, `WEIGH_ALL`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `imagine`, `pointsAfter`, `upgradeName`, `boughtSince`
+  - Types: `Upgrade`, `WeighKind`, `WeighChoices`, `MatPrice`, `Cost`, `Income`
 
 Tests:
 
@@ -200,6 +203,7 @@ Tests:
 - **splits.test.ts**: point splits
 - **stats.test.ts**: what each stat is for; the knight's answers to tower II
 - **tuning.test.ts**: tuning dials
+- **upgrades.test.ts**: upgrades as data
 
 ## src/game/data/
 

@@ -4,7 +4,8 @@
  */
 
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, imagine, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 
@@ -70,6 +71,8 @@ export interface Forecast {
 export interface SimulateOptions {
   /** Forecast as if the climber had these points instead of their own. */
   build?: Build | null;
+  /** Forecast as if this upgrade were bought first (`imagine`; its price is not paid). */
+  upgrade?: Upgrade | null;
   towerId?: string;
   /** Index of the first climb to play. Each index has its own fixed dice. */
   from?: number;
@@ -129,6 +132,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
     g.save.seed = climbSeed(n);
     g.save.autoClimb = false;
+    if (options.upgrade) imagine(g.save, options.upgrade);
     const c = hero(g);
     if (options.build) {
       c.points = { ...options.build.points };

@@ -466,7 +466,7 @@ it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
    (what the climbs gathered, from `c.mats` before and after, in
    `simulate`), summed by `merge`; `summarize` gives each a minute. Tests:
    a forecast's drops match a real climb's on the same seed.
-2. [ ] **Upgrades as data.** In `src/game/` (a new `upgrades.ts` after
+2. [x] **Upgrades as data.** (`src/game/upgrades.ts`: `imagine` sets what the climb reads directly, price unpaid, and a test checks it matches buying; `pointsAfter` places a level's point; `holdings` applies keep-gold and keep-rares; `outOfReach` says what a climb here never brings.) In `src/game/` (a new `upgrades.ts` after
    `actions.ts`, passed on by `sim.ts`): `Upgrade` = level | gear rank (line)
    | reforge (piece) | skill rank (skill, with the training it needs) |
    alteration (id, with the training it needs); `upgradesOf(save, choices)`
@@ -479,7 +479,7 @@ it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
    minutes until it can be paid (null when its material does not drop in
    this tower or it needs a boss drop not in hand), plus a name and icon key
    for the UI. Tests for each kind.
-3. [ ] **Forecast an upgrade.** `SimulateOptions` and `ForecastJob` gain
+3. [x] **Forecast an upgrade.** `SimulateOptions` and `ForecastJob` gain
    `upgrade?: Upgrade`, imagined on the copy before the climbs. Test: a
    forecast with `Edge +1` equals a forecast of a save with it bought.
 4. [ ] **The search.** `searchUpgrades(start, candidates, options)` in
