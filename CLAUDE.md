@@ -281,7 +281,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climb by climb (`gainOver`), and played step by step (`STEPS`) until it
   is decided (surely better, or surely under `SMALL`); one luck still cannot
   decide after the last step says "unclear". The most worth and the biggest
-  gains are played to the last step, and the finalists on fresh dice too. `src/meditating.ts` plays them on its own pool
+  gains are played to the last step, and the finalists on fresh dice too.
+  A level is weighed once for each place its new point could go
+  (`levelPoints`; `point` on the level), every place still in the running
+  played to the last step, and only the best is shown, with every other
+  place luck cannot tell from it (`alike`), so the row says where to put
+  the point. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
   the search looked at, in order. The answer is a suggestion: "Show" opens

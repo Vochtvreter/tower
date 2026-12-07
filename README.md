@@ -207,7 +207,8 @@ you shop.
   needs) and its **value** (the gain for each minute waited, a climb
   counted). Every upgrade is imagined on the same dice as the climber, climb
   by climb, and played until luck has decided it either way; the biggest and
-  the most worth get a closer look. The player sorts it by best value,
+  the most worth get a closer look. A level says where its point goes (or
+  which stats are alike for it). The player sorts it by best value,
   soonest or biggest and narrows it to points, levels, skills, gear or
   tiers. Each row is weighed alone against the climber now, so every order
   is honest. A tap shows an upgrade in the Upgrades window, or places the

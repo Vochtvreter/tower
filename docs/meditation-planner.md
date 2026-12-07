@@ -567,6 +567,15 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
 - 2026-12-07: owner: "it should just say +x% not deeper". Impact is the
   bare percentage everywhere ("+12%", a loss "−3%" in red); the words for
   what it is more of stay in the tips.
+- 2026-12-07: owner: "when it says 'level up' is your best impact, it should
+  also mention where to put the point". The level was imagined with its
+  point in the most-held stat. Now it is weighed once per place for the
+  point (the four stats and the goal's boon), the places not surely small
+  played to the last step, the best shown ("Its point in Wisdom"), and the
+  places luck cannot tell from it listed with it ("Health, Armor, Power or
+  Speed: alike"). Checked with 200 paired climbs a place: Spellwright,
+  Fangs, XP: Wisdom +42% against +24 to 26% elsewhere, picked; Knight,
+  Beacon, depth: all four within 14.6 to 16.6%, shown as alike.
 
 ## Build plan (the simple version)
 

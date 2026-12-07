@@ -193,8 +193,11 @@ describe('upgrade search', () => {
     // Edge gains most, but only in an hour; the level and Cleave are there now.
     const { r } = run(ups, { 'rank:edge': 60 });
     expect(r.rows.map((x) => key(x.up))).toEqual(['level', 'skill:cleave', 'rank:edge', 'tier:weapon']);
-    // The level's point goes to the first of the stats most held (health, tied with power), which this tower ignores.
-    expect(r.rows[0].figure).toBeCloseTo(r.start.depth + 1);
+    // The level is weighed with its point in each stat and shown with the best: power, a tenth of a room more.
+    expect(r.rows[0].figure).toBeCloseTo(r.start.depth + 1.1);
+    expect(r.rows[0].up).toEqual({ kind: 'level', point: 'power' });
+    expect(r.rows.filter((x) => x.up.kind === 'level')).toHaveLength(1);
+    expect(r.rows[0].alike).toBeUndefined();
     expect(r.rows.find((x) => key(x.up) === 'rank:edge')!.wait).toBe(60);
     expect(r.rows.find((x) => key(x.up) === 'tier:weapon')!.better).toBe(false);
     // Paid for now, Edge leads.
@@ -256,6 +259,16 @@ describe('upgrade search', () => {
     expect(rows.level.better || rows.level.unsure).toBe(false);
     expect(rows['skill:cleave'].unsure).toBe(true);
     expect(rows['tier:weapon'].unsure).toBe(false);
+  });
+
+  it('names every place for a level’s point that luck cannot tell apart', () => {
+    // The level gains a room wherever its point goes, give or take a swing of each place's own.
+    const search = searchUpgrades(4, start, [{ kind: 'level' }], { points: false });
+    let step = search.next([]);
+    while (!step.done) step = search.next(step.value.wants.map((w) => onDice(w.from, w.climbs, (n) => 5 + shared(n) + (w.upgrade ? 1 + ((n + w.points.power + 2 * w.points.health) % 3) * 0.4 : 0))));
+    const [row] = step.value.rows;
+    expect(row.better).toBe(true);
+    expect([(row.up as { point: string }).point, ...row.alike!].sort()).toEqual([...STAT_IDS].sort());
   });
 
   it('imagines each upgrade in a real climb', () => {

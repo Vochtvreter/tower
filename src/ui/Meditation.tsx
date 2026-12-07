@@ -13,7 +13,7 @@ import { SMALL, goalFigure, goalScore, meditationProblem, meditationTowers } fro
 import type { Goal, Points, Why } from '../game/optimize';
 import { hero, upgradeName, boughtSince } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
-import type { Character, ClassId } from '../game/types';
+import type { Character, ClassId, PointId } from '../game/types';
 import { POINT_IDS, STAT_IDS } from '../game/types';
 import {
   SHOW_SECONDS,
@@ -163,9 +163,17 @@ function upIcon(up: Upgrade, c: Character): string {
 }
 
 /** An upgrade's name as the list says it: "Edge 7", "Level 15", "Train → Cleave 4", "Train ×2 → Rend". */
-function upText(up: Upgrade, c: Character): string {
+function upText(up: Upgrade, c: Character, withPoint = true): string {
   const { name, trains } = upgradeName(up, c);
-  return trains === 0 ? name : trains === 1 ? `Train → ${name}` : `Train ×${trains} → ${name}`;
+  const named = withPoint && up.kind === 'level' && up.point ? `${name} · ${STAT_INFO[up.point].name}` : name;
+  return trains === 0 ? named : trains === 1 ? `Train → ${named}` : `Train ×${trains} → ${named}`;
+}
+
+/** Where a level's new point goes, in words, when the weighing chose: every place as good, when luck cannot tell them apart. */
+function pointText(up: Upgrade, alike: PointId[] = []): string | undefined {
+  if (up.kind !== 'level' || !up.point) return undefined;
+  const names = [up.point, ...alike].map((p) => STAT_INFO[p].name);
+  return names.length === 1 ? `Its point in ${names[0]}` : `Its point in ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}: alike`;
 }
 
 /** Minutes as the list says them. */
@@ -811,8 +819,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
     const gain = to - goalFigure(pts.start, goal)[0];
     rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, unsure: false, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
   }
-  const upRow = (up: Upgrade) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upText(up, named), bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
-  for (const r of answer.rows) rows.push({ ...upRow(r.up), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
+  const upRow = (up: Upgrade) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upText(up, named, false), sub: pointText(up), bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
+  for (const r of answer.rows) rows.push({ ...upRow(r.up), sub: pointText(r.up, r.alike), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
   for (const o of answer.out) rows.push({ ...upRow(o.up), figure: s0, gain: 0, error: 0, wait: null, need: o.need, worth: 0, better: false, unsure: false });
 
   const again = (solid: boolean) => (

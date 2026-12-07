@@ -340,6 +340,8 @@ export interface UpgradeRow {
   error: number;
   /** Climbs it was judged on. */
   climbs: number;
+  /** For a level: the other places for its point that luck cannot tell from its own (`up.point`). */
+  alike?: PointId[];
   /** Minutes of climbing before it can be paid; 0 when it can be now. */
   wait: number;
   /** The gain on the goal for every minute it takes to have it: `(figure − start) / (wait + a climb)`. */
@@ -457,6 +459,23 @@ function* within<T>(search: Generator<SearchStep, T, Tally[]>, [from, to]: [numb
   return step.value;
 }
 
+/**
+ * A level as the search weighs it: once for each place its new point could
+ * go for the goal (`searchIds`), so the answer says where to put it. Anything
+ * else, or a level that already names its point, is weighed as it is.
+ */
+function levelPoints(up: Upgrade, goal: Goal): Upgrade[] {
+  return up.kind === 'level' && !up.point ? searchIds(goal).map((point): Upgrade => ({ kind: 'level', point })) : [up];
+}
+
+/** Of the level's places for its point, only the one that does best (by `score`); everything else as it is. */
+function bestLevel<T extends Upgrade | { up: Upgrade }>(list: T[], score: (t: T) => number): T[] {
+  const upOf = (t: T): Upgrade => ('kind' in t ? t : t.up);
+  let best: T | null = null;
+  for (const t of list) if (upOf(t).kind === 'level' && (!best || score(t) > score(best))) best = t;
+  return list.filter((t) => upOf(t).kind !== 'level' || t === best);
+}
+
 /** A tally as income: what a climb earns a minute. */
 export function incomeOf(t: Tally): Income {
   const f = summarize(t);
@@ -491,12 +510,16 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   const minutesPerClimb = startTally().elapsed / startTally().climbs / 60;
   const out: PlanResult['out'] = [];
   const waits = new Map<string, number>();
+  const weighed: Upgrade[] = [];
   for (const up of candidates) {
     const wait = options.waitOf ? options.waitOf(up, income) : 0;
     if (wait === null) out.push({ up, need: options.needOf?.(up, income) ?? 'Not from this climb' });
-    else waits.set(upgradeKey(up), wait);
+    else
+      for (const each of levelPoints(up, goal)) {
+        waits.set(upgradeKey(each), wait);
+        weighed.push(each);
+      }
   }
-  const weighed = candidates.filter((up) => waits.has(upgradeKey(up)));
   const tryOf = (up: Upgrade, why: Why): Try => ({ points: pointsAfter(up, start), up, why });
   const worthOn = (gain: number, up: Upgrade) => gain / (waits.get(upgradeKey(up))! + minutesPerClimb);
 
@@ -528,10 +551,23 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   const gainSoFar = (up: Upgrade) => judged(up).gain;
   const byWorth = (ups: Upgrade[]) => [...ups].sort((a, b) => worthOn(gainSoFar(b), b) - worthOn(gainSoFar(a), a));
   const byGain = (ups: Upgrade[]) => [...ups].sort((a, b) => gainSoFar(b) - gainSoFar(a));
-  const worthLooking = weighed.filter((up) => decided.get(upgradeKey(up))?.verdict !== 'small');
-  const leaders = [...new Set([...byWorth(worthLooking).slice(0, KEEP), ...byGain(worthLooking).slice(0, KEEP)])];
+  // Where a level's point goes is a choice between near things, so every place still in
+  // the running is played to the last step before one is picked; the rest are not shown.
   const last = steps[steps.length - 1];
-  yield* trials.play([startTry, ...leaders.map((up) => tryOf(up, { kind: 'close' }))], last, [span * 0.75, span]);
+  const levels = weighed.filter((up) => up.kind === 'level');
+  const running = levels.filter((up) => decided.get(upgradeKey(up))?.verdict !== 'small');
+  yield* trials.play([startTry, ...running.map((up) => tryOf(up, { kind: 'close' }))], last, [span * 0.75, span * 0.85]);
+  const level = bestLevel(running.length ? running : levels, gainSoFar)[0] as Upgrade | undefined;
+  // The other places as good as the one picked, as far as luck can tell (on the same dice).
+  const alike = (running.length ? running : levels).filter((up) => {
+    if (up === level || !level) return false;
+    const g = gainOver(mineOf(level)!, mineOf(up)!, goal);
+    return g.gain - 2 * g.error <= 0;
+  });
+  const shownUps = weighed.filter((up) => up.kind !== 'level' || up === level);
+  const worthLooking = shownUps.filter((up) => decided.get(upgradeKey(up))?.verdict !== 'small');
+  const leaders = [...new Set([...byWorth(worthLooking).slice(0, KEEP), ...byGain(worthLooking).slice(0, KEEP)])];
+  yield* trials.play([startTry, ...leaders.map((up) => tryOf(up, { kind: 'close' }))], last, [span * 0.85, span]);
 
   // The points, on the climber as they are.
   let points: SearchResult | null = null;
@@ -549,7 +585,7 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   const startF = summarize(startFresh);
   const [startValue] = goalFigure(startF, goal);
   const startAll = merge(startTally(), startFresh);
-  const rows: UpgradeRow[] = weighed.map((up) => {
+  const rows: UpgradeRow[] = shownUps.map((up) => {
     const key = tryKey(pointsAfter(up, start), up);
     const onFresh = trials.fresh.get(key);
     const all = onFresh ? merge(trials.seen.get(key)!.tally, onFresh.tally) : trials.seen.get(key)!.tally;
@@ -557,7 +593,9 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
     // A verdict stands unless the upgrade was played on after it (closer, or on fresh dice).
     const had = decided.get(upgradeKey(up));
     const v = had && had.climbs === g.climbs ? had.verdict : verdictOf(g, startValue);
-    return { up, figure: startValue + g.gain, error: g.error, climbs: g.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(g.gain, up), better: v === 'better', unsure: v === null };
+    const row: UpgradeRow = { up, figure: startValue + g.gain, error: g.error, climbs: g.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(g.gain, up), better: v === 'better', unsure: v === null };
+    if (up === level && alike.length) row.alike = alike.map((a) => (a.kind === 'level' ? a.point! : 'health'));
+    return row;
   });
   rows.sort(rowOrder);
 
@@ -592,7 +630,7 @@ export function rowsSoFar(start: Tally, tried: { up: Upgrade; tally: Tally }[], 
     const v = verdictOf(g, s);
     rows.push({ up, figure: s + g.gain, error: g.error, climbs: g.climbs, wait, worth: g.gain / (wait + minutesPerClimb), better: v === 'better', unsure: v === null });
   }
-  return rows.sort(rowOrder);
+  return bestLevel(rows, (r) => r.figure).sort(rowOrder);
 }
 
 /** Run a whole meditation here and now, playing every climb in turn. For tests and scripts. */

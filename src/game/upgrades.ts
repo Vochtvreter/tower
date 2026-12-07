@@ -17,7 +17,8 @@ import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, pieceCap, tier
  * the training for the skill points it needs, if the points are not in hand.
  */
 export type Upgrade =
-  | { kind: 'level' }
+  /** A level; `point` is where its new point goes, when the weighing chose (meditation tries each). */
+  | { kind: 'level'; point?: PointId }
   | { kind: 'rank'; line: string }
   | { kind: 'tier'; piece: Piece }
   | { kind: 'skill'; skill: string }
@@ -46,7 +47,7 @@ export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gea
 export function upgradeKey(up: Upgrade): string {
   switch (up.kind) {
     case 'level':
-      return 'level';
+      return up.point ? `level:${up.point}` : 'level';
     case 'rank':
       return `rank:${up.line}`;
     case 'tier':
@@ -252,13 +253,18 @@ export function imagine(save: Save, up: Upgrade): void {
 
 /**
  * The points to climb with once an upgrade is bought: a level gives
- * `POINTS_PER_LEVEL` more, placed in the stats `points` already favours (by
- * their shares, the most-held first), so the level is weighed with its point
- * in use; anything else leaves the points as they are.
+ * `POINTS_PER_LEVEL` more, in its `point` when it names one, else placed in
+ * the stats `points` already favours (by their shares, the most-held first),
+ * so the level is weighed with its point in use; anything else leaves the
+ * points as they are.
  */
 export function pointsAfter(up: Upgrade | null, points: Record<PointId, number>): Record<PointId, number> {
   if (up?.kind !== 'level') return points;
   const out = { ...points };
+  if (up.point) {
+    out[up.point] += POINTS_PER_LEVEL;
+    return out;
+  }
   const order = [...POINT_IDS].sort((a, b) => points[b] - points[a]);
   for (let i = 0; i < POINTS_PER_LEVEL; i++) out[order[i % order.length]]++;
   return out;
