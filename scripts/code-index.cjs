@@ -26,6 +26,7 @@ const FOLDERS = [
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
   ['src/ui', 'Preact components and the pixel art of figures and icons.'],
+  ['src/ui/room', 'The room view\'s parts: its scenery, the plate over it and the readouts under it, drawn with the page; and what moves with the climb (the enemy, the climber\'s plate, the action bar, the room\'s jolts), which redraws itself every frame (`useFrame`).'],
   ['src/ui/towers', 'Each later tower\'s monsters as Lantern-lit figures.'],
   ['src/ui/scenery', 'The rooms\' and the tower map\'s scenery, painted once at startup.'],
   ['src/ui/scenery/towers', 'Each later tower\'s own scenery pieces.'],

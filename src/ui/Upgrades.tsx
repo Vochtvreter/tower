@@ -33,7 +33,7 @@ import {
 import type { StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, viewUpgrades } from '../store';
+import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
@@ -108,13 +108,15 @@ export function Upgrades() {
 
 /** How the climb behind the window is going, so upgrading never hides a fall. Drawn every frame. */
 function LiveStrip() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
   const run = game.run;
   if (!run) return null;
   const max = heroStatsNow().maxHp;
   const head = run.phase === 'gate' ? 'At the gate' : run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
   return (
-    <div class={`upg-live ${run.phase}`} role="status" aria-label={`${head}${run.phase === 'gate' ? '' : `, floor ${run.floor + 1}`}`}>
+    <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}${run.phase === 'gate' ? '' : `, floor ${run.floor + 1}`}`}>
       <span class="upg-lbl">{head}</span>
       {run.phase === 'gate' ? (
         <span class="dim">Waiting to climb.</span>

@@ -57,7 +57,7 @@ function advance() {
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
     acc = 0;
     heard = soundSnap(game);
-    redrawFrame(cameraStepped);
+    redrawFrame(false, cameraStepped);
     return;
   }
 
@@ -98,7 +98,7 @@ function advance() {
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
   if (settings.sound && !document.hidden && elapsed < 0.5 && !catchingUp) for (const name of sounds) play(name, game.save.speed);
-  redrawFrame(changed || cameraStepped);
+  redrawFrame(changed, cameraStepped);
 }
 
 export function startLoop() {
