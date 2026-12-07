@@ -113,6 +113,17 @@ the per-band prices, `TIER_BOSS` and `TIER_BONUS`, and the Knight's bosses
 (already a wall before this). A player who pushes on without farming plays a
 different curve; nothing measures that yet.
 
+Gear stops growing partway up the Needle. At Drowned (tier 4) a piece's
+lines stop at rank 25, the top of the Needle's band, and the ranks past it
+(26 to 40) need Ascended, which costs Corona Embers, the Needle's own boss
+drop: so nothing opens them before the Needle is cleared. Before tiers those
+ranks could be bought in the Needle. Bot, 6 seeds a class: the Knight has
+every line at 25 by 233 to 344 minutes of a 379 to 490 minute climb (one
+line is there on arrival) and ends it holding 1.6 to 2.4 million gold; the
+Spellwright has six of seven at 25 by 175 to 240 minutes of 322 to 401 (the
+seventh stops at 22 to 24) and holds 0.5 to 1.3 million. This is most of why
+gear carries 4% of the Knight's Needle (was 9%).
+
 The last tier (Ascended, the Needle's, which opens the ranks past every
 band) wears the piece's last look: it has no art of its own.
 
