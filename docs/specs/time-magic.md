@@ -296,3 +296,9 @@ and with gear for the same stock.
   - Warping: the swirl flows out of the lower bulb, not the crown. It is
     kept calm, without being flashy: softer arms and fainter rings, less
     bending, fewer motes and no white flashes.
+- 2026-12-07: the warp swirls up out of the glass (owner). A helix of
+  motes climbs from the lower bulb, through the neck and the empty upper
+  bulb, out of the crown. Above it, a column winds upward, widening and
+  swaying as it climbs, then comes apart: soft veils curl off it to both
+  sides and drift across the sky, and motes spill out and fade. The
+  spiral arms and rings are gone.
