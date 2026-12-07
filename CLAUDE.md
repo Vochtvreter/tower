@@ -547,11 +547,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
   mid-fight is a small `useFrame` part, never a reason to redraw the page.
-  Keep per-frame work small. A frame is at most a 60th of a second: both
-  loops that draw (the game loop in `store/loop.ts`, the canvas loop in
-  `render/loop.ts`) ask `drawGate` (`src/frameRate.ts`) and skip the frames
-  a faster screen asks for in between; the climb keeps its own time, so
-  nothing is lost. Nothing is drawn that cannot be seen: the Upgrades window
+  Keep per-frame work small. The page draws 30 frames a second, or 60 with
+  Settings' "Smooth" motion (`frameRate`): both loops that draw (the game
+  loop in `store/loop.ts`, the canvas loop in `render/loop.ts`) ask
+  `drawGate` (`src/frameRate.ts`) and skip the frames the screen asks for in
+  between; the climb keeps its own time, so nothing is lost. Every frame the
+  page sends, the browser's compositor has to draw, and it is shared with
+  every other tab and window (`docs/graphics-performance.md`), so nothing may
+  change the page outside the frames the game draws: the game loop pauses
+  every CSS animation and transition and sets its time in each drawn frame,
+  the loops (`infinite`) only on a beat of `BEAT_HZ` a second (`keepTime` in
+  `src/beat.ts`; the camera's zoom on `.layer` and the meditation screen run
+  on their own). So a new CSS animation needs nothing special, but a value
+  that slides with the climb is eased in drawn frames (as `Bar` does with
+  `useSettle`), never with a CSS transition on something restyled every
+  frame, and nothing is animated from script with its own clock. Nothing is drawn that cannot be seen: the Upgrades window
   covers the whole screen, so the main screen under it is held and
   `.covered` (not painted), and the room's canvas stops whenever it is out of
   sight (`OUT_OF_SIGHT` in `store/redraw.ts`). A new full-screen window does the

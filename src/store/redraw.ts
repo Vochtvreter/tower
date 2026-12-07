@@ -136,9 +136,20 @@ export function redrawFrame(climbMoved: boolean, cameraStepped = false) {
     changes++;
     full = true;
   }
-  if (!climbMoved && !full) return;
+  if (!climbMoved && !full) {
+    if (!document.hidden) settle();
+    return;
+  }
   if (document.hidden) missedRedraw = true;
   else redraw(full);
+}
+
+/** Parts still easing towards where the climb left them (`useSettle`). */
+const settlers = new Set<() => void>();
+
+/** Give every part that is still easing its next frame, in a frame where nothing else redraws. */
+function settle() {
+  for (const fn of [...settlers]) fn();
 }
 
 /** Draw the page once it is back in view, if a redraw was skipped while it was hidden. */
@@ -168,6 +179,24 @@ export function useFrame(ref: RefObject<Element | null>) {
       frameListeners.delete(fn);
     };
   }, []);
+}
+
+/**
+ * For a part that eases from one value to the next in drawn frames (a live
+ * `Bar`): while `moving`, it is redrawn in the frames the page draws, even
+ * once the climb stops redrawing its parent, so it never stops halfway. Its
+ * parent's own redraws (`useFrame`) carry it while the climb moves.
+ */
+export function useSettle(moving: boolean) {
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    if (!moving) return;
+    const fn = () => setVersion((v) => (v + 1) % 1_000_000);
+    settlers.add(fn);
+    return () => {
+      settlers.delete(fn);
+    };
+  });
 }
 
 /** Re-render the calling component whenever the game or UI state changes. */
