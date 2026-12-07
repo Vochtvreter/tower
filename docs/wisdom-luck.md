@@ -116,8 +116,8 @@ Medians, change in time to clear against none:
   (ISSUES.md, "Levels carry most of every tower"), so more experience is more
   power, less what the points give up. Half a level to two more by the top.
 - **Luck does not speed the climb**: with a third of the points in it, gold
-  earned is up 16 to 80% a tower (more of it from the slower climbs), but the
-  bot spends only 57 to 76% of it in towers III and IV (78 to 93% without).
+  earned is up 13 to 82% a tower (more of it from the slower climbs), but the
+  bot spends only 57 to 76% of it in towers III and IV (78 to 89% without).
   Gear waits on materials more than gold (ISSUES.md, "Where each resource
   runs short"), gear carries a small share of most towers, and the points
   luck takes are fighting points. Luck pays as gold a minute, which is what
