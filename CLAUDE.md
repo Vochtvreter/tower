@@ -31,6 +31,14 @@ the test.
 evidence behind each. Read it at the start of a session. When you find an
 issue, add it there; when you fix one, remove its entry in the same commit.
 
+## Specs
+
+`docs/specs/` holds a spec for each larger feature before and while it is
+built: numbered requirements, the owner's open questions and a progress log
+(`docs/specs/README.md` says how they work). When you build from one, read
+it first, keep its progress log current as steps land, and when it is done
+move its lasting rules into this file and `README.md`.
+
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm test` / `npm run typecheck` / `npm run lint`
