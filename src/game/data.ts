@@ -116,7 +116,7 @@ export function growthNext(classId: ClassId, level: number): Record<StatId, numb
  * each second adds this share to an enemy's damage. Ending fights fast is a
  * defense of its own, which is the job health cannot do.
  */
-export let ENEMY_FURY = 0.03;
+export let ENEMY_FURY = 0.06;
 export let FURY_GRACE = 5;
 /** Fury stops growing here: an enemy never hits more than this many times as hard. */
 export let FURY_MAX = 2;
@@ -124,11 +124,12 @@ export let FURY_MAX = 2;
 /**
  * The hard enrage: an enemy still standing after this many seconds hits twice
  * as hard with every swing (the first twice, the next four times, ...), so no
- * fight lasts forever, even against mending the climber cannot outpace. Bot
- * climbs through every tower have no fight past about a minute, so it only
- * ends fights that have stalled.
+ * fight lasts forever, even against mending the climber cannot outpace. At
+ * 60 seconds (and half the fury) the Knight's best build was all health or
+ * all armor: his heals and Iron Will let him outlast anything, so killing
+ * faster bought nothing. At 40 a slow kill costs, and power has a job again.
  */
-export let ENRAGE_AFTER = 60;
+export let ENRAGE_AFTER = 40;
 
 /** How much harder an enemy hits after fighting for `age` seconds. */
 export function furyOf(age: number): number {
@@ -465,11 +466,13 @@ export let BAND_SIZE_SOFT = 1.4;
 /**
  * The top of each tower's band for the big stats, per class, as a multiple of
  * `TIER_SCALE`. Set so the two classes keep pace tower by tower
- * (docs/material-rework.md): they kill at very different rates.
+ * (docs/material-rework.md): they kill at very different rates. Each band
+ * must still end above the one before it (size x tier), or gear would shrink
+ * as it ranks up (a test checks).
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.77, 1.05, 2.15, 0.98],
-  spellwright: [2.63, 2.3, 2.66, 1.45, 1.98],
+  knight: [2.73, 3.03, 1.7, 2.3, 1.28],
+  spellwright: [2.63, 2.3, 2.66, 1.45, 2.3],
 };
 /** Gold all the ranks of a tower's band cost together. */
 export const BAND_GOLD = [25e3, 130e3, 260e3, 575e3, 3.6e6];
@@ -544,7 +547,7 @@ const ENEMY_DEFS = {
   scarab: { id: 'scarab', name: 'Gilded Scarab', hp: 0.9, power: 0.75, interval: 1.1, armor: [40, 10], xp: 1.3 },
   mummy: { id: 'mummy', name: 'Chained Mummy', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
   priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
-  king: { id: 'king', name: 'The Hanged King', hp: 3.6, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+  king: { id: 'king', name: 'The Hanged King', hp: 3.0, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 
   glass: { id: 'glass', name: 'Glass Shard', hp: 1.45, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
   eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
@@ -686,7 +689,7 @@ export let VENOM_STACKS = 3;
 /** The sea mends: share of an enemy's health regained per second; a boss mends half as fast. */
 export let MEND_RATE = 0.05;
 /** Seconds an Ember Glyph sears an enemy, holding off its mending. */
-export let SEAR_TIME = 3.5;
+export let SEAR_TIME = 4.5;
 /** The Weighing: how much more the heaviest stat counts, and less the lightest. */
 export let WEIGH = 0.25;
 /**
@@ -1091,7 +1094,7 @@ const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: nu
   fangs: { hp: 0.85 },
   beacon: { hp: 1.1 },
   ziggurat: { hp: 1.2 },
-  needle: { hp: 1.2, power: 0.85 },
+  needle: { hp: 1.3, power: 0.85 },
 };
 export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),

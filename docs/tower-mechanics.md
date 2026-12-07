@@ -158,8 +158,11 @@ the balance bot all see them. The Spire has none.
   ones never did).
 - **The sea mends (Beacon).** `MEND_RATE` (5%) of an enemy's health a second,
   half for a boss; held off by an open wound (Rend), a burn (Wildfire), or
-  `SEAR_TIME` (2 s) after an Ember Glyph. 3% with a 3 s sear barely slowed
-  anyone, since Ember Glyph and Rend hold it off most of the time.
+  `SEAR_TIME` (4.5 s) after an Ember Glyph. 3% with a 3 s sear barely slowed
+  anyone, since Ember Glyph and Rend hold it off most of the time. At 2 s
+  after the gear rework the Spellwright took three times as long as the
+  Knight here, and at 3.5 s every point in speed (more glyphs) beat an even
+  split.
 - **The Weighing (Ziggurat).** The stat with the most points counts `WEIGH`
   (25%) more if no other stat ties it, and every stat that shares the fewest
   counts 25% less; an even split is left alone. The first version only

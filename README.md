@@ -64,7 +64,7 @@ you shop.
 - **Stats.** Four stats, each with its own job. Experience from kills is
   banked, and a **level is bought** with it in the Upgrades window; nothing
   levels the climber for you. There are few of them: about 6 by the Spire's
-  top, 11 by the Fangs' and 25 to 30 by the Needle's, with 35 the highest in
+  top, 12 by the Fangs' and 30 to 33 by the Needle's, with 35 the highest in
   these towers, each costing more than the last. A level gives the class's
   growth in every stat (a little more every level; the Knight grows more
   health and armor, the Spellwright more power and speed) and one stat point.
@@ -85,10 +85,10 @@ you shop.
   - **Speed**: hits per second, and skills come back a little sooner too, by the
     fourth root of how much faster you are than your class's base speed.
 
-  After the first 5 seconds of a fight, enemies hit 3% harder for every
+  After the first 5 seconds of a fight, enemies hit 6% harder for every
   second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. A fight that
-  runs past a minute enrages the enemy: from then on every blow hits twice as
+  runs past 40 seconds enrages the enemy: from then on every blow hits twice as
   hard as the last, so no fight goes on forever. Gear can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
