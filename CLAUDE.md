@@ -230,22 +230,31 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
-- Meditation (`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`)
-  is the one place the game looks for a build for the player: stat points
-  (`searchPoints`; the four stats and the goal's own boon, `searchIds`), for a goal the player picks (`Goal`: deeper,
+- Meditation (`src/game/optimize.ts`, `src/game/upgrades.ts`, `src/meditating.ts`,
+  `src/ui/Meditation.tsx`) is the one place the game looks for what to aim
+  for next for the player, for a goal the player picks (`Goal`: deeper,
   experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
-  gate between climbs (the
-  climb waits while `ui.meditation` is set; the main screen underneath is
-  inert and held). The search generators only ask for climbs and never play
-  one, so tests feed them made-up tallies; every want says why it is played
-  (`Why`), which is what the screen puts into words. `src/meditating.ts`
-  plays them on its own pool of forecast workers and keeps a log of every
-  batch; the screen replays that log at a pace the eye can follow
-  (`SHOW_SECONDS`), so what it shows is what the search looked at, in order.
-  The answer is a suggestion: the player's "Use these points" places them
-  and opens the Upgrades window on the Character page; it never applies
-  itself. It has its own tune (`meditation` in `tunes.ts`, picked by
-  `tuneFor` while `ui.meditation` is set).
+  gate between climbs (the climb waits while `ui.meditation` is set; the main
+  screen underneath is inert and held). It weighs what the player chose
+  (`WeighChoices`): every upgrade (`Upgrade`: a level, a gear rank, a reforge,
+  a skill rank or alteration with the training it takes; `upgradesOf`) is
+  imagined bought with its price unpaid (`imagine`, which a test holds equal
+  to buying it) and ranked by worth, its gain over the wait until it can be
+  paid (`costOf`, `waitFor` from what a climb brings) plus a climb
+  (`searchUpgrades`, `UpgradeRow`); and the stat points (`searchPoints`; the
+  four stats and the goal's own boon, `searchIds`). The search generators only
+  ask for climbs and never play one, so tests feed them made-up tallies;
+  every want says why it is played (`Why`, and its `upgrade`), which is what
+  the screen puts into words. `src/meditating.ts` plays them on its own pool
+  of forecast workers and keeps a log of every batch; the screen replays that
+  log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
+  the search looked at, in order. The answer is a suggestion: "Show" opens
+  the Upgrades window on the upgrade, "Use" places the points (and opens the
+  Character page); it never buys or applies itself. The last answer is kept
+  for the page's life (`kept`, not in the save) with the climber as it was,
+  so meditating again shows it and what was bought since (`changedSince`).
+  It has its own tune (`meditation` in `tunes.ts`, picked by `tuneFor` while
+  `ui.meditation` is set).
 - The meditation scene is pixel art at one size (355x200, four design pixels
   to an art pixel at 1420x800), painted by the Python scripts in
   `scripts/meditation-art/` (`make.sh`; needs Pillow) into PNGs in

@@ -348,6 +348,9 @@ export interface UpgradeRow {
   better: boolean;
 }
 
+/** The answer's order: the upgrades that beat the climber as they are by more than luck first, each part by worth. */
+export const rowOrder = (a: UpgradeRow, b: UpgradeRow) => Number(b.better) - Number(a.better) || b.worth - a.worth;
+
 /** What the planner found: every upgrade weighed (best worth first), the climber as they are, and the points. */
 export interface PlanResult {
   /** The climber as they are, on the deciding climbs. */
@@ -464,7 +467,7 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
     const gain = v - b;
     return { up, figure: startValue + gain, error: e, climbs: mine.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(gain, up), better: gain > 0 && differs(v, b, e, be) };
   });
-  rows.sort((a, b) => b.worth - a.worth);
+  rows.sort(rowOrder);
 
   // The points' answer, judged on fresh dice against the start as `searchPoints` would.
   if (points) {
@@ -496,7 +499,7 @@ export function rowsSoFar(start: Tally, tried: { up: Upgrade; tally: Tally }[], 
     const [v, e] = goalFigure(summarize(tally), goal);
     rows.push({ up, figure: v, error: e, climbs: tally.climbs, wait, worth: (v - s) / (wait + minutesPerClimb), better: v > s && differs(v, s, e, se) });
   }
-  return rows.sort((a, b) => b.worth - a.worth);
+  return rows.sort(rowOrder);
 }
 
 /** Run a whole meditation here and now, playing every climb in turn. For tests and scripts. */

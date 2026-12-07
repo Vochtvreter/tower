@@ -2,7 +2,8 @@
 
 The design work for turning meditation into the game's Monte Carlo planner:
 it already finds where stat points go; this adds which upgrade to aim for
-next, and the way to a goal. **Nothing here is built yet.** The mockups are in
+next, and the way to a goal. **The simple version is built** (2026-12-07,
+build plan below); the aims, paths and odds are not. The mockups are in
 `docs/designs/meditation-planner/` (open `index.html` from disk).
 
 ## Handoff (read this first after a context reset)
@@ -25,10 +26,15 @@ decisions log below current with every step, and commit it with the step.
 - Wisdom and luck are in (save version 13, Character page rows, meditation
   moves the goal's own one, `npm run balance` checks no dump wins). Build
   step 1 (drops in forecasts) came with them.
-- Next: build step 2 onward, step by step, each step with its tests,
-  ticking the steps off here. Points in `Points`/`Build` are now
-  `Record<PointId, number>` (six keys). `main` is
-  merged (19ede34).
+- **Built (2026-12-07): the simple version, steps 1 to 9.** Meditation weighs
+  the points and every upgrade (level, gear ranks, reforges, skill ranks and
+  alterations with their training) for a goal, shows the answer (the upgrade
+  worth the most, the points, every upgrade a row a tap into the Upgrades
+  window) and keeps it. Looked at in the browser at 1420x800, 1920x1080 and
+  4:3 with bot saves (Knight in the Beacon, Spellwright in the Fangs, Knight at
+  level 2). Next, when the owner asks: the "Later" frames (aims, paths, odds),
+  or a price for meditation. Points in `Points`/`Build` are
+  `Record<PointId, number>` (six keys).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
   refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
   `actions.ts` (`sim.ts` still re-exports them); `<Sprite>` moved to
@@ -454,6 +460,9 @@ the bot's buying rules in the game, the price.
   point. Design and measurements in `docs/wisdom-luck.md`: a share of the
   points with a knee at a third, 25% at most each; the bot leaves them at 0
   for now so pacing is unchanged; meditation moves the goal's own one.
+- 2026-12-07: the simple version is built (build plan, steps 2 to 9). Rows
+  that are no better than yours beyond luck sort after those that are, so a
+  cheap upgrade within luck never sits on top of the list.
 
 ## Build plan (the simple version)
 
@@ -491,23 +500,23 @@ it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
    its figure, spread, wait and worth (`(figure − start) / (wait + a
    climb)`), sorted by worth; the points answer as today. Tests with made-up
    tallies, as `optimize.test.ts` does.
-5. [ ] **Running it and keeping it.** `src/meditating.ts`: the config gains
+5. [x] **Running it and keeping it.** (`kept` holds the last answer with the climber as it was; `changedSince` in `upgrades.ts` names what was bought since, tested there; `wakeEarly` ranks what was scanned with `rowsSoFar`.) `src/meditating.ts`: the config gains
    the Weigh choices; it runs `searchUpgrades`; the answer is kept when the
    player rises (not cleared by `riseFromMeditation` or "Use"), with what the
    climber was then (level, ranks, skills, reforges, points) so the screen
    can say "Since: Edge 7 · Level 15" and tick what was bought. Kept for the
    page's life, not in the save. Tests for the "since" list.
-6. [ ] **Setup screen.** `Meditation.tsx` `Choices` → the new panel (For, In,
+6. [x] **Setup screen.** (Tiles say what is ready from the climber's forecast income; a kind with nothing to weigh is off. `meditationProblem(g, weigh)` says "Nothing to weigh yet." when nothing chosen can be weighed.) `Meditation.tsx` `Choices` → the new panel (For, In,
    Weigh tiles with what is ready, depth, "More choices" column), every
    control a `tipProps` tip, 56 px hit areas. `meditationProblem` becomes
    "nothing to weigh" rather than "no points".
-7. [ ] **Calculating.** `Vision`: rows can be upgrades (icon, name); the
+7. [x] **Calculating.** (Points-only meditations keep the old stages, renamed Yours, Around, Closer, Fine-tune, Make sure.) `Vision`: rows can be upgrades (icon, name); the
    question is the upgrade; the explaining sentences go to tips; the stages
    are Yours, Each one, Closer, Points, Make sure.
-8. [ ] **Answer, kept answer and states.** `Found` → the answer (top
+8. [x] **Answer, kept answer and states.** (Rows that beat yours beyond luck come first, each part by worth (`rowOrder`); a dash in Worth means within luck. The kept answer shows in full until something is bought or the points move, then as in frame 5.) `Found` → the answer (top
    upgrade, Show / Again / Rise, the points strip, the list); Show and a row's
    tap open the Upgrades window on that piece or skill (`ui.upgrades.gear` /
    `.skill`); the kept view; the six states.
-9. [ ] **Look at it.** `npm run build`, `npm run preview`, play to a gate,
+9. [x] **Look at it.** `npm run build`, `npm run preview`, play to a gate,
    meditate at 1420x800 and 1920x1080, every state that can be reached;
    update CLAUDE.md's Meditation paragraph and `npm run index`.

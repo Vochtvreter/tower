@@ -1089,16 +1089,18 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-answer > .med-tag.dim { font-family: var(--body); font-size: 20px; letter-spacing: 0; text-transform: none; padding: 6px 12px; }
 .med-thought .med-tag { animation: medPop .35s steps(3, end); }
 .med-right .med-q, .med-left .med-q { margin-left: 8px; }
-.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px 150px 150px minmax(0, 1fr); align-items: center; gap: 0 10px; }
+.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px 140px 110px minmax(0, 1fr); align-items: center; gap: 0 10px; }
 .med-wrow .label { font-size: 18px; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.med-wrow .bar { position: relative; height: 20px; }
+.med-wrow .med-bar { position: relative; height: 20px; }
 .med-wrow .axis { position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: rgba(194, 190, 219, .12); }
 .med-wrow .halo { position: absolute; top: 6px; height: 8px; opacity: .28; transition: left .3s ease, width .3s ease; }
 .med-wrow .mark { position: absolute; top: 2px; width: 4px; height: 16px; transition: left .3s ease; }
-.med-wrow b { font-family: var(--pix); font-size: 11px; text-align: right; white-space: nowrap; }
+.med-wrow b { font-weight: 400; font-size: 19px; text-align: right; white-space: nowrap; text-shadow: var(--shade); }
 .med-wrow:not(.lit) { opacity: .8; }
-.med-wrow.here::before { content: ''; position: absolute; left: -14px; top: 14px; width: 6px; height: 6px; transform: rotate(45deg); background: #c2bedb; box-shadow: 0 0 8px #c2bedb; }
+.med-wrow.cur::before { content: ''; position: absolute; left: -14px; top: 14px; width: 6px; height: 6px; transform: rotate(45deg); background: #c2bedb; box-shadow: 0 0 8px #c2bedb; }
 .med-stage-row > span[aria-describedby], .med-stage-row > span { cursor: default; }
+.med-right { width: 420px; isolation: isolate; }
+.med-right::before { content: ''; position: absolute; z-index: -1; inset: -40px -60px -50px -70px; background: radial-gradient(closest-side, rgba(9, 8, 18, .8) 55%, rgba(9, 8, 18, 0)); pointer-events: none; }
 .med-veil.deep { background: rgba(7, 6, 13, .82); }
 .med-state { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -60%); width: 900px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
 .med-state .big { font-size: 52px; color: #dcd8f0; text-shadow: var(--glow); }
@@ -1110,7 +1112,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-answer .med-buttons { margin-top: 4px; gap: 16px; }
 .med-buttons .med-solid { height: 56px; min-width: 112px; font-size: 13px; letter-spacing: 2px; }
 .med-ptsrow { position: absolute; width: 660px; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 0 0 14px; font-size: 22px; background: rgba(20, 18, 34, .75); box-shadow: inset 0 0 0 2px #2a2640; }
-.med-ptsrow .name { color: #dcd8f0; text-shadow: var(--shade); }
+.med-ptsrow .med-name-cell { color: #dcd8f0; text-shadow: var(--shade); }
 .med-ptsrow .med-dim { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .med-ptsrow .to { margin-left: auto; color: var(--acc-hi); white-space: nowrap; }
 .med-list { position: absolute; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
@@ -1120,13 +1122,13 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-lrow.head { height: 30px; cursor: default; }
 .med-lrow.head .med-label { margin: 0; }
 .med-lrow.top { background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--acc); }
-.med-lrow .name { color: #dcd8f0; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.med-lrow.top .name { color: var(--acc-hi); }
-.med-lrow > .bar { position: relative; height: 30px; }
-.med-lrow .bar .axis { position: absolute; left: 0; width: var(--bar); top: 14px; height: 2px; background: rgba(154, 148, 196, .18); }
-.med-lrow .bar .from { position: absolute; top: 7px; width: 2px; height: 16px; background: #6c9bf0; opacity: .8; }
-.med-lrow .bar .halo { position: absolute; top: 10px; height: 10px; border-radius: 6px; opacity: .4; }
-.med-lrow .bar .mark { position: absolute; top: 6px; width: 4px; height: 18px; }
+.med-lrow .med-name-cell { color: #dcd8f0; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-lrow.top .med-name-cell { color: var(--acc-hi); }
+.med-lrow > .med-bar { position: relative; height: 30px; }
+.med-lrow .med-bar .axis { position: absolute; left: 0; width: var(--bar); top: 14px; height: 2px; background: rgba(154, 148, 196, .18); }
+.med-lrow .med-bar .from { position: absolute; top: 7px; width: 2px; height: 16px; background: #6c9bf0; opacity: .8; }
+.med-lrow .med-bar .halo { position: absolute; top: 10px; height: 10px; border-radius: 6px; opacity: .4; }
+.med-lrow .med-bar .mark { position: absolute; top: 6px; width: 4px; height: 18px; }
 .med-lrow .fig { position: absolute; left: calc(var(--bar) + 12px); top: 2px; font-weight: 400; white-space: nowrap; color: #dcd8f0; text-shadow: var(--shade); }
 .med-lrow.top .fig { color: var(--acc-hi); }
 .med-lrow .wait { color: #9a94c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; }

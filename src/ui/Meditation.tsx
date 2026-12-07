@@ -636,7 +636,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const highest = Math.max(...means, 0);
   const lo = goal === 'depth' ? Math.max(0, Math.floor(lowest - 1)) : Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02);
   const hi = goal === 'depth' ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
-  const xOf = (d: number) => ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 150;
+  const xOf = (d: number) => ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 110;
 
   const stages = stageList(m);
   const stageAt = Math.max(
@@ -751,12 +751,12 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           const isBest = best?.key === t.key;
           const color = isStart ? '#6c9bf0' : isBest ? look.accent : '#9a94c4';
           return (
-            <div key={t.key} class={`med-wrow ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'here' : ''}`}>
+            <div key={t.key} class={`med-wrow ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'cur' : ''}`}>
               {icon(t, 20)}
               <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })}>
                 {label(t)}
               </span>
-              <span class="bar">
+              <span class="med-bar">
                 <i class="axis" />
                 <i class="halo" style={css({ left: Math.round(xOf(d - w)), width: Math.max(4, Math.round(xOf(d + w) - xOf(d - w))), background: color, boxShadow: `0 0 12px ${color}` })} />
                 <i class="mark" style={css({ left: Math.round(xOf(d)) - 2, background: color, boxShadow: `0 0 10px ${color}` })} />
@@ -956,7 +956,7 @@ function AnswerView({ answer, goal, towerId, weigh, kept }: { answer: Answer; go
       {top && ptsBetter && (
         <div class="med-ptsrow" style={css({ left: Math.round(width / 2 - 330), top: 250 })}>
           <PointsIcon size={26} />
-          <span class="name">Points</span>
+          <span class="med-name-cell">Points</span>
           <span class="med-dim">{pointsMoved(pts!.points, c.points)}</span>
           <span class="to">
             {fig(ptsFrom)} → {fig(ptsTo)}
@@ -1026,8 +1026,8 @@ function UpgradeList({
         return (
           <button type="button" key={JSON.stringify(r.up)} class={`med-lrow ${isTop ? 'top' : ''} ${bought ? 'bought' : ''} ${stale && !bought ? 'stale' : ''}`} onClick={() => showUpgrade(r.up)}>
             <Sprite name={upIcon(r.up, named)} size={26} />
-            <span class="name">{upText(r.up, named)}</span>
-            <span class="bar">
+            <span class="med-name-cell">{upText(r.up, named)}</span>
+            <span class="med-bar">
               <i class="axis" />
               <i class="from" style={css({ left: Math.round(x(s0)) })} />
               {isRow && !bought && (

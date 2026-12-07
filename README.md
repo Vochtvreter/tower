@@ -176,22 +176,29 @@ you shop.
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
-  and meditate, for free: thousands of imagined climbs that look for a better
-  split of the stat points (wisdom too when it looks for experience, luck for
-  gold), for a tower of the player's choosing and as deeply as they like
-  (brief, deep, long). It is a Monte Carlo search: every build it tries is
-  judged by simulated climbs on the same dice as every other, starting from a
-  scan of the splits in quarters and walking from the best by moving points
-  between stats. Its finalists are played again on
-  fresh dice; a build nobody beats by more than luck is left as it is. The
+  and meditate, for free: thousands of imagined climbs that say what to aim
+  for next. The player picks what for (deeper, experience or gold a minute),
+  the tower, what may be weighed (the points, the next level, every gear
+  line's next rank, every skill rank and alteration with the training it
+  takes, reforges; "More choices" keeps gold or rares back and leaves lines or
+  skills out) and how deeply (brief, deep, long). It is a Monte Carlo search:
+  every upgrade is imagined bought, price unpaid, and judged by simulated
+  climbs on the same dice as the climber as they are; the best get a closer
+  look, the stat points are searched too (a scan of splits in quarters, then
+  moving points between stats; wisdom when it looks for experience, luck for
+  gold), and the finalists are played again on fresh dice. Each upgrade's
+  **worth** is how far it gets the climber for the wait: its gain over the
+  minutes until it can be paid (from what a climb brings) plus a climb. The
   screen shows what it is looking at: ghost climbers act out the imagined
-  climbs on a vision of the tower, the build being tried floats above the
-  climber in words ("What if 3 points move from Armor to Power?"), every build
-  weighed is listed best first with a glow for how sure, and the stages are
-  named underneath. A quick search is replayed at a pace the eye can follow
-  (at least 10, 20 or 40 seconds). "Use these points" places the answer and
-  opens the Upgrades window; nothing is put on until the player says so. The next climb waits until
-  the climber rises.
+  climbs on a vision of the tower, the upgrade being tried floats above the
+  climber ("Edge 7?", F7.1 → F7.9), everything weighed is listed best first
+  with a glow for how sure, and the stages are named underneath. On waking,
+  the upgrade worth the most is named big, with Show (it opens the Upgrades
+  window where it is bought), the points if moving them helps (Use places
+  them), and every upgrade weighed, a row a tap. Nothing is bought or placed
+  until the player says so. The answer is kept: meditating again shows it,
+  with what has been bought since. The next climb waits until the climber
+  rises.
 - **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map

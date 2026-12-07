@@ -179,7 +179,7 @@ describe('upgrade search', () => {
     expect(seen.some((s) => s.fresh && s.up === '')).toBe(true);
   });
 
-  it('ranks by worth: the gain for every minute it takes to have it', () => {
+  it('ranks by worth, those beyond luck first: the gain for every minute it takes to have it', () => {
     // Edge gains most, but only in an hour; the level and Cleave are there now.
     const { r } = run(ups, { 'rank:edge': 60 });
     expect(r.rows.map((x) => key(x.up))).toEqual(['level', 'skill:cleave', 'rank:edge', 'reforge:weapon']);
