@@ -1100,6 +1100,22 @@ export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number;
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
 );
 
+let tuningVersion = 0;
+
+/**
+ * Counts every change to a tuning number (`retuned`, called by each dial's
+ * setter in `tuning.ts`), so a figure worked out from them can be kept until
+ * one changes (`heroStats` does).
+ */
+export function tuningChanges(): number {
+  return tuningVersion;
+}
+
+/** Note that a tuning number changed. */
+export function retuned() {
+  tuningVersion++;
+}
+
 /**
  * Every single-number tuning constant above, by its name, with the family it
  * belongs to, for the tuning suite (`tuning.ts`). Only this module can assign

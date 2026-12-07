@@ -26,6 +26,7 @@ import {
   TOWERS,
   TOWER_ORDER,
   TOWER_TUNE,
+  retuned,
 } from './data';
 import { skillNumbers } from './skills';
 import { STAT_IDS } from './types';
@@ -96,8 +97,14 @@ function build(): Dial[] {
   return out;
 }
 
-/** Every dial, with the game's values as defaults (read when this module first loads, before anything is tuned). */
-export const DIALS: Dial[] = build();
+/** Every dial, with the game's values as defaults (read when this module first loads, before anything is tuned). Setting one notes the change (`retuned`), so figures kept from the old values are worked out again. */
+export const DIALS: Dial[] = build().map((d) => ({
+  ...d,
+  set: (v: number) => {
+    d.set(v);
+    retuned();
+  },
+}));
 const BY_ID = new Map(DIALS.map((d) => [d.id, d]));
 
 /** The dials whose id matches a pattern (`*` matches any run of characters, dots included). */

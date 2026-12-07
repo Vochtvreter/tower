@@ -3,10 +3,10 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { AVOID_CAP, BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
-import { STAT_IDS } from './types';
+import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled } from './skills';
 import { gearTotals } from './gear';
 
@@ -37,8 +37,49 @@ function curved(stat: StatId, total: number, base: number): number {
   return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
-/** The climber's stats, gear included; `rule` is the tower's, for rules that change stats (the Weighing). */
+/**
+ * The climber's stats, gear included; `rule` is the tower's, for rules that
+ * change stats (the Weighing). A climb asks for them every tick, but they
+ * change only when the climber does (a level, a point, a gear rank or
+ * reforge, another skill rank set) or a tuning number does, so the last
+ * answer for each climber is kept and given again until then. The answer is
+ * shared: read it, never change it.
+ */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
+  const kept = KEPT.get(c);
+  if (kept && kept.ranks === c.skillRanks && sameInputs(kept.inputs, c, rule)) return kept.stats;
+  const stats = workOutStats(c, rule);
+  KEPT.set(c, { inputs: inputsOf(c, rule), ranks: c.skillRanks, stats });
+  return stats;
+}
+
+/** The last stats worked out for each climber, with what they were worked out from. */
+const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
+const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
+
+/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces). */
+function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
+  const out = [tuningChanges(), RULES.indexOf(rule), c.level];
+  for (const stat of STAT_IDS) out.push(c.points[stat]);
+  for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
+  for (const piece of PIECES) out.push(c.reforged[piece] ?? 0);
+  return out;
+}
+
+/** Whether a climber's inputs are still those kept, without building them anew. */
+function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): boolean {
+  if (kept[0] !== tuningChanges() || kept[1] !== RULES.indexOf(rule) || kept[2] !== c.level) return false;
+  let i = 3;
+  for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
+  const lines = GEAR_LINES[c.classId];
+  if (kept.length !== i + lines.length + PIECES.length) return false;
+  for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
+  for (const piece of PIECES) if (kept[i++] !== (c.reforged[piece] ?? 0)) return false;
+  return true;
+}
+
+/** The climber's stats worked out from scratch (`heroStats` keeps them). */
+function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
   // What the class starts with, what its levels have grown and what the gear gives; each point then adds a share of the lot.
   const grown = growthAt(c.classId, c.level);
