@@ -1,5 +1,8 @@
 # Meditation goals: what time is for
 
+The planner that grows out of this (what to buy next, the way to a goal) is
+designed in `docs/meditation-planner.md`.
+
 A design for the Upgrades rework (`docs/material-rework.md`). Built so far:
 the goals Deeper, Experience and Gold (`Goal` in `src/game/optimize.ts`, the
 "What for" row on the meditation screen). Not built: material and upgrade

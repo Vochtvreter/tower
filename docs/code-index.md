@@ -404,7 +404,7 @@ Tools run from the command line.
 - **balance.cjs** (163 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (81 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
-- **code-index.cjs** (267 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (268 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
@@ -448,9 +448,16 @@ Notes and audits.
 - **drop-economy.md**: Drop economy: materials, drops and upgrade costs
 - **material-rework.md**: Material rework: does it work, and is it better?
 - **meditation-goals.md**: Meditation goals: what time is for
+- **meditation-planner.md**: Meditation as a planner: designs for "what to buy next"
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
 - **tuning-suite.md**: Tuning suite: a plan
+
+## docs/designs/meditation-planner/
+
+Mockups for `docs/meditation-planner.md` (open `index.html` from disk): the terrace art as captured from the game, and the game's fonts. Not part of the game.
+
+- 3 images: scene-knight-deep, scene-knight, scene-spellwright-deep
 
 ## .github/workflows/
 

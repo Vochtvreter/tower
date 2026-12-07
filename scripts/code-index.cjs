@@ -35,6 +35,7 @@ const FOLDERS = [
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved rework-sim and balance runs.'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],
   ['docs', 'Notes and audits.'],
+  ['docs/designs/meditation-planner', 'Mockups for `docs/meditation-planner.md` (open `index.html` from disk): the terrace art as captured from the game, and the game\'s fonts. Not part of the game.'],
   ['.github/workflows', 'CI: Check on every branch push and pull request; Deploy on `main`.'],
 ];
 

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meditation as a planner: designs</title>
+<!-- Mockups for docs/meditation-planner.md. Static: nothing here runs the game. Each frame is the game's 1420x800 stage, on the real terrace art. -->
+<style>
+@font-face { font-family: 'Silkscreen'; font-weight: 400; src: url(silkscreen-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; src: url(silkscreen-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Jersey 10'; src: url(jersey-10-latin-400-normal.woff2) format('woff2'); }
+:root {
+  --pix: 'Silkscreen', ui-monospace, monospace; --body: 'Jersey 10', system-ui, sans-serif;
+  --ink: #0b0a14; --night: #07060d; --soft: #dcd8f0; --dim: #9a94c4; --label: #7d76a6;
+  --acc: #ffb84a; --acc-soft: rgba(255,184,74,.45); --acc-hi: #ffe9a8; --acc-lo: #d98a2b; --you: #6c9bf0;
+  --hp: #e5484d; --ar: #6c9bf0; --pw: #ffb84a; --sp: #8be05c; --cr: #ffd166; --rg: #3fe0c5;
+  --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #14121f; color: var(--soft); font-family: var(--body); font-size: 20px; }
+header.page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 8px; }
+header.page h1 { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); margin: 0 0 12px; text-transform: uppercase; }
+header.page p, .note p, .note li { color: var(--dim); line-height: 1.25; margin: 6px 0; }
+header.page b, .note b { color: var(--soft); font-weight: 400; }
+section.design { max-width: 1460px; margin: 40px auto; padding: 0 20px; }
+section.design h2 { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; color: var(--acc-hi); margin: 0 0 6px; text-transform: uppercase; }
+section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10px; }
+.note { max-width: 1100px; margin: 0 0 12px; }
+.note ul { margin: 4px 0; padding-left: 22px; }
+.fit { width: 100%; aspect-ratio: 1420 / 800; position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 2px #2a2640, 0 10px 30px rgba(0,0,0,.5); }
+.frame { position: absolute; left: 0; top: 0; width: 1420px; height: 800px; transform-origin: 0 0; overflow: hidden; background: var(--night); line-height: 1; -webkit-font-smoothing: antialiased; }
+.scene { position: absolute; left: 0; top: 0; width: 1420px; height: 800px; image-rendering: pixelated; }
+
+/* the game's meditation vocabulary (src/styles.css, .med-*) */
+.haze { position: absolute; inset: 0; background: radial-gradient(ellipse 640px 600px at calc(100% - 290px) 50%, rgba(9,8,18,.95) 42%, rgba(9,8,18,.62) 64%, rgba(9,8,18,0) 82%); }
+.veil { position: absolute; inset: 0; background: rgba(7,6,13,.55); }
+.veil.deep { background: rgba(7,6,13,.82); }
+.title { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.small-head { font-family: var(--pix); font-size: 12px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.small-head.dim { color: #9a94c4; text-shadow: var(--shade); }
+.label { font-family: var(--pix); font-size: 11px; letter-spacing: 3px; color: var(--label); text-transform: uppercase; }
+.soft { color: var(--soft); text-shadow: var(--shade); line-height: 1.15; margin: 0; }
+.dim { color: var(--dim); text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
+.link { font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--acc); text-shadow: var(--glow); border-bottom: 2px solid var(--acc-soft); text-transform: uppercase; padding: 6px 2px; }
+.link.small { font-size: 11px; color: var(--dim); border-bottom-color: transparent; text-shadow: var(--shade); }
+.solid { display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; height: 56px; padding: 0 22px; font-family: var(--pix); font-size: 15px; font-weight: 700; letter-spacing: 3px; background: var(--acc); color: var(--night); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 24px var(--acc-soft); }
+.words { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.word { font-family: var(--body); font-size: 22px; color: #8e88b8; text-shadow: var(--shade); padding: 2px 0 4px; border-bottom: 2px solid transparent; }
+.word.on { color: var(--acc-hi); border-bottom-color: var(--acc); text-shadow: var(--glow); }
+.word.off { color: #575174; text-decoration: line-through; text-decoration-color: #575174; }
+.pill { display: inline-block; font-family: var(--body); font-size: 22px; color: var(--acc-hi); border-bottom: 2px solid var(--acc); text-shadow: var(--glow); padding: 0 2px 2px; }
+.pill::after { content: ' ▾'; font-size: 14px; color: var(--acc); }
+.check { display: inline-flex; gap: 8px; align-items: center; font-size: 22px; color: var(--soft); text-shadow: var(--shade); }
+.check i { width: 12px; height: 12px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #5b5580; display: inline-block; }
+.check.on i { background: var(--acc); box-shadow: 0 0 10px var(--acc-soft); }
+.check.off { color: #6d678f; }
+.panel { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 12px; align-items: center; }
+.ico { width: 26px; height: 26px; flex: none; display: inline-block; image-rendering: pixelated; box-shadow: inset 0 0 0 3px rgba(0,0,0,.35); }
+.ico.sm { width: 18px; height: 18px; }
+.i-sword { background: linear-gradient(135deg, transparent 38%, #dfe6f0 38% 52%, transparent 52%), linear-gradient(45deg, transparent 70%, #b0703a 70%); }
+.i-shield { background: radial-gradient(circle at 50% 40%, #ffd166 0 18%, #6c9bf0 19% 70%, transparent 71%); }
+.i-plate { background: linear-gradient(#c0c6d4, #8a90a0); clip-path: polygon(15% 0, 85% 0, 100% 30%, 85% 100%, 15% 100%, 0 30%); }
+.i-level { background: linear-gradient(180deg, transparent 30%, #ffe9a8 30% 45%, transparent 45%), linear-gradient(90deg, transparent 42%, #ffe9a8 42% 58%, transparent 58%); }
+.i-train { background: radial-gradient(circle, #b8fff0 0 22%, #3fe0c5 23% 45%, transparent 46%); }
+.i-skill { background: conic-gradient(from 20deg, #ffb84a 0 25%, #ffe9a8 0 50%, #ffb84a 0 75%, #d98a2b 0); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.i-forge { background: linear-gradient(180deg, #ff7a3d, #ffd166); clip-path: polygon(50% 0, 70% 40%, 100% 45%, 75% 70%, 80% 100%, 50% 85%, 20% 100%, 25% 70%, 0 45%, 30% 40%); }
+.i-points { background: conic-gradient(var(--hp) 0 25%, var(--ar) 0 50%, var(--pw) 0 75%, var(--sp) 0); border-radius: 50%; }
+.i-mat { background: radial-gradient(circle at 40% 40%, #f0f4ff, #9fb5d8 50%, #5b6d90 72%, transparent 74%); }
+.halo-row { position: relative; height: 34px; display: flex; align-items: center; }
+.bar-axis { position: absolute; height: 2px; background: rgba(154,148,196,.18); }
+.halo { position: absolute; height: 10px; border-radius: 6px; opacity: .4; }
+.mark { position: absolute; width: 4px; height: 18px; }
+.tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 6px; color: var(--night); background: var(--acc); }
+.tag.blue { background: var(--you); }
+.tag.dimtag { background: #3a3557; color: var(--soft); }
+.callout { position: absolute; font-family: var(--body); font-size: 19px; color: #fff3c8; background: rgba(255,110,64,.92); padding: 6px 10px; border-radius: 3px; max-width: 300px; line-height: 1.1; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 9; }
+.callout::before { content: attr(data-n); font-family: var(--pix); font-size: 12px; background: #1b1430; color: #ff9b6a; padding: 1px 5px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Meditation as a planner</h1>
+  <p>Designs for adding <b>“what to buy next”</b> to meditation, next to the stat-point search it does today. Every frame is the game’s 1420×800 stage on the real terrace art. The numbers are made up. The notes and engines behind these are in <b>docs/meditation-planner.md</b>.</p>
+  <p>Three questions to answer: <b>where the setup happens</b> (S1–S3), <b>how the calculating screen changes</b> (C, kept almost as it is), and <b>what the answer looks like</b> (R1–R3). Orange tags explain a frame; they are not part of the design.</p>
+</header>
+
+<!-- ===================================================== S1 -->
+<section class="design">
+  <h2>S1 · The intention sentence <small>setup · smallest change</small></h2>
+  <div class="note"><p>Today’s “Choices” panel, rewritten as one sentence the player fills in. Each blank is a pick list. A third line says what will be weighed, so the cost of thinking is visible before the eyes close.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight.png" alt="">
+    <div class="haze"></div>
+    <div class="panel" style="left:36px;top:32px;gap:10px">
+      <span class="title">Garrick</span><span class="dim">Knight · Level 14 · at the gate of the Drowned Beacon</span>
+    </div>
+    <div class="panel" style="right:48px;top:96px;width:480px">
+      <div class="row" style="justify-content:space-between"><span class="title">Meditate</span><span class="link small">Close</span></div>
+      <p class="soft">Garrick plays the climb over and over in the mind’s eye, thousands of times, looking for what to change and what to aim for next. It is free.</p>
+
+      <div style="margin-top:14px;font-size:28px;line-height:1.55;color:var(--soft);text-shadow:var(--shade)">
+        I want to <span class="pill">go deeper</span> in <span class="pill">the Drowned Beacon</span>,<br>
+        weighing <span class="pill">points and the next upgrade</span>,<br>
+        meditating <span class="pill">deeply</span>.
+      </div>
+
+      <span class="label" style="margin-top:8px">Go deeper means</span>
+      <div class="words"><span class="word on">As far as it gets</span><span class="word">Reach floor 9</span><span class="word">Clear it</span></div>
+
+      <span class="label">It will weigh</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">
+        <span class="check on"><i></i>Your 26 stat points</span>
+        <span class="check on"><i></i>A level <span class="dim">· ready</span></span>
+        <span class="check on"><i></i>7 gear lines <span class="dim">· 2 ready</span></span>
+        <span class="check on"><i></i>Training <span class="dim">· 4 min</span></span>
+        <span class="check on"><i></i>3 reforges</span>
+        <span class="check off"><i></i>Skills <span class="dim">· can’t undo</span></span>
+      </div>
+      <p class="dim">14 things to weigh · about 1,600 imagined climbs · about 25 seconds.</p>
+      <span class="solid" style="margin-top:6px;width:100%">Close eyes · begin</span>
+    </div>
+    <div class="callout" data-n="1" style="right:560px;top:190px">Each pill opens a short list: Deeper / Experience / Gold / a material / a target. Tower. What to weigh. How deeply.</div>
+    <div class="callout" data-n="2" style="right:560px;top:430px">The checklist is what may change in the answer. “Ready” and “4 min” come from what the climber has and earns.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== S2 -->
+<section class="design">
+  <h2>S2 · The intention scroll <small>setup · the full calculator</small></h2>
+  <div class="note"><p>A full-stage setup before meditating: the Idle Obelisk calculator form in the game’s look. Three columns: what for, what may change, how. The scene stays dimmed behind it. More control, more to read. Presets on top keep it quick.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:60px;top:40px;right:60px;gap:6px">
+      <div class="row" style="justify-content:space-between"><span class="title">Meditate · set the intention</span><span class="link small">Close</span></div>
+      <div class="row" style="gap:20px;margin-top:6px"><span class="label">Quick</span>
+        <span class="word on">Push for the next floor</span><span class="word">Level fastest</span><span class="word">Farm Shell</span><span class="word">Reach my aim: Edge rank 12</span><span class="word">Last time’s</span></div>
+    </div>
+    <div style="position:absolute;left:60px;right:60px;top:140px;bottom:120px;display:grid;grid-template-columns:1fr 1.15fr 0.9fr;gap:44px">
+      <div class="panel" style="position:static">
+        <span class="small-head">1 · What for</span>
+        <div class="words" style="flex-direction:column;gap:10px">
+          <span class="word on">Deeper: the furthest climb</span>
+          <span class="word">Experience a minute</span>
+          <span class="word">Gold a minute</span>
+          <span class="word">A material a minute</span>
+          <span class="word">A target, as soon as possible</span>
+        </div>
+        <span class="label" style="margin-top:12px">In</span>
+        <div class="words"><span class="word">Crooked</span><span class="word">Fangs</span><span class="word on">Beacon</span><span class="word">Any open tower</span></div>
+        <span class="label" style="margin-top:12px">A target (optional)</span>
+        <div class="row"><span class="pill">Floor 9</span><span class="dim">of the Beacon</span></div>
+        <p class="dim">With a target, meditation also plays the way there: what to buy, in what order, and how long it takes.</p>
+      </div>
+      <div class="panel" style="position:static">
+        <span class="small-head">2 · What may change</span>
+        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:12px 14px;align-items:center;font-size:21px">
+          <i class="ico i-points"></i><span class="soft">Stat points</span><span class="check on"><i></i>Free</span>
+          <i class="ico i-level"></i><span class="soft">Levels <span class="dim">· 1 ready, next in 9 min</span></span><span class="check on"><i></i>XP</span>
+          <i class="ico i-train"></i><span class="soft">Training <span class="dim">· 4 min</span></span><span class="check on"><i></i>XP, gold</span>
+          <i class="ico i-skill"></i><span class="soft">Skill ranks, alterations</span><span class="check off"><i></i>Can’t undo</span>
+          <i class="ico i-sword"></i><span class="soft">Sword: Edge, Balance, Point</span><span class="check on"><i></i>Mats, gold</span>
+          <i class="ico i-shield"></i><span class="soft">Shield: Facing, Sigil</span><span class="check on"><i></i>Mats, gold</span>
+          <i class="ico i-plate"></i><span class="soft">Plate: Padding, Mending</span><span class="check on"><i></i>Mats, gold</span>
+          <i class="ico i-forge"></i><span class="soft">Reforges <span class="dim">· need a Beacon Lens</span></span><span class="check off"><i></i>Off</span>
+        </div>
+        <span class="label" style="margin-top:12px">Keep</span>
+        <div class="words"><span class="word">Save my gold</span><span class="word on">Save my rares</span><span class="word">Points as they are</span></div>
+      </div>
+      <div class="panel" style="position:static">
+        <span class="small-head">3 · How</span>
+        <span class="label">How deeply</span>
+        <div class="words"><span class="word">Brief</span><span class="word on">Deep</span><span class="word">Long</span></div>
+        <span class="label" style="margin-top:12px">Look ahead</span>
+        <div class="words"><span class="word">Next buy</span><span class="word on">The next hour</span><span class="word">To the target</span></div>
+        <span class="label" style="margin-top:12px">Sure enough</span>
+        <div class="words"><span class="word on">Coin flip (50%)</span><span class="word">Safe (90%)</span></div>
+        <p class="dim" style="margin-top:14px">12 things to weigh, then 3 ways there played 20 times each. About 40 seconds.</p>
+      </div>
+    </div>
+    <div style="position:absolute;left:60px;right:60px;bottom:36px;display:flex;justify-content:space-between;align-items:center">
+      <span class="dim">Meditation suggests; nothing is bought for you.</span>
+      <span class="solid" style="width:360px">Close eyes · begin</span>
+    </div>
+    <div class="callout" data-n="1" style="left:520px;top:78px">Quick presets fill the three columns. “Reach my aim” comes from S3.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== S3 -->
+<section class="design">
+  <h2>S3 · Aim from the Upgrades window <small>setup · pairs with S1 or S2</small></h2>
+  <div class="note"><p>The player already knows what they want: a line’s next look, a level, a reforge. Each upgrade in the Upgrades window gets an <b>Aim</b> mark. Meditating then opens with that target set: “how soon, and what to buy on the way?”. The aim can also show as a thin line on the panel (“Edge 12 · about 40 min”). That is a shown fact, not advice, so it is allowed on the panel.</p></div>
+  <div class="fit"><div class="frame" style="background:#100e1a">
+    <!-- left: a sketch of the Upgrades window's Gear page -->
+    <div style="position:absolute;left:0;top:0;width:700px;height:800px;z-index:2;background:linear-gradient(#1a1729,#13111f);box-shadow:inset -2px 0 0 #2a2640">
+      <div class="panel" style="left:40px;top:34px;right:40px">
+        <div class="row" style="justify-content:space-between"><span class="title">Upgrades</span><span class="dim">Character · Skills · <span style="color:var(--acc-hi)">Gear</span> · Pentagram</span></div>
+        <div class="row" style="margin-top:14px"><i class="ico i-sword" style="width:48px;height:48px"></i><div><span class="soft" style="font-size:26px">Knight’s Sword · Engraved</span><br><span class="dim">16 ranks · 4 to its next look, Jeweled</span></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,184,74,.08);box-shadow:inset 3px 0 0 var(--acc)">
+            <span class="soft" style="font-size:24px">Edge</span><span class="dim">Rank 6 → 7 · +38 power</span><span class="dim">9 Pearl · 640 g</span>
+            <span class="tag">◎ Aimed</span>
+          </div>
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px">
+            <span class="soft" style="font-size:24px">Balance</span><span class="dim">Rank 5 → 6 · +0.04 speed</span><span class="dim">7 Storm Gel · 520 g</span>
+            <span class="tag dimtag">◎ Aim</span>
+          </div>
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px">
+            <span class="soft" style="font-size:24px">Point</span><span class="dim">Rank 5 → 6 · +2% crit</span><span class="dim">8 Pearl · 520 g</span>
+            <span class="tag dimtag">◎ Aim</span>
+          </div>
+        </div>
+        <p class="dim" style="margin-top:20px">Aim at any rank, not only the next: the mark sits on the rank row, so “Edge rank 12” works too.</p>
+      </div>
+    </div>
+    <!-- right: meditation opens with the aim -->
+    <img class="scene" src="scene-knight.png" alt="" style="left:700px;width:1420px;clip-path:inset(0 0 0 0);transform:translateX(-360px)">
+    <div style="position:absolute;left:700px;top:0;right:0;bottom:0;background:radial-gradient(ellipse 420px 600px at 70% 50%, rgba(9,8,18,.95) 45%, rgba(9,8,18,.5) 80%)"></div>
+    <div class="panel" style="left:760px;top:120px;width:600px">
+      <div class="row" style="justify-content:space-between"><span class="title">Meditate</span><span class="link small">Close</span></div>
+      <span class="label">Your aim</span>
+      <div class="row"><i class="ico i-sword"></i><span class="soft" style="font-size:30px">Edge rank 12</span><span class="tag">from Upgrades</span></div>
+      <p class="dim">Needs 61 Pearl (you have 14), 1 Drowned Locket for the Jeweled look (you have 0), and 4,900 gold (you have 1,210).</p>
+      <div style="font-size:28px;line-height:1.55;color:var(--soft);text-shadow:var(--shade);margin-top:6px">
+        Reach it <span class="pill">as soon as possible</span>,<br>climbing <span class="pill">the Drowned Beacon</span>,<br>meditating <span class="pill">long</span>.
+      </div>
+      <span class="solid" style="margin-top:12px">Close eyes · begin</span>
+    </div>
+    <div class="callout" data-n="1" style="left:380px;top:250px">The Aim mark, on every rank row.</div>
+    <div class="callout" data-n="2" style="left:1040px;top:250px">The aim names what is missing, plainly. Nothing yet says what to do about it.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== C -->
+<section class="design">
+  <h2>C · Calculating <small>the present vision, kept</small></h2>
+  <div class="note"><p>The screen you like stays as it is: ghosts climbing the imagined tower, the build being tried above the head, everything weighed listed best first with its glow for how sure, the stages at the foot. What changes: the rows can be <b>upgrades</b> as well as splits, the question names the upgrade, and the stages name the engine’s steps.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight-deep.png" alt="">
+    <div class="veil"></div>
+    <!-- left: the tower vision -->
+    <div style="position:absolute;left:32px;top:30px;width:380px;height:620px">
+      <span class="small-head">The climb, imagined</span>
+      <p class="dim" style="margin-top:8px;max-width:330px">Each ghost is one imagined climb with this upgrade, rising to where it would end.</p>
+      <div style="position:absolute;left:104px;top:112px;width:2px;height:480px;background:rgba(154,148,196,.35)"></div>
+      <div style="position:absolute;left:176px;top:112px;width:2px;height:480px;background:rgba(154,148,196,.35)"></div>
+      <div id="floors"></div>
+    </div>
+    <!-- head: the thought -->
+    <div class="panel" style="left:470px;top:36px;width:480px;align-items:center;text-align:center;gap:10px">
+      <span class="small-head dim">The upgrade being tried</span>
+      <p class="soft" style="font-size:30px">What if Edge went to rank 7?</p>
+      <div class="row" style="gap:24px"><span class="row"><i class="ico i-sword"></i><span class="soft" style="font-size:24px">Edge 6 → 7</span></span><span class="dim">+38 power · 9 Pearl, 640 g · ready</span></div>
+      <div class="row" style="gap:3px">
+        <script>document.write(Array.from({length:30},()=> '<i style="width:5px;height:5px;background:var(--acc);box-shadow:0 0 6px var(--acc-soft);display:inline-block"></i>').join(''))</script>
+      </div>
+      <span class="dim">30 climbs · reaches F7.6</span>
+      <span class="tag" style="margin-top:6px">Best so far</span>
+    </div>
+    <!-- right: everything weighed -->
+    <div class="panel" style="right:30px;top:30px;width:430px;gap:4px">
+      <div class="row" style="justify-content:space-between"><span class="small-head">Upgrades weighed</span><span class="dim">11 · 1,240 climbs</span></div>
+      <span class="dim" style="margin-bottom:8px">Best first. The glow is how sure: more climbs, tighter glow.</span>
+      <div id="weighed"></div>
+    </div>
+    <!-- foot: stages -->
+    <div style="position:absolute;left:430px;right:470px;bottom:24px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between;white-space:nowrap;font-family:var(--pix);font-size:10px;letter-spacing:1px;text-transform:uppercase">
+        <span style="color:#5d5784">As you are</span><span style="color:var(--acc);text-shadow:var(--glow)">Each upgrade</span><span style="color:#5d5784">The best, closer</span><span style="color:#5d5784">Points with it</span><span style="color:#5d5784">Make sure</span>
+      </div>
+      <i style="height:4px;background:#2a2640;display:block;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i></i>
+      <div class="row" style="justify-content:space-between"><span class="soft" style="font-size:19px">Trying each upgrade on its own, on the same dice.</span><span class="dim">about 15 s left</span></div>
+      <div class="row" style="justify-content:flex-end"><span class="link">Wake · keep the best so far</span></div>
+    </div>
+    <div class="callout" data-n="1" style="left:980px;top:520px">Rows are upgrades now, with their icon; splits still appear when points are weighed (“Points with it”).</div>
+    <div class="callout" data-n="2" style="left:440px;top:330px">A new stage re-weighs points with the top upgrades bought (a short walk, as a “Long” meditation does today).</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== R1 -->
+<section class="design">
+  <h2>R1 · The next buy <small>answer · engine A, the recommended first step</small></h2>
+  <div class="note"><p>The marginal-gain table, worded. The best one is said in a sentence over the head; the full list ranks every upgrade by <b>worth</b> (the gain for each minute of waiting to afford it), with the gain’s glow and the wait beside it. The player can sort by gain or by soonest instead. “Show in Upgrades” opens the Upgrades window on that line. It never buys.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight-deep.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:50%;transform:translateX(-50%);top:34px;width:820px;align-items:center;text-align:center;gap:12px">
+      <span class="small-head">Garrick wakes</span>
+      <div class="row" style="gap:14px"><i class="ico i-sword" style="width:40px;height:40px"></i><span class="soft" style="font-size:40px">Edge rank 7 next</span></div>
+      <p class="soft" style="font-size:24px;max-width:760px">You can buy it now. It takes the climb from F7.1 to F7.9 on average. Then the points move: 2 from Health to Power is worth another 0.3 rooms with it.</p>
+      <div class="row" style="gap:28px;margin-top:4px"><span class="solid" style="height:50px">Show in Upgrades</span><span class="link">Use these points</span><span class="link">Again</span><span class="link">Rise</span></div>
+    </div>
+    <div style="position:absolute;left:110px;right:110px;top:300px">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span class="small-head">Every upgrade, for going deeper in the Beacon</span>
+        <span class="row" style="gap:18px"><span class="label">Sort</span><span class="word on" style="font-size:20px">Worth</span><span class="word" style="font-size:20px">Gain</span><span class="word" style="font-size:20px">Soonest</span></span>
+      </div>
+      <div style="display:grid;grid-template-columns:40px 300px 1fr 130px 160px 110px;gap:0 16px;align-items:center;font-size:21px" id="table"></div>
+    </div>
+    <div class="callout" data-n="1" style="left:110px;top:660px">Worth = gain per minute until it can be paid (from the climber’s own income now). Gain glow = how sure, as today.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== R2 -->
+<section class="design">
+  <h2>R2 · The path <small>answer · engine B, for a target</small></h2>
+  <div class="note"><p>For a target (“reach floor 9 of the Beacon”), meditation plays whole journeys forward in time, buying as a plan says, on many seeds. The answer is a timeline: the best plan’s buys as marks at the minute each comes, its depth over time against “keep going as you are”, the goal line, and the coin-flip and safe times. The other plans are one line each below.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight-deep.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:60px;top:34px;right:60px;gap:8px">
+      <div class="row" style="justify-content:space-between"><span class="small-head">Garrick wakes · the way to floor 9</span><span class="dim">3 plans · 60 journeys · 2,700 climbs</span></div>
+      <p class="soft" style="font-size:30px">Floor 9 in about <span style="color:var(--acc-hi)">52 minutes</span> (coin flip), <span style="color:var(--acc-hi)">1 h 20</span> to be safe. As you are: about 2 h 10.</p>
+    </div>
+    <svg id="path" style="position:absolute;left:60px;top:150px" width="1300" height="420"></svg>
+    <div style="position:absolute;left:60px;right:60px;top:590px;display:grid;grid-template-columns:28px 230px 1fr 160px 160px;gap:10px 16px;align-items:center;font-size:21px">
+      <span class="tag">1</span><span class="soft">Gear first</span><span class="dim">Edge 7, Facing 6, Edge 8, level, Padding 6 …</span><span class="soft">52 min</span><span class="dim">safe 1 h 20</span>
+      <span class="tag dimtag">2</span><span class="soft">Even</span><span class="dim">cheapest wait first</span><span class="soft">1 h 05</span><span class="dim">safe 1 h 40</span>
+      <span class="tag dimtag">3</span><span class="soft">Levels first</span><span class="dim">every level, then training, then gear</span><span class="soft">1 h 30</span><span class="dim">safe 2 h 15</span>
+    </div>
+    <div style="position:absolute;right:60px;bottom:28px" class="row"><span class="solid" style="height:50px">Show the first buy</span><span class="link" style="margin-left:24px">Again</span><span class="link" style="margin-left:24px">Rise</span></div>
+    <div class="callout" data-n="1" style="left:700px;top:180px">Shaded band: where half of the journeys were at each minute. Marks: the plan’s buys, at the median minute each came.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== R3 -->
+<section class="design">
+  <h2>R3 · The odds <small>answer · engine C, free with B</small></h2>
+  <div class="note"><p>The forecaster’s view: the chance to reach the target by each time, and where and why it stalls when it does. It needs no extra climbs: it reads B’s journeys. It could be its own screen, a tab beside R2, or a strip under it.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight-deep.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:60px;top:34px;width:620px;gap:12px">
+      <span class="small-head">Will Garrick reach floor 9?</span>
+      <p class="soft" style="font-size:26px">With “Gear first”, and as you are.</p>
+      <div id="odds" style="display:flex;flex-direction:column;gap:18px;margin-top:16px"></div>
+      <div class="row" style="gap:18px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--acc);display:inline-block"></i><span class="dim">Gear first</span></span><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--you);display:inline-block"></i><span class="dim">As you are</span></span></div>
+    </div>
+    <div class="panel" style="right:60px;top:34px;width:560px;gap:12px">
+      <span class="small-head">Where it stalls</span>
+      <p class="soft" style="font-size:24px">When it does not get there in an hour, 7 journeys in 10 stop on <span style="color:var(--acc-hi)">floor 8, the Wreck Hold</span>.</p>
+      <p class="dim">Most fall to Drowned Sailors after 40 seconds of fighting, when they enrage: the kills are too slow there, not the hits too hard. Power, crit and Edge are what moved it in the weighing.</p>
+      <div id="stall" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
+    </div>
+    <div class="callout" data-n="1" style="left:700px;top:520px">“Why” is read from the journeys (the room they ended in, how the fights went). It says what happened, not what to build.</div>
+  </div></div>
+</section>
+
+<section class="design">
+  <h2>Recommended order</h2>
+  <div class="note">
+    <ul>
+      <li><b>First:</b> S1 (with S3’s Aim mark), the calculating screen C, and R1. Engine A only. It is the smallest step and answers “what next?”.</li>
+      <li><b>Then:</b> targets and engine B, with R2 for the answer and R3 under it.</li>
+      <li><b>S2</b> only if S1’s sentence gets too long once targets, materials and towers are in it.</li>
+      <li><b>Later:</b> the cost of meditating, once it plays well.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+// Fit each 1420x800 frame to its box.
+const fit = () => document.querySelectorAll('.fit').forEach((b) => { b.querySelector('.frame').style.transform = `scale(${b.clientWidth / 1420})`; });
+addEventListener('resize', fit); fit();
+
+// C: the tower vision's floors.
+const floors = document.getElementById('floors');
+const names = ['Quay','Pier','Bell Stair','Brine Hall','Net Loft','Tide Vault','Lamp Gallery','Wreck Hold','Storm Walk','Keeper’s Stair','Lens Room','The Lamp'];
+const curF = [0,0,1,2,3,4,8,9,3,0,0,0], topF = [0,0,0,1,2,4,6,10,5,2,0,0];
+const rowH = 40, bottom = 112 + rowH * 12;
+floors.innerHTML = names.map((n, i) => `<div style="position:absolute;left:0;top:${bottom - (i + 1) * rowH}px;height:${rowH}px;width:380px">
+  <span style="position:absolute;left:0;top:${rowH/2-8}px;width:96px;font-size:15px;color:${curF[i]||topF[i] ? '#dcd8f0' : '#5d5784'};white-space:nowrap;overflow:hidden">F${i+1} ${n}</span>
+  <i style="position:absolute;left:180px;top:${rowH/2-9}px;height:7px;width:${curF[i]*14}px;background:#c2bedb"></i>
+  <i style="position:absolute;left:180px;top:${rowH/2+4}px;height:7px;width:${topF[i]*14}px;background:var(--acc);box-shadow:0 0 8px var(--acc-soft)"></i></div>`).join('')
+  + [0,1,2,3,4].map((k) => `<i style="position:absolute;left:${110 + k*9}px;top:${bottom - 120 - k*55}px;width:20px;height:22px;opacity:${0.25 + k*0.12};background:radial-gradient(circle at 50% 35%, #ffe9a8, rgba(255,184,74,.5) 45%, transparent 70%)"></i>`).join('');
+
+// C: the weighed list.
+const weighed = [
+  ['i-sword','Edge 6 → 7','F7.6',0.62,0.08,'acc'],['i-level','Level 15','F7.4',0.55,0.10,''],['i-shield','Facing 5 → 6','F7.3',0.52,0.12,''],
+  ['i-plate','Padding 5 → 6','F7.2',0.49,0.13,''],['i-sword','Point 5 → 6','F7.2',0.48,0.16,''],['i-train','Train · a skill point','F7.1',0.45,0.20,''],
+  ['i-points','Yours · as you are','F7.1',0.44,0.06,'you'],['i-plate','Mending 4 → 5','F7.0',0.42,0.18,''],
+];
+document.getElementById('weighed').innerHTML = weighed.map(([ic, name, f, x, w, k]) => {
+  const col = k === 'acc' ? 'var(--acc)' : k === 'you' ? 'var(--you)' : '#9a94c4';
+  return `<div class="halo-row"><i class="ico sm ${ic}" style="margin-right:8px"></i>
+  <span style="width:150px;font-size:19px;color:${k==='acc' ? 'var(--acc-hi)' : k==='you' ? '#84abf2' : '#9a94c4'}">${name}</span>
+  <i class="bar-axis" style="left:180px;width:170px"></i>
+  <i class="halo" style="left:${180 + (x - w) * 170}px;width:${w * 2 * 170}px;background:${col};box-shadow:0 0 12px ${col}"></i>
+  <i class="mark" style="left:${180 + x * 170 - 2}px;background:${col};box-shadow:0 0 10px ${col}"></i>
+  <b style="position:absolute;left:362px;font-weight:400;font-size:19px;color:${col}">${f}</b></div>`;
+}).join('');
+
+// R1: the table.
+const rows = [
+  ['i-sword','Edge rank 7','+0.8 rooms',0.80,0.15,'now','best'],
+  ['i-level','Level 15','+0.5 rooms',0.50,0.2,'now',''],
+  ['i-shield','Facing rank 6','+0.4 rooms',0.40,0.18,'6 min',''],
+  ['i-sword','Point rank 6','+0.3 rooms',0.30,0.22,'4 min',''],
+  ['i-train','Train, then Cleave rank 4','+0.6 rooms',0.60,0.3,'22 min',''],
+  ['i-plate','Padding rank 6','+0.2 rooms',0.20,0.2,'11 min',''],
+  ['i-forge','Reforge the sword','+1.1 rooms',1.10,0.25,'a Beacon Lens','far'],
+];
+document.getElementById('table').innerHTML =
+  ['','Upgrade','Gain on going deeper','Wait','Worth',''].map((h) => `<span class="label" style="padding-bottom:8px">${h}</span>`).join('') +
+  rows.map(([ic, name, g, x, w, wait, k], i) => {
+    const col = k === 'best' ? 'var(--acc)' : '#9a94c4';
+    const worth = k === 'far' ? '–' : wait === 'now' ? '●●●●●'.slice(0, i === 0 ? 5 : 4) : '●●●●●'.slice(0, Math.max(1, 4 - i));
+    return `<i class="ico ${ic}"></i>
+    <span style="color:${k==='best' ? 'var(--acc-hi)' : 'var(--soft)'};text-shadow:var(--shade);font-size:23px;padding:6px 0">${name}</span>
+    <span class="halo-row" style="height:30px"><i class="bar-axis" style="left:0;right:90px"></i>
+      <i class="halo" style="left:${(x - w) / 1.4 * 380}px;width:${w * 2 / 1.4 * 380}px;background:${col};box-shadow:0 0 12px ${col}"></i>
+      <i class="mark" style="left:${x / 1.4 * 380 - 2}px;background:${col}"></i><b style="position:absolute;right:0;font-weight:400;color:${col}">${g}</b></span>
+    <span class="${wait === 'now' ? 'soft' : 'dim'}" style="font-size:21px">${wait === 'now' ? 'Ready now' : wait}</span>
+    <span style="color:${col};letter-spacing:3px;font-size:18px">${worth}</span>
+    <span class="link small" style="font-size:10px">${k === 'far' ? '' : 'Show'}</span>`;
+  }).join('');
+
+// R2: the path chart.
+const svg = document.getElementById('path');
+const W = 1300, H = 420, L = 70, B = 370, T = 20, R = 1260;
+const xm = (m) => L + (m / 140) * (R - L), yd = (f) => B - ((f - 6) / 4) * (B - T);
+const curve = (pts) => pts.map(([m, f], i) => `${i ? 'L' : 'M'}${xm(m)},${yd(f)}`).join(' ');
+const best = [[0,7.1],[3,7.9],[9,8.1],[17,8.4],[25,8.5],[34,8.7],[43,8.85],[52,9.0],[70,9.3],[100,9.6],[140,9.9]];
+const lo = best.map(([m, f]) => [m, f - 0.18 - m / 600]), hi = best.map(([m, f]) => [m, f + 0.15 + m / 700]);
+const asis = [[0,7.1],[20,7.6],[40,7.95],[60,8.2],[90,8.5],[130,8.95],[140,9.05]];
+let s = '';
+for (let m = 0; m <= 140; m += 20) s += `<line x1="${xm(m)}" x2="${xm(m)}" y1="${T}" y2="${B}" stroke="rgba(154,148,196,.12)"/><text x="${xm(m)}" y="${B + 28}" fill="#7d76a6" font-family="Silkscreen" font-size="12" text-anchor="middle">${m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0')}</text>`;
+for (let f = 7; f <= 10; f++) s += `<text x="${L - 14}" y="${yd(f) + 5}" fill="#7d76a6" font-family="Silkscreen" font-size="12" text-anchor="end">F${f}</text>`;
+s += `<path d="${curve(hi)} ${lo.slice().reverse().map(([m, f]) => `L${xm(m)},${yd(f)}`).join(' ')} Z" fill="rgba(255,184,74,.16)"/>`;
+s += `<line x1="${L}" x2="${R}" y1="${yd(9)}" y2="${yd(9)}" stroke="#ffe9a8" stroke-dasharray="6 6" stroke-width="2"/><text x="${R}" y="${yd(9) - 10}" fill="#ffe9a8" font-family="Silkscreen" font-size="12" text-anchor="end">GOAL · FLOOR 9</text>`;
+s += `<path d="${curve(asis)}" fill="none" stroke="#6c9bf0" stroke-width="3"/><text x="${xm(140) - 6}" y="${yd(9.05) + 24}" fill="#84abf2" font-family="Jersey 10" font-size="20" text-anchor="end">As you are</text>`;
+s += `<path d="${curve(best)}" fill="none" stroke="#ffb84a" stroke-width="4" style="filter:drop-shadow(0 0 6px rgba(255,184,74,.6))"/>`;
+[[52,'50%'],[80,'90%']].forEach(([m, t]) => { s += `<line x1="${xm(m)}" x2="${xm(m)}" y1="${yd(9)}" y2="${B}" stroke="#ffe9a8" stroke-width="2"/><text x="${xm(m) + 6}" y="${B - 8}" fill="#ffe9a8" font-family="Silkscreen" font-size="12">${t}</text>`; });
+const buys = [[0,'Edge 7'],[6,'Facing 6'],[11,'Edge 8'],[17,'Level 15'],[26,'Padding 6'],[35,'Train · Cleave 4'],[44,'Edge 9']];
+buys.forEach(([m, t], i) => { const f = best.reduce((a, p) => (p[0] <= m ? p[1] : a), 7.1); const y = yd(f); s += `<rect x="${xm(m) - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${xm(m)} ${y})" fill="#ffe9a8" stroke="#0b0a14" stroke-width="2"/><text x="${xm(m) + 4}" y="${i % 2 ? y + 32 : y - 16}" text-anchor="${i % 2 ? 'start' : 'end'}" fill="#dcd8f0" font-family="Jersey 10" font-size="20">${t}</text>`; });
+svg.innerHTML = s;
+
+// R3: odds bars.
+const odds = [['30 min', 0.21, 0.04], ['1 hour', 0.58, 0.15], ['2 hours', 0.93, 0.47], ['4 hours', 1.0, 0.86]];
+document.getElementById('odds').innerHTML = odds.map(([t, a, b]) => `<div style="display:grid;grid-template-columns:110px 1fr 60px;gap:6px 14px;align-items:center">
+  <span class="soft" style="font-size:24px">${t}</span>
+  <div style="display:flex;flex-direction:column;gap:5px"><i style="display:block;height:12px;width:${a * 100}%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i><i style="display:block;height:8px;width:${b * 100}%;background:var(--you)"></i></div>
+  <span style="font-size:24px;color:var(--acc-hi)">${Math.round(a * 100)}%</span></div>`).join('');
+const stall = [['F6 Tide Vault', 1], ['F7 Lamp Gallery', 3], ['F8 Wreck Hold', 14], ['F8 boss room', 2]];
+document.getElementById('stall').innerHTML = stall.map(([n, k]) => `<div class="row"><span class="dim" style="width:180px">${n}</span><i style="height:10px;width:${k * 22}px;background:#c2bedb;display:block"></i><span class="dim">${k}</span></div>`).join('');
+</script>
+</body>
+</html>
