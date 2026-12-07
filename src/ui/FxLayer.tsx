@@ -13,6 +13,7 @@ import type { FxRun } from '../render/fx';
 import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
+import { HIDDEN } from '../render/flags';
 import { foeLook, MOVE_LOOKS, shakingMove } from '../render/looks';
 import { clip, play } from '../render/anim';
 import type { Clip } from '../render/anim';
@@ -276,7 +277,7 @@ export function FxLayer() {
       const el = canvas.current;
       const run = game.run;
       const s = state.current;
-      if (!el || !el.isConnected || !run) return;
+      if (!el || !el.isConnected || !run || HIDDEN.has('canvas')) return;
       // Out of view (the room's camera layer is asleep, the Upgrades window covers the screen, or
       // the climber is meditating): no painting and no bookkeeping. On waking, the first frame
       // catches up with the run without starting effects for moves already made.

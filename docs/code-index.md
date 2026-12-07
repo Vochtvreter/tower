@@ -52,7 +52,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **frameRate.ts** (55 lines): How often the page draws: 60 frames a second, or 30 when the player picks light motion in Settings, whatever the screen's refresh rate.
   - Exports: `MOTION_FPS`, `DEFAULT_MOTION`, `frameGate`, `drawGate`
   - Types: `Motion`, `FrameGate`
-- **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
+- **main.tsx** (16 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (510 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, and holds that screen's actions.
   - Exports: `meditation`, `kept`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `wakeEarly`, `stopMeditation`, `sinceKept`, `keptHere`, `openMeditation`, `showMeditationChoices`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `riseFromMeditation`, `useMeditationPoints`, `showUpgrade`
   - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`
@@ -271,8 +271,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **figure.ts** (320 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
   - Exports: `since`, `run`, `newLook`, `apply`, `drawPart`, `drawBits`, `EDGE_OFFSETS`, `drawFoe`
   - Types: `Slot`, `RigPart`, `Bits`, `FoeRig`, `FoeLook`, `Tint`, `Pivot`
-- **flags.ts** (12 lines): A switch for measuring the canvas renderer, read once from the page's address.
-  - Exports: `CROWD`
+- **flags.ts** (47 lines): Switches for measuring what the game costs to draw, read once from the page's address.
+  - Exports: `CROWD`, `HIDE_PARTS`, `HIDDEN`, `hideParts`
 - **foes.ts** (573 lines): The enemy rigs (`FOE_RIGS`): how each enemy's parts move when idle, winding up, attacking, flinching, arriving and dying. Later towers' rigs come from render/towers/.
   - Exports: `FOE_RIGS`
 - **fx.ts** (312 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
@@ -329,7 +329,7 @@ Preact components and the pixel art of figures and icons.
 - **ForecastView.tsx** (236 lines): The build bar: the next climb's forecast, how it reads against another, and the Plan build button with the chores waiting.
   - Exports: `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (342 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (343 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`

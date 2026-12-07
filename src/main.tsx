@@ -8,7 +8,9 @@ import './styles.css';
 import { App } from './ui/App';
 import { startLoop } from './store';
 import { installScenery } from './ui/scenery/install';
+import { hideParts } from './render/flags';
 
 installScenery();
+hideParts();
 render(<App />, document.getElementById('app')!);
 startLoop();
