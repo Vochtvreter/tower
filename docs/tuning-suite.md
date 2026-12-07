@@ -221,7 +221,7 @@ An outlier is fixed where it lives, not by moving the whole class:
   that reads them needed no change. Numbers that sat inside formulas have
   names now (`XP_CURVE_BASE`, `XP_CURVE_POWER`, `ELITE_XP`, `ELITE_GOLD`,
   `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `CRIT_MULT`, `TEMPO_POWER`,
-  `ROOM_THREE_CHANCE`, `AVOID_CAP`, `HASTE_CAP`). New dials, off in the game:
+  `ROOM_THREE_CHANCE`, `HASTE_CAP`). New dials, off in the game:
   `WEIGH_GEAR` (how much of the gear the Weighing weighs), `STAT_CURVE`
   (diminishing returns per stat) and `TOWER_TUNE` (each tower's monster
   health, power, XP and gold). `applyTuning` puts every dial back and lays a

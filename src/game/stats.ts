@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -118,9 +118,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   armor = curved('armor', armor, cls.base.armor);
   power = curved('power', power, cls.base.power);
   speed = curved('speed', speed, cls.base.speed);
-  fx.avoid = Math.min(AVOID_CAP, fx.avoid);
   fx.haste = Math.min(HASTE_CAP, fx.haste);
-  power += Math.round(armor) * fx.armorDamage;
   speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
@@ -130,21 +128,20 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
-    // The Mossweave Robe mends a share of health on top of what the lines restore.
-    regen: Math.round((regen + health * fx.mend) * 10) / 10,
+    regen: Math.round(regen * 10) / 10,
     fx,
     ranks: c.skillRanks ?? {},
   };
 }
 
-/** How many hits apart Cleave swings, with the gear counted in (not always a whole number). */
-export function cleaveEvery(stats: HeroStats): number {
-  return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
+/** How many hits apart Cleave swings. */
+export function cleaveEvery(): number {
+  return Math.max(2, SKILLS.cleave.nth!);
 }
 
-/** How many hits apart a skill that fires every so many hits fires, with what is worn. */
-export function skillEvery(stats: HeroStats, skillId: string): number {
-  return skillId === 'cleave' ? cleaveEvery(stats) : (SKILLS[skillId].nth ?? 0);
+/** How many hits apart a skill that fires every so many hits fires. */
+export function skillEvery(skillId: string): number {
+  return skillId === 'cleave' ? cleaveEvery() : (SKILLS[skillId].nth ?? 0);
 }
 
 /** A timed skill's cooldown in seconds at the climber's rank in it, with speed and what is worn (`rank` to ask about another rank). */
@@ -215,8 +212,8 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
   switch (id) {
     case 'cleave':
       {
-        const every = Math.round(cleaveEvery(stats) * 10) / 10;
-        // Gear can bring Cleave round a part of a hit sooner: then it comes round that often on average.
+        const every = Math.round(cleaveEvery() * 10) / 10;
+        // A tuned Cleave can come round every part of a hit: then it comes round that often on average.
         return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(at('cleave'))} power.`;
       }
     case 'bash':

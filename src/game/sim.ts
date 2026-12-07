@@ -476,18 +476,15 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const c = hero(g);
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit;
-  // Fury: the less health is left, the harder the hit.
-  const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
-  const raw = stats.power * fury * execute * open * mult * (crit ? CRIT_MULT + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
+  const raw = stats.power * execute * open * mult * (crit ? CRIT_MULT : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  const leech = (uses(c, 'siphon') ? n.siphon : 0) + stats.fx.leech;
-  if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
+  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   if (e.hp <= 0) enemyDies(g, run);
   return dmg;
 }
@@ -614,11 +611,6 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     echoLater(run, 'bulwark');
     return;
   }
-  if (stats.fx.avoid > 0 && rand(g) < stats.fx.avoid) {
-    pushAct(run, 'block');
-    pushFx(run, 'hero', 'block', 'Avoided');
-    return;
-  }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
@@ -683,17 +675,6 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     heroFalls(g, run, e.name);
     return;
-  }
-  if (stats.fx.reflect > 0 && blocked > 0) {
-    // Thrown straight back: the attacker's own armor does not help against it.
-    const back = Math.max(1, Math.round(blocked * stats.fx.reflect));
-    e.hp -= back;
-    run.enemyHurtSeq++;
-    pushFx(run, 'enemy', 'dmg', `${back}`);
-    if (e.hp <= 0) {
-      enemyDies(g, run);
-      return;
-    }
   }
   if (broke) mirrorBurst(g, run, stats);
   if (parried && run.enemy === e) {
@@ -962,11 +943,11 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    // Cleave comes every so many hits; gear can bring it a fraction of a hit sooner, so the count carries over.
+    // Cleave comes every so many hits.
     if (uses(c, 'cleave')) {
       run.cleave = (run.cleave ?? 0) + 1;
-      if (run.cleave >= cleaveEvery(stats) - 1e-9) {
-        run.cleave -= cleaveEvery(stats);
+      if (run.cleave >= cleaveEvery() - 1e-9) {
+        run.cleave -= cleaveEvery();
         mult = ranked(stats.ranks, 'cleave');
         label = 'Cleave';
       }

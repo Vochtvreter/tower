@@ -103,7 +103,7 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
     } else ready = true;
   }
   if (run && run.phase !== 'gate' && skill.kind === 'nth') {
-    const n = skillEvery(stats, id);
+    const n = skillEvery(id);
     // Cleave keeps its own count, since gear can bring it round a part of a hit sooner.
     const done = id === 'cleave' ? Math.floor(run.cleave ?? 0) : run.hits % n;
     overlay = (
