@@ -380,3 +380,7 @@ and with gear for the same stock.
   The satchel is gone. Each material craving has a Lock under its Feed, and
   locked materials show (click to unlock) only when there are some. The
   help texts are tips now.
+- 2026-12-07: "scale down the art a bit so that it properly fits" (owner):
+  the scene is no longer cropped to fill the page. It is fitted whole into
+  the bottom-right corner, and the space it leaves is filled with the
+  art's own night colours, so no edge shows.
