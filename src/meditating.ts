@@ -1,41 +1,39 @@
 /**
- * Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every
- * batch for the meditation screen to replay, keeps the last answer, and holds that
- * screen's actions.
+ * Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers:
+ * finds the tower, weighs everything there, logs every batch for the meditation screen to
+ * replay, keeps the last answer, and holds that screen's actions.
  */
 
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
-import { MEDITATION_SCALE, goalScore, rowsSoFar, searchBudget, searchPoints, searchUpgrades, tryKey } from './game/optimize';
+import { MEDITATION_SCALE, goalFigure, goalScore, meditationTowers, rowsSoFar, searchBudget, searchPoints, searchUpgrades, tryKey } from './game/optimize';
 import type { Goal, PlanResult, Points, SearchResult, SearchStep, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, applyBuild, changedSince, costOf, hero, holdings, outOfReach, touchGate, upgradesOf, waitFor } from './game/sim';
-import type { Income, Upgrade, WeighChoices } from './game/sim';
+import { applyBuild, changedSince, costOf, hero, holdings, outOfReach, touchGate, upgradesOf, waitFor } from './game/sim';
+import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Piece, Save } from './game/types';
 import { GEAR_LINES } from './game/data';
 import { act, game, notifySoon, openUpgrades, ui } from './store';
+import type { MeditationSort } from './store';
 
 /**
  * Runs a meditation on web workers of its own, the same as the forecasts',
  * and keeps what the meditation screen shows: every build tried (points, and
  * an upgrade imagined bought) and how its climbs ended, single climbs for the
- * ghosts to act out, and the answer. The search is `searchUpgrades` when any
- * upgrade is to be weighed, `searchPoints` when only the points are. The last
- * answer is kept for the page's life (`kept`), with the climber as it was, so
+ * ghosts to act out, and the answer. The player picks only the goal: the
+ * climber is taken as they are and everything is weighed (the points and
+ * every upgrade, with what they hold). For experience or gold it first plays
+ * the climber in every tower unlocked ("where", `meditationTowers`) and
+ * weighs in the one that pays best; for depth, in the newest. The last answer
+ * is kept for the page's life (`kept`), with the climber as it was, so
  * reopening meditation can show it and what has been bought since. It is
  * free; stopping it costs nothing.
  */
 
-export type Depth = 'brief' | 'deep' | 'long';
-
 export interface MeditationConfig {
   /** What for: the deepest climbs, or the most experience or gold a minute. */
   goal: Goal;
-  towerId: string;
-  depth: Depth;
-  /** What to weigh. */
-  weigh: WeighChoices;
 }
 
 /** A build the meditation has played, with its climbs so far. */
@@ -46,27 +44,53 @@ export interface Tried {
   up: Upgrade | null;
   /** Why it was first played. */
   why: Why;
+  /** Set for the climber as they are, played in a tower to see where the goal is met best. */
+  where?: string;
   /** Its climbs on the search's own dice. */
   tally: Tally | null;
   /** Its climbs on fresh dice, once it is a finalist. */
   fresh: Tally | null;
 }
 
+/** A tower the climber was played in, as they are, and its figure for the goal. */
+export interface TowerFigure {
+  towerId: string;
+  figure: number;
+  error: number;
+}
+
 /** What a meditation found. */
 export interface Answer {
-  /** The upgrades weighed, the most worth first (none when only the points were weighed). */
+  /** The tower it was weighed in. */
+  towerId: string;
+  /** Every tower looked at, the climber as they are (one or none when only one was). */
+  towers: TowerFigure[];
+  /** The upgrades weighed, the most worth first. */
   rows: UpgradeRow[];
   /** Upgrades a climb here never pays for, with what they need. */
   out: PlanResult['out'];
-  /** The points answer, when the points were weighed. */
+  /** The points answer, when there are points to place. */
   points: SearchResult | null;
   /** The climber as they are. */
   start: Forecast;
+  /** Minutes a climb takes here, the gate counted. */
+  climbMinutes: number;
   tried: number;
   /** Climbs imagined. */
   climbs: number;
   /** Woken before the deciding climbs. */
   early: boolean;
+}
+
+/** One entry of a meditation's log: a batch of climbs of one build. */
+export interface Logged {
+  key: string;
+  points: Points;
+  up: Upgrade | null;
+  why: Why;
+  where?: string;
+  fresh: boolean;
+  tally: Tally;
 }
 
 export interface Meditation {
@@ -75,6 +99,13 @@ export interface Meditation {
   start: Build;
   startKey: string;
   budget: number;
+  /** Upgrades weighed (none: only the points). */
+  ups: number;
+  /** The towers looked at first; the search waits for the best of them when there are more than one. */
+  where: string[];
+  /** The tower the upgrades are weighed in, once chosen. */
+  towerId: string | null;
+  towers: TowerFigure[];
   /** 0 to 1. */
   progress: number;
   /** Climbs played so far. */
@@ -83,7 +114,7 @@ export interface Meditation {
   startedAt: number;
   builds: Map<string, Tried>;
   /** Every batch of climbs as it came in, in order: the screen replays these at a pace the eye can follow. */
-  log: { key: string; points: Points; up: Upgrade | null; why: Why; fresh: boolean; tally: Tally }[];
+  log: Logged[];
   /** Set once it is done (or woken early). */
   result: Answer | null;
   /** Set if it stopped without an answer. */
@@ -115,33 +146,53 @@ function poolSize(): number {
   return Math.max(1, Math.min(6, cores - 1));
 }
 
-/** The least time the screen takes to show a meditation, by depth: a quick search is replayed at this pace. */
-export const SHOW_SECONDS: Record<Depth, number> = { brief: 10, deep: 20, long: 40 };
+/** The least time the screen takes to show a meditation, in seconds: a quick search is replayed at this pace. */
+export const SHOW_SECONDS = 20;
+/** Climbs of the climber as they are in each tower, to see where the goal is met best. */
+const WHERE_CLIMBS = 40;
+/** The share of the progress bar the "where" stage takes. */
+const WHERE_SHARE = 0.15;
 
 /** Add a batch of climbs to what is known of a build. */
-export function addClimbs(builds: Map<string, Tried>, e: { key: string; points: Points; up?: Upgrade | null; why: Why; fresh: boolean; tally: Tally }): void {
+export function addClimbs(builds: Map<string, Tried>, e: Logged): void {
   let t = builds.get(e.key);
   if (!t) {
-    t = { key: e.key, points: e.points, up: e.up ?? null, why: e.why, tally: null, fresh: null };
+    t = { key: e.key, points: e.points, up: e.up ?? null, why: e.why, where: e.where, tally: null, fresh: null };
     builds.set(e.key, t);
   }
   if (e.fresh) t.fresh = t.fresh ? merge(t.fresh, e.tally) : e.tally;
   else t.tally = t.tally ? merge(t.tally, e.tally) : e.tally;
 }
 
-function record(m: Meditation, w: SearchStep['wants'][number], tally: Tally) {
-  const key = tryKey(w.points, w.upgrade);
-  const up = w.upgrade ?? null;
-  addClimbs(m.builds, { key, points: w.points, up, why: w.why, fresh: w.fresh, tally });
-  m.climbs += tally.climbs;
-  m.log.push({ key, points: w.points, up, why: w.why, fresh: w.fresh, tally });
+/** One batch of climbs to play: a build in a tower. */
+interface Want {
+  points: Points;
+  upgrade?: Upgrade | null;
+  why: Why;
+  where?: string;
+  fresh: boolean;
+  from: number;
+  climbs: number;
+  towerId: string;
 }
 
-/** The best build so far for the goal by its climbs: the deciding ones once there are any. Points alone (no upgrade) when `pointsOnly`. */
-export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth', pointsOnly = false): Tried | null {
+const keyOf = (w: Pick<Want, 'points' | 'upgrade' | 'where'>) => (w.where ? `where:${w.where}` : tryKey(w.points, w.upgrade ?? undefined));
+
+function record(m: Meditation, w: Want, tally: Tally) {
+  const e: Logged = { key: keyOf(w), points: w.points, up: w.upgrade ?? null, why: w.why, where: w.where, fresh: w.fresh, tally };
+  addClimbs(m.builds, e);
+  m.climbs += tally.climbs;
+  m.log.push(e);
+}
+
+/**
+ * The best build so far for the goal by its climbs: the deciding ones once there are any.
+ * Points alone (no upgrade) when `pointsOnly`; with `where`, the best tower of the "where" stage.
+ */
+export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth', pointsOnly = false, where = false): Tried | null {
   let best: Tried | null = null;
   let bestDepth = -Infinity;
-  const all = [...builds.values()].filter((t) => !pointsOnly || !t.up);
+  const all = [...builds.values()].filter((t) => !!t.where === where && (!pointsOnly || !t.up));
   const finals = all.filter((t) => t.fresh && t.fresh.climbs > 0);
   const pool = finals.length ? finals : all.filter((t) => t.tally && t.tally.climbs >= 10);
   for (const t of pool) {
@@ -155,19 +206,14 @@ export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth', poin
   return best;
 }
 
-/** Minutes until an upgrade can be paid, for this save and these choices, at a climb's income. */
-function waitsFor(save: Save, weigh: WeighChoices) {
+/** Minutes until an upgrade can be paid, for this save, at a climb's income. */
+function waitsFor(save: Save) {
   const c = save.chars[save.classId!];
-  const have = holdings(save, weigh);
+  const have = holdings(save);
   return {
     waitOf: (up: Upgrade, income: Income) => waitFor(costOf(up, c), have, income),
     needOf: (up: Upgrade, income: Income) => outOfReach(costOf(up, c), have, income),
   };
-}
-
-/** Whether a meditation with these choices weighs anything but the points. */
-export function weighsUpgrades(weigh: WeighChoices): boolean {
-  return weigh.weigh.level || weigh.weigh.gear || weigh.weigh.skills || weigh.weigh.tier;
 }
 
 /** Keep an answer for after rising. */
@@ -175,25 +221,37 @@ function keep(m: Meditation, answer: Answer) {
   kept = { answer, config: m.config, at: Date.now(), then: JSON.parse(JSON.stringify(hero(game))), classId: game.save.classId! };
 }
 
-/** Start meditating on the climber's build as it is now. False if it could not start. */
+/** The towers looked at, as figures for the goal, best first. */
+function towerFigures(m: Meditation): TowerFigure[] {
+  return m.where
+    .map((towerId) => {
+      const t = m.builds.get(`where:${towerId}`)?.tally;
+      const [figure, error] = t ? goalFigure(summarize(t), m.config.goal) : [0, 0];
+      return { towerId, figure, error };
+    })
+    .sort((a, b) => b.figure - a.figure);
+}
+
+/** Start meditating on the climber as they are now. False if it could not start. */
 function startMeditation(config: MeditationConfig, onDone: () => void): boolean {
   stopMeditation();
   const c = hero(game);
   const start: Build = { points: { ...c.points } };
   const save = JSON.parse(JSON.stringify({ ...game.save, climbs: [] })) as Save;
   const budget = searchBudget(game);
-  const scale = MEDITATION_SCALE[config.depth];
-  const { waitOf, needOf } = waitsFor(save, config.weigh);
-  const ups = weighsUpgrades(config.weigh) ? upgradesOf(save, config.weigh) : [];
-  const points = config.weigh.weigh.points && budget > 0;
-  const plan = ups.length ? searchUpgrades(budget, start.points, ups, { scale, goal: config.goal, points, waitOf, needOf }) : null;
-  const pointsOnly = ups.length ? null : searchPoints(budget, start.points, { scale, goal: config.goal });
-  const search = (plan ?? pointsOnly)! as Generator<SearchStep, PlanResult | SearchResult, Tally[]>;
+  const scale = MEDITATION_SCALE.deep;
+  const { waitOf, needOf } = waitsFor(save);
+  const ups = upgradesOf(save);
+  const where = meditationTowers(game, config.goal);
   const m: Meditation = {
     config,
     start,
     startKey: tryKey(start.points),
     budget,
+    ups: ups.length,
+    where: where.length > 1 ? where : [],
+    towerId: where.length > 1 ? null : (where[0] ?? game.run!.towerId),
+    towers: [],
     progress: 0,
     climbs: 0,
     startedAt: performance.now(),
@@ -204,8 +262,12 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     hurried: false,
   };
   meditation = m;
-  const answerOf = (r: PlanResult | SearchResult): Answer =>
-    'rows' in r ? { rows: r.rows, out: r.out, points: r.points, start: r.start, tried: r.tried, climbs: m.climbs, early: false } : { rows: [], out: [], points: r, start: r.start, tried: r.tried, climbs: m.climbs, early: false };
+  const searchFrom = m.where.length ? WHERE_SHARE : 0;
+  const answerOf = (r: PlanResult | SearchResult): Answer => {
+    const s = m.builds.get(m.startKey)?.tally;
+    const base = { towerId: m.towerId!, towers: m.towers, start: r.start, climbMinutes: s ? s.elapsed / s.climbs / 60 : 1, tried: r.tried, climbs: m.climbs, early: false };
+    return 'rows' in r ? { ...base, rows: r.rows, out: r.out, points: r.points } : { ...base, rows: [], out: [], points: r };
+  };
   const finish = (r: PlanResult | SearchResult) => {
     stopWorkers?.();
     m.result = answerOf(r);
@@ -229,14 +291,15 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     onDone();
   };
 
-  const runStep = (step: SearchStep) => {
-    const parts = step.wants.map(() => null as Tally | null);
+  /** Play a step's wants on the workers, one want after another, and hand back each want's climbs. */
+  const play = (wants: Want[], progress: [number, number], then: (parts: Tally[]) => void) => {
+    const parts = wants.map(() => null as Tally | null);
     const jobs: ForecastJob[] = [];
     // Jobs go out one want at a time, so the screen can follow one build at a time.
-    step.wants.forEach((w, i) => {
+    wants.forEach((w, i) => {
       for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
         const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
-        jobs.push({ key: `${i}`, save, towerId: config.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
+        jobs.push({ key: `${i}`, save, towerId: w.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
       }
     });
     const count = jobs.length;
@@ -250,18 +313,33 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
         if (stopped) return;
         const i = Number(e.data.key);
         parts[i] = parts[i] ? merge(parts[i]!, e.data.tally) : e.data.tally;
-        record(m, step.wants[i], e.data.tally);
+        record(m, wants[i], e.data.tally);
         finished++;
-        m.progress = step.progress[0] + ((step.progress[1] - step.progress[0]) * finished) / count;
+        m.progress = progress[0] + ((progress[1] - progress[0]) * finished) / count;
         notifySoon();
-        if (finished === count) {
-          const next = search.next(parts as Tally[]);
-          if (next.done) finish(next.value);
-          else runStep(next.value);
-        } else feed(worker);
+        if (finished === count) then(parts as Tally[]);
+        else feed(worker);
       };
       feed(worker);
     }
+  };
+
+  /** The search proper, in the chosen tower. */
+  const search = () => {
+    const towerId = m.towerId!;
+    const plan = ups.length ? searchUpgrades(budget, start.points, ups, { scale, goal: config.goal, points: budget > 0, waitOf, needOf }) : null;
+    const gen = (plan ?? searchPoints(budget, start.points, { scale, goal: config.goal })) as Generator<SearchStep, PlanResult | SearchResult, Tally[]>;
+    const span = (p: [number, number]): [number, number] => [searchFrom + (1 - searchFrom) * p[0], searchFrom + (1 - searchFrom) * p[1]];
+    const step = (next: IteratorResult<SearchStep, PlanResult | SearchResult>) => {
+      if (next.done) finish(next.value);
+      else
+        play(
+          next.value.wants.map((w) => ({ ...w, towerId })),
+          span(next.value.progress),
+          (parts) => step(gen.next(parts)),
+        );
+    };
+    step(gen.next([]));
   };
 
   try {
@@ -274,9 +352,14 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     fail('This browser cannot run the simulations.');
     return false;
   }
-  const first = search.next([]);
-  if (first.done) finish(first.value);
-  else runStep(first.value);
+  if (m.where.length) {
+    const wants: Want[] = m.where.map((towerId) => ({ points: start.points, why: { kind: 'start' }, where: towerId, fresh: false, from: 0, climbs: WHERE_CLIMBS, towerId }));
+    play(wants, [0, WHERE_SHARE], () => {
+      m.towers = towerFigures(m);
+      m.towerId = m.towers[0].towerId;
+      search();
+    });
+  } else search();
   return true;
 }
 
@@ -288,24 +371,23 @@ export function wakeEarly(): void {
   if (m.result) return;
   stopWorkers?.();
   const start = m.builds.get(m.startKey);
-  if (!start?.tally) {
+  if (!m.towerId || !start?.tally) {
     m.failed = 'Woken before anything was weighed.';
     return;
   }
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
-  const { waitOf } = waitsFor(save, m.config.weigh);
+  const { waitOf } = waitsFor(save);
   const tried = [...m.builds.values()].filter((t) => t.up && t.tally).map((t) => ({ up: t.up!, tally: t.tally! }));
   const rows = rowsSoFar(start.tally, tried, m.config.goal, waitOf);
   let points: SearchResult | null = null;
-  if (m.config.weigh.weigh.points || !weighsUpgrades(m.config.weigh)) {
-    const best = bestSoFar(m.builds, m.config.goal, true);
-    if (best?.tally) {
-      const b = best.fresh ?? best.tally;
-      const s = (best.fresh && start.fresh) || start.tally;
-      points = { points: best.points, best: summarize(b), start: summarize(s), better: best.key !== m.startKey, tried: m.builds.size };
-    }
+  const best = bestSoFar(m.builds, m.config.goal, true);
+  if (best?.tally) {
+    const b = best.fresh ?? best.tally;
+    const s = (best.fresh && start.fresh) || start.tally;
+    points = { points: best.points, best: summarize(b), start: summarize(s), better: best.key !== m.startKey, tried: m.builds.size };
   }
-  m.result = { rows, out: [], points, start: summarize(start.tally), tried: m.builds.size, climbs: m.climbs, early: true };
+  const climbMinutes = start.tally.elapsed / start.tally.climbs / 60;
+  m.result = { towerId: m.towerId, towers: m.towers, rows, out: [], points, start: summarize(start.tally), climbMinutes, tried: m.builds.size, climbs: m.climbs, early: true };
   keep(m, m.result);
 }
 
@@ -329,69 +411,52 @@ export function keptHere(): Kept | null {
 
 /* ---- what the meditation screen's buttons do ---- */
 
-/** The choices a new meditation starts with: everything weighed. */
-export function defaultWeigh(): WeighChoices {
-  return { ...WEIGH_ALL, weigh: { ...WEIGH_ALL.weigh } };
-}
-
-/** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on its choices; auto-climb waits. */
+/** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals; auto-climb waits. */
 export function openMeditation(): void {
   act(() => {
     if (!game.run || game.run.phase !== 'gate') return;
     const last = ui.meditation;
     const k = keptHere();
-    ui.meditation = {
-      screen: k ? 'kept' : 'config',
-      goal: last?.goal ?? k?.config.goal ?? 'depth',
-      towerId: game.run.towerId,
-      depth: last?.depth ?? k?.config.depth ?? 'deep',
-      weigh: last?.weigh ?? k?.config.weigh ?? defaultWeigh(),
-      more: false,
-    };
+    ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all' };
     ui.tip = null;
   });
 }
 
-/** Change what to meditate on. */
-export function chooseMeditation(change: Partial<Omit<MeditationConfig, 'weigh'>>): void {
-  act(() => {
-    if (ui.meditation) Object.assign(ui.meditation, change);
-  });
-}
-
-/** Change what is weighed: a kind on or off, the lines or skills allowed, what to keep. */
-export function chooseWeigh(change: (w: WeighChoices) => void): void {
-  act(() => {
-    if (ui.meditation) change(ui.meditation.weigh);
-  });
-}
-
-/** Open or fold the "More choices" column. */
-export function showMoreChoices(open: boolean): void {
-  act(() => {
-    if (ui.meditation) ui.meditation.more = open;
-  });
-}
-
-/** Show the choices again, or put them away. */
+/** Show the goals again, or put them away. */
 export function showMeditationChoices(open: boolean): void {
   act(() => {
     if (ui.meditation) ui.meditation.screen = open ? 'config' : meditation?.result ? 'done' : keptHere() ? 'kept' : 'idle';
   });
 }
 
-/** Close the eyes: start meditating on the choices made. */
-export function beginMeditation(): void {
+/** Close the eyes: meditate for a goal, on the climber as they are. */
+export function beginMeditation(goal: Goal): void {
   act(() => {
     const u = ui.meditation;
     if (!u) return;
+    u.goal = goal;
     u.screen = 'run';
-    const ok = startMeditation({ goal: u.goal, towerId: u.towerId, depth: u.depth, weigh: JSON.parse(JSON.stringify(u.weigh)) }, () =>
+    u.show = 'all';
+    const ok = startMeditation({ goal }, () =>
       act(() => {
         if (ui.meditation) ui.meditation.screen = 'done';
       }),
     );
     if (!ok) u.screen = 'idle';
+  });
+}
+
+/** Order the answer's list: the most gain a minute waited, the soonest, or the biggest. */
+export function sortMeditation(sort: MeditationSort): void {
+  act(() => {
+    if (ui.meditation) ui.meditation.sort = sort;
+  });
+}
+
+/** Show only one kind of row in the answer's list, or all. */
+export function showMeditationKind(show: 'all' | WeighKind): void {
+  act(() => {
+    if (ui.meditation) ui.meditation.show = show;
   });
 }
 

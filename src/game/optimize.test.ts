@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from './forecast';
-import { everySplit, meditateNow, meditationProblem, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
+import { everySplit, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
 import type { Upgrade } from './sim';
 import { boonAt } from './sim';
 import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
 import type { Game } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
+import { TOWER_ORDER } from './data';
 
 const sum = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
 
@@ -140,6 +141,15 @@ describe('point search', () => {
     expect(meditationProblem(g)).toBeNull();
     g.run!.phase = 'fight';
     expect(meditationProblem(g)).toMatch(/at the gate/);
+  });
+
+  it('looks for experience and gold in every tower unlocked, and deeper in the newest', () => {
+    const g = atGate(1);
+    expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[0]]);
+    expect(meditationTowers(g, 'gold')).toEqual([TOWER_ORDER[0]]);
+    g.save.towers[TOWER_ORDER[0]].cleared = true;
+    expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[1]]);
+    expect(meditationTowers(g, 'xp')).toEqual(TOWER_ORDER.slice(0, 2));
   });
 
   it('says why each build is played', () => {

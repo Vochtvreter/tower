@@ -53,9 +53,9 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `FRAME_RATES`, `DEFAULT_FRAME_RATE`, `frameGate`, `drawGate`
   - Types: `FrameRate`, `FrameGate`
 - **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
-- **meditating.ts** (445 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, keeps the last answer, and holds that screen's actions.
-  - Exports: `meditation`, `kept`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `weighsUpgrades`, `wakeEarly`, `stopMeditation`, `sinceKept`, `keptHere`, `defaultWeigh`, `openMeditation`, `chooseMeditation`, `chooseWeigh`, `showMoreChoices`, `showMeditationChoices`, `beginMeditation`, `wakeMeditation`, `riseFromMeditation`, `useMeditationPoints`, `showUpgrade`
-  - Types: `Depth`, `MeditationConfig`, `Tried`, `Answer`, `Meditation`, `Kept`
+- **meditating.ts** (510 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, and holds that screen's actions.
+  - Exports: `meditation`, `kept`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `wakeEarly`, `stopMeditation`, `sinceKept`, `keptHere`, `openMeditation`, `showMeditationChoices`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `riseFromMeditation`, `useMeditationPoints`, `showUpgrade`
+  - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`
 - **milestones.ts** (65 lines): One-time firsts for the gate card, worked out from a climb's result and remembered in `save.firsts`.
   - Exports: `newMilestones`, `claimMilestones`
   - Types: `Milestone`
@@ -74,8 +74,8 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `Sfx`, `SoundSnap`
 - **store.ts** (17 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`
-  - Types: `BagKind`, `BagSort`, `Camera`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1303 lines): every style in the game. Sections, in order:
+  - Types: `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
+- **styles.css** (1339 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -134,7 +134,7 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
   - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`
 - **state.ts** (190 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
   - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `retiredAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
-  - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `UpgradesView`, `Tip`, `Notice`
+  - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `UpgradesView`, `Tip`, `Notice`
 - **tips.ts** (109 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`
 - **upgrades.ts** (60 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
@@ -164,8 +164,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `GearTotals`
 - **moves.ts** (203 lines): The timed skills in a fight: what each does when its cooldown runs out and its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops that fire and echo them every tick.
   - Exports: `fireSkills`, `landEchoes`
-- **optimize.ts** (532 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
-  - Exports: `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationProblem`
+- **optimize.ts** (543 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
+  - Exports: `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationTowers`, `meditationProblem`
   - Types: `Points`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`, `UpgradeRow`, `PlanResult`, `PlanOptions`
 - **progression.ts** (1163 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
   - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `BOON_GOAL`, `sweepBoons`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `powerJobs`, `reportData`, `compareReports`, `overrideBotBoons`, `CLASS_IDS`
@@ -337,7 +337,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (149 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (1051 lines): The meditation screen: the choices, the search shown as it happened, and the answer (the upgrades weighed, best worth first, and the points), kept for when it is opened again.
+- **Meditation.tsx** (972 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot), kept for when it is opened again.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`

@@ -246,8 +246,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   for next for the player, for a goal the player picks (`Goal`: deeper,
   experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the climb waits while `ui.meditation` is set; the main
-  screen underneath is inert and held). It weighs what the player chose
-  (`WeighChoices`): every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
+  screen underneath is inert and held). The goal is the only choice (the
+  owner's call): the climber is taken as they are and everything is weighed,
+  and the answer is narrowed and sorted on the spot, not set up beforehand.
+  The tower is part of the answer: `meditationTowers` (the newest for depth,
+  every one unlocked for XP or gold, played first to pick the best a
+  minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
   a skill rank or alteration with the training it takes; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
@@ -256,7 +260,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what
-  the screen puts into words. `src/meditating.ts` plays them on its own pool
+  the screen puts into words. The answer is one list (point moves and
+  upgrades, each with impact, wait and value), sorted by the player (best
+  value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
+  (`show`); every row is weighed alone against the climber now, which is
+  what keeps any order honest. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
   the search looked at, in order. The answer is a suggestion: "Show" opens

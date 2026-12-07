@@ -8,7 +8,7 @@
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
-import type { WeighChoices } from '../game/sim';
+import type { WeighKind } from '../game/sim';
 import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { DEFAULT_SETTINGS, readSettings } from '../settings';
@@ -37,6 +37,8 @@ export type UpgradesPage = 'char' | 'skills' | 'gear' | 'pent';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
+/** How meditation's answer is ordered: the most gain a minute waited, the soonest had, or the biggest gain. */
+export type MeditationSort = 'value' | 'soon' | 'big';
 
 /**
  * The Upgrades window while it is open: which page and tab, what the gear
@@ -168,12 +170,10 @@ export const ui = {
   meditation: null as {
     screen: 'idle' | 'config' | 'run' | 'done' | 'kept';
     goal: Goal;
-    towerId: string;
-    depth: 'brief' | 'deep' | 'long';
-    /** What to weigh. */
-    weigh: WeighChoices;
-    /** The "More choices" column is open. */
-    more: boolean;
+    /** How the answer's list is ordered. */
+    sort: MeditationSort;
+    /** Which kind of row the answer's list shows. */
+    show: 'all' | WeighKind;
   } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,

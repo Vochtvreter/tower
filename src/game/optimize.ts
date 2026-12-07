@@ -5,10 +5,10 @@
  * It plays no climb itself.
  */
 
-import { POINTS_PER_LEVEL } from './data';
+import { POINTS_PER_LEVEL, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, hero, pointsAfter, upgradeKey, upgradesOf } from './sim';
+import { WEIGH_ALL, hero, pointsAfter, towerOpen, upgradeKey, upgradesOf } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
@@ -521,6 +521,17 @@ export function playNow<T>(save: Save, towerId: string, search: Generator<Search
 /** Points meditation shares out: all the climber's points, placed or not. */
 export function searchBudget(g: Game): number {
   return (hero(g).level - 1) * POINTS_PER_LEVEL;
+}
+
+/**
+ * The towers a meditation for a goal looks at, to find where it is best met:
+ * for the deepest climbs, the newest tower unlocked (depth in an older one says
+ * nothing about pushing on); for experience or gold, every tower unlocked, since
+ * an older one may pay better a minute.
+ */
+export function meditationTowers(g: Game, goal: Goal): string[] {
+  const open = TOWER_ORDER.filter((id) => towerOpen(g, id));
+  return goal === 'depth' ? open.slice(-1) : open;
 }
 
 /** Why meditating cannot start now, in words for the player, or null if it can. */

@@ -151,28 +151,25 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 <body>
 <header class="page">
   <h1>Meditation · the shopping list (round 2)</h1>
+  <p><b>Built</b>, with one change from the owner: no “⋯ More” options; the climber is taken as they are and everything is weighed, and the list is narrowed by kind on the answer (the chips beside the sorts).</p>
   <p>The owner’s feedback (2026-12-07): pick a goal and get a <b>shopping list</b>, the stat moves and the upgrades that help, with how much each one does. One choice to start; <b>the tower is part of the answer</b>, from every tower unlocked; the list can be <b>sorted three ways</b> (soonest, biggest, best value), with plain names and pictures.</p>
   <p>On the real terrace art; numbers from a real meditation of the bot’s Knight in the Beacon, rounded. Orange notes explain the mockup. Notes: <b>docs/meditation-planner.md</b>, “Round 2”.</p>
   <label class="hits-toggle"><input type="checkbox" id="hits"> Show tap areas (dashed; nothing under 56 design px)</label>
 </header>
 
 <section class="design">
-  <h2>1 · Start <small>one choice: what for. A tap on a goal closes the eyes</small></h2>
+  <h2>1 · Start <small>the only choice: what for. A tap on a goal closes the eyes; everything is weighed</small></h2>
   <div class="fit" data-w="1420" data-h="800" data-frame="start"></div>
 </section>
 
-<section class="design">
-  <h2>2 · Start, “⋯ more” open <small>for whoever wants it; the defaults weigh everything, deeply, in every tower unlocked</small></h2>
-  <div class="fit" data-w="1420" data-h="800" data-frame="start-more"></div>
-</section>
 
 <section class="design">
-  <h2>3 · Calculating <small>the same screen, one stage more at the start: where</small></h2>
+  <h2>2 · Calculating <small>the same screen, one stage more at the start: where</small></h2>
   <div class="fit" data-w="1420" data-h="800" data-frame="calc"></div>
 </section>
 
 <section class="design">
-  <h2>4 · The shopping list · Push floors, sorted by best value</h2>
+  <h2>3 · The shopping list · Push floors, sorted by best value</h2>
   <div class="note"><ul>
     <li><b>One list</b>: the stat move is a row like the upgrades (free, now, “Use”); every other row is an upgrade (“Show” opens it in the Upgrades window).</li>
     <li>Each row has three pictures, one per way to sort: <b>Impact</b> (a bar as long as the gain, the glow around its end as wide as the doubt, then “+0.9 floors → F7.6”), <b>Wait</b> (a clock; a green tick for “now”; what it needs when a climb here never brings it) and <b>Value</b> (five diamonds: gain for each minute waited, against the best row). The column the list is sorted by is lit; the others stay quiet.</li>
@@ -182,7 +179,7 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 </section>
 
 <section class="design">
-  <h2>5 · The same list, sorted the other two ways</h2>
+  <h2>4 · The same list, sorted the other two ways</h2>
   <div class="grid2">
     <div><h3>Soonest: what you can have first</h3><div class="fit" data-w="1420" data-h="800" data-frame="list-wait"></div></div>
     <div><h3>Biggest: the largest gain, however long</h3><div class="fit" data-w="1420" data-h="800" data-frame="list-impact"></div></div>
@@ -190,13 +187,13 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 </section>
 
 <section class="design">
-  <h2>6 · More gold: the answer names the tower</h2>
+  <h2>5 · More gold: the answer names the tower</h2>
   <div class="note"><p>For experience or gold, meditation first plays the climber as they are in every tower unlocked and picks the best; the strip at the top shows all of them, so “farm an older tower” is plain to see. The list is for that tower. For Push floors the tower is the newest one (the strip is not shown).</p></div>
   <div class="fit" data-w="1420" data-h="800" data-frame="gold"></div>
 </section>
 
 <section class="design">
-  <h2>7 · States</h2>
+  <h2>6 · States</h2>
   <div class="grid2">
     <div><h3>Kept: reopened after buying two rows</h3><div class="fit" data-w="1420" data-h="800" data-frame="kept"></div></div>
     <div><h3>Nothing helps beyond luck</h3><div class="fit" data-w="1420" data-h="800" data-frame="none"></div></div>
@@ -204,7 +201,7 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 </section>
 
 <section class="design">
-  <h2>8 · At 1669×939 <small>a 1920×1080 window: every row shows</small></h2>
+  <h2>7 · At 1669×939 <small>a 1920×1080 window: every row shows</small></h2>
   <div class="fit" data-w="1669" data-h="939" data-frame="list-hd"></div>
 </section>
 
@@ -233,7 +230,7 @@ function startFrame({ more = false } = {}) {
       <span class="label">What for?</span>
       ${goals()}
       <div class="row" style="justify-content:space-between">
-        <span class="more hit">⋯ ${more ? 'Less' : 'More'}</span>
+        <span class="more">≈ 20 s · free</span>
         <span class="more hit" style="color:var(--acc)">Last list · 12 min ago ›</span>
       </div>
     </div>
@@ -306,7 +303,7 @@ function listFrame(w, h, sort, { head = null, sub = null, strip = '', rows = ROW
       ${strip}
     </div>
     <div style="position:absolute;left:${cx - listW / 2}px;width:${listW}px;top:${(strip ? 285 : 150) + top}px">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px">${sortBar(sort)}<span class="dim" style="font-size:20px">${SORT_LINE[sort]}</span></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">${sortBar(sort)}<div class="chips small">${chip('All 14', true)}${chip('Points 1')}${chip('Level 1')}${chip('Skills 6')}${chip('Gear 5')}${chip('Tiers 1')}</div></div>
       ${list(rows, sort, { count, ...opts })}
       <div class="foot"><span class="dim" style="font-size:17px">Each weighed on its own, against you now<i class="q">?</i></span>
         <span style="margin-left:auto" class="row"><span class="chip hit">Again</span><span class="chip hit">Rise</span></span></div>
@@ -328,8 +325,7 @@ function towerStrip() {
 }
 
 const FRAMES = {
-  start: () => startFrame() + callout(1, 520, 250, 'One choice. Tapping a goal closes the eyes and starts; the last one used is lit. The tower is not chosen here: it is part of the answer.', 300),
-  'start-more': () => startFrame({ more: true }) + callout(1, 40, 650, 'Everything that was on the old setup, folded away: the depth, what may be weighed, what to keep.', 330),
+  start: () => startFrame() + callout(1, 520, 250, 'The only choice. Tapping a goal closes the eyes and starts, on your climber as they are with everything weighed; the last one used is lit. The tower is not chosen here: it is part of the answer.', 300),
   calc: () => `${scene(1420, 800, 'scene-knight-deep.png')}<div class="veil"></div>
     <div class="panel" style="left:470px;top:36px;width:480px;align-items:center;text-align:center;gap:12px">
       <div class="row" style="gap:14px"><i class="ico i-tower" style="width:36px;height:36px"></i><span class="soft" style="font-size:40px">The Twin Fangs?</span></div>
@@ -354,7 +350,7 @@ const FRAMES = {
     sub: `<span class="head-big">Farm <em>the Crooked Spire</em> · 2.4k gold/min</span>`,
     strip: towerStrip(), rows: GOLD_ROWS, count: 6,
     opts: { start: 2.4, unit: 'gold/min', gainFmt: (g) => Math.round(g * 1000), fig: (v) => `${v.toFixed(1)}k` },
-  }) + callout(1, 1010, 110, 'Your climber as they are, in every tower unlocked: the oldest pays best a minute here. A tap on another tower shows its list.', 300),
+  }) + callout(1, 1010, 110, 'Your climber as they are, in every tower unlocked: the oldest pays best a minute here.', 300),
   kept: () => listFrame(1420, 800, 'value', {
     head: 'Last list · 12 min ago · Push floors',
     sub: `<div class="row" style="gap:16px"><span class="tag dimtag" style="font-family:var(--body);font-size:20px;letter-spacing:0;text-transform:none;padding:6px 12px">Since: Second Wind 3 · War Cry</span><span class="solid hit">Again</span></div>`,

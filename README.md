@@ -183,29 +183,33 @@ you shop.
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
-  and meditate, for free: thousands of imagined climbs that say what to aim
-  for next. The player picks what for (deeper, experience or gold a minute),
-  the tower, what may be weighed (the points, the next level, every gear
-  line's next rank, every skill rank and alteration with the training it
-  takes, each piece's next tier; "More choices" keeps gold or rares back and leaves lines or
-  skills out) and how deeply (brief, deep, long). It is a Monte Carlo search:
-  every upgrade is imagined bought, price unpaid, and judged by simulated
-  climbs on the same dice as the climber as they are; the best get a closer
-  look, the stat points are searched too (a scan of splits in quarters, then
-  moving points between stats; wisdom when it looks for experience, luck for
-  gold), and the finalists are played again on fresh dice. Each upgrade's
-  **worth** is how far it gets the climber for the wait: its gain over the
-  minutes until it can be paid (from what a climb brings) plus a climb. The
-  screen shows what it is looking at: ghost climbers act out the imagined
-  climbs on a vision of the tower, the upgrade being tried floats above the
-  climber ("Edge 7?", F7.1 → F7.9), everything weighed is listed best first
-  with a glow for how sure, and the stages are named underneath. On waking,
-  the upgrade worth the most is named big, with Show (it opens the Upgrades
-  window where it is bought), the points if moving them helps (Use places
-  them), and every upgrade weighed, a row a tap. Nothing is bought or placed
-  until the player says so. The answer is kept: meditating again shows it,
-  with what has been bought since. The next climb waits until the climber
-  rises.
+  and meditate, for free: thousands of imagined climbs that make a shopping
+  list for a goal. The player picks only the goal (Push floors, More XP or
+  More gold); the climber is taken as they are and everything is weighed:
+  the stat points, the next level, every gear line's next rank, every skill
+  rank and alteration with the training it takes, each piece's next tier.
+  For experience or gold it first plays the climber in every tower unlocked
+  and weighs in the one that pays best a minute (the answer names it, "Farm
+  the Twin Fangs", beside the others); for floors, in the newest tower. It
+  is a Monte Carlo search: every upgrade is imagined bought, price unpaid,
+  and judged by simulated climbs on the same dice as the climber as they
+  are; the best get a closer look, the stat points are searched too (a scan
+  of splits in quarters, then moving points between stats; wisdom when it
+  looks for experience, luck for gold), and the finalists are played again
+  on fresh dice. The screen shows what it is looking at: ghost climbers act
+  out the imagined climbs on a vision of the tower, the tower or upgrade
+  being tried floats above the climber ("Edge 7?", F7.1 → F7.9), everything
+  weighed is listed best first with a glow for how sure, and the stages are
+  named underneath. On waking, one list: the point move and every upgrade,
+  each with its **impact** (the gain, with how sure), its **wait** (now,
+  minutes of climbing, or what it needs) and its **value** (the gain for
+  each minute waited, a climb counted). The player sorts it by best value,
+  soonest or biggest and narrows it to points, levels, skills, gear or
+  tiers. Each row is weighed alone against the climber now, so every order
+  is honest. A tap shows an upgrade in the Upgrades window, or places the
+  points; nothing is bought or placed until the player says so. The answer
+  is kept: meditating again shows it, with what has been bought since. The
+  next climb waits until the climber rises.
 - **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map

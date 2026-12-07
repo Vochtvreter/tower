@@ -53,8 +53,12 @@ decisions log below current with every step, and commit it with the step.
 - **Round 2 (2026-12-07, after the merge to main): the shopping list.** The
   owner found the setup and the answer hard to read. Redesigned as a shopping
   list (section "Round 2"; mockups in
-  `docs/designs/meditation-planner/shopping-list.html`). **Waiting for the
-  owner to look at the mockups before building.**
+  `docs/designs/meditation-planner/shopping-list.html`). **Built
+  (2026-12-07)** after the owner's call that the goal is the only choice (no
+  "⋯ More": the climber as they are, everything weighed), with the list
+  narrowed by kind on the answer. Looked at with bot saves at 1420x800,
+  1920x1080 and 1024x768, all three goals. Next, when the owner asks: aiming
+  at a specific upgrade.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
@@ -440,14 +444,18 @@ gives a **shopping list**: the stat moves and the upgrades (level, skill, gear)
 that help reach it, ordered, each with how much it does. Their decisions:
 
 - **Start: one choice.** Push floors, More XP or More gold, as three cards; a
-  tap starts. Everything else (how deeply, what is weighed, what to keep,
-  lines and skills) is folded behind "⋯ More". The last goal used is lit, and
+  tap starts. Nothing else is set up (owner, later the same day: "it should
+  look at our character as it is and keep all parameters into account"): no
+  depth, nothing left out, nothing kept back. The last goal used is lit, and
   "Last list" opens the kept answer.
+- **Narrowing is on the answer**: chips for All, Points, Level, Skills, Gear
+  and Tiers with how many rows each has.
 - **The tower is part of the answer, not the setup.** For XP and gold,
   meditation first plays the climber as they are in every tower unlocked,
   picks the best a minute and says so ("Farm the Crooked Spire · 2.4k
   gold/min"), with a strip comparing them; a tap on another tower shows its
-  list. For Push floors it is the newest tower unlocked (no strip).
+  list (not built: it would mean a search per tower). For Push floors it is
+  the newest tower unlocked (no strip).
   Calculating gains a first stage, "Where", for this.
 - **One list**: the point move is a row like the upgrades (free, now, "Use");
   every other row is an upgrade ("Show" opens it in the Upgrades window).
@@ -467,11 +475,12 @@ that help reach it, ordered, each with how much it does. Their decisions:
 - Later (owner's direction): **aim at a specific upgrade** (a weapon tier, a
   rank) and get what to buy and farm to reach it sooner (the "Aim" frames).
 
-What the build needs (not started): a tower scan in `meditating.ts` before the
-search (one tally per unlocked tower at the current build; `goalScore` per
-minute), `towerId` out of `MeditationConfig` and into `Answer`, a sort in the
-answer's state (not the save), and the new start and list in
-`Meditation.tsx`.
+Built: `meditationTowers` (optimize.ts) says which towers; `meditating.ts`
+plays the climber 40 climbs in each first ("where", logged with `where` so
+the screen shows it as its own stage) and searches in the best; `Answer`
+carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
+`ui.meditation` holds `goal`, `sort` and `show`; the depth choice and
+`WeighChoices` are gone from the UI (meditation always weighs `WEIGH_ALL`).
 
 ## Decisions log
 
@@ -520,6 +529,10 @@ answer's state (not the save), and the new start and list in
   unlocked, named when a lower one pays better; **sortable** by shortest wait,
   biggest impact and gain per minute waited, with easy names and pictures.
   Round 2 mockups drawn (`shopping-list.html`); waiting on the owner.
+- 2026-12-07: owner: the configuration should take the climber as they are,
+  with everything counted; the player should not pick what to take into
+  account. The results give the information and the player picks which rows
+  to look at. So: no "⋯ More", a kind filter on the answer. Built.
 
 ## Build plan (the simple version)
 
