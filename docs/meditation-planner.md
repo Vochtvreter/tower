@@ -23,8 +23,11 @@ decisions log below current with every step, and commit it with the step.
   `src/ui/Sprite.tsx`; `src/architecture.test.ts` enforces layers (no import
   cycles, `src/game` imports nothing outside itself, code outside it imports
   only sim/data/types/forecast/optimize/tuning); rules in
-  `docs/refactoring.md`. `src/store.ts` may be split by job too (meditation
-  state included), so read it fresh.
+  `docs/refactoring.md`. Since 59cf82d `src/game/data.ts` is split into
+  `src/game/data/` (classes, skills, gear, enemies, rules, towers, dials;
+  `data.ts` re-exports all): edit the matching module, and a new `export let`
+  tuning number needs an entry in that module's `*_DIALS`. `src/store.ts` may
+  be split by job too (meditation state included), so read it fresh.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
