@@ -102,6 +102,12 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3
    has a transition: it would make the browser draw every frame in between, and the bars that slide do it
    in the frames the game draws (Bar, docs/graphics-performance.md). */
 .bar-fill { position: absolute; inset: 0; transform-origin: 0 50%; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
+/* Whatever is scaled in every frame of a climb (the fills, ghosts, cooldown shades and the countdown)
+   has a compositor layer of its own, so moving it is the compositor's job alone. Without one, each of
+   these small changes made the browser paint and rasterise again the large layer it sits on (the whole
+   window's), most of the window in every frame, on the graphics thread every tab shares. Plain fills
+   only: text on a layer of its own can blur when the camera zooms. A screen has a handful of these. */
+.bar-fill, .bar-ghost, .cd, .climb-fill { will-change: transform; }
 .bar-base { opacity: .4; box-shadow: none; }
 .bar-ghost { position: absolute; inset: 0; transform-origin: 0 50%; background: #fff; opacity: .6; }
 .bar.thin { height: 8px; }

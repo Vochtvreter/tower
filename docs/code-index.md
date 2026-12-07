@@ -42,7 +42,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **audio.ts** (82 lines): The one audio context the game uses, shared by the sound effects (sound.ts) and the music (music.ts), each on its own volume.
   - Exports: `wakeAudio`, `restAudio`, `liveAudio`, `initAudio`, `noiseBuffer`
   - Types: `LiveAudio`
-- **beat.ts** (76 lines): Keeps the page's CSS animations and transitions in the frames the game draws: each is paused and set to its time by the game loop, the loops on a beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in the page makes the browser draw a frame of its own (docs/graphics-performance.md).
+- **beat.ts** (141 lines): Keeps the page's CSS animations and transitions in the frames the game draws: each is paused and set to its time by the game loop, the loops on a beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in the page makes the browser draw a frame of its own (docs/graphics-performance.md).
   - Exports: `BEAT_HZ`, `keepTime`
 - **forecast.worker.ts** (36 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
   - Types: `ForecastJob`, `ForecastReply`
@@ -75,7 +75,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (17 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`
   - Types: `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1331 lines): every style in the game. Sections, in order:
+- **styles.css** (1337 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -495,7 +495,7 @@ Tools run from the command line.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
   - Types: `Kills`, `Stretch`, `Leg`
-- **neighbours.cjs** (173 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
+- **neighbours.cjs** (187 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
 - **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
 - **rework-sim.ts** (1004 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
   - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `REWORK_ORDER`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `watchSteps`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
