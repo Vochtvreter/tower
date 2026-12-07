@@ -9,15 +9,18 @@ import type {
   Piece,
   Save,
   TowerProgress,
-  StatId,
+  PointId,
 } from './types';
-import { PIECES, STAT_IDS } from './types';
+import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, unspentPoints } from './character';
 import { maxRank } from './gear';
 
-/** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 13;
+/**
+ * The save format this code writes. Raise it (and `Save['version']`) with every migration.
+ * 13: reforges became tiers. 14: wisdom and luck points (a climber without them has none).
+ */
+export const SAVE_VERSION = 14;
 
 /**
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
@@ -61,8 +64,8 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   if (typeof c.name !== 'string') c.name = CLASSES[classId].heroName;
   c.level = count(c.level, 1);
   c.xp = count(c.xp, 0);
-  const points = (isObject(c.points) ? c.points : {}) as Partial<Record<StatId, unknown>>;
-  c.points = { health: count(points.health, 0), armor: count(points.armor, 0), power: count(points.power, 0), speed: count(points.speed, 0) };
+  const points = (isObject(c.points) ? c.points : {}) as Partial<Record<PointId, unknown>>;
+  c.points = Object.fromEntries(POINT_IDS.map((p) => [p, count(points[p], 0)])) as Record<PointId, number>;
   // Gear: whole counts within what can be bought.
   const ranks = (isObject(c.ranks) ? c.ranks : {}) as Record<string, unknown>;
   c.ranks = Object.fromEntries(GEAR_LINES[classId].map((l) => [l.id, Math.min(maxRank(), count(ranks[l.id], 0))]).filter(([, r]) => (r as number) > 0));
@@ -104,7 +107,7 @@ export function migrateSave(raw: unknown): Save | null {
   for (const c of Object.values(save.chars)) {
     c.level = Math.min(LEVEL_CAP, c.level);
     // More points than the level gives (a broken save) go back to be placed again.
-    if (unspentPoints(c) < 0) for (const stat of STAT_IDS) c.points[stat] = 0;
+    if (unspentPoints(c) < 0) for (const p of POINT_IDS) c.points[p] = 0;
     c.skills = tidySkills(c.classId, Array.isArray(c.skills) ? c.skills : []);
     // Never fewer trainings than the points that are spent.
     c.trained = Math.max(c.trained, skillPointsSpent(c));

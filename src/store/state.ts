@@ -8,6 +8,7 @@
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
+import type { WeighChoices } from '../game/sim';
 import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { DEFAULT_SETTINGS, readSettings } from '../settings';
@@ -164,7 +165,16 @@ export const ui = {
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
-  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; goal: Goal; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
+  meditation: null as {
+    screen: 'idle' | 'config' | 'run' | 'done' | 'kept';
+    goal: Goal;
+    towerId: string;
+    depth: 'brief' | 'deep' | 'long';
+    /** What to weigh. */
+    weigh: WeighChoices;
+    /** The "More choices" column is open. */
+    more: boolean;
+  } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
 };

@@ -1,8 +1,8 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
-import { CLASSES, CLASS_IDS, LEVEL_CAP, POINTS_PER_LEVEL, xpToNext } from './data';
-import type { Character, ClassId, Game } from './types';
-import { STAT_IDS } from './types';
+import { CLASSES, CLASS_IDS, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
+import type { BoonId, Character, ClassId, Game } from './types';
+import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
 
 export function hero(g: Game): Character {
@@ -30,9 +30,37 @@ export function levelsReady(c: Character): number {
   return n;
 }
 
+/** Every stat point the climber's levels have given, placed or not. */
+export function pointsOwned(c: Pick<Character, 'level'>): number {
+  return (c.level - 1) * POINTS_PER_LEVEL;
+}
+
 export function unspentPoints(c: Character): number {
-  const spent = STAT_IDS.reduce((n, s) => n + c.points[s], 0);
-  return (c.level - 1) * POINTS_PER_LEVEL - spent;
+  const spent = POINT_IDS.reduce((n, s) => n + c.points[s], 0);
+  return pointsOwned(c) - spent;
+}
+
+/** A boon's most and knee (the dials). */
+export function boonCurve(id: BoonId): { max: number; knee: number } {
+  return id === 'wisdom' ? { max: WISDOM_MAX, knee: WISDOM_KNEE } : { max: LUCK_MAX, knee: LUCK_KNEE };
+}
+
+/**
+ * What `points` in wisdom or luck add (0.1 is 10% more), for a climber who
+ * has `owned` points in all: less for each point, and nothing past the knee
+ * (docs/wisdom-luck.md).
+ */
+export function boonAt(id: BoonId, points: number, owned: number): number {
+  const { max, knee } = boonCurve(id);
+  const full = knee * owned;
+  if (!(points > 0) || !(full > 0)) return 0;
+  const share = Math.min(1, points / full);
+  return max * (1 - (1 - share) ** 2);
+}
+
+/** What the climber's wisdom or luck adds now. */
+export function boonOf(c: Pick<Character, 'level' | 'points'>, id: BoonId): number {
+  return boonAt(id, c.points[id], pointsOwned(c));
 }
 
 /** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, and no materials. */
@@ -43,7 +71,7 @@ export function newCharacter(classId: ClassId): Character {
     name: cls.heroName,
     level: 1,
     xp: 0,
-    points: { health: 0, armor: 0, power: 0, speed: 0 },
+    points: { health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 },
     skills: tidySkills(classId, []),
     skillRanks: {},
     trained: 0,

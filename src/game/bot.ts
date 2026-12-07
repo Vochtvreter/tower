@@ -6,9 +6,9 @@
 
 import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { SkillId } from './data';
-import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, rankUp, skillPoints, skillPointsInAll, skillRankProblem, step, tierOf, tierUp, train, unspentPoints } from './sim';
-import type { Character, ClassId, Game, StatId } from './types';
-import { PIECES, STAT_IDS } from './types';
+import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, pointsOwned, rankUp, skillPoints, skillPointsInAll, skillRankProblem, step, tierOf, tierUp, train, unspentPoints } from './sim';
+import type { BoonId, Character, ClassId, Game, StatId } from './types';
+import { PIECES, POINT_IDS } from './types';
 
 /**
  * How the bot spreads its points, round and round, by tower (towers it does not
@@ -48,6 +48,16 @@ export function overrideBotOrder(o: Partial<Record<ClassId, Record<string, StatI
 let skillsOverride: Partial<Record<ClassId, SkillId[]>> = {};
 export function overrideBotSkills(o: Partial<Record<ClassId, SkillId[]>> | null) {
   skillsOverride = o ?? {};
+}
+
+/**
+ * Shares of its points the bot puts in wisdom and luck while measuring what
+ * they do to the pacing (`npm run balance -- --bot-boons`; never set by the
+ * game). The game's own pacing is tuned with none (docs/wisdom-luck.md).
+ */
+let boonShares: Record<BoonId, number> = { wisdom: 0, luck: 0 };
+export function overrideBotBoons(o: Partial<Record<BoonId, number>> | null) {
+  boonShares = { wisdom: 0, luck: 0, ...o };
 }
 
 function orderFor(classId: ClassId, towerId: string): StatId[] {
@@ -162,11 +172,14 @@ export function manage(g: Game) {
   const c = hero(g);
   spendXp(g);
   spendSkillPoints(g);
-  // Spread every point the way this tower's order says (points move freely).
-  const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);
-  const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);
-  for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
-  for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
+  // Spread every point the way this tower's order says (points move freely). Wisdom and luck
+  // get none unless measuring (`overrideBotBoons`): the pacing is tuned without them.
+  const total = pointsOwned(c);
+  const wisdom = Math.floor(boonShares.wisdom * total);
+  const luck = Math.floor(boonShares.luck * total);
+  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total - wisdom - luck), wisdom, luck };
+  for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
+  for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
 }
 

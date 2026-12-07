@@ -5,11 +5,12 @@
  */
 
 import { autoplay, botGaps } from './bot';
+export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
-import { simulate, summarize } from './forecast';
-import { chooseClass, enterTower, hero, heroStats, newGame } from './sim';
-import type { Build, Character, ClassId, Save, StatId } from './types';
-import { STAT_IDS } from './types';
+import { differs, simulate, summarize } from './forecast';
+import { chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
+import type { BoonId, Build, Character, ClassId, Save, StatId } from './types';
+import { BOON_IDS, STAT_IDS } from './types';
 
 /**
  * Progression checks: does every class climb every tower at a sensible pace,
@@ -334,7 +335,9 @@ export interface Sweep {
 }
 
 function forecastPoints(save: Save, towerId: string, points: Record<StatId, number>, climbs: number) {
-  const build: Build = { points };
+  // The splits are of the four fighting stats; wisdom and luck stay where they are (the bot's are none).
+  const c = save.chars[save.classId!];
+  const build: Build = { points: { ...points, wisdom: c.points.wisdom ?? 0, luck: c.points.luck ?? 0 } };
   // Every split plays the same dice (forecast climbs are seeded by index), so the differences are mostly the build's.
   return summarize(simulate(save, { towerId, climbs, build }));
 }
@@ -483,6 +486,77 @@ export function powerShares(p: PowerSweep): { levels: number; gear: number } {
 }
 
 /* ------------------------------------------------------------------ */
+/* Wisdom and luck                                                     */
+/* ------------------------------------------------------------------ */
+
+/** What wisdom or luck is for: experience a minute, or gold a minute. */
+export const BOON_GOAL: Record<BoonId, 'xp' | 'gold'> = { wisdom: 'xp', luck: 'gold' };
+
+export interface BoonResult {
+  /** Points in the boon; the rest go to the fighting stats in the best of a few shapes (`BOON_SHAPES`). */
+  points: number;
+  /** The boon's goal a minute (experience or gold), and its standard error. */
+  value: number;
+  error: number;
+}
+
+export interface BoonSweep {
+  classId: ClassId;
+  seed: number;
+  towerId: string;
+  floor: number;
+  level: number;
+  /** Every point the climber has. */
+  owned: number;
+  rows: Record<BoonId, BoonResult[]>;
+}
+
+/** `points` shared out like `shape` (the four fighting stats), whole points by the largest remainders. */
+function scaledPoints(shape: Record<StatId, number>, points: number): Record<StatId, number> {
+  const sum = STAT_IDS.reduce((n, s) => n + shape[s], 0);
+  const exact = STAT_IDS.map((s) => (sum > 0 ? (shape[s] * points) / sum : points / STAT_IDS.length));
+  const whole = exact.map(Math.floor);
+  let left = points - whole.reduce((a, b) => a + b, 0);
+  for (const [, i] of exact.map((x, i) => [x - whole[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])) if (left-- > 0) whole[i]++;
+  return Object.fromEntries(STAT_IDS.map((s, i) => [s, whole[i]])) as Record<StatId, number>;
+}
+
+/**
+ * Shapes the fighting points left over are tried in: the bot's own, even, and
+ * all in power or in speed (the stats that earn a minute). The bot's alone can
+ * be a poor build (in the Ziggurat the Weighing turns its lean against it),
+ * which would flatter a dump that leaves no fighting points to weigh.
+ */
+const BOON_SHAPES: (Record<StatId, number> | 'bot')[] = ['bot', { health: 1, armor: 1, power: 1, speed: 1 }, { health: 0, armor: 0, power: 1, speed: 0 }, { health: 0, armor: 0, power: 0, speed: 1 }];
+
+/**
+ * Wisdom and luck at a checkpoint: none, a sixth, a third (the knee) and every
+ * point in each, the rest in the best of `BOON_SHAPES`, forecast for the
+ * boon's goal. Putting every point in one must never be best.
+ */
+export function sweepBoons(cp: Checkpoint, climbs: number): BoonSweep {
+  const save = JSON.parse(cp.save) as Save;
+  const c = save.chars[save.classId!];
+  const owned = pointsOwned(c);
+  const shares = [...new Set([0, Math.round(owned / 6), Math.round(owned / 3), owned])];
+  const rows = Object.fromEntries(
+    BOON_IDS.map((b) => [
+      b,
+      shares.map((n): BoonResult => {
+        const tries = (n === owned ? ['bot' as const] : BOON_SHAPES).map((shape): BoonResult => {
+          const points = { ...scaledPoints(shape === 'bot' ? c.points : shape, owned - n), wisdom: 0, luck: 0, [b]: n };
+          const f = summarize(simulate(save, { towerId: cp.towerId, climbs, build: { points } }));
+          const [value, error] = BOON_GOAL[b] === 'xp' ? [f.xpPerMinute, f.xpError] : [f.goldPerMinute, f.goldError];
+          return { points: n, value, error };
+        });
+        return tries.reduce((a, t) => (t.value > a.value ? t : a));
+      }),
+    ]),
+  ) as Record<BoonId, BoonResult[]>;
+  return { classId: cp.classId, seed: cp.seed, towerId: cp.towerId, floor: cp.floor, level: c.level, owned, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* Summaries                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -608,6 +682,7 @@ const className = (id: ClassId) => CLASSES[id].name;
 /** Measurements beyond the journeys and sweeps: where the power comes from. */
 export interface Extras {
   power?: PowerSweep[];
+  boons?: BoonSweep[];
 }
 
 export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
@@ -709,6 +784,18 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       for (const [name, share] of [['levels', levels], ['gear', gear]] as const)
         if (share > RULES.powerShareMax)
           add({ level: 'warn', topic: 'power', classId, towerId, text: `${className(classId)}, ${towerName(towerId)}: its ${name} carry ${pct(share)} of the tower's progress (levels ${pct(levels)}, gear ${pct(gear)}; line ${pct(RULES.powerShareMax)}). One system is doing the work of all.` });
+    }
+  }
+
+  // Wisdom and luck: every point in one must never be the best for its own goal (docs/wisdom-luck.md).
+  for (const sw of extras.boons ?? []) {
+    if (sw.owned < RULES.splitMinPoints) continue;
+    for (const b of BOON_IDS) {
+      const rows = sw.rows[b];
+      const dump = rows[rows.length - 1];
+      const best = rows.slice(0, -1).reduce((a, r) => (r.value > a.value ? r : a));
+      if (dump.value > best.value && differs(dump.value, best.value, dump.error, best.error))
+        add({ level: 'fail', topic: 'build', classId: sw.classId, towerId: sw.towerId, text: `${className(sw.classId)}, ${towerName(sw.towerId)} F${sw.floor}: every point in ${b} (${fmt(dump.value)} ${BOON_GOAL[b]} a minute) beats ${best.points} of ${sw.owned} (${fmt(best.value)}). A dump should never be best.` });
     }
   }
 
@@ -880,6 +967,17 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     );
   }
 
+  if (extras.boons?.length) {
+    out.push(
+      '## Wisdom and luck',
+      '',
+      `Experience (wisdom) or gold (luck) a minute with none, a sixth, a third and every point in it, the rest in the best of the bot's own fighting proportions, even, all power or all speed; each against none. A dump should never be best.`,
+      '',
+    );
+    const show = (rows: BoonResult[]) => rows.map((r) => `${r.points}: ${r.value >= rows[0].value ? '+' : ''}${pct(r.value / rows[0].value - 1)}`).join(' · ');
+    out.push(table(['Class', 'Checkpoint', 'Points', 'Wisdom (XP a minute)', 'Luck (gold a minute)'], extras.boons.map((b) => [className(b.classId), `${towerName(b.towerId)} F${b.floor}`, `${b.owned}`, show(b.rows.wisdom), show(b.rows.luck)])), '');
+  }
+
   for (const towerId of TOWER_ORDER) {
     const here = legs.filter((l) => l.towerId === towerId);
     if (!here.length) continue;
@@ -982,11 +1080,13 @@ export interface ReportData {
   power?: PowerSweep[];
   /** Missing from reports saved before skill sweeps existed. */
   skillSweeps?: SkillSweep[];
+  /** Missing from reports saved before wisdom and luck. */
+  boons?: BoonSweep[];
   findings: Finding[];
 }
 
 export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): ReportData {
-  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, power: extras.power ?? [], findings };
+  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, power: extras.power ?? [], boons: extras.boons ?? [], findings };
 }
 
 /** How a report moved since an earlier one: typical clear times, and the sweeps' best and even splits. */

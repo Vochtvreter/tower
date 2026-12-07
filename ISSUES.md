@@ -249,6 +249,18 @@ waiting for a rank that will take it. What is left:
 The bot moves on the moment it clears a tower and never farms on purpose;
 a player who farms will be ahead of all of this.
 
+## Luck does not speed the climb
+
+Measured 2026-12-07 with `npm run balance -- --bot-boons 0,0.3334` (the bot
+puts a third of its points in luck): the whole climb takes 1% (Knight) and 5%
+(Spellwright) longer than with none, and a sixth in luck 3% longer for both.
+Gold earned is up 13 to 82% a tower, but the bot spends only 57 to 76% of it
+in towers III and IV (78 to 89% without): gear waits on materials more than
+gold, gear carries little of most towers, and the points luck takes are
+fighting points. Wisdom, by contrast, takes 1 to 10% off. Figures in
+`docs/wisdom-luck.md`. Not a bug: luck pays as gold a minute. But a player
+told luck means "more gold and drops" may expect it to help them climb.
+
 ## The Knight's Ziggurat leans on floors 8, 10 and 11
 
 Found 2026-12-06, when speed began shortening cooldowns less (`TEMPO_POWER`

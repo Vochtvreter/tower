@@ -67,7 +67,7 @@ describe('reading the save', () => {
     const knight = save.chars.knight;
     knight.level = 4;
     knight.xp = 123;
-    knight.points = { health: 1, armor: 0, power: 1, speed: 0 };
+    knight.points = { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 };
     knight.ranks = { [GEAR_LINES.knight[0].id]: 3 };
     knight.tiers = { weapon: 1, offhand: 0, armor: 0 };
     knight.mats = { [TOWER_MATS.crooked.rare]: 2 };
@@ -133,13 +133,13 @@ describe('reading the save', () => {
   it('sends back every point when more are spent than the level gives, so they can be placed again', () => {
     const save = newSave(1);
     save.chars.knight.level = 3;
-    save.chars.knight.points = { health: 40, armor: 20, power: 0, speed: 0 };
+    save.chars.knight.points = { health: 40, armor: 20, power: 0, speed: 0, wisdom: 0, luck: 0 };
     const read = parseSave(JSON.stringify(save));
-    expect(read.kind === 'ok' && read.save.chars.knight.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0 });
+    expect(read.kind === 'ok' && read.save.chars.knight.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 });
     // Points that fit the level are kept as they are.
-    save.chars.knight.points = { health: 1, armor: 0, power: 0, speed: 1 };
+    save.chars.knight.points = { health: 1, armor: 0, power: 0, speed: 1, wisdom: 0, luck: 0 };
     const fits = parseSave(JSON.stringify(save));
-    expect(fits.kind === 'ok' && fits.save.chars.knight.points).toEqual({ health: 1, armor: 0, power: 0, speed: 1 });
+    expect(fits.kind === 'ok' && fits.save.chars.knight.points).toEqual({ health: 1, armor: 0, power: 0, speed: 1, wisdom: 0, luck: 0 });
   });
 
   it('forgets a class it does not know instead of failing on it later', () => {

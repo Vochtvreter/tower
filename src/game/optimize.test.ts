@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from './forecast';
-import { everySplit, meditateNow, meditationProblem, quarterSplits, searchPoints } from './optimize';
+import { everySplit, meditateNow, meditationProblem, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
+import type { Upgrade } from './sim';
+import { boonAt } from './sim';
 import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
 import type { Game } from './types';
-import { STAT_IDS } from './types';
+import { POINT_IDS, STAT_IDS } from './types';
 
-const sum = (p: Points) => STAT_IDS.reduce((n, s) => n + p[s], 0);
+const sum = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
 
 /** Climbs that all end at exactly `depth`, as many as were asked for. */
 function tallyAt(depth: number, climbs: number): Tally {
-  return { towerId: 'crooked', climbs, clears: 0, depth: [depth * climbs, depth * depth * climbs], seconds: [climbs, climbs], gold: [0, 0], xp: [0, 0], elapsed: climbs, ends: [climbs] };
+  return { towerId: 'crooked', climbs, clears: 0, depth: [depth * climbs, depth * depth * climbs], seconds: [climbs, climbs], gold: [0, 0], xp: [0, 0], elapsed: climbs, ends: [climbs], mats: {} };
 }
 
 /** Run the search against a made-up tower where a split's depth is `score(points)`, with no luck at all. */
@@ -41,7 +43,7 @@ describe('point search', () => {
       return { ...t, xp: [(100 + 10 * p.power) * climbs, 0], elapsed: 60 * climbs };
     };
     const run = (goal?: 'xp') => {
-      const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10 }, goal ? { goal } : {});
+      const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10, wisdom: 0, luck: 0 }, goal ? { goal } : {});
       let step = search.next([]);
       while (!step.done) step = search.next(step.value.wants.map((w) => tally(w.points, w.climbs)));
       return step.value;
@@ -51,6 +53,30 @@ describe('point search', () => {
     expect(xp.points.power).toBe(40);
     expect(xp.better).toBe(true);
     expect(xp.best.xpPerMinute).toBeCloseTo(500);
+  });
+
+  it('with the experience goal, weighs wisdom and stops well short of every point in it', () => {
+    // Power earns 10 a minute a point; wisdom multiplies it, less for each point (the game's own curve).
+    const tally = (p: Points, climbs: number): Tally => ({ ...tallyAt(3, climbs), xp: [(100 + 10 * p.power) * (1 + boonAt('wisdom', p.wisdom, 40)) * climbs, 0], elapsed: 60 * climbs });
+    const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10, wisdom: 0, luck: 0 }, { goal: 'xp' });
+    let step = search.next([]);
+    while (!step.done) {
+      // Luck does nothing for experience, so the search never tries it.
+      expect(step.value.wants.every((w) => w.points.luck === 0)).toBe(true);
+      step = search.next(step.value.wants.map((w) => tally(w.points, w.climbs)));
+    }
+    expect(step.value.points.wisdom).toBeGreaterThan(0);
+    expect(step.value.points.wisdom).toBeLessThan(14);
+    expect(step.value.points.power + step.value.points.wisdom).toBe(40);
+  });
+
+  it('moves the goal’s own boon only: wisdom for experience, luck for gold, neither for depth', () => {
+    expect(searchIds('depth')).toEqual(STAT_IDS);
+    expect(searchIds('xp')).toContain('wisdom');
+    expect(searchIds('xp')).not.toContain('luck');
+    expect(searchIds('gold')).toContain('luck');
+    expect(quarterSplits(40, searchIds('gold'))).toHaveLength(70);
+    expect(quarterSplits(41, searchIds('gold')).every((p) => sum(p) === 41 && p.wisdom === 0)).toBe(true);
   });
 
   it('lists every split, and the splits in quarters, of a budget', () => {
@@ -64,9 +90,9 @@ describe('point search', () => {
 
   it('walks to the best split far from any quarter', () => {
     // A smooth hill whose top (7 / 23 / 31 / 19) sits between the quarters of 80 points.
-    const peak: Points = { health: 7, armor: 23, power: 31, speed: 19 };
+    const peak: Points = { health: 7, armor: 23, power: 31, speed: 19, wisdom: 0, luck: 0 };
     const score = (p: Points) => 30 - STAT_IDS.reduce((n, s) => n + ((p[s] - peak[s]) / 10) ** 2, 0);
-    const even: Points = { health: 20, armor: 20, power: 20, speed: 20 };
+    const even: Points = { health: 20, armor: 20, power: 20, speed: 20, wisdom: 0, luck: 0 };
     const r = searchOn(80, even, score);
     expect(r.points).toEqual(peak);
     expect(r.better).toBe(true);
@@ -79,14 +105,14 @@ describe('point search', () => {
 
   it('tries every split when there are only a few', () => {
     const score = (p: Points) => p.power * 2 + p.health;
-    const r = searchOn(3, { health: 0, armor: 0, power: 0, speed: 0 }, score);
+    const r = searchOn(3, { health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 }, score);
     expect(r.tried).toBe(20);
-    expect(r.points).toEqual({ health: 0, armor: 0, power: 3, speed: 0 });
+    expect(r.points).toEqual({ health: 0, armor: 0, power: 3, speed: 0, wisdom: 0, luck: 0 });
   });
 
   it('leaves a split be when nothing beats it', () => {
     const flat = () => 12;
-    const start: Points = { health: 5, armor: 5, power: 10, speed: 0 };
+    const start: Points = { health: 5, armor: 5, power: 10, speed: 0, wisdom: 0, luck: 0 };
     const r = searchOn(20, start, flat);
     expect(r.points).toEqual(start);
     expect(r.better).toBe(false);
@@ -102,18 +128,22 @@ describe('point search', () => {
     expect(meditateNow(g.save, 'crooked', { points: { ...c.points } })).toEqual(r);
   }, 90_000);
 
-  it('is free, and only at the gate with points to weigh', () => {
+  it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);
     g.save.gold = 0;
-    expect(meditationProblem(g)).toMatch(/no points/);
+    const pointsOnly = { weigh: { points: true, level: false, gear: false, skills: false, tier: false } };
+    expect(meditationProblem(g, pointsOnly)).toMatch(/Nothing to weigh/);
+    // At level 1 there is still the next level, gear and skills to weigh.
+    expect(meditationProblem(g)).toBeNull();
     hero(g).level = 10;
+    expect(meditationProblem(g, pointsOnly)).toBeNull();
     expect(meditationProblem(g)).toBeNull();
     g.run!.phase = 'fight';
     expect(meditationProblem(g)).toMatch(/at the gate/);
   });
 
   it('says why each build is played', () => {
-    const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10 });
+    const search = searchPoints(40, { health: 10, armor: 10, power: 10, speed: 10, wisdom: 0, luck: 0 });
     const kinds = new Set<string>();
     let step = search.next([]);
     while (!step.done) {
@@ -123,3 +153,62 @@ describe('point search', () => {
     expect([...kinds].sort()).toEqual(['close', 'final', 'move', 'scan', 'start']);
   });
 });
+
+describe('upgrade search', () => {
+  const start: Points = { health: 2, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 };
+  /** A made-up tower: the climber as they are reaches room 5; each upgrade adds what `gains` says, and a point in power a tenth of a room. */
+  const gains: Record<string, number> = { level: 1, 'rank:edge': 2, 'skill:cleave': 0.5, 'tier:weapon': -0.2 };
+  const key = (up?: Upgrade | null) => (!up ? '' : up.kind === 'level' ? 'level' : up.kind === 'rank' ? `rank:${up.line}` : up.kind === 'tier' ? `tier:${up.piece}` : `${up.kind}:${up.skill}`);
+  const run = (candidates: Upgrade[], waits: Record<string, number | null>, points = false) => {
+    const search = searchUpgrades(4, start, candidates, { points, waitOf: (up) => (key(up) in waits ? waits[key(up)] : 0), needOf: () => 'Needs a Lens' });
+    const seen: { up: string; fresh: boolean; from: number }[] = [];
+    let step = search.next([]);
+    while (!step.done) {
+      for (const w of step.value.wants) seen.push({ up: key(w.upgrade), fresh: w.fresh, from: w.from });
+      step = search.next(step.value.wants.map((w) => tallyAt(5 + (gains[key(w.upgrade)] ?? 0) + (w.points.power - start.power) / 10, w.climbs)));
+    }
+    return { r: step.value, seen };
+  };
+  const ups: Upgrade[] = [{ kind: 'level' }, { kind: 'rank', line: 'edge' }, { kind: 'skill', skill: 'cleave' }, { kind: 'tier', piece: 'weapon' }];
+
+  it('plays the climber as they are first, then every upgrade imagined, and the finalists on fresh dice', () => {
+    const { seen } = run(ups, {});
+    expect(seen[0]).toEqual({ up: '', fresh: false, from: 0 });
+    for (const u of ups) expect(seen.some((s) => s.up === key(u) && !s.fresh)).toBe(true);
+    expect(seen.filter((s) => s.fresh).every((s) => s.from >= 1_000_000)).toBe(true);
+    expect(seen.some((s) => s.fresh && s.up === '')).toBe(true);
+  });
+
+  it('ranks by worth, those beyond luck first: the gain for every minute it takes to have it', () => {
+    // Edge gains most, but only in an hour; the level and Cleave are there now.
+    const { r } = run(ups, { 'rank:edge': 60 });
+    expect(r.rows.map((x) => key(x.up))).toEqual(['level', 'skill:cleave', 'rank:edge', 'tier:weapon']);
+    // The level's point goes to the first of the stats most held (health, tied with power), which this tower ignores.
+    expect(r.rows[0].figure).toBeCloseTo(r.start.depth + 1);
+    expect(r.rows.find((x) => key(x.up) === 'rank:edge')!.wait).toBe(60);
+    expect(r.rows.find((x) => key(x.up) === 'tier:weapon')!.better).toBe(false);
+    // Paid for now, Edge leads.
+    expect(key(run(ups, {}).r.rows[0].up)).toBe('rank:edge');
+  });
+
+  it('leaves out what a climb here never pays for, and says what it needs', () => {
+    const { r, seen } = run(ups, { 'tier:weapon': null });
+    expect(r.out).toEqual([{ up: { kind: 'tier', piece: 'weapon' }, need: 'Needs a Lens' }]);
+    expect(seen.some((s) => s.up === 'tier:weapon')).toBe(false);
+  });
+
+  it('searches the points on the climber as they are, when asked', () => {
+    const { r } = run(ups.slice(0, 1), {}, true);
+    expect(r.points!.points.power).toBe(4);
+    expect(r.points!.better).toBe(true);
+    expect(run(ups.slice(0, 1), {}).r.points).toBeNull();
+  });
+
+  it('imagines each upgrade in a real climb', () => {
+    const g = atGate(6);
+    const r = playNow(g.save, 'crooked', searchUpgrades(5, hero(g).points, [{ kind: 'rank', line: 'edge' }, { kind: 'level' }], { scale: 0.5, points: false }));
+    expect(r.rows).toHaveLength(2);
+    for (const row of r.rows) expect(row.figure).toBeGreaterThan(r.start.depth - 0.5);
+  });
+});
+

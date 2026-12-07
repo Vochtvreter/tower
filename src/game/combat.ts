@@ -28,7 +28,7 @@ import type { EnemyType, TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { hero } from './character';
+import { boonOf, hero } from './character';
 import { dropMaterials } from './gear';
 import { skillCooldown } from './stats';
 import { currentRoom, gainXp, healHero, pushAct, pushFx, pushLog, roomCleared, ruleOf, setPhase } from './run';
@@ -159,14 +159,14 @@ function enemyDies(g: Game, run: Run) {
   const e = run.enemy;
   if (!e) return;
   const room = currentRoom(run);
-  const gold = Math.round(e.gold);
+  const gold = Math.round(e.gold * (1 + boonOf(hero(g), 'luck')));
   run.kills++;
   g.save.gold += gold;
   run.gold += gold;
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${gold}`);
-  pushLog(run, `${e.name} falls. +${e.xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
-  gainXp(g, run, e.xp);
+  const xp = gainXp(g, run, e.xp);
+  pushLog(run, `${e.name} falls. +${xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
   const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss));
   if (dropped.length) {
     const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');

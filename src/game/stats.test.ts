@@ -11,7 +11,7 @@ function knight(level = 8, armorPoints = 0): Game {
   enterTower(g);
   const c = hero(g);
   c.level = level;
-  c.points = { health: unspentPoints(c) - armorPoints, armor: armorPoints, power: 0, speed: 0 };
+  c.points = { health: unspentPoints(c) - armorPoints, armor: armorPoints, power: 0, speed: 0, wisdom: 0, luck: 0 };
   return g;
 }
 
@@ -96,7 +96,7 @@ describe('what each stat is for', () => {
   it('experience is banked: nothing levels a climber until a level is bought', () => {
     const g = knight(1);
     const c = hero(g);
-    c.points = { health: 0, armor: 0, power: 0, speed: 0 };
+    c.points = { health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 };
     // Many times what the first levels cost, earned in a climb.
     beginClimb(g);
     c.xp = xpToNext(1) + xpToNext(2) + xpToNext(3) - 1;
@@ -112,7 +112,7 @@ describe('what each stat is for', () => {
   it('a level is bought with banked experience, and what is left stays banked', () => {
     const g = knight(1);
     const c = hero(g);
-    c.points = { health: 0, armor: 0, power: 0, speed: 0 };
+    c.points = { health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 };
     // Short of the price: refused, in words, and nothing changes.
     c.xp = xpToNext(1) - 1;
     expect(levelsReady(c)).toBe(0);
@@ -267,7 +267,7 @@ describe('what each stat is for', () => {
     const c = hero(g);
     const slow = heroStats(c);
     expect(slow.speed).toBeCloseTo(CLASSES.knight.base.speed, 5);
-    c.points = { health: 0, armor: 0, power: 0, speed: 0 };
+    c.points = { health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 };
     c.points.speed = Math.ceil(0.9 / POINT_SHARE); // +90% speed or a little more: close to twice the knight's base
     const fast = heroStats(c);
     expect(fast.speed / CLASSES.knight.base.speed).toBeGreaterThan(1.8);

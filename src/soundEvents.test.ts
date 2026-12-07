@@ -49,7 +49,7 @@ describe('sounds of a climb', () => {
     const c = hero(g);
     // Sturdy, and not so strong that the first floors are over before every spell has been cast.
     c.level = 6;
-    c.points = { health: 20, armor: 6, power: 6, speed: 1 };
+    c.points = { health: 20, armor: 6, power: 6, speed: 1, wisdom: 0, luck: 0 };
     c.skills = ['ember', 'ward', 'frost', 'storm'];
     beginClimb(g);
     g.run!.hp = heroStats(c).maxHp;

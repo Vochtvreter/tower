@@ -1,0 +1,322 @@
+/**
+ * Upgrades as data, for meditation: what the climber could buy next (a level,
+ * a gear rank, a piece's next tier, a skill rank or an alteration, each with the
+ * training it needs), what it costs, how long until it can be paid, and
+ * imagining it bought on a copy of the save. Nothing here buys anything.
+ */
+
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, MAT_NAME, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import type { MatKind } from './data';
+import type { Character, Piece, PointId, Save } from './types';
+import { PIECES, POINT_IDS } from './types';
+import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
+import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, pieceCap, tierCost, tierOf, tiersOf } from './gear';
+
+/**
+ * Something the climber could buy. A skill rank or an alteration includes
+ * the training for the skill points it needs, if the points are not in hand.
+ */
+export type Upgrade =
+  | { kind: 'level' }
+  | { kind: 'rank'; line: string }
+  | { kind: 'tier'; piece: Piece }
+  | { kind: 'skill'; skill: string }
+  | { kind: 'alter'; skill: string };
+
+/** The kinds of upgrade the player may ask meditation to weigh, and the points (the stat split). */
+export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier';
+export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier'];
+
+/** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
+export interface WeighChoices {
+  weigh: Record<WeighKind, boolean>;
+  /** Gear lines that may be weighed; all of them when left out. */
+  lines?: string[];
+  /** Skills (of the five, and alterations) that may be weighed; all of them when left out. */
+  skills?: string[];
+  /** Gold to keep: only what is held past this counts towards a price. */
+  keepGold?: number;
+  /** Keep the rares: a capstone rank waits for rares still to drop. */
+  keepRares?: boolean;
+}
+
+export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, tier: true } };
+
+/** A key that names an upgrade, the same for the same upgrade. */
+export function upgradeKey(up: Upgrade): string {
+  switch (up.kind) {
+    case 'level':
+      return 'level';
+    case 'rank':
+      return `rank:${up.line}`;
+    case 'tier':
+      return `tier:${up.piece}`;
+    case 'skill':
+      return `skill:${up.skill}`;
+    case 'alter':
+      return `alter:${up.skill}`;
+  }
+}
+
+/** Which of the player's Weigh tiles an upgrade falls under. */
+export function weighKindOf(up: Upgrade): WeighKind {
+  if (up.kind === 'rank') return 'gear';
+  if (up.kind === 'skill' || up.kind === 'alter') return 'skills';
+  return up.kind;
+}
+
+/** Skill points an upgrade needs, and how many of them must still be trained for. */
+function pointsNeeded(c: Character, up: Upgrade): { needs: number; trains: number } {
+  const needs = up.kind === 'skill' ? 1 : up.kind === 'alter' ? (SKILLS[up.skill]?.cost ?? 0) : 0;
+  return { needs, trains: Math.max(0, needs - skillPoints(c)) };
+}
+
+/**
+ * Everything the climber could buy next that the choices allow and that can
+ * be had at all (its tower is open, it is not at its top): what is too
+ * dear is still listed, with a wait (`waitFor`).
+ */
+export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgrade[] {
+  const c = save.chars[save.classId!];
+  const out: Upgrade[] = [];
+  const open = bandsOpen(save);
+  const w = choices.weigh;
+  const lineOk = (id: string) => !choices.lines || choices.lines.includes(id);
+  const skillOk = (id: string) => !choices.skills || choices.skills.includes(id);
+  if (w.level && c.level < LEVEL_CAP) out.push({ kind: 'level' });
+  if (w.gear)
+    for (const line of GEAR_LINES[c.classId]) {
+      const next = nextRank(c, line.id);
+      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
+    }
+  if (w.tier)
+    for (const piece of PIECES) {
+      const tier = tierOf(c, piece) + 1;
+      if (tier <= tiersOf() && tier <= open) out.push({ kind: 'tier', piece });
+    }
+  if (w.skills) {
+    const trainable = skillPointsInAll(c.classId) - (c.trained ?? 0);
+    const reachable = (up: Upgrade) => pointsNeeded(c, up).trains <= trainable;
+    for (const id of CLASS_SKILLS[c.classId]) {
+      const up: Upgrade = { kind: 'skill', skill: id };
+      if (rankOf(c.skillRanks, id) < SKILL_MAX_RANK && skillOk(id) && reachable(up)) out.push(up);
+      for (const alt of alterationsOf(id)) {
+        const a: Upgrade = { kind: 'alter', skill: alt.id };
+        if (!c.skills.includes(alt.id) && skillOk(alt.id) && reachable(a)) out.push(a);
+      }
+    }
+  }
+  return out;
+}
+
+/** A price in materials: `n` of band `band`'s material of a kind (other towers' stand in, `paidWith`). */
+export interface MatPrice {
+  kind: MatKind;
+  band: number;
+  mat: string;
+  n: number;
+}
+
+/** What an upgrade costs: experience, gold, materials, and how many trainings that includes. */
+export interface Cost {
+  xp: number;
+  gold: number;
+  mats: MatPrice[];
+  trains: number;
+}
+
+export function costOf(up: Upgrade, c: Character): Cost {
+  const cost: Cost = { xp: 0, gold: 0, mats: [], trains: 0 };
+  switch (up.kind) {
+    case 'level':
+      cost.xp = xpToNext(c.level);
+      break;
+    case 'rank': {
+      const line = lineOf(c.classId, up.line)!;
+      const next = nextRank(c, up.line)!;
+      cost.gold = next.gold;
+      cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n });
+      if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares });
+      break;
+    }
+    case 'tier': {
+      const tier = tierOf(c, up.piece) + 1;
+      const t = tierCost(tier);
+      cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
+      break;
+    }
+    case 'skill':
+    case 'alter': {
+      const { trains } = pointsNeeded(c, up);
+      cost.trains = trains;
+      for (let i = 0; i < trains; i++) {
+        const t = trainCost((c.trained ?? 0) + i);
+        cost.xp += t.xp;
+        cost.gold += t.gold;
+      }
+      break;
+    }
+  }
+  return cost;
+}
+
+/** What the climber has to pay with: experience, gold (less what is kept) and materials (less the rares, if kept). */
+export function holdings(save: Save, choices: WeighChoices = WEIGH_ALL): Pick<Character, 'mats'> & { xp: number; gold: number } {
+  const c = save.chars[save.classId!];
+  const mats = { ...c.mats };
+  if (choices.keepRares) for (const t of TOWER_ORDER) delete mats[TOWER_MATS[t].rare];
+  return { xp: c.xp, gold: Math.max(0, save.gold - (choices.keepGold ?? 0)), mats };
+}
+
+/** What a climb earns a minute: experience, gold and each material (a forecast's figures). */
+export interface Income {
+  xpPerMinute: number;
+  goldPerMinute: number;
+  matsPerMinute: Record<string, number>;
+}
+
+/** What is still missing to pay for a cost, by resource; empty when it can be paid now. */
+export function shortOf(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }): { xp: number; gold: number; mats: MatPrice[] } {
+  return {
+    xp: Math.max(0, cost.xp - have.xp),
+    gold: Math.max(0, cost.gold - have.gold),
+    mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind)) })).filter((m) => m.n > 0),
+  };
+}
+
+/**
+ * Minutes of climbing until an upgrade can be paid, at a climb's income: 0
+ * when it can be paid now, null when something it needs does not come from
+ * this climb (a material that does not drop here, a boss drop when the climb
+ * does not clear).
+ */
+export function waitFor(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }, income: Income): number | null {
+  const short = shortOf(cost, have);
+  let wait = 0;
+  const need = (missing: number, rate: number) => {
+    if (missing <= 0) return true;
+    if (!(rate > 0)) return false;
+    wait = Math.max(wait, missing / rate);
+    return true;
+  };
+  if (!need(short.xp, income.xpPerMinute) || !need(short.gold, income.goldPerMinute)) return null;
+  for (const m of short.mats) {
+    const rate = paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
+    if (!need(m.n, rate)) return null;
+  }
+  return wait;
+}
+
+/** What an upgrade still needs that a climb here does not bring, in a few words ("Needs a Beacon Lens"), or null. */
+export function outOfReach(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }, income: Income): string | null {
+  const short = shortOf(cost, have);
+  if (short.xp > 0 && !(income.xpPerMinute > 0)) return 'Needs experience';
+  if (short.gold > 0 && !(income.goldPerMinute > 0)) return 'Needs gold';
+  for (const m of short.mats) {
+    const rate = paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
+    if (!(rate > 0)) return `Needs ${m.n === 1 ? (m.kind === 'boss' ? 'a' : '1') : m.n} ${MAT_NAME[m.mat]}`;
+  }
+  return null;
+}
+
+/**
+ * Imagine an upgrade bought, on this save (a copy: it is changed): what the
+ * climb reads changes (the level, a rank, a tier, a skill's rank, an
+ * alteration and the training it took) and the price is not paid. A level's
+ * new point is placed by `pointsAfter`.
+ */
+export function imagine(save: Save, up: Upgrade): void {
+  const c = save.chars[save.classId!];
+  switch (up.kind) {
+    case 'level':
+      c.level = Math.min(LEVEL_CAP, c.level + 1);
+      break;
+    case 'rank':
+      c.ranks = { ...c.ranks, [up.line]: (c.ranks[up.line] ?? 0) + 1 };
+      break;
+    case 'tier':
+      c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
+      break;
+    case 'skill': {
+      c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
+      c.skillRanks = { ...c.skillRanks, [up.skill]: rankOf(c.skillRanks, up.skill) + 1 };
+      break;
+    }
+    case 'alter': {
+      c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
+      c.skills = tidySkills(c.classId, [...c.skills, up.skill]);
+      break;
+    }
+  }
+}
+
+/**
+ * The points to climb with once an upgrade is bought: a level gives
+ * `POINTS_PER_LEVEL` more, placed in the stats `points` already favours (by
+ * their shares, the most-held first), so the level is weighed with its point
+ * in use; anything else leaves the points as they are.
+ */
+export function pointsAfter(up: Upgrade | null, points: Record<PointId, number>): Record<PointId, number> {
+  if (up?.kind !== 'level') return points;
+  const out = { ...points };
+  const order = [...POINT_IDS].sort((a, b) => points[b] - points[a]);
+  for (let i = 0; i < POINTS_PER_LEVEL; i++) out[order[i % order.length]]++;
+  return out;
+}
+
+/** An upgrade in words: what it is called once bought ("Edge 7", "Level 15", "Rend") and how many trainings it takes first. */
+export function upgradeName(up: Upgrade, c: Character): { name: string; trains: number } {
+  const trains = pointsNeeded(c, up).trains;
+  switch (up.kind) {
+    case 'level':
+      return { name: `Level ${c.level + 1}`, trains };
+    case 'rank':
+      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${(c.ranks[up.line] ?? 0) + 1}`, trains };
+    case 'tier':
+      return { name: tierName(c, up.piece, tierOf(c, up.piece) + 1), trains };
+    case 'skill':
+      return { name: `${SKILLS[up.skill]?.name ?? up.skill} ${rankOf(c.skillRanks, up.skill) + 1}`, trains };
+    case 'alter':
+      return { name: SKILLS[up.skill]?.name ?? up.skill, trains };
+  }
+}
+
+/** Whether the climber has bought an upgrade since `then` (a copy of the climber when it was weighed). */
+export function boughtSince(up: Upgrade, then: Character, now: Character): boolean {
+  switch (up.kind) {
+    case 'level':
+      return now.level > then.level;
+    case 'rank':
+      return (now.ranks[up.line] ?? 0) > (then.ranks[up.line] ?? 0);
+    case 'tier':
+      return tierOf(now, up.piece) > tierOf(then, up.piece);
+    case 'skill':
+      return rankOf(now.skillRanks, up.skill) > rankOf(then.skillRanks, up.skill);
+    case 'alter':
+      return now.skills.includes(up.skill) && !then.skills.includes(up.skill);
+  }
+}
+
+/**
+ * What the climber has bought since `then` (a copy of the climber when an
+ * answer was found), named as it stands now ("Level 15", "Edge 7", "Rend"),
+ * and whether the points have moved: the kept answer says it was made before
+ * these.
+ */
+export function changedSince(then: Character, now: Character): { bought: string[]; points: boolean } {
+  const bought: string[] = [];
+  if (now.level > then.level) bought.push(`Level ${now.level}`);
+  for (const l of GEAR_LINES[now.classId]) if ((now.ranks[l.id] ?? 0) > (then.ranks[l.id] ?? 0)) bought.push(`${l.name} ${now.ranks[l.id]}`);
+  for (const p of PIECES) if (tierOf(now, p) > tierOf(then, p)) bought.push(tierName(now, p, tierOf(now, p)));
+  for (const id of CLASS_SKILLS[now.classId]) {
+    const r = rankOf(now.skillRanks, id);
+    if (r > rankOf(then.skillRanks, id)) bought.push(`${SKILLS[id]?.name ?? id} ${r}`);
+  }
+  for (const id of now.skills) if (!then.skills.includes(id)) bought.push(SKILLS[id]?.name ?? id);
+  return { bought, points: POINT_IDS.some((s) => (now.points[s] ?? 0) !== (then.points[s] ?? 0)) };
+}
+
+/** A piece at a tier, as the list says it: "Engraved sword". */
+function tierName(c: Pick<Character, 'classId'>, piece: Piece, tier: number): string {
+  return `${lookName(c.classId, piece, tier)} ${CLASSES[c.classId].pieces[piece].short.replace(/^the /, '')}`;
+}

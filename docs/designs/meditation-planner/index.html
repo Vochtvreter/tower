@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meditation as a planner: designs</title>
+<!-- Mockups for docs/meditation-planner.md. Static: nothing here runs the game. Frames are the game's stage in design pixels, on the real terrace art. -->
+<style><style>
+@font-face { font-family: 'Silkscreen'; font-weight: 400; src: url(silkscreen-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; src: url(silkscreen-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Jersey 10'; src: url(jersey-10-latin-400-normal.woff2) format('woff2'); }
+:root {
+  --pix: 'Silkscreen', ui-monospace, monospace; --body: 'Jersey 10', system-ui, sans-serif;
+  --ink: #0b0a14; --night: #07060d; --soft: #dcd8f0; --dim: #9a94c4; --label: #7d76a6;
+  --acc: #ffb84a; --acc-soft: rgba(255,184,74,.45); --acc-hi: #ffe9a8; --acc-lo: #d98a2b; --you: #6c9bf0;
+  --hp: #e5484d; --ar: #6c9bf0; --pw: #ffb84a; --sp: #8be05c; --cr: #ffd166; --rg: #3fe0c5;
+  --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #14121f; color: var(--soft); font-family: var(--body); font-size: 20px; }
+header.page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 8px; }
+header.page h1 { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); margin: 0 0 12px; text-transform: uppercase; }
+header.page p, .note p, .note li { color: var(--dim); line-height: 1.25; margin: 6px 0; }
+header.page b, .note b { color: var(--soft); font-weight: 400; }
+section.design { max-width: 1460px; margin: 40px auto; padding: 0 20px; }
+section.design h2 { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; color: var(--acc-hi); margin: 0 0 6px; text-transform: uppercase; }
+section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10px; }
+.note { max-width: 1100px; margin: 0 0 12px; }
+.note ul { margin: 4px 0; padding-left: 22px; }
+.fit { width: 100%; aspect-ratio: 1420 / 800; position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 2px #2a2640, 0 10px 30px rgba(0,0,0,.5); }
+.frame { position: absolute; left: 0; top: 0; width: 1420px; height: 800px; transform-origin: 0 0; overflow: hidden; background: var(--night); line-height: 1; -webkit-font-smoothing: antialiased; }
+.scene { position: absolute; left: 0; top: 0; width: 1420px; height: 800px; image-rendering: pixelated; }
+
+/* the game's meditation vocabulary (src/styles.css, .med-*) */
+.haze { position: absolute; inset: 0; background: radial-gradient(ellipse 640px 600px at calc(100% - 290px) 50%, rgba(9,8,18,.95) 42%, rgba(9,8,18,.62) 64%, rgba(9,8,18,0) 82%); }
+.veil { position: absolute; inset: 0; background: rgba(7,6,13,.55); }
+.veil.deep { background: rgba(7,6,13,.82); }
+.title { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.small-head { font-family: var(--pix); font-size: 12px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.small-head.dim { color: #9a94c4; text-shadow: var(--shade); }
+.label { font-family: var(--pix); font-size: 11px; letter-spacing: 3px; color: var(--label); text-transform: uppercase; }
+.soft { color: var(--soft); text-shadow: var(--shade); line-height: 1.15; margin: 0; }
+.dim { color: var(--dim); text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
+.link { font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--acc); text-shadow: var(--glow); border-bottom: 2px solid var(--acc-soft); text-transform: uppercase; padding: 6px 2px; }
+.link.small { font-size: 11px; color: var(--dim); border-bottom-color: transparent; text-shadow: var(--shade); }
+.solid { display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; height: 56px; padding: 0 22px; font-family: var(--pix); font-size: 15px; font-weight: 700; letter-spacing: 3px; background: var(--acc); color: var(--night); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 24px var(--acc-soft); }
+.words { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.word { font-family: var(--body); font-size: 22px; color: #8e88b8; text-shadow: var(--shade); padding: 2px 0 4px; border-bottom: 2px solid transparent; }
+.word.on { color: var(--acc-hi); border-bottom-color: var(--acc); text-shadow: var(--glow); }
+.word.off { color: #575174; text-decoration: line-through; text-decoration-color: #575174; }
+.pill { display: inline-block; font-family: var(--body); font-size: 22px; color: var(--acc-hi); border-bottom: 2px solid var(--acc); text-shadow: var(--glow); padding: 0 2px 2px; }
+.pill::after { content: ' ▾'; font-size: 14px; color: var(--acc); }
+.check { display: inline-flex; gap: 8px; align-items: center; font-size: 22px; color: var(--soft); text-shadow: var(--shade); }
+.check i { width: 12px; height: 12px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #5b5580; display: inline-block; }
+.check.on i { background: var(--acc); box-shadow: 0 0 10px var(--acc-soft); }
+.check.off { color: #6d678f; }
+.panel { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 12px; align-items: center; }
+.ico { width: 26px; height: 26px; flex: none; display: inline-block; image-rendering: pixelated; box-shadow: inset 0 0 0 3px rgba(0,0,0,.35); }
+.ico.sm { width: 18px; height: 18px; }
+.i-sword { background: linear-gradient(135deg, transparent 38%, #dfe6f0 38% 52%, transparent 52%), linear-gradient(45deg, transparent 70%, #b0703a 70%); }
+.i-shield { background: radial-gradient(circle at 50% 40%, #ffd166 0 18%, #6c9bf0 19% 70%, transparent 71%); }
+.i-plate { background: linear-gradient(#c0c6d4, #8a90a0); clip-path: polygon(15% 0, 85% 0, 100% 30%, 85% 100%, 15% 100%, 0 30%); }
+.i-level { background: linear-gradient(180deg, transparent 30%, #ffe9a8 30% 45%, transparent 45%), linear-gradient(90deg, transparent 42%, #ffe9a8 42% 58%, transparent 58%); }
+.i-train { background: radial-gradient(circle, #b8fff0 0 22%, #3fe0c5 23% 45%, transparent 46%); }
+.i-skill { background: conic-gradient(from 20deg, #ffb84a 0 25%, #ffe9a8 0 50%, #ffb84a 0 75%, #d98a2b 0); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.i-forge { background: linear-gradient(180deg, #ff7a3d, #ffd166); clip-path: polygon(50% 0, 70% 40%, 100% 45%, 75% 70%, 80% 100%, 50% 85%, 20% 100%, 25% 70%, 0 45%, 30% 40%); }
+.i-points { background: conic-gradient(var(--hp) 0 25%, var(--ar) 0 50%, var(--pw) 0 75%, var(--sp) 0); border-radius: 50%; }
+.i-mat { background: radial-gradient(circle at 40% 40%, #f0f4ff, #9fb5d8 50%, #5b6d90 72%, transparent 74%); }
+.halo-row { position: relative; height: 34px; display: flex; align-items: center; }
+.bar-axis { position: absolute; height: 2px; background: rgba(154,148,196,.18); }
+.halo { position: absolute; height: 10px; border-radius: 6px; opacity: .4; }
+.mark { position: absolute; width: 4px; height: 18px; }
+.tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 6px; color: var(--night); background: var(--acc); }
+.tag.blue { background: var(--you); }
+.tag.dimtag { background: #3a3557; color: var(--soft); }
+.callout { position: absolute; font-family: var(--body); font-size: 19px; color: #fff3c8; background: rgba(255,110,64,.92); padding: 6px 10px; border-radius: 3px; max-width: 300px; line-height: 1.1; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 9; }
+.callout::before { content: attr(data-n); font-family: var(--pix); font-size: 12px; background: #1b1430; color: #ff9b6a; padding: 1px 5px; margin-right: 6px; }
+
+/* ---- the simple version ---- */
+section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--label); text-transform: uppercase; margin: 0 0 8px; font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+.later-head { margin-top: 70px !important; border-top: 2px dashed #2a2640; padding-top: 30px !important; }
+.hits-toggle { display: inline-flex; gap: 10px; align-items: center; margin-top: 10px; color: var(--soft); font-size: 20px; cursor: pointer; }
+.hits-toggle input { width: 20px; height: 20px; accent-color: #ff6e40; }
+.show-hits .hit { outline: 2px dashed rgba(255,110,64,.95); outline-offset: -1px; }
+.hit { min-height: 56px; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 56px; min-width: 56px; justify-content: center; padding: 0 12px; font-family: var(--body); font-size: 23px; color: #8e88b8; text-shadow: var(--shade); box-shadow: inset 0 -2px 0 transparent; white-space: nowrap; }
+.chip.on { color: var(--acc-hi); box-shadow: inset 0 -2px 0 var(--acc); text-shadow: var(--glow); }
+.chips.small .chip { font-size: 20px; padding: 0 9px; }
+.chip.more { color: var(--dim); padding-left: 0; font-size: 20px; }
+.tiles { display: flex; gap: 10px; }
+.tile { width: 82px; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: rgba(20,18,34,.7); box-shadow: inset 0 0 0 2px #3a3557; }
+.tile b { font-weight: 400; font-size: 19px; color: var(--soft); text-shadow: var(--shade); }
+.tile small { font-size: 15px; color: var(--dim); }
+.tile.on { box-shadow: inset 0 0 0 2px var(--acc), 0 0 14px var(--acc-soft); }
+.tile.off { opacity: .45; }
+.xbtn { width: 56px; height: 56px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; color: var(--dim); }
+.panel.setup { right: 44px; top: 50%; transform: translateY(-50%); width: 470px; gap: 4px; }
+.panel.setup .label { margin-top: 10px; }
+.fold { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px 14px; box-shadow: inset 2px 0 0 #3a3557; margin-top: 8px; }
+.solid.wide { width: 100%; height: 64px; margin-top: 8px; gap: 14px; }
+.solid small { font-family: var(--body); font-size: 20px; letter-spacing: 0; font-weight: 400; opacity: .75; text-transform: none; }
+.solid.off { background: #3a3557; color: #7d76a6; box-shadow: none; }
+.center { text-align: center; margin-top: 6px; }
+.q { font-style: normal; font-family: var(--pix); font-size: 10px; color: var(--dim); box-shadow: inset 0 0 0 1px #5b5580; border-radius: 50%; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; vertical-align: middle; margin-left: 4px; text-shadow: none; }
+.i-up { background: linear-gradient(transparent 55%, var(--acc) 55%) center/30% 100% no-repeat, conic-gradient(from 135deg at 50% 20%, var(--acc) 0 90deg, transparent 0); clip-path: polygon(50% 0, 100% 55%, 65% 55%, 65% 100%, 35% 100%, 35% 55%, 0 55%); background: var(--acc); }
+.i-gold { background: radial-gradient(circle at 40% 40%, #fff3c8, #ffd166 40%, #c28a1e 70%, transparent 72%); }
+.pts { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 0 0 14px; font-size: 22px; background: rgba(20,18,34,.75); box-shadow: inset 0 0 0 2px #2a2640; }
+.list { display: flex; flex-direction: column; }
+.lrow { display: grid; grid-template-columns: 44px 250px calc(var(--bar) + 80px) minmax(0, 1fr) 110px 30px; align-items: center; gap: 0 12px; height: 56px; padding: 0 10px; font-size: 22px; }
+.lrow + .lrow:not(.head) { box-shadow: inset 0 1px 0 rgba(154,148,196,.1); }
+.lrow.head { height: 30px; min-height: 0; }
+.lrow.top { background: rgba(255,184,74,.08); box-shadow: inset 3px 0 0 var(--acc); }
+.lrow .name { color: var(--soft); text-shadow: var(--shade); white-space: nowrap; }
+.lrow.top .name { color: var(--acc-hi); }
+.lrow .bar { position: relative; height: 30px; }
+.lrow .bar .axis { position: absolute; left: 0; width: var(--bar); top: 14px; height: 2px; background: rgba(154,148,196,.18); }
+.lrow .bar .from { position: absolute; top: 7px; width: 2px; height: 16px; background: var(--you); opacity: .8; }
+.lrow .bar .halo { position: absolute; top: 10px; height: 10px; border-radius: 6px; opacity: .4; }
+.lrow .bar .mark { position: absolute; top: 6px; width: 4px; height: 18px; }
+.lrow .bar b { white-space: nowrap; position: absolute; left: calc(var(--bar) + 12px); top: 3px; font-weight: 400; }
+.lrow .wait { color: var(--dim); white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+.lrow .wait.now { color: var(--soft); }
+.lrow .worth { letter-spacing: 3px; font-size: 18px; }
+.lrow .chev { color: var(--dim); font-size: 28px; }
+.lrow.bought { opacity: .55; }
+.lrow.bought .name { text-decoration: line-through; text-decoration-color: #7d76a6; }
+.lrow.stale .bar, .lrow.stale .worth { opacity: .55; }
+.sort { color: var(--acc); font-weight: 400; }
+.fit.tall { max-width: 1060px; }
+.fold.side { position: absolute; right: calc(100% + 36px); top: 50%; transform: translateY(-50%); width: 420px; margin: 0; padding: 0 0 0 0; box-shadow: none; }
+.haze.wide { background: radial-gradient(ellipse 1050px 640px at calc(100% - 470px) 50%, rgba(9,8,18,.95) 48%, rgba(9,8,18,.6) 70%, rgba(9,8,18,0) 88%); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Meditation as a planner · simple version</h1>
+  <p>The first version to build: meditation weighs <b>the next upgrade</b> (and your points) for a goal, and keeps its last answer. On the real terrace art; the numbers are made up. Notes: <b>docs/meditation-planner.md</b>.</p>
+  <p>Screens carry no paragraphs: every chip, figure and header explains itself in a tip (hover, or a tap on touch). Orange notes explain the mockup; they are not part of it.</p>
+  <label class="hits-toggle"><input type="checkbox" id="hits"> Show tap areas (dashed: what a tap hits; nothing under 56 design px)</label>
+</header>
+
+<section class="design">
+  <h2>1 · Setup <small>the goal is picked in one place</small></h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="setup"></div>
+</section>
+
+<section class="design">
+  <h2>2 · Setup, more choices <small>the old full form, folded away</small></h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="setup-more"></div>
+</section>
+
+<section class="design">
+  <h2>3 · Calculating <small>the present screen, fewer words</small></h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="calc"></div>
+</section>
+
+<section class="design">
+  <h2>4 · The answer</h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="answer"></div>
+</section>
+
+<section class="design">
+  <h2>5 · The answer, kept <small>reopened later, after buying two of it</small></h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="kept"></div>
+</section>
+
+<section class="design">
+  <h2>6 · States</h2>
+  <div class="grid2">
+    <div><h3>Nothing beats now</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-none"></div></div>
+    <div><h3>Nothing in reach</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-far"></div></div>
+    <div><h3>Too early to meditate</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-early"></div></div>
+    <div><h3>Woken early</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-woken"></div></div>
+    <div><h3>Cannot imagine here</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-fail"></div></div>
+    <div><h3>Everything at its top</h3><div class="fit" data-w="1420" data-h="800" data-frame="st-max"></div></div>
+  </div>
+</section>
+
+<section class="design">
+  <h2>7 · Other stage sizes</h2>
+  <div class="note"><p>The game lays out at least 1420×800 design pixels and grows the layout with the window (<b>src/ui/stage.ts</b>). A 1920×1080 window gets 1669×939; a 4:3 tablet 1422×1066; a phone held sideways gets 1420×800 drawn at about half size, so a 56 px row is about 27 real pixels: whole rows are the tap areas for this. The scene covers the stage as the game does (whole art pixels, anchored to the bottom).</p></div>
+  <h3>The answer at 1669×939 (a 1920×1080 window): the list shows every row</h3>
+  <div class="fit" data-w="1669" data-h="939" data-frame="answer-hd"></div>
+  <h3 style="margin-top:28px">Setup at 1422×1066 (a 4:3 tablet): the panel stays centred; the scene’s art pixels grow from 4 to 6 design pixels, as the game draws it</h3>
+  <div class="fit tall" data-w="1422" data-h="1066" data-frame="setup-tab"></div>
+</section>
+
+<section class="design later-head">
+  <h2>Later · not in the simple version</h2>
+  <div class="note"><p>Kept for reference from the first round: aiming from the Upgrades window, the path to an aim, and the odds. They come after the simple version plays well, and will get the same pass for fewer words.</p></div>
+</section>
+<!-- ===================================================== S3 -->
+<section class="design">
+  <h2>S3 · Aim from the Upgrades window <small>setup · pairs with S1 or S2</small></h2>
+  <div class="note"><p>The player already knows what they want: a line’s next look, a level, a reforge. Each upgrade in the Upgrades window gets an <b>Aim</b> mark. Meditating then opens with that target set: “how soon, and what to buy on the way?”. The aim can also show as a thin line on the panel (“Edge 12 · about 40 min”). That is a shown fact, not advice, so it is allowed on the panel.</p></div>
+  <div class="fit"><div class="frame" style="background:#100e1a">
+    <!-- left: a sketch of the Upgrades window's Gear page -->
+    <div style="position:absolute;left:0;top:0;width:700px;height:800px;z-index:2;background:linear-gradient(#1a1729,#13111f);box-shadow:inset -2px 0 0 #2a2640">
+      <div class="panel" style="left:40px;top:34px;right:40px">
+        <div class="row" style="justify-content:space-between"><span class="title">Upgrades</span><span class="dim">Character · Skills · <span style="color:var(--acc-hi)">Gear</span> · Pentagram</span></div>
+        <div class="row" style="margin-top:14px"><i class="ico i-sword" style="width:48px;height:48px"></i><div><span class="soft" style="font-size:26px">Knight’s Sword · Engraved</span><br><span class="dim">16 ranks · 4 to its next look, Jeweled</span></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,184,74,.08);box-shadow:inset 3px 0 0 var(--acc)">
+            <span class="soft" style="font-size:24px">Edge</span><span class="dim">Rank 6 → 7 · +38 power</span><span class="dim">9 Pearl · 640 g</span>
+            <span class="tag">◎ Aimed</span>
+          </div>
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px">
+            <span class="soft" style="font-size:24px">Balance</span><span class="dim">Rank 5 → 6 · +0.04 speed</span><span class="dim">7 Storm Gel · 520 g</span>
+            <span class="tag dimtag">◎ Aim</span>
+          </div>
+          <div style="display:grid;grid-template-columns:120px 1fr 150px 110px;align-items:center;gap:10px;padding:10px 12px">
+            <span class="soft" style="font-size:24px">Point</span><span class="dim">Rank 5 → 6 · +2% crit</span><span class="dim">8 Pearl · 520 g</span>
+            <span class="tag dimtag">◎ Aim</span>
+          </div>
+        </div>
+        <p class="dim" style="margin-top:20px">Aim at any rank, not only the next: “Edge rank 12” works too.</p>
+        <span class="label" style="margin-top:60px">And on the main screen’s panel, under the climber</span>
+        <div style="margin-top:6px;padding:14px 16px;background:#0f0d19;box-shadow:inset 0 0 0 2px #2a2640;display:flex;flex-direction:column;gap:10px">
+          <div class="row" style="justify-content:space-between"><span class="row"><span class="tag">◎ Aim</span><span class="soft" style="font-size:22px">Edge rank 12</span></span><span class="dim">Meditate on it</span></div>
+          <div style="display:grid;grid-template-columns:150px 1fr 70px;gap:6px 12px;align-items:center;font-size:18px">
+            <span class="dim">Pearl</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:23%;background:var(--acc)"></i></i><span class="dim">14/61</span>
+            <span class="dim">Drowned Locket</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:0;background:var(--acc)"></i></i><span class="dim">0/1</span>
+            <span class="dim">Gold</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:25%;background:var(--acc)"></i></i><span class="dim">1.2k/4.9k</span>
+          </div>
+        </div>
+        <p class="dim">What is in hand, not advice: allowed on the panel.</p>
+      </div>
+    </div>
+    <!-- right: meditation opens with the aim -->
+    <img class="scene" src="scene-knight.png" alt="" style="left:700px;width:1420px;clip-path:inset(0 0 0 0);transform:translateX(-360px)">
+    <div style="position:absolute;left:700px;top:0;right:0;bottom:0;background:radial-gradient(ellipse 420px 600px at 70% 50%, rgba(9,8,18,.95) 45%, rgba(9,8,18,.5) 80%)"></div>
+    <div class="panel" style="left:760px;top:120px;width:600px">
+      <div class="row" style="justify-content:space-between"><span class="title">Meditate</span><span class="link small">Close</span></div>
+      <span class="label">Your aim</span>
+      <div class="row"><i class="ico i-sword"></i><span class="soft" style="font-size:30px">Edge rank 12</span><span class="tag">from Upgrades</span></div>
+      <p class="dim">Needs 61 Pearl (you have 14), 1 Drowned Locket for the Jeweled look (you have 0), and 4,900 gold (you have 1,210).</p>
+      <div style="font-size:28px;line-height:1.55;color:var(--soft);text-shadow:var(--shade);margin-top:6px">
+        Reach it <span class="pill">as soon as possible</span>,<br>climbing <span class="pill">the Drowned Beacon</span>,<br>meditating <span class="pill">long</span>.
+      </div>
+      <span class="solid" style="margin-top:12px">Close eyes · begin</span>
+    </div>
+    <div class="callout" data-n="1" style="left:420px;top:330px">The Aim mark, on every rank row.</div>
+    <div class="callout" data-n="2" style="left:1040px;top:540px">The aim names what is missing, plainly. Nothing yet says what to do about it.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== R2 -->
+<section class="design">
+  <h2>R2 · The path <small>answer · engine B, for a target</small></h2>
+  <div class="note"><p>For a target (“reach floor 9 of the Beacon”), meditation plays whole journeys forward in time, buying as a plan says, on many seeds. The answer is a timeline: the best plan’s buys as marks at the minute each comes, its depth over time against “keep going as you are”, the goal line, and the coin-flip and safe times. The other plans are one line each below.</p></div>
+  <div class="fit"><div class="frame">
+    <img class="scene" src="scene-knight-deep.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:60px;top:34px;right:60px;gap:8px">
+      <div class="row" style="justify-content:space-between"><span class="small-head">Garrick wakes · the way to floor 9</span><span class="dim">3 plans · 60 journeys · 2,700 climbs</span></div>
+      <p class="soft" style="font-size:30px">Floor 9 in about <span style="color:var(--acc-hi)">52 minutes</span> (coin flip), <span style="color:var(--acc-hi)">1 h 20</span> to be safe. As you are: about 2 h 10.</p>
+    </div>
+    <svg id="path" style="position:absolute;left:60px;top:150px" width="1300" height="420"></svg>
+    <div style="position:absolute;left:60px;right:60px;top:590px;display:grid;grid-template-columns:28px 230px 1fr 160px 160px;gap:10px 16px;align-items:center;font-size:21px">
+      <span class="tag">1</span><span class="soft">Gear first</span><span class="dim">Edge 7, Facing 6, Edge 8, level, Padding 6 …</span><span class="soft">52 min</span><span class="dim">safe 1 h 20</span>
+      <span class="tag dimtag">2</span><span class="soft">Even</span><span class="dim">cheapest wait first</span><span class="soft">1 h 05</span><span class="dim">safe 1 h 40</span>
+      <span class="tag dimtag">3</span><span class="soft">Levels first</span><span class="dim">every level, then training, then gear</span><span class="soft">1 h 30</span><span class="dim">safe 2 h 15</span>
+    </div>
+    <div style="position:absolute;right:60px;bottom:28px" class="row"><span class="solid" style="height:50px">Show the first buy</span><span class="link" style="margin-left:24px">Again</span><span class="link" style="margin-left:24px">Rise</span></div>
+    <div class="callout" data-n="1" style="left:960px;top:330px">Shaded band: where half of the journeys were at each minute. Marks: the plan’s buys, at the median minute each came.</div>
+  </div></div>
+</section>
+
+<!-- ===================================================== R3 -->
+<section class="design">
+  <h2>R3 · The odds <small>answer · engine C, free with B</small></h2>
+  <div class="note"><p>The forecaster’s view: the chance to reach the target by each time, and where and why it stalls when it does. It needs no extra climbs: it reads B’s journeys. It could be its own screen, a tab beside R2, or a strip under it. Drawn for the Spellwright, in her colours, as every screen takes the climber’s.</p></div>
+  <div class="fit"><div class="frame" style="--acc:#3fe0c5;--acc-soft:rgba(63,224,197,.45);--acc-hi:#b8fff0;--acc-lo:#2c8f85">
+    <img class="scene" src="scene-spellwright-deep.png" alt="">
+    <div class="veil deep"></div>
+    <div class="panel" style="left:60px;top:34px;width:620px;gap:12px">
+      <span class="small-head">Will Isolde reach floor 9?</span>
+      <p class="soft" style="font-size:26px">With “Gear first”, and as she is.</p>
+      <div id="odds" style="display:flex;flex-direction:column;gap:18px;margin-top:16px"></div>
+      <div class="row" style="gap:18px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--acc);display:inline-block"></i><span class="dim">Gear first (her best plan)</span></span><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--you);display:inline-block"></i><span class="dim">As she is</span></span></div>
+    </div>
+    <div class="panel" style="right:60px;top:34px;width:560px;gap:12px">
+      <span class="small-head">Where it stalls</span>
+      <p class="soft" style="font-size:24px">When it does not get there in an hour, 7 journeys in 10 stop on <span style="color:var(--acc-hi)">floor 8, The Undertow</span>.</p>
+      <p class="dim">Most fall to the elite there after 40 seconds of fighting, when it enrages: the kills are too slow, not the hits too hard. Power, crit and Ink are what moved it in the weighing.</p>
+      <div id="stall" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
+    </div>
+    <div class="callout" data-n="1" style="left:800px;top:420px">“Why” is read from the journeys (the room they ended in, how the fights went). It says what happened, not what to build.</div>
+  </div></div>
+</section>
+
+<script>
+// ---- the simple version's frames, drawn from a few parts -------------------------------
+
+/** The terrace, covering a stage of w x h as the game does: whole art pixels, centred, anchored to the bottom. */
+function scene(w, h, file) {
+  const s = Math.max(Math.ceil(w / 355), Math.ceil(h / 200));
+  return `<img class="scene" src="${file}" alt="" style="width:${355 * s}px;height:${200 * s}px;left:${Math.round((w - 355 * s) / 2)}px;top:${h - 200 * s}px">`;
+}
+const callout = (n, x, y, text, w = 300) => `<div class="callout" data-n="${n}" style="left:${x}px;top:${y}px;max-width:${w}px">${text}</div>`;
+const chip = (label, on = false, icon = '', extra = '') => `<span class="chip hit ${on ? 'on' : ''}">${icon ? `<i class="ico sm ${icon}"></i>` : ''}${label}${extra}</span>`;
+const tile = (icon, name, note, state = 'on') => `<span class="tile hit ${state}"><i class="ico ${icon}"></i><b>${name}</b><small>${note}</small></span>`;
+const close = `<span class="xbtn hit" title="Close">✕</span>`;
+
+/** The setup panel. `more` opens the fold; `early` is the climber with nothing to weigh yet. */
+function setupPanel({ more = false, early = false } = {}) {
+  const t = (icon, name, note, state) => tile(icon, name, note, early && state !== 'off' ? 'off' : state);
+  return `
+  <div class="panel setup">
+    <div class="row" style="justify-content:space-between"><span class="title">Meditate</span>${close}</div>
+    <span class="label">For</span>
+    <div class="chips">${chip('Deeper', true, 'i-up')}${chip('XP / min', false, 'i-level')}${chip('Gold / min', false, 'i-gold')}</div>
+    <span class="label">In</span>
+    <div class="chips">${chip('Crooked')}${chip('Fangs')}${chip('Beacon', true)}</div>
+    <span class="label">Weigh</span>
+    <div class="tiles">
+      ${t('i-points', 'Points', early ? '0' : '13')}
+      ${t('i-level', 'Level', early ? '—' : 'ready')}
+      ${t('i-sword', 'Gear', early ? '—' : '2 ready')}
+      ${t('i-train', 'Skills', early ? '—' : '4 min')}
+      ${t('i-forge', 'Reforge', 'Lens', 'off')}
+    </div>
+    ${more ? `
+    <div class="fold side">
+      <span class="label">Keep</span>
+      <div class="chips">${chip('Gold', false, 'i-gold')}${chip('Rares', true, 'i-mat')}</div>
+      <span class="label">Gear lines</span>
+      <div class="chips small">${['Edge', 'Balance', 'Point', 'Facing', 'Sigil', 'Padding', 'Mending'].map((n, i) => chip(n, i !== 4)).join('')}</div>
+      <span class="label">Skills</span>
+      <div class="chips small">${['Cleave', 'Bash', 'Iron Will', 'Second Wind', 'Bulwark'].map((n) => chip(n, true)).join('')}</div>
+    </div>` : ''}
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <span class="chip hit more">${more ? 'Fewer choices ▴' : 'More choices ▾'}</span>
+      <span class="chips">${chip('Brief')}${chip('Deep', true)}${chip('Long')}</span>
+    </div>
+    ${early
+      ? `<span class="solid wide off">Close eyes</span><span class="soft center">Climb first: nothing to weigh yet.</span>`
+      : `<span class="solid wide hit">Close eyes <small>≈ 25 s</small></span>`}
+  </div>`;
+}
+
+function setupFrame(w, h, opts = {}) {
+  return `${scene(w, h, 'scene-knight.png')}<div class="haze ${opts.more ? 'wide' : ''}"></div>
+    <div class="panel" style="left:36px;top:32px;gap:8px"><span class="title">Garrick</span><span class="dim">Knight · level ${opts.early ? 1 : 14}</span></div>
+    ${setupPanel(opts)}`;
+}
+
+// The upgrades weighed, for going deeper in the Beacon from F7.1.
+const START = 7.1;
+const ROWS = [
+  { icon: 'i-sword', name: 'Edge 7', end: 7.9, spread: 0.15, wait: 0 },
+  { icon: 'i-level', name: 'Level 15', end: 7.6, spread: 0.2, wait: 0 },
+  { icon: 'i-train', name: 'Train → Cleave 4', end: 7.7, spread: 0.3, wait: 22 },
+  { icon: 'i-skill', name: 'Train ×2 → Rend', end: 7.8, spread: 0.3, wait: 41 },
+  { icon: 'i-shield', name: 'Facing 6', end: 7.5, spread: 0.18, wait: 6 },
+  { icon: 'i-sword', name: 'Point 6', end: 7.4, spread: 0.22, wait: 4 },
+  { icon: 'i-plate', name: 'Padding 6', end: 7.3, spread: 0.2, wait: 11 },
+  { icon: 'i-plate', name: 'Mending 5', end: 7.25, spread: 0.2, wait: 9 },
+  { icon: 'i-sword', name: 'Balance 6', end: 7.2, spread: 0.2, wait: 14 },
+  { icon: 'i-forge', name: 'Reforge sword', end: 8.2, spread: 0.25, wait: null, needs: 'Beacon Lens' },
+];
+/** Worth: where it gets you, per minute until it can be paid plus the five minutes of a climb; as dots against the best. */
+const worthOf = (r) => (r.wait === null ? 0 : (r.end - START) / (r.wait + 5));
+const bestWorth = Math.max(...ROWS.map(worthOf));
+const dots = (r) => (r.wait === null ? '' : '●'.repeat(Math.max(1, Math.round((5 * worthOf(r)) / bestWorth))));
+const fl = (d) => `F${d.toFixed(1)}`;
+
+/** The list of upgrades: a row is one tap target and opens that line in the Upgrades window. */
+function list(rows, { lo = 7, hi = 8.4, barW = 300, stale = false, early = false } = {}) {
+  const x = (d) => ((Math.min(hi, Math.max(lo, d)) - lo) / (hi - lo)) * barW;
+  const head = `<div class="lrow head"><span></span><span class="label">Upgrade</span><span class="label">Climb ends</span><span class="label">Wait</span><span class="label">Worth ▾</span><span></span></div>`;
+  return `<div class="list" style="--bar:${barW}px">${head}${rows.map((r, i) => {
+    const top = i === 0 && !stale;
+    const col = top ? 'var(--acc)' : r.bought ? '#5d5784' : '#9a94c4';
+    const halo = early ? r.spread * 2.2 : r.spread;
+    return `<div class="lrow hit ${top ? 'top' : ''} ${r.bought ? 'bought' : ''} ${stale && !r.bought ? 'stale' : ''}">
+      <i class="ico ${r.icon}"></i>
+      <span class="name">${r.name}</span>
+      <span class="bar">
+        <i class="axis"></i>
+        <i class="from" style="left:${x(START)}px"></i>
+        ${r.bought ? '' : `<i class="halo" style="left:${x(r.end - halo)}px;width:${x(r.end + halo) - x(r.end - halo)}px;background:${col};box-shadow:0 0 12px ${col}"></i>
+        <i class="mark" style="left:${x(r.end) - 2}px;background:${col}"></i>`}
+        <b style="color:${top ? 'var(--acc-hi)' : 'var(--soft)'}">${r.bought ? '✓ bought' : (stale ? '~' : '') + fl(r.end)}</b>
+      </span>
+      <span class="wait ${r.wait === 0 ? 'now' : ''}">${r.bought ? '' : r.wait === null ? `<i class="ico sm i-mat"></i> ${r.needs}` : r.wait === 0 ? 'now' : `${r.wait} min`}</span>
+      <span class="worth" style="color:${col}">${r.bought ? '' : dots(r)}</span>
+      <span class="chev">›</span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function answerFrame(w, h, { rows = ROWS.slice(0, 7), stale = false, early = false, cls = 'knight', head = null } = {}) {
+  const top = rows[0];
+  const when = top.wait === 0 ? '<span class="tag">now</span>' : top.wait === null ? `<span class="tag dimtag">${top.needs}</span>` : `<span class="tag dimtag">${top.wait} min</span>`;
+  const cx = Math.round(w / 2);
+  const listW = Math.min(1100, w - 220);
+  return `${scene(w, h, `scene-${cls}-deep.png`)}<div class="veil deep"></div>
+    <div class="panel" style="left:${cx - 450}px;top:28px;width:900px;align-items:center;text-align:center;gap:10px">
+      <span class="small-head">${head ?? (stale ? 'Last meditation · 12 min ago' : early ? 'Woken early · 380 climbs' : 'Garrick wakes')}</span>
+      ${stale
+        ? `<div class="row" style="gap:12px"><span class="tag dimtag">Since: Edge 7 · Level 15</span></div>
+           <div class="row" style="gap:16px;margin-top:6px"><span class="solid hit">Again</span><span class="chip hit">Rise</span></div>`
+        : `<div class="row" style="gap:16px"><i class="ico ${top.icon}" style="width:44px;height:44px"></i><span class="soft" style="font-size:44px">${top.name}</span></div>
+           <div class="row" style="gap:18px;font-size:28px"><span style="color:#84abf2">${fl(START)}</span><span class="dim" style="font-size:24px">→</span><span style="color:var(--acc-hi)">${fl(top.end)}</span>${when}</div>
+           <div class="row" style="gap:16px;margin-top:4px"><span class="solid hit">Show</span><span class="chip hit">Again</span><span class="chip hit">Rise</span></div>`}
+    </div>
+    ${stale ? '' : `<div class="pts hit" style="left:${cx - 330}px;top:${early ? 250 : 250}px;width:660px">
+      <i class="ico i-points"></i><span class="soft">Points</span><span class="dim">Health −2 · Power +2</span>
+      <span style="margin-left:auto;color:var(--acc-hi)">${fl(top.end)} → ${fl(top.end + 0.3)}</span><span class="chip hit on">Use</span></div>`}
+    <div style="position:absolute;left:${cx - listW / 2}px;width:${listW}px;top:${stale ? 200 : 330}px">${list(rows, { stale, early, barW: listW - 700 })}</div>`;
+}
+
+function calcFrame() {
+  return `${scene(1420, 800, 'scene-knight-deep.png')}<div class="veil"></div>
+    <div style="position:absolute;left:32px;top:30px;width:380px;height:620px">
+      <span class="small-head hit-inline">The climb, imagined <em class="q">?</em></span>
+      <div style="position:absolute;left:104px;top:112px;width:2px;height:480px;background:rgba(154,148,196,.35)"></div>
+      <div style="position:absolute;left:176px;top:112px;width:2px;height:480px;background:rgba(154,148,196,.35)"></div>
+      <div class="floors"></div>
+      <div class="row" style="position:absolute;left:0;top:604px;gap:18px"><span class="row" style="gap:6px"><i style="width:14px;height:7px;background:#c2bedb;display:inline-block"></i><span class="dim">This</span></span><span class="row" style="gap:6px"><i style="width:14px;height:7px;background:var(--acc);display:inline-block"></i><span class="dim">Best</span></span></div>
+    </div>
+    <div class="panel" style="left:470px;top:36px;width:480px;align-items:center;text-align:center;gap:12px">
+      <div class="row" style="gap:14px"><i class="ico i-sword" style="width:36px;height:36px"></i><span class="soft" style="font-size:40px">Edge 7?</span></div>
+      <span class="dim">+38 power</span>
+      <div class="row" style="gap:3px">${Array.from({ length: 30 }, () => '<i style="width:5px;height:5px;background:var(--acc);box-shadow:0 0 6px var(--acc-soft);display:inline-block"></i>').join('')}</div>
+      <div class="row" style="gap:14px;font-size:24px"><span style="color:#84abf2">F7.1</span><span class="dim">→</span><span style="color:var(--acc-hi)">F7.9</span><span class="tag">Best</span></div>
+    </div>
+    <div style="position:absolute;right:0;top:0;width:560px;height:460px;background:radial-gradient(ellipse 300px 260px at 60% 45%, rgba(9,8,18,.8) 50%, rgba(9,8,18,0) 100%)"></div>
+    <div class="panel" style="right:30px;top:30px;width:430px;gap:4px">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small-head">Weighed <em class="q">?</em></span><span class="dim">11 · 1,240 climbs</span></div>
+      <div class="weighed"></div>
+    </div>
+    <div style="position:absolute;left:400px;right:440px;bottom:0;height:150px;background:linear-gradient(rgba(7,6,13,0),rgba(7,6,13,.85) 35%)"></div>
+    <div style="position:absolute;left:430px;right:470px;bottom:18px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between;white-space:nowrap;font-family:var(--pix);font-size:11px;letter-spacing:2px;text-transform:uppercase">
+        <span style="color:#7d76a6">Yours</span><span style="color:var(--acc);text-shadow:var(--glow)">Each one</span><span style="color:#5d5784">Closer</span><span style="color:#5d5784">Points</span><span style="color:#5d5784">Make sure</span>
+      </div>
+      <i style="height:4px;background:#2a2640;display:block;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i></i>
+      <div class="row" style="justify-content:space-between"><span class="dim">≈ 15 s</span><span class="chip hit" style="color:var(--acc)">Wake ▸ best so far</span></div>
+    </div>
+    ${callout(1, 980, 520, 'Each “?” is a tip: the sentences that were on screen (what a ghost is, what the glow means) now live there.')}`;
+}
+
+/** A state: a short message where the answer goes, with what can be done. */
+function stateFrame(icon, big, small, buttons, extra = '', cls = 'knight') {
+  return `${scene(1420, 800, `scene-${cls}-deep.png`)}<div class="veil deep"></div>
+    <div class="panel" style="left:260px;top:160px;width:900px;align-items:center;text-align:center;gap:16px">
+      ${icon}
+      <span class="soft" style="font-size:52px">${big}</span>
+      <span class="dim" style="font-size:26px">${small}</span>
+      <div class="row" style="gap:16px;margin-top:10px">${buttons}</div>
+    </div>${extra}`;
+}
+
+const FRAMES = {
+  setup: () => setupFrame(1420, 800) + callout(1, 560, 180, 'The goal is chosen here only. Each chip’s tip says what it means.', 260) + callout(2, 560, 420, 'Weigh: what may change in the answer, with what is ready now. Skills: training with the rank or alteration it buys.', 260),
+  'setup-more': () => setupFrame(1420, 800, { more: true }) + callout(1, 40, 380, 'The old full form, folded: keep gold or rares unspent, and which lines and skills may be weighed.', 280),
+  'setup-tab': () => setupFrame(1422, 1066),
+  calc: calcFrame,
+  answer: () => answerFrame(1420, 800) + callout(1, 1080, 150, 'A row is one tap: it opens that line in the Upgrades window. Worth = how far it gets you for the wait.', 240),
+  'answer-hd': () => answerFrame(1669, 939, { rows: ROWS }),
+  kept: () => answerFrame(1420, 800, { stale: true, rows: [{ ...ROWS[0], bought: true }, { ...ROWS[1], bought: true }, ...ROWS.slice(2, 7)] }) + callout(1, 1020, 40, 'Reopening meditation shows the last answer. Bought rows are ticked; the rest may have moved (~), so “Again” leads.', 240),
+  'st-none': () => stateFrame(`<i class="ico i-points" style="width:56px;height:56px"></i>`, 'Nothing beats now', 'F7.1 · every change is within luck', `<span class="chip hit">Again</span><span class="chip hit">Rise</span>`),
+  'st-far': () => answerFrame(1420, 800, { rows: [
+    { icon: 'i-forge', name: 'Reforge sword', end: 8.2, spread: 0.25, wait: null, needs: 'Beacon Lens' },
+    { icon: 'i-shield', name: 'Facing 6', end: 7.5, spread: 0.18, wait: 48 },
+    { icon: 'i-level', name: 'Level 15', end: 7.6, spread: 0.2, wait: 75 },
+  ], head: 'Nothing ready soon' }),
+  'st-early': () => setupFrame(1420, 800, { early: true }),
+  'st-woken': () => answerFrame(1420, 800, { early: true }),
+  'st-fail': () => stateFrame(`<span style="font-size:56px;color:var(--acc)">✕</span>`, 'Cannot imagine here', 'This browser will not run the climbs (no workers)', `<span class="chip hit">Rise</span>`),
+  'st-max': () => stateFrame(`<i class="ico i-forge" style="width:56px;height:56px"></i>`, 'Nothing left to buy', 'Points only', `<span class="solid hit">Points</span><span class="chip hit">Rise</span>`),
+};
+
+for (const box of document.querySelectorAll('.fit[data-frame]')) {
+  const w = +box.dataset.w, h = +box.dataset.h;
+  box.style.aspectRatio = `${w} / ${h}`;
+  box.innerHTML = `<div class="frame" style="width:${w}px;height:${h}px">${FRAMES[box.dataset.frame]()}</div>`;
+}
+
+// The tower vision and the weighed list on the calculating screen.
+const FLOOR_NAMES = ['Net Loft', 'Cistern', 'Bilge Stair', 'Wick Store', 'Barnacle Hall', 'Bell Buoy', 'Logbook Hall', 'The Undertow', 'Weather Room', 'West Gallery', 'Watch Room', 'The Lamp'];
+const CUR = [0, 0, 1, 2, 3, 4, 8, 9, 3, 0, 0, 0], BEST = [0, 0, 0, 1, 2, 4, 6, 10, 5, 2, 0, 0];
+for (const el of document.querySelectorAll('.floors')) {
+  const rowH = 40, bottom = 112 + rowH * 12;
+  el.innerHTML = FLOOR_NAMES.map((n, i) => `<div style="position:absolute;left:0;top:${bottom - (i + 1) * rowH}px;height:${rowH}px;width:380px">
+    <span style="position:absolute;left:0;top:${rowH / 2 - 8}px;width:96px;font-size:15px;color:${CUR[i] || BEST[i] ? '#dcd8f0' : '#5d5784'};white-space:nowrap;overflow:hidden">F${i + 1} ${n}</span>
+    <i style="position:absolute;left:180px;top:${rowH / 2 - 9}px;height:7px;width:${CUR[i] * 14}px;background:#c2bedb"></i>
+    <i style="position:absolute;left:180px;top:${rowH / 2 + 4}px;height:7px;width:${BEST[i] * 14}px;background:var(--acc);box-shadow:0 0 8px var(--acc-soft)"></i></div>`).join('')
+    + [0, 1, 2, 3, 4].map((k) => `<i style="position:absolute;left:${110 + k * 9}px;top:${bottom - 120 - k * 55}px;width:20px;height:22px;opacity:${0.25 + k * 0.12};background:radial-gradient(circle at 50% 35%, #ffe9a8, rgba(255,184,74,.5) 45%, transparent 70%)"></i>`).join('');
+}
+const WEIGHED = [['i-sword', 'Edge 7', 7.9, 0.08, 'acc'], ['i-train', 'Train → Cleave 4', 7.7, 0.14, ''], ['i-level', 'Level 15', 7.6, 0.1, ''], ['i-shield', 'Facing 6', 7.5, 0.12, ''], ['i-sword', 'Point 6', 7.4, 0.16, ''], ['i-plate', 'Padding 6', 7.3, 0.13, ''], ['i-points', 'Yours', 7.1, 0.06, 'you'], ['i-plate', 'Mending 5', 7.25, 0.18, '']]
+  .sort((a, b) => b[2] - a[2]);
+for (const el of document.querySelectorAll('.weighed')) {
+  const X = (d) => 180 + ((d - 6.9) / 1.2) * 170;
+  el.innerHTML = WEIGHED.map(([ic, name, d, w, k]) => {
+    const col = k === 'acc' ? 'var(--acc)' : k === 'you' ? 'var(--you)' : '#9a94c4';
+    return `<div class="halo-row"><i class="ico sm ${ic}" style="margin-right:8px"></i>
+    <span style="width:150px;font-size:19px;white-space:nowrap;color:${k === 'acc' ? 'var(--acc-hi)' : k === 'you' ? '#84abf2' : '#9a94c4'}">${name}</span>
+    <i class="bar-axis" style="left:180px;width:170px"></i>
+    <i class="halo" style="left:${X(d - w)}px;width:${X(d + w) - X(d - w)}px;background:${col};box-shadow:0 0 12px ${col}"></i>
+    <i class="mark" style="left:${X(d) - 2}px;background:${col};box-shadow:0 0 10px ${col}"></i>
+    <b style="position:absolute;left:362px;font-weight:400;font-size:19px;color:${col}">F${d.toFixed(1)}</b></div>`;
+  }).join('');
+}
+
+document.getElementById('hits').addEventListener('change', (e) => document.body.classList.toggle('show-hits', e.target.checked));
+
+// Fit each frame to its box.
+const fit = () => document.querySelectorAll('.fit').forEach((b) => { const f = b.querySelector('.frame'); f.style.transform = `scale(${b.clientWidth / (+b.dataset.w || 1420)})`; });
+addEventListener('resize', fit); fit();
+
+// R2: the path chart.
+const svg = document.getElementById('path');
+const W = 1300, H = 420, L = 70, B = 370, T = 20, R = 1260;
+const xm = (m) => L + (m / 140) * (R - L), yd = (f) => B - ((f - 6) / 4) * (B - T);
+const curve = (pts) => pts.map(([m, f], i) => `${i ? 'L' : 'M'}${xm(m)},${yd(f)}`).join(' ');
+const best = [[0,7.1],[3,7.9],[9,8.1],[17,8.4],[25,8.5],[34,8.7],[43,8.85],[52,9.0],[70,9.3],[100,9.6],[140,9.9]];
+const lo = best.map(([m, f]) => [m, f - 0.18 - m / 600]), hi = best.map(([m, f]) => [m, f + 0.15 + m / 700]);
+const asis = [[0,7.1],[20,7.6],[40,7.95],[60,8.2],[90,8.5],[130,8.95],[140,9.05]];
+let s = '';
+for (let m = 0; m <= 140; m += 20) s += `<line x1="${xm(m)}" x2="${xm(m)}" y1="${T}" y2="${B}" stroke="rgba(154,148,196,.12)"/><text x="${xm(m)}" y="${B + 28}" fill="#7d76a6" font-family="Silkscreen" font-size="12" text-anchor="middle">${m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0')}</text>`;
+for (let f = 7; f <= 10; f++) s += `<text x="${L - 14}" y="${yd(f) + 5}" fill="#7d76a6" font-family="Silkscreen" font-size="12" text-anchor="end">F${f}</text>`;
+s += `<path d="${curve(hi)} ${lo.slice().reverse().map(([m, f]) => `L${xm(m)},${yd(f)}`).join(' ')} Z" fill="rgba(255,184,74,.16)"/>`;
+s += `<line x1="${L}" x2="${R}" y1="${yd(9)}" y2="${yd(9)}" stroke="#ffe9a8" stroke-dasharray="6 6" stroke-width="2"/><text x="${R}" y="${yd(9) - 10}" fill="#ffe9a8" font-family="Silkscreen" font-size="12" text-anchor="end">GOAL · FLOOR 9</text>`;
+s += `<path d="${curve(asis)}" fill="none" stroke="#6c9bf0" stroke-width="3"/><text x="${xm(140) - 6}" y="${yd(9.05) + 24}" fill="#84abf2" font-family="Jersey 10" font-size="20" text-anchor="end">As you are</text>`;
+s += `<path d="${curve(best)}" fill="none" stroke="#ffb84a" stroke-width="4" style="filter:drop-shadow(0 0 6px rgba(255,184,74,.6))"/><text x="${xm(140) - 6}" y="${yd(9.9) - 16}" fill="#ffe9a8" font-family="Jersey 10" font-size="20" text-anchor="end">Gear first</text>`;
+[[52,'50%'],[80,'90%']].forEach(([m, t]) => { s += `<line x1="${xm(m)}" x2="${xm(m)}" y1="${yd(9)}" y2="${B}" stroke="#ffe9a8" stroke-width="2"/><text x="${xm(m) + 6}" y="${B - 8}" fill="#ffe9a8" font-family="Silkscreen" font-size="12">${t}</text>`; });
+const buys = [[0,'Edge 7'],[6,'Facing 6'],[11,'Edge 8'],[17,'Level 15'],[26,'Padding 6'],[35,'Train · Cleave 4'],[44,'Edge 9']];
+buys.forEach(([m, t], i) => { const f = best.reduce((a, p) => (p[0] <= m ? p[1] : a), 7.1); const y = yd(f); s += `<rect x="${xm(m) - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${xm(m)} ${y})" fill="#ffe9a8" stroke="#0b0a14" stroke-width="2"/><text x="${xm(m) + 4}" y="${i % 2 ? y + 32 : y - 16}" text-anchor="${i % 2 ? 'start' : 'end'}" fill="#dcd8f0" font-family="Jersey 10" font-size="20">${t}</text>`; });
+svg.innerHTML = s;
+
+// R3: odds bars.
+const odds = [['30 min', 0.21, 0.04], ['1 hour', 0.58, 0.15], ['2 hours', 0.93, 0.47], ['4 hours', 1.0, 0.86]];
+document.getElementById('odds').innerHTML = odds.map(([t, a, b]) => `<div style="display:grid;grid-template-columns:110px 1fr 70px;gap:6px 14px;align-items:center">
+  <span class="soft" style="font-size:24px">${t}</span>
+  <div style="display:flex;flex-direction:column;gap:5px"><i style="display:block;height:12px;width:${a * 100}%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i><i style="display:block;height:8px;width:${b * 100}%;background:var(--you)"></i></div>
+  <span style="display:flex;flex-direction:column;gap:2px"><b style="font-weight:400;font-size:22px;color:var(--acc-hi)">${Math.round(a * 100)}%</b><b style="font-weight:400;font-size:17px;color:#84abf2">${Math.round(b * 100)}%</b></span></div>`).join('');
+const stall = [['F6 Bell Buoy', 1], ['F7 Logbook Hall', 3], ['F8 The Undertow', 14], ['F9 Weather Room', 2]];
+document.getElementById('stall').innerHTML = stall.map(([n, k]) => `<div class="row"><span class="dim" style="width:180px">${n}</span><i style="height:10px;width:${k * 22}px;background:#c2bedb;display:block"></i><span class="dim">${k}</span></div>`).join('');
+</script>
+</body>
+</html>

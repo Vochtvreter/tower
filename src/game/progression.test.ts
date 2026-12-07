@@ -17,10 +17,11 @@ import {
   splitName,
   splitPoints,
   powerShares,
+  sweepBoons,
   sweepSkills,
   sweepSplits,
 } from './progression';
-import type { PowerSweep } from './progression';
+import type { BoonSweep, PowerSweep } from './progression';
 import type { ClassId, Save } from './types';
 
 /** A made-up tower leg: `shares` is the share of the climb spent on each floor. */
@@ -124,6 +125,34 @@ describe('the checks catch what they are for', () => {
     const found = fails(fine(), [sweep(power), sweep(power), sweep(power), sweep(even)]);
     expect(found.map((f) => f.topic)).toEqual(['build']);
     expect(found[0].text).toContain('power');
+  });
+});
+
+describe('wisdom and luck checks', () => {
+  /** A made-up sweep: the goal a minute with none, 5, 10 and all 30 points in each boon. */
+  const boons = (wisdom: number[], luck = [100, 110, 115, 90]): BoonSweep => {
+    const rows = (v: number[]) => [0, 5, 10, 30].map((points, i) => ({ points, value: v[i], error: 1 }));
+    return { classId: 'knight', seed: 1, towerId: 'crooked', floor: 12, level: 31, owned: 30, rows: { wisdom: rows(wisdom), luck: rows(luck) } };
+  };
+  const failsWith = (b: BoonSweep) => progressionChecks([], [], ['knight'], [], { boons: [b] }).filter((f) => f.level === 'fail' && f.topic === 'build');
+
+  it('fail when every point in one beats a share of them', () => {
+    expect(failsWith(boons([100, 110, 115, 90]))).toEqual([]);
+    const found = failsWith(boons([100, 110, 115, 130]));
+    expect(found).toHaveLength(1);
+    expect(found[0].text).toContain('wisdom');
+  });
+
+  it('play none, a sixth, a third and every point in each, the rest in the best of a few shapes', () => {
+    const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
+    const cp = journey.checkpoints[journey.checkpoints.length - 1];
+    const sw = sweepBoons(cp, 6);
+    for (const b of ['wisdom', 'luck'] as const) {
+      expect(sw.rows[b][0].points).toBe(0);
+      expect(sw.rows[b][sw.rows[b].length - 1].points).toBe(sw.owned);
+      // Some wisdom earns more experience a minute than none (and some luck more gold).
+      expect(Math.max(...sw.rows[b].slice(1, -1).map((r) => r.value))).toBeGreaterThan(sw.rows[b][0].value);
+    }
   });
 });
 

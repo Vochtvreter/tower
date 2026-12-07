@@ -6,8 +6,12 @@
 import type { AlteredMoveId, CooldownSkillId, NthSkillId } from './data';
 
 export type ClassId = 'knight' | 'spellwright';
-/** Stats the player can put points into. */
+/** The four fighting stats: points, growth and gear all add to them. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
+/** Stats that only take points and do not fight: wisdom (more experience) and luck (more gold and drops). See docs/wisdom-luck.md. */
+export type BoonId = 'wisdom' | 'luck';
+/** Everything the player can put a stat point into. */
+export type PointId = StatId | BoonId;
 /** Every stat gear can grant: the four core stats plus two gear-only ones. */
 export type BonusStat = StatId | 'crit' | 'regen';
 /** The three pieces of gear every climber owns. */
@@ -17,6 +21,8 @@ export type Phase = 'gate' | 'intro' | 'walk' | 'fight' | 'loot' | 'climb' | 'de
 export type Outcome = 'fell' | 'retreated' | 'cleared';
 
 export const STAT_IDS: StatId[] = ['health', 'armor', 'power', 'speed'];
+export const BOON_IDS: BoonId[] = ['wisdom', 'luck'];
+export const POINT_IDS: PointId[] = [...STAT_IDS, ...BOON_IDS];
 export const BONUS_STATS: BonusStat[] = ['health', 'armor', 'power', 'speed', 'crit', 'regen'];
 export const PIECES: Piece[] = ['weapon', 'offhand', 'armor'];
 
@@ -44,7 +50,7 @@ export interface Character {
   level: number;
   xp: number;
   /** Stat points the player has spent. */
-  points: Record<StatId, number>;
+  points: Record<PointId, number>;
   /** The skills in use: the class's five, and every alteration learned for them. */
   skills: string[];
   /**
@@ -107,7 +113,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 13;
+  version: 14;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

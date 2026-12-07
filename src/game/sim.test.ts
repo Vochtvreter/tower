@@ -131,7 +131,7 @@ function climbing(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game
 function strengthen(g: Game) {
   const c = hero(g);
   c.level = 5;
-  c.points = { health: 1, armor: 1, power: 2, speed: 0 };
+  c.points = { health: 1, armor: 1, power: 2, speed: 0, wisdom: 0, luck: 0 };
   if (g.run) g.run.hp = heroStats(c).maxHp;
 }
 
@@ -746,7 +746,7 @@ describe('drops', () => {
     const g = atGate('knight', 5);
     const c = hero(g);
     c.level = 40;
-    c.points = { health: 13, armor: 8, power: 13, speed: 5 };
+    c.points = { health: 13, armor: 8, power: 13, speed: 5, wisdom: 0, luck: 0 };
     beginClimb(g);
     runUntil(g, (x) => x.run!.phase === 'loot' || x.run!.phase === 'gate');
     expect(g.run!.phase).toBe('loot');
@@ -919,7 +919,7 @@ describe('towers', () => {
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 80;
-    c.points = { health: 19, armor: 10, power: 29, speed: 0 };
+    c.points = { health: 19, armor: 10, power: 29, speed: 0, wisdom: 0, luck: 0 };
     beginClimb(g);
     runUntil(g, (x) => currentRoom(x.run!).type === 'bridge' || x.run!.phase === 'gate');
     expect(currentRoom(g.run!).type).toBe('bridge');
@@ -940,7 +940,7 @@ describe('poison', () => {
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 16;
-    c.points = { health: 4, armor: 6, power: 2, speed: 0 };
+    c.points = { health: 4, armor: 6, power: 2, speed: 0, wisdom: 0, luck: 0 };
     // Without Iron Will, which shrugs off a share of poison (tested with the skills).
     c.skills = ['cleave'];
     beginClimb(g);
@@ -1006,7 +1006,7 @@ describe('moves', () => {
       try {
         const g = climbing('knight');
         strengthen(g);
-        hero(g).points = { health: 1, armor: 3, power: 0, speed: 0 };
+        hero(g).points = { health: 1, armor: 3, power: 0, speed: 0, wisdom: 0, luck: 0 };
         hero(g).skills = ['cleave', 'bulwark'];
         const count = { bulwark: 0, block: 0 };
         let last = 0;
@@ -1151,11 +1151,11 @@ describe('stored saves', () => {
     const top = migrateSave(raw)!.chars.knight;
     expect(top.level).toBe(LEVEL_CAP);
     expect(top.xp).toBe(77);
-    expect(top.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0 });
+    expect(top.points).toEqual({ health: 0, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 });
     expect(unspentPoints(top)).toBe((LEVEL_CAP - 1) * POINTS_PER_LEVEL);
     // Points the level pays for stay where they are.
     Object.assign(raw.chars.knight, { level: 4, points: { health: 1, armor: 0, power: 2, speed: 0 } });
-    expect(migrateSave(raw)!.chars.knight.points).toEqual({ health: 1, armor: 0, power: 2, speed: 0 });
+    expect(migrateSave(raw)!.chars.knight.points).toEqual({ health: 1, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 });
   });
 
   it('come through a save and load unchanged', () => {
@@ -1180,7 +1180,7 @@ describe('applying a whole build', () => {
     c.ranks = { edge: 2 };
     c.tiers.weapon = 1;
     g.save.gold = 10_000;
-    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0 } } };
+    return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 } } };
   }
 
   it('sets the points, and leaves the gear and the skills alone', () => {
@@ -1188,7 +1188,7 @@ describe('applying a whole build', () => {
     const c = hero(g);
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
-    expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0 });
+    expect(c.points).toEqual({ health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 });
     // The plan's points are copied, not shared.
     expect(c.points).not.toBe(build.points);
     expect(c.skills).toEqual(CLASS_SKILLS.knight);
@@ -1214,7 +1214,7 @@ describe('applying a whole build', () => {
   it('can still move points during a climb', () => {
     const { g, build } = planning();
     beginClimb(g);
-    build.points = { health: 0, armor: 0, power: 2, speed: 0 };
+    build.points = { health: 0, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 };
     expect(applyBuild(g, build)).toBe(true);
     expect(hero(g).points.power).toBe(2);
     expect(g.run!.hp).toBeLessThanOrEqual(heroStats(hero(g)).maxHp);

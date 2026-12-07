@@ -1,6 +1,6 @@
 /**
  * The simulation's tick (`step`) and its public face. The climb is split by
- * job (`run.ts`, `combat.ts`, `moves.ts`, `actions.ts`, and the gear, stats,
+ * job (`run.ts`, `combat.ts`, `moves.ts`, `actions.ts`, `upgrades.ts`, and the gear, stats,
  * skills, climber and save modules before them); this module passes on what
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
@@ -22,6 +22,7 @@ export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
+export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */
 function stepFight(g: Game, run: Run, dt: number) {

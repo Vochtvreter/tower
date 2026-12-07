@@ -1,0 +1,212 @@
+/** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
+import { describe, expect, it } from 'vitest';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, alterationsOf, trainCost, xpToNext } from './data';
+import { forecast } from './forecast';
+import {
+  WEIGH_ALL,
+  changedSince,
+  boughtSince,
+  buyRank,
+  chooseClass,
+  costOf,
+  enterTower,
+  hero,
+  holdings,
+  imagine,
+  learn,
+  levelUp,
+  newGame,
+  nextRank,
+  outOfReach,
+  pieceCap,
+  pointsAfter,
+  rankUp,
+  tierUp,
+  train,
+  upgradeKey,
+  upgradeName,
+  upgradesOf,
+  waitFor,
+} from './sim';
+import type { Income, Upgrade } from './sim';
+import type { Game, Save } from './types';
+
+function atGate(level = 6): Game {
+  const g = newGame(42);
+  chooseClass(g, 'knight');
+  enterTower(g);
+  hero(g).level = level;
+  return g;
+}
+
+/** Plenty of everything, so any upgrade can be bought for real. */
+function rich(g: Game) {
+  const c = hero(g);
+  g.save.gold = 1e9;
+  c.xp = 1e9;
+  for (const t of Object.values(TOWER_MATS)) for (const m of [t.offense, t.defense, t.swift, t.arcane, t.rare, t.boss]) c.mats[m] = 1000;
+}
+
+const copy = (s: Save): Save => JSON.parse(JSON.stringify(s));
+const none: Income = { xpPerMinute: 0, goldPerMinute: 0, matsPerMinute: {} };
+
+describe('upgrades as data', () => {
+  it('lists a level, every line, the open tiers, and every skill rank and alteration', () => {
+    const g = atGate();
+    const ups = upgradesOf(g.save).map(upgradeKey);
+    expect(ups).toContain('level');
+    for (const l of GEAR_LINES.knight) expect(ups).toContain(`rank:${l.id}`);
+    // The first tier is the first tower's, open from the start; the second waits for its tower.
+    expect(ups).toContain('tier:weapon');
+    hero(g).tiers.weapon = 1;
+    expect(upgradesOf(g.save).map(upgradeKey)).not.toContain('tier:weapon');
+    for (const id of CLASS_SKILLS.knight) {
+      expect(ups).toContain(`skill:${id}`);
+      for (const a of alterationsOf(id)) expect(ups).toContain(`alter:${a.id}`);
+    }
+  });
+
+  it('leaves out what the choices leave out, and what is at its top', () => {
+    const g = atGate();
+    const only = upgradesOf(g.save, { weigh: { points: true, level: false, gear: true, skills: false, tier: false }, lines: ['edge'] });
+    expect(only.map(upgradeKey)).toEqual(['rank:edge']);
+    // A line at the top of its piece's tier waits for the tier, which is weighed instead.
+    hero(g).ranks.edge = pieceCap(hero(g), 'weapon');
+    expect(upgradesOf(g.save).map(upgradeKey)).not.toContain('rank:edge');
+    expect(upgradesOf(g.save).map(upgradeKey)).toContain('tier:weapon');
+    hero(g).level = LEVEL_CAP;
+    hero(g).skillRanks = { cleave: 6 };
+    const top = upgradesOf(g.save).map(upgradeKey);
+    expect(top).not.toContain('level');
+    expect(top).not.toContain('skill:cleave');
+  });
+
+  it('prices each kind as buying it would', () => {
+    const g = atGate();
+    const c = hero(g);
+    expect(costOf({ kind: 'level' }, c).xp).toBe(xpToNext(c.level));
+    const next = nextRank(c, 'edge')!;
+    const rank = costOf({ kind: 'rank', line: 'edge' }, c);
+    expect(rank.gold).toBe(next.gold);
+    expect(rank.mats[0]).toMatchObject({ mat: next.mat, n: next.n });
+    expect(costOf({ kind: 'tier', piece: 'armor' }, c).mats).toEqual([{ kind: 'boss', band: 1, mat: TOWER_MATS.crooked.boss, n: TIER_BOSS }]);
+    // A skill rank with no points in hand includes its training; an alteration all of its points'.
+    const skill = costOf({ kind: 'skill', skill: 'cleave' }, c);
+    expect(skill.trains).toBe(1);
+    expect(skill).toMatchObject(trainCost(0));
+    const alt = alterationsOf('cleave')[0];
+    const learnCost = costOf({ kind: 'alter', skill: alt.id }, c);
+    expect(learnCost.trains).toBe(alt.cost);
+    expect(learnCost.xp).toBe(Array.from({ length: alt.cost! }, (_, i) => trainCost(i).xp).reduce((a, b) => a + b, 0));
+    // Points in hand are used first.
+    c.trained = 1;
+    expect(costOf({ kind: 'skill', skill: 'cleave' }, c)).toMatchObject({ xp: 0, gold: 0, trains: 0 });
+  });
+
+  it('waits for what is short at what a climb brings, and says when a climb here never brings it', () => {
+    const g = atGate();
+    const c = hero(g);
+    const cost = costOf({ kind: 'rank', line: 'edge' }, c);
+    const mat = cost.mats[0];
+    g.save.gold = 0;
+    c.mats = {};
+    const income: Income = { xpPerMinute: 100, goldPerMinute: cost.gold / 10, matsPerMinute: { [mat.mat]: mat.n / 4 } };
+    expect(waitFor(cost, holdings(g.save), income)).toBeCloseTo(10);
+    g.save.gold = cost.gold;
+    expect(waitFor(cost, holdings(g.save), income)).toBeCloseTo(4);
+    c.mats[mat.mat] = mat.n;
+    expect(waitFor(cost, holdings(g.save), none)).toBe(0);
+    c.mats = {};
+    expect(waitFor(cost, holdings(g.save), none)).toBeNull();
+    expect(outOfReach(cost, holdings(g.save), none)).toContain('Needs');
+    // Gold kept back does not count.
+    c.mats[mat.mat] = mat.n;
+    expect(waitFor(cost, holdings(g.save, { ...WEIGH_ALL, keepGold: 1 }), income)).toBeGreaterThan(0);
+  });
+
+  it('imagines each kind just as buying it does', () => {
+    const cases: [Upgrade, (g: Game) => void][] = [
+      [{ kind: 'level' }, (g) => void levelUp(g)],
+      [{ kind: 'rank', line: 'edge' }, (g) => void buyRank(g, 'edge')],
+      [{ kind: 'tier', piece: 'weapon' }, (g) => void tierUp(g, 'weapon')],
+      [{ kind: 'skill', skill: 'cleave' }, (g) => (train(g), rankUp(g, 'cleave'))],
+      [
+        { kind: 'alter', skill: alterationsOf('cleave')[0].id },
+        (g) => {
+          for (let i = 0; i < alterationsOf('cleave')[0].cost!; i++) train(g);
+          learn(g, alterationsOf('cleave')[0].id);
+        },
+      ],
+    ];
+    for (const [up, buy] of cases) {
+      const g = atGate();
+      rich(g);
+      const bought = copy(g.save);
+      buy({ save: bought, run: null });
+      const imagined = copy(g.save);
+      imagine(imagined, up);
+      const fight = (s: Save) => {
+        const c = s.chars.knight;
+        return JSON.stringify([c.level, c.ranks, c.tiers, c.skillRanks, c.skills, c.trained]);
+      };
+      expect(fight(imagined), upgradeKey(up)).toBe(fight(bought));
+      expect(boughtSince(up, g.save.chars.knight, bought.chars.knight), upgradeKey(up)).toBe(true);
+      expect(boughtSince(up, g.save.chars.knight, g.save.chars.knight)).toBe(false);
+    }
+  });
+
+  it('forecasts an imagined upgrade the same as the save with it bought', () => {
+    const g = atGate(8);
+    rich(g);
+    const build = { points: pointsAfter({ kind: 'level' }, { health: 3, armor: 1, power: 3, speed: 0, wisdom: 0, luck: 0 }) };
+    for (const [up, buy] of [
+      [{ kind: 'rank', line: 'edge' }, (x: Game) => void buyRank(x, 'edge')],
+      [{ kind: 'level' }, (x: Game) => void levelUp(x)],
+    ] as [Upgrade, (x: Game) => void][]) {
+      const bought = copy(g.save);
+      buy({ save: bought, run: null });
+      const a = forecast(g.save, { upgrade: up, build, climbs: 4 });
+      const b = forecast(bought, { build, climbs: 4 });
+      expect(a.depth).toBe(b.depth);
+      expect(a.xpPerMinute).toBe(b.xpPerMinute);
+      expect(a.goldPerMinute).toBe(b.goldPerMinute);
+    }
+    // And it changes the forecast.
+    expect(forecast(g.save, { upgrade: { kind: 'rank', line: 'edge' }, climbs: 4 }).depth).not.toBe(forecast(g.save, { climbs: 4 }).depth);
+  });
+
+  it('gives a level its point, in the stat most held', () => {
+    const p = { health: 1, armor: 0, power: 4, speed: 2, wisdom: 0, luck: 0 };
+    expect(pointsAfter({ kind: 'level' }, p)).toEqual({ ...p, power: 5 });
+    expect(pointsAfter({ kind: 'rank', line: 'edge' }, p)).toBe(p);
+  });
+
+  it('names each upgrade as it will be once bought, with the trainings it takes', () => {
+    const g = atGate(6);
+    const c = hero(g);
+    c.ranks.edge = 6;
+    expect(upgradeName({ kind: 'level' }, c)).toEqual({ name: 'Level 7', trains: 0 });
+    expect(upgradeName({ kind: 'rank', line: 'edge' }, c).name).toBe('Edge 7');
+    expect(upgradeName({ kind: 'skill', skill: 'cleave' }, c)).toEqual({ name: `${SKILLS.cleave.name} 2`, trains: 1 });
+    expect(upgradeName({ kind: 'tier', piece: 'weapon' }, c).name).toBe(`${CLASSES.knight.pieces.weapon.looks[0]} sword`);
+  });
+});
+
+describe('since an answer', () => {
+  it('names what was bought since, as it stands now, and whether the points moved', () => {
+    const g = atGate(6);
+    rich(g);
+    const then = JSON.parse(JSON.stringify(hero(g)));
+    expect(changedSince(then, hero(g))).toEqual({ bought: [], points: false });
+    levelUp(g);
+    buyRank(g, 'edge');
+    buyRank(g, 'edge');
+    train(g);
+    rankUp(g, 'cleave');
+    const since = changedSince(then, hero(g));
+    expect(since.bought).toEqual(['Level 7', `Edge ${hero(g).ranks.edge}`, `${SKILLS.cleave.name} 2`]);
+    expect(since.points).toBe(false);
+    hero(g).points.power++;
+    expect(changedSince(then, hero(g)).points).toBe(true);
+  });
+});

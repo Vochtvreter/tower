@@ -4,7 +4,7 @@
  * jobs (fury, armor against hit size, crits, tempo) and the luck in a hit.
  */
 
-import type { BonusStat, ClassId, Piece, StatId } from '../types';
+import type { BonusStat, BoonId, ClassId, Piece, StatId } from '../types';
 import type { PieceDef } from './gear';
 import type { ScalarDial } from './dials';
 
@@ -94,6 +94,23 @@ export let GROWTH_CURVE = 0.032;
 /** No climber passes this level in these towers; experience past it is kept for other uses. */
 export let LEVEL_CAP = 35;
 
+/*
+ * Wisdom and luck (docs/wisdom-luck.md): points that do not fight. Wisdom
+ * adds to the experience gained, luck to gold and to the chance of a common
+ * or rare dropping. A point is worth less the more of the climber's points
+ * the stat already holds, and nothing past `*_KNEE` of them, so putting every
+ * point in one never pays: bonus = MAX x (1 - (1 - share)^2), share = points
+ * / (KNEE x points the climber has), at most 1.
+ */
+/** Wisdom's most: experience gained is worth this much more at the knee. */
+export let WISDOM_MAX = 0.25;
+/** The share of the climber's points past which wisdom adds nothing. */
+export let WISDOM_KNEE = 1 / 3;
+/** Luck's most: gold and drop chances are worth this much more at the knee. */
+export let LUCK_MAX = 0.25;
+/** The share of the climber's points past which luck adds nothing. */
+export let LUCK_KNEE = 1 / 3;
+
 /** What a class's levels have added to each stat by `level`. */
 export function growthAt(classId: ClassId, level: number): Record<StatId, number> {
   const n = Math.max(0, level - 1);
@@ -134,14 +151,19 @@ export function furyOf(age: number): number {
   return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
 }
 
-export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
+export const STAT_INFO: Record<BonusStat | BoonId, { name: string; hint: string; color: string }> = {
   health: { name: 'Health', hint: 'You fall when it reaches 0. Every heal and ward is a share of it, and it carries you through the big hits armor cannot stop.', color: '#e5484d' },
   armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
   power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
   speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
   crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from gear.', color: '#ffd166' },
   regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from gear.', color: '#3fe0c5' },
+  wisdom: { name: 'Wisdom', hint: 'More experience from every kill. It does not fight.', color: '#b08cff' },
+  luck: { name: 'Luck', hint: 'More gold, and materials drop more often (not a boss’s). It does not fight.', color: '#ff9ad5' },
 };
+
+/** What wisdom and luck add to, in a word or two. */
+export const BOON_GIVES: Record<BoonId, string> = { wisdom: 'XP', luck: 'gold and drops' };
 
 /*
  * Luck. A spread of 0.2 means a value lands anywhere from 80% to 120% of its
@@ -246,6 +268,10 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   POINT_SHARE: { family: 'levels', get: () => POINT_SHARE, set: (v) => (POINT_SHARE = v) },
   GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
   LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
+  WISDOM_MAX: { family: 'levels', get: () => WISDOM_MAX, set: (v) => (WISDOM_MAX = v) },
+  WISDOM_KNEE: { family: 'levels', get: () => WISDOM_KNEE, set: (v) => (WISDOM_KNEE = v) },
+  LUCK_MAX: { family: 'levels', get: () => LUCK_MAX, set: (v) => (LUCK_MAX = v) },
+  LUCK_KNEE: { family: 'levels', get: () => LUCK_KNEE, set: (v) => (LUCK_KNEE = v) },
   FIRST_LEVEL_XP: { family: 'levels', get: () => FIRST_LEVEL_XP, set: (v) => (FIRST_LEVEL_XP = v) },
   XP_CURVE_BASE: { family: 'levels', get: () => XP_CURVE_BASE, set: (v) => (XP_CURVE_BASE = v) },
   XP_CURVE_POWER: { family: 'levels', get: () => XP_CURVE_POWER, set: (v) => (XP_CURVE_POWER = v) },
