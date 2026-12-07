@@ -17,6 +17,14 @@ decisions log below current with every step, and commit it with the step.
   results layout, which engines) and the open questions before any code.
 - Next: once the owner picks, write the build plan under "Build plan" below,
   then build in the order given there, one engine at a time, each with tests.
+- Before writing code: merge `main` (f7ee6fb or later). Another session
+  refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
+  `actions.ts` (`sim.ts` still re-exports them); `<Sprite>` moved to
+  `src/ui/Sprite.tsx`; `src/architecture.test.ts` enforces layers (no import
+  cycles, `src/game` imports nothing outside itself, code outside it imports
+  only sim/data/types/forecast/optimize/tuning); rules in
+  `docs/refactoring.md`. `src/store.ts` may be split by job too (meditation
+  state included), so read it fresh.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
