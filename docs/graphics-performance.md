@@ -1,0 +1,223 @@
+# Graphics performance: what the game costs the tabs next to it
+
+Investigated 2026-12-07, after the owner saw YouTube stutter with the game
+open. An idle game has to be cheap to leave running beside other things; this
+is what it cost, why, and what to change, in order of what it buys. Changes
+(2) and (3) are done; the figures under "What it costs now" are from before
+them, and "What (2) and (3) bought" has the figures after.
+
+## The short answer
+
+The game makes Chrome redraw its window about 60 times a second, all the
+time, even when nothing in the game is happening. Chrome draws every window
+and tab through one display compositor in its GPU process (the
+`VizCompositorThread`, and the GPU behind it), so every frame the game sends
+is a frame YouTube's video waits behind.
+
+Three things keep that compositor busy:
+
+1. **Looping CSS animations.** A torch flicker, a pulsing "you are here"
+   mark, twinkling stars, a bobbing climber and drifting clouds on the tower
+   map: eight small loops. Each runs on its own smooth 60 fps clock, so each
+   one alone makes the browser build and draw a new frame of the *whole
+   window* every frame. At the gate, with the climber standing still, they
+   multiply the compositor's work by 12 (on a 1920x1080 screen at 2x, by 20).
+2. **Transitions on values that already change every frame.** The cooldown
+   shades (`.cd`), the climb's progress bar (`.climb-fill`) and the health
+   bars (`.bar-fill`, `.bar-ghost`) are restyled on every drawn frame and also
+   ease towards each new value. Those eases fill in every frame in between, so
+   capping the game's frame rate would not cap the compositor's.
+3. **The room's canvas at full rate and full size.** It is cleared and
+   redrawn 60 times a second at up to 2.5 megapixels (`PIXEL_BUDGET` in
+   `FxLayer.tsx`). That is drawing work, then a 2.5 MP image to put on screen,
+   every frame.
+
+What is *not* the problem: the simulation (the fight's own code is under 1%
+of the main thread), forecasts (they stop at 50 climbs a build; no worker is
+busy during a climb), garbage collection (about 1%), sound (1 to 4 ms a
+second on the audio thread), and a background tab (animation frames, CSS and
+music all stop there; the climb goes on from a timer).
+
+## How it was measured
+
+`node scripts/neighbours.cjs` (see its header) opens a neighbour page
+playing a 720p video, then the built game beside it in each state, and
+records for 10 seconds: each Chrome process's CPU, the busy time of the
+display compositor's thread and the game's main thread, and the neighbour's
+frame rate and stutters (frames more than 25 ms apart). `--css` and `--init`
+try a change without rebuilding; the stand-ins used below are listed at the
+end.
+
+The cloud session has no GPU, so Chrome composites and draws canvases in
+software there. That makes the absolute numbers larger than on a laptop with
+graphics hardware, where much of this work is done by the GPU instead, but the
+GPU is shared in the same way. Read the tables as "how much work the game
+asks of the shared compositor", and compare rows with each other.
+
+## What it costs now (before the changes)
+
+1920x1080 at 2x (a big dense screen), game at 4x speed, video next to it. The
+compositor's figure is milliseconds of work a second on its one thread: 1000
+would be that thread fully busy. The video alone needs about 33.
+
+| Game state | Compositor ms/s | Game main thread ms/s | GPU process CPU | Neighbour stutters in 10 s |
+| --- | ---: | ---: | ---: | ---: |
+| No game | 31 | — | 4% | 0 |
+| At the gate, nothing happening | 612 | 39 | 61% | 1 |
+| Climbing, room view | 788 | 705 | 78% | 65 |
+| Climbing, tower map | 794 | 95 | 81% | 1 |
+
+At 1420x800 at 1x (a laptop window) the same states cost 399, 441 and 572
+ms/s of compositor; the room's main thread 294 ms/s and the neighbour
+stuttered 18 times. Under the 4x CPU throttle `scripts/bench.cjs` uses for a
+laptop, the room view's main thread is 79% busy and the game itself only
+manages 44 fps.
+
+The proof that the loops are the gate's whole cost: pause every CSS
+animation and the gate drops from 387 to 33 ms/s at 1420x800, the same as no
+game at all. Make them step instead (`steps(4)`) and it is 61.
+
+## What to change
+
+In order of what each buys for the owner's case (game open beside something
+else). The figures are from the stand-ins below at 1920x1080 at 2x, in the
+order gate / room / tower map.
+
+### 1. Rest when the player is looking elsewhere
+
+When the game's window does not have focus (`blur`, `document.hasFocus()`),
+the player is watching or doing something else. Then:
+
+- draw at about 10 fps: `drawGate.setRate` (`src/frameRate.ts`), which both
+  loops already ask. The climb keeps its own time, so nothing is lost; sounds
+  still play;
+- hold the CSS loops still: `keepTime` (`src/beat.ts`) already sets them in
+  drawn frames only, so resting can simply stop moving them on the beat.
+
+(Written before (2) and (3); the stand-in below paused CSS animations and
+transitions outright, which (2) now gets from `keepTime`.)
+
+| | Compositor ms/s | Game main ms/s | Neighbour stutters |
+| --- | --- | --- | --- |
+| Now | 612 / 788 / 794 | 39 / 705 / 95 | 1 / 65 / 1 |
+| Resting | 35 / 149 / 43 | 14 / 255 / 30 | 0 / 1 / 0 |
+
+The gate and tower map then cost nothing beyond the neighbour's own 33, and
+the room a fifth of what it does now. This is the change that answers the
+complaint. It wants a setting ("When the game is in the background: rest /
+keep moving") for a player who watches it on a second screen, and the room's
+canvas can treat resting like `prefers-reduced-motion` (idle loops stand
+still, `reducedMotion()` in `render/loop.ts`) to save the rest.
+
+### 2. Put every movement on the game's frames (done)
+
+Nothing may change the window in a frame the game does not draw. Done
+2026-12-07:
+
+- **The game loop keeps every CSS animation and transition in its frames**
+  (`keepTime` in `src/beat.ts`, called by `store/loop.ts` in each drawn
+  frame). It pauses each one the first time it sees it and sets its time
+  from then on: the loops (`infinite`) on a shared beat of `BEAT_HZ` (10) a
+  second, all together, and everything else (plates sliding in, the gold
+  pop, the room's shake and slide-in, the climber's plate and shadow, hover
+  transitions) in every frame drawn, finishing it at its end. This covers
+  the room's torch flames and glows too, so they stay in the DOM rather than
+  moving to the canvas, and every animation added later is covered with no
+  work. Left alone: the camera's zoom on `.layer` (stepping a zoomed layer
+  from the page could make the browser paint it again each step; a zoom is
+  brief and watched) and the meditation screen (left as it is for now).
+- **No transitions on what the climb restyles** (`.cd`, `.climb-fill`,
+  `.bar-fill`, `.bar-ghost`, `.pips i`). The bars that slide (the health bars
+  with a ghost) do it in `Bar`, worked out from the time since the change in
+  each drawn frame, as the transitions did (fill 0.16 s easing out; ghost
+  waits 0.22 s, then 0.55 s easing in). `useSettle` gives a bar still easing
+  its frames once the climb stops redrawing it. Other bars show their value
+  at once.
+
+How many frames the display compositor drew a second (Chrome's
+`Display::DrawAndSwap`, 1420x800): at the gate 10 (was 60), on the tower map
+while climbing 30 (was 60), in the room 33 (was 60; the 3 are new animations
+in the frame before the game loop first sees them).
+
+### 3. Draw at 30 fps by default (done)
+
+With (2) in place, the frame rate sets the compositor's load directly. At
+1920x1080 at 2x with every CSS loop and transition still, the room costs
+595 ms/s of compositor at 60 fps, 320 at 30 and 180 at 10; the game's main
+thread 748, 450 and 290. Done 2026-12-07: the page draws 30 frames a second,
+or 60 with "Smooth" under Motion in Settings (`frameRate` in `settings.ts`,
+`drawGate.setRate` in `frameRate.ts`).
+
+### What (2) and (3) bought
+
+`scripts/neighbours.cjs` beside the video, gate / room at 4x / tower map at
+4x. Where two runs differed, both are shown; the room varies most.
+
+| | Compositor ms/s | Game main ms/s | Neighbour stutters in 10 s |
+| --- | --- | --- | --- |
+| 1920x1080 at 2x, before | 612 / 788 / 794 | 39 / 705 / 95 | 1 / 65 / 1 |
+| 1920x1080 at 2x, after | 135 / 452–463 / 188–193 | 22 / 491–593 / 64–68 | 0 / 11–32 / 0 |
+| 1420x800 at 1x, before | 399 / 441 / 572 | 37 / 294 / 94 | 0 / 18 / 0 |
+| 1420x800 at 1x, after | 111 / 229 / 145 | 26 / 222 / 64 | 0 / 2 / 0 |
+
+Under the 4x CPU throttle (a laptop), 30 frames a second saves about 15% of
+the room's main thread against 60 on the same build (about 710 to 590 ms/s,
+three runs each with pinned luck): much of what is left is per second, not
+per frame (the fight itself, sound). With the room drawing only the frames it
+should, what is left there is the cost of each frame, which is where (1) and
+(4) come in. Each frame of the room redraws its canvas, and here the
+compositor also puts most of the window together again: the changes span
+the room on the left and the panel's health bar on the right.
+
+### 4. Draw the canvas smaller
+
+`PIXEL_BUDGET` lets the room's canvas reach 2.5 megapixels; at one canvas
+pixel per CSS pixel it is 0.76 MP on a 1920x1080 screen at 2x (1208x633
+instead of 2185x1144), scaled up pixelated by the browser. With (2) and (3), that took the game's main
+thread from 389 to 239 ms/s (here the canvas is drawn in software; on a GPU
+it is 3.3 times less to fill each frame, on the processor YouTube is
+also using). The art survives it (an art pixel is still two or more screen
+pixels); gradients, rings and the floating numbers get coarser, so it wants a
+look by eye before it is the default, or a quality setting.
+
+### 5. Smaller things
+
+- **Meditation** plays its climbs on up to six workers (`poolSize` in
+  `src/meditating.ts`: every core but one). For its 10 to 40 seconds that
+  starves everything else on the machine. Half the cores, at most four,
+  would leave room. (Left for later, at the owner's word: the meditation
+  screen is left as it is for now.)
+- **`saveShown`** (`store/redraw.ts`) writes the whole save as JSON on every
+  drawn frame, as its cache is keyed on the redraw count. Keying it on the
+  save's identity and a counter bumped when the save changes would save that.
+- **Per-frame lookups**: `textWidth` in `render/fx.ts` builds a cache key
+  string for every text on every frame (about 7% of the room's script time
+  under throttle), and every `useFrame` part asks `el.closest(OUT_OF_SIGHT)`
+  every frame (about 2%).
+- **Sound at 4x** creates oscillators, gains and filters for every hit on the
+  main thread (about 10 ms a second under throttle). Capping sounds a second
+  at high speed would trim it.
+- On a 120 or 144 Hz screen both loops still wake every refresh and skip the
+  frames they do not draw. While resting, a timer would wake them only when
+  they draw.
+
+## Checking a change
+
+Build, serve `dist/`, and run before and after:
+
+    node scripts/neighbours.cjs --video clip.webm --size 1920x1080 --dpr 2
+
+(any WebM works; without `--video` the neighbour is a canvas animation).
+`scripts/bench.cjs` still measures the game's own frame rate under the 4x
+throttle. Then check the change on a machine with a GPU, with a video playing
+in another window: the cloud's software compositor cannot say how a real
+GPU shares out.
+
+Stand-ins used above (`--css` / `--init` values):
+
+- loops stepped: `*,*::before,*::after{animation-timing-function:steps(4)!important}`
+- per-frame transitions off: `.cd,.bar-ghost{transition:none!important}`
+- resting stillness: `*,*::before,*::after{animation-play-state:paused!important;transition:none!important}`
+- canvas at one pixel per CSS pixel: `Object.defineProperty(window,'devicePixelRatio',{get:()=>1})`
+- 30 or 10 fps: wrap `requestAnimationFrame` so its callbacks run every second
+  (or sixth) frame.

@@ -98,10 +98,12 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3
 
 /* ---- bars ---- */
 .bar { position: relative; height: 10px; background: var(--ink); overflow: hidden; }
-/* Fills are full width and scaled from the left (see Bar in common.tsx). */
-.bar-fill { position: absolute; inset: 0; transform-origin: 0 50%; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); transition: transform .16s ease-out; }
+/* Fills are full width and scaled from the left (see Bar in common.tsx). Nothing restyled during a climb
+   has a transition: it would make the browser draw every frame in between, and the bars that slide do it
+   in the frames the game draws (Bar, docs/graphics-performance.md). */
+.bar-fill { position: absolute; inset: 0; transform-origin: 0 50%; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35); }
 .bar-base { opacity: .4; box-shadow: none; }
-.bar-ghost { position: absolute; inset: 0; transform-origin: 0 50%; background: #fff; opacity: .6; transition: transform .55s ease-in .22s; }
+.bar-ghost { position: absolute; inset: 0; transform-origin: 0 50%; background: #fff; opacity: .6; }
 .bar.thin { height: 8px; }
 .bar.mid { height: 12px; box-shadow: 0 0 0 2px var(--line); overflow: visible; }
 .bar.tall { height: 22px; box-shadow: 0 0 0 2px var(--line); }
@@ -120,10 +122,10 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tile.selected { outline: 3px solid var(--amber); outline-offset: 1px; }
 .tile.skill.ready { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 184, 74, .55); }
 .tile.skill.selected { border-color: var(--amber); outline: 0; border-width: 3px; }
-.cd { position: absolute; inset: 0; transform-origin: 50% 0; background: rgba(11, 10, 20, .78); transition: transform .1s linear; }
+.cd { position: absolute; inset: 0; transform-origin: 50% 0; background: rgba(11, 10, 20, .78); }
 .cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
 .pips { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; gap: 2px; }
-.pips i { flex: 1; height: 4px; background: var(--line); transition: background .15s ease; }
+.pips i { flex: 1; height: 4px; background: var(--line); }
 .pips i.on { background: var(--amber); }
 .slot { display: flex; flex-direction: column; gap: 5px; align-items: center; min-width: 0; }
 .slot-name { max-width: 100%; font-size: 16px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -533,7 +535,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
 .climb-btn { overflow: hidden; }
 .climb-btn > span { position: relative; }
-.climb-fill { position: absolute !important; inset: 0; transform-origin: 0 50%; background: rgba(255, 255, 255, .38); transition: transform .1s linear; }
+.climb-fill { position: absolute !important; inset: 0; transform-origin: 0 50%; background: rgba(255, 255, 255, .38); }
 .climb-count { font-size: 12px; opacity: .75; }
 .meditate-btn { flex: none; }
 .auto-row { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--soft); cursor: pointer; }
@@ -775,7 +777,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .auto { display: flex; align-items: center; gap: 8px; color: #c9f7a8; white-space: nowrap; }
 .auto i { width: 8px; height: 8px; flex: none; background: var(--green); animation: blink 1s ease-in-out infinite; }
 .skill-row { display: flex; gap: 5px; }
-.action-bar .bar-fill { transition: none; }
 .minimap { width: 116px; flex: none; padding: 12px 0 10px; border: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; cursor: pointer; transition: box-shadow .12s ease; }
 .minimap:hover { box-shadow: inset 0 0 0 2px var(--amber); }
 .minimap span { position: relative; left: 17px; background: #4a4466; flex: none; }
@@ -858,7 +859,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .banner-text.good { color: #ffc94a; text-shadow: 4px 4px 0 #5a3a10; font-size: 34px; }
 
 /* ------------------------------------------------------------------
-   Animations: eased and continuous, driven by transforms and opacity
+   Animations: eased and continuous, driven by transforms and opacity.
+   Every loop (`infinite`) is paused by the game and moved on its beat, a few times a second in frames it
+   draws anyway (beat.ts), so a loop never makes the browser draw a frame of its own.
    ------------------------------------------------------------------ */
 .blink { animation: blink 1.4s ease-in-out infinite; }
 .twinkle { animation: twinkle 3.6s ease-in-out infinite; }

@@ -219,6 +219,15 @@ export function SettingsWindow() {
             { value: 'room', label: 'Room' },
           ]}
         />
+        <Choice
+          id="frameRate"
+          title="Motion"
+          hint="How many frames the game draws a second. Light leaves more of the computer to videos and pages open beside it; the climb goes just as fast either way."
+          options={[
+            { value: 30, label: 'Light' },
+            { value: 60, label: 'Smooth' },
+          ]}
+        />
         <Progress />
         <Climber />
         <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>

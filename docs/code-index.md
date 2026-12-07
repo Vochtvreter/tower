@@ -42,14 +42,16 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **audio.ts** (82 lines): The one audio context the game uses, shared by the sound effects (sound.ts) and the music (music.ts), each on its own volume.
   - Exports: `wakeAudio`, `restAudio`, `liveAudio`, `initAudio`, `noiseBuffer`
   - Types: `LiveAudio`
+- **beat.ts** (76 lines): Keeps the page's CSS animations and transitions in the frames the game draws: each is paused and set to its time by the game loop, the loops on a beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in the page makes the browser draw a frame of its own (docs/graphics-performance.md).
+  - Exports: `BEAT_HZ`, `keepTime`
 - **forecast.worker.ts** (36 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
   - Types: `ForecastJob`, `ForecastReply`
 - **forecasting.ts** (171 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
   - Types: `BuildForecast`
-- **frameRate.ts** (44 lines): How often the page draws: at most `MAX_FPS` frames a second, whatever the screen's refresh rate.
-  - Exports: `MAX_FPS`, `frameGate`, `drawGate`
-  - Types: `FrameGate`
+- **frameRate.ts** (54 lines): How often the page draws: 30 frames a second, or 60 when the player picks smooth motion in Settings, whatever the screen's refresh rate.
+  - Exports: `FRAME_RATES`, `DEFAULT_FRAME_RATE`, `frameGate`, `drawGate`
+  - Types: `FrameRate`, `FrameGate`
 - **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (445 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, keeps the last answer, and holds that screen's actions.
   - Exports: `meditation`, `kept`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `weighsUpgrades`, `wakeEarly`, `stopMeditation`, `sinceKept`, `keptHere`, `defaultWeigh`, `openMeditation`, `chooseMeditation`, `chooseWeigh`, `showMoreChoices`, `showMeditationChoices`, `beginMeditation`, `wakeMeditation`, `riseFromMeditation`, `useMeditationPoints`, `showUpgrade`
@@ -62,7 +64,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **persist.ts** (98 lines): Reading the save from storage: reads it, backs up one that cannot be read or is from a game that is gone, and leaves one from a newer version alone.
   - Exports: `SAVE_KEY`, `BACKUP_PREFIX`, `parseSave`, `readSave`, `backupKeys`, `backUp`
   - Types: `SaveStorage`, `ReadResult`
-- **settings.ts** (50 lines): Browser preferences (sound, music, the view to watch a climb in), kept apart from the save, and which view follows a climb.
+- **settings.ts** (55 lines): Browser preferences (sound, music, the view to watch a climb in, how often the page draws), kept apart from the save, and which view follows a climb.
   - Exports: `DEFAULT_SETTINGS`, `readSettings`, `viewAfter`
   - Types: `View`, `Settings`
 - **sound.ts** (397 lines): Sound effects synthesized with Web Audio: a recipe of tones and noise for every `Sfx`.
@@ -71,9 +73,9 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
 - **store.ts** (17 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, and the game loop.
-  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`
+  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`
   - Types: `BagKind`, `BagSort`, `Camera`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1300 lines): every style in the game. Sections, in order:
+- **styles.css** (1303 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -107,6 +109,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 Tests:
 
 - **architecture.test.ts**: architecture
+- **beat.test.ts**: keeping CSS animations in drawn frames
 - **content.test.ts**: every class; every skill; every tower; gear
 - **frameRate.test.ts**: frame gate
 - **milestones.test.ts**: milestones
@@ -119,14 +122,14 @@ Tests:
 
 The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player's other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).
 
-- **actions.ts** (174 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
+- **actions.ts** (176 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
   - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `backAtGate`, `toggleLegend`, `setSpeed`, `markClimbStart`, `toggleAuto`, `resetProgress`
 - **camera.ts** (73 lines): The camera between the tower map and the room.
   - Exports: `setCamera`, `moveCamera`, `jumpCamera`, `stepCamera`
-- **loop.ts** (138 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
+- **loop.ts** (151 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
   - Exports: `startLoop`
-- **redraw.ts** (183 lines): Redrawing: the listeners every component registers (`useGame` for the page, `useFrame` for the few parts that show the climb as it moves), `notify` for a change the player or the UI made, `notifySoon` for news that can come many times a frame, the frame's own redraw while the climb moves, and what held parts of the page key on (`changeCount`, `saveShown`).
-  - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useGame`
+- **redraw.ts** (212 lines): Redrawing: the listeners every component registers (`useGame` for the page, `useFrame` for the few parts that show the climb as it moves), `notify` for a change the player or the UI made, `notifySoon` for news that can come many times a frame, the frame's own redraw while the climb moves, and what held parts of the page key on (`changeCount`, `saveShown`).
+  - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useSettle`, `useGame`
 - **saving.ts** (75 lines): Saving and what stops the game: `saveNow` (only while this tab plays and no notice is up), `act` (every player action: do it, save, redraw), the stored save for copying out or replacing, and `crash`.
   - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`
 - **state.ts** (190 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
@@ -346,7 +349,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
-- **Settings.tsx** (228 lines): The settings window and the buttons that open it.
+- **Settings.tsx** (237 lines): The settings window and the buttons that open it.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **Sprite.tsx** (41 lines): The `Sprite` component: a named piece of pixel art (sprites.ts) drawn as an SVG at any size.
   - Exports: `Sprite`
@@ -364,7 +367,7 @@ Preact components and the pixel art of figures and icons.
 - **climbView.ts** (100 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
   - Exports: `HERO_X`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `foePlace`, `aimAt`
   - Types: `HeroView`
-- **common.tsx** (194 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
+- **common.tsx** (244 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
   - Exports: `fmt`, `clock`, `Bar`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`
@@ -492,6 +495,7 @@ Tools run from the command line.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
   - Types: `Kills`, `Stretch`, `Leg`
+- **neighbours.cjs** (173 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
 - **rework-sim.cjs** (242 lines): Plays the Upgrades rework (scripts/rework-sim.ts) on the real engine next to today's game and checks both against the progression rules, then measures what every material is worth. The figures behind docs/material-rework.md.
 - **rework-sim.ts** (1004 lines): The Upgrades rework (the "Upgrades Menu" design and docs/material-rework.md), played on the real engine: fixed gear per class whose stats come from upgrade lines bought with materials and gold, no item finds. Run by scripts/rework-sim.cjs.
   - Exports: `MATS`, `DROPS`, `YIELD`, `LINES`, `FORMS`, `REWORK_ORDER`, `DEFAULT`, `rankCost`, `applyGear`, `shop`, `chooseForms`, `watchSteps`, `newRework`, `journey`, `baseline`, `journeySeed`, `CLASS_IDS`, `TOWERS`, `TOWER_ORDER`
@@ -529,6 +533,7 @@ The Crooked Spire's painted wall, floor and banner, for the terrace.
 Notes and audits.
 
 - **drop-economy.md**: Drop economy: materials, drops and upgrade costs
+- **graphics-performance.md**: Graphics performance: what the game costs the tabs next to it
 - **material-rework.md**: Material rework: does it work, and is it better?
 - **meditation-goals.md**: Meditation goals: what time is for
 - **meditation-planner.md**: Meditation as a planner: designs for "what to buy next"

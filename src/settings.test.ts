@@ -2,20 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 
 describe('settings', () => {
-  it('start with sound and music on, music at half volume and the room as the default view', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ sound: true, music: true, musicVolume: 50, defaultView: 'room' });
+  it('start with sound and music on, music at half volume, the room as the default view and light motion', () => {
+    expect(DEFAULT_SETTINGS).toEqual({ sound: true, music: true, musicVolume: 50, defaultView: 'room', frameRate: 30 });
   });
 
   it('are read back as stored, and fall back to the defaults for anything missing or odd', () => {
-    const mine = { sound: false, music: false, musicVolume: 20, defaultView: 'tower' };
+    const mine = { sound: false, music: false, musicVolume: 20, defaultView: 'tower', frameRate: 60 };
     expect(readSettings(mine)).toEqual(mine);
-    expect(readSettings({ sound: 'no', music: 1, musicVolume: 'loud', defaultView: 'attic' })).toEqual(DEFAULT_SETTINGS);
+    expect(readSettings({ sound: 'no', music: 1, musicVolume: 'loud', defaultView: 'attic', frameRate: 144 })).toEqual(DEFAULT_SETTINGS);
     expect(readSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(readSettings('junk')).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('keep what an older version stored and add the music defaults to it', () => {
-    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, music: true, musicVolume: 50, defaultView: 'tower' });
+  it('keep what an older version stored and add the defaults since to it', () => {
+    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, music: true, musicVolume: 50, defaultView: 'tower', frameRate: 30 });
   });
 
   it('keep the music volume a whole number from 0 to 100', () => {

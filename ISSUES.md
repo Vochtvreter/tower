@@ -6,6 +6,23 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The game keeps the browser's compositor busy and makes other tabs stutter
+
+Found 2026-12-07 (the owner saw YouTube stutter beside it). Chrome draws
+every tab and window through one display compositor, so every frame the game
+sends is one its neighbours wait behind. Partly fixed the same day: the page
+now draws 30 frames a second by default (60 with "Smooth" in Settings), and
+every CSS animation and transition moves only in those frames, the loops on
+a 10 a second beat (`src/beat.ts`). Measured with `scripts/neighbours.cjs`
+at 1920x1080 at 2x beside a playing video, the compositor's thread does
+about 135 / 455 / 190 ms of work a second (gate / room at 4x / tower map at
+4x), from 612 / 788 / 794, against about 31 for the video alone; beside the
+room view the video page still stutters 11 to 32 times in 10 s (was 65). Still to do,
+in `docs/graphics-performance.md`: rest at about 10 fps with the loops held
+when the window loses focus (the stand-in took the room to 149 and the
+stutters to 1), a smaller room canvas (`PIXEL_BUDGET`), and the meditation
+screen's worker pool, which the owner has put off for now.
+
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 
 In so far: gear raised with materials (`src/game/gear.ts`, design in

@@ -7,6 +7,7 @@
 
 import { idleAtGate, step } from '../game/sim';
 import { initAudio } from '../audio';
+import { keepTime } from '../beat';
 import { drawGate } from '../frameRate';
 import { initMusic, setTune } from '../music';
 import { viewAfter } from '../settings';
@@ -31,6 +32,7 @@ const CATCH_UP_BUDGET_MS = 8;
 const MAX_AWAY = 600;
 
 let last = performance.now();
+let beatFailed = false;
 
 /** Run a step of the loop; an error stops the game with a notice instead of freezing the page. */
 function guarded(fn: () => void) {
@@ -103,14 +105,25 @@ function advance() {
 
 export function startLoop() {
   last = performance.now();
+  drawGate.setRate(settings.frameRate);
   initAudio(() => settings.sound || musicGain(settings.music, settings.musicVolume) > 0);
   initSound(settings.sound);
   initMusic(settings.music, settings.musicVolume);
   // The next frame is asked for first, so an error in this one cannot stop the loop.
-  // Frames past 60 a second (on faster screens) are skipped: the climb keeps its own time.
+  // Frames past the setting's rate (30 or 60 a second) are skipped: the climb keeps its own time.
   const frame = (now: number) => {
     requestAnimationFrame(frame);
-    if (drawGate.drawsAt(now)) guarded(advance);
+    if (!drawGate.drawsAt(now)) return;
+    // The page's CSS animations move in the frames drawn, the loops on a beat (beat.ts). They are only
+    // decoration: if this fails, the climb goes on and they stand where they are.
+    if (!beatFailed)
+      try {
+        keepTime(now);
+      } catch (e) {
+        beatFailed = true;
+        console.error(e);
+      }
+    guarded(advance);
   };
   requestAnimationFrame(frame);
   // Animation frames stop in background tabs; this keeps the climb going there.

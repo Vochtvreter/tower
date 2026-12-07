@@ -1,30 +1,33 @@
 /**
- * How often the page draws: at most `MAX_FPS` frames a second, whatever the
- * screen's refresh rate. A 120 or 144 Hz screen asks for a frame two or more
- * times as often, and every one redraws the page and the room's canvas for no
- * difference the eye can see. The game loop (store.ts) and the canvas loop
- * (render/loop.ts) both ask `drawsAt` with the frame's timestamp, so they draw
- * in the same frames. The climb keeps its own time, so skipping a frame costs
- * no progress.
+ * How often the page draws: 30 frames a second, or 60 when the player picks
+ * smooth motion in Settings, whatever the screen's refresh rate. Every frame
+ * drawn is a frame the browser's compositor has to put together, and that
+ * compositor is shared with every other tab and window, so an idle game
+ * draws no more often than it needs (docs/graphics-performance.md).
  */
 
-export const MAX_FPS = 60;
-
-const GAP = 1000 / MAX_FPS;
-/**
- * How early a frame may come and still be drawn. Screen frames do not divide a
- * 60th of a second evenly (a 144 Hz screen's come every 6.9 ms), so a frame a
- * little early is drawn and the next due time moves on by a whole gap: over a
- * second that still makes 60.
- */
-const EARLY = GAP / 4;
+/** The rates the page can draw at; the first is the default. */
+export const FRAME_RATES = [30, 60] as const;
+export type FrameRate = (typeof FRAME_RATES)[number];
+export const DEFAULT_FRAME_RATE: FrameRate = FRAME_RATES[0];
 
 export interface FrameGate {
   /** Whether the frame with this timestamp is drawn. Asked again for the same frame, it gives the same answer. */
   drawsAt(now: number): boolean;
+  /** Draw at most this many frames a second from now on. */
+  setRate(fps: number): void;
 }
 
-export function frameGate(): FrameGate {
+/**
+ * A gate that lets through at most `fps` frames a second. The game loop
+ * (store/loop.ts) and the canvas loop (render/loop.ts) both ask the page's
+ * gate with the frame's timestamp, so they draw in the same frames. A 120 or
+ * 144 Hz screen, or a 60 Hz one at 30, asks for frames more often; the ones
+ * between are skipped. The climb keeps its own time, so skipping a frame
+ * costs no progress.
+ */
+export function frameGate(fps: number = DEFAULT_FRAME_RATE): FrameGate {
+  let gap = 1000 / fps;
   let due = -Infinity;
   let askedAt = NaN;
   let answer = true;
@@ -32,13 +35,20 @@ export function frameGate(): FrameGate {
     drawsAt(now) {
       if (now === askedAt) return answer;
       askedAt = now;
-      if (now < due - EARLY) return (answer = false);
-      // Far behind (a slow frame, or a screen slower than 60 Hz): count from now rather than catch up.
-      due = now - due >= GAP ? now + GAP : due + GAP;
+      // How early a frame may come and still be drawn. Screen frames do not divide the gap evenly
+      // (a 144 Hz screen's come every 6.9 ms), so a frame a little early is drawn and the next due
+      // time moves on by a whole gap: over a second that still makes the rate.
+      if (now < due - gap / 4) return (answer = false);
+      // Far behind (a slow frame, or a screen slower than the rate): count from now rather than catch up.
+      due = now - due >= gap ? now + gap : due + gap;
       return (answer = true);
+    },
+    setRate(rate) {
+      gap = 1000 / rate;
+      due = -Infinity;
     },
   };
 }
 
-/** The page's one gate: every loop that draws asks it. */
+/** The page's one gate: every loop that draws asks it. Its rate follows the setting (`frameRate`). */
 export const drawGate = frameGate();

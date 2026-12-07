@@ -7,7 +7,8 @@ import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
 import type { Ref } from 'preact';
 import type { ClassId, HeroStats, Run } from '../game/types';
-import { game, heroStatsNow, tipProps, ui } from '../store';
+import { useRef } from 'preact/hooks';
+import { game, heroStatsNow, tipProps, ui, useSettle } from '../store';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
@@ -29,17 +30,66 @@ export function clock(seconds: number): string {
 }
 
 /**
- * A bar whose lost portion lingers briefly in a pale colour, so changes read clearly.
- * The fill is scaled rather than resized: bars change every frame during a
- * fight, and a transform needs no layout and animates off the main thread.
+ * How a live bar follows its value, worked out in the frames the page draws
+ * rather than by CSS transitions (which would make the browser draw every
+ * frame in between, docs/graphics-performance.md): the fill slides to a new
+ * value in `FILL_S` seconds, easing out; the pale ghost behind it waits
+ * `GHOST_WAIT` seconds, then drains in `GHOST_S`, easing in. A new value
+ * starts from wherever each one is.
+ */
+const FILL_S = 0.16;
+const GHOST_WAIT = 0.22;
+const GHOST_S = 0.55;
+
+interface Slide {
+  from: number;
+  to: number;
+  /** When it started, in performance.now() milliseconds. */
+  at: number;
+}
+
+const easeOut = (x: number) => 1 - (1 - x) * (1 - x);
+const easeIn = (x: number) => x * x;
+
+/** Where a slide is `now`, after waiting `wait` seconds and then moving for `secs`. */
+function slideAt(s: Slide, now: number, wait: number, secs: number, ease: (x: number) => number): number {
+  const x = ((now - s.at) / 1000 - wait) / secs;
+  return x <= 0 ? s.from : x >= 1 ? s.to : s.from + (s.to - s.from) * ease(x);
+}
+
+/** Retarget a slide to `to` from where it is now. */
+function retarget(s: Slide, to: number, now: number, wait: number, secs: number, ease: (x: number) => number): void {
+  if (s.to === to) return;
+  s.from = slideAt(s, now, wait, secs, ease);
+  s.to = to;
+  s.at = now;
+}
+
+/**
+ * A bar. The fill is scaled rather than resized: a transform needs no layout.
+ * With `ghost` (bars redrawn every frame of a climb, in `useFrame` parts), the
+ * fill slides to each new value and the lost portion lingers briefly in a pale
+ * colour, so changes read clearly; any other bar shows its value at once.
  */
 export function Bar({ value, max, color, class: cls, ghost, box }: { value: number; max: number; color: string; class?: string; ghost?: boolean; box?: Ref<HTMLDivElement> }) {
   const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  const fill = `scaleX(${share})`;
+  const slides = useRef<{ fill: Slide; ghost: Slide } | null>(null);
+  let fill = share;
+  let pale = share;
+  if (ghost) {
+    const now = performance.now();
+    if (!slides.current) slides.current = { fill: { from: share, to: share, at: now }, ghost: { from: share, to: share, at: now } };
+    const s = slides.current;
+    retarget(s.fill, share, now, 0, FILL_S, easeOut);
+    retarget(s.ghost, share, now, GHOST_WAIT, GHOST_S, easeIn);
+    fill = slideAt(s.fill, now, 0, FILL_S, easeOut);
+    pale = slideAt(s.ghost, now, GHOST_WAIT, GHOST_S, easeIn);
+  }
+  useSettle(!!ghost && (fill !== share || pale !== share));
   return (
     <div ref={box} class={`bar ${cls ?? ''}`} aria-hidden="true">
-      {ghost && <div class="bar-ghost" style={css({ transform: fill })} />}
-      <div class="bar-fill" style={css({ transform: fill, background: color })} />
+      {ghost && <div class="bar-ghost" style={css({ transform: `scaleX(${pale})` })} />}
+      <div class="bar-fill" style={css({ transform: `scaleX(${fill})`, background: color })} />
     </div>
   );
 }

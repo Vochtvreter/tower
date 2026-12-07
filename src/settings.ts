@@ -1,8 +1,10 @@
 /**
- * Browser preferences (sound, music, the view to watch a climb in), kept apart from
- * the save, and which view follows a climb.
+ * Browser preferences (sound, music, the view to watch a climb in, how often the
+ * page draws), kept apart from the save, and which view follows a climb.
  */
 
+import { DEFAULT_FRAME_RATE, FRAME_RATES } from './frameRate';
+import type { FrameRate } from './frameRate';
 import type { Phase } from './game/types';
 
 /** The two ways of watching a climb: the whole tower, or the room the climber is in. */
@@ -21,9 +23,11 @@ export interface Settings {
   musicVolume: number;
   /** The view that follows the climb when one starts. */
   defaultView: View;
+  /** Frames drawn a second: 30 leaves the computer to whatever else is open, 60 is smooth motion. */
+  frameRate: FrameRate;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room' };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', frameRate: DEFAULT_FRAME_RATE };
 
 /** Read stored settings, falling back to the default for anything missing or odd. */
 export function readSettings(raw: unknown): Settings {
@@ -33,6 +37,7 @@ export function readSettings(raw: unknown): Settings {
     music: typeof got.music === 'boolean' ? got.music : DEFAULT_SETTINGS.music,
     musicVolume: typeof got.musicVolume === 'number' && Number.isFinite(got.musicVolume) ? Math.round(Math.max(0, Math.min(100, got.musicVolume))) : DEFAULT_SETTINGS.musicVolume,
     defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
+    frameRate: FRAME_RATES.find((r) => r === got.frameRate) ?? DEFAULT_SETTINGS.frameRate,
   };
 }
 
