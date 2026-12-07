@@ -83,24 +83,24 @@ function buyLine(c: Character, line: LineDef) {
   });
 }
 
-/** A line's cost: its material (what can be paid of it / what it takes), the rare a new look takes, and gold. */
+/** A line's cost: its material (what can be paid of it / what it takes), the rare a band's last rank takes, and gold. */
 function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const next = nextRank(c, line.id);
   if (!next) return <span class="dim fs17">Highest rank</span>;
   const can = canPay(c, next.band, line.role);
-  const look = lookAhead(c, line);
-  const rare = TOWER_MATS[TOWER_ORDER[next.band - 1]].rare;
   const rareCan = canPay(c, next.band, 'rare');
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' three for one.${look ? ` This rank gives the ${pieceDef(c, line.piece).short} its next look, which also takes a ${MAT_NAME[rare]}.` : ''}`)}>
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' three for one.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
       <MatIcon mat={next.mat} size={24} />
       <span class={can < next.n ? 'short' : ''}>
         {fmt(can)}/{fmt(next.n)}
       </span>
-      {look > 0 && (
+      {next.rares > 0 && (
         <>
-          <MatIcon mat={rare} size={24} />
-          <span class={rareCan < 1 ? 'short' : ''}>{fmt(rareCan)}/1</span>
+          <MatIcon mat={next.rare} size={24} />
+          <span class={rareCan < next.rares ? 'short' : ''}>
+            {fmt(rareCan)}/{fmt(next.rares)}
+          </span>
         </>
       )}
       <CoinGlyph />
@@ -330,7 +330,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
     const rarity = rarityOf(info.kind);
     const held = c.mats[id] ?? 0;
     const reached = (game.save.towers[towerId]?.best ?? 0) > 0 || game.save.towers[towerId]?.cleared === true;
-    // Rares and boss drops pay for looks and reforges; a common pays for the lines of its role.
+    // Rares pay for each band's last ranks and boss drops for reforges; a common pays for the lines of its role.
     const used = rarity !== 'common' || (Object.keys(TOWER_MATS[towerId]) as MatKind[]).some((k) => TOWER_MATS[towerId][k] === id && roles.has(k as never));
     return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: droppedBy(id).join(', ') };
   });

@@ -32,25 +32,24 @@ that leaves open:
   `haste`, `roomWard` and `spellPower`. The code that reads them (`sim.ts`,
   `stats.ts`, `effectText` in `gear.ts`) can no longer do anything; remove it
   or give the effects back through lines.
-- Retuned on the real game (2026-12-07). Every test passes. `npm run balance`,
-  12 seeds a class: every seed clears every tower, about 24 game hours for
-  the Knight and 21.5 for the Spellwright (medians by tower: Knight 80, 165,
-  308, 372, 518 minutes; Spellwright 84, 171, 273, 359, 403), each tower
-  longer than the last. Levels at each tower's top: 5 to 6, 11 to 12, 18 to
-  19, 22 (Knight) or 26 (Spellwright), and 32. It fails three rules, all walls
-  for the Knight at a tower's top: one floor takes 43% of his Beacon (floors
-  11 and 12), 44% of his Ziggurat (its boss) and 46% of his Needle (line
+- Retuned on the real game (2026-12-07), then the economy (see "Where each
+  resource runs short"). Every test passes. `npm run balance`, 12 seeds a
+  class: every seed clears every tower, about 23 game hours for the Knight
+  and 21 for the Spellwright (medians by tower: Knight 82, 161, 277, 431, 434
+  minutes; Spellwright 84, 146, 233, 373, 412). Levels at each tower's top:
+  5 to 6, 11 to 12, 17 to 19, 22 (Knight) or 25 (Spellwright), and 31 to 33.
+  It fails two rules, both walls for the Knight at a tower's top: one floor
+  takes 45% of his Ziggurat (floors 11 and 12) and 51% of his Needle (line
   40%). His boss fights are long, and since enemies enrage at 40 seconds
   (it was 60; at 60 every point in health or armor beat an even split for
   him) a slow kill is costly. It warns that:
-  - the Knight's Needle takes 1.28 times the Spellwright's (518 against 403);
-  - from the Beacon on, the longest wait for a new floor is 1.5 to 4 game
+  - the Knight's Needle takes under 1.1 times his Ziggurat (434 against 431);
+  - from the Beacon on, the longest wait for a new floor is 1 to 4 game
     hours on a typical seed, and nothing at all happens (no floor, level or
-    gear change) for 30 to 90 game minutes;
-  - the Spire takes 1.3 to 1.4 game hours (target 1.5 to 3);
-  - levels carry most of some towers (Knight Beacon 98%, Spellwright
-    Ziggurat 93%) and gear little (8% to 47%);
-  - a rank in Ward Page is never worth a skill point for the Spellwright.
+    gear change) for 20 to 75 game minutes;
+  - the Spire takes 1.4 game hours (target 1.5 to 3);
+  - levels carry most of some towers (Knight Beacon 94%, Spellwright
+    Ziggurat 95%) and gear little (9% to 27%).
 - A stat point is worth little. At 2% of a stat, where the points go moves a
   forecast by about a room in most places (dump sweeps on one journey a
   class: every split within 1.5 rooms of even outside the Ziggurat, where the
@@ -67,7 +66,7 @@ that leaves open:
   `wardHealth` are still there as a quarter-strength bonus; skill ranks are
   to replace them.
 - The rule that no tower needs a lucky find (journeys keeping nothing above
-  rare) was removed with rarities. Rares have a pity (`DROP_RARE`), but no rule
+  rare) was removed with rarities. Rares have a pity (`RARE_EVERY`), but no rule
   plays a climber with the worst luck.
 - A new climber can wait many climbs for a first material. Early climbs end
   on floor 1, where a common drops on about one kill in ten (`DROP_BOTTOM`
@@ -135,53 +134,57 @@ balance report and the outliers before tuning any game number. The
 meditating player (`meditate` lens) chooses its own points and should be
 judged the same way.
 
-## Some rares have no use, and gold piles up until the Needle
+## Where each resource runs short, and where it still piles up
 
-Found 2026-12-07 by playing the bot through all five towers (12 seeds a
-class, then 4 hours farming the Needle) and tallying every resource earned,
-spent and held at each gate, plus why each gear line could not be bought
-after shopping. Medians.
+Measured 2026-12-07, after capstone rares (`CAP_RARES`), each rare monster's
+own rate (`RARE_EVERY`) and gold per class (`BAND_GOLD`): the bot plays all
+five towers on 12 seeds a class and then farms the Needle for 2 hours, and
+every resource earned, spent and held is tallied at each gate, with why each
+gear line could not be bought after shopping (medians). The aim is that
+every resource runs short somewhere, so that spending is a choice and
+farming has a target. Before the change gold alone stopped no purchase in
+towers I to IV (half of it was still held at each tower's end), the Needle's
+rare could never be spent, and the looks needed 12 rares in all against
+about 28 dropped.
 
-- **The Fallen Star (the Needle's rare) can never be spent.** Every piece has
-  four looks (`looks` on the class), and a look takes a rare only when a rank
-  crosses into one. The weapon (three lines) reaches its fourth look in the
-  Beacon's band and the off hand and armor (two lines) in the Ziggurat's, so
-  no rank of the Needle's band or past it takes a rare. 6 to 7 drop on the
-  way up the Needle and 12 to 17 after 4 hours there; 0 to 1 spent. A rare
-  from a later tower can pay an earlier band's look, which is where the one
-  Spellwright star went.
-- **Rares in general are about twice what the looks need.** A class needs 12
-  in all (3 Wraith Lanterns, 4 Heartstones, 3 Drowned Lockets, 2 Sun Discs).
-  On the way up: Lanterns 5 to 9 (the wraith lives in four towers, and a
-  Lantern pays only the first band), Heartstones 6 to 9, Lockets 4, Sun Discs
-  7 (2 used), Fallen Stars 6 to 7 (none). A missing rare held up a line at 7
-  to 29% of gates in the Fangs and the Beacon, so they do gate a look there;
-  past the Beacon they only pile up.
-- **Gold is not what limits gear before the Needle.** After the bot shops,
-  "short of gold alone" is 0 to 1% of the lines it could not buy in towers I
-  to IV (materials, a rare or a locked band are the rest). The climber
-  leaves each tower holding about half of what it earned there: the
-  Spellwright enters the Ziggurat with 0.94M (its whole band costs 0.575M)
-  and the Needle with 2.7M. Training is the bigger gold sink mid-game (her
-  Ziggurat: 1.23M on training, 0.51M on gear). The Needle's band
-  (`BAND_GOLD` 3.6M) then flips it for the Knight: gold alone stops 81% of
-  his lines there and 100% while farming, and his Needle commons pile up
-  (Star Iron 30% spent, Black Glass and Void Silk 58%). The Spellwright earns
-  about twice his gold and stays held up by materials throughout.
-- **Commons are spent** (85 to 100% of every tower's commons over the
-  journey; earlier towers' pay later bands at `UP_PAY` to one), except the
-  Knight's in the Needle above and Ghost Wick and Grave Linen for him (64 to
-  72%).
-- **Boss drops are short, not spare:** one per clear against three reforges a
-  tower, so the bot reforges only the weapon (see the rework entry). A
-  Needle farm fills all fifteen reforges in under 4 hours, after which the
-  Corona Ember piles up (13 to 26 held).
-- Experience is never spare: levels and training take it all (all of a
-  class's 39 to 40 trainings cost about 310 to 340M XP and 46 to 51M gold,
-  far past the end of the Needle).
+Now gold stops a line at 7 to 28% of the Knight's gates in towers II to IV
+and 48 to 82% in the Needle, and at 24 to 62% of the Spellwright's in the
+Fangs and the Beacon; materials stop most of the rest; a rare stops 13 to
+24% of the Knight's in the Beacon and the Ziggurat. 65 to 99% of the gold
+earned in each of towers I to IV is spent there, and all of it in the Needle. Every rare and boss drop is spent or
+waiting for a rank that will take it. What is left:
 
-The bot moves on the moment it clears a tower; a player who stays will hold
-more of everything than this.
+- **The Spellwright's rares outpace her capstones in the middle towers.**
+  She kills more of each rare monster than the Knight (Lockets 7 to 9 to his
+  6 to 8, Sun Discs 11 to his 7), and her lines wait on materials, so a rare
+  stops her at under 3% of gates after the Fangs. They are spent later (an
+  earlier tower's rare pays a later band at `UP_PAY` to one, and the ranks
+  past the last band take 21 Fallen Stars a class), but in the Beacon and
+  the Ziggurat she has no reason to farm one. Rares are per monster, not per
+  class; a per-class `CAP_RARES` would fix it.
+- **Wraith Lanterns pile up for the Spellwright in the Needle**: wraiths
+  hold its first two floors, about 13 Lanterns a climb-through, worth 4
+  Fallen Stars at 3 to 1.
+- **Fallen Stars wait while gold holds the Knight back**: 11 dropped by the
+  end of the farm, 8 spent; the next ones are for ranks 30, 35 and 40.
+- **The Knight's defense commons are not all spent** (Star Iron 54%, Grave
+  Linen 66%, Shell 69%, Granite Chip 74% over the journey): his defense
+  lines wait on gold and rares, and `MAT_YIELD` was measured before this
+  change. Remeasure it with the bot.
+- **Boss drops** are short (one a clear, three reforges a tower) until a
+  Needle farm fills all fifteen reforges, after which Corona Embers pile up.
+- Pacing moved (balance report, 12 seeds): Knight 82, 161, 277, 431, 434
+  minutes (was 80, 165, 308, 372, 518), Spellwright 84, 146, 233, 373, 412
+  (was 84, 171, 273, 359, 403). The Knight's Ziggurat got slower and his
+  Needle quicker, so his Needle now takes under 1.1 times his Ziggurat (a
+  warning); counted over both classes each tower is still longer than the
+  last, and the Needle's class gap is gone (434 against 412). The Spellwright's
+  first climb in the Beacon now typically ends on floor 2 (a warning; the
+  pacing test's three-climb rule for floor 3 holds).
+
+The bot moves on the moment it clears a tower and never farms on purpose;
+a player who farms will be ahead of all of this.
+
 ## The Knight's Ziggurat leans on floors 8, 10 and 11
 
 Found 2026-12-06, when speed began shortening cooldowns less (`TEMPO_POWER`

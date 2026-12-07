@@ -354,8 +354,7 @@ export function trainCost(done: number): { xp: number; gold: number } {
 /**
  * One of a class's three pieces of gear. Every `LOOK_RANKS` ranks across its
  * lines it takes its next look (`looks`, after a plain start), on the
- * Upgrades screen and on the climber; crossing into a look also takes one of
- * a tower's rares (`gear.ts`).
+ * Upgrades screen and on the climber.
  */
 export interface PieceDef {
   name: string;
@@ -388,7 +387,8 @@ export const ROLE_NAME: Record<MatRole, string> = { offense: 'Offense', defense:
 
 /**
  * Each tower's materials by what they buy. Commons raise the lines of their
- * role, the rare buys signature steps and the boss's a reforge. The first
+ * role, the rare pays for each line's last rank of the band (its capstone)
+ * and the boss's a reforge. The first
  * tower has a material for speed and another for skills (it has four
  * monsters, and it is where the roles are learned); later towers have one
  * for both.
@@ -474,8 +474,16 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   knight: [2.73, 3.03, 1.7, 2.3, 1.28],
   spellwright: [2.63, 2.3, 2.66, 1.45, 2.3],
 };
-/** Gold all the ranks of a tower's band cost together. */
-export const BAND_GOLD = [25e3, 130e3, 260e3, 575e3, 3.6e6];
+/**
+ * Gold all the ranks of a tower's band cost together, per class: sized from
+ * what each class earns in the tower (they earn at very different rates), so
+ * that gold runs short somewhere in every tower and the player weighs gear
+ * against training.
+ */
+export const BAND_GOLD: Record<ClassId, number[]> = {
+  knight: [30e3, 230e3, 500e3, 0.9e6, 2.2e6],
+  spellwright: [45e3, 350e3, 750e3, 2.2e6, 4.2e6],
+};
 /**
  * What each class gathers of every common on the way up through its tower
  * (measured with the bot). Rank prices are sized from these, per class.
@@ -495,13 +503,27 @@ export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
 /** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
 export let UP_PAY = 3;
-/** Ranks across a piece's lines for each new look; the rank that crosses into one also takes a rare. */
+/** Ranks across a piece's lines for each new look. */
 export let LOOK_RANKS = 10;
+/**
+ * The rares a line's capstone takes: its last rank in a band (every
+ * `BAND_RANKS`th rank, the ranks past the last band included) costs this many
+ * of that band's rare on top of its material and gold.
+ */
+export let CAP_RARES = 1;
 /** Each reforge (one per tower per piece, for that boss's drop) makes the piece's lines this much bigger. */
 export let REFORGE = 0.15;
-/** A monster drops its common on 1 kill in this many, and its rare on 1 in `DROP_RARE` (always by the `DROP_RARE`th without one). */
+/** A monster drops its common on 1 kill in this many. */
 export let DROP_COMMON = 4;
-export let DROP_RARE = 90;
+/**
+ * A monster that carries a rare drops it on 1 kill in this many (always by
+ * the this-many-th kill without one). Each is set from how many of the
+ * monster a climber meets on the way up its tower, so that the climb brings
+ * a little under the rares its band's last ranks take (one per line): the
+ * rest is farmed. Every monster with a rare in `DROPS` needs one (a test
+ * checks).
+ */
+export const RARE_EVERY: Partial<Record<EnemyType, number>> = { wraith: 32, gargoyle: 65, drowned: 45, priest: 55, herald: 70 };
 /** An elite drops this many commons, and its rare this many times as often. */
 export let ELITE_COMMONS = 3;
 export let ELITE_RARE = 5;
@@ -1187,9 +1209,9 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
   LOOK_RANKS: { family: 'gear', get: () => LOOK_RANKS, set: (v) => (LOOK_RANKS = v) },
+  CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   REFORGE: { family: 'gear', get: () => REFORGE, set: (v) => (REFORGE = v) },
   DROP_COMMON: { family: 'gear', get: () => DROP_COMMON, set: (v) => (DROP_COMMON = v) },
-  DROP_RARE: { family: 'gear', get: () => DROP_RARE, set: (v) => (DROP_RARE = v) },
   ELITE_COMMONS: { family: 'gear', get: () => ELITE_COMMONS, set: (v) => (ELITE_COMMONS = v) },
   ELITE_RARE: { family: 'gear', get: () => ELITE_RARE, set: (v) => (ELITE_RARE = v) },
   DROP_BOTTOM: { family: 'gear', get: () => DROP_BOTTOM, set: (v) => (DROP_BOTTOM = v) },

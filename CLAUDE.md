@@ -128,13 +128,23 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
   Every `LOOK_RANKS` ranks across a piece's lines it takes its next look
   (`looks` on the piece; `lookOf`, `lookName`), shown in the Upgrades window
-  and meant for the climber; the rank that crosses into a look also takes
-  one of its band's rares (`lookAhead`, `rankProblem`, `buyRank`). A reforge
+  and meant for the climber. A line's last rank in each band (every
+  `BAND_RANKS`th, the ranks past the last band too: `isCapstone`) also takes
+  `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
+  later tower's material or rare pays for an earlier band one for one, an
+  earlier tower's common or rare for a later band at `UP_PAY` to one (boss
+  drops only pay their own band or earlier; `paidWith`). A reforge
   (`reforge`, a boss drop, one a tower) multiplies the piece's lines. Drops
-  are `dropMaterials` (`DROPS` says what each monster carries; rates and the
-  rare's pity are the `DROP_*` dials), and materials are the climber's own
-  (`c.mats`). Every gear number is a dial (`SCALAR_DIALS` family 'gear', and
-  `line.*`, `band.*`, `yield.*` in `tuning.ts`). Do not add a single "gear
+  are `dropMaterials` (`DROPS` says what each monster carries; the commons'
+  rates are the `DROP_*` dials and each rare's rate and pity is
+  `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
+  band is `BAND_GOLD`, per class. Every resource is meant to run short
+  somewhere (gold, each tower's commons, its rare, its boss drop), so that
+  spending is a choice and farming has a target: size costs and rates from
+  what the bot gathers and spends (the economy figures in `ISSUES.md`), not
+  so that one of them piles up unused. Every gear number is a dial
+  (`SCALAR_DIALS` family 'gear', and `line.*`, `band.*`, `yield.*`, `rare.*`
+  in `tuning.ts`). Do not add a single "gear
   score" or a pick-best to the game. The balance bot has its own rule of
   thumb (`shop` in `src/game/bot.ts`) and nothing in the UI may use it.
   Buying is done on the Upgrades window's Gear page (`src/ui/UpgradesGear.tsx`)
