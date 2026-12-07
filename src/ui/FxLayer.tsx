@@ -14,9 +14,8 @@ import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
 import { HIDDEN } from '../render/flags';
-import { foeLook, MOVE_LOOKS, shakingMove } from '../render/looks';
+import { foeLook, MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
-import type { Clip } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import { aimAt, AUTHORED, ENEMY_MID, enemySizeOf, foePlace, HERO_X, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
@@ -25,26 +24,7 @@ import { css } from './css';
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
 const AUTHORED_TOP = 380 - (594 * 2) / 3;
-/**
- * The room's own motion, which the enemies on this canvas follow as the DOM
- * scene does: heavy moves jolt it (`shake`), the Bell Warden shakes it
- * (`quake`, `quakeSoft`) and each room slides in (`sceneIn`), with the same
- * keys as those keyframes in styles.css. Offsets are room pixels.
- */
-const SHAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.15, { x: 6, y: -3 }], [0.3, { x: -6, y: 3 }], [0.45, { x: 4, y: 2 }], [0.6, { x: -3, y: -2 }], [0.8, { x: 2, y: 1 }], [1, { x: 0, y: 0 }]];
-const QUAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.12, { x: 0, y: 6 }], [0.28, { x: -4, y: -4 }], [0.44, { x: 3, y: 3 }], [0.6, { x: -2, y: -2 }], [0.8, { x: 1, y: 1 }], [1, { x: 0, y: 0 }]];
-/** A jolt from one of the climber's moves, started as its blow lands (`MOVE_LOOKS`). */
-const shakes = new Map<number, Clip>();
-function shakeClip(delay: number): Clip {
-  let c = shakes.get(delay);
-  if (!c) shakes.set(delay, (c = clip(0.3, 'linear', SHAKE_KEYS, { delay })));
-  return c;
-}
-const QUAKE: Record<string, Clip> = {
-  land: clip(0.4, 'linear', QUAKE_KEYS, { delay: 0.34, scaled: false }),
-  slam: clip(0.36, 'linear', QUAKE_KEYS, { delay: 0.16 }),
-  toll: clip(0.5, 'linear', [[0, { x: 0 }], [0.2, { x: 3 }], [0.4, { x: -3 }], [0.6, { x: 2 }], [0.8, { x: -1 }], [1, { x: 0 }]], { delay: 0.1 }),
-};
+/** Each room slides in (`sceneIn` in styles.css), and the dust and the enemies on this canvas with it. Offsets are room pixels. */
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
 
 /**
@@ -80,9 +60,7 @@ interface FxState {
   moves: FxRun[];
   foes: FxRun[];
   floats: Float[];
-  /** The room's motion: which jolt, quake and room started when. */
-  shake: { key: string; clip: Clip | null; at: number };
-  quake: { key: string; kind: string; at: number };
+  /** When the room shown slid in. */
   scene: { key: string; at: number };
 }
 
@@ -204,13 +182,6 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  // the room's motion, restarted when the DOM's shake and quake restart (useReplay in RoomView)
-  const heavy = shakingMove(run);
-  const shakeKey = heavy ? `${heavy.id}` : '';
-  if (shakeKey !== s.shake.key) s.shake = { key: shakeKey, clip: heavy ? shakeClip(MOVE_LOOKS[heavy.kind].shake!) : null, at: now };
-  const quake = e && e.boss ? (run.enemyAttackSeq === 0 ? 'land' : run.enemyAttackSeq % 2 ? 'slam' : 'toll') : '';
-  const quakeKey = quake ? `${run.roomIndex}-${run.enemyAttackSeq}` : '';
-  if (quakeKey !== s.quake.key) s.quake = { key: quakeKey, kind: quake, at: now };
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
   if (sceneKey !== s.scene.key) s.scene = { key: sceneKey, at: now };
   if (!spawn) return;
@@ -239,10 +210,8 @@ const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
 
 /**
  * The room's one canvas, over the scenery: the enemies (the scene's figures,
- * moving with the room's jolts, quakes and slide-in), the climber and its
- * auras, the effects of its moves and of the enemy's attacks, and the numbers
- * that float up. The climber and the effects are not shaken, as the DOM they
- * replace was not. The canvas loop paints it every frame straight from the
+ * sliding in with the room), the climber and its auras, the effects of its
+ * moves and of the enemy's attacks, and the numbers that float up. The canvas loop paints it every frame straight from the
  * run; Preact only places it. One canvas, not one per layer: every canvas
  * costs the browser a full-size image to put on screen each frame.
  */
@@ -264,8 +233,6 @@ export function FxLayer() {
     moves: [],
     foes: [],
     floats: [],
-    shake: { key: '', clip: null, at: 0 },
-    quake: { key: '', kind: '', at: 0 },
     scene: { key: '', at: 0 },
   });
   // Moves already made when the room comes into view are history, not news.
@@ -305,17 +272,11 @@ export function FxLayer() {
       if (!g || !s.look) return;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, w, h);
-      // the dust in the air and the enemies, moving with the room: its jolts and quakes, and its slide in
+      // the dust in the air and the enemies, sliding in with the room
       const dusty = currentRoom(run).type !== 'bridge';
       if (dusty || (scene && scene.figures.size > 0)) {
-        const speed = game.save.speed;
-        const at = (c: Clip | null | undefined, since: number) => (c && !still ? play(c, (now - since) / 1000, speed) : null);
-        const jolt = at(s.shake.clip, s.shake.at);
-        const quake = at(QUAKE[s.quake.kind], s.quake.at);
         const slide = play(SCENE_IN, (now - s.scene.at) / 1000, 1);
-        const dx = (jolt?.x ?? 0) + (quake?.x ?? 0) + (slide?.x ?? 0);
-        const dy = (jolt?.y ?? 0) + (quake?.y ?? 0);
-        g.setTransform(px, 0, 0, px, dx * px, dy * px);
+        g.setTransform(px, 0, 0, px, (slide?.x ?? 0) * px, 0);
         const alpha = slide?.o ?? 1;
         if (dusty) drawFx(g, motes(still), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
         if (scene) scene.paint(g, now, px, still, alpha);

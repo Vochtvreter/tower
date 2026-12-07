@@ -4,11 +4,11 @@
  */
 
 import type { EnemyType } from '../game/data';
-import type { Act, ActKind, Run } from '../game/types';
+import type { ActKind } from '../game/types';
 
 /**
  * How things look in the room, as data. The canvas, the room's DOM and its
- * styles all read these, so an enemy that flies or a move that jolts the room
+ * styles all read these, so an enemy that flies or a move that draws through Siphon Verse
  * is said once, here, and never as a branch on a name.
  */
 
@@ -42,8 +42,6 @@ export function foeLook(type: string): FoeLook {
 
 /** What one of the climber's moves does to the room besides its own effect. */
 export interface MoveLook {
-  /** It jolts the room, this many seconds (at game speed 1) after it starts, as its blow lands. */
-  shake?: number;
   /** Its effect draws health back from the enemy when the climber has Siphon Verse. */
   drains?: boolean;
 }
@@ -51,27 +49,17 @@ export interface MoveLook {
 /** Every move's look. A new move missing here does not compile. */
 export const MOVE_LOOKS: Record<ActKind, MoveLook> = {
   attack: { drains: true },
-  cleave: { shake: 0.2 },
-  bash: { shake: 0.2 },
+  cleave: {},
+  bash: {},
   bulwark: {},
   block: {},
   secondwind: {},
   ember: { drains: true },
   ward: {},
   frost: { drains: true },
-  storm: { shake: 0.1, drains: true },
+  storm: { drains: true },
   rend: {},
   warcry: {},
-  meteor: { shake: 0.32, drains: true },
-  tomb: { shake: 0.2, drains: true },
+  meteor: { drains: true },
+  tomb: { drains: true },
 };
-
-/** The latest move of this fight that jolts the room. Echoes (the Needle's rule) do not. */
-export function shakingMove(run: Run): Act | undefined {
-  if (run.phase !== 'fight') return undefined;
-  for (let i = run.acts.length - 1; i >= 0; i--) {
-    const a = run.acts[i];
-    if (!a.echo && MOVE_LOOKS[a.kind].shake !== undefined) return a;
-  }
-  return undefined;
-}

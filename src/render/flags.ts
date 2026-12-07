@@ -38,12 +38,14 @@ export const HIDE_PARTS = {
   transitions: '*, *::before, *::after { transition: none !important; }',
   /** The looping CSS animations stay on their first frame (`keepTime` never steps them). */
   loops: '',
-  /** The one-off CSS animations (the room's shake, plates fading in, the climber's walk) jump to their end. */
+  /** The one-off CSS animations (plates fading in, the climber's walk, the room sliding in) jump to their end. */
   moves: '',
   /** `keepTime` gives no animation a layer of its own (`will-change`). */
   layers: '',
   /** `keepTime` is not run: CSS animations run on their own, on the browser's clock. */
   beat: '',
+  /** The frame gate never leaves out a frame to let a slower screen catch up (`DRAIN_MS` in frameRate.ts). */
+  drain: '',
 } as const;
 
 /** The parts `?hide=` names. */

@@ -47,6 +47,12 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
   canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
   emulates a dense screen; the canvas's cost grows with its pixel count.
+- `xvfb-run -a node scripts/frame-steps.cjs [url]` checks that the game's
+  frames keep in step: it counts the frames presented one tick after the one
+  before (a frame drawn outside the game's frames, or late), which on a
+  computer with two screens at different rates make the slower screen's
+  windows stutter (`docs/graphics-performance.md`, "Frames out of step").
+  Compare with the build before and with `--query "?hide=still"`.
 - `node scripts/neighbours.cjs [url]` runs the built game beside a page
   playing a video (`--video clip.webm`) and reports what the game costs the
   machine's other tabs: Chrome's shared display compositor, the game's main
@@ -311,8 +317,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   enemies, every effect and the floating numbers) is painted on one canvas,
   `FxLayer`, from data in `src/render/`. The DOM keeps the scenery, plates,
   bars, shadows and text: `RoomView` puts together the parts in `src/ui/room/`
-  (scenery, title plate, enemy, climber's plate, jolts, feed, action bar,
-  minimap). Nothing in `src/render/` uses Preact: the canvas
+  (scenery, title plate, enemy, climber's plate, the bell's answer, feed,
+  action bar, minimap). Nothing in `src/render/` uses Preact: the canvas
   loop (`render/loop.ts`) paints every frame straight from the run, so a new
   move, flinch or effect is noticed from the run's ids and counters, not from
   a re-render. Keep it to one canvas: every canvas costs the browser a
@@ -323,8 +329,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that
   clip them). The room's DOM motion that is left (plates and shadows
-  following their figures, the room's shake and quake) is in the last
-  section of `styles.css`. Outside the room, `HeroFigure` draws a climber
+  following their figures) is in the last section of `styles.css`. The room
+  itself does not shake (the owner dropped it: each jolt gave the whole room a
+  layer and had it rasterised again). Outside the room, `HeroFigure` draws a climber
   from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
@@ -357,7 +364,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `src/render/towers/<tower>.ts`, written with `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
-  moves the enemies with the room's jolts, quakes and slide-in. Ice, flames,
+  moves the enemies with the room's slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
   `effects.ts`; what an attack does to the climber is `foeFx`, from one table
   per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
@@ -394,7 +401,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
-  room (when its blow jolts it, whether Siphon Verse draws through it) are
+  room (whether Siphon Verse draws through it) are
   records in `src/render/looks.ts`, read by the canvas, `RoomView`,
   `climbView` and the stylesheet. Add a field there; never branch on an enemy
   or move name. How a class presents itself (skill and attack words, play
@@ -595,7 +602,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   steps and at least every `FULL_REDRAW_MS`. Every other frame only the parts
   that show the climb as it moves redraw themselves, each with `useFrame(ref)`:
   the enemy (`FoeSpot`), the climber's plate (`HeroSpot`), the action bar and
-  the room's jolts (all in `src/ui/room/`), the Upgrades
+  the room's bell (all in `src/ui/room/`), the Upgrades
   window's live strip, the gate's countdown and the tower map's focus bar. A
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
@@ -613,7 +620,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the loops (`infinite`) only on a beat of `BEAT_HZ` a second (`keepTime` in
   `src/beat.ts`; the camera's zoom on `.layer` and the meditation screen run
   on their own), and gives each one that moves by transform or opacity a
-  `will-change` while it plays, so its steps are not painted. So a new CSS
+  `will-change` that stays with its element, so its steps are not painted
+  and no layer is made and dropped at each start. Everything else the page
+  changes is in those frames too (`src/drawnFrame.ts`): Preact's effects wait
+  for the next frame drawn, its renders run before the frame's end, and
+  `keepTime` comes last, so what a redraw starts never runs a tick on its
+  own. A change outside them (a timer, a `requestAnimationFrame` of its own,
+  an attribute put back "next frame") makes the browser draw a frame the game
+  skipped, and on a computer with two screens at different rates one such
+  frame a second makes every window on the slower screen wait; the gate
+  leaves out one frame a second on a faster screen (`DRAIN_MS`) so that wait
+  ends, but do not lean on it. Check with `scripts/frame-steps.cjs`. So a new CSS
   animation needs nothing special, but a value
   that slides with the climb is eased in drawn frames (as `Bar` does with
   `useSettle`), never with a CSS transition on something restyled every
