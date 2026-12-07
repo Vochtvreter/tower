@@ -106,8 +106,12 @@ export function MainScreen() {
   };
   const tower = layer('tower');
   const room = layer('room');
+  // The Upgrades window covers the whole screen. What is under it is not redrawn and not painted
+  // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
+  // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
+  const covered = !!ui.upgrades;
   return (
-    <div class="screen main">
+    <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
       <Keep deps={[game.save.gold, game.save.speed, game.save.autoClimb, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
         <Hud />
@@ -115,12 +119,12 @@ export function MainScreen() {
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
           <div class={`layer layer-tower ${tower.asleep ? 'asleep' : ''} ${tower.warm ? 'warm' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
-            <Hold hold={tower.held}>
+            <Hold hold={tower.held || covered}>
               <TowerView />
             </Hold>
           </div>
           <div class={`layer layer-room ${room.asleep ? 'asleep' : ''} ${room.warm ? 'warm' : ''}`} aria-hidden={cam !== 'room'}>
-            <Hold hold={room.held}>
+            <Hold hold={room.held || covered}>
               <RoomView />
             </Hold>
           </div>
@@ -133,7 +137,9 @@ export function MainScreen() {
             </button>
           </nav>
         </main>
-        <Panel />
+        <Hold hold={covered}>
+          <Panel />
+        </Hold>
       </div>
       <Upgrades />
       <Tooltip />

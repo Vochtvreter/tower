@@ -17,6 +17,7 @@ import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 import type { Settings, View } from './settings';
 import { initAudio } from './audio';
+import { drawGate } from './frameRate';
 import { SAVE_KEY, backUp, readSave } from './persist';
 import type { SaveStorage } from './persist';
 import { claimTab } from './tabLock';
@@ -758,9 +759,10 @@ export function startLoop() {
   initSound(settings.sound);
   initMusic(settings.music, settings.musicVolume);
   // The next frame is asked for first, so an error in this one cannot stop the loop.
-  const frame = () => {
+  // Frames past 60 a second (on faster screens) are skipped: the climb keeps its own time.
+  const frame = (now: number) => {
     requestAnimationFrame(frame);
-    guarded(advance);
+    if (drawGate.drawsAt(now)) guarded(advance);
   };
   requestAnimationFrame(frame);
   // Animation frames stop in background tabs; this keeps the climb going there.

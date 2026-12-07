@@ -164,6 +164,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .cam-tower .layer-room { opacity: 0; transform: scale(.4); transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .4s ease; }
 /* A layer that has finished leaving: the browser skips it entirely (no styles, animations, paint, clicks or focus), so its torches and idle loops cost nothing (see MainScreen.tsx). */
 .layer.asleep { content-visibility: hidden; }
+/* Under the Upgrades window, which covers the whole screen (MainScreen.tsx): nothing there is painted. */
+.screen.main.covered > .hud, .screen.main.covered > .main-body { content-visibility: hidden; }
 /* A layer warming up out of view before the camera moves to it (MainScreen.tsx): painted at opacity 0, so the zoom does not have to paint it. */
 .layer.warm { will-change: opacity; }
 .camera { position: absolute; top: 26px; right: 30px; display: flex; gap: 4px; padding: 4px; background: var(--ink); z-index: 4; }

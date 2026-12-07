@@ -4,6 +4,8 @@
  * the page, and the loop calls every painter once a frame. The loop only runs
  * while something is registered.
  */
+import { drawGate } from '../frameRate';
+
 type Painter = (now: number) => void;
 
 const painters = new Set<Painter>();
@@ -19,6 +21,8 @@ function frame(now: number) {
   // The next frame is asked for first, and each painter is on its own: one that
   // throws leaves its canvas as it was, and every other canvas keeps moving.
   requestAnimationFrame(frame);
+  // At most 60 frames a second, in step with the game loop (frameRate.ts).
+  if (!drawGate.drawsAt(now)) return;
   for (const paint of painters) {
     try {
       paint(now);

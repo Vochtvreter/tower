@@ -46,6 +46,9 @@ const QUAKE: Record<string, Clip> = {
 };
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
 
+/** What hides the room: its camera layer asleep, the Upgrades window over the screen, the meditation screen over the game. */
+const OUT_OF_SIGHT = '.asleep, .covered, .behind';
+
 /**
  * The most pixels the canvas's backing store may have. The canvas is redrawn
  * in full every frame, so its cost grows with its pixel count, which grows
@@ -277,9 +280,10 @@ export function FxLayer() {
       const run = game.run;
       const s = state.current;
       if (!el || !el.isConnected || !run) return;
-      // Out of view (the room's camera layer is asleep): no painting and no bookkeeping. On waking,
-      // the first frame catches up with the run without starting effects for moves already made.
-      if (el.closest('.asleep')) {
+      // Out of view (the room's camera layer is asleep, the Upgrades window covers the screen, or
+      // the climber is meditating): no painting and no bookkeeping. On waking, the first frame
+      // catches up with the run without starting effects for moves already made.
+      if (el.closest(OUT_OF_SIGHT)) {
         if (started.current) {
           started.current = false;
           s.moves = [];

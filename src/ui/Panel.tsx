@@ -8,9 +8,10 @@ import { hero, hitHere, lookOf } from '../game/sim';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats } from '../game/types';
 import { BONUS_STATS } from '../game/types';
-import { game, heroStatsNow, tipProps, ui } from '../store';
+import { changeCount, game, heroStatsNow, saveShown, tipProps, ui } from '../store';
 import { Bar, fmt } from './common';
 import { css } from './css';
+import { Keep } from './Hold';
 import { BuildBar } from './ForecastView';
 import { ProgressView } from './Progress';
 import { Sprite } from './sprites';
@@ -21,12 +22,43 @@ import { Sprite } from './sprites';
 
 function HeroHeader() {
   const run = game.run!;
-  const c = hero(game);
-  const cls = CLASSES[c.classId];
-  const stats = heroStatsNow();
-  const need = xpToNext(c.level);
   // While the room is on screen the health over the climber is the one to read, so this bar steps back.
   const inRoom = ui.camera === 'room' && run.phase !== 'gate';
+  // Only the health moves with the climb. The rest shows the save (and the floor, for the armor
+  // tip), so it is kept as it is between those changes rather than rebuilt every frame.
+  return (
+    <div class="hero-head">
+      <Keep deps={[saveShown(), run.towerId, run.floor, changeCount()]}>
+        <HeroId />
+      </Keep>
+      <HealthRow inRoom={inRoom} />
+      <Keep deps={[saveShown(), run.towerId, run.floor, changeCount()]}>
+        <StatChips />
+      </Keep>
+    </div>
+  );
+}
+
+/** The climber's health as the climb stands, drawn every frame. */
+function HealthRow({ inRoom }: { inRoom: boolean }) {
+  const run = game.run!;
+  const max = heroStatsNow().maxHp;
+  return (
+    <div class={`hp-row ${inRoom ? 'quiet' : ''}`}>
+      <Bar value={run.hp} max={max} color="#e5484d" class="tall" ghost />
+      <span class="hp-text">
+        {Math.ceil(run.hp)} / {max}
+        {run.ward > 0 && <span style={css({ color: '#9ff7e6' })}> +{Math.ceil(run.ward)}</span>}
+      </span>
+    </div>
+  );
+}
+
+/** Who the climber is and how far to the next level. */
+function HeroId() {
+  const c = hero(game);
+  const cls = CLASSES[c.classId];
+  const need = xpToNext(c.level);
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   // A level is bought in the Upgrades window, so once the experience is there the bar says so.
@@ -38,6 +70,33 @@ function HeroHeader() {
         ? `Level ${nextLevel} ready · ${fmt(need)} XP`
         : `Level ${nextLevel}: growth and ${pointsText(POINTS_PER_LEVEL)}`;
   const big = ready;
+  return (
+    <div class="hero-row">
+      <div class="portrait">
+        <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} />
+      </div>
+      <div class="hero-id">
+        <div class="row-between">
+          <span class="name">{c.name}</span>
+          <span class="muted">
+            {cls.name} · Level {c.level}
+          </span>
+        </div>
+        <Bar value={Math.min(c.xp, need)} max={need} color={ready ? '#ffb84a' : '#8be05c'} class={`thin ${ready ? 'xp-ready' : ''}`} />
+        <div class="row-between muted small">
+          <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, in Upgrades.')}>
+            <span class="text">{fmt(c.xp)} XP</span> banked
+          </span>
+          <span class={big ? 'next-up big' : 'next-up'}>{nextUp}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The climber's stats, each with what it does in numbers. */
+function StatChips() {
+  const stats = heroStatsNow();
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
@@ -48,43 +107,14 @@ function HeroHeader() {
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
   return (
-    <div class="hero-head">
-      <div class="hero-row">
-        <div class="portrait">
-          <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} />
+    <div class="chips">
+      {BONUS_STATS.map((stat) => (
+        <div class="chip" key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, detail[stat])}>
+          <Sprite name={stat} size={20} />
+          <b>{statText(stat, values[stat])}</b>
+          <span>{STAT_INFO[stat].name}</span>
         </div>
-        <div class="hero-id">
-          <div class="row-between">
-            <span class="name">{c.name}</span>
-            <span class="muted">
-              {cls.name} · Level {c.level}
-            </span>
-          </div>
-          <Bar value={Math.min(c.xp, need)} max={need} color={ready ? '#ffb84a' : '#8be05c'} class={`thin ${ready ? 'xp-ready' : ''}`} />
-          <div class="row-between muted small">
-            <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, in Upgrades.')}>
-              <span class="text">{fmt(c.xp)} XP</span> banked
-            </span>
-            <span class={big ? 'next-up big' : 'next-up'}>{nextUp}</span>
-          </div>
-        </div>
-      </div>
-      <div class={`hp-row ${inRoom ? 'quiet' : ''}`}>
-        <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="tall" ghost />
-        <span class="hp-text">
-          {Math.ceil(run.hp)} / {stats.maxHp}
-          {run.ward > 0 && <span style={css({ color: '#9ff7e6' })}> +{Math.ceil(run.ward)}</span>}
-        </span>
-      </div>
-      <div class="chips">
-        {BONUS_STATS.map((stat) => (
-          <div class="chip" key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, detail[stat])}>
-            <Sprite name={stat} size={20} />
-            <b>{statText(stat, values[stat])}</b>
-            <span>{STAT_INFO[stat].name}</span>
-          </div>
-        ))}
-      </div>
+      ))}
     </div>
   );
 }
