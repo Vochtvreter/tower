@@ -134,6 +134,54 @@ every tower, set `ORDER` from it, record new fixtures, then rerun the
 balance report and the outliers before tuning any game number. The
 meditating player (`meditate` lens) chooses its own points and should be
 judged the same way.
+
+## Some rares have no use, and gold piles up until the Needle
+
+Found 2026-12-07 by playing the bot through all five towers (12 seeds a
+class, then 4 hours farming the Needle) and tallying every resource earned,
+spent and held at each gate, plus why each gear line could not be bought
+after shopping. Medians.
+
+- **The Fallen Star (the Needle's rare) can never be spent.** Every piece has
+  four looks (`looks` on the class), and a look takes a rare only when a rank
+  crosses into one. The weapon (three lines) reaches its fourth look in the
+  Beacon's band and the off hand and armor (two lines) in the Ziggurat's, so
+  no rank of the Needle's band or past it takes a rare. 6 to 7 drop on the
+  way up the Needle and 12 to 17 after 4 hours there; 0 to 1 spent. A rare
+  from a later tower can pay an earlier band's look, which is where the one
+  Spellwright star went.
+- **Rares in general are about twice what the looks need.** A class needs 12
+  in all (3 Wraith Lanterns, 4 Heartstones, 3 Drowned Lockets, 2 Sun Discs).
+  On the way up: Lanterns 5 to 9 (the wraith lives in four towers, and a
+  Lantern pays only the first band), Heartstones 6 to 9, Lockets 4, Sun Discs
+  7 (2 used), Fallen Stars 6 to 7 (none). A missing rare held up a line at 7
+  to 29% of gates in the Fangs and the Beacon, so they do gate a look there;
+  past the Beacon they only pile up.
+- **Gold is not what limits gear before the Needle.** After the bot shops,
+  "short of gold alone" is 0 to 1% of the lines it could not buy in towers I
+  to IV (materials, a rare or a locked band are the rest). The climber
+  leaves each tower holding about half of what it earned there: the
+  Spellwright enters the Ziggurat with 0.94M (its whole band costs 0.575M)
+  and the Needle with 2.7M. Training is the bigger gold sink mid-game (her
+  Ziggurat: 1.23M on training, 0.51M on gear). The Needle's band
+  (`BAND_GOLD` 3.6M) then flips it for the Knight: gold alone stops 81% of
+  his lines there and 100% while farming, and his Needle commons pile up
+  (Star Iron 30% spent, Black Glass and Void Silk 58%). The Spellwright earns
+  about twice his gold and stays held up by materials throughout.
+- **Commons are spent** (85 to 100% of every tower's commons over the
+  journey; earlier towers' pay later bands at `UP_PAY` to one), except the
+  Knight's in the Needle above and Ghost Wick and Grave Linen for him (64 to
+  72%).
+- **Boss drops are short, not spare:** one per clear against three reforges a
+  tower, so the bot reforges only the weapon (see the rework entry). A
+  Needle farm fills all fifteen reforges in under 4 hours, after which the
+  Corona Ember piles up (13 to 26 held).
+- Experience is never spare: levels and training take it all (all of a
+  class's 39 to 40 trainings cost about 310 to 340M XP and 46 to 51M gold,
+  far past the end of the Needle).
+
+The bot moves on the moment it clears a tower; a player who stays will hold
+more of everything than this.
 ## The Knight's Ziggurat leans on floors 8, 10 and 11
 
 Found 2026-12-06, when speed began shortening cooldowns less (`TEMPO_POWER`
