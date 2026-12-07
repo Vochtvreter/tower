@@ -173,6 +173,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
+  `heroStats` keeps its last answer for each climber until something it
+  reads changes (level, points, gear ranks, reforges, the skill-ranks object,
+  the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
+  Its answer is shared, so never change it; and anything new it reads must
+  be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -408,7 +413,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Glacial Tomb) reports the move under its own `ActKind`, so it has its own
   pose, effect and sound. A new skill is a `SkillDef`, a place in
   `CLASS_SKILLS` or an `alters`, its numbers, a case in `skillText`, a
-  12-grid icon in `sprites.tsx`, and, if it fires as a move, a pose, effect
+  12-grid icon in `sprites.tsx`, for a timed skill its move and its echo in
+  `SKILL_MOVES` (`sim.ts`), and, if it fires as a move, a pose, effect
   and sound recipe (`ActKind` and `Sfx` follow from its `kind`), and a loop
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is

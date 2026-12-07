@@ -67,7 +67,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **soundEvents.ts** (170 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
   - Exports: `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
-- **store.ts** (814 lines): UI state and the game loop: the game and save, screens, camera, the Upgrades window and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
+- **store.ts** (806 lines): UI state and the game loop: the game and save, screens, camera, the Upgrades window and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
   - Exports: `storage`, `settings`, `game`, `ui`, `changeCount`, `saveShown`, `heroStatsNow`, `notify`, `notifySoon`, `useGame`, `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`, `toast`, `shownStat`, `openUpgrades`, `closeUpgrades`, `viewUpgrades`, `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `toggleLegend`, `setCamera`, `setSpeed`, `toggleAuto`, `resetProgress`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `startLoop`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `UpgradesView`, `Tip`, `Notice`
 - **styles.css** (1210 lines): every style in the game. Sections, in order:
@@ -138,7 +138,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `rand`, `spread`, `pick`
 - **save.ts** (173 lines): Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `OLDEST_SAVE`, `newSave`, `migrateSave`, `isRetired`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
-- **sim.ts** (1160 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Gear, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
+- **sim.ts** (1188 lines): The climb: the gate, the rooms, combat and the player's changes to the build. Gear, stats, skills, the climber and saves have their own modules; this one passes all of them on, so code imports from `./sim`.
   - Exports: `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `enterTower`, `beginClimb`, `touchGate`, `totalRooms`, `runDepth`, `retreat`, `levelUp`, `idleAtGate`, `step`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **skills.ts** (201 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
@@ -444,6 +444,7 @@ Notes and audits.
 - **drop-economy.md**: Drop economy: materials, drops and upgrade costs
 - **material-rework.md**: Material rework: does it work, and is it better?
 - **meditation-goals.md**: Meditation goals: what time is for
+- **refactoring.md**: Refactoring plan
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
 - **tuning-suite.md**: Tuning suite: a plan
