@@ -89,7 +89,46 @@ Each against none, the goal a minute:
   points in wisdom (the knee) and 13 in speed, 4,617 XP a minute against
   4,116 for the build it started from.
 
+## What they would do to the pacing (2026-12-07)
+
+The bot puts none in, so the pacing is tuned without them. To see what they
+would do if players use them, `npm run balance -- --bot-boons W,L` has the bot
+put those shares of its points in wisdom and luck (the rest in its usual
+order) and plays every class through every tower on the usual 12 seeds.
+Medians, change in time to clear against none:
+
+| Bot puts in | Knight, all towers | Spellwright, all towers | Levels at the Needle's top |
+|---|---|---|---|
+| none (as tuned) | 23.1 h | 20.8 h | 31, 33 |
+| a sixth in wisdom | −9% | −2% | 31.5, 34 |
+| a third in wisdom | −10% | −1% | 32, 35 |
+| a sixth in luck | +3% | +3% | 31, 32.5 |
+| a third in luck | +1% | +5% | 31, 32 |
+| a sixth in each | −8% | −7% | 32, 33 |
+| a third in each | −4% | −6% | 33, 34 |
+
+- **The curve barely moves.** At most a tenth off the whole climb, inside the
+  17 to 39 hour target either way, and no new rule fails (the Knight's
+  Ziggurat and Needle walls fail with or without them). A single tower moves
+  10 to 20% either way between runs (one level landing before or after a wall
+  changes a tower), so read the totals, not the towers.
+- **Wisdom is worth taking, a little**: levels carry most of every tower
+  (ISSUES.md, "Levels carry most of every tower"), so more experience is more
+  power, less what the points give up. Half a level to two more by the top.
+- **Luck does not speed the climb**: with a third of the points in it, gold
+  earned is up 16 to 80% a tower (more of it from the slower climbs), but the
+  bot spends only 57 to 76% of it in towers III and IV (78 to 93% without).
+  Gear waits on materials more than gold (ISSUES.md, "Where each resource
+  runs short"), gear carries a small share of most towers, and the points
+  luck takes are fighting points. Luck pays as gold a minute, which is what
+  it is for, but not as progress.
+
 ## Open
+
+- Luck is a poor pick for progress (above). Whether that is fine (it is for
+  farming gold, and a player who farms on purpose spends it) or luck should
+  reach what holds gear back (boss drops, the rare's pity, or more commons
+  than gold) is the owner's call.
 
 - Whether the pacing should assume players use them (the bot would then put
   its share in, and the towers would be retuned).
