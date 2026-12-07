@@ -20,6 +20,7 @@ const OUT = 'docs/code-index.md';
 const FOLDERS = [
   ['src', 'Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.'],
   ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.'],
+  ['src/dials', 'The dials page (`dials.html`, or `?dials` on the game\'s address): every tuning dial with what it is for, and the figures they make. Not part of the game.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
   ['src/ui', 'Preact components and the pixel art of figures and icons.'],
@@ -43,7 +44,7 @@ const JOBS = [
   ['A tuning number (stats, enemies, depth, drops)', '`src/game/data.ts`; then `npm run balance` and `src/game/balance.test.ts`'],
   ['Stats with gear and tower rule, skill text', '`src/game/stats.ts`'],
   ['A skill', '`SKILLS`/`CLASS_SKILLS` in `data.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.tsx`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
-  ['Gear: a form, a line, ranks and their prices, materials and drops', '`FORMS`, `GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data.ts`, `src/game/gear.ts`; the planner\'s gear column is `src/ui/Gear.tsx`'],
+  ['Gear: a line, ranks and their prices, looks, reforges, materials and drops', '`GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data.ts`, `src/game/gear.ts`; the Gear page is `src/ui/UpgradesGear.tsx`'],
   ['An enemy (first two towers)', '`ENEMIES` in `data.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts`'],
   ['An enemy (later towers)', '`ENEMIES` in `data.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts`'],
   ['A tower', '`TOWER_LIST` in `data.ts`, `ui/scenery/` (themes, sets, painters), `ui/themes.ts`, `SHAPES` in `ui/TowerSelect.tsx`, a tune in `tunes.ts`, styles in `styles.css`'],
@@ -51,12 +52,12 @@ const JOBS = [
   ['Forecasts', '`src/game/forecast.ts` (the climbs), `src/forecasting.ts` + `src/forecast.worker.ts` (running them)'],
   ['Meditation', '`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`, `src/render/meditation.ts`'],
   ['UI state, actions, the game loop', '`src/store.ts`'],
-  ['The build planner', '`src/ui/Planner.tsx` (draft in `ui.planner` in the store)'],
+  ['The Upgrades window (levels, points, skills, gear)', '`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx` (`ui.upgrades` in the store)'],
   ['The room view and its canvas', '`src/ui/RoomView.tsx`, `src/ui/FxLayer.tsx`, `src/ui/climbView.ts`, `src/render/`'],
   ['The tower map', '`src/ui/TowerView.tsx`, `src/ui/themes.ts`'],
   ['Layout and sizes', '`src/ui/stage.ts`, `src/styles.css`'],
   ['Balance and progression checks', '`src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs`'],
-  ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
+  ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
   ['Checks that every content table is complete', '`src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts`'],
 ];
 

@@ -76,8 +76,6 @@ export interface SimulateOptions {
 export const FORECAST_BATCH = 10;
 /** Climbs the always-visible forecast is refined up to. */
 export const FORECAST_CLIMBS = 50;
-/** How many runs the planner can be asked to simulate. */
-export const RUN_CHOICES = [100, 500, 1000];
 
 const DT = 0.05;
 /** A climb that runs this long (game seconds) is cut off where it stands. */

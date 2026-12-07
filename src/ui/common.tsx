@@ -5,7 +5,7 @@
 
 import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
-import type { ClassId, Run } from '../game/types';
+import type { ClassId, HeroStats, Run } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
 import { css } from './css';
 import { Sprite } from './sprites';
@@ -82,6 +82,23 @@ interface SkillTileProps {
   onClick?: () => void;
 }
 
+/**
+ * What each skill does, as the tiles' tips say it, kept per set of stats: the
+ * stats are worked out again whenever the save changes (`heroStatsNow`), so
+ * the words are only rebuilt then or on another floor, not on every frame.
+ */
+const descs = new WeakMap<HeroStats, Map<string, string>>();
+
+function skillDesc(id: string, stats: HeroStats): string {
+  let known = descs.get(stats);
+  if (!known) descs.set(stats, (known = new Map()));
+  const hit = hitHere(game);
+  const key = `${id}|${hit}`;
+  let desc = known.get(key);
+  if (desc === undefined) known.set(key, (desc = skillText(hero(game), id, stats, hit)));
+  return desc;
+}
+
 /** A skill slot with a live cooldown sweep when a run is passed in. */
 export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTileProps) {
   const icon = Math.round(size * 0.72);
@@ -103,7 +120,7 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
     } else ready = true;
   }
   if (run && run.phase !== 'gate' && skill.kind === 'nth') {
-    const n = skillEvery(stats, id);
+    const n = skillEvery(id);
     // Cleave keeps its own count, since gear can bring it round a part of a hit sooner.
     const done = id === 'cleave' ? Math.floor(run.cleave ?? 0) : run.hits % n;
     overlay = (
@@ -122,7 +139,7 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
     </>
   );
   // Described with the climber's speed and gear counted in.
-  const desc = skillText(hero(game), id, stats, hitHere(game));
+  const desc = skillDesc(id, stats);
   const tip = tipProps(skill.name, desc);
   if (!onClick) {
     return (

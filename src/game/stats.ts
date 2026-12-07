@@ -3,10 +3,10 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { AVOID_CAP, BASE_CRIT, CLASSES, HASTE_CAP, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
-import { STAT_IDS } from './types';
+import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled } from './skills';
 import { gearTotals } from './gear';
 
@@ -37,8 +37,49 @@ function curved(stat: StatId, total: number, base: number): number {
   return base * (knee + (knee * (Math.pow(1 + (r - knee) / knee, falloff) - 1)) / falloff);
 }
 
-/** The climber's stats, gear included; `rule` is the tower's, for rules that change stats (the Weighing). */
+/**
+ * The climber's stats, gear included; `rule` is the tower's, for rules that
+ * change stats (the Weighing). A climb asks for them every tick, but they
+ * change only when the climber does (a level, a point, a gear rank or
+ * reforge, another skill rank set) or a tuning number does, so the last
+ * answer for each climber is kept and given again until then. The answer is
+ * shared: read it, never change it.
+ */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
+  const kept = KEPT.get(c);
+  if (kept && kept.ranks === c.skillRanks && sameInputs(kept.inputs, c, rule)) return kept.stats;
+  const stats = workOutStats(c, rule);
+  KEPT.set(c, { inputs: inputsOf(c, rule), ranks: c.skillRanks, stats });
+  return stats;
+}
+
+/** The last stats worked out for each climber, with what they were worked out from. */
+const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
+const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
+
+/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces). */
+function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
+  const out = [tuningChanges(), RULES.indexOf(rule), c.level];
+  for (const stat of STAT_IDS) out.push(c.points[stat]);
+  for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
+  for (const piece of PIECES) out.push(c.reforged[piece] ?? 0);
+  return out;
+}
+
+/** Whether a climber's inputs are still those kept, without building them anew. */
+function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): boolean {
+  if (kept[0] !== tuningChanges() || kept[1] !== RULES.indexOf(rule) || kept[2] !== c.level) return false;
+  let i = 3;
+  for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
+  const lines = GEAR_LINES[c.classId];
+  if (kept.length !== i + lines.length + PIECES.length) return false;
+  for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
+  for (const piece of PIECES) if (kept[i++] !== (c.reforged[piece] ?? 0)) return false;
+  return true;
+}
+
+/** The climber's stats worked out from scratch (`heroStats` keeps them). */
+function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   const cls = CLASSES[c.classId];
   // What the class starts with, what its levels have grown and what the gear gives; each point then adds a share of the lot.
   const grown = growthAt(c.classId, c.level);
@@ -77,9 +118,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
   armor = curved('armor', armor, cls.base.armor);
   power = curved('power', power, cls.base.power);
   speed = curved('speed', speed, cls.base.speed);
-  fx.avoid = Math.min(AVOID_CAP, fx.avoid);
   fx.haste = Math.min(HASTE_CAP, fx.haste);
-  power += Math.round(armor) * fx.armorDamage;
   speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
@@ -89,21 +128,20 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, Math.round(crit)),
-    // The Mossweave Robe mends a share of health on top of what the lines restore.
-    regen: Math.round((regen + health * fx.mend) * 10) / 10,
+    regen: Math.round(regen * 10) / 10,
     fx,
     ranks: c.skillRanks ?? {},
   };
 }
 
-/** How many hits apart Cleave swings, with the gear counted in (not always a whole number). */
-export function cleaveEvery(stats: HeroStats): number {
-  return Math.max(2, SKILLS.cleave.nth! - stats.fx.cleaveFaster);
+/** How many hits apart Cleave swings. */
+export function cleaveEvery(): number {
+  return Math.max(2, SKILLS.cleave.nth!);
 }
 
-/** How many hits apart a skill that fires every so many hits fires, with what is worn. */
-export function skillEvery(stats: HeroStats, skillId: string): number {
-  return skillId === 'cleave' ? cleaveEvery(stats) : (SKILLS[skillId].nth ?? 0);
+/** How many hits apart a skill that fires every so many hits fires. */
+export function skillEvery(skillId: string): number {
+  return skillId === 'cleave' ? cleaveEvery() : (SKILLS[skillId].nth ?? 0);
 }
 
 /** A timed skill's cooldown in seconds at the climber's rank in it, with speed and what is worn (`rank` to ask about another rank). */
@@ -174,8 +212,8 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
   switch (id) {
     case 'cleave':
       {
-        const every = Math.round(cleaveEvery(stats) * 10) / 10;
-        // Gear can bring Cleave round a part of a hit sooner: then it comes round that often on average.
+        const every = Math.round(cleaveEvery() * 10) / 10;
+        // A tuned Cleave can come round every part of a hit: then it comes round that often on average.
         return `${Number.isInteger(every) ? `Every ${ordinal(every)} hit swings` : `One hit in ${every} swings`} wide for ${pct(at('cleave'))} power.`;
       }
     case 'bash':

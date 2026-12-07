@@ -1070,7 +1070,7 @@ export let BOSS_GOLD = 15;
 /** Each kill's gold is rolled between `GOLD_ROLL_MIN` and `GOLD_ROLL_MIN + GOLD_ROLL_SPAN` times its base. */
 export let GOLD_ROLL_MIN = 0.8;
 export let GOLD_ROLL_SPAN = 0.4;
-/** A crit's damage, as a multiple of a plain hit (gear's `critDamage` adds to it). */
+/** A crit's damage, as a multiple of a plain hit. */
 export let CRIT_MULT = 2;
 /**
  * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
@@ -1081,8 +1081,7 @@ export let CRIT_MULT = 2;
 export let TEMPO_POWER = 0.25;
 /** Chance that a combat room holds three enemies instead of two. */
 export let ROOM_THREE_CHANCE = 0.45;
-/** Caps on the chance to avoid a hit and on cooldown haste. */
-export let AVOID_CAP = 0.6;
+/** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
 /**
  * How much of what is worn the Weighing weighs: 1 weighs points and gear
@@ -1122,6 +1121,22 @@ export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number;
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
 );
 
+let tuningVersion = 0;
+
+/**
+ * Counts every change to a tuning number (`retuned`, called by each dial's
+ * setter in `tuning.ts`), so a figure worked out from them can be kept until
+ * one changes (`heroStats` does).
+ */
+export function tuningChanges(): number {
+  return tuningVersion;
+}
+
+/** Note that a tuning number changed. */
+export function retuned() {
+  tuningVersion++;
+}
+
 /**
  * Every single-number tuning constant above, by its name, with the family it
  * belongs to, for the tuning suite (`tuning.ts`). Only this module can assign
@@ -1153,7 +1168,6 @@ export const SCALAR_DIALS: Record<string, { family: string; get: () => number; s
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HIT_GROWTH: { family: 'stats', get: () => HIT_GROWTH, set: (v) => (HIT_GROWTH = v) },
   ROOM_HEAL: { family: 'stats', get: () => ROOM_HEAL, set: (v) => (ROOM_HEAL = v) },
-  AVOID_CAP: { family: 'stats', get: () => AVOID_CAP, set: (v) => (AVOID_CAP = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
   HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
 

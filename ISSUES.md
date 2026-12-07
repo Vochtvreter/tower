@@ -26,12 +26,6 @@ that leaves open:
   `npm run balance`, `node scripts/drops.cjs` and the tests do run.
 - The Upgrades window's art (`src/ui/upgrades/`) was painted by Python
   scripts that are not in the repository yet.
-- Eight effects nothing gives any more: `cleaveFaster`, `critDamage`,
-  `armorDamage`, `reflect`, `avoid`, `fury`, `leech` and `mend`
-  (`src/game/types.ts`) came only from forms, and the gear lines give only
-  `haste`, `roomWard` and `spellPower`. The code that reads them (`sim.ts`,
-  `stats.ts`, `effectText` in `gear.ts`) can no longer do anything; remove it
-  or give the effects back through lines.
 - Retuned on the real game (2026-12-07), then the economy (see "Where each
   resource runs short"). Every test passes. `npm run balance`, 12 seeds a
   class: every seed clears every tower, about 23 game hours for the Knight

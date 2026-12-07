@@ -39,7 +39,6 @@ import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats,
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
 import { hero } from './character';
-import { unhandled } from './skills';
 
 /** Bands of ranks: one per tower. */
 const BANDS = TOWER_ORDER.length;
@@ -47,7 +46,7 @@ const BANDS = TOWER_ORDER.length;
 const SOFT = new Set<BonusStat>(['speed', 'crit']);
 
 export function noEffects(): Effects {
-  return { cleaveFaster: 0, critDamage: 0, armorDamage: 0, reflect: 0, avoid: 0, fury: 0, spellPower: 0, haste: 0, leech: 0, roomWard: 0, mend: 0 };
+  return { spellPower: 0, haste: 0, roomWard: 0 };
 }
 
 function roundStat(stat: BonusStat, value: number): number {
@@ -139,37 +138,6 @@ export function lookAhead(c: Pick<Character, 'classId' | 'ranks'>, line: LineDef
   const now = lookOf(c, line.piece);
   const after = Math.min(looksOf(c.classId, line.piece), Math.floor((pieceRanks(c, line.piece) + 1) / LOOK_RANKS));
   return after > now ? after : 0;
-}
-
-/** An effect in words, with its number. */
-export function effectText(id: EffectId, value: number): string {
-  const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
-  switch (id) {
-    case 'cleaveFaster':
-      return `Cleave comes round ${Math.round(value * 100) / 100} ${Math.round(value * 100) === 100 ? 'hit' : 'hits'} sooner`;
-    case 'critDamage':
-      return `Crits deal ${Math.round((2 + value) * 100) / 100}x damage instead of 2x`;
-    case 'armorDamage':
-      return `Adds ${pct(value)} of your armor to your power`;
-    case 'reflect':
-      return `Deals ${pct(value)} of the damage your armor blocks back to the attacker`;
-    case 'avoid':
-      return `${pct(value)} chance that a hit does nothing at all`;
-    case 'fury':
-      return `Up to ${pct(value)} more power as your health runs out`;
-    case 'spellPower':
-      return `Skills that fire on a timer deal ${pct(value)} more damage`;
-    case 'haste':
-      return `Skill cooldowns are ${pct(value)} shorter`;
-    case 'leech':
-      return `Heals you for ${pct(value)} of the damage you deal`;
-    case 'mend':
-      return `Restores ${Math.round(value * 10000) / 100}% of your health every second`;
-    case 'roomWard':
-      return `Enter every fight behind a ward worth ${pct(value)} of your health`;
-    default:
-      return unhandled(id, '');
-  }
 }
 
 /* ------------------------------------------------------------------ */

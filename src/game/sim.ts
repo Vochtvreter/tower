@@ -86,7 +86,7 @@ import type {
 } from './types';
 import { STAT_IDS } from './types';
 import { pick, rand, spread } from './random';
-import { learnProblem, rankOf, ranked, skillNumbers, skillRankProblem, tidySkills, trainProblem, unhandled, uses } from './skills';
+import { learnProblem, rankOf, ranked, skillNumbers, skillRankProblem, tidySkills, trainProblem, uses } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
 import { dropMaterials } from './gear';
 import { cleaveEvery, heroStats, skillCooldown } from './stats';
@@ -476,18 +476,15 @@ function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: str
   const c = hero(g);
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit;
-  // Fury: the less health is left, the harder the hit.
-  const fury = 1 + stats.fx.fury * (1 - Math.min(1, Math.max(0, run.hp / stats.maxHp)));
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
-  const raw = stats.power * fury * execute * open * mult * (crit ? CRIT_MULT + stats.fx.critDamage : 1) * spread(g, HIT_SPREAD);
+  const raw = stats.power * execute * open * mult * (crit ? CRIT_MULT : 1) * spread(g, HIT_SPREAD);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor, raw))));
   e.hp -= dmg;
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
-  const leech = (uses(c, 'siphon') ? n.siphon : 0) + stats.fx.leech;
-  if (leech > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * leech)));
+  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   if (e.hp <= 0) enemyDies(g, run);
   return dmg;
 }
@@ -614,11 +611,6 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
     echoLater(run, 'bulwark');
     return;
   }
-  if (stats.fx.avoid > 0 && rand(g) < stats.fx.avoid) {
-    pushAct(run, 'block');
-    pushFx(run, 'hero', 'block', 'Avoided');
-    return;
-  }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
@@ -683,17 +675,6 @@ function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (run.hp <= 0 && !lastStand(g, run, stats)) {
     heroFalls(g, run, e.name);
     return;
-  }
-  if (stats.fx.reflect > 0 && blocked > 0) {
-    // Thrown straight back: the attacker's own armor does not help against it.
-    const back = Math.max(1, Math.round(blocked * stats.fx.reflect));
-    e.hp -= back;
-    run.enemyHurtSeq++;
-    pushFx(run, 'enemy', 'dmg', `${back}`);
-    if (e.hp <= 0) {
-      enemyDies(g, run);
-      return;
-    }
   }
   if (broke) mirrorBurst(g, run, stats);
   if (parried && run.enemy === e) {
@@ -765,9 +746,161 @@ function chill(c: Character, e: Enemy, share: number) {
   else e.slow = Math.max(e.slow, n.frostTime * share);
 }
 
+/** What a skill going off works with: the climb, the climber and their stats this tick. */
+interface Cast {
+  g: Game;
+  run: Run;
+  c: Character;
+  stats: HeroStats;
+  n: ReturnType<typeof skillNumbers>;
+  /** Timed skills hit harder with the gear's spell power. */
+  spell: number;
+}
+
+/**
+ * What each timed skill does when its cooldown runs out (`fire`, on the enemy
+ * in front), and its echo in the Needle (`echo`, at `ECHO_SHARE`, after the
+ * enemy may have gone). Keyed by `CooldownSkillId`, so a new timed skill does
+ * not compile without both. An echo is the move again at part strength, with
+ * these differences: it does not restart a cooldown, an echoed Shield Bash
+ * does not calm the enemy, an echoed War Cry keeps the longer weakening, an
+ * echoed Ward tops the ward up, an echoed Second Wind needs no wound, and an
+ * echoed Bulwark is a shield of glass that halves the next hit.
+ */
+const SKILL_MOVES: Record<CooldownSkillId, {
+  /** Whether it goes off now its cooldown is out: some wait until they are needed. */
+  ready: (k: Cast) => boolean;
+  /** Bulwark's cooldown starts when its shield comes down (`enemyHits`), not when it is raised. */
+  coolsLater?: boolean;
+  fire: (k: Cast, e: Enemy) => void;
+  echo: (k: Cast, e: Enemy | null, share: number) => void;
+}> = {
+  bash: {
+    ready: () => true,
+    fire: ({ g, run, c, stats, n, spell }, e) => {
+      stunFor(e, ranked(stats.ranks, 'bashStun'));
+      // Knocked back: the enemy's fury starts over. The enrage does not: it counts the whole fight.
+      e.calmed = e.age ?? 0;
+      // War Cry: the bash is also a roar, and the enemy hits softer for a while.
+      if (uses(c, 'warcry')) {
+        e.weak = n.warcryTime;
+        pushFx(run, 'enemy', 'status', 'Cowed');
+      }
+      pushAct(run, uses(c, 'warcry') ? 'warcry' : 'bash');
+      heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      stunFor(e, ranked(k.stats.ranks, 'bashStun') * share);
+      if (uses(k.c, 'warcry')) e.weak = Math.max(e.weak, k.n.warcryTime * share);
+      echoStrike(k, k.n.bash * k.spell, share, uses(k.c, 'warcry') ? 'warcry' : 'bash', 'Shield Bash');
+    },
+  },
+  ember: {
+    ready: () => true,
+    fire: (k, e) => {
+      // Seared: the Beacon's mending holds off for a while.
+      e.sear = SEAR_TIME;
+      pushAct(k.run, 'ember');
+      catchFire(k, e, heroDeals(k.g, k.run, k.stats, ranked(k.stats.ranks, 'ember') * k.spell, 'Ember Glyph'));
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      e.sear = SEAR_TIME;
+      catchFire(k, e, echoStrike(k, ranked(k.stats.ranks, 'ember') * k.spell, share, 'ember', 'Ember Glyph'));
+    },
+  },
+  meteor: {
+    ready: () => true,
+    fire: ({ g, run, c, stats, n, spell }) => {
+      pushAct(run, 'meteor');
+      heroDeals(g, run, stats, ranked(stats.ranks, 'meteor') * spell, 'Meteor Verse');
+      if (uses(c, 'quicken')) run.quick = n.quickenTime;
+    },
+    echo: (k, e, share) => {
+      if (e) echoStrike(k, ranked(k.stats.ranks, 'meteor') * k.spell, share, 'meteor', 'Meteor Verse');
+    },
+  },
+  frost: {
+    ready: () => true,
+    fire: ({ g, run, c, stats, spell }, e) => {
+      chill(c, e, 1);
+      pushAct(run, uses(c, 'tomb') ? 'tomb' : 'frost');
+      heroDeals(g, run, stats, ranked(stats.ranks, 'frost') * spell, uses(c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      chill(k.c, e, share);
+      echoStrike(k, ranked(k.stats.ranks, 'frost') * k.spell, share, uses(k.c, 'tomb') ? 'tomb' : 'frost', uses(k.c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
+    },
+  },
+  ward: {
+    ready: ({ run }) => run.ward <= 0,
+    fire: ({ run, stats }) => {
+      run.ward = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
+      pushAct(run, 'ward');
+      pushFx(run, 'hero', 'ward', 'Ward');
+    },
+    echo: ({ run, stats }, _e, share) => {
+      const full = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
+      run.ward = Math.min(full, run.ward + Math.round(full * share));
+      pushAct(run, 'ward', true);
+      pushFx(run, 'hero', 'ward', 'Echo');
+    },
+  },
+  secondwind: {
+    ready: ({ run, stats, n }) => run.hp < stats.maxHp * n.secondwindBelow,
+    fire: ({ g, run, stats }) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind'));
+      healHero(g, run, stats, heal);
+      pushAct(run, 'secondwind');
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+      pushLog(run, `Second Wind restores ${heal} health.`, 'good');
+    },
+    echo: ({ g, run, stats }, _e, share) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind') * share);
+      healHero(g, run, stats, heal);
+      pushAct(run, 'secondwind', true);
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+    },
+  },
+  bulwark: {
+    ready: ({ run }) => !run.bulwark,
+    coolsLater: true,
+    fire: ({ run, n }) => {
+      run.bulwark = true;
+      // A shield can hold more than one blow; the fraction of one carries over to the next raise.
+      const blows = n.bulwarkBlows + (run.bulwarkCarry ?? 0);
+      run.bulwarkHolds = Math.max(0, Math.floor(blows) - 1);
+      run.bulwarkCarry = blows - Math.floor(blows);
+      pushAct(run, 'bulwark');
+    },
+    echo: ({ run }) => {
+      // A shield of glass behind the real one: the next hit lands at half.
+      run.glassGuard = true;
+      pushAct(run, 'bulwark', true);
+    },
+  },
+};
+
+/** An echo's blow: the move again at `share` of `mult`, named as the echo. Returns the damage. */
+function echoStrike(k: Cast, mult: number, share: number, act: ActKind, name: string): number {
+  pushAct(k.run, act, true);
+  return heroDeals(k.g, k.run, k.stats, mult * share, `${name}'s echo`);
+}
+
+/** Wildfire: an Ember Glyph that landed sets the enemy burning with part of its damage. */
+function catchFire(k: Cast, e: Enemy, dmg: number) {
+  if (uses(k.c, 'wildfire') && k.run.enemy === e && e.hp > 0) addBurn(k.run, e, dmg * k.n.wildfire, 3);
+}
+
+function castOf(g: Game, run: Run, stats: HeroStats): Cast {
+  return { g, run, c: hero(g), stats, n: skillNumbers(), spell: 1 + stats.fx.spellPower };
+}
+
 function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
-  const c = hero(g);
-  const n = skillNumbers();
+  const k = castOf(g, run, stats);
+  const { c, n } = k;
   // Quickened Ink: for a while after a star falls, the other spells come back sooner.
   const quick = (run.quick ?? 0) > 0;
   if (quick) run.quick = Math.max(0, run.quick! - dt);
@@ -778,82 +911,13 @@ function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
     const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt * (quick && id !== 'meteor' ? 1 + n.quicken : 1));
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
-    const spell = 1 + stats.fx.spellPower;
+    // A save can name a timed skill this code does not know: it counts down and never fires.
+    const move = SKILL_MOVES[id as CooldownSkillId] as (typeof SKILL_MOVES)[CooldownSkillId] | undefined;
+    if (!move || !move.ready(k)) continue;
     const seq = run.actSeq;
-    const fired = id as CooldownSkillId;
-    switch (fired) {
-      case 'bash': {
-        run.cds[id] = full;
-        const e = run.enemy;
-        stunFor(e, ranked(stats.ranks, 'bashStun'));
-        // Knocked back: the enemy's fury starts over. The enrage does not: it counts the whole fight.
-        e.calmed = e.age ?? 0;
-        // War Cry: the bash is also a roar, and the enemy hits softer for a while.
-        if (uses(c, 'warcry')) {
-          e.weak = n.warcryTime;
-          pushFx(run, 'enemy', 'status', 'Cowed');
-        }
-        pushAct(run, uses(c, 'warcry') ? 'warcry' : 'bash');
-        heroDeals(g, run, stats, n.bash * spell, 'Shield Bash');
-        break;
-      }
-      case 'ember': {
-        run.cds[id] = full;
-        const e = run.enemy;
-        // Seared: the Beacon's mending holds off for a while.
-        e.sear = SEAR_TIME;
-        pushAct(run, 'ember');
-        const dmg = heroDeals(g, run, stats, ranked(stats.ranks, 'ember') * spell, 'Ember Glyph');
-        // Wildfire: the ember catches.
-        if (uses(c, 'wildfire') && run.enemy === e && e.hp > 0) addBurn(run, e, dmg * n.wildfire, 3);
-        break;
-      }
-      case 'meteor':
-        run.cds[id] = full;
-        pushAct(run, 'meteor');
-        heroDeals(g, run, stats, ranked(stats.ranks, 'meteor') * spell, 'Meteor Verse');
-        if (uses(c, 'quicken')) run.quick = n.quickenTime;
-        break;
-      case 'frost':
-        run.cds[id] = full;
-        chill(c, run.enemy, 1);
-        pushAct(run, uses(c, 'tomb') ? 'tomb' : 'frost');
-        heroDeals(g, run, stats, ranked(stats.ranks, 'frost') * spell, uses(c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
-        break;
-      case 'ward':
-        if (run.ward <= 0) {
-          run.cds[id] = full;
-          run.ward = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
-          pushAct(run, 'ward');
-          pushFx(run, 'hero', 'ward', 'Ward');
-        }
-        break;
-      case 'secondwind':
-        if (run.hp < stats.maxHp * n.secondwindBelow) {
-          run.cds[id] = full;
-          const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind'));
-          healHero(g, run, stats, heal);
-          pushAct(run, 'secondwind');
-          pushFx(run, 'hero', 'heal', `+${heal}`);
-          pushLog(run, `Second Wind restores ${heal} health.`, 'good');
-        }
-        break;
-      case 'bulwark':
-        // Raising the shield does not echo; the block it makes does (in enemyHits).
-        if (!run.bulwark) {
-          run.bulwark = true;
-          // A shield can hold more than one blow; the fraction of one carries over to the next raise.
-          const blows = n.bulwarkBlows + (run.bulwarkCarry ?? 0);
-          run.bulwarkHolds = Math.max(0, Math.floor(blows) - 1);
-          run.bulwarkCarry = blows - Math.floor(blows);
-          pushAct(run, 'bulwark');
-        }
-        break;
-      default:
-        // Every cooldown skill needs a case above, or it would count down and never fire.
-        unhandled(fired, undefined);
-    }
-    // Anything that fired echoes in the Needle.
+    if (!move.coolsLater) run.cds[id] = full;
+    move.fire(k, run.enemy);
+    // Anything that fired echoes in the Needle; raising the shield does not (the block it makes does, in enemyHits).
     if (run.actSeq !== seq && id !== 'bulwark') echoLater(run, id);
   }
 }
@@ -864,71 +928,16 @@ function echoLater(run: Run, skill: string) {
   (run.echoes ??= []).push({ skill, at: run.time + ECHO_DELAY });
 }
 
-/** Echoes that are due land at half strength: half the damage, stun, slow, ward or heal. */
+/** Echoes that are due land at part strength (`ECHO_SHARE`): part of the damage, stun, slow, ward or heal. */
 function landEchoes(g: Game, run: Run, stats: HeroStats) {
   if (!run.echoes?.length) return;
   const due = run.echoes.filter((x) => x.at <= run.time);
   if (!due.length) return;
   run.echoes = run.echoes.filter((x) => x.at > run.time);
-  const n = skillNumbers();
-  const c = hero(g);
-  const half = ECHO_SHARE;
-  const spell = 1 + stats.fx.spellPower;
+  const k = castOf(g, run, stats);
   for (const x of due) {
     if (run.phase !== 'fight') return;
-    const e = run.enemy;
-    const strike = (mult: number, act: ActKind, name: string) => {
-      pushAct(run, act, true);
-      return heroDeals(g, run, stats, mult * half, `${name}'s echo`);
-    };
-    const echoed = x.skill as CooldownSkillId;
-    switch (echoed) {
-      case 'bash':
-        if (e) {
-          stunFor(e, ranked(stats.ranks, 'bashStun') * half);
-          if (uses(c, 'warcry')) e.weak = Math.max(e.weak, n.warcryTime * half);
-          strike(n.bash * spell, uses(c, 'warcry') ? 'warcry' : 'bash', 'Shield Bash');
-        }
-        break;
-      case 'ember':
-        if (e) {
-          e.sear = SEAR_TIME;
-          const dmg = strike(ranked(stats.ranks, 'ember') * spell, 'ember', 'Ember Glyph');
-          if (uses(c, 'wildfire') && run.enemy === e && e.hp > 0) addBurn(run, e, dmg * n.wildfire, 3);
-        }
-        break;
-      case 'meteor':
-        if (e) strike(ranked(stats.ranks, 'meteor') * spell, 'meteor', 'Meteor Verse');
-        break;
-      case 'frost':
-        if (e) {
-          chill(c, e, half);
-          strike(ranked(stats.ranks, 'frost') * spell, uses(c, 'tomb') ? 'tomb' : 'frost', uses(c, 'tomb') ? 'Glacial Tomb' : 'Frost Script');
-        }
-        break;
-      case 'ward': {
-        const full = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
-        run.ward = Math.min(full, run.ward + Math.round(full * half));
-        pushAct(run, 'ward', true);
-        pushFx(run, 'hero', 'ward', 'Echo');
-        break;
-      }
-      case 'secondwind': {
-        const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind') * half);
-        healHero(g, run, stats, heal);
-        pushAct(run, 'secondwind', true);
-        pushFx(run, 'hero', 'heal', `+${heal}`);
-        break;
-      }
-      case 'bulwark':
-        // A shield of glass behind the real one: the next hit lands at half.
-        run.glassGuard = true;
-        pushAct(run, 'bulwark', true);
-        break;
-      default:
-        // Every cooldown skill echoes: a new one needs a case above.
-        unhandled(echoed, undefined);
-    }
+    (SKILL_MOVES[x.skill as CooldownSkillId] as (typeof SKILL_MOVES)[CooldownSkillId] | undefined)?.echo(k, run.enemy, ECHO_SHARE);
   }
 }
 
@@ -962,11 +971,11 @@ function stepFight(g: Game, run: Run, dt: number) {
     run.hits++;
     let mult = 1;
     let label: string | null = null;
-    // Cleave comes every so many hits; gear can bring it a fraction of a hit sooner, so the count carries over.
+    // Cleave comes every so many hits.
     if (uses(c, 'cleave')) {
       run.cleave = (run.cleave ?? 0) + 1;
-      if (run.cleave >= cleaveEvery(stats) - 1e-9) {
-        run.cleave -= cleaveEvery(stats);
+      if (run.cleave >= cleaveEvery() - 1e-9) {
+        run.cleave -= cleaveEvery();
         mult = ranked(stats.ranks, 'cleave');
         label = 'Cleave';
       }

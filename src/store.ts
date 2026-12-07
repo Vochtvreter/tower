@@ -17,6 +17,7 @@ import type { Milestone } from './milestones';
 import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 import type { Settings, View } from './settings';
 import { initAudio } from './audio';
+import { drawGate } from './frameRate';
 import { SAVE_KEY, backUp, readSave } from './persist';
 import type { SaveStorage } from './persist';
 import { claimTab } from './tabLock';
@@ -223,17 +224,9 @@ function redraw() {
   for (const fn of listeners) fn();
 }
 
-let statsShown: { draw: number; hero: Character; stats: HeroStats } | null = null;
-
-/**
- * The climber's stats as they stand, worked out once per redraw however many
- * parts of the page show them. Nothing changes the climber between redraws:
- * the climb's steps and every player action are followed by one.
- */
+/** The climber's stats as they stand, in the tower they are at (`heroStats` keeps them until the climber changes). */
 export function heroStatsNow(): HeroStats {
-  const c = hero(game);
-  if (!statsShown || statsShown.draw !== draws || statsShown.hero !== c) statsShown = { draw: draws, hero: c, stats: heroStats(c, ruleHere(game)) };
-  return statsShown.stats;
+  return heroStats(hero(game), ruleHere(game));
 }
 
 /** Redraw everything after something other than the climb has changed. */
@@ -766,9 +759,10 @@ export function startLoop() {
   initSound(settings.sound);
   initMusic(settings.music, settings.musicVolume);
   // The next frame is asked for first, so an error in this one cannot stop the loop.
-  const frame = () => {
+  // Frames past 60 a second (on faster screens) are skipped: the climb keeps its own time.
+  const frame = (now: number) => {
     requestAnimationFrame(frame);
-    guarded(advance);
+    if (drawGate.drawsAt(now)) guarded(advance);
   };
   requestAnimationFrame(frame);
   // Animation frames stop in background tabs; this keeps the climb going there.

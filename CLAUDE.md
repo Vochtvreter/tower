@@ -83,6 +83,16 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   `metrics/index.html` opens it from disk (sections, a class switch, a run
   picker and "compare with" for before and after a change). Not part of the
   game. See `metrics/README.md`.
+- The dials page shows every dial (`DIALS` in `src/game/tuning.ts`) with its
+  value and the comment over it in the source, and the figures they make
+  (level and training prices, each floor's enemies and rewards, every gear
+  rank's size and price): `dials.html`, or `?dials` on the game's address
+  (`npm run dev`, then `/?dials`; live at
+  https://vochtvreter.github.io/tower/?dials). A value can be changed there
+  to see what it moves and copied as a tuning set; nothing is saved and the
+  game does not start. It reads the dials and the game's formulas, so it
+  follows them with no upkeep (`src/dials/`, a second entry in
+  `vite.config.ts`).
 
 ## Deploying
 
@@ -173,6 +183,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
+  `heroStats` keeps its last answer for each climber until something it
+  reads changes (level, points, gear ranks, reforges, the skill-ranks object,
+  the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
+  Its answer is shared, so never change it; and anything new it reads must
+  be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -408,7 +423,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Glacial Tomb) reports the move under its own `ActKind`, so it has its own
   pose, effect and sound. A new skill is a `SkillDef`, a place in
   `CLASS_SKILLS` or an `alters`, its numbers, a case in `skillText`, a
-  12-grid icon in `sprites.tsx`, and, if it fires as a move, a pose, effect
+  12-grid icon in `sprites.tsx`, for a timed skill its move and its echo in
+  `SKILL_MOVES` (`sim.ts`), and, if it fires as a move, a pose, effect
   and sound recipe (`ActKind` and `Sfx` follow from its `kind`), and a loop
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is
@@ -482,7 +498,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
 - Performance: the whole page redraws every frame while a climb moves, so
-  keep per-frame work small. Parts that do not show the climb are held with
+  keep per-frame work small. A frame is at most a 60th of a second: both
+  loops that draw (the game loop in `store.ts`, the canvas loop in
+  `render/loop.ts`) ask `drawGate` (`src/frameRate.ts`) and skip the frames
+  a faster screen asks for in between; the climb keeps its own time, so
+  nothing is lost. Nothing is drawn that cannot be seen: the Upgrades window
+  covers the whole screen, so the main screen under it is held and
+  `.covered` (not painted), and the room's canvas stops whenever it is out of
+  sight (`OUT_OF_SIGHT` in `FxLayer.tsx`). A new full-screen window does the
+  same. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
   so the browser skips it), the build bar, the progress chart and the
   Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
@@ -491,8 +515,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   itself, and UI state must change through `act()` / `notify()`. News that
   can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
   of the room that only change with a few inputs (the scenery, the title and
-  pips, the feed, the minimap, the top bar) are wrapped in `Keep` with those
-  inputs and `changeCount()`. Animate bars and sweeps with `transform`, not `width` or
+  pips, the feed, the minimap, the top bar), the tower map (which changes
+  from room to room), the gate card's result and the panel's climber (all
+  but its health) are wrapped in `Keep` with those inputs and
+  `changeCount()`; what follows from the save alone is keyed on `saveShown()`
+  (`heroStatsNow` too, so the stats are not worked out again every frame). Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).
