@@ -8,10 +8,8 @@ import { hero, hitHere, lookOf } from '../game/sim';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats } from '../game/types';
 import { BONUS_STATS } from '../game/types';
-import { useRef } from 'preact/hooks';
-import { changeCount, game, heroStatsNow, saveShown, tipProps, ui, useFrame } from '../store';
+import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
 import { Bar, fmt } from './common';
-import { css } from './css';
 import { Keep } from './Hold';
 import { BuildBar } from './ForecastView';
 import { ProgressView } from './Progress';
@@ -23,36 +21,16 @@ import { Sprite } from './Sprite';
 
 function HeroHeader() {
   const run = game.run!;
-  // While the room is on screen the health over the climber is the one to read, so this bar steps back.
-  const inRoom = ui.camera === 'room' && run.phase !== 'gate';
-  // Only the health moves with the climb. The rest shows the save (and the floor, for the armor
-  // tip), so it is kept as it is between those changes rather than rebuilt every frame.
+  // Nothing here moves with the climb: it shows the save (and the floor, for the armor tip), so it
+  // is kept as it is between those changes. The climber's health is shown over its figure in the
+  // room; a bar here as well changed every frame on the far side of the window from the room, so
+  // each frame the browser had most of the window to put together again (docs/graphics-performance.md).
   return (
     <div class="hero-head">
       <Keep deps={[saveShown(), run.towerId, run.floor, changeCount()]}>
         <HeroId />
-      </Keep>
-      <HealthRow inRoom={inRoom} />
-      <Keep deps={[saveShown(), run.towerId, run.floor, changeCount()]}>
         <StatChips />
       </Keep>
-    </div>
-  );
-}
-
-/** The climber's health as the climb stands, redrawn every frame the climb moves. */
-function HealthRow({ inRoom }: { inRoom: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
-  const run = game.run!;
-  const max = heroStatsNow().maxHp;
-  return (
-    <div ref={box} class={`hp-row ${inRoom ? 'quiet' : ''}`}>
-      <Bar value={run.hp} max={max} color="#e5484d" class="tall" ghost />
-      <span class="hp-text">
-        {Math.ceil(run.hp)} / {max}
-        {run.ward > 0 && <span style={css({ color: '#9ff7e6' })}> +{Math.ceil(run.ward)}</span>}
-      </span>
     </div>
   );
 }
