@@ -12,11 +12,12 @@ decisions log below current with every step, and commit it with the step.
 
 - Branch: `claude/meditation-optimization-calc-76xxn2`.
 - Status (2026-12-07): owner answered the audits (see the decisions log):
-  **a simple version first**. Mockups redrawn for it: setup with a "More
-  choices" fold, calculating, the answer, the kept answer, the states, and
-  two more stage sizes; the aim, the path and the odds are kept as "later".
-  Open: question 1 (may meditation weigh skills, so training?), asked again
-  in plain words.
+  **a simple version first**. Mockups redrawn for it (section "The simple
+  version"): setup with a "More choices" column, calculating, the answer, the
+  kept answer, six states, and two more stage sizes; the aim, the path and
+  the odds are kept as "Later". Open: question 1 (may meditation weigh
+  skills, and so training?), asked again in plain words; then the owner's
+  look at the simple mockups.
 - Next: once the owner agrees the simple mockups, write the build plan under
   "Build plan" below and build it with tests. `main` is merged (19ede34).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
@@ -171,7 +172,48 @@ the goal within 30 min, 1 h, 2 h; a coin-flip time (50%) and a safe time
 (90%); and, when it fails, why (the floor most journeys stall on, and what
 killed them: from `ends`). Free once B has run.
 
-## UI designs (see `docs/designs/meditation-planner/index.html`)
+## The simple version (the first to build, agreed 2026-12-07)
+
+What the mockups now show (`docs/designs/meditation-planner/index.html`,
+frames 1 to 7). Engine A only, plus the points search as today.
+
+- **Setup**: one panel. *For* (Deeper, XP/min, Gold/min: the goal, set here
+  only), *In* (the open towers), *Weigh* (tiles: Points, Level, Gear,
+  Skills, Reforge, each with what is ready: "13", "ready", "2 ready", "4 min";
+  off and dim when nothing can be had, with what it needs), the depth (Brief,
+  Deep, Long) and "Close eyes ≈ 25 s". "More choices" opens a column beside
+  the panel (the button does not move): keep gold or rares unspent, which gear
+  lines and which skills may be weighed.
+- **Calculating**: the present screen. The question is the upgrade ("Edge
+  7?"), with F7.1 → F7.9 under it; the sentences that explained the ghosts
+  and the glow are in tips ("?").
+- **Answer**: the top upgrade big (icon, name, F7.1 → F7.9, a "now" or wait
+  tag), buttons Show (opens it in the Upgrades window), Again, Rise; a points
+  strip (Health −2 · Power +2, F7.9 → F8.2, Use); the list, one row an
+  upgrade and one tap: icon, name, where the climb ends (glow = how sure, a
+  blue tick where it ends now), wait, worth (dots against the best), ›.
+  Sorted by worth only.
+- **Kept answer**: reopening meditation shows the last answer: "Last
+  meditation · 12 min ago", "Since: Edge 7 · Level 15", bought rows ticked
+  and struck, the rest marked "~" and faded; Again leads.
+- **States**: nothing beats now; nothing ready soon (the list with long waits
+  and needs); too early (level 1, nothing to weigh: "Close eyes" off, "Climb
+  first: nothing to weigh yet."); woken early (wider glows, "Woken early · 380
+  climbs"); cannot imagine here (no workers); nothing left to buy (points only).
+- **Sizes**: 1420x800 (and phones, at about half: rows are the tap areas),
+  1669x939 (a 1920x1080 window: every row shows), 1422x1066 (4:3: the panel
+  centred, the scene's pixels 6 instead of 4, as `SceneCanvas` does).
+- **Words**: no paragraphs on screen; every chip, tile, header and "?" has a
+  tip (`tipProps`) that holds the sentence. Tap areas: nothing tappable under
+  56 design px; whole rows are tap targets.
+- Training shows as "Train → Cleave 4" (training and the rank it buys,
+  weighed together) **only if the owner allows skills** (question 1);
+  otherwise the Skills tile and those rows go.
+
+Later (kept as frames under "Later"): S3 aims, R2 paths, R3 odds, and the
+feature audit's gaps.
+
+## UI designs, first round (see "Later" in the mockups)
 
 Kept in every design: the terrace scene, the climber with closed eyes, the
 vision while calculating (ghosts, "The build being tried", the weighed list
