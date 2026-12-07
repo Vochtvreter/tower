@@ -3,6 +3,7 @@ import {
   ASCEND_RANKS,
   ASCEND_STEP,
   BAND_RANKS,
+  CAP_RARES,
   BAND_SIZE,
   BAND_SIZE_SOFT,
   BAND_START,
@@ -16,7 +17,6 @@ import {
   depthSteps,
   DROP_BOTTOM,
   DROP_COMMON,
-  DROP_RARE,
   DROP_TOP,
   DROPS,
   ELITE_COMMONS,
@@ -70,17 +70,18 @@ import {
   lineAt,
   lineOf,
   lookAhead,
+  isCapstone,
   lookName,
   lookOf,
   looksOf,
   pieceRanks,
-  pieceUpgradesReady,
   matInfo,
   maxRank,
   nextRank,
   paidWith,
   prizes,
   rankCost,
+  rareEvery,
   rankProblem,
   reforge,
   reforgeMult,
@@ -431,8 +432,8 @@ describe('gear', () => {
     expect(paidWith(1, 'offense').slice(0, 2)).toEqual([['iron', 1], ['fang', 1]]);
     expect(paidWith(2, 'offense')[0]).toEqual(['fang', 1]);
     expect(paidWith(2, 'offense').at(-1)).toEqual(['iron', UP_PAY]);
-    // Rares and boss drops never pay for a later tower's.
-    expect(paidWith(2, 'rare').some(([m]) => m === 'lantern')).toBe(false);
+    // An earlier tower's rare pays for a later band's at `UP_PAY` to one; a boss drop never does.
+    expect(paidWith(2, 'rare').at(-1)).toEqual(['lantern', UP_PAY]);
     expect(paidWith(2, 'boss').some(([m]) => m === 'glyph')).toBe(false);
     expect(paidWith(1, 'rare').slice(0, 2)).toEqual([['lantern', 1], ['heartstone', 1]]);
 
@@ -508,65 +509,66 @@ describe('gear', () => {
     expect(lookAhead(c, edge)).toBe(0);
   });
 
-  it('takes a rare of the band for the rank that crosses into a new look, and none for the others', () => {
+  it('takes a rare of the band for each line\'s last rank in it, and none for the others', () => {
+    for (let rank = 1; rank <= maxRank(); rank++) expect(isCapstone(rank), `rank ${rank}`).toBe(rank % BAND_RANKS === 0);
+    const edge = lineOf('knight', 'edge')!;
+    expect(rankCost('knight', edge, BAND_RANKS)).toMatchObject({ rare: 'lantern', rares: CAP_RARES });
+    expect(rankCost('knight', edge, BAND_RANKS - 1).rares).toBe(0);
+    expect(rankCost('knight', edge, BAND_RANKS * 2).rare).toBe(TOWER_MATS.fangs.rare);
+    // Past the last band, every `BAND_RANKS`th rank takes the last tower's rare.
+    expect(rankCost('knight', edge, maxRank())).toMatchObject({ rare: TOWER_MATS.needle.rare, rares: CAP_RARES });
+
     const g = atGate();
     const c = hero(g);
     g.save.gold = 1e9;
-    // Nine ranks across the sword: the tenth brings its first look.
-    c.ranks = { edge: 4, balance: 5 };
+    c.ranks = { edge: BAND_RANKS - 1 };
     const next = nextRank(c, 'edge')!;
     expect(next.band).toBe(1);
-    expect(lookAhead(c, lineOf('knight', 'edge')!)).toBe(1);
     c.mats = { iron: next.n + 3 };
     expect(rankProblem(g, 'edge')).toMatch(/Wraith Lantern/);
-    expect(rankProblem(g, 'edge')).toMatch(/sword's next look/);
+    expect(rankProblem(g, 'edge')).toMatch(/last of Edge's band/);
     expect(buyRank(g, 'edge')).toBe(false);
-    expect(c.ranks.edge).toBe(4);
-    expect(pieceUpgradesReady(g, 'weapon')).toBe(0);
-    // With a rare, the rank costs the usual material and gold and exactly one rare.
-    c.mats.lantern = 2;
+    expect(c.ranks.edge).toBe(BAND_RANKS - 1);
+    // With a rare, the rank costs the usual material and gold and exactly `CAP_RARES` rares.
+    c.mats.lantern = CAP_RARES + 1;
     expect(rankProblem(g, 'edge')).toBeNull();
-    expect(pieceUpgradesReady(g, 'weapon')).toBeGreaterThanOrEqual(1);
     const gold = g.save.gold;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.ranks.edge).toBe(5);
-    expect(lookOf(c, 'weapon')).toBe(1);
+    expect(c.ranks.edge).toBe(BAND_RANKS);
     expect(c.mats).toEqual({ iron: 3, lantern: 1 });
     expect(g.save.gold).toBe(gold - next.gold);
-    // The ranks after it take no rare.
-    const point = nextRank(c, 'point')!;
-    c.mats = { iron: point.n, lantern: 1 };
-    expect(lookAhead(c, lineOf('knight', 'point')!)).toBe(0);
-    expect(buyRank(g, 'point')).toBe(true);
-    expect(c.mats).toEqual({ iron: 0, lantern: 1 });
-    // Nor does a rank of a piece far from its next look, with no rare held.
+    // A rank that is not a band's last takes no rare, with none held.
     c.mats = { hide: 1e6 };
     expect(rankProblem(g, 'facing')).toBeNull();
     expect(buyRank(g, 'facing')).toBe(true);
     expect(c.mats).toEqual({ hide: 1e6 - rankCost('knight', lineOf('knight', 'facing')!, 1).n });
   });
 
-  it('lets a later tower\'s rare pay for a look, and asks for the band\'s own rare by name', () => {
+  it('lets a later tower\'s rare pay for an earlier band\'s last rank, and asks for the band\'s own rare by name', () => {
     const g = atGate();
     const c = hero(g);
     g.save.gold = 1e9;
-    c.ranks = { edge: 5, balance: 4 };
+    c.ranks = { balance: BAND_RANKS - 1 };
     const first = nextRank(c, 'balance')!;
     c.mats = { [first.mat]: first.n, heartstone: 1 };
     expect(buyRank(g, 'balance')).toBe(true);
     expect(c.mats.heartstone).toBe(0);
-    expect(lookOf(c, 'weapon')).toBe(1);
-    // A crossing in the second tower's band wants that tower's rare: the first tower's will not do.
+    // The second tower's band wants that tower's rare; the first tower's stands in only at `UP_PAY` to one.
     g.save.towers.crooked.cleared = true;
-    c.ranks = { edge: BAND_RANKS + 4, balance: BAND_RANKS + 5, point: 10 };
+    c.ranks = { edge: BAND_RANKS * 2 - 1 };
     const late = nextRank(c, 'edge')!;
     expect(late.band).toBe(2);
-    expect(lookAhead(c, lineOf('knight', 'edge')!)).toBe(3);
-    c.mats = { [late.mat]: late.n, lantern: 5 };
+    c.mats = { [late.mat]: late.n, lantern: UP_PAY - 1 };
     expect(rankProblem(g, 'edge')).toMatch(new RegExp(MAT_NAME[TOWER_MATS.fangs.rare]));
     c.mats[TOWER_MATS.fangs.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats).toMatchObject({ lantern: 5, [TOWER_MATS.fangs.rare]: 0 });
+    expect(c.mats).toMatchObject({ lantern: UP_PAY - 1, [TOWER_MATS.fangs.rare]: 0 });
+    g.save.towers.fangs.cleared = true;
+    c.ranks.edge = BAND_RANKS * 3 - 1;
+    const third = nextRank(c, 'edge')!;
+    c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.mats.lantern).toBe(UP_PAY);
   });
 
   it('reforges a piece with a boss drop, once a tower, making that piece\'s lines bigger', () => {
@@ -692,12 +694,14 @@ describe('drops', () => {
       expect(c.dry.wraith).toBe(since);
       longest = Math.max(longest, since);
     }
-    expect(longest).toBeLessThan(DROP_RARE);
+    const every = rareEvery('wraith');
+    expect(every).toBeGreaterThan(1);
+    expect(longest).toBeLessThan(every);
     const plain = c.mats.lantern / kills;
-    expect(plain).toBeGreaterThan(DROP_BOTTOM / DROP_RARE);
-    expect(plain).toBeLessThan(2.5 / DROP_RARE);
+    expect(plain).toBeGreaterThan(DROP_BOTTOM / every);
+    expect(plain).toBeLessThan(2.5 / every);
     // The kill the pity is due always drops it.
-    c.dry.wraith = DROP_RARE - 1;
+    c.dry.wraith = every - 1;
     expect(dropMaterials(g, g.run!, 'wraith', false, false).lantern).toBe(1);
     expect(c.dry.wraith).toBe(0);
     // Elites.

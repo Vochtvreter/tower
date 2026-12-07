@@ -12,10 +12,10 @@ import {
   BAND_SIZE,
   BAND_SIZE_SOFT,
   BAND_START,
+  CAP_RARES,
   DROPS,
   DROP_BOTTOM,
   DROP_COMMON,
-  DROP_RARE,
   DROP_TOP,
   ELITE_COMMONS,
   ELITE_RARE,
@@ -25,6 +25,7 @@ import {
   MAT_NAME,
   MAT_YIELD,
   RANK_GROWTH,
+  RARE_EVERY,
   REFORGE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -164,8 +165,13 @@ export function gearTotals(c: Character): GearTotals {
 /* Prices and paying                                                   */
 /* ------------------------------------------------------------------ */
 
-/** The material and gold a line's rank costs (ranks count from 1). */
-export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: string; n: number; gold: number } {
+/** Whether a rank is a capstone: a line's last rank in a band (and every `BAND_RANKS`th past the last band), which also takes the band's rare. */
+export function isCapstone(rank: number): boolean {
+  return rank > 0 && rank % BAND_RANKS === 0;
+}
+
+/** The material, rares and gold a line's rank costs (ranks count from 1). `rare` is the band's rare and `rares` how many the rank takes (none but at a capstone). */
+export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: string; n: number; gold: number; rare: string; rares: number } {
   const k = bandOf(rank);
   const mat = TOWER_MATS[TOWER_ORDER[k - 1]][line.role];
   // Lines that are paid in the same material share what the class gathers of it.
@@ -173,8 +179,9 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const sum = (Math.pow(RANK_GROWTH, BAND_RANKS) - 1) / (RANK_GROWTH - 1);
   const step = Math.pow(RANK_GROWTH, rank - BAND_RANKS * (k - 1) - 1);
   const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
-  const gold = BAND_GOLD[k - 1] / (GEAR_LINES[classId].length * sum);
-  return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step) };
+  const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
+  const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
+  return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step), rare, rares: isCapstone(rank) ? CAP_RARES : 0 };
 }
 
 /** How many towers are open: a band's ranks can only be bought once its tower is. */
@@ -188,12 +195,13 @@ export function bandsOpen(save: Save): number {
 /**
  * The materials that can pay for something of band `k`, in the order they are
  * taken, each with how many of it count as one: the band's own, then later
- * towers' one for one, then (commons only) earlier towers' at `UP_PAY` to one.
+ * towers' one for one, then (commons and rares, not boss drops) earlier
+ * towers' at `UP_PAY` to one.
  */
 export function paidWith(k: number, kind: MatKind): [mat: string, rate: number][] {
   const out: [string, number][] = [];
   for (const t of TOWER_ORDER.slice(k - 1)) out.push([TOWER_MATS[t][kind], 1]);
-  if (UP_PAY > 0 && kind !== 'rare' && kind !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
+  if (UP_PAY > 0 && kind !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
   const seen = new Set<string>();
   return out.filter(([m]) => (seen.has(m) ? false : (seen.add(m), true)));
 }
@@ -214,7 +222,7 @@ function pay(c: Character, k: number, kind: MatKind, n: number) {
 }
 
 /** The next rank of a line and what it costs, or null at the top. */
-export function nextRank(c: Character, lineId: string): { rank: number; band: number; mat: string; n: number; gold: number } | null {
+export function nextRank(c: Character, lineId: string): { rank: number; band: number; mat: string; n: number; gold: number; rare: string; rares: number } | null {
   const line = lineOf(c.classId, lineId);
   if (!line) return null;
   const rank = (c.ranks[lineId] ?? 0) + 1;
@@ -232,7 +240,8 @@ export function rankProblem(g: Game, lineId: string): string | null {
   if (next.band > bandsOpen(g.save)) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (g.save.gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
-  if (lookAhead(c, line) && canPay(c, next.band, 'rare') < 1) return `Needs a ${MAT_NAME[TOWER_MATS[TOWER_ORDER[next.band - 1]].rare]} for the ${CLASSES[c.classId].pieces[line.piece].short}'s next look.`;
+  if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
+    return `Needs ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}: rank ${next.rank} is the last of ${line.name}'s band.`;
   return null;
 }
 
@@ -242,7 +251,7 @@ export function buyRank(g: Game, lineId: string): boolean {
   const c = hero(g);
   const line = lineOf(c.classId, lineId)!;
   const next = nextRank(c, lineId)!;
-  if (lookAhead(c, line)) pay(c, next.band, 'rare', 1);
+  if (next.rares > 0) pay(c, next.band, 'rare', next.rares);
   pay(c, next.band, line.role, next.n);
   g.save.gold -= next.gold;
   c.ranks[lineId] = next.rank;
@@ -305,12 +314,17 @@ export function prizes(mats: Record<string, number>): number {
 /* Drops                                                               */
 /* ------------------------------------------------------------------ */
 
+/** How many kills of a monster bring its rare, on average and at the most (`RARE_EVERY`). */
+export function rareEvery(type: string): number {
+  return RARE_EVERY[type as EnemyType] ?? Infinity;
+}
+
 /**
  * What a kill drops, added to the climber's materials and the climb's tally.
  * A boss always drops its own material; an elite drops `ELITE_COMMONS`
  * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
- * with a rare drops it on 1 kill in `DROP_RARE` (an elite `ELITE_RARE` times
- * as often), and always by the `DROP_RARE`th kill without one. Chances grow
+ * with a rare drops it on 1 kill in `rareEvery` (an elite `ELITE_RARE` times
+ * as often), and always by the `rareEvery`th kill without one. Chances grow
  * with the floor. Returns what dropped.
  */
 export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean): Record<string, number> {
@@ -333,8 +347,9 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   else if (rand(g) < w / DROP_COMMON) add(common, 1);
   if (rare) {
     c.dry[type] = (c.dry[type] ?? 0) + 1;
-    const chance = elite ? Math.min(1, (ELITE_RARE * w) / DROP_RARE) : w / DROP_RARE;
-    if (rand(g) < chance || c.dry[type] >= DROP_RARE) {
+    const every = rareEvery(type);
+    const chance = elite ? Math.min(1, (ELITE_RARE * w) / every) : w / every;
+    if (rand(g) < chance || c.dry[type] >= every) {
       add(rare, 1);
       c.dry[type] = 0;
     }

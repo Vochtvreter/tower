@@ -65,6 +65,7 @@ const PREFIX_TITLES: Record<string, string> = {
   line: 'Gear lines (size at the top of the first band)',
   band: 'Gear bands',
   yield: 'Material yields (what a class gathers of each common on the way up)',
+  rare: 'Rare drops (one kill in this many, and the pity)',
   tier: 'Tier scales',
 };
 

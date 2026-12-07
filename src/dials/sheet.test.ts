@@ -35,7 +35,7 @@ describe('the dials page', () => {
     const notes = dataNotes(dataSrc);
     expect(notes.POINT_SHARE).toMatch(/stat point/);
     expect(notes.DROP_COMMON).toMatch(/drops its common/);
-    expect(notes.DROP_RARE).toBe('See `DROP_COMMON`.');
+    expect(notes.DROP_TOP).toBe('See `DROP_BOTTOM`.');
     expect(notes.MAX_CRIT).toBeUndefined();
     expect(skillNotes(skillsSrc).frostTime).toMatch(/Frost Script/);
     expect(notesFrom('/* ---- Banner ---- */\nexport let A = 1;\n\n/** Gone. */\nfoo();\nexport let B = 2;', /^export let (\w+)/)).toEqual({});
