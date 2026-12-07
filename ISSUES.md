@@ -32,29 +32,25 @@ in the room, and the docs. What that leaves open:
   `haste`, `roomWard` and `spellPower`. The code that reads them (`sim.ts`,
   `stats.ts`, `effectText` in `gear.ts`) can no longer do anything; remove it
   or give the effects back through lines.
-- Five tests fail until the retune: the three pacing tests in
-  `balance.test.ts`, the parity rule in `progression.test.ts` (the Knight takes
-  1.64 times as long as the Spellwright in the Fangs, 480 against 294 minutes
-  by median; line 1.5) and `splits.test.ts`'s Knight test, whose journey stops
-  at the Ziggurat's floor 8 and never reaches the Needle. The level price is
-  steep too: level 13 costs 464,988 XP.
-- Nothing has been retuned on the real game yet. `npm run balance` on 4 seeds
-  (dump sweeps, no skill swaps) with bought levels: every seed clears, about
-  24 game hours for the Knight and 23 for the Spellwright (medians by tower:
-  Knight 118, 231, 261, 472, 340 minutes; Spellwright 112, 192, 182, 278,
-  596). Levels at each tower's top: 6, 11 to 12, 16 to 17, 22 to 23, and 25
-  (Knight) or 31 (Spellwright). It fails four rules:
-  - a wall: the Knight spends 50% of the Needle on floor 11 (line 40%);
-  - parity in the Ziggurat: the Knight takes 1.70 times as long as the
-    Spellwright (472 against 278 minutes; line 1.5), and in the Needle the
-    other way round, 1.75 times (596 against 340);
-  - one stat doing every job: the Spellwright with every point in speed beats
-    an even split at 4 of 7 checkpoints.
-  It warns that the Knight's Needle is quicker than his Ziggurat and the
-  Spellwright's Beacon than her Fangs, that the longest wait for a new floor
-  passes an hour from the Beacon on (up to 167 minutes typical), and that
-  levels carry 68% to 90% of every tower's progress against 9% to 24% for
-  gear (line 65% for one system): gear upgrades do too little.
+- Retuned on the real game (2026-12-07). Every test passes. `npm run balance`,
+  12 seeds a class: every seed clears every tower, about 24 game hours for
+  the Knight and 21.5 for the Spellwright (medians by tower: Knight 80, 165,
+  308, 372, 518 minutes; Spellwright 84, 171, 273, 359, 403), each tower
+  longer than the last. Levels at each tower's top: 5 to 6, 11 to 12, 18 to
+  19, 22 (Knight) or 26 (Spellwright), and 32. It fails three rules, all walls
+  for the Knight at a tower's top: one floor takes 43% of his Beacon (floors
+  11 and 12), 44% of his Ziggurat (its boss) and 46% of his Needle (line
+  40%). His boss fights are long, and since enemies enrage at 40 seconds
+  (it was 60; at 60 every point in health or armor beat an even split for
+  him) a slow kill is costly. It warns that:
+  - the Knight's Needle takes 1.28 times the Spellwright's (518 against 403);
+  - from the Beacon on, the longest wait for a new floor is 1.5 to 4 game
+    hours on a typical seed, and nothing at all happens (no floor, level or
+    gear change) for 30 to 90 game minutes;
+  - the Spire takes 1.3 to 1.4 game hours (target 1.5 to 3);
+  - levels carry most of some towers (Knight Beacon 98%, Spellwright
+    Ziggurat 93%) and gear little (8% to 47%);
+  - a rank in Ward Page is never worth a skill point for the Spellwright.
 - A stat point is worth little. At 2% of a stat, where the points go moves a
   forecast by about a room in most places (dump sweeps on one journey a
   class: every split within 1.5 rooms of even outside the Ziggurat, where the
@@ -83,8 +79,7 @@ in the room, and the docs. What that leaves open:
   a choice then.
 - The bot only ever reforges the weapon (one boss drop a tower, spent on the
   first piece that can take it).
-- `balance.test.ts` lets the Beacon be quicker than the Fangs until the
-  retune, and its bounds are wide.
+- `balance.test.ts`'s bounds are wide.
 - Every entry below was measured on the game with found items and levels past
   100. The figures need taking again before any of them is acted on.
 
