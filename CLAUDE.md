@@ -134,7 +134,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 
 - The simulation in `src/game/` is DOM-free and repeatable for a given seed:
   all luck comes from `rand(g)` (`random.ts`), never `Math.random()`. Keep it
-  that way so it stays testable and forecasts stay stable. How much luck there
+  that way so it stays testable and forecasts stay stable. Each room's luck
+  starts afresh from the climb's own seed and the room's place (`roomSeed` in
+  `run.ts`), so two climbs on the same seed meet the same rooms even after
+  one fight went differently: that is what lets meditation set an imagined
+  upgrade beside the climber climb by climb (`gainOver`). How much luck there
   is lives in the spread constants in `src/game/data/classes.ts`. UI state lives in
   the store (`src/store.ts`, which passes on the modules in `src/store/`:
   the shared state, redrawing, saving and `act`, tips and toasts, the camera,
@@ -265,10 +269,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
   (`show`); every row is weighed alone against the climber now, which is
   what keeps any order honest. Impact is a percentage of the climber now,
-  and a row luck cannot rule out says "no significant impact" (owner's
+  and a row surely under `SMALL` (5%) says "no significant impact" (owner's
   call, after rows judged on ten climbs showed upgrades losing floors):
-  never show a gain as a figure it is not sure of. So every upgrade gets
-  `CLOSE` climbs, and the most worth and the biggest gains `CLOSER`. `src/meditating.ts` plays them on its own pool
+  never show a gain as a figure it is not sure of, and never drop a real
+  gain early. So every upgrade is set beside the climber on the same dice,
+  climb by climb (`gainOver`), and played step by step (`STEPS`) until it
+  is decided (surely better, or surely under `SMALL`); one luck still cannot
+  decide after the last step says "unclear". The most worth and the biggest
+  gains are played to the last step, and the finalists on fresh dice too. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
   the search looked at, in order. The answer is a suggestion: "Show" opens

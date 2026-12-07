@@ -200,7 +200,7 @@ export interface BotResult {
  * The longest the bot farms a cleared tower's boss for the tiers its drops
  * buy, in seconds of climbing.
  */
-const FARM_SECONDS = 4 * 3600;
+export const FARM_SECONDS = 4 * 3600;
 
 /** Whether every piece has the tier the tower at `index` (from 0) pays for: what the bot farms its boss for. */
 function tiered(c: Character, index: number): boolean {

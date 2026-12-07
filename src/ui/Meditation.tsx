@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, GEAR_LINES, STAT_INFO, TOWERS } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
-import { goalFigure, goalScore, meditationProblem, meditationTowers } from '../game/optimize';
+import { SMALL, goalFigure, goalScore, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, Why } from '../game/optimize';
 import { hero, upgradeName, boughtSince } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
@@ -121,6 +121,16 @@ function goalText(goal: Goal, towerId: string, value: number): string {
   if (goal === 'gold') return `${shortNum(value)} gold/min`;
   return floorText(towerId, value);
 }
+
+/** A gain as a share of a figure: +25%, or <1% for a sliver. */
+function pctText(gain: number, of: number): string {
+  const p = (100 * gain) / Math.max(1e-9, of);
+  const whole = Math.round(Math.abs(p));
+  return `${p < 0 ? '−' : '+'}${whole < 1 ? '<1' : whole}%`;
+}
+
+/** What a gain is more of, for each goal. */
+const MORE: Record<Goal, string> = { depth: 'deeper', xp: 'more XP', gold: 'more gold' };
 
 /** How sure a tally's figure is: about 95% of the time the true one is within this much. */
 function goalSpread(t: Tally, goal: Goal): number {
@@ -441,8 +451,8 @@ function stageList(m: Meditation): { name: string; text: string; has: (kind: Why
   if (m.ups) {
     const out = [
       ...first,
-      { name: 'Each one', text: 'Every upgrade imagined bought, a few climbs each, on the same dice as yours.', has: (k: Why['kind'], up: boolean) => up && k === 'scan' },
-      { name: 'Closer', text: 'More climbs for the upgrades that looked best: a few climbs can be lucky.', has: (k: Why['kind'], up: boolean) => up && k === 'close' },
+      { name: 'Each one', text: 'Every upgrade imagined bought, on the same dice as yours, twenty climbs each.', has: (k: Why['kind'], up: boolean) => up && k === 'scan' },
+      { name: 'Until sure', text: 'More climbs for every upgrade luck has not yet decided (better than you, or surely small), and for the best: a few climbs can be lucky.', has: (k: Why['kind'], up: boolean) => up && k === 'close' },
     ];
     if (m.budget > 0) out.push({ name: 'Points', text: 'Where your stat points go: very different splits, then moving points a few at a time.', has: (k: Why['kind'], up: boolean, w: boolean) => !w && !up && k !== 'start' && k !== 'final' });
     return [...out, sure];
@@ -616,17 +626,17 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
         <div class="med-pips">{curT && Array.from({ length: Math.min(40, curT.climbs) }, (_, i) => <i key={i} />)}</div>
         <div class="med-fromto">
           {startT && curT && cur !== start ? (
-            <>
-              <span class="from">{goalText(goal, towerId, goalScore(startT, goal))}</span>
-              <span class="arrow">→</span>
-              <span class="to">{goalText(goal, towerId, goalScore(curT, goal))}</span>
-            </>
+            <span class={goalScore(curT, goal) >= goalScore(startT, goal) ? 'to' : 'from'}>
+              {pctText(goalScore(curT, goal) - goalScore(startT, goal), goalScore(startT, goal))} {MORE[goal]}
+            </span>
+          ) : looking && curT ? (
+            <span class="from">{goalText(goal, towerId, goalScore(curT, goal))}</span>
           ) : (
-            curT && <span class="from">{goalText(goal, towerId, goalScore(curT, goal))}</span>
+            curT && <span class="from">the measure</span>
           )}
           {verdict && now - verdict.at < 900 && (
             <span key={verdict.at} class={`med-tag ${verdict.good ? '' : 'dim'}`}>
-              {verdict.good ? 'Best' : 'Not better'}
+              {verdict.good ? 'Best' : 'Not the best'}
             </span>
           )}
         </div>
@@ -636,7 +646,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
       <div class="med-right">
         <div class="med-head">
           <span class="med-head-small">
-            Weighed <Ask title="Weighed" text="Everything weighed so far, best first. The glow is how sure: more climbs, a tighter glow. Blue is yours." />
+            Weighed <Ask title="Weighed" text="Everything weighed so far, best first. The glow is how sure: more climbs, a tighter glow. Blue is yours, and every other figure is how much better or worse than yours." />
           </span>
           <span class="med-dim">
             {builds.size} · {fmtNum(p.climbs)} climbs
@@ -660,7 +670,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
                 <i class="halo" style={css({ left: Math.round(xOf(d - w)), width: Math.max(4, Math.round(xOf(d + w) - xOf(d - w))), background: color, boxShadow: `0 0 12px ${color}` })} />
                 <i class="mark" style={css({ left: Math.round(xOf(d)) - 2, background: color, boxShadow: `0 0 10px ${color}` })} />
               </span>
-              <b style={css({ color })}>{goalText(goal, towerId, d)}</b>
+              <b style={css({ color })}>{looking || !startT ? goalText(goal, towerId, d) : isStart ? 'yours' : pctText(d - goalScore(startT, goal), goalScore(startT, goal))}</b>
             </div>
           );
         })}
@@ -756,6 +766,10 @@ interface ListRow {
   worth: number;
   /** Better than the climber now beyond luck. */
   better: boolean;
+  /** Luck could not tell, on every climb a row gets, whether it gains `SMALL` or more. */
+  unsure: boolean;
+  /** Climbs it was judged on. */
+  climbs?: number;
   bought: boolean;
   act: string;
   use: () => void;
@@ -795,11 +809,11 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   if (pts && pts.better && POINT_IDS.some((s) => pts.points[s] !== named.points[s])) {
     const [to, te] = goalFigure(pts.best, goal);
     const gain = to - goalFigure(pts.start, goal)[0];
-    rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
+    rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, unsure: false, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
   }
   const upRow = (up: Upgrade) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upText(up, named), bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
-  for (const r of answer.rows) rows.push({ ...upRow(r.up), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better });
-  for (const o of answer.out) rows.push({ ...upRow(o.up), figure: s0, gain: 0, error: 0, wait: null, need: o.need, worth: 0, better: false });
+  for (const r of answer.rows) rows.push({ ...upRow(r.up), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
+  for (const o of answer.out) rows.push({ ...upRow(o.up), figure: s0, gain: 0, error: 0, wait: null, need: o.need, worth: 0, better: false, unsure: false });
 
   const again = (solid: boolean) => (
     <button type="button" class={solid ? 'btn med-solid' : 'med-chip'} onClick={() => showMeditationChoices(true)} {...tipProps('Again', 'Meditate again, on your climber as they are now.')}>
@@ -822,12 +836,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const share = (v: number) => Math.max(0, Math.min(1, v / maxGain)) * bar;
   const goalName = GOAL_WORDS.find((g) => g.id === goal)!.name;
   /** A gain as a share of the climber now: +25%. */
-  const pct = (gain: number) => {
-    const p = (100 * gain) / Math.max(1e-9, s0);
-    const whole = Math.round(Math.abs(p));
-    return `${stale ? '~' : ''}${p < 0 ? '−' : '+'}${whole < 1 ? '<1' : whole}%`;
-  };
-  const more = goal === 'depth' ? 'deeper' : goal === 'xp' ? 'more XP' : 'more gold';
+  const pct = (gain: number) => `${stale ? '~' : ''}${pctText(gain, s0)}`;
+  const more = MORE[goal];
   const head = kept ? `Last list · ${minutesAgo(kept.at)} · ${goalName}` : answer.early ? `Woken early · ${fmtNum(answer.climbs)} climbs · ${goalName}` : `${c.name} wakes · ${goalName}`;
   const farm = goal !== 'depth' && answer.towers.length > 1;
   const topTower = Math.max(1e-9, s0, ...answer.towers.map((t) => t.figure));
@@ -883,7 +893,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             <span />
             <span class="med-label">What</span>
             <span class={`med-label ${u.sort === 'big' ? 'lit' : ''}`}>
-              Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% ${more}. "No significant impact": the imagined climbs could not tell it from luck, so it may do nothing, or a little.`} />
+              Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% ${more}. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Unclear": luck could not tell even after the most climbs a row gets.`} />
             </span>
             <span class={`med-label ${u.sort === 'soon' ? 'lit' : ''}`}>
               Wait <Ask title="Wait" text="How long until it can be had, climbing here at your pace: now, minutes of climbing, or what it needs when a climb here never brings it." />
@@ -918,6 +928,10 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                         <small>{more}</small>
                       </b>
                     </>
+                  ) : r.unsure ? (
+                    <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - 2 * r.error)} to ${pct(r.gain + 2 * r.error)} ${more}.`)}>
+                      unclear
+                    </b>
                   ) : r.gain < -2 * r.error ? (
                     <b class="med-worse">
                       {pct(r.gain)}

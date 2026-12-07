@@ -269,6 +269,7 @@ export function beginClimb(g: Game) {
   run.hp = statsAt(g).maxHp;
   run.result = null;
   run.beatenBefore = floorsBeaten(g, run.towerId);
+  run.luck = g.save.seed;
   setPhase(run, 'intro', T_INTRO);
   pushLog(run, `${hero(g).name} steps through the gate.`);
 }
@@ -329,8 +330,17 @@ export function setPhase(run: Run, phase: Run['phase'], duration: number) {
   run.phaseDuration = duration;
 }
 
+/** Where a room's luck starts, from the climb's seed and the room's place. */
+function roomSeed(luck: number, floor: number, room: number): number {
+  return (luck ^ Math.imul(floor * 64 + room + 1, 0x9e3779b9)) >>> 0;
+}
+
 export function enterRoom(g: Game, run: Run) {
   const room = currentRoom(run);
+  // Each room's luck starts afresh from the climb's own seed, so two climbs on the same
+  // seed meet the same rooms even when an earlier fight went differently: an imagined
+  // upgrade is then set beside the climber on truly the same dice (meditation).
+  if (run.luck !== undefined) g.save.seed = roomSeed(run.luck, run.floor, run.room);
   const enemies = spawnRoom(g, run);
   run.swing = 0;
   run.dying = null;

@@ -266,6 +266,8 @@ export interface Dying {
 
 export interface Run {
   towerId: string;
+  /** The climb's own seed, set as it begins: each room's luck starts from it. */
+  luck?: number;
   /** Floors beaten by earlier climbs when this one started: the personal best this climb is measured against. */
   beatenBefore: number;
   /** 0-based floor index. */

@@ -346,6 +346,12 @@ export interface UpgradeRow {
   worth: number;
   /** True when it beats the climber as they are by more than luck could explain. */
   better: boolean;
+  /**
+   * True when luck cannot tell yet whether it gains `SMALL` of the climber now or
+   * more, after the most climbs a row is given; false when it is surely better or
+   * surely smaller than that.
+   */
+  unsure: boolean;
 }
 
 /** The answer's order: the upgrades that beat the climber as they are by more than luck first, each part by worth. */
@@ -376,8 +382,69 @@ export interface PlanOptions extends SearchOptions {
 const FINAL_UPGRADES = 4;
 /** and the biggest gains, so the list holds up sorted either way. */
 const FINAL_BIGGEST = 2;
-/** Climbs for an upgrade's closer look (every upgrade gets `CLOSE`). */
-const CLOSER = 80;
+/**
+ * The climbs an upgrade is brought up to, a step at a time, until it is decided:
+ * every one gets the first; one luck cannot yet tell from the climber now goes on
+ * to the next, up to the last, after which it is called unsure.
+ */
+const STEPS = [20, 35, 55, 80, 110];
+/** A gain luck shows to be under this share of the climber now is no significant impact. */
+export const SMALL = 0.05;
+/**
+ * Standard errors a gain must clear to be decided. A row is looked at after every
+ * step, and every look is a chance for luck to pass for a verdict, so this asks for
+ * more than the usual two (about one in a hundred, over the five looks, for an
+ * upgrade that does nothing).
+ */
+const SURE = 2.5;
+
+/**
+ * What an upgrade gains on the goal over the climber as they are, set side by side
+ * climb by climb on the dice both were played on, and how far luck could move it
+ * (one standard error of the difference). The same dice make the two climbs alike
+ * until the upgrade makes them differ, so this is far surer than the two averages
+ * apart. Experience and gold a minute are ratios (earned over time), weighed as one
+ * by each climb's share of both. Tallies without each climb's figures are set apart
+ * as averages.
+ */
+export function gainOver(mine: Tally, base: Tally, goal: Goal): { gain: number; error: number; climbs: number } {
+  const theirs = new Map((base.each ?? []).map((c) => [c[0], c]));
+  const pairs = (mine.each ?? []).flatMap((c) => (theirs.has(c[0]) ? [[c, theirs.get(c[0])!] as const] : []));
+  if (pairs.length < 2 || !mine.each || !base.each) {
+    const [v, e] = goalFigure(summarize(mine), goal);
+    const [b, be] = goalFigure(summarize(base), goal);
+    return { gain: v - b, error: Math.hypot(e, be), climbs: Math.min(mine.climbs, base.climbs) };
+  }
+  const n = pairs.length;
+  const at = goal === 'depth' ? 1 : goal === 'xp' ? 2 : 3;
+  let diffs: number[];
+  let gain: number;
+  if (goal === 'depth') {
+    diffs = pairs.map(([a, b]) => a[1] - b[1]);
+    gain = diffs.reduce((x, y) => x + y, 0) / n;
+  } else {
+    // A minute's worth: what was earned over the seconds it took, each climb's part in it.
+    const rate = (side: 0 | 1) => {
+      const earned = pairs.reduce((x, p) => x + p[side][at], 0);
+      const seconds = pairs.reduce((x, p) => x + p[side][4], 0);
+      return { r: earned / seconds, mean: seconds / n };
+    };
+    const a = rate(0);
+    const b = rate(1);
+    gain = 60 * (a.r - b.r);
+    diffs = pairs.map(([x, y]) => (60 * (x[at] - a.r * x[4])) / a.mean - (60 * (y[at] - b.r * y[4])) / b.mean);
+  }
+  const m = diffs.reduce((x, y) => x + y, 0) / n;
+  const variance = diffs.reduce((x, d) => x + (d - m) ** 2, 0) / (n - 1);
+  return { gain, error: Math.sqrt(variance / n), climbs: n };
+}
+
+/** Whether a gain is surely more than nothing (`better`), surely under `SMALL` of `of` (`small`), or neither yet. */
+function verdictOf({ gain, error }: { gain: number; error: number }, of: number, sure = SURE): 'better' | 'small' | null {
+  if (gain - sure * error > 0) return 'better';
+  if (gain + sure * error < SMALL * of) return 'small';
+  return null;
+}
 
 /** Pass on a search's steps with their progress drawn into `[from, to]`. */
 function* within<T>(search: Generator<SearchStep, T, Tally[]>, [from, to]: [number, number]): Generator<SearchStep, T, Tally[]> {
@@ -400,8 +467,9 @@ export function incomeOf(t: Tally): Income {
  * The planner: which upgrade to go for next for the goal. The climber as
  * they are is played first (its climbs are also what pays: the income every
  * wait is worked out from); every candidate upgrade is then imagined bought
- * and played on the same dice (every one on enough climbs to be read on its
- * own), the most worth and the biggest gains played closer, the stat
+ * and played on the same dice, step by step until luck has decided it (surely
+ * better, or surely short of `SMALL` of the climber now; `STEPS`), the most
+ * worth and the biggest gains played to the last step, the stat
  * points searched on the climber as they are (if asked), and the finalists
  * and the start played again on fresh dice. Each upgrade's worth is what it
  * gains on the goal for every minute it takes to have it (the wait until it
@@ -410,17 +478,14 @@ export function incomeOf(t: Tally): Income {
  */
 export function* searchUpgrades(budget: number, start: Points, candidates: Upgrade[], options: PlanOptions = {}, trials = new Trials(options.goal)): Generator<SearchStep, PlanResult, Tally[]> {
   const close = climbsFor(CLOSE, options.scale, 10);
-  const closer = climbsFor(CLOSER, options.scale, 20);
   const final = climbsFor(FINAL, options.scale, 30);
   const goal = options.goal ?? 'depth';
   const startTry: Try = { points: start, why: { kind: 'start' } };
   const weighPoints = options.points !== false;
 
   // The climber as they are, on enough climbs to say what a climb pays (the income
-  // every wait is worked out from). What it did on its first `close` climbs is kept
-  // apart, to set beside upgrades played on those same dice only.
+  // every wait is worked out from).
   yield* trials.play([startTry], close, [0, 0.06]);
-  const startClose = trials.seen.get(tryKey(start))!.tally;
   const startTally = () => trials.seen.get(tryKey(start))!.tally;
   const income = incomeOf(startTally());
   const minutesPerClimb = startTally().elapsed / startTally().climbs / 60;
@@ -435,24 +500,38 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   const tryOf = (up: Upgrade, why: Why): Try => ({ points: pointsAfter(up, start), up, why });
   const worthOn = (gain: number, up: Upgrade) => gain / (waits.get(upgradeKey(up))! + minutesPerClimb);
 
-  // Every one on `close` climbs: the player reads and sorts every row, so none may stand
-  // on a handful of climbs (ten left a good upgrade looking like a loss). Then the
-  // closer look, for the most worth and the biggest gains alike.
+  // Every one is played until it is decided: surely better than the climber now, or
+  // surely short of `SMALL` of it. One that is neither yet goes on to the next step, so
+  // a real gain is never dropped on a handful of lucky or unlucky climbs, and one that
+  // changes little is not played for long. Each is set beside the climber now on the
+  // same dice (`gainOver`), which the start is always brought up to first.
   const span = weighPoints ? 0.45 : 0.8;
-  yield* trials.play(weighed.map((up) => tryOf(up, { kind: 'scan' })), close, [0.06, span * 0.6]);
-  yield* trials.play([startTry], closer, [span * 0.6, span * 0.65]);
-  const startCloser = trials.seen.get(tryKey(start))!.tally;
-  /** The start on the same dice as an upgrade's climbs so far. */
-  const startFor = (climbs: number) => (climbs >= closer ? startCloser : startClose);
-  // An upgrade's gain so far, against the start on the same dice.
-  const gainSoFar = (up: Upgrade) => {
-    const mine = trials.seen.get(tryKey(pointsAfter(up, start), up))!.tally;
-    return goalScore(mine, goal) - goalScore(startFor(mine.climbs), goal);
-  };
+  const steps = STEPS.map((n) => climbsFor(n, options.scale, 6));
+  const mineOf = (up: Upgrade) => trials.seen.get(tryKey(pointsAfter(up, start), up))?.tally;
+  const judged = (up: Upgrade) => gainOver(mineOf(up)!, startTally(), goal);
+  /** Each upgrade's verdict, and the climbs it was given on. */
+  const decided = new Map<string, { verdict: 'better' | 'small'; climbs: number }>();
+  let open = weighed;
+  for (let i = 0; i < steps.length && open.length; i++) {
+    const at = 0.06 + ((span * 0.75 - 0.06) * i) / steps.length;
+    const to = 0.06 + ((span * 0.75 - 0.06) * (i + 1)) / steps.length;
+    yield* trials.play([startTry, ...open.map((up) => tryOf(up, { kind: i ? 'close' : 'scan' }))], steps[i], [at, to]);
+    const of = goalScore(startTally(), goal);
+    for (const up of open) {
+      const g = judged(up);
+      const v = verdictOf(g, of);
+      if (v) decided.set(upgradeKey(up), { verdict: v, climbs: g.climbs });
+    }
+    open = open.filter((up) => !decided.has(upgradeKey(up)));
+  }
+  // The gain so far, for the closer look and the finalists: the most worth and the biggest alike.
+  const gainSoFar = (up: Upgrade) => judged(up).gain;
   const byWorth = (ups: Upgrade[]) => [...ups].sort((a, b) => worthOn(gainSoFar(b), b) - worthOn(gainSoFar(a), a));
   const byGain = (ups: Upgrade[]) => [...ups].sort((a, b) => gainSoFar(b) - gainSoFar(a));
-  const leaders = [...new Set([...byWorth(weighed).slice(0, KEEP), ...byGain(weighed).slice(0, KEEP)])];
-  yield* trials.play(leaders.map((up) => tryOf(up, { kind: 'close' })), closer, [span * 0.65, span]);
+  const worthLooking = weighed.filter((up) => decided.get(upgradeKey(up))?.verdict !== 'small');
+  const leaders = [...new Set([...byWorth(worthLooking).slice(0, KEEP), ...byGain(worthLooking).slice(0, KEEP)])];
+  const last = steps[steps.length - 1];
+  yield* trials.play([startTry, ...leaders.map((up) => tryOf(up, { kind: 'close' }))], last, [span * 0.75, span]);
 
   // The points, on the climber as they are.
   let points: SearchResult | null = null;
@@ -464,19 +543,21 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   if (points && pointsKey(points.points) !== pointsKey(start)) fresh.push({ points: points.points, why: { kind: 'final' } });
   yield* trials.play(fresh.map((t) => ({ ...t, why: { kind: 'final' } as Why })), final, [0.8, 1], true);
 
-  // Every row on the start's fresh figure plus its own gain on the dice it was judged on.
+  // Every row on the start's fresh figure plus its own gain, on every climb it was
+  // played (the fresh dice too, for a finalist) beside the start's on the same dice.
   const startFresh = trials.fresh.get(tryKey(start))!.tally;
   const startF = summarize(startFresh);
   const [startValue] = goalFigure(startF, goal);
+  const startAll = merge(startTally(), startFresh);
   const rows: UpgradeRow[] = weighed.map((up) => {
     const key = tryKey(pointsAfter(up, start), up);
     const onFresh = trials.fresh.get(key);
-    const mine = summarize((onFresh ?? trials.seen.get(key)!).tally);
-    const base = onFresh ? startF : summarize(startFor(mine.climbs));
-    const [v, e] = goalFigure(mine, goal);
-    const [b, be] = goalFigure(base, goal);
-    const gain = v - b;
-    return { up, figure: startValue + gain, error: Math.hypot(e, be), climbs: mine.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(gain, up), better: gain > 0 && differs(v, b, e, be) };
+    const all = onFresh ? merge(trials.seen.get(key)!.tally, onFresh.tally) : trials.seen.get(key)!.tally;
+    const g = gainOver(all, startAll, goal);
+    // A verdict stands unless the upgrade was played on after it (closer, or on fresh dice).
+    const had = decided.get(upgradeKey(up));
+    const v = had && had.climbs === g.climbs ? had.verdict : verdictOf(g, startValue);
+    return { up, figure: startValue + g.gain, error: g.error, climbs: g.climbs, wait: waits.get(upgradeKey(up))!, worth: worthOn(g.gain, up), better: v === 'better', unsure: v === null };
   });
   rows.sort(rowOrder);
 
@@ -496,19 +577,20 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
 
 /**
  * Upgrade rows from whatever climbs were played, each against the climber as
- * they are on its own climbs: the answer of a meditation woken early, before
+ * they are on the same dice: the answer of a meditation woken early, before
  * the deciding climbs.
  */
 export function rowsSoFar(start: Tally, tried: { up: Upgrade; tally: Tally }[], goal: Goal, waitOf: (up: Upgrade, income: Income) => number | null): UpgradeRow[] {
   const income = incomeOf(start);
   const minutesPerClimb = start.elapsed / start.climbs / 60;
-  const [s, se] = goalFigure(summarize(start), goal);
+  const [s] = goalFigure(summarize(start), goal);
   const rows: UpgradeRow[] = [];
   for (const { up, tally } of tried) {
     const wait = waitOf(up, income);
     if (wait === null) continue;
-    const [v, e] = goalFigure(summarize(tally), goal);
-    rows.push({ up, figure: v, error: Math.hypot(e, se), climbs: tally.climbs, wait, worth: (v - s) / (wait + minutesPerClimb), better: v > s && differs(v, s, e, se) });
+    const g = gainOver(tally, start, goal);
+    const v = verdictOf(g, s);
+    rows.push({ up, figure: s + g.gain, error: g.error, climbs: g.climbs, wait, worth: g.gain / (wait + minutesPerClimb), better: v === 'better', unsure: v === null });
   }
   return rows.sort(rowOrder);
 }

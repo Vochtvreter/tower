@@ -545,6 +545,25 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
   marked as no significant impact": the row's forecast (F7.6) is gone, impact
   is "+25% deeper" against the climber now, and a row not beyond luck says
   "no significant impact" (a sure loss would show in red as "worse").
+- 2026-12-07: owner: "judging something that's actually +1.9 vs +3.7 is
+  actually rather significant if it gets disregarded so early", and "stop
+  expressing improvements in floors". Measured: one random stream per climb
+  lets a single changed fight shift every later room's dice, so an upgrade
+  and the climber drift apart (paired difference 4.6 rooms a climb, Knight,
+  Beacon); starting each room's luck afresh from the climb's seed and the
+  room's place (`roomSeed`) brings it to 2.9 (a seed per enemy gains
+  nothing more). Built: per-room luck; each climb's figures kept in the
+  tally (`each`), so a row is set beside the climber climb by climb
+  (`gainOver`, with XP and gold a minute weighed as ratios); every upgrade
+  played 20, 35, 55, 80, 110 climbs (`STEPS`) until it is surely better
+  (2.5 standard errors, for the five looks) or surely under 5% of the
+  climber now (`SMALL`), else "unclear". Checked against 300 paired climbs
+  each (Knight Beacon for depth, Spellwright Fangs for XP): every "better"
+  row is truly better, every "small" one truly under 5%, and Riposte (the
+  one the old search lost) is better after 35 climbs. The calculating
+  screen shows "+12% deeper" against yours, not F7.0 → F7.6. Pacing: per-room
+  luck moves no figure over 16 seeds a class; three seed-pinned pacing
+  checks were re-pinned on their typical case (ISSUES.md).
 
 ## Build plan (the simple version)
 
