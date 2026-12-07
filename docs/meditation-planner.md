@@ -482,7 +482,7 @@ it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
 3. [x] **Forecast an upgrade.** `SimulateOptions` and `ForecastJob` gain
    `upgrade?: Upgrade`, imagined on the copy before the climbs. Test: a
    forecast with `Edge +1` equals a forecast of a save with it bought.
-4. [ ] **The search.** `searchUpgrades(start, candidates, options)` in
+4. [x] **The search.** (Built as `searchUpgrades`, `PlanResult`, `UpgradeRow`. Changed from the plan: the points are searched on the climber as they are, not with the best upgrade imagined, since "Use these points" places them now; wants carry their `upgrade` rather than a new `Why`; the start's first `SCAN` climbs are kept apart so an upgrade only scanned is set beside the start on the same dice.) `searchUpgrades(start, candidates, options)` in
    `optimize.ts`, same shape as `searchPoints`: everything at `SCAN` climbs on
    the same dice, the best `KEEP` at `CLOSE`, then the points walk
    (`walkOnly`) with the best upgrade imagined, then the finalists and the
