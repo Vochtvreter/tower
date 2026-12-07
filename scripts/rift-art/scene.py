@@ -1,4 +1,4 @@
-"""The timewarp's rift as a full scene, painted like the meditation terrace (scripts/meditation-art): 355x200 art pixels at 4x, the terrace's own foreground, a night sky whose galaxy spirals into the rift, the five towers on the far ridge, and the rift over a brazier of offerings. Only the rift's part of the scene moves.
+"""The timewarp's rift as a full scene, painted like the meditation terrace (scripts/meditation-art): 355x200 art pixels at 4x, the terrace's own foreground, a night sky whose galaxy spirals into the rift, the five towers on the far ridge, a black hole at the rift's heart, and a magical hourglass on the parapet gathering the particles the rift gives off (its lower bulb is the gauge). Only the rift's part of the scene moves.
 
 Run: python3 scripts/rift-art/scene.py <out-folder>  (needs Pillow). Writes scene-bg.png (the still scene, 1420x800) and scene-rift-<state>.png (eight frames of the moving part, RX..RX+RW by RY..RY+RH, each 512x576), plus scene-<state>.png stills.
 """
@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FORE = os.path.join(HERE, '..', '..', 'src', 'ui', 'meditation', 'sc-fore.png')
 
 W, H, F, S = 355, 200, 8, 4
-RX, RY, RW, RH = 56, 10, 128, 144          # the part that moves
+RW, RH = 128, 148          # the part that moves, centred on the rift (RX, RY below)
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 # ramps from the meditation painter (scripts/meditation-art/paint.py), darkest first
 STEEL = ['#0b0a14', '#120f22', '#1f1b38', '#2f2b52', '#4b4778', '#6a659c', '#9a94c4', '#d8d4ee']
@@ -20,10 +20,11 @@ MATS = [('#b9b3d9', '#ffffff'), ('#8a5a2b', '#d9a06a'), ('#6fd36a', '#c8ffb0'), 
         ('#ff6a8a', '#ffc0cc'), ('#8ee8d8', '#e8fffa'), ('#a65bff', '#e0c0ff'), ('#e5484d', '#ff9a8a')]
 
 STATES = {
-    'dormant': dict(level=0.35, speed=1, lit=3, rune='teal', corona=0, specks=3, core=0, streaks=False),
-    'filling': dict(level=0.75, speed=1, lit=8, rune='teal', corona=1, specks=8, core=1, streaks=False),
-    'ready':   dict(level=0.9, speed=1, lit=12, rune='amber', corona=2, specks=10, core=2, streaks=False),
-    'warping': dict(level=1.0, speed=3, lit=12, rune='white', corona=3, specks=14, core=3, streaks=True),
+    #          vortex level, spin, runes lit and their colour, corona, particles streaming to the hourglass, how full its lower bulb is
+    'dormant': dict(level=0.35, speed=1, lit=3, rune='teal', corona=0, stream=3, fill=0.22, core=0, streaks=False),
+    'filling': dict(level=0.75, speed=1, lit=8, rune='teal', corona=1, stream=10, fill=0.64, core=1, streaks=False),
+    'ready':   dict(level=0.9, speed=1, lit=12, rune='amber', corona=2, stream=0, fill=1.0, core=2, streaks=False),
+    'warping': dict(level=1.0, speed=3, lit=12, rune='white', corona=3, stream=16, fill=0.3, core=3, streaks=True),
 }
 
 
@@ -79,9 +80,9 @@ while x < W:
     x += 1
 mer = min((r for r in runs if r[1] - r[0] < 30), key=lambda r: abs((r[0] + r[1]) / 2 - 120))
 CX = (mer[0] + mer[1]) // 2
-CY = 70
-R_IN, R_OUT = 32, 44
-assert RX + 8 < CX < RX + RW - 8
+CY = 58
+R_IN, R_OUT = 28, 39
+RX, RY = CX - RW // 2, 6
 MER_TOP = min(y for y in range(130, H) if fore.getpixel((CX, y))[3] > 0)
 
 rnd = random.Random(5)
@@ -161,8 +162,8 @@ def halo(px, p):
     for y in range(RY, RY + RH):
         for x in range(RX, RX + RW):
             d = math.hypot(x - CX, y - CY)
-            if R_OUT < d < 60:
-                t = (1 - (d - R_OUT) / (60 - R_OUT)) ** 1.6 * 0.55 * p['level']
+            if R_OUT < d < 52:
+                t = (1 - (d - R_OUT) / (52 - R_OUT)) ** 1.6 * 0.55 * p['level']
                 if dith(x, y, t):
                     px.put(x, y, mix(px.get(x, y), '#3fe0c5' if p['rune'] != 'amber' else '#ffb84a', 0.18))
 
@@ -185,7 +186,7 @@ def corona(px, p, f):
     cols = {1: [TEAL[3], TEAL[4], TEAL[5]], 2: [GOLD[1], GOLD[3], GOLD[5]], 3: [TEAL[4], TEAL[6], TEAL[7]]}[p['corona']]
     n = 16
     beat = 2 if p['speed'] > 1 else 1
-    lens = [3 + 2 * p['corona'] + (4 if k % 2 == 0 else 0) + 3 * (math.sin(2 * math.pi * beat * f / F + k * 2.1) + 1) / 2 for k in range(n)]
+    lens = [2 + 1.5 * p['corona'] + (3 if k % 2 == 0 else 0) + 2 * (math.sin(2 * math.pi * beat * f / F + k * 2.1) + 1) / 2 for k in range(n)]
     for y in range(RY, RY + RH):
         for x in range(RX, RX + RW):
             dx, dy = x - CX + 0.5, y - CY + 0.5
@@ -213,7 +214,7 @@ def shards(px, f, front):
     """Four chips of tower stone orbiting the ring, a quarter turn a loop."""
     for k in range(4):
         a = k * math.pi / 2 + (math.pi / 2) * f / F + 0.5
-        x, y = CX + math.cos(a) * 58, CY + math.sin(a) * 14 - 6
+        x, y = CX + math.cos(a) * 56, CY + math.sin(a) * 12 - 4
         if (math.sin(a) > 0) != front:
             continue
         for (ox, oy) in SHARD:
@@ -263,7 +264,7 @@ def ring(px, p, f):
             if band > 0.86:
                 v = 0.42 + 0.42 * out
                 if ny > 0.55 and dith(x, y, (ny - 0.55) * 2.2):
-                    c = ramp(GOLD[1:5], 0.3 + 0.5 * (ny - 0.55) * 2.2, x, y)   # the brazier's warm light from below
+                    c = ramp(TEAL[2:6] if p['rune'] != 'amber' else GOLD[1:5], 0.3 + 0.5 * (ny - 0.55) * 2.2, x, y)   # the hourglass's light from below
                     px.put(x, y, c)
                     continue
             elif band < 0.14:
@@ -292,7 +293,7 @@ def ring(px, p, f):
     # the hour runes, carved in each block; lit ones glow and light the stone round them
     for k in range(12):
         a = (k + 0.5) * seg - math.pi / 2
-        x0, y0 = round(CX + math.cos(a) * 38.5 - 2.5), round(CY + math.sin(a) * 38.5 - 2.5)
+        x0, y0 = round(CX + math.cos(a) * 33.5 - 2.5), round(CY + math.sin(a) * 33.5 - 2.5)
         lit = k < p['lit']
         g = GLYPHS[k % len(GLYPHS)]
         if lit:
@@ -355,81 +356,130 @@ HG = [
 ]
 
 
+def blackhole(px, p, f):
+    """The heart of the rift: a black hole. A disc of nothing, a thin ring of bent light round it, and a tilted disk of matter
+    whose near side crosses in front and whose far side is bent up over the top, as light round a black hole is."""
+    EH = 7.5
+    hot = {0: TEAL[4:7], 1: TEAL[4:8], 2: GOLD[2:6], 3: TEAL[5:8] + ['#ffffff']}[p['core']]
+    spin = 2 * math.pi * f / F * p['speed']
+    for y in range(CY - 18, CY + 19):
+        for x in range(CX - 22, CX + 23):
+            dx, dy = x - CX + 0.5, y - CY + 0.5
+            r = math.hypot(dx, dy)
+            # the disk, seen nearly edge on: an ellipse band
+            e = math.hypot(dx / 19, dy / 4.2)
+            on_disk = 0.42 < e < 1.0
+            front = dy > 0
+            th = math.atan2(dy, dx)
+            bright = 0.55 + 0.45 * math.sin(3 * th - spin) * (1 - e)
+            bright *= 1.25 if dx < 0 else 0.8     # the side turning toward us is brighter
+            if r < EH:
+                if on_disk and front:
+                    px.put(x, y, ramp(hot, bright * 0.9, x, y))
+                else:
+                    px.put(x, y, '#000000')
+            elif r < EH + 1.2:
+                px.put(x, y, hot[-1] if (int(th * 6) + f) % 4 else hot[-2])   # the photon ring
+            elif on_disk:
+                px.put(x, y, ramp(hot, bright * (1.05 - e * 0.6), x, y))
+            elif EH + 1.2 <= r < EH + 4.5 and dy < 0 and abs(dx) < EH + 3:
+                # the far side of the disk, bent up and over the top
+                t = 1 - (r - EH - 1.2) / 3.3
+                if dith(x, y, t * 0.9):
+                    px.put(x, y, ramp(hot, 0.35 + 0.5 * t, x, y))
+
+def glass_shape():
+    """The hourglass on the merlon: caps, posts and two bulbs, as rows of half-widths."""
+    top = MER_TOP - 40
+    neck = top + 19
+    bottom = MER_TOP - 4
+    rows = {}
+    for y in range(top + 3, bottom - 1):
+        if y <= neck:
+            u = (neck - y) / (neck - top - 3)
+        else:
+            u = (y - neck) / (bottom - 2 - neck)
+        rows[y] = 1 + 7.5 * math.sin(min(1, u * 1.7) * math.pi / 2) ** 0.8
+    return top, neck, bottom, rows
+
+
 def hourglass(px, p, f):
-    """A brass hourglass at the heart, running through the loop."""
-    core = p['core']
-    hr = [4.5, 7.5, 10.0, 11.5][core]
-    for y in range(CY - 13, CY + 14):
-        for x in range(CX - 13, CX + 14):
-            d = math.hypot(x - CX, y - CY)
-            if d < hr and dith(x, y, (1 - d / hr) * (0.35 + 0.15 * core)):
-                px.put(x, y, GOLD[min(5, core + 1)] if d < hr * 0.45 else GOLD[max(0, core - 1)])
-    gx, gy = CX - 6, CY - 6
-    glass = TEAL[6] if core >= 2 else TEAL[5]
-    for j, line in enumerate(HG):
-        for i, ch in enumerate(line):
-            c = {'B': GOLD[2], 'b': GOLD[4] if core else GOLD[3], 'p': GOLD[3], 'g': glass}.get(ch)
-            if ch == 'B' and i in (0, 12):
-                c = GOLD[1]
-            px.put(gx + i, gy + j, c)
-    # the sand: the top bulb empties as the bottom fills
-    top = [(i, j) for j in range(2, 6) for i in range(3, 10) if HG[j][i] == '.' and abs(i - 6) < 6 - j + (j > 3)]
-    bot = [(i, j) for j in range(10, 6, -1) for i in range(3, 10) if HG[j][i] == '.' and abs(i - 6) < j - 6]
-    run = f % F
-    sand = (GOLD[3], GOLD[5]) if core < 3 else (GOLD[5], '#ffffff')
-    for n, (i, j) in enumerate(top):
-        if n >= len(top) * run // F:
-            px.put(gx + i, gy + j, sand[0])
-    for n, (i, j) in enumerate(bot[: len(bot) * (run + 1) // F]):
-        px.put(gx + i, gy + j, sand[1] if (i + j) % 3 == 0 else sand[0])
-    px.put(gx + 6, gy + 7 + (f % 2), sand[1])
-    px.put(gx + 2, gy + 3, '#ffffff')
-
-
-def brazier(px, p, f):
-    """A brass bowl of offerings on the merlon, giving its materials up to the rift."""
-    by = MER_TOP - 1
-    for j, w in enumerate([10, 9, 8, 6, 3, 2, 3, 5]):
-        y = by - 7 + j
-        for x in range(CX - w, CX + w + 1):
-            c = ramp(GOLD[:5], 0.55 + 0.35 * (CX - x) / (w + 1) - j * 0.05, x, y)
-            if j == 0:
-                c = GOLD[4]
+    """A magical hourglass of brass and glass on the merlon, gathering the rift's particles: its lower bulb fills with the gauge."""
+    top, neck, bottom, rows = glass_shape()
+    amber = p['rune'] == 'amber'
+    sand = [GOLD[2], GOLD[3], GOLD[4]] if amber else [TEAL[3], TEAL[4], TEAL[5]]
+    spark = [GOLD[5], '#ffffff'] if amber else [TEAL[6], TEAL[7]]
+    # its glow on the stone and the air round it
+    for y in range(top - 6, MER_TOP + 3):
+        for x in range(CX - 22, CX + 23):
+            d = math.hypot((x - CX) * 0.8, y - (neck + bottom) / 2)
+            t = (1 - d / 22) * (0.25 + 0.35 * p['fill']) * (1.3 if amber else 1)
+            if t > 0 and dith(x, y, t * 0.6):
+                px.put(x, y, mix(px.get(x, y) or '#12101f', GOLD[3] if amber else TEAL[5], 0.25 if y < MER_TOP else 0.45))
+    level_rows = [y for y in rows if y > neck]
+    fill_from = bottom - 2 - round(p['fill'] * len(level_rows)) - (2 if p['fill'] >= 1 else 0)
+    for y, w in rows.items():
+        wi = round(w)
+        for x in range(CX - wi, CX + wi + 1):
+            edge = abs(x - CX) == wi
+            if edge:
+                px.put(x, y, TEAL[6] if x < CX else TEAL[5])
+                continue
+            mound = 0 if p['fill'] >= 1 else abs(x - CX) * 0.35
+            if y > neck and y >= fill_from + mound:
+                c = ramp(sand, 0.4 + 0.5 * (1 - (y - fill_from) / max(1, bottom - fill_from)) + (hsh(x, y + f) - 0.5) * 0.4, x, y)
+                if hsh(x * 3 + f, y) > 0.9:
+                    c = spark[(x + y + f) % 2]
+                px.put(x, y, c)
+            else:
+                px.put(x, y, mix(px.get(x, y) or '#12101f', '#3fe0c5', 0.18 if dith(x, y, 0.5) else 0.08))
+        if y < neck - 2 and y % 3 == 0:
+            px.put(CX - wi + 2, y, '#ffffff')   # a glint on the glass
+    # the thread of particles through the neck
+    if p['fill'] < 1:
+        for y in range(neck - 1, fill_from + 1):
+            if (y + f * (3 if p['speed'] > 1 else 1)) % 3 != 0:
+                px.put(CX, y, spark[0])
+    # particles swirling in the upper bulb as they gather
+    for k in range(5 if p['stream'] else 2):
+        t = (f / F + k / 5) % 1
+        a = t * 2 * math.pi + k
+        y = top + 5 + round((math.sin(a * 2) + 1) * 4)
+        x = CX + math.cos(a) * min(5, rows.get(y, 2) - 1.5)
+        px.put(x, y, spark[k % 2])
+    # brass caps with a finial, and turned posts
+    for y in (top, top + 1, top + 2, bottom - 1, bottom, bottom + 1):
+        for x in range(CX - 11, CX + 12):
+            c = ramp(GOLD[:5], 0.75 - abs(x - CX) / 26 - (0.25 if y in (top + 2, bottom + 1) else 0), x, y)
             px.put(x, y, c)
-    for x in range(CX - 8, CX + 9):   # the heap inside, glowing
-        h = 2 + int(2 * math.cos((x - CX) / 9 * 1.5))
-        for k in range(h):
-            m = MATS[int(hsh(x, k) * len(MATS))]
-            px.put(x, by - 8 - k, m[1] if (k == h - 1 and hsh(k, x) > 0.6) else m[0])
-    # a wisp of teal rising off it
-    for k in range(6):
-        t = ((f / F) + k / 6) % 1
-        px.put(CX + math.sin(t * 6 + k) * 2, by - 10 - t * 14, TEAL[5] if t < 0.5 else TEAL[4])
-    # its light on the merlon
-    if p['level'] > 0.5:
-        for x in range(CX - 18, CX + 19):
-            for y in range(MER_TOP, MER_TOP + 3):
-                if dith(x, y, 0.5 - abs(x - CX) / 40):
-                    px.put(x, y, GOLD[2] if abs(x - CX) < 9 else GOLD[1])
+    for (dx, dy, c) in [(0, -1, GOLD[3]), (-1, -1, GOLD[2]), (1, -1, GOLD[2]), (0, -2, TEAL[6] if not amber else GOLD[5]), (0, -3, GOLD[4])]:
+        px.put(CX + dx, top + dy, c)
+    for y in range(top + 3, bottom - 1):
+        for side in (-10, 10):
+            px.put(CX + side, y, GOLD[3] if (y + (side > 0)) % 3 == 0 else GOLD[1] if side > 0 else GOLD[2])
 
-
-def specks(px, p, f):
-    """What the rift craves rising from the bowl into the vortex, turning as it goes."""
-    for i in range(p['specks']):
-        t = ((f / F) + i / p['specks']) % 1
-        a = t * 5.0 + i * 1.7
-        spread = 14 * math.sin(t * math.pi) + 2
-        x = CX + math.cos(a) * spread
-        y = MER_TOP - 10 - t * (MER_TOP - 10 - CY)
-        if y < CY + R_IN - 2 and math.hypot(x - CX, y - CY) > R_IN - 4:
-            continue
-        base, light = MATS[i % len(MATS)]
-        size = 2 if t < 0.6 else 1
-        for oy in range(size):
-            for ox in range(size):
-                px.put(x + ox, y + oy, base)
-        px.put(x, y, light)
-
+def particles(px, p, f):
+    """Motes of light flung off the tips of the black hole's disk, out across the ring and down, curving, into the hourglass."""
+    top, neck, bottom, rows = glass_shape()
+    n = p['stream']
+    hot = p['speed'] > 1
+    for i in range(n):
+        t = ((f / F) * (2 if hot else 1) + i / max(1, n)) % 1
+        side = -1 if i % 2 else 1
+        x0, y0 = CX + side * 18, CY + (i % 3) - 1
+        cx, cy = CX + side * (40 + (i % 4) * 3), CY + 30
+        x1, y1 = CX, top - 4
+        def at(t):
+            return ((1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1)
+        x, y = at(t)
+        for k, c in enumerate([TEAL[5], TEAL[6]] if not hot else [TEAL[6], TEAL[7]]):
+            tx, ty = at(max(0.0, t - 0.035 * (2 - k)))
+            px.put(tx, ty, c)
+        core = '#ffffff' if (i + f) % 2 == 0 else (TEAL[7] if not hot else GOLD[5])
+        px.put(x, y, core)
+        if i % 3 == 0:
+            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                px.put(x + ox, y + oy, TEAL[6])
 
 def candles():
     """Where the terrace's candles end: the first wax pixel from the top of each, grouped by candle."""
@@ -471,7 +521,7 @@ def paint(state, f, bg):
     corona(px, p, f)
     ring(px, p, f)
     vortex(px, p, f)
-    hourglass(px, p, f)
+    blackhole(px, p, f)
     shards(px, f, front=True)
     img = Image.new('RGBA', (W, H))
     data = img.load()
@@ -479,14 +529,16 @@ def paint(state, f, bg):
         for x in range(W):
             data[x, y] = rgb(px.c[y][x]) + (255,)
     img.alpha_composite(fore)
+    data = img.load()
+    # what stands in front of the terrace's wall, painted over the finished scene so the glass and its glow tint what is behind them
     top = Px()
+    top.c = [['#%02x%02x%02x' % data[x, y][:3] for x in range(W)] for y in range(H)]
     flames(top)
-    brazier(top, p, f)
-    specks(top, p, f)
+    hourglass(top, p, f)
+    particles(top, p, f)
     for y in range(H):
         for x in range(W):
-            if top.c[y][x]:
-                data[x, y] = rgb(top.c[y][x]) + (255,)
+            data[x, y] = rgb(top.c[y][x]) + (255,)
     return img
 
 

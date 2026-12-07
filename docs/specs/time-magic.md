@@ -237,3 +237,8 @@ and with gear for the same stock.
   use the painted scene in `scripts/rift-art/scene.py` (355 × 200 art
   pixels like the meditation terrace, with its foreground; the moving part is
   512 × 576, the Character portrait's size). See Q6.
+- 2026-12-07: owner's comments on the canvas: the rift's heart is a black
+  hole (a black disc, a ring of bent light, a tilted accretion disk), and a
+  magical hourglass on the parapet gathers the particles it gives off; its
+  lower bulb is the gauge. Open: does the glass empty when a warp is readied
+  (R8 as written), or stay full until the warp is activated?
