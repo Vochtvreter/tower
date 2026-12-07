@@ -280,3 +280,13 @@ and with gear for the same stock.
   waves long. The wave rolls toward the glass, one wavelength a loop, and
   swings wider as it comes nearer. It straightens before the crown, so
   it still drops cleanly into the glass.
+- 2026-12-07: ready and warping reworked (owner). When a warp is ready,
+  the stream stops and the glass is full of gold power spinning round
+  its axis, with motes circling through both bulbs. While warping, the
+  black hole is cut off and dims, and the power pours out of the
+  hourglass's crown over the whole screen:
+  - three spiral arms;
+  - rings of time rolling out that bend the picture as they pass;
+  - motes flung out along the arms, growing as they come near;
+  - a teal tint toward the edges.
+  Each state's frames are now the whole scene, stacked in a column.

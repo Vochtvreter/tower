@@ -1,6 +1,6 @@
-"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each; the moving part is 256x200 art pixels at 4x.
+"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. When a warp is ready the stream stops and the power spins inside the glass; while warping the hole is cut off and the power pours out of the hourglass's crown over the whole scene in spiral arms and rolling rings of time. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each, the whole 355x200 scene at 4x.
 
-Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png sheets, timewarp-bg.png (the still scene, 1420x800) and timewarp-<state>-still.png.
+Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png.
 """
 import math, os, sys
 from PIL import Image
@@ -11,16 +11,16 @@ from scene import Px, W, H, S, TEAL, GOLD, dith, ramp, mix, hsh, rgb
 from siphon import DISK, NEBULA, PILE, MOTES, nebula_at
 
 F = 12
-RX, RY, RW, RH = 32, 0, 256, 200     # the part that moves; the rest of the scene is a still
 BX, BY, BR, BA, BT, ROT = 96, 52, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
 HAZE = 0.32                          # how much of the sky lies between us and the black hole
 HX, HB, HH, HW = 236, 193, 104, 21   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
 STATES = {
-    #          how bright the hole burns, motes in the ribbon, its speed, the bulbs' fill, the energy's colour
-    'dormant': dict(bright=0.55, motes=36, speed=1, top=0.3, low=0.2, hue='teal', stream=0.5),
-    'filling': dict(bright=1.0, motes=140, speed=1, top=0.7, low=0.6, hue='teal', stream=1.0),
-    'ready':   dict(bright=0.9, motes=0, speed=1, top=0.15, low=1.0, hue='amber', stream=0.0),
-    'warping': dict(bright=1.25, motes=190, speed=2, top=0.85, low=0.35, hue='white', stream=1.4),
+    #          how bright the hole burns, motes in the stream, its speed, the bulbs' fill, the energy's colour; link: the stream
+    #          joins the hole to the glass; swirl: the power spins inside the glass; warp: it pours out over the whole scene
+    'dormant': dict(bright=0.55, motes=36, speed=1, top=0.3, low=0.2, hue='teal', stream=0.5, link=True, swirl=False, warp=False),
+    'filling': dict(bright=1.0, motes=140, speed=1, top=0.7, low=0.6, hue='teal', stream=1.0, link=True, swirl=False, warp=False),
+    'ready':   dict(bright=0.8, motes=0, speed=1, top=1.0, low=1.0, hue='amber', stream=0.0, link=False, swirl=True, warp=False),
+    'warping': dict(bright=0.6, motes=0, speed=1, top=0.55, low=0.55, hue='white', stream=0.0, link=False, swirl=True, warp=True),
 }
 
 
@@ -131,6 +131,9 @@ def bez(p, t):
 # the stream's colours from the disk to the glass: the disk's fire cooling through rose and violet into the hourglass's
 # own time-blue and teal, so it arrives already the colour of what the glass holds
 WAVES = 2.5                          # the stream's sine: whole waves along it, from the disk to the crown
+SWIRL = {'amber': ['#3d1a5c', '#8a5a1c', '#c98a2b', '#ffb84a', '#ffd27a', '#ffe9a8', '#ffffff'],
+         'white': ['#1b1740', '#2c2360', '#1f6f7a', '#3fe0c5', '#b8fff0', '#ffffff', '#ffffff'],
+         'teal': NEBULA}
 STREAM = {'teal': ['#ff8a2a', '#ffb84a', '#ff6a8a', '#a65bff', '#5a86dd', '#3fe0c5', '#b8fff0'],
           'white': ['#ffb84a', '#ffe9a8', '#d8b8ff', '#b8fff0', '#ffffff', '#ffffff', '#ffffff']}
 
@@ -342,6 +345,20 @@ def hourglass(px, f, st):
             if dxn == wi - 1 and wi > 4:
                 px.put(x, y, mix(px.get(x, y), '#9ad0ff' if x < cx else '#2c3f8a', 0.45))   # the glass's thickness
                 continue
+            if st['swirl'] and (y >= surf if y < neck else y >= heap):
+                # the power spinning in the glass: a helix of bright bands turning round the glass's axis
+                lon = math.asin(max(-1.0, min(1.0, (x - cx) / max(1, wi - 1))))
+                sgn = 1 if y < neck else -1
+                neb = nebula_at(x * 0.8, y * 0.8, f)
+                ph = lon * 2 + y * 0.22 * sgn - 2 * math.pi * f / F * 2 + neb * 2.2
+                band = 0.5 + 0.5 * math.sin(2 * ph)
+                core = (1 - abs(x - cx) / (wi + 1)) ** 3
+                v = 0.12 + 0.42 * band ** 3 * math.cos(lon) + 0.22 * neb + 0.3 * core + 0.1 * (1 - abs(y - neck) / (neck - g0))
+                c = ramp(SWIRL[hue], v, x, y)
+                if hsh(x * 5 + f, y * 3) > 0.97:
+                    c = '#ffffff'
+                px.put(x, y, c)
+                continue
             if y < neck:
                 dip = (1 - dxn / (wi + 0.5)) * 4      # the surface sinks where it drains
                 if y >= surf + dip:
@@ -365,9 +382,22 @@ def hourglass(px, f, st):
             px.put(cx - wi + 2, y, mix(px.get(cx - wi + 2, y), '#ffffff', 0.55 if (y // 3) % 2 else 0.3))   # a long glint
         if wi >= 8 and abs(y - (neck - (neck - g0) * 0.62)) < 3 or wi >= 8 and abs(y - (neck + (g1 - neck) * 0.6)) < 2:
             px.put(cx + wi - 4, y, '#ffffff')                                                          # and a small one
-    inflow(px, f, st, rows, g0, surf)
+    if st['link']:
+        inflow(px, f, st, rows, g0, surf)
+    if st['swirl']:
+        # motes circling the axis in a helix through both bulbs, through the neck and round again
+        for i in range(48):
+            t = ((f / F) + i / 48) % 1
+            y = g0 + 2 + (g1 - g0 - 4) * (0.5 - 0.5 * math.cos(2 * math.pi * (t + hsh(i, 1))))
+            th = 2 * math.pi * (t * 3 + hsh(i, 2))
+            w = rows.get(int(y), 1) - 2
+            x = cx + w * math.sin(th)
+            c = '#ffffff' if math.cos(th) > 0.3 else SWIRL[hue][-3] if math.cos(th) > -0.3 else SWIRL[hue][2]
+            px.put(x, y, c)
+            if math.cos(th) > 0.6:
+                px.put(x, y - 1, mix(c, px.get(int(x), int(y) - 1), 0.5))
     # the falling thread: motes spread wider as they fall faster
-    if st['low'] < 1:
+    if st['low'] < 1 and not st['swirl']:
         span = heap - neck
         for k in range(9):
             t = ((f / F) * st['speed'] + k / 9) % 1
@@ -416,8 +446,8 @@ def hourglass(px, f, st):
         for (ox, oy) in [(11, -1), (12, -2), (12, -3)]:
             px.put(cx + side * ox, top + oy, GOLD[3])
     for x in range(cx - 3, cx + 4):
-        px.put(x, top, ('#ffffff' if st['motes'] and abs(x - cx) < 2 else '#12101f') if abs(x - cx) < 3 else GOLD[1])
-        px.put(x, top - 1, (stream_colour(hue, 0.95, x, top) if st['motes'] else mix(light, '#12101f', 0.3)) if abs(x - cx) < 3 else None)
+        px.put(x, top, ('#ffffff' if (st['link'] or st['warp']) and abs(x - cx) < 2 else '#12101f') if abs(x - cx) < 3 else GOLD[1])
+        px.put(x, top - 1, (stream_colour(hue, 0.95, x, top) if st['link'] or st['warp'] else mix(light, '#12101f', 0.3)) if abs(x - cx) < 3 else None)
     # the front posts: twisted, two pixels thick, with beads, and scrolls under the cap and over the base
     for side in (-1, 1):
         x0 = cx + side * PW
@@ -454,6 +484,78 @@ def haze(px, bg):
                 px.c[y][x] = mix(c, mix(b, '#2c2a5a', 0.4), HAZE)
 
 
+WARP_C = (HX, HB - HH - 4)              # where the warp pours out: just over the hourglass's crown
+
+
+def warp_under(px, f):
+    """The warp, behind the hourglass: spiral arms of time turning out from the crown over the whole scene, in even bands."""
+    cx, cy = WARP_C
+    spin = 2 * math.pi * f / F
+    for y in range(H):
+        for x in range(W):
+            dx, dy = x - cx + 0.5, (y - cy + 0.5) * 1.15
+            d = math.hypot(dx, dy)
+            if d < 3:
+                continue
+            a = math.atan2(dy, dx) - math.log(d) * 1.9 + spin
+            arm = (0.5 + 0.5 * math.cos(3 * a)) ** 5
+            fade = min(1.0, d / 30) * max(0.0, 1 - d / 330)
+            t = arm * fade
+            if t > 0.04:
+                k = math.ceil(t * 4) / 4
+                c = '#ffffff' if k == 1 and d < 120 else '#b8fff0' if k >= 0.75 else '#3fe0c5' if k >= 0.5 else '#a65bff'
+                px.put(x, y, mix(px.get(x, y), c, 0.42 * k))
+
+
+def warp_over(img, f):
+    """The warp, over everything: rings of time rolling out from the crown, bending the picture where they pass and lighting
+    it, and motes flung out along the arms, faster and bigger as they fly toward us."""
+    cx, cy = WARP_C
+    src = img.copy().load()
+    out = img.load()
+    SP = 42                                   # rings' spacing; they move one spacing a loop
+    for y in range(H):
+        for x in range(W):
+            dx, dy = x - cx + 0.5, (y - cy + 0.5) * 1.15
+            d = math.hypot(dx, dy)
+            ph = (d / SP - f / F) % 1
+            fade = max(0.0, 1 - d / 360)
+            push = math.sin(ph * 2 * math.pi) * 2.2 * fade              # the bend: pixels pulled along the ring
+            if d > 1:
+                sx, sy = int(round(x - dx / d * push)), int(round(y - dy / 1.15 / d * push))
+            else:
+                sx, sy = x, y
+            c = src[min(W - 1, max(0, sx)), min(H - 1, max(0, sy))]
+            hx = '#%02x%02x%02x' % c[:3]
+            if ph < 0.07 and d > 6:                                     # the ring's bright edge
+                hx = mix(hx, '#b8fff0', 0.5 * fade)
+            elif ph < 0.16 and d > 6:
+                hx = mix(hx, '#3fe0c5', 0.18 * fade)
+            hx = mix(hx, '#0c2a3a', 0.12 * min(1.0, d / 260))           # the time-tint deepening toward the edges
+            out[x, y] = rgb(hx) + (255,)
+    spin = 2 * math.pi * f / F
+    pal = ['#ffffff', '#b8fff0', '#3fe0c5', '#ffe9a8', '#d8b8ff']
+    for i in range(170):
+        t = ((f / F) + hsh(i, 1)) % 1
+        d = 3 + 320 * t ** 1.8
+        arm = i % 3
+        a = (arm * 2 * math.pi / 3 + math.log(d) * 1.9 - spin) / 1 + (hsh(i, 2) - 0.5) * 0.5
+        x, y = cx + d * math.cos(a), cy + d * math.sin(a) / 1.15
+        if not (0 <= x < W - 2 and 0 <= y < H - 2):
+            continue
+        c = pal[i % 5]
+        size = 1 if d < 60 else 2 if d < 180 else 3
+        for oy in range(size):
+            for ox in range(size):
+                out[int(x) + ox, int(y) + oy] = rgb(c if (ox + oy) < size else mix(c, '#12101f', 0.3)) + (255,)
+        for k in (1, 2, 3):                                             # a trail curling back toward the crown
+            d2 = 3 + 320 * max(0.0, t - 0.015 * k) ** 1.8
+            a2 = (arm * 2 * math.pi / 3 + math.log(d2) * 1.9 - spin) + (hsh(i, 2) - 0.5) * 0.5
+            x2, y2 = int(cx + d2 * math.cos(a2)), int(cy + d2 * math.sin(a2) / 1.15)
+            if 0 <= x2 < W and 0 <= y2 < H:
+                out[x2, y2] = rgb(mix('#%02x%02x%02x' % out[x2, y2][:3], c, 0.6 - 0.15 * k)) + (255,)
+
+
 def paint(state, f, bg):
     st = STATES[state]
     px = Px()
@@ -470,28 +572,33 @@ def paint(state, f, bg):
     top = Px()
     top.c = [['#%02x%02x%02x' % data[x, y][:3] for x in range(W)] for y in range(H)]
     sc.flames(top)
-    siphon_top = HB - HH - 1
-    siphon(top, f, st, (HX, siphon_top))
+    if st['link']:
+        siphon(top, f, st, (HX, HB - HH - 1))
+    if st['warp']:
+        warp_under(top, f)
     hourglass(top, f, st)
     for y in range(H):
         for x in range(W):
             data[x, y] = rgb(top.c[y][x]) + (255,)
+    if st['warp']:
+        warp_over(img, f)
     return img
 
 
 def main(out):
+    """Each state's frames, the whole scene each, stacked in a column (the warp reaches every corner)."""
     bg = Px()
     sc.background(bg, BX, BY, BA + 8)
     cool_sky(bg)
     paint('filling', 0, bg).resize((W * S, H * S), Image.NEAREST).save(f'{out}/timewarp-bg.png', optimize=True)
     for st in STATES:
-        sheet = Image.new('RGBA', (RW * F, RH))
+        sheet = Image.new('RGBA', (W, H * F))
         for f in range(F):
             im = paint(st, f, bg)
-            sheet.paste(im.crop((RX, RY, RX + RW, RY + RH)), (RW * f, 0))
+            sheet.paste(im, (0, H * f))
             if f == 0:
-                im.crop((RX, RY, RX + RW, RY + RH)).resize((RW * 3, RH * 3), Image.NEAREST).save(f'{out}/timewarp-{st}-still.png')
-        sheet.resize((RW * F * S, RH * S), Image.NEAREST).save(f'{out}/timewarp-{st}.png', optimize=True)
+                im.resize((W * 2, H * 2), Image.NEAREST).save(f'{out}/timewarp-{st}-still.png')
+        sheet.resize((W * S, H * F * S), Image.NEAREST).save(f'{out}/timewarp-{st}.png', optimize=True)
         print(st, 'ok')
 
 
