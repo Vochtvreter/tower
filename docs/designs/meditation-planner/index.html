@@ -110,7 +110,7 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
 
       <span class="label">It will weigh</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">
-        <span class="check on"><i></i>Your 26 stat points</span>
+        <span class="check on"><i></i>Your 13 stat points</span>
         <span class="check on"><i></i>A level <span class="dim">· ready</span></span>
         <span class="check on"><i></i>7 gear lines <span class="dim">· 2 ready</span></span>
         <span class="check on"><i></i>Training <span class="dim">· 4 min</span></span>
@@ -140,7 +140,7 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
     <div style="position:absolute;left:60px;right:60px;top:140px;bottom:120px;display:grid;grid-template-columns:1fr 1.15fr 0.9fr;gap:44px">
       <div class="panel" style="position:static">
         <span class="small-head">1 · What for</span>
-        <div class="words" style="flex-direction:column;gap:10px">
+        <div class="words" style="flex-direction:column;align-items:flex-start;gap:10px">
           <span class="word on">Deeper: the furthest climb</span>
           <span class="word">Experience a minute</span>
           <span class="word">Gold a minute</span>
@@ -155,16 +155,7 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
       </div>
       <div class="panel" style="position:static">
         <span class="small-head">2 · What may change</span>
-        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:12px 14px;align-items:center;font-size:21px">
-          <i class="ico i-points"></i><span class="soft">Stat points</span><span class="check on"><i></i>Free</span>
-          <i class="ico i-level"></i><span class="soft">Levels <span class="dim">· 1 ready, next in 9 min</span></span><span class="check on"><i></i>XP</span>
-          <i class="ico i-train"></i><span class="soft">Training <span class="dim">· 4 min</span></span><span class="check on"><i></i>XP, gold</span>
-          <i class="ico i-skill"></i><span class="soft">Skill ranks, alterations</span><span class="check off"><i></i>Can’t undo</span>
-          <i class="ico i-sword"></i><span class="soft">Sword: Edge, Balance, Point</span><span class="check on"><i></i>Mats, gold</span>
-          <i class="ico i-shield"></i><span class="soft">Shield: Facing, Sigil</span><span class="check on"><i></i>Mats, gold</span>
-          <i class="ico i-plate"></i><span class="soft">Plate: Padding, Mending</span><span class="check on"><i></i>Mats, gold</span>
-          <i class="ico i-forge"></i><span class="soft">Reforges <span class="dim">· need a Beacon Lens</span></span><span class="check off"><i></i>Off</span>
-        </div>
+        <div style="display:grid;grid-template-columns:20px 30px auto 1fr;gap:12px 12px;align-items:center;font-size:21px"><span class="check on"><i></i></span><i class="ico i-points"></i><span class="soft" style="font-size:22px">Stat points</span><span class="dim" style="font-size:17px">free</span><span class="check on"><i></i></span><i class="ico i-level"></i><span class="soft" style="font-size:22px">Levels</span><span class="dim" style="font-size:17px">XP · 1 ready, next in 9 min</span><span class="check on"><i></i></span><i class="ico i-train"></i><span class="soft" style="font-size:22px">Training</span><span class="dim" style="font-size:17px">XP and gold · in 4 min</span><span class="check off"><i></i></span><i class="ico i-skill"></i><span class="dim" style="font-size:22px">Skill ranks, alterations</span><span class="dim" style="font-size:17px">can’t be undone</span><span class="check on"><i></i></span><i class="ico i-sword"></i><span class="soft" style="font-size:22px">Sword: Edge, Balance, Point</span><span class="dim" style="font-size:17px">Pearl, Storm Gel, gold</span><span class="check on"><i></i></span><i class="ico i-shield"></i><span class="soft" style="font-size:22px">Shield: Facing, Sigil</span><span class="dim" style="font-size:17px">Shell, Storm Gel, gold</span><span class="check on"><i></i></span><i class="ico i-plate"></i><span class="soft" style="font-size:22px">Plate: Padding, Mending</span><span class="dim" style="font-size:17px">Shell, gold</span><span class="check off"><i></i></span><i class="ico i-forge"></i><span class="dim" style="font-size:22px">Reforges</span><span class="dim" style="font-size:17px">needs a Beacon Lens</span></div>
         <span class="label" style="margin-top:12px">Keep</span>
         <div class="words"><span class="word">Save my gold</span><span class="word on">Save my rares</span><span class="word">Points as they are</span></div>
       </div>
@@ -183,7 +174,7 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
       <span class="dim">Meditation suggests; nothing is bought for you.</span>
       <span class="solid" style="width:360px">Close eyes · begin</span>
     </div>
-    <div class="callout" data-n="1" style="left:520px;top:78px">Quick presets fill the three columns. “Reach my aim” comes from S3.</div>
+    <div class="callout" data-n="1" style="left:1010px;top:560px">Quick presets (top row) fill the three columns. “Reach my aim” comes from S3.</div>
   </div></div>
 </section>
 
@@ -211,7 +202,17 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
             <span class="tag dimtag">◎ Aim</span>
           </div>
         </div>
-        <p class="dim" style="margin-top:20px">Aim at any rank, not only the next: the mark sits on the rank row, so “Edge rank 12” works too.</p>
+        <p class="dim" style="margin-top:20px">Aim at any rank, not only the next: “Edge rank 12” works too.</p>
+        <span class="label" style="margin-top:60px">And on the main screen’s panel, under the climber</span>
+        <div style="margin-top:6px;padding:14px 16px;background:#0f0d19;box-shadow:inset 0 0 0 2px #2a2640;display:flex;flex-direction:column;gap:10px">
+          <div class="row" style="justify-content:space-between"><span class="row"><span class="tag">◎ Aim</span><span class="soft" style="font-size:22px">Edge rank 12</span></span><span class="dim">Meditate on it</span></div>
+          <div style="display:grid;grid-template-columns:150px 1fr 70px;gap:6px 12px;align-items:center;font-size:18px">
+            <span class="dim">Pearl</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:23%;background:var(--acc)"></i></i><span class="dim">14/61</span>
+            <span class="dim">Drowned Locket</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:0;background:var(--acc)"></i></i><span class="dim">0/1</span>
+            <span class="dim">Gold</span><i style="height:8px;display:block;background:#2a2640"><i style="display:block;height:8px;width:25%;background:var(--acc)"></i></i><span class="dim">1.2k/4.9k</span>
+          </div>
+        </div>
+        <p class="dim">What is in hand, not advice: allowed on the panel.</p>
       </div>
     </div>
     <!-- right: meditation opens with the aim -->
@@ -227,8 +228,8 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
       </div>
       <span class="solid" style="margin-top:12px">Close eyes · begin</span>
     </div>
-    <div class="callout" data-n="1" style="left:380px;top:250px">The Aim mark, on every rank row.</div>
-    <div class="callout" data-n="2" style="left:1040px;top:250px">The aim names what is missing, plainly. Nothing yet says what to do about it.</div>
+    <div class="callout" data-n="1" style="left:420px;top:330px">The Aim mark, on every rank row.</div>
+    <div class="callout" data-n="2" style="left:1040px;top:540px">The aim names what is missing, plainly. Nothing yet says what to do about it.</div>
   </div></div>
 </section>
 
@@ -259,21 +260,23 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
       <span class="tag" style="margin-top:6px">Best so far</span>
     </div>
     <!-- right: everything weighed -->
+    <div style="position:absolute;right:0;top:0;width:560px;height:460px;background:radial-gradient(ellipse 300px 260px at 60% 45%, rgba(9,8,18,.8) 50%, rgba(9,8,18,0) 100%)"></div>
     <div class="panel" style="right:30px;top:30px;width:430px;gap:4px">
       <div class="row" style="justify-content:space-between"><span class="small-head">Upgrades weighed</span><span class="dim">11 · 1,240 climbs</span></div>
       <span class="dim" style="margin-bottom:8px">Best first. The glow is how sure: more climbs, tighter glow.</span>
       <div id="weighed"></div>
     </div>
     <!-- foot: stages -->
+    <div style="position:absolute;left:400px;right:440px;bottom:0;height:150px;background:linear-gradient(rgba(7,6,13,0),rgba(7,6,13,.85) 35%)"></div>
     <div style="position:absolute;left:430px;right:470px;bottom:24px;display:flex;flex-direction:column;gap:10px">
-      <div class="row" style="justify-content:space-between;white-space:nowrap;font-family:var(--pix);font-size:10px;letter-spacing:1px;text-transform:uppercase">
-        <span style="color:#5d5784">As you are</span><span style="color:var(--acc);text-shadow:var(--glow)">Each upgrade</span><span style="color:#5d5784">The best, closer</span><span style="color:#5d5784">Points with it</span><span style="color:#5d5784">Make sure</span>
+      <div class="row" style="justify-content:space-between;white-space:nowrap;font-family:var(--pix);font-size:11px;letter-spacing:2px;text-transform:uppercase">
+        <span style="color:#7d76a6">Yours</span><span style="color:var(--acc);text-shadow:var(--glow)">Each one</span><span style="color:#5d5784">Closer</span><span style="color:#5d5784">Points</span><span style="color:#5d5784">Make sure</span>
       </div>
       <i style="height:4px;background:#2a2640;display:block;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i></i>
       <div class="row" style="justify-content:space-between"><span class="soft" style="font-size:19px">Trying each upgrade on its own, on the same dice.</span><span class="dim">about 15 s left</span></div>
       <div class="row" style="justify-content:flex-end"><span class="link">Wake · keep the best so far</span></div>
     </div>
-    <div class="callout" data-n="1" style="left:980px;top:520px">Rows are upgrades now, with their icon; splits still appear when points are weighed (“Points with it”).</div>
+    <div class="callout" data-n="1" style="left:980px;top:520px">Rows are upgrades now, with their icon; splits still appear in the “Points” stage.</div>
     <div class="callout" data-n="2" style="left:440px;top:330px">A new stage re-weighs points with the top upgrades bought (a short walk, as a “Long” meditation does today).</div>
   </div></div>
 </section>
@@ -296,7 +299,7 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
         <span class="small-head">Every upgrade, for going deeper in the Beacon</span>
         <span class="row" style="gap:18px"><span class="label">Sort</span><span class="word on" style="font-size:20px">Worth</span><span class="word" style="font-size:20px">Gain</span><span class="word" style="font-size:20px">Soonest</span></span>
       </div>
-      <div style="display:grid;grid-template-columns:40px 300px 1fr 130px 160px 110px;gap:0 16px;align-items:center;font-size:21px" id="table"></div>
+      <div style="display:grid;grid-template-columns:40px 300px 1fr 210px 150px 90px;gap:0 16px;align-items:center;font-size:21px" id="table"></div>
     </div>
     <div class="callout" data-n="1" style="left:110px;top:660px">Worth = gain per minute until it can be paid (from the climber’s own income now). Gain glow = how sure, as today.</div>
   </div></div>
@@ -320,30 +323,30 @@ section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10p
       <span class="tag dimtag">3</span><span class="soft">Levels first</span><span class="dim">every level, then training, then gear</span><span class="soft">1 h 30</span><span class="dim">safe 2 h 15</span>
     </div>
     <div style="position:absolute;right:60px;bottom:28px" class="row"><span class="solid" style="height:50px">Show the first buy</span><span class="link" style="margin-left:24px">Again</span><span class="link" style="margin-left:24px">Rise</span></div>
-    <div class="callout" data-n="1" style="left:700px;top:180px">Shaded band: where half of the journeys were at each minute. Marks: the plan’s buys, at the median minute each came.</div>
+    <div class="callout" data-n="1" style="left:960px;top:330px">Shaded band: where half of the journeys were at each minute. Marks: the plan’s buys, at the median minute each came.</div>
   </div></div>
 </section>
 
 <!-- ===================================================== R3 -->
 <section class="design">
   <h2>R3 · The odds <small>answer · engine C, free with B</small></h2>
-  <div class="note"><p>The forecaster’s view: the chance to reach the target by each time, and where and why it stalls when it does. It needs no extra climbs: it reads B’s journeys. It could be its own screen, a tab beside R2, or a strip under it.</p></div>
-  <div class="fit"><div class="frame">
-    <img class="scene" src="scene-knight-deep.png" alt="">
+  <div class="note"><p>The forecaster’s view: the chance to reach the target by each time, and where and why it stalls when it does. It needs no extra climbs: it reads B’s journeys. It could be its own screen, a tab beside R2, or a strip under it. Drawn for the Spellwright, in her colours, as every screen takes the climber’s.</p></div>
+  <div class="fit"><div class="frame" style="--acc:#3fe0c5;--acc-soft:rgba(63,224,197,.45);--acc-hi:#b8fff0;--acc-lo:#2c8f85">
+    <img class="scene" src="scene-spellwright-deep.png" alt="">
     <div class="veil deep"></div>
     <div class="panel" style="left:60px;top:34px;width:620px;gap:12px">
-      <span class="small-head">Will Garrick reach floor 9?</span>
-      <p class="soft" style="font-size:26px">With “Gear first”, and as you are.</p>
+      <span class="small-head">Will Isolde reach floor 9?</span>
+      <p class="soft" style="font-size:26px">With “Gear first”, and as she is.</p>
       <div id="odds" style="display:flex;flex-direction:column;gap:18px;margin-top:16px"></div>
-      <div class="row" style="gap:18px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--acc);display:inline-block"></i><span class="dim">Gear first</span></span><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--you);display:inline-block"></i><span class="dim">As you are</span></span></div>
+      <div class="row" style="gap:18px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--acc);display:inline-block"></i><span class="dim">Gear first (her best plan)</span></span><span class="row" style="gap:6px"><i style="width:16px;height:10px;background:var(--you);display:inline-block"></i><span class="dim">As she is</span></span></div>
     </div>
     <div class="panel" style="right:60px;top:34px;width:560px;gap:12px">
       <span class="small-head">Where it stalls</span>
-      <p class="soft" style="font-size:24px">When it does not get there in an hour, 7 journeys in 10 stop on <span style="color:var(--acc-hi)">floor 8, the Wreck Hold</span>.</p>
-      <p class="dim">Most fall to Drowned Sailors after 40 seconds of fighting, when they enrage: the kills are too slow there, not the hits too hard. Power, crit and Edge are what moved it in the weighing.</p>
+      <p class="soft" style="font-size:24px">When it does not get there in an hour, 7 journeys in 10 stop on <span style="color:var(--acc-hi)">floor 8, The Undertow</span>.</p>
+      <p class="dim">Most fall to the elite there after 40 seconds of fighting, when it enrages: the kills are too slow, not the hits too hard. Power, crit and Ink are what moved it in the weighing.</p>
       <div id="stall" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
     </div>
-    <div class="callout" data-n="1" style="left:700px;top:520px">“Why” is read from the journeys (the room they ended in, how the fights went). It says what happened, not what to build.</div>
+    <div class="callout" data-n="1" style="left:800px;top:420px">“Why” is read from the journeys (the room they ended in, how the fights went). It says what happened, not what to build.</div>
   </div></div>
 </section>
 
@@ -366,7 +369,7 @@ addEventListener('resize', fit); fit();
 
 // C: the tower vision's floors.
 const floors = document.getElementById('floors');
-const names = ['Quay','Pier','Bell Stair','Brine Hall','Net Loft','Tide Vault','Lamp Gallery','Wreck Hold','Storm Walk','Keeper’s Stair','Lens Room','The Lamp'];
+const names = ['Net Loft','Cistern','Bilge Stair','Wick Store','Barnacle Hall','Bell Buoy','Logbook Hall','The Undertow','Weather Room','West Gallery','Watch Room','The Lamp'];
 const curF = [0,0,1,2,3,4,8,9,3,0,0,0], topF = [0,0,0,1,2,4,6,10,5,2,0,0];
 const rowH = 40, bottom = 112 + rowH * 12;
 floors.innerHTML = names.map((n, i) => `<div style="position:absolute;left:0;top:${bottom - (i + 1) * rowH}px;height:${rowH}px;width:380px">
@@ -399,21 +402,23 @@ const rows = [
   ['i-sword','Point rank 6','+0.3 rooms',0.30,0.22,'4 min',''],
   ['i-train','Train, then Cleave rank 4','+0.6 rooms',0.60,0.3,'22 min',''],
   ['i-plate','Padding rank 6','+0.2 rooms',0.20,0.2,'11 min',''],
-  ['i-forge','Reforge the sword','+1.1 rooms',1.10,0.25,'a Beacon Lens','far'],
+  ['i-forge','Reforge the sword','+1.1 rooms',1.10,0.25,'Needs a Beacon Lens','far'],
 ];
 document.getElementById('table').innerHTML =
   ['','Upgrade','Gain on going deeper','Wait','Worth',''].map((h) => `<span class="label" style="padding-bottom:8px">${h}</span>`).join('') +
   rows.map(([ic, name, g, x, w, wait, k], i) => {
     const col = k === 'best' ? 'var(--acc)' : '#9a94c4';
-    const worth = k === 'far' ? '–' : wait === 'now' ? '●●●●●'.slice(0, i === 0 ? 5 : 4) : '●●●●●'.slice(0, Math.max(1, 4 - i));
+    // Worth: the gain for each minute until it can be paid, plus the five minutes a climb takes; dots against the best.
+    const mins = wait === 'now' ? 0 : parseInt(wait, 10);
+    const worth = k === 'far' ? '–' : '●●●●●'.slice(0, Math.max(1, Math.ceil((5 * (x / (mins + 5))) / (0.8 / 5))));
     return `<i class="ico ${ic}"></i>
     <span style="color:${k==='best' ? 'var(--acc-hi)' : 'var(--soft)'};text-shadow:var(--shade);font-size:23px;padding:6px 0">${name}</span>
-    <span class="halo-row" style="height:30px"><i class="bar-axis" style="left:0;right:90px"></i>
-      <i class="halo" style="left:${(x - w) / 1.4 * 380}px;width:${w * 2 / 1.4 * 380}px;background:${col};box-shadow:0 0 12px ${col}"></i>
-      <i class="mark" style="left:${x / 1.4 * 380 - 2}px;background:${col}"></i><b style="position:absolute;right:0;font-weight:400;color:${col}">${g}</b></span>
+    <span class="halo-row" style="height:30px"><i class="bar-axis" style="left:0;width:280px"></i>
+      <i class="halo" style="left:${Math.max(0, (x - w) / 1.4 * 280)}px;width:${w * 2 / 1.4 * 280}px;background:${col};box-shadow:0 0 12px ${col}"></i>
+      <i class="mark" style="left:${x / 1.4 * 280 - 2}px;background:${col}"></i><b style="position:absolute;right:0;font-weight:400;color:${col}">${g}</b></span>
     <span class="${wait === 'now' ? 'soft' : 'dim'}" style="font-size:21px">${wait === 'now' ? 'Ready now' : wait}</span>
     <span style="color:${col};letter-spacing:3px;font-size:18px">${worth}</span>
-    <span class="link small" style="font-size:10px">${k === 'far' ? '' : 'Show'}</span>`;
+    <span class="link" style="font-size:11px;padding:10px 4px;justify-self:start;visibility:${k === 'far' ? 'hidden' : 'visible'}">Show</span>`;
   }).join('');
 
 // R2: the path chart.
@@ -430,7 +435,7 @@ for (let f = 7; f <= 10; f++) s += `<text x="${L - 14}" y="${yd(f) + 5}" fill="#
 s += `<path d="${curve(hi)} ${lo.slice().reverse().map(([m, f]) => `L${xm(m)},${yd(f)}`).join(' ')} Z" fill="rgba(255,184,74,.16)"/>`;
 s += `<line x1="${L}" x2="${R}" y1="${yd(9)}" y2="${yd(9)}" stroke="#ffe9a8" stroke-dasharray="6 6" stroke-width="2"/><text x="${R}" y="${yd(9) - 10}" fill="#ffe9a8" font-family="Silkscreen" font-size="12" text-anchor="end">GOAL · FLOOR 9</text>`;
 s += `<path d="${curve(asis)}" fill="none" stroke="#6c9bf0" stroke-width="3"/><text x="${xm(140) - 6}" y="${yd(9.05) + 24}" fill="#84abf2" font-family="Jersey 10" font-size="20" text-anchor="end">As you are</text>`;
-s += `<path d="${curve(best)}" fill="none" stroke="#ffb84a" stroke-width="4" style="filter:drop-shadow(0 0 6px rgba(255,184,74,.6))"/>`;
+s += `<path d="${curve(best)}" fill="none" stroke="#ffb84a" stroke-width="4" style="filter:drop-shadow(0 0 6px rgba(255,184,74,.6))"/><text x="${xm(140) - 6}" y="${yd(9.9) - 16}" fill="#ffe9a8" font-family="Jersey 10" font-size="20" text-anchor="end">Gear first</text>`;
 [[52,'50%'],[80,'90%']].forEach(([m, t]) => { s += `<line x1="${xm(m)}" x2="${xm(m)}" y1="${yd(9)}" y2="${B}" stroke="#ffe9a8" stroke-width="2"/><text x="${xm(m) + 6}" y="${B - 8}" fill="#ffe9a8" font-family="Silkscreen" font-size="12">${t}</text>`; });
 const buys = [[0,'Edge 7'],[6,'Facing 6'],[11,'Edge 8'],[17,'Level 15'],[26,'Padding 6'],[35,'Train · Cleave 4'],[44,'Edge 9']];
 buys.forEach(([m, t], i) => { const f = best.reduce((a, p) => (p[0] <= m ? p[1] : a), 7.1); const y = yd(f); s += `<rect x="${xm(m) - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${xm(m)} ${y})" fill="#ffe9a8" stroke="#0b0a14" stroke-width="2"/><text x="${xm(m) + 4}" y="${i % 2 ? y + 32 : y - 16}" text-anchor="${i % 2 ? 'start' : 'end'}" fill="#dcd8f0" font-family="Jersey 10" font-size="20">${t}</text>`; });
@@ -438,11 +443,11 @@ svg.innerHTML = s;
 
 // R3: odds bars.
 const odds = [['30 min', 0.21, 0.04], ['1 hour', 0.58, 0.15], ['2 hours', 0.93, 0.47], ['4 hours', 1.0, 0.86]];
-document.getElementById('odds').innerHTML = odds.map(([t, a, b]) => `<div style="display:grid;grid-template-columns:110px 1fr 60px;gap:6px 14px;align-items:center">
+document.getElementById('odds').innerHTML = odds.map(([t, a, b]) => `<div style="display:grid;grid-template-columns:110px 1fr 70px;gap:6px 14px;align-items:center">
   <span class="soft" style="font-size:24px">${t}</span>
   <div style="display:flex;flex-direction:column;gap:5px"><i style="display:block;height:12px;width:${a * 100}%;background:var(--acc);box-shadow:0 0 10px var(--acc-soft)"></i><i style="display:block;height:8px;width:${b * 100}%;background:var(--you)"></i></div>
-  <span style="font-size:24px;color:var(--acc-hi)">${Math.round(a * 100)}%</span></div>`).join('');
-const stall = [['F6 Tide Vault', 1], ['F7 Lamp Gallery', 3], ['F8 Wreck Hold', 14], ['F8 boss room', 2]];
+  <span style="display:flex;flex-direction:column;gap:2px"><b style="font-weight:400;font-size:22px;color:var(--acc-hi)">${Math.round(a * 100)}%</b><b style="font-weight:400;font-size:17px;color:#84abf2">${Math.round(b * 100)}%</b></span></div>`).join('');
+const stall = [['F6 Bell Buoy', 1], ['F7 Logbook Hall', 3], ['F8 The Undertow', 14], ['F9 Weather Room', 2]];
 document.getElementById('stall').innerHTML = stall.map(([n, k]) => `<div class="row"><span class="dim" style="width:180px">${n}</span><i style="height:10px;width:${k * 22}px;background:#c2bedb;display:block"></i><span class="dim">${k}</span></div>`).join('');
 </script>
 </body>

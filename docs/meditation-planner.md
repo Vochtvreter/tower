@@ -11,8 +11,10 @@ This file is the session's memory outside its context. Keep the status and the
 decisions log below current with every step, and commit it with the step.
 
 - Branch: `claude/meditation-optimization-calc-76xxn2`.
-- Status (2026-12-07): designs drawn and sent to the owner. **Waiting on the
-  owner's pick** (setup layout, results layout, which engines) before any code.
+- Status (2026-12-07): designs drawn and sent to the owner; then a UX/UI audit
+  (glitches fixed in the mockups, design findings listed) and a feature audit
+  against the ask (below). **Waiting on the owner's pick** (setup layout,
+  results layout, which engines) and the open questions before any code.
 - Next: once the owner picks, write the build plan under "Build plan" below,
   then build in the order given there, one engine at a time, each with tests.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
@@ -194,6 +196,145 @@ tower (each ghost a journey, rising as time passes, stopping at the goal).
 Recommended first: **S1 + S3, the present calculating screen, R1**, then B
 and R2/R3 on top once R1 plays well.
 
+## UX/UI audit of the mockups (2026-12-07)
+
+Keyboard navigation left out, as the owner asked.
+
+### Fixed in the mockups
+
+- **Wrong fact:** "26 stat points" at level 14; a level gives one point
+  (`POINTS_PER_LEVEL` 1), so 13.
+- **Made-up floor names** in the tower vision and the odds: now the Beacon's
+  real ones (F8 is The Undertow, an elite room; there is no boss on F8).
+- **S2:** the presets callout covered the presets; the first column's goals
+  were underlined across the whole column; "what may change" mixed the toggle
+  with its currency ("Free", "Off", "Can't undo" in one column). Now: the
+  toggle first, then the icon, the name, and what it costs as a note.
+- **S3:** the Upgrades sketch was hidden under the scene; callouts covered
+  rows and text. Its empty half now shows the aim on the main screen's panel
+  (what is in hand against what the aim needs).
+- **C:** the stage names ran together and were unreadable over the carpet:
+  shorter names (Yours, Each one, Closer, Points, Make sure) on a dark
+  backdrop. The weighed list sat on the moon: a haze behind it, as the
+  choices have. A script error (`top` is a browser global) had blanked the
+  tower vision's floors.
+- **R1:** the "Show" links were 10px and hard to hit; the gain glow ran under
+  its number; the worth dots did not follow the figures (now computed: gain
+  over the wait plus a climb, against the best); "a Beacon Lens" wrapped in
+  the wait column.
+- **R2:** buy labels overlapped each other; the callout covered the curve; the
+  plan's own line had no name.
+- **R3:** only one of the two series had its percentage; now drawn for the
+  Spellwright in her colours (every other frame is the Knight).
+
+### Findings for the design (not fixed: they need a decision)
+
+High:
+
+1. **Training contradicts "Skills off".** S1 and S2 leave skills out
+   ("can't be undone"), yet R1 and C rank "Train, then Cleave rank 4". A skill
+   point does nothing until it is spent, so training can only be weighed
+   together with what it buys: weighing training means forecasting a skill.
+   Either open question 1 is answered yes, or training leaves the list.
+2. **The answer is lost on the way to the Upgrades window.** Today "Use these
+   points" calls `riseFromMeditation`, which drops the meditation. With a
+   ranked list the player will want to buy the first, come back and look at
+   the second. Keep the last answer: reopening meditation shows it, marked
+   "made before you bought Edge 7" once the save has moved on.
+3. **Too many words for one idea.** Goal, intention, aim, target; weigh,
+   worth, gain. Proposed glossary for the UI: *What for* (the goal), *Aim* (a
+   goal with an end), *Gain*, *Wait*, *Worth*. "Intention" and "target" stay out
+   of the game's words.
+4. **Mixed units.** Floors (F7.6), "+0.8 rooms" and minutes on one screen.
+   Floors here have 1 to 4 rooms, so "a room" is not a steady unit to a
+   player. Proposed: say where it gets (F7.1 → F7.9) and draw the gain as the
+   glow bar, without the word "rooms".
+
+Medium:
+
+5. **Tap targets.** Close, Show, the sort words and the pills are 11 to 22px
+   text. The game is played on touch (tips open on a tap), so every control
+   needs a hit area of about 44px, padded where the text is small.
+6. **S1 sets the goal in two places** (the "go deeper" pill and the "Go deeper
+   means" row). The row should read as the pill's second half, worded for the
+   goal picked ("Experience means: a minute / until level 20").
+7. **S2 is dense** (some thirty controls). It fails "easy to use" as the first
+   screen; keep it only as a "More choices" fold under S1.
+8. **The worth dots are relative** to the best in the list; say so, or show
+   worth as a plain figure on tap. An upgrade that needs a boss drop or a
+   material from another tower has no wait to divide by: show where it drops
+   ("only in the Fangs") instead of a dash.
+9. **R2's labels crowd** where buys come close together (most in the first
+   20 minutes). Cluster them ("3 buys") with a tap to open.
+10. **Stale answers.** Every answer should carry what it was made on (level,
+    points, ranks) and say when that no longer holds.
+
+Low:
+
+11. **Small pixel labels** (#7d76a6 at 11px) over the scene are near the edge
+    of readable; keep them on hazed areas only.
+12. **Final stage words must fit** five stages at 11px in about 520px.
+13. **States not drawn:** nothing affordable within the look-ahead, everything
+    at its top, level 1 (no points), woken early, failed (no workers).
+14. **One stage size only.** Drawn at 1420x800; `stage.ts` lays out other
+    windows. R1's six-column table needs a narrow form (name and gain on one
+    line, wait and worth under it).
+
+## Feature audit: do the requirements cover the ask? (2026-12-07)
+
+| What was asked | Covered by | Verdict |
+|---|---|---|
+| Optimize for many things, stat points one of them | Goals: deeper, XP, gold, a material, an aim; points kept (the "Points" stage) | Covered, if materials get counted in forecasts (`Tally` has no drops yet) |
+| Which upgrades to target next, for a goal | Engine A, R1 | Covered for gear, levels and reforges; **skills and training wait on open question 1** |
+| Like the Idle Obelisk Monte Carlo calculators | A = ROI analyzer, B = pathfinder, C = odds | Partly: see the gaps below |
+| Built into the game, under meditation | Meditation screen, S1 to S3 | Covered |
+| Easy to use | S1, presets, last choices kept | Partly: no one-tap "what next?" yet (gap 6) |
+| A cost later | A place for it: the "N things to weigh · about N s" line by the begin button | Placed, not designed (as asked) |
+| Keep the present UI, at least for calculating | C | Covered for engine A; **engine B's calculating screen is not drawn** (gap 5) |
+| Setup before calculating | S1 to S3 | Covered |
+| Designs first | This file, the mockups | Covered |
+| Keep crucial data outside the context | This file, committed and pushed | Covered |
+
+Gaps, in order of how much they matter:
+
+1. **Nothing is bought while the player is away.** Every purchase is by hand,
+   and time away counts at most 10 minutes (`MAX_AWAY`). A path that buys at
+   every gate (engine B) is the path of a player who sits and watches. B needs
+   a second mode, "I'm away for an hour": nothing bought, points placed once,
+   which asks a different question: what to buy *before leaving*.
+2. **Upgrades compete for the same gold and materials.** Engine A weighs each
+   one alone, so it can rank two that cannot both be had, and a cheap buy that
+   delays a big one looks free. Fine for "the next buy"; for anything further
+   it is engine B's job. R1 should say "alone" and point to the path.
+3. **No upgrades weighed together.** Some only pay together (armor lines with
+   Bulwark, a look's rare and its rank). A "the top two together" row in A
+   would show it cheaply.
+4. **No way to try your own plan.** The Obelisk tools have a sandbox: the
+   player sets a few upgrades "as if bought" and sees the forecast. Here,
+   buying is immediate in the Upgrades window. "Weigh my plan" (the player
+   ticks a few upgrades, meditation plays them) would answer "is this worth
+   saving for?" directly.
+5. **Engine B's calculating screen is not drawn.** The ghosts would climb a
+   timeline (one ghost a journey) instead of the tower. It needs a frame
+   before B is built.
+6. **No one-tap path.** The most common question will be "what next, for what
+   I did last time?". Meditate could open on the last answer with "Again"
+   one tap away, skipping setup.
+7. **Which tower to climb.** S2 offers "any open tower" and
+   `docs/meditation-goals.md` measured that later the best XP tower is not the
+   newest, but the engines above do not say how towers are searched (A over
+   towers: scan each, a closer look at the best two).
+8. **No history.** The Obelisk tool keeps its runs to compare. Keeping the
+   last answer (UX finding 2) covers most of it; a short list of past answers
+   is optional.
+9. **Meditating stops the climb.** It is free today, but a Long or a path
+   meditation (30 s on a desktop, minutes on a phone) costs climbing time.
+   Either the climb goes on while it thinks (the answer arrives as a notice),
+   or that wait is part of the cost the owner will set.
+
+Out of scope on purpose: applying anything for the player, a gear score,
+the bot's buying rules in the game, the price.
+
 ## Open questions for the owner
 
 1. May meditation weigh **skill ranks and alterations** (it means forecasting
@@ -207,12 +348,21 @@ and R2/R3 on top once R1 plays well.
    player pick "biggest gain" vs "soonest"?
 5. One result screen with tabs (next buy / path / odds) or one at a time by
    the goal chosen?
+6. Should the climb go on while meditating (answer as a notice), or wait as
+   today? (Feature gap 9.)
+7. Should a path assume the player is there to buy at every gate, or offer
+   "I'm away for an hour" too? (Feature gap 1.)
+8. Wanted: "Weigh my plan", the player's own bundle as if bought? (Feature
+   gap 4.)
 
 ## Decisions log
 
 (Owner's answers and design choices, newest last, with the date.)
 
 - 2026-12-07: designs drawn; waiting on the owner.
+- 2026-12-07: owner asked for a UX/UI audit (no keyboard navigation), fixes to
+  glitches and alignment, and a feature audit; done, see the two audit
+  sections. Open questions 6 to 8 added from it.
 
 ## Build plan
 
