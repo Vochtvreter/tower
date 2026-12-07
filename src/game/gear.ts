@@ -38,7 +38,7 @@ import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run, Save } from './types';
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
-import { hero } from './character';
+import { boonOf, hero } from './character';
 
 /** Bands of ranks: one per tower. */
 const BANDS = TOWER_ORDER.length;
@@ -325,7 +325,7 @@ export function rareEvery(type: string): number {
  * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
  * with a rare drops it on 1 kill in `rareEvery` (an elite `ELITE_RARE` times
  * as often), and always by the `rareEvery`th kill without one. Chances grow
- * with the floor. Returns what dropped.
+ * with the floor and with luck (`boonOf`). Returns what dropped.
  */
 export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean): Record<string, number> {
   const c = hero(g);
@@ -342,7 +342,8 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
     return out;
   }
   const floors = TOWERS[run.towerId].floors.length;
-  const w = DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1);
+  // Luck makes commons and rares come more often (not the boss's drop, nor the rare's pity).
+  const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck'));
   if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
   else if (rand(g) < w / DROP_COMMON) add(common, 1);
   if (rare) {

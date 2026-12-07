@@ -5,12 +5,15 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
+  boonAt,
+  boonCurve,
   currentRoom,
+  pointsOwned,
   hero,
   heroStats,
   hitHere,
@@ -30,8 +33,8 @@ import {
   upgradesReady,
   weighedStats,
 } from '../game/sim';
-import type { StatId } from '../game/types';
-import { STAT_IDS } from '../game/types';
+import type { PointId } from '../game/types';
+import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
 import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
@@ -214,7 +217,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
   const looks = looksOf((p) => lookOf(c, p));
-  const place = (stat: StatId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
+  const place = (stat: PointId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
+  const owned = pointsOwned(c);
   return (
     <div class="upg-char">
       <section class="upg-card">
@@ -292,6 +296,40 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <span class="fs16">
                   <span class="dim">next point</span> <span class="hi">+{statText(s, gain)}</span>
                 </span>
+              </span>
+              <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
+                −
+              </button>
+              <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${info.name}`} onClick={() => place(s, 1)}>
+                +
+              </button>
+            </div>
+          );
+        })}
+        {BOON_IDS.map((s) => {
+          const info = STAT_INFO[s];
+          const pts = c.points[s];
+          const now = boonAt(s, pts, owned);
+          const gain = boonAt(s, pts + 1, owned) - now;
+          const knee = Math.floor(boonCurve(s).knee * owned);
+          const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+          return (
+            <div class="upg-well upg-stat" key={s}>
+              <i class="upg-swatch" style={{ background: info.color }} />
+              <span
+                class="upg-col upg-statname"
+                {...tipProps(info.name, `${info.hint} Each point adds less than the one before, and points past a third of all yours (${knee} of ${owned} now) add nothing. Points move freely.`)}
+              >
+                <span class="fs22">{info.name}</span>
+                <span class="dim fs16">
+                  {pts} {pts === 1 ? 'point' : 'points'} · {BOON_GIVES[s]}
+                </span>
+              </span>
+              <span class="upg-col upg-statval">
+                <span class="fs26" style={{ color: info.color }}>
+                  +{pct(now)}
+                </span>
+                <span class="fs16">{gain > 0.0005 ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : <span class="dim">a point more adds nothing</span>}</span>
               </span>
               <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
                 −

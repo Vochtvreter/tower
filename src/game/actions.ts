@@ -5,8 +5,8 @@
  */
 
 import { POINTS_PER_LEVEL, pointsText, xpToNext, trainCost } from './data';
-import type { Build, ClassId, Game, StatId } from './types';
-import { STAT_IDS } from './types';
+import type { Build, ClassId, Game, PointId } from './types';
+import { POINT_IDS } from './types';
 import { learnProblem, rankOf, skillRankProblem, tidySkills, trainProblem } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
 import { pushLog, statsAt } from './run';
@@ -45,7 +45,7 @@ export function chooseClass(g: Game, classId: ClassId) {
   g.run = null;
 }
 
-export function allocate(g: Game, stat: StatId, delta: 1 | -1): boolean {
+export function allocate(g: Game, stat: PointId, delta: 1 | -1): boolean {
   const c = hero(g);
   if (delta > 0 && unspentPoints(c) <= 0) return false;
   if (delta < 0 && c.points[stat] <= 0) return false;
@@ -92,8 +92,8 @@ export function learn(g: Game, skillId: string): string | null {
 /** Why a build cannot be put on, in words for the player, or null if it can. */
 export function buildProblem(g: Game, build: Build): string | null {
   const c = hero(g);
-  const spent = STAT_IDS.reduce((n, s) => n + build.points[s], 0);
-  if (STAT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
+  const spent = POINT_IDS.reduce((n, s) => n + build.points[s], 0);
+  if (POINT_IDS.some((s) => !Number.isInteger(build.points[s]) || build.points[s] < 0)) return 'Stat points must be whole numbers.';
   if (spent > (c.level - 1) * POINTS_PER_LEVEL) return 'That spends more stat points than you have.';
   return null;
 }

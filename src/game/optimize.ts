@@ -9,8 +9,8 @@ import { POINTS_PER_LEVEL } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
 import { hero } from './sim';
-import type { Build, Game, Save, StatId } from './types';
-import { STAT_IDS } from './types';
+import type { Build, Game, PointId, Save } from './types';
+import { POINT_IDS, STAT_IDS } from './types';
 
 /**
  * Meditation: thousands of imagined climbs that look for a better build, for
@@ -37,7 +37,7 @@ import { STAT_IDS } from './types';
  * the meditation screen puts into words.
  */
 
-export type Points = Record<StatId, number>;
+export type Points = Record<PointId, number>;
 /**
  * What meditation looks for: the deepest climbs (`depth`), or the most
  * experience (`xp`) or gold (`gold`) a minute, the wait at the gate counted.
@@ -46,6 +46,17 @@ export type Points = Record<StatId, number>;
  * experience.
  */
 export type Goal = 'depth' | 'xp' | 'gold';
+
+/**
+ * The stats a search moves points among for a goal: the four that fight, and
+ * the goal's own boon (wisdom for experience, luck for gold). The other boon
+ * does nothing for the goal, so the search leaves it at none.
+ */
+export function searchIds(goal: Goal = 'depth'): PointId[] {
+  if (goal === 'xp') return [...STAT_IDS, 'wisdom'];
+  if (goal === 'gold') return [...STAT_IDS, 'luck'];
+  return [...STAT_IDS];
+}
 
 /** A forecast's figure for a goal, with its standard error. */
 export function goalFigure(f: Forecast, goal: Goal = 'depth'): [value: number, error: number] {
@@ -65,7 +76,7 @@ export type Why =
   | { kind: 'start' }
   | { kind: 'scan' }
   | { kind: 'close' }
-  | { kind: 'move'; from: StatId; to: StatId; step: number }
+  | { kind: 'move'; from: PointId; to: PointId; step: number }
   | { kind: 'final' };
 
 /** Climbs the search needs played for one build: `climbs` of them, from climb number `from`. */
@@ -132,41 +143,44 @@ const FINAL_FROM = 1_000_000;
 /** Below this many splits in all, every one of them is tried. */
 const EVERY_SPLIT_UNDER = 40;
 
-const pointsKey = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
-const total = (p: Points) => STAT_IDS.reduce((n, s) => n + p[s], 0);
+const pointsKey = (p: Points) => POINT_IDS.map((s) => p[s]).join(',');
+const total = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
+const none = (): Points => Object.fromEntries(POINT_IDS.map((s) => [s, 0])) as Points;
 const climbsFor = (base: number, scale = 1, least = 4) => Math.max(least, Math.round(base * scale));
 
-/** Every way to put `budget` points into the four stats. */
-export function everySplit(budget: number): Points[] {
+/** Every way to put `budget` points into the stats `ids` (the four that fight unless told), first stat first. */
+export function everySplit(budget: number, ids: PointId[] = STAT_IDS): Points[] {
   const out: Points[] = [];
-  for (let h = budget; h >= 0; h--)
-    for (let a = budget - h; a >= 0; a--)
-      for (let p = budget - h - a; p >= 0; p--) out.push({ health: h, armor: a, power: p, speed: budget - h - a - p });
+  const fill = (i: number, left: number, p: Points) => {
+    if (i === ids.length - 1) out.push({ ...p, [ids[i]]: left });
+    else for (let n = left; n >= 0; n--) fill(i + 1, left - n, { ...p, [ids[i]]: n });
+  };
+  fill(0, budget, none());
   return out;
 }
 
-/** The splits in quarters of `budget` (35 of them), rounded to whole points; some fall together when the budget is small. */
-export function quarterSplits(budget: number): Points[] {
+/** The splits in quarters of `budget` among `ids` (35 of them for four stats, 70 for five), rounded to whole points; some fall together when the budget is small. */
+export function quarterSplits(budget: number, ids: PointId[] = STAT_IDS): Points[] {
   const out = new Map<string, Points>();
-  for (const q of everySplit(4)) {
-    const exact = STAT_IDS.map((s) => (budget * q[s]) / 4);
+  for (const q of everySplit(4, ids)) {
+    const exact = ids.map((s) => (budget * q[s]) / 4);
     const whole = exact.map(Math.floor);
     let left = budget - whole.reduce((a, b) => a + b, 0);
     // What rounding leaves goes to the biggest remainders, first stat first on a tie.
     const order = exact.map((x, i) => [x - whole[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     for (const [, i] of order) if (left-- > 0) whole[i]++;
-    const p = Object.fromEntries(STAT_IDS.map((s, i) => [s, whole[i]])) as Points;
+    const p = { ...none(), ...Object.fromEntries(ids.map((s, i) => [s, whole[i]])) } as Points;
     out.set(pointsKey(p), p);
   }
   return [...out.values()];
 }
 
-/** Every split `step` points away from `p`: `step` points moved from one stat to another. */
-function neighbours(p: Points, step: number): { points: Points; from: StatId; to: StatId }[] {
-  const out: { points: Points; from: StatId; to: StatId }[] = [];
-  for (const from of STAT_IDS) {
+/** Every split `step` points away from `p`: `step` points moved from one stat to another of `ids` (from any stat holding them, so points in a stat the goal has no use for can leave it). */
+function neighbours(p: Points, step: number, ids: PointId[]): { points: Points; from: PointId; to: PointId }[] {
+  const out: { points: Points; from: PointId; to: PointId }[] = [];
+  for (const from of POINT_IDS) {
     if (p[from] < step) continue;
-    for (const to of STAT_IDS) if (to !== from) out.push({ points: { ...p, [from]: p[from] - step, [to]: p[to] + step }, from, to });
+    for (const to of ids) if (to !== from) out.push({ points: { ...p, [from]: p[from] - step, [to]: p[to] + step }, from, to });
   }
   return out;
 }
@@ -263,7 +277,8 @@ export function* searchPoints(budget: number, start: Points, options: SearchOpti
   const at = (points: Points, why: Why): Try => ({ points, why });
   const startTry = at(start, { kind: 'start' });
   const startFull = total(start) === budget;
-  const every = everySplit(budget);
+  const ids = searchIds(options.goal);
+  const every = everySplit(budget, ids);
   const walking = every.length >= EVERY_SPLIT_UNDER;
   let here: Try;
 
@@ -272,7 +287,7 @@ export function* searchPoints(budget: number, start: Points, options: SearchOpti
     here = startTry;
   } else {
     // A first look at a spread of splits, or every split when there are only a few.
-    const spread = (walking ? quarterSplits(budget) : every).map((p) => at(p, { kind: 'scan' }));
+    const spread = (walking ? quarterSplits(budget, ids) : every).map((p) => at(p, { kind: 'scan' }));
     yield* trials.play(startFull ? [startTry, ...spread] : spread, scan, [0, 0.15]);
     const leaders = trials.best(spread).slice(0, KEEP).map((t) => at(t.points, { kind: 'close' }));
     yield* trials.play(leaders, close, [0.15, 0.22]);
@@ -287,7 +302,7 @@ export function* searchPoints(budget: number, start: Points, options: SearchOpti
     for (let moves = 0; step >= 1 && moves < MAX_MOVES; moves++) {
       const from = 0.22 + (0.63 * round) / rounds;
       const span: [number, number] = [from, from + 0.63 / rounds / 2];
-      const near = neighbours(here.points, step).map((n) => at(n.points, { kind: 'move', from: n.from, to: n.to, step }));
+      const near = neighbours(here.points, step, ids).map((n) => at(n.points, { kind: 'move', from: n.from, to: n.to, step }));
       yield* trials.play(near, scan, span);
       yield* trials.play(trials.best(near).slice(0, KEEP_NEAR), close, [span[1], span[1]]);
       const best = trials.best([here, ...near.filter((t) => trials.climbs(t.points) >= close)])[0];

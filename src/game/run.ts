@@ -46,7 +46,7 @@ import type { TowerDef, TowerRule } from './data';
 import type { ActKind, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
 import { pick, rand, spread } from './random';
 import { skillNumbers, uses } from './skills';
-import { hero } from './character';
+import { boonOf, hero } from './character';
 import { heroStats } from './stats';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
@@ -301,7 +301,7 @@ export function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome));
+  const reward = Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck')));
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -377,10 +377,13 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   }
 }
 
-/** Experience is banked; the player spends it (`levelUp`). */
-export function gainXp(g: Game, run: Run, amount: number) {
-  hero(g).xp += amount;
-  run.xp += amount;
+/** Experience is banked; the player spends it (`levelUp`). Wisdom adds to it. Returns what was gained. */
+export function gainXp(g: Game, run: Run, amount: number): number {
+  const c = hero(g);
+  const gained = Math.round(amount * (1 + boonOf(c, 'wisdom')));
+  c.xp += gained;
+  run.xp += gained;
+  return gained;
 }
 
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */

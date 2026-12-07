@@ -18,6 +18,8 @@
 //                   checkpoints (default on)
 //   --power on|off  where each tower's progress comes from: its levels or its
 //                   gear (default on; the first --power-seeds journeys, 3)
+//   --boons on|off  wisdom and luck at the same checkpoints: none, a sixth, a
+//                   third and every point in each (default on)
 //   --climbs N      forecast climbs per split, skill purchase or power check
 //                   (default 30)
 //   --workers N     threads (default: one per core)
@@ -45,6 +47,7 @@ if (!isMainThread) {
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
       else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
+      else if (job.kind === 'boons') parentPort.postMessage(p.sweepBoons(job.checkpoint, job.climbs));
       else {
         const splits = job.mode === 'dumps' ? [[1, 1, 1, 1], ...p.dumpSplits()] : p.quarterSplits();
         parentPort.postMessage(p.sweepSplits(job.checkpoint, job.climbs, splits));
@@ -71,6 +74,7 @@ function options() {
     sweep: opt('--sweep', 'full'),
     skills: opt('--skills', 'on'),
     power: opt('--power', 'on'),
+    boons: opt('--boons', 'on'),
     powerSeeds: +opt('--power-seeds', 3),
     climbs: +opt('--climbs', 30),
     workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
@@ -147,6 +151,12 @@ async function main() {
   if (o.power !== 'off') {
     const powerJobs = p.powerJobs(journeys, o.powerSeeds).map(([entry, top]) => ({ kind: 'power', entry, top, climbs: o.climbs }));
     extras.power = await runAll(powerJobs, workers, progress('power checks', powerJobs.length));
+    process.stderr.write('\n');
+  }
+  if (o.boons !== 'off') {
+    const first = p.journeySeed(0);
+    const boonJobs = journeys.filter((j) => j.seed === first).flatMap((j) => j.checkpoints.map((checkpoint) => ({ kind: 'boons', checkpoint, climbs: o.climbs })));
+    extras.boons = await runAll(boonJobs, workers, progress('wisdom and luck', boonJobs.length));
     process.stderr.write('\n');
   }
   await Promise.all(workers.map((w) => w.terminate()));

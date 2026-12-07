@@ -6,9 +6,9 @@
 
 import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { SkillId } from './data';
-import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, rankUp, reforge, skillPoints, skillPointsInAll, skillRankProblem, step, train, unspentPoints } from './sim';
+import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, rankUp, reforge, skillPoints, skillPointsInAll, skillRankProblem, step, pointsOwned, train, unspentPoints } from './sim';
 import type { Character, ClassId, Game, StatId } from './types';
-import { PIECES, STAT_IDS } from './types';
+import { PIECES, POINT_IDS, STAT_IDS } from './types';
 
 /**
  * How the bot spreads its points, round and round, by tower (towers it does not
@@ -162,10 +162,11 @@ export function manage(g: Game) {
   const c = hero(g);
   spendXp(g);
   spendSkillPoints(g);
-  // Spread every point the way this tower's order says (points move freely).
-  const total = c.points.health + c.points.armor + c.points.power + c.points.speed + unspentPoints(c);
-  const target = spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total);
-  for (const stat of STAT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
+  // Spread every point the way this tower's order says (points move freely). Wisdom and luck
+  // get none: the pacing is tuned without them (docs/wisdom-luck.md).
+  const total = pointsOwned(c);
+  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total), wisdom: 0, luck: 0 };
+  for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of STAT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
 }

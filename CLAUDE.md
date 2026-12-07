@@ -214,13 +214,25 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
+  `c.points` and a `Build` hold all six) take points but do not fight:
+  wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor
+  reward and the common and rare drop chances (not boss drops or the rare's
+  pity). `boonAt` / `boonOf` in `character.ts`: a share of every point the
+  levels gave (`pointsOwned`, placed or not), worth less for each point and
+  nothing past the knee (`WISDOM_KNEE`, `LUCK_KNEE`, a third; `*_MAX` 25%).
+  This is what keeps a dump into one from being the answer to "experience a
+  minute": a straight bonus a point was measured and cannot be both worth
+  taking and short of a dump (`docs/wisdom-luck.md`). `npm run balance`
+  checks a dump never wins (`sweepBoons`). The Weighing does not weigh them,
+  and the bot leaves them at 0, so pacing is tuned without them.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
   does (see `simulate`).
 - Meditation (`src/game/optimize.ts`, `src/meditating.ts`, `src/ui/Meditation.tsx`)
   is the one place the game looks for a build for the player: stat points
-  (`searchPoints`), for a goal the player picks (`Goal`: deeper,
+  (`searchPoints`; the four stats and the goal's own boon, `searchIds`), for a goal the player picks (`Goal`: deeper,
   experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the
   climb waits while `ui.meditation` is set; the main screen underneath is

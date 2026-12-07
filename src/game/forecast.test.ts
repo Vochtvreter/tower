@@ -42,7 +42,7 @@ describe('forecast', () => {
     const g = atGate();
     hero(g).level = 3;
     const before = JSON.stringify(g.save);
-    forecast(g.save, { build: buildOf(g, { points: { health: 0, armor: 0, power: 2, speed: 0 } }) });
+    forecast(g.save, { build: buildOf(g, { points: { health: 0, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 } }) });
     expect(JSON.stringify(g.save)).toBe(before);
   });
 
@@ -74,6 +74,20 @@ describe('forecast', () => {
     expect(tally.xp[0]).toBe(result.xp);
   });
 
+  it('counts the materials a climb drops as a real climb does', () => {
+    const g = atGate();
+    raise(g, 8);
+    const tally = simulate(g.save, { climbs: 1 });
+    g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
+    g.save.autoClimb = false;
+    enterTower(g);
+    beginClimb(g);
+    while (g.run!.phase !== 'gate') step(g, 0.05);
+    // The climber had none before.
+    expect(Object.keys(tally.mats).length).toBeGreaterThan(0);
+    expect(tally.mats).toEqual(hero(g).mats);
+  });
+
   it('forecasts further with the gear raised', () => {
     const g = atGate();
     const now = forecast(g.save);
@@ -85,7 +99,7 @@ describe('forecast', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0 } };
+    const build: Build = { points: { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 } };
     const tried = forecast(g.save, { build });
     expect(tried).not.toEqual(forecast(g.save));
     c.points = build.points;
@@ -165,6 +179,7 @@ describe('forecast', () => {
     for (const key of ['depth', 'seconds', 'goldPerMinute', 'xpPerMinute', 'depthError', 'secondsError', 'goldError', 'xpError'] as const) {
       expect(parts[key]).toBeCloseTo(whole[key], 8);
     }
+    for (const [m, n] of Object.entries(whole.matsPerMinute)) expect(parts.matsPerMinute[m]).toBeCloseTo(n, 8);
   });
 
   it('plays different climbs in each batch', () => {
@@ -229,11 +244,11 @@ describe('buildKey', () => {
     const g = atGate();
     const c = hero(g);
     c.level = 3;
-    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0 } };
+    const build: Build = { points: { health: 0, armor: 1, power: 1, speed: 0, wisdom: 0, luck: 0 } };
     const tried = buildKey(c, 'crooked', build);
     expect(tried).not.toBe(buildKey(c, 'crooked'));
     // Put the points together in another order than they are listed in.
-    c.points = { speed: 0, power: 1, armor: 1, health: 0 };
+    c.points = { speed: 0, power: 1, armor: 1, health: 0, wisdom: 0, luck: 0 };
     expect(buildKey(c, 'crooked')).toBe(tried);
   });
 

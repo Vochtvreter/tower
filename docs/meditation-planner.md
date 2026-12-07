@@ -22,8 +22,12 @@ decisions log below current with every step, and commit it with the step.
   measured in `docs/wisdom-luck.md` (a bonus that tapers and stops at a third
   of the points, so a dump never wins). Being built first, since meditation
   must weigh them; then the build plan below.
-- Next: wisdom and luck (their doc's "What it touches"), then build by the
-  plan, step by step, each step with its tests, ticking the steps off here. `main` is
+- Wisdom and luck are in (save version 13, Character page rows, meditation
+  moves the goal's own one, `npm run balance` checks no dump wins). Build
+  step 1 (drops in forecasts) came with them.
+- Next: build step 2 onward, step by step, each step with its tests,
+  ticking the steps off here. Points in `Points`/`Build` are now
+  `Record<PointId, number>` (six keys). `main` is
   merged (19ede34).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
   refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
@@ -458,7 +462,7 @@ commit; tick it here in the same commit. Layers: everything that judges or
 imagines an upgrade lives in `src/game/` (plain data, no DOM); the UI imports
 it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
 
-1. [ ] **Drops in forecasts.** `Tally` gains `mats: Record<string, number>`
+1. [x] **Drops in forecasts.** (Done with wisdom and luck: `Tally.mats`, `Forecast.matsPerMinute`.) `Tally` gains `mats: Record<string, number>`
    (what the climbs gathered, from `c.mats` before and after, in
    `simulate`), summed by `merge`; `summarize` gives each a minute. Tests:
    a forecast's drops match a real climb's on the same seed.

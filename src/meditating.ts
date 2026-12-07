@@ -11,7 +11,7 @@ import { MEDITATION_SCALE, goalScore, searchBudget, searchPoints } from './game/
 import type { Goal, Points, SearchResult, SearchStep, Why } from './game/optimize';
 import { applyBuild, hero, touchGate } from './game/sim';
 import type { Build, Save } from './game/types';
-import { STAT_IDS } from './game/types';
+import { POINT_IDS } from './game/types';
 import { act, game, notifySoon, openUpgrades, ui } from './store';
 
 /**
@@ -66,7 +66,7 @@ export interface Meditation {
   hurried: boolean;
 }
 
-const keyOf = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
+const keyOf = (p: Points) => POINT_IDS.map((s) => p[s]).join(',');
 
 /** The meditation under way or just finished, if any. */
 export let meditation: Meditation | null = null;

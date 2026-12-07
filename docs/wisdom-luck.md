@@ -72,7 +72,22 @@ A third and 25% is the line.)
   answer says how much of either is worth it.
 - The bot leaves them at 0 for now, so the pacing and progression figures
   are unchanged; a progression rule checks that putting every point in one of
-  them never beats the best split for its goal.
+  them never beats the best split for its goal (`sweepBoons`: none, a sixth,
+  a third and all, the rest in the best of the bot's proportions, even, all
+  power or all speed; the bot's alone flattered the dump in the Knight's
+  Ziggurat, where the Weighing turns his lean against him).
+
+## Measured in the game (2026-12-07, `npm run balance`, seed 0)
+
+Each against none, the goal a minute:
+
+- A sixth to a third of the points in wisdom: +11 to +24% experience
+  (Crooked Spire up to +23% with one or two points); luck +6 to +22% gold.
+- Every point in it: −21 to +14%, never the best at any checkpoint (no
+  `build` failure).
+- Meditation, Knight level 22 in the Crooked Spire, for experience: 7 of 21
+  points in wisdom (the knee) and 13 in speed, 4,617 XP a minute against
+  4,116 for the build it started from.
 
 ## Open
 

@@ -21,7 +21,7 @@ function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 600) {
 function standoff(g: Game) {
   const c = hero(g);
   c.level = LEVEL_CAP;
-  c.points = { health: LEVEL_CAP - 1, armor: 0, power: 0, speed: 0 };
+  c.points = { health: LEVEL_CAP - 1, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 };
   beginClimb(g);
   runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
   const e = g.run!.enemy!;
@@ -116,7 +116,7 @@ describe('the Weighing (the Hanging Ziggurat)', () => {
     const g = at('ziggurat');
     const c = hero(g);
     c.level = 7;
-    c.points = { health: 3, armor: 1, power: 2, speed: 0 };
+    c.points = { health: 3, armor: 1, power: 2, speed: 0, wisdom: 0, luck: 0 };
     const plain = heroStats(c);
     const weighed = heroStats(c, 'weighing');
     expect(weighed.maxHp).toBe(Math.round(plain.maxHp * (1 + WEIGH)));
@@ -125,7 +125,7 @@ describe('the Weighing (the Hanging Ziggurat)', () => {
     expect(weighed.power).toBe(plain.power);
     expect(statsAt(g)).toEqual(weighed);
     // An even split is weighed as it is.
-    c.points = { health: 1, armor: 1, power: 1, speed: 1 };
+    c.points = { health: 1, armor: 1, power: 1, speed: 1, wisdom: 0, luck: 0 };
     expect(heroStats(c, 'weighing')).toEqual(heroStats(c));
   });
 });
@@ -173,7 +173,7 @@ describe('the forecast', () => {
         const g = at(id, classId, 7);
         const c = hero(g);
         c.level = 30;
-        c.points = classId === 'knight' ? { health: 12, armor: 9, power: 6, speed: 2 } : { health: 8, armor: 3, power: 13, speed: 5 };
+        c.points = classId === 'knight' ? { health: 12, armor: 9, power: 6, speed: 2, wisdom: 0, luck: 0 } : { health: 8, armor: 3, power: 13, speed: 5, wisdom: 0, luck: 0 };
         const one = forecast(g.save, { climbs: 1, towerId: id });
         g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
         g.save.autoClimb = false;
@@ -194,7 +194,7 @@ describe('the forecast', () => {
       const g = at(id, 'spellwright', 7);
       const c = hero(g);
       c.level = 22;
-      c.points = { health: 8, armor: 3, power: 7, speed: 3 };
+      c.points = { health: 8, armor: 3, power: 7, speed: 3, wisdom: 0, luck: 0 };
       const tower = TOWERS[id];
       const rule = tower.rule;
       const withRule = forecast(g.save, { climbs: 10, towerId: id });

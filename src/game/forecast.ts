@@ -6,7 +6,7 @@
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
 import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Build, Character, Game, Save } from './types';
-import { PIECES, STAT_IDS } from './types';
+import { PIECES, POINT_IDS } from './types';
 
 /**
  * Forecasts: play the next climb ahead of time on a copy of the save, to show
@@ -33,6 +33,8 @@ export interface Tally {
   elapsed: number;
   /** How many climbs ended in each room, in climbing order, with clears counted in one extra slot at the end. */
   ends: number[];
+  /** Materials dropped in all the climbs, by material. */
+  mats: Record<string, number>;
 }
 
 export interface Forecast {
@@ -61,6 +63,8 @@ export interface Forecast {
   secondsError: number;
   goldError: number;
   xpError: number;
+  /** Each material dropped per minute of game time, counting the wait at the gate. */
+  matsPerMinute: Record<string, number>;
 }
 
 export interface SimulateOptions {
@@ -94,7 +98,7 @@ export function buildKey(c: Character, towerId: string, build?: Build | null): s
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
   // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.reforged[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.reforged[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -119,7 +123,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
   const frozen = JSON.stringify(save);
-  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0) };
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0), mats: {} };
 
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
@@ -131,6 +135,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     }
     const goldBefore = g.save.gold;
     const xpBefore = xpEarned(c.level, c.xp);
+    const matsBefore = { ...c.mats };
 
     // The UI only asks about the tower the climber stands at; anything else is a mistake to report plainly.
     if (!enterTower(g, towerId)) throw new Error(`Cannot forecast ${towerId}: no class chosen, or the tower is not open yet.`);
@@ -156,6 +161,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
     add(tally.gold, g.save.gold - goldBefore);
     add(tally.xp, xpEarned(hero(g).level, hero(g).xp) - xpBefore);
+    for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
     tally.elapsed += t + T_GATE;
   }
   return tally;
@@ -174,6 +180,7 @@ export function merge(a: Tally, b: Tally): Tally {
     xp: sum(a.xp, b.xp),
     elapsed: a.elapsed + b.elapsed,
     ends: a.ends.map((n, i) => n + b.ends[i]),
+    mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
   };
 }
 
@@ -200,6 +207,7 @@ export function summarize(t: Tally): Forecast {
     secondsError: errorOf(t.seconds, t.climbs),
     goldError: errorOf(t.gold, t.climbs) / minutesEach,
     xpError: errorOf(t.xp, t.climbs) / minutesEach,
+    matsPerMinute: Object.fromEntries(Object.entries(t.mats).map(([m, n]) => [m, n / t.climbs / minutesEach])),
   };
 }
 

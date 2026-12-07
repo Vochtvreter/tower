@@ -11,7 +11,7 @@ import { goalScore, meditationProblem, searchBudget } from '../game/optimize';
 import type { Goal, Points, Why } from '../game/optimize';
 import { hero, towerOpen } from '../game/sim';
 import type { ClassId } from '../game/types';
-import { STAT_IDS } from '../game/types';
+import { POINT_IDS, STAT_IDS } from '../game/types';
 import { SHOW_SECONDS, addClimbs, beginMeditation, bestSoFar, chooseMeditation, meditation, riseFromMeditation, showMeditationChoices, useMeditationPoints, wakeMeditation } from '../meditating';
 import type { Depth, Meditation, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
@@ -104,8 +104,12 @@ const SHORT: Record<string, string> = {
   armor: 'A',
   power: 'P',
   speed: 'S',
+  wisdom: 'W',
+  luck: 'L',
 };
-const splitText = (p: Points) => STAT_IDS.map((s) => `${SHORT[s]}${p[s]}`).join(' ');
+/** The stats a build shows: the four that fight, and wisdom or luck when it holds some. */
+const shownIds = (...builds: Points[]) => POINT_IDS.filter((s) => (STAT_IDS as string[]).includes(s) || builds.some((p) => p[s] > 0));
+const splitText = (p: Points) => shownIds(p).map((s) => `${SHORT[s]}${p[s]}`).join(' ');
 const mean = (t: Tally) => t.depth[0] / t.climbs;
 /** How sure an average is: about 95% of the time the true one is within this many rooms. */
 const spread = (t: Tally) => (t.climbs < 2 ? 3 : 1.96 * Math.sqrt(Math.max(0.0001, t.depth[1] / t.climbs - mean(t) ** 2) / t.climbs));
@@ -622,7 +626,7 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
             <div key={t.key} class={`med-row ${isBest || isStart ? 'lit' : ''}`}>
               <i class="here" style={css({ opacity: shown?.key === t.key && !done ? 1 : 0 })} />
               <span class="strip">
-                {STAT_IDS.map((s) => (
+                {POINT_IDS.map((s) => (
                   <i
                     key={s}
                     style={css({
@@ -698,14 +702,14 @@ function Vision({ m, p, done }: { m: Meditation; p: Shown; done: boolean }) {
   );
 }
 
-const keyFor = (p: Points) => STAT_IDS.map((s) => p[s]).join(',');
+const keyFor = (p: Points) => POINT_IDS.map((s) => p[s]).join(',');
 
-/** A build as four stat glyphs, each with how far it moved from `against`. */
+/** A build as stat glyphs (the four that fight, and wisdom or luck when either build holds some), each with how far it moved from `against`. */
 function BuildGlyphs({ points, against }: { points: Points; against: Points | null }) {
   return (
     <div class="med-glyphs">
       <div>
-        {STAT_IDS.map((s) => {
+        {shownIds(points, ...(against ? [against] : [])).map((s) => {
           const d = against ? points[s] - against[s] : 0;
           return (
             <span key={s}>
@@ -723,7 +727,7 @@ function BuildGlyphs({ points, against }: { points: Points; against: Points | nu
 function Found({ m }: { m: Meditation }) {
   const c = hero(game);
   const r = m.result!;
-  const better = r.better && STAT_IDS.some((s) => r.points[s] !== m.start.points[s]);
+  const better = r.better && POINT_IDS.some((s) => r.points[s] !== m.start.points[s]);
   return (
     <>
       <span class="med-head-small">{c.name} wakes</span>

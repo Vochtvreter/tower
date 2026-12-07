@@ -84,6 +84,12 @@ you shop.
     hits glance off.
   - **Speed**: hits per second, and skills come back a little sooner too, by the
     fourth root of how much faster you are than your class's base speed.
+  - **Wisdom** and **luck** take points too but do not fight: wisdom adds to
+    the experience you gain, luck to your gold and to how often materials
+    drop (not a boss's). Each point adds less than the one before, up to 25%
+    when a third of all your points are in it, and nothing past that, so the
+    best build for experience or gold puts some of its points there and never
+    all of them (`docs/wisdom-luck.md`).
 
   After the first 5 seconds of a fight, enemies hit 6% harder for every
   second it lasts, up to twice as hard, so ending fights
@@ -171,7 +177,8 @@ you shop.
   it, so upgrading never hides a fall.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that look for a better
-  split of the stat points, for a tower of the player's choosing and as deeply as they like
+  split of the stat points (wisdom too when it looks for experience, luck for
+  gold), for a tower of the player's choosing and as deeply as they like
   (brief, deep, long). It is a Monte Carlo search: every build it tries is
   judged by simulated climbs on the same dice as every other, starting from a
   scan of the splits in quarters and walking from the best by moving points

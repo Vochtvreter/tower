@@ -80,6 +80,9 @@ export const ART: Record<string, Art> = {
   armor: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffc94a', 'M5 2h2v7h-2zM2 4h8v1h-8z']] },
   power: { size: 12, layers: [['#eef3fa', 'M5 0h1v8h-1z'], ['#9fb0c9', 'M6 1h1v7h-1z'], ['#ffc94a', 'M3 8h6v1h-6zM5 11h2v1h-2z'], ['#8a5a3c', 'M5 9h2v2h-2z']] },
   speed: { size: 12, layers: [['#8be05c', BOLT]] },
+  // An open book, and a lucky star.
+  wisdom: { size: 12, layers: [['#efe6ff', 'M1 3h4v7h-4zM7 3h4v7h-4z'], ['#b08cff', 'M2 2h3v1h-3zM7 2h3v1h-3zM2 5h2v1h-2zM8 5h2v1h-2zM2 7h2v1h-2zM8 7h2v1h-2z'], ['#6a4cc0', 'M5 3h2v8h-2z']] },
+  luck: { size: 12, layers: [['#ff9ad5', 'M5 0h2v4h-2zM5 8h2v4h-2zM0 5h4v2h-4zM8 5h4v2h-4zM4 4h4v4h-4z'], ['#ffe0f2', 'M5 5h2v2h-2z'], ['#ff9ad5', 'M9 1h1v1h-1zM1 10h1v1h-1z']] },
   crit: { size: 12, layers: [['#ffd166', 'M5 0h2v4h-2zM5 8h2v4h-2zM0 5h4v2h-4zM8 5h4v2h-4zM4 4h4v4h-4zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#fff3c4', 'M5 5h2v2h-2z']] },
   regen: { size: 12, layers: [['#3fe0c5', 'M5 2h2v8h-2zM2 5h8v2h-8z'], ['#9ff7e6', 'M5 2h1v3h-1zM2 5h3v1h-3z']] },
 

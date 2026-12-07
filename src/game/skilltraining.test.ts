@@ -458,7 +458,7 @@ describe('a build', () => {
     rankUp(g, 'bash');
     learn(g, 'rend');
     const before = JSON.stringify([c.skills, c.skillRanks, c.trained]);
-    const build = { points: { health: 1, armor: 0, power: 1, speed: 0 } };
+    const build = { points: { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 } };
     expect(buildProblem(g, build)).toBeNull();
     expect(applyBuild(g, build)).toBe(true);
     expect(c.points).toEqual(build.points);
@@ -793,7 +793,7 @@ describe('the moves a climb reports', () => {
     const g = leveled(classId, level);
     hero(g).skills = tidySkills(classId, learned);
     // Sturdy enough to climb for a while, at a high level.
-    if (level >= 40) hero(g).points = { health: 60, armor: 20, power: 37, speed: 0 };
+    if (level >= 40) hero(g).points = { health: 60, armor: 20, power: 37, speed: 0, wisdom: 0, luck: 0 };
     const kinds = new Set<string>();
     beginClimb(g);
     for (let t = 0; t < 240 && g.run!.phase !== 'gate'; t += 0.05) {
