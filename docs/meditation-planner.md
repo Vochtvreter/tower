@@ -50,6 +50,11 @@ decisions log below current with every step, and commit it with the step.
   `advance` in `loop.ts`; also `redraw`, `saving` (`act`), `tips`, `camera`,
   `upgrades`, `actions`). Code outside `src/store/` imports only from
   `store.ts`, a test checks it, so add new names to its export list.
+- **Round 2 (2026-12-07, after the merge to main): the shopping list.** The
+  owner found the setup and the answer hard to read. Redesigned as a shopping
+  list (section "Round 2"; mockups in
+  `docs/designs/meditation-planner/shopping-list.html`). **Waiting for the
+  owner to look at the mockups before building.**
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
@@ -428,6 +433,46 @@ the bot's buying rules in the game, the price.
 8. Wanted: "Weigh my plan", the player's own bundle as if bought? (Feature
    gap 4.)
 
+## Round 2: the shopping list (mockups 2026-12-07)
+
+The owner, after playing the simple version: pick a goal, and the Monte Carlo
+gives a **shopping list**: the stat moves and the upgrades (level, skill, gear)
+that help reach it, ordered, each with how much it does. Their decisions:
+
+- **Start: one choice.** Push floors, More XP or More gold, as three cards; a
+  tap starts. Everything else (how deeply, what is weighed, what to keep,
+  lines and skills) is folded behind "⋯ More". The last goal used is lit, and
+  "Last list" opens the kept answer.
+- **The tower is part of the answer, not the setup.** For XP and gold,
+  meditation first plays the climber as they are in every tower unlocked,
+  picks the best a minute and says so ("Farm the Crooked Spire · 2.4k
+  gold/min"), with a strip comparing them; a tap on another tower shows its
+  list. For Push floors it is the newest tower unlocked (no strip).
+  Calculating gains a first stage, "Where", for this.
+- **One list**: the point move is a row like the upgrades (free, now, "Use");
+  every other row is an upgrade ("Show" opens it in the Upgrades window).
+- **Three sorts**, with plain names and a picture each; the column the list
+  is sorted by is lit, the others stay quiet:
+  - **Best value** ◆ (the default): most gain for each minute waited, the
+    climb counted (`worth` today). Five diamonds against the best row.
+  - **Soonest** ◷: what can be had first (a clock that fills with the wait; a
+    green tick for "now"; "needs 2 Tide Pearls" when a climb here never
+    brings it, sorted last).
+  - **Biggest** ▲: the largest gain, however long. A bar as long as the gain,
+    a glow round its end as wide as the doubt, then "+0.9 floors → F7.6".
+- Rows are weighed each on its own against the climber now, so any order is
+  honest. (This drops the "sequenced" list: re-sorting a sequence would make
+  its later rows lie.) Two "now" rows may share the same XP or gold; the
+  Upgrades window says so at the moment of buying.
+- Later (owner's direction): **aim at a specific upgrade** (a weapon tier, a
+  rank) and get what to buy and farm to reach it sooner (the "Aim" frames).
+
+What the build needs (not started): a tower scan in `meditating.ts` before the
+search (one tally per unlocked tower at the current build; `goalScore` per
+minute), `towerId` out of `MeditationConfig` and into `Answer`, a sort in the
+answer's state (not the save), and the new start and list in
+`Meditation.tsx`.
+
 ## Decisions log
 
 (Owner's answers and design choices, newest last, with the date.)
@@ -468,6 +513,13 @@ the bot's buying rules in the game, the price.
   by the look it raises to ("Engraved sword"); a gear rank above its piece's
   tier cap is not offered (the tier is). Wisdom and luck moved to save
   version 14 (13 is main's tiers).
+- 2026-12-07: merged to `main` and deployed; live check passed.
+- 2026-12-07: owner: the config and results are hard to understand; wants a
+  shopping list. **One choice to start** (Push floors / More XP / More gold,
+  the rest behind "⋯"); **the tower is part of the answer**, from every tower
+  unlocked, named when a lower one pays better; **sortable** by shortest wait,
+  biggest impact and gain per minute waited, with easy names and pictures.
+  Round 2 mockups drawn (`shopping-list.html`); waiting on the owner.
 
 ## Build plan (the simple version)
 
