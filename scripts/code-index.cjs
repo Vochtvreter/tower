@@ -20,6 +20,7 @@ const OUT = 'docs/code-index.md';
 const FOLDERS = [
   ['src', 'Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.'],
   ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `sim`); `data.ts` and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, and tables and types straight from `data.ts` and `types.ts`.'],
+  ['src/dials', 'The dials page (`dials.html`, or `?dials` on the game\'s address): every tuning dial with what it is for, and the figures they make. Not part of the game.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
   ['src/ui', 'Preact components and the pixel art of figures and icons.'],
@@ -56,7 +57,7 @@ const JOBS = [
   ['The tower map', '`src/ui/TowerView.tsx`, `src/ui/themes.ts`'],
   ['Layout and sizes', '`src/ui/stage.ts`, `src/styles.css`'],
   ['Balance and progression checks', '`src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs`'],
-  ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
+  ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
   ['Checks that every content table is complete', '`src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts`'],
 ];
 

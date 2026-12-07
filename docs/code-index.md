@@ -32,7 +32,7 @@ and search for `export … <name>`.
 | The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
 | Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
 | Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
-| Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
+| Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
 | Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
 
 ## src/
@@ -164,6 +164,25 @@ Tests:
 - **splits.test.ts**: point splits
 - **stats.test.ts**: what each stat is for; the knight's answers to tower II
 - **tuning.test.ts**: tuning dials
+
+## src/dials/
+
+The dials page (`dials.html`, or `?dials` on the game's address): every tuning dial with what it is for, and the figures they make. Not part of the game.
+
+- **DialsPage.tsx** (310 lines): The dials page (`dials.html`, or `?dials` on the game's address): every tuning dial with its value and what it is for, and the figures they make.
+  - Exports: `DialsPage`
+- **dials.css** (53 lines): every style in the game. Sections, in order:
+- **figures.ts** (143 lines): The figures the dials make, for the dials page: what each level and each training costs, how strong an ordinary enemy is on every floor of every tower and what it pays, and what a gear rank is worth and costs.
+  - Exports: `figures`
+  - Types: `Figure`
+- **main.tsx** (7 lines): Entry point of the dials page (`dials.html`): every tuning dial and the figures they make, apart from the game and its save.
+- **sheet.ts** (250 lines): The dials page's content, worked out from the tuning dials (`DIALS` in game/tuning.ts): the dials sorted into sections and laid out as tables or lists, what each one is for from the comment above it in the source, and the figures the dials make (level prices, each floor's enemies, gear ranks).
+  - Exports: `num`, `sections`, `notesFrom`, `dataNotes`, `skillNotes`
+  - Types: `Cell`, `Row`, `Layout`, `Section`
+
+Tests:
+
+- **sheet.test.ts**: the dials page
 
 ## src/render/
 
@@ -381,7 +400,7 @@ Tools run from the command line.
 - **balance.cjs** (163 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (81 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
-- **code-index.cjs** (266 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (267 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`

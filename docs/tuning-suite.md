@@ -289,6 +289,10 @@ job (paired seeds still drift apart after the first change).
 
 ## The dial registry
 
+To see every dial with its value and the comment over it in the source, open
+the dials page: `dials.html`, or `?dials` on the game's address
+(`src/dials/`).
+
 ### What a dial is
 
 One entry per tuning number:
