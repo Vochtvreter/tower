@@ -556,7 +556,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **endgame.md**: The endgame: from the last tower to the Blood Moon
 - **final-boss.md**: The final boss
 - **perks.md**: Perks: the endgame grind
-- **time-magic.md**: Time magic: speed is bought, not free
+- **time-magic.md**: Timewarp: speed is fed, not free
 
 ## docs/designs/meditation-planner/
 
