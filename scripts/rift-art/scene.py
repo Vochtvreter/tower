@@ -89,8 +89,11 @@ rnd = random.Random(5)
 STARS = [(rnd.randrange(W), rnd.randrange(150), rnd.random()) for _ in range(420)]
 
 
-def background(px):
-    """Sky, the galaxy drawn into the rift, stars, the far ridge and the five towers. Never changes."""
+def background(px, gx=None, gy=None, gr=None):
+    """Sky, the galaxy drawn into the rift (or into gx, gy, clear of it inside gr), stars, the far ridge and the five towers. Never changes."""
+    gx = CX if gx is None else gx
+    gy = CY if gy is None else gy
+    gr = R_OUT + 14 if gr is None else gr
     for y in range(H):
         v = min(len(SKY) - 1.001, (y / 150) ** 1.25 * (len(SKY) - 1))
         i = int(v)
@@ -99,16 +102,16 @@ def background(px):
     # the galaxy: two arms of a log spiral winding into the rift
     for y in range(150):
         for x in range(W):
-            dx, dy = x - CX, (y - CY) * 1.25
+            dx, dy = x - gx, (y - gy) * 1.25
             r = math.hypot(dx, dy)
-            if r < R_OUT + 14:
+            if r < gr:
                 continue
             th = math.atan2(dy, dx)
             ts = math.log(r / 20) / 0.34
             d = min(abs(((th - ts + k * math.pi) + math.pi) % (2 * math.pi) - math.pi) for k in (0, 1))
             width = 0.7
             if d < width:
-                fade = (1 - d / width) ** 2 * min(1, (r - R_OUT - 14) / 30) * max(0.0, 1 - r / 330)
+                fade = (1 - d / width) ** 2 * min(1, (r - gr) / 30) * max(0.0, 1 - r / 330)
                 base = px.get(x, y)
                 if dith(x, y, fade * 0.9):
                     px.put(x, y, mix(base, '#3c3470', 0.55))
@@ -542,17 +545,21 @@ def paint(state, f, bg):
     return img
 
 
-out = sys.argv[1]
-bg = Px()
-background(bg)
-still = paint('filling', 0, bg)
-still.resize((W * S, H * S), Image.NEAREST).save(f'{out}/scene-bg.png', optimize=True)
-for st in STATES:
-    sheet = Image.new('RGBA', (RW * F, RH))
-    for f in range(F):
-        im = paint(st, f, bg)
-        sheet.paste(im.crop((RX, RY, RX + RW, RY + RH)), (RW * f, 0))
-        if f == 0:
-            im.resize((W * 3, H * 3), Image.NEAREST).save(f'{out}/scene-{st}.png')
-    sheet.resize((RW * F * S, RH * S), Image.NEAREST).save(f'{out}/scene-rift-{st}.png', optimize=True)
-print('ok', CX, CY, MER_TOP, (RX * S, RY * S, RW * S, RH * S))
+def main(out):
+    bg = Px()
+    background(bg)
+    still = paint('filling', 0, bg)
+    still.resize((W * S, H * S), Image.NEAREST).save(f'{out}/scene-bg.png', optimize=True)
+    for st in STATES:
+        sheet = Image.new('RGBA', (RW * F, RH))
+        for f in range(F):
+            im = paint(st, f, bg)
+            sheet.paste(im.crop((RX, RY, RX + RW, RY + RH)), (RW * f, 0))
+            if f == 0:
+                im.resize((W * 3, H * 3), Image.NEAREST).save(f'{out}/scene-{st}.png')
+        sheet.resize((RW * F * S, RH * S), Image.NEAREST).save(f'{out}/scene-rift-{st}.png', optimize=True)
+    print('ok', CX, CY, MER_TOP, (RX * S, RY * S, RW * S, RH * S))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

@@ -242,3 +242,8 @@ and with gear for the same stock.
   magical hourglass on the parapet gathers the particles it gives off; its
   lower bulb is the gauge. Open: does the glass empty when a warp is readied
   (R8 as written), or stay full until the warp is activated?
+- 2026-12-07: the portal is dropped (owner): the timewarp is a black hole,
+  with a swirl of particles siphoned out of it into an hourglass full of
+  time-warp energy. Four designs to pick from (Siphon, Funnel, Eclipse,
+  Spill), painted by `scripts/rift-art/siphon.py` over the terrace of
+  `scene.py`, on the canvas's last board. R13b is rewritten for the pick.
