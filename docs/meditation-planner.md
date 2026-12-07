@@ -17,8 +17,13 @@ decisions log below current with every step, and commit it with the step.
   kept answer, six states, and two more stage sizes; the aim, the path and
   the odds are kept as "Later". Question 1 answered: meditation weighs every
   upgrade, skills included (CLAUDE.md updated). Build plan written below.
-- Next: the owner's go on the simple mockups, then build by the plan, step by
-  step, each step with its tests, ticking the steps off here. `main` is
+- 2026-12-07 later: the owner **accepted the simple mockups** (provisional)
+  and asked for two new stat points, **wisdom and luck**: designed and
+  measured in `docs/wisdom-luck.md` (a bonus that tapers and stops at a third
+  of the points, so a dump never wins). Being built first, since meditation
+  must weigh them; then the build plan below.
+- Next: wisdom and luck (their doc's "What it touches"), then build by the
+  plan, step by step, each step with its tests, ticking the steps off here. `main` is
   merged (19ede34).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
   refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
@@ -439,6 +444,12 @@ the bot's buying rules in the game, the price.
   goals Deeper, XP/min, Gold/min (2); no aims or paths (3, 7); sorted by worth
   only (4); one answer screen (5); the climb waits while meditating, as today
   (6); no "weigh my plan" (8).
+- 2026-12-07: owner: **the provisional mocks are accepted**; build. And: add
+  two stats, **wisdom** (more experience) and **luck** (more gold and drops),
+  small but worth optimizing for, counted by meditation, and never worth every
+  point. Design and measurements in `docs/wisdom-luck.md`: a share of the
+  points with a knee at a third, 25% at most each; the bot leaves them at 0
+  for now so pacing is unchanged; meditation moves the goal's own one.
 
 ## Build plan (the simple version)
 
