@@ -20,6 +20,9 @@
 //                   gear (default on; the first --power-seeds journeys, 3)
 //   --boons on|off  wisdom and luck at the same checkpoints: none, a sixth, a
 //                   third and every point in each (default on)
+//   --bot-boons W,L the bot puts these shares of its points in wisdom and
+//                   luck (e.g. 0.2,0.1; default none, as the pacing is
+//                   tuned): what they would do to the curves if players use them
 //   --climbs N      forecast climbs per split, skill purchase or power check
 //                   (default 30)
 //   --workers N     threads (default: one per core)
@@ -35,6 +38,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const MODULE = path.join(__dirname, '..', 'src', 'game', 'progression.ts');
+/** Shares of the bot's points in wisdom and luck (`--bot-boons`), sent with every job. */
+let BOT_BOONS = null;
 
 async function load() {
   const { runnerImport } = await import('vite');
@@ -44,6 +49,7 @@ async function load() {
 if (!isMainThread) {
   load().then((p) => {
     parentPort.on('message', (job) => {
+      p.overrideBotBoons(job.botBoons ?? null);
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
       else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
@@ -75,6 +81,7 @@ function options() {
     skills: opt('--skills', 'on'),
     power: opt('--power', 'on'),
     boons: opt('--boons', 'on'),
+    botBoons: opt('--bot-boons', null),
     powerSeeds: +opt('--power-seeds', 3),
     climbs: +opt('--climbs', 30),
     workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
@@ -100,7 +107,7 @@ async function runAll(jobs, workers, onDone) {
               onDone();
               take();
             });
-            w.postMessage(jobs[at]);
+            w.postMessage({ ...jobs[at], botBoons: BOT_BOONS });
           };
           w.once('error', reject);
           take();
@@ -112,6 +119,11 @@ async function runAll(jobs, workers, onDone) {
 
 async function main() {
   const o = options();
+  if (o.botBoons) {
+    const [wisdom, luck] = o.botBoons.split(',').map(Number);
+    if (![wisdom, luck].every((x) => x >= 0 && x <= 1)) throw new Error('--bot-boons takes two shares from 0 to 1, wisdom then luck: 0.2,0.1');
+    BOT_BOONS = { wisdom, luck };
+  }
   const p = await load();
   const classIds = o.classes ?? p.CLASS_IDS;
   for (const id of classIds) if (!p.CLASS_IDS.includes(id)) throw new Error(`No class "${id}". Classes: ${p.CLASS_IDS.join(', ')}`);

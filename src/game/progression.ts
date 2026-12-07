@@ -5,6 +5,7 @@
  */
 
 import { autoplay, botGaps } from './bot';
+export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';

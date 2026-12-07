@@ -63,7 +63,7 @@ A third and 25% is the line.)
 - Points: `PointId` = the four stats, wisdom and luck (`POINT_IDS`,
   `BOON_IDS`); `c.points` holds all six. A save migration gives old saves 0 of
   each. Builds hold all six.
-- The simulation: `boonBonus(c, id)` (character.ts) reads the dials; `gainXp`
+- The simulation: `boonAt` and `boonOf` (character.ts) read the dials; `gainXp`
   takes wisdom; kill gold, floor rewards and `dropMaterials` take luck.
 - The Upgrades window's Character page: two more rows with what the bonus is
   now and what a point more adds (it shows when a point adds nothing).
