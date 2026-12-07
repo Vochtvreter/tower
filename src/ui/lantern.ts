@@ -1,6 +1,7 @@
 /**
  * The Lantern-lit figures: climbers and the first two towers' monsters as rows of
- * palette keys, split into the parts their rigs move.
+ * palette keys, split into the parts their rigs move, and the climbers' parts in
+ * each look of their gear.
  */
 
 import { fromRows, plainLayers, rimLight } from './pixel';
@@ -8,6 +9,7 @@ import type { Grid, Layers, Rim } from './pixel';
 import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';
 import type { Figure } from './lanternKit';
 import { TOWER_FIGURES } from './towers';
+import type { ClassId, Piece } from '../game/types';
 
 /**
  * Lantern-lit character art. Figures are drawn on a 32px grid (bosses on
@@ -253,7 +255,175 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '..........................t',
     ],
   },
+  // The grimoire, hung at her hip under the belt (its looks are TOME below).
+  spellwrightTome: {
+    rim: null,
+    palette: ROBE_RAMPS,
+    rows: [...Array<string>(22).fill(''), ...tomeRows(2)],
+  },
 };
+
+/* ------------------------------------------------------------------ */
+/* Climbers in their gear's looks                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One look of a climber's part, as the Upgrades design drew the piece (plain
+ * iron, then steel, gold, jewels and the last look's own colour), made from
+ * the part's rows: the room draws `<part>@<look>`.
+ */
+interface LookDef {
+  /** Colours for this look (they may also replace one the part already has). */
+  palette?: Record<string, string>;
+  /** A pixel's key in this look, from its key in the part's rows and where it is. */
+  recolor?: (key: string, x: number, y: number) => string;
+  /** Keys written over the rows after the recolour, from x along row y: '.' clears a pixel, ' ' leaves it. */
+  patch?: [x: number, y: number, keys: string][];
+  /** The glow the part's rig gives it, in this look's colour. */
+  glow?: string;
+}
+
+/** The plate's steel ramp: dull iron, then bright steel, then the sea-green of the last look. */
+const IRON = { v: '#8e8ba3', l: '#6d6a83', i: '#56536b', m: '#434058', d: '#2c2a3c' };
+const STEEL = { v: '#c9c6ea', l: '#9b97c9', i: '#7571ad', m: '#56528b', d: '#36325f' };
+const BRINE = { v: '#a6f2e0', l: '#56c7b0', i: '#329c8c', m: '#23716b', d: '#174b4b' };
+/** Gold on the plate: the pauldrons' edges and the knees, then a chin band and a jewel. */
+const PLATE_GOLD: [number, number, string][] = [[9, 12, 'UoU'], [19, 12, 'UoU'], [11, 25, 'U'], [17, 25, 'U']];
+const PLATE_JEWEL: [number, number, string][] = [...PLATE_GOLD, [13, 8, 'UUUUU'], [15, 12, 'z']];
+const plate = (palette: Record<string, string>, patch: [number, number, string][] = []): LookDef => ({ palette, patch });
+const PLATE: LookDef[] = [plate(IRON), plate(STEEL), plate(STEEL, PLATE_GOLD), plate(STEEL, PLATE_JEWEL), plate(BRINE, [...PLATE_JEWEL, [9, 10, 'r'], [21, 10, 'r']])];
+/** The sword arm is plate too, without the trim. */
+const ARM: LookDef[] = [IRON, STEEL, STEEL, STEEL, BRINE].map((palette) => ({ palette }));
+
+/** The blade is x 25 and 26 down to row 14, the guard row 15, the pommel row 19. */
+const blade = (map: Record<string, string>) => (k: string, _x: number, y: number) => (y <= 14 ? (map[k] ?? k) : k);
+const FULLER: [number, number, string][] = [[26, 6, 'o'], [26, 9, 'o']];
+const SWORD: LookDef[] = [
+  { palette: { 1: '#a3a0b8', 2: '#6d6a83', 3: '#4f4c64' }, recolor: blade({ L: '1', W: '1', v: '2', l: '2', i: '3' }), patch: [[22, 15, '.3211223.'], [25, 19, '23']] },
+  { recolor: blade({ W: 'L' }), patch: [[22, 15, 'dlvLLvld'], [25, 19, 'ld']] },
+  { patch: FULLER },
+  { patch: [...FULLER, [21, 15, 'UoyozzoyoU'], [25, 19, 'zR']] },
+  { recolor: blade({ L: 'T', v: 't', l: 't', i: 's' }), patch: [[21, 15, 'UoytTtyoU'], [25, 19, 'tS']] },
+];
+
+/** The shield's face is b, a, L, K and N, its shade B and E, its rim U; it runs from row 11. */
+const FACE = 'baLKN';
+const wood = (k: string, x: number) => (FACE.includes(k) ? (x % 3 === 0 ? '7' : '6') : 'BE'.includes(k) ? (x % 3 === 0 ? '7' : '8') : k === 'U' ? 'm' : k === 'u' ? 'd' : k);
+const WOOD = { 6: '#a8743a', 7: '#5a3a22', 8: '#7a5230' };
+const BAND: [number, number, string][] = [[3, 12, 'rrrrrrrrR']];
+const gilded = (k: string, _x: number, y: number) => (y === 11 ? 'U' : k);
+const SHIELD: LookDef[] = [
+  { palette: WOOD, recolor: wood },
+  { palette: WOOD, recolor: (k, x, y) => (y === 14 || y === 20 ? (k === '.' ? k : 'm') : wood(k, x)), patch: [[6, 16, 'vl'], [6, 17, 'li']] },
+  { patch: BAND },
+  { recolor: gilded, patch: [...BAND, [7, 11, 'z']] },
+  {
+    palette: { b: '#2b8f86', a: '#5fd0bb', B: '#1e615e', E: '#133f42' },
+    recolor: (k, x, y) => (k === 'L' ? 'T' : gilded(k, x, y)),
+    patch: [[3, 12, 'kkWkkkWkk'], [7, 11, 'z'], [4, 18, 'n'], [9, 15, 'n'], [5, 21, 'n']],
+  },
+];
+
+/** The robe is everything below row 14 but her hair (n, N), the stripe (t) and the belt (row 21). */
+const robe = (map: Record<string, string>, belt: Record<string, string> = {}, hem?: string) => (k: string, _x: number, y: number) => {
+  if (y < 15 || k === 'n' || k === 'N' || k === 't') return k;
+  if (y === 21 && 'oyUu'.includes(k)) return belt[k] ?? k;
+  if (hem && y === 30 && k !== '.') return hem;
+  return map[k] ?? k;
+};
+const STARS: [number, number, string][] = [[9, 18, 'W'], [15, 20, 'T'], [8, 25, 'W'], [17, 24, 'W'], [10, 28, 'T'], [15, 27, 'W']];
+const ROBE: LookDef[] = [
+  { palette: { 1: '#5c5178', 2: '#3e3658', 3: '#2a2440', 4: '#18142a' }, recolor: robe({ p: '1', g: '1', P: '2', w: '2', A: '3', x: '3', Q: '4' }, { o: 'U', y: 'U', U: 'u' }) },
+  { recolor: robe({}, { o: 'r', y: 'r', U: 'R', u: 'R' }, 'n') },
+  { recolor: robe({}, {}, 'U'), patch: [[9, 27, 'o'], [16, 26, 'o']] },
+  { recolor: robe({}, {}, 'o'), patch: [[10, 15, 'o'], [17, 15, 'o'], ...STARS] },
+  { palette: { 5: '#3c43a8', 6: '#252a78', 7: '#181b50', 8: '#0e1032' }, recolor: robe({ p: '5', g: '5', P: '6', w: '6', A: '7', x: '7', Q: '8' }, {}, 'o'), patch: STARS },
+];
+
+/** The open codex in her hand: pages c, glyphs t (rows 16 to 18), cover r, R, F; a clasp and a ribbon under it. */
+const pages = (glyph: string, cover: Record<string, string> = {}) => (k: string, _x: number, y: number) =>
+  k === 't' && y >= 16 && y <= 18 ? glyph : y >= 19 && y <= 21 ? (cover[k] ?? k) : k;
+const CORNERS: [number, number, string][] = [[23, 15, 'o'], [29, 15, 'o']];
+const CODEX: LookDef[] = [
+  { recolor: pages('C', { r: 'U', R: 'u', F: 'u', t: 'u' }), patch: [[26, 22, '.']] },
+  { recolor: pages('C', { t: 'o' }), patch: [[26, 22, 'r']] },
+  { recolor: pages('b', { t: 'o' }), patch: [[26, 22, 'r']] },
+  { recolor: pages('b', { t: 'o' }), patch: [[26, 22, 'r'], ...CORNERS] },
+  { recolor: pages('p', { r: 'P', R: 'A', F: 'A', t: 'o' }), patch: [[26, 22, 'p'], ...CORNERS] },
+];
+/** The spark over the codex takes the colour of its sigil. */
+const sparkIn = (t: string, T: string, glow: string): LookDef => ({ palette: { t, T }, glow });
+const SPARK: LookDef[] = [{}, {}, {}, sparkIn('#7f9bff', '#dfe6ff', '#7f9bff'), sparkIn('#b77bff', '#f1dcff', '#b77bff')];
+
+/** The grimoire at her hip, three pixels by four, from row 22 at x 8. */
+function tomeRows(look: number): string[] {
+  const books = [
+    ['uuu', 'uUu', 'uUu', 'uuu'],
+    ['uuu', 'ubu', 'uUu', 'uuu'],
+    ['UoU', 'uzu', 'uUu', 'UoU'],
+    ['ogo', 'gTg', 'gpg', 'ogo'],
+    ['obo', 'bWb', 'bjb', 'obo'],
+  ];
+  return books[look].map((row) => `........${row}`);
+}
+const TOME: LookDef[] = [0, 1, 2, 3, 4].map((look) => ({
+  patch: tomeRows(look).map((row, i): [number, number, string] => [0, 22 + i, row]),
+}));
+
+/** Every part that wears a look: which piece's look it shows, and how each of the five looks it. */
+const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
+  knightBody: { piece: 'armor', looks: PLATE },
+  knightArm: { piece: 'armor', looks: ARM },
+  knightShield: { piece: 'offhand', looks: SHIELD },
+  knightSword: { piece: 'weapon', looks: SWORD },
+  spellwrightBody: { piece: 'armor', looks: ROBE },
+  spellwrightTome: { piece: 'weapon', looks: TOME },
+  spellwrightBook: { piece: 'offhand', looks: CODEX },
+  spellwrightSpark: { piece: 'offhand', looks: SPARK },
+};
+
+/** Each class's climber parts, back to front, as its rig draws them. */
+const CLIMBERS: Record<ClassId, string[]> = {
+  knight: ['knightBody', 'knightArm', 'knightShield', 'knightSword'],
+  spellwright: ['spellwrightBody', 'spellwrightTome', 'spellwrightBook', 'spellwrightSpark'],
+};
+
+/** How many looks a part has (the plain one and one for each of a piece's four). */
+export const LOOKS = 5;
+
+function lookRows(rows: string[], def: LookDef): string[] {
+  const out = Array.from({ length: CLIMBER_SIZE }, (_, y) => {
+    const row = (rows[y] ?? '').padEnd(CLIMBER_SIZE, '.');
+    return [...row].map((k, x) => (k === '.' || !def.recolor ? k : def.recolor(k, x, y)));
+  });
+  for (const [x0, y, keys] of def.patch ?? []) [...keys].forEach((k, i) => k !== ' ' && x0 + i < CLIMBER_SIZE && (out[y][x0 + i] = k));
+  return out.map((row) => row.join(''));
+}
+
+function lookGrid(name: string, look: number): Grid {
+  const src = CLIMBER_PARTS[name];
+  const def = PART_LOOKS[name].looks[look];
+  const palette = { ...PALETTE, ...src.palette, ...def.palette };
+  const g = fromRows(CLIMBER_SIZE, lookRows(src.rows, def), palette);
+  return src.rim ? rimLight(g, src.rim, GLOW) : g;
+}
+
+/** The art name of a climber's part in the look of the piece it shows, or the part's own name for one that shows none. */
+export function lookPart(part: string, looks: Record<Piece, number> | null): string {
+  const def = PART_LOOKS[part];
+  return def && looks ? `${part}@${Math.max(0, Math.min(LOOKS - 1, looks[def.piece] ?? 0))}` : part;
+}
+
+/** The glow a part's look gives it instead of the rig's own colour, if it has one. */
+export function lookGlow(art: string): string | undefined {
+  const [part, look] = art.split('@');
+  return look === undefined ? undefined : PART_LOOKS[part]?.looks[+look]?.glow;
+}
+
+/** The art name of a whole climber in its looks (for the panel's portrait): see `lanternLook`. */
+export function climberLook(classId: ClassId, looks: Record<Piece, number>): string {
+  return `${classId}@${looks.weapon}${looks.offhand}${looks.armor}`;
+}
 
 /* ------------------------------------------------------------------ */
 /* Monsters: lit as a whole figure, then taken apart                   */
@@ -1240,9 +1410,10 @@ function build(): Record<string, LanternArt> {
     art[name] = toArt(CLIMBER_SIZE, ...grids);
     return grids;
   };
-  const knight = climber('knight', ['knightBody', 'knightArm', 'knightShield', 'knightSword']);
-  climber('spellwright', ['spellwrightBody', 'spellwrightBook', 'spellwrightSpark']);
+  const knight = climber('knight', CLIMBERS.knight);
+  climber('spellwright', CLIMBERS.spellwright);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
+  for (const name of Object.keys(PART_LOOKS)) for (let look = 0; look < LOOKS; look++) art[`${name}@${look}`] = toArt(CLIMBER_SIZE, lookGrid(name, look));
 
   for (const [type, fig] of Object.entries(ALL_MONSTERS)) {
     const grids = monsterGrids(fig);
@@ -1257,3 +1428,15 @@ function build(): Record<string, LanternArt> {
 
 /** Every Lantern-lit sprite by name: the loose parts, and each figure put together for icons. */
 export const LANTERN: Record<string, LanternArt> = build();
+
+/** A whole climber in its looks (`climberLook`), put together the first time it is asked for. */
+export function lanternLook(name: string): LanternArt | undefined {
+  const m = /^(\w+)@(\d)(\d)(\d)$/.exec(name);
+  if (!m || !(m[1] in CLIMBERS)) return undefined;
+  if (!LANTERN[name]) {
+    const looks: Record<Piece, number> = { weapon: +m[2], offhand: +m[3], armor: +m[4] };
+    const parts = CLIMBERS[m[1] as ClassId].map((p) => LANTERN[lookPart(p, looks)]);
+    LANTERN[name] = { size: CLIMBER_SIZE, layers: parts.flatMap((a) => a.layers) };
+  }
+  return LANTERN[name];
+}

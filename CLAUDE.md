@@ -223,7 +223,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   tower's, with the shared palette, rims and `Figure` shape in
   `src/ui/lanternKit.ts`; a figure may add its own palette keys),
   written as rows of palette keys on a 32px grid (48px for a boss) and used
-  exactly as drawn; the rim light is added in code. Draw them at whole
+  exactly as drawn; the rim light is added in code. A climber's parts wear
+  the looks of the gear they show: each look is the part's rows recoloured
+  and patched (`PART_LOOKS` in `lantern.ts`, drawn as `<part>@<look>`;
+  `lookPart` picks it, the room passes the climber's looks to its rig, and
+  `climberLook` names the whole figure for the panel's portrait). A test
+  checks every piece changes the figure at every look. Draw them at whole
   multiples of the grid so pixels stay square: the climber is 96px in the
   room, an enemy 128, an elite 160 and a boss 240 (`enemySizeOf` in
   `climbView.ts`, all centred on `ENEMY_MID`), so monsters stand a little

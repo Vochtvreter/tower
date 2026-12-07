@@ -14,8 +14,9 @@ look every ten ranks (forms and signature steps are gone; a rare pays for each
 new look), levels bought with experience, skills that are always in use and
 grow with skill points, and the Upgrades window that replaced the build
 planner. Saves from before all this (version 11 and older) are backed up and
-the game starts over. Still to come: the retune, the climber wearing its looks
-in the room, and the docs. What that leaves open:
+the game starts over. The game is retuned for it and the climber wears its
+looks in the room and on the panel's portrait. Still to come: the docs. What
+that leaves open:
 
 - `scripts/rework-sim.ts` (and so `scripts/tune.ts` and `npm run metrics:run`,
   which play its journeys) no longer runs: it worked by rewriting `ITEM_KINDS`,
@@ -24,8 +25,7 @@ in the room, and the docs. What that leaves open:
   re-pointing at the game's own bot (`playJourney`), or retiring.
   `npm run balance`, `node scripts/drops.cjs` and the tests do run.
 - The Upgrades window's art (`src/ui/upgrades/`) was painted by Python
-  scripts that are not in the repository yet, and the climber in the room and
-  on the panel's portrait does not wear its looks yet.
+  scripts that are not in the repository yet.
 - Eight effects nothing gives any more: `cleaveFaster`, `critDamage`,
   `armorDamage`, `reflect`, `avoid`, `fury`, `leech` and `mend`
   (`src/game/types.ts`) came only from forms, and the gear lines give only

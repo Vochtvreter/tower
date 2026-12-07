@@ -4,7 +4,7 @@
  */
 
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero, uses } from '../game/sim';
+import { currentRoom, hero, lookOf, uses } from '../game/sim';
 import type { Dying, Enemy, Run } from '../game/types';
 import { game, heroStatsNow, ui } from '../store';
 import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -154,6 +154,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.look.hurtSeq = run.heroHurtSeq;
   }
   const l = s.look;
+  // the climber wears its gear's looks
+  const w = lookOf(c, 'weapon');
+  const o = lookOf(c, 'offhand');
+  const a = lookOf(c, 'armor');
+  if (!l.looks || l.looks.weapon !== w || l.looks.offhand !== o || l.looks.armor !== a) l.looks = { weapon: w, offhand: o, armor: a };
   const v = heroView(run, c, heroStatsNow());
   l.speed = speed;
   // a CSS animation restarts when its name changes: the walk alternates by room

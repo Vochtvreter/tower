@@ -4,7 +4,7 @@
  */
 
 import type { CSSProperties } from 'preact';
-import { LANTERN, MONSTER_PARTS } from './lantern';
+import { LANTERN, MONSTER_PARTS, lanternLook } from './lantern';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
 
@@ -181,7 +181,8 @@ export function spriteArt(name: string): Refined {
 function refined(name: string): Refined {
   let art = cache.get(name);
   if (!art) {
-    const src = ART[name] ?? ART.skull;
+    const look = ART[name] ? undefined : lanternLook(name);
+    const src = ART[name] ?? (look && { ...look, plain: true }) ?? ART.skull;
     art = src.plain ? { size: src.size, layers: src.layers } : refine(src.size, src.layers, src.flat);
     cache.set(name, art);
   }

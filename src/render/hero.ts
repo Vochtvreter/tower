@@ -5,7 +5,8 @@
 
 import { clip, still } from './anim';
 import type { Clip, Ease, Key, Pivot } from './anim';
-import type { ClassId } from '../game/types';
+import type { ClassId, Piece } from '../game/types';
+import { lookGlow, lookPart } from '../ui/lantern';
 import { apply, drawBits, drawPart, EDGE_OFFSETS, run, since } from './figure';
 import type { Bits, Slot, Tint } from './figure';
 
@@ -376,6 +377,8 @@ const cast = (dur: number, draw: Key, release: Key, color: string, at = [0.22, 0
 const spellwright: HeroRig = {
   parts: [
     { art: 'spellwrightBody', pivot: [0.5, 0.5], stance: {} },
+    // the grimoire hangs at her hip and goes where she goes
+    { art: 'spellwrightTome', pivot: [0.5, 0.5], stance: {} },
     {
       art: 'spellwrightBook',
       pivot: [0.828, 0.5625],
@@ -524,10 +527,12 @@ export interface HeroLook {
   poisoned: boolean;
   /** When the current stance's loops began (they restart when the stance changes, as CSS animations do). */
   stanceAt: number;
+  /** The look each piece of gear is at (`lookOf`): its parts are drawn in it. Null draws the parts as the class shows itself. */
+  looks: Record<Piece, number> | null;
 }
 
 export function newHeroLook(rig: HeroRig, now: number): HeroLook {
-  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, stanceAt: now };
+  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, stanceAt: now, looks: null };
 }
 
 const POISON = 'rgba(139, 224, 92, 0.9)';
@@ -562,13 +567,14 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     const actClip = l.act ? part.acts?.[l.act] : undefined;
     const act = run(actClip, since(l.actAt, now), speed);
     apply(g, act, part.pivot, size, t);
+    const art = lookPart(part.art, l.looks);
     // a part's own glow shows unless its move sets one of its own
     if (part.glow && !(act && actClip!.tracks.f.length > 0) && t.glow < part.glow.radius) {
       t.glow = part.glow.radius;
-      t.glowColor = part.glow.color;
+      t.glowColor = lookGlow(art) ?? part.glow.color;
     }
-    if (edge) drawPart(g, part.art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, edge, null);
-    else drawPart(g, part.art, size, px, t, 'plain', null);
+    if (edge) drawPart(g, art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, edge, null);
+    else drawPart(g, art, size, px, t, 'plain', null);
     g.restore();
   }
   g.restore();

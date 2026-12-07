@@ -24,10 +24,13 @@ import {
 import type { EnemyType, MatKind } from './game/data';
 import { maxRank, rankCost } from './game/sim';
 import { PIECES } from './game/types';
+import type { Piece } from './game/types';
 import { TUNES } from './tunes';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
 import { MAT_ART } from './ui/matArt';
+import { LANTERN, LOOKS, climberLook, lanternLook, lookPart } from './ui/lantern';
+import { HERO_RIGS } from './render/hero';
 import css from './styles.css?raw';
 
 /**
@@ -45,6 +48,22 @@ describe('every class', () => {
       const moves = classMoves(classId);
       for (const move of cls.showcase) expect(moves, `${classId} showcase ${move}`).toContain(move);
       expect(cls.skillWord && cls.attackWord && cls.playStyle, classId).toBeTruthy();
+    }
+  });
+
+  it('wears every look of every piece in the room, each one different from the one before', () => {
+    for (const classId of CLASS_IDS) {
+      for (const piece of PIECES) expect(CLASSES[classId].pieces[piece].looks.length + 1, `${classId} ${piece}`).toBe(LOOKS);
+      const parts = HERO_RIGS[classId].parts.map((p) => p.art);
+      const drawn = (looks: Record<Piece, number>) => JSON.stringify(parts.map((p) => LANTERN[lookPart(p, looks)]?.layers));
+      for (const piece of PIECES) {
+        for (let look = 0; look < LOOKS; look++) {
+          const looks = { weapon: 0, offhand: 0, armor: 0, [piece]: look };
+          for (const p of parts) expect(LANTERN[lookPart(p, looks)], `${classId} ${p} in ${piece} look ${look}`).toBeDefined();
+          if (look > 0) expect(drawn(looks), `${classId} ${piece} look ${look}`).not.toBe(drawn({ ...looks, [piece]: look - 1 }));
+          expect(lanternLook(climberLook(classId, looks))?.layers.length, `${classId} portrait`).toBeGreaterThan(0);
+        }
+      }
     }
   });
 });

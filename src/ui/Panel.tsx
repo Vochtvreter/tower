@@ -4,7 +4,8 @@
  */
 
 import { CLASSES, LEVEL_CAP, POINTS_PER_LEVEL, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
-import { hero, hitHere } from '../game/sim';
+import { hero, hitHere, lookOf } from '../game/sim';
+import { climberLook } from './lantern';
 import type { BonusStat, HeroStats } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
@@ -50,7 +51,7 @@ function HeroHeader() {
     <div class="hero-head">
       <div class="hero-row">
         <div class="portrait">
-          <Sprite name={c.classId} size={64} label={cls.name} />
+          <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} />
         </div>
         <div class="hero-id">
           <div class="row-between">
