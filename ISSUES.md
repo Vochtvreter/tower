@@ -19,8 +19,15 @@ focus). Measured with `scripts/neighbours.cjs` at 1420x800 at 60 a second
 beside a playing video, the compositor's thread does about 97 / 333 / 130 ms
 of work a second (gate / room at 4x / tower map at 4x), from 399 / 441 /
 572, against about 32 for the video alone; beside the room view the video
-page still stutters about 11 times in 10 s (was 18). What is left is the
-cost of each frame of the room. Still to do, in
+page still stutters about 11 times in 10 s (was 18). Then, measured on
+Chrome's GPU path (as on a machine with a GPU), the room's frames were
+mostly rasterising: the whole window's layer was painted again every frame
+because the bar fills and cooldown shades had no layer of their own, and the
+animations the game loop holds lost theirs. Both now have one (graphics doc,
+(6)): tiles rasterised a second fell from 180 to 66 in the room and from 20
+to 0 at the gate. What is left is compositing the window's layers and the
+canvas each frame, which is cheap on a real GPU; it still wants checking on
+one, beside a video. Still to do, in
 `docs/graphics-performance.md`: a smaller room canvas (`PIXEL_BUDGET`), and
 the meditation screen's worker pool, which the owner has put off for now.
 

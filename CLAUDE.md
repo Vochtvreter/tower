@@ -52,7 +52,12 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   machine's other tabs: Chrome's shared display compositor, the game's main
   thread and the neighbour's stutters, for each state of the game.
   `docs/graphics-performance.md` holds its figures and what to change; run it
-  before and after anything that adds motion or frames.
+  before and after anything that adds motion or frames. Under `xvfb-run -a`
+  with `--chrome "--enable-gpu --use-angle=swiftshader
+  --enable-unsafe-swiftshader --ignore-gpu-blocklist"` it (and `bench.cjs`)
+  measures Chrome's GPU path, as on a machine with a GPU: rasterising and the
+  canvas land on the GPU process's main thread, which every tab shares
+  ("GPU main ms/s"). The doc says how to see which layers a frame paints.
 - `npm run balance` plays every class through every tower on 12 seeds with
   the balance bot and checks the progression curve (every seed clears, no
   floor is a wall, classes keep pace with each other, the point split still
@@ -582,10 +587,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   every CSS animation and transition and sets its time in each drawn frame,
   the loops (`infinite`) only on a beat of `BEAT_HZ` a second (`keepTime` in
   `src/beat.ts`; the camera's zoom on `.layer` and the meditation screen run
-  on their own). So a new CSS animation needs nothing special, but a value
+  on their own), and gives each one that moves by transform or opacity a
+  `will-change` while it plays, so its steps are not painted. So a new CSS
+  animation needs nothing special, but a value
   that slides with the climb is eased in drawn frames (as `Bar` does with
   `useSettle`), never with a CSS transition on something restyled every
-  frame, and nothing is animated from script with its own clock. Nothing is drawn that cannot be seen: the Upgrades window
+  frame, and nothing is animated from script with its own clock. Anything
+  restyled in every frame is moved with `transform` on an element with a
+  layer of its own (`will-change: transform`, as the bar fills, ghosts,
+  cooldown shades and countdown have), or is drawn on the canvas: without a
+  layer, each small change had the browser paint and rasterise again the
+  whole window's layer it sat on, every frame. Nothing is drawn that cannot be seen: the Upgrades window
   covers the whole screen, so the main screen under it is held and
   `.covered` (not painted), and the room's canvas stops whenever it is out of
   sight (`OUT_OF_SIGHT` in `store/redraw.ts`). A new full-screen window does the

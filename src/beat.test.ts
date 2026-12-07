@@ -1,13 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /** Stand-ins for the browser's animation classes: the tests run without a DOM. */
+type Target = ReturnType<typeof el>;
 class FakeEffect {
+  pseudoElement: string | null = null;
   constructor(
-    public target: { matches(s: string): boolean; closest(s: string): unknown },
+    public target: Target,
     private timing: { iterations: number; endTime: number },
+    /** The properties its keyframes change. */
+    private props: string[] = ['transform'],
   ) {}
   getComputedTiming() {
     return { endTime: this.timing.iterations === Infinity ? Infinity : this.timing.endTime };
+  }
+  getKeyframes() {
+    return [0, 1].map((offset) => ({ offset, easing: 'linear', ...Object.fromEntries(this.props.map((p) => [p, ''])) }));
   }
 }
 
@@ -35,7 +42,7 @@ class FakeCssTransition extends FakeAnimation {}
 /** An element with these classes, which `closest` also finds it by. */
 function el(...classes: string[]) {
   const has = (selector: string) => classes.some((c) => selector.split(', ').includes(`.${c}`));
-  return { matches: has, closest: (selector: string) => (has(selector) ? {} : null) };
+  return { matches: has, closest: (selector: string) => (has(selector) ? {} : null), style: { willChange: '' } };
 }
 
 let page: FakeAnimation[] = [];
@@ -89,6 +96,44 @@ describe('keeping CSS animations in drawn frames', () => {
     expect(fresh.currentTime).toBe(0);
     keepTime(7050);
     expect(fresh.currentTime).toBe(50);
+  });
+
+  it('gives what moves by transform or opacity a layer while it plays, and takes it back at its end', async () => {
+    const { keepTime } = await import('./beat');
+    const torch = el('torch');
+    const flame = new FakeCssAnimation(new FakeEffect(torch, { iterations: Infinity, endTime: Infinity }, ['transform', 'opacity']), 0);
+    const pop = el('gold-pop');
+    const once = new FakeCssAnimation(new FakeEffect(pop, { iterations: 1, endTime: 300 }, ['opacity']), 1000);
+    const painted = el('banner');
+    const sway = new FakeCssAnimation(new FakeEffect(painted, { iterations: Infinity, endTime: Infinity }, ['backgroundPosition']), 0);
+    page.push(flame, once, sway);
+    keepTime(1100);
+    expect(torch.style.willChange).toBe('transform, opacity');
+    expect(pop.style.willChange).toBe('opacity');
+    expect(painted.style.willChange).toBe('');
+    keepTime(1400);
+    expect(once.finished).toBe(true);
+    expect(pop.style.willChange).toBe('');
+    // Its class taken away: the animation leaves the list and its element goes back to how it was.
+    page.splice(page.indexOf(flame), 1);
+    keepTime(1433);
+    expect(torch.style.willChange).toBe('');
+  });
+
+  it('keeps a layer while any of its animations plays, and keeps what the element had', async () => {
+    const { keepTime } = await import('./beat');
+    const box = el('hero-wrap');
+    box.style.willChange = 'contents';
+    const walk = new FakeCssAnimation(new FakeEffect(box, { iterations: 1, endTime: 200 }), 0);
+    const bob = new FakeCssAnimation(new FakeEffect(box, { iterations: Infinity, endTime: Infinity }), 0);
+    page.push(walk, bob);
+    keepTime(100);
+    expect(box.style.willChange).toBe('contents, transform');
+    keepTime(250);
+    expect(box.style.willChange).toBe('contents, transform');
+    page.splice(page.indexOf(bob), 1);
+    keepTime(283);
+    expect(box.style.willChange).toBe('contents');
   });
 
   it("leaves the camera's zoom, the meditation screen and script animations alone", async () => {

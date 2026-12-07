@@ -5,7 +5,7 @@
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node scripts/neighbours.cjs [url] [--seconds 10] [--only gate,room-4x] [--size 1920x1080] [--dpr 2]
-//        [--css "..."] [--init "..."] [--video clip.webm] [--chrome "..."]
+//        [--css "..."] [--init "..."] [--video clip.webm] [--chrome "..."] [--threads]
 //
 // States: none (the neighbour alone), gate (a new Knight at the gate, tower
 // map), room-1x and room-4x (climbing, room view), tower-4x (climbing, tower
@@ -18,6 +18,16 @@
 // dependency). Without a GPU, compositing is done in software, so the
 // compositor's figures are larger than on real graphics hardware: compare
 // states and changes with each other, not with a laptop.
+//
+// To measure the way a machine with a GPU works (canvases, rasterising and
+// compositing done by the GPU process, its main thread shared by every tab),
+// run it under a virtual display with Chrome's GPU path on software GL:
+//
+//   xvfb-run -a node scripts/neighbours.cjs --chrome "--enable-gpu --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"
+//
+// The work then lands on the GPU process's main thread ("GPU main ms/s"). A
+// CPU fills its pixels, so it is far slower than a GPU at that; what it shows
+// is what the page asks of that thread, which every other tab waits behind.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -158,12 +168,16 @@ function threadLoad(file) {
       'renderers %': pct('renderer'),
       'GPU process %': pct('GPU'),
       'compositor ms/s': top(/GPU.*VizCompositorThread/),
+      // With a GPU (or --chrome "--enable-gpu ..." here), canvases, rasterising and the compositor's drawing run on this thread.
+      'GPU main ms/s': top(/GPU.*CrGpuMain/),
       // The game's main thread whenever it is on, as the neighbour's is far lighter.
       'busiest page main ms/s': top(/Renderer CrRendererMain/),
       'neighbour frames/s': +((n.vf - frames0) / wall).toFixed(1),
       'neighbour janks': p.janks,
       'neighbour p99 ms': p.p99,
     });
+    // --threads: the eight busiest threads of every process, for finding where the work went.
+    if (args.includes('--threads')) console.log(state, Object.entries(load).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' | '));
     if (game) await game.close();
   }
   await browser.close();

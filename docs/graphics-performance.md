@@ -7,7 +7,8 @@ is what it cost, why, and what to change, in order of what it buys. Change
 turned down, both because the owner found fewer frames too choppy: the way
 on is a cheaper frame, not fewer frames. The figures under "What it costs
 now" are from before the changes, and "What (2) and (3) bought" has the
-figures after.
+figures after. (6), found later the same day by measuring the way a machine
+with a GPU works, is done and was the largest cost left in the room.
 
 ## The short answer
 
@@ -56,6 +57,17 @@ software there. That makes the absolute numbers larger than on a laptop with
 graphics hardware, where much of this work is done by the GPU instead, but the
 GPU is shared in the same way. Read the tables as "how much work the game
 asks of the shared compositor", and compare rows with each other.
+
+Chrome can be made to take its GPU path here: under a virtual display
+(`xvfb-run -a`) with `--enable-gpu --use-angle=swiftshader
+--enable-unsafe-swiftshader --ignore-gpu-blocklist` it draws canvases,
+rasterises the page and composites on the GPU process, as on a laptop, with
+the processor standing in for the GPU (Mesa's llvmpipe). That moves the work
+to the GPU process's main thread (`CrGpuMain`, "GPU main ms/s" in
+`neighbours.cjs`), which every tab shares, YouTube's video included. Filling
+pixels there is far slower than on a GPU, so its totals run high, but what it
+counts (tiles rasterised, layers drawn) is what a GPU is asked to do. The
+figures for (6) are from this path.
 
 ## What it costs now (before the changes)
 
@@ -197,6 +209,55 @@ to 475 at 1920x1080 at 2x, within the runs' spread): this software
 compositor seems to put the whole window together whatever changed. A GPU
 may differ.
 
+### 6. A layer for everything that moves (done)
+
+On the GPU path the room's cost was neither the canvas (taking it away saved
+nothing measurable: about 48 images drawn a frame, a third of a megapixel)
+nor the compositor, but **rasterising**: turning page content back into
+pixels, 765 ms a second on the GPU process's main thread, 180 tiles a second.
+Chrome's layer tree (`LayerTree` in the DevTools protocol, each layer's
+`paintCount`) showed why: the root layer, the whole 1420x800 window, was
+painted again in every frame (52 a second), and the climber's layer
+(`.authored`) 37 times a second.
+
+Two things did it:
+
+- **Small things restyled every frame had no layer of their own.** The health
+  bars' fills and ghosts, the cooldown shades and the countdown are scaled
+  with `transform`, which is free only on an element with a compositor layer.
+  Without one, each frame's few changed pixels dirtied the layer they sat on,
+  and with GPU rasterisation Chrome redraws whole tiles (full-width strips of
+  the window), about four a frame: most of the window, every frame.
+- **The CSS animations the game loop holds (2) lost their layers.** A running
+  CSS animation of `transform` or `opacity` gets a layer and is rasterised
+  once; one paused and set from script does not, so each step painted again.
+  A step in scale even had the browser rasterise the element again at its new
+  size: every torch's flame and glow, 10 times a second.
+
+The fix: `.bar-fill, .bar-ghost, .cd, .climb-fill { will-change: transform }`
+in the stylesheet (plain fills; text on a layer of its own can go soft when
+the camera zooms), and `keepTime` gives each animation it holds that moves by
+`transform` or `opacity` a matching `will-change` while it plays, and takes it
+back when it ends or is taken away (`src/beat.ts`), as the browser does for
+animations it runs. Screenshots before and after match (room, torches, plates,
+skill tiles, tower map, gate, the camera's zoom).
+
+What it changed (1420x800, beside the video, GPU path):
+
+| | Before | After |
+| --- | --- | --- |
+| Root layer painted, room at 4x | 52 a second | 10 a second |
+| Tiles rasterised a second: gate / room / tower map | 20 / 180 / 62 | 0 / 66 / 17 |
+| GPU main ms/s at the gate | 89 | 39 (video alone 26) |
+| GPU main ms/s, room at 4x, per frame drawn | about 20 ms | about 14.5 ms |
+| Room at 4x under the 4x CPU throttle (`bench.cjs`) | 31 fps, 87 frames over 33 ms | 46.5 fps, 37 over 33 ms |
+
+The room's GPU thread is still busy on this path, but what is left is mostly
+compositing the window's layers each frame and the canvas's own drawing,
+which a GPU does in a small fraction of the time it takes a processor; tiles
+rasterised are what a GPU also pays for. The rule this leaves: anything
+changed in every frame must be on a layer of its own, or be the canvas.
+
 ### 4. Draw the canvas smaller
 
 `PIXEL_BUDGET` lets the room's canvas reach 2.5 megapixels; at one canvas
@@ -237,9 +298,15 @@ Build, serve `dist/`, and run before and after:
 
 (any WebM works; without `--video` the neighbour is a canvas animation).
 `scripts/bench.cjs` still measures the game's own frame rate under the 4x
-throttle. Then check the change on a machine with a GPU, with a video playing
-in another window: the cloud's software compositor cannot say how a real
-GPU shares out.
+throttle. Run both again on the GPU path (`xvfb-run -a` and the `--chrome`
+flags under "How it was measured") for what a machine with a GPU is asked to
+do. Then check the change on a machine with a GPU, with a video playing
+in another window: the cloud cannot say how a real GPU shares out.
+
+What a frame repaints: Chrome's DevTools protocol lists the layers
+(`LayerTree.enable`, `layerTreeDidChange`) with a `paintCount` each; two
+readings a few seconds apart show which layers are painted again and how
+often. A large layer painted in every frame is the thing to fix.
 
 Stand-ins used above (`--css` / `--init` values):
 
