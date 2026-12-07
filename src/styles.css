@@ -329,7 +329,6 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-stagelbl { position: absolute; left: 16px; top: 14px; }
 .upg-halo { position: absolute; left: 50%; bottom: 22px; width: 300px; height: 36px; margin-left: -150px; border-radius: 50%; background: radial-gradient(closest-side, #00000088, #0000); }
 .upg-stage-tall .upg-halo { bottom: 14px; }
-.upg-halo.small { width: 200px; margin-left: -100px; bottom: 16px; }
 /* The big climber steps through eight idle frames; every layer moves together. */
 .upg-idle { animation: upgHeroIdle 1.36s steps(8) infinite; }
 @keyframes upgHeroIdle { to { background-position-x: 114.2857%, 114.2857%, 114.2857%, 114.2857%, 114.2857%; } }
@@ -390,13 +389,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-tab { display: flex; align-items: center; gap: 8px; margin-bottom: -2px; padding: 8px 14px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--pix); font-size: 11px; letter-spacing: 2px; cursor: pointer; }
 .upg-tab:hover { color: var(--text); }
 .upg-tab.on { color: var(--amber-hi); background: var(--panel-2); border-bottom-color: var(--amber); }
-.upg-all { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px repeat(3, minmax(0, 1fr)); gap: 14px; }
 .upg-card.upg-flush { padding: 0; gap: 0; overflow: hidden; }
-.upg-stage.upg-allstage { flex: 1; padding-bottom: 26px; }
-.upg-all > .upg-card { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.upg-thumb { width: 60px; height: 60px; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--night); border: 2px solid #262248; }
-.upg-btn.upg-open { align-self: flex-start; }
-.upg-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid #262248; }
 .upg-one { flex: 1; min-height: 0; display: grid; grid-template-columns: 620px minmax(0, 1fr); gap: 16px; }
 .upg-one > .upg-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .upg-one > .upg-col > * { flex: none; }

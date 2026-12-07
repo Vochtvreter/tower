@@ -1,11 +1,11 @@
 /**
- * The Upgrades window's Gear page: all three pieces at a glance, one piece with its
- * looks and lines, and the material bag (every material, where it drops, what is held).
+ * The Upgrades window's Gear page: a tab for each piece with its looks and lines,
+ * and the material bag (every material, where it drops, what is held).
  */
 
 import { CLASSES, DROPS, ENEMIES, GEAR_LINES, LOOK_RANKS, MAT_NAME, STAT_INFO, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, hero, lineAt, lookAhead, lookName, lookOf, looksOf as looksOfPiece, matInfo, nextRank, pieceRanks, pieceUpgradesReady, rankProblem, reforge, reforgeMult, reforgeProblem, upgradesReady } from '../game/sim';
+import { buyRank, canPay, hero, lineAt, lookAhead, lookName, lookOf, looksOf as looksOfPiece, matInfo, nextRank, pieceRanks, pieceUpgradesReady, rankProblem, reforge, reforgeMult, reforgeProblem } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, game, tipProps, ui, viewUpgrades } from '../store';
@@ -140,7 +140,6 @@ function GearFigure({ c, looks, k, label, u }: { c: Character; looks: Record<Pie
 }
 
 const TABS = (c: Character): { id: GearTab; name: string; ready: number; icon: preact.JSX.Element }[] => [
-  { id: 'all', name: 'All gear', ready: upgradesReady(game), icon: <i style={pieceStyle(c.classId, 'weapon', lookOf(c, 'weapon'), fitScale(c.classId, 'weapon', 28, 28))} /> },
   ...PIECES.map((p) => ({ id: p as GearTab, name: pieceDef(c, p).name, ready: pieceUpgradesReady(game, p), icon: <i style={pieceStyle(c.classId, p, lookOf(c, p), fitScale(c.classId, p, 28, 28))} /> })),
   { id: 'bag', name: 'Material bag', ready: 0, icon: <MatIcon mat="hide" size={28} /> },
 ];
@@ -161,84 +160,8 @@ export function GearPage({ u }: { u: UpgradesView }) {
           </button>
         ))}
       </div>
-      {u.gear === 'all' && <AllGear c={c} u={u} />}
       {u.gear === 'bag' && <Bag c={c} u={u} />}
-      {u.gear !== 'all' && u.gear !== 'bag' && <OnePiece c={c} u={u} piece={u.gear} />}
-    </div>
-  );
-}
-
-function AllGear({ c, u }: { c: Character; u: UpgradesView }) {
-  const looks = looksOf((p) => lookOf(c, p));
-  return (
-    <div class="upg-all">
-      <section class="upg-card upg-flush">
-        <div class="upg-stage upg-allstage">
-          <span class="upg-lbl soft upg-stagelbl">{c.name}</span>
-          <i class="upg-halo small" />
-          <GearFigure c={c} looks={looks} k={2} u={u} label={`${c.name}, wearing the gear as upgraded`} />
-        </div>
-      </section>
-      {PIECES.map((piece) => {
-        const def = pieceDef(c, piece);
-        const prog = lookProgress(c, piece);
-        const ready = pieceUpgradesReady(game, piece);
-        return (
-          <section class="upg-card upg-gap8" key={piece}>
-            <div class="row upg-gap12">
-              <span class="upg-ico">
-                <span class="upg-thumb">
-                  <i style={pieceStyle(c.classId, piece, prog.look, fitScale(c.classId, piece, 52, 52))} />
-                </span>
-                {ready > 0 && <i class="upg-dot" aria-hidden="true" />}
-                {ready > 0 && <span class="sr">{ready} upgrades ready</span>}
-              </span>
-              <span class="upg-col upg-gap3 grow">
-                <b class="upg-pix13">{def.name}</b>
-                <span class="fs18">
-                  <span class="dim">Looks</span> {lookName(c.classId, piece, prog.look)}
-                </span>
-                <button type="button" class="upg-btn small upg-open" onClick={() => viewUpgrades((v) => (v.gear = piece))}>
-                  Open {def.short}
-                </button>
-              </span>
-            </div>
-            <div class="row upg-gap8">
-              <span class="upg-pbar">
-                <i style={{ transform: `scaleX(${prog.share})` }} />
-              </span>
-              <span class="dim fs15 nowrap">{prog.text}</span>
-            </div>
-            {GEAR_LINES[c.classId]
-              .filter((l) => l.piece === piece)
-              .map((line) => {
-                const rank = c.ranks[line.id] ?? 0;
-                const now = lineFigure(c, line, rank);
-                const next = nextRank(c, line.id);
-                const then = next ? lineFigure(c, line, next.rank) : null;
-                return (
-                  <div class="upg-line" key={line.id}>
-                    <span class="fs20">
-                      {line.name} <span class="dim fs17">· rank {rank}</span>
-                    </span>
-                    <UpgradeButton c={c} line={line} />
-                    <span class="fs17">
-                      <span style={{ color: now.color }}>{now.value}</span>
-                      {then && (
-                        <>
-                          {' '}
-                          <span class="dim">→</span> <span style={{ color: now.color }}>{then.value}</span>
-                        </>
-                      )}{' '}
-                      {now.label}
-                    </span>
-                    <LineCost c={c} line={line} />
-                  </div>
-                );
-              })}
-          </section>
-        );
-      })}
+      {u.gear !== 'bag' && <OnePiece c={c} u={u} piece={u.gear} />}
     </div>
   );
 }

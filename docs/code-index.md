@@ -70,7 +70,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (814 lines): UI state and the game loop: the game and save, screens, camera, the Upgrades window and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
   - Exports: `storage`, `settings`, `game`, `ui`, `changeCount`, `saveShown`, `heroStatsNow`, `notify`, `notifySoon`, `useGame`, `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`, `toast`, `shownStat`, `openUpgrades`, `closeUpgrades`, `viewUpgrades`, `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `toggleLegend`, `setCamera`, `setSpeed`, `toggleAuto`, `resetProgress`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `startLoop`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `UpgradesView`, `Tip`, `Notice`
-- **styles.css** (1217 lines): every style in the game. Sections, in order:
+- **styles.css** (1210 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -267,7 +267,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `roomCenter`, `TowerView`
 - **Upgrades.tsx** (515 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear, and a place kept for the Pentagram), bought on the spot while the climb goes on behind it.
   - Exports: `XpGlyph`, `CoinGlyph`, `Upgrades`
-- **UpgradesGear.tsx** (533 lines): The Upgrades window's Gear page: all three pieces at a glance, one piece with its looks and lines, and the material bag (every material, where it drops, what is held).
+- **UpgradesGear.tsx** (456 lines): The Upgrades window's Gear page: a tab for each piece with its looks and lines, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
 - **chores.ts** (43 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
   - Exports: `chores`
