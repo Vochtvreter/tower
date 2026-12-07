@@ -493,7 +493,7 @@ Tools run from the command line.
 - **balance.cjs** (185 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (81 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
-- **code-index.cjs** (272 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (273 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
@@ -518,6 +518,12 @@ Python (Pillow) painters for the meditation scene's art.
 - **paint.py** (71 lines): A small pixel painter: parts are masks (drawn with PIL, no smoothing), each filled with a material ramp shaded by where it faces (moon up-left, candles below), dithered with a 4x4 Bayer matrix, with dark contours where a part lies over another.
 - **scene.py** (208 lines): The meditation terrace: sky, clouds, twinkling stars, beams, flame and foreground (sc-*.png), with the Crooked Spire's wall, floor and banner from inputs/.
 - **spell.py** (91 lines): The meditating Spellwright: base, breathing upper half, swaying hat tip and floating book (sw-*.png), and its ghost from lantern.ts's rows.
+
+## scripts/rift-art/
+
+Python (Pillow) painter for the timewarp rift's pixel art; the design is on the spec's canvas, not in the game yet.
+
+- **paint.py** (219 lines): The timewarp's rift (docs/specs/time-magic.md): 96x54 art pixels in the game's palette, eight frames for each of four states (dormant, filling, ready, warping), saved as sprite sheets scaled x4 without smoothing.
 
 ## scripts/metrics/
 

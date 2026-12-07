@@ -35,6 +35,7 @@ const FOLDERS = [
   ['src/ui/upgrades/loops', 'A recorded loop of each skill (and each alteration that changes its move) in the climb, shown on the Upgrades window\'s Skills page.'],
   ['scripts', 'Tools run from the command line.'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
+  ['scripts/rift-art', 'Python (Pillow) painter for the timewarp rift\'s pixel art; the design is on the spec\'s canvas, not in the game yet.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved rework-sim and balance runs.'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],
   ['docs', 'Notes and audits.'],

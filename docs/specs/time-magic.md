@@ -121,6 +121,15 @@ and with gear for the same stock.
   gauge, the warp slots and Activate, the three cravings with Feed, Soothe,
   and the satchel (every material held, click to lock). The game says why a
   craving cannot be fed (`cravingProblem`); the UI never works it out again.
+- **R13b (Must)** The rift is pixel art, painted by `scripts/rift-art/paint.py`
+  (96 × 54 art pixels at 4×, as on the canvas's Rift artboard): a ring of
+  tower stone with twelve hour runes, a vortex inside, an hourglass at its
+  heart, and specks of material drawn in. It has four states, each an
+  eight-frame loop: dormant (gauge under 40%), filling, a warp ready (runes
+  amber), and warping (fast, runes white, light streaking out). In the game
+  it is drawn on one small canvas, stepped on the game's beat like the
+  meditation scene (`CLAUDE.md`, "Performance"), never by a CSS animation
+  with its own clock, and only while the Timewarp page is open.
 - **R14 (Must)** The nav entry shows a dot when a warp is ready and none is
   running. It does not count in `chores()`.
 - **R15 (Must)** Forecasts and meditation stay in game time. Where the UI
@@ -204,3 +213,7 @@ and with gear for the same stock.
   hunger to farm for), the gauge readies warps, and warps are activated by
   the player. Visual design and playable prototype on the canvas linked
   above. Nothing built.
+- 2026-12-07: pixel art for the rift (four states, eight frames each),
+  painted by `scripts/rift-art/paint.py`; on the canvas's Rift artboard and
+  in the prototype. A warp at 2x lasts three times as long as at 4x (90
+  minutes against 30), not twice: fixed on the canvas.
