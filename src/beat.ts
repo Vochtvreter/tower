@@ -7,6 +7,8 @@
  * a compositor layer of its own while it plays, so each step is not painted.
  */
 
+import { HIDDEN } from './render/flags';
+
 /**
  * How often the loops move. A loop that ran on its own made the browser draw
  * the whole window up to 60 times a second for one flickering torch; on the
@@ -96,6 +98,7 @@ function fromCss(a: Animation): boolean {
  * timestamp.
  */
 export function keepTime(now: number) {
+  if (HIDDEN.has('beat')) return;
   const beat = (Math.floor((now * BEAT_HZ) / 1000) * 1000) / BEAT_HZ;
   frame++;
   for (const a of document.getAnimations()) {
@@ -112,7 +115,7 @@ export function keepTime(now: number) {
       // for its timing is slow, so it is asked once (a change of game speed mid-way is not followed).
       const end = Number(effect.getComputedTiming().endTime);
       // (A pseudo-element's animation is left without one: the layer would go on its element.)
-      const change = effect.pseudoElement ? '' : layerFor(effect);
+      const change = effect.pseudoElement || HIDDEN.has('layers') ? '' : layerFor(effect);
       const el = change && 'style' in target ? (target as HTMLElement) : null;
       k = { origin: a.startTime !== null ? Number(a.startTime) : now - Number(a.currentTime ?? 0), loop: end === Infinity, end, set: NaN, layered: el };
       kept.set(a, k);
@@ -120,7 +123,8 @@ export function keepTime(now: number) {
       if (el) hold(a, el, change);
     } else if (k.set === k.end) continue;
     else if (k.layered) holding.set(a, frame);
-    const time = Math.max(0, (k.loop ? beat : now) - k.origin);
+    // (?hide=loops and ?hide=moves are for measuring: render/flags.ts.)
+    const time = k.loop && HIDDEN.has('loops') ? 0 : !k.loop && HIDDEN.has('moves') ? k.end : Math.max(0, (k.loop ? beat : now) - k.origin);
     if (time >= k.end) {
       // Done: it finishes as it would have on its own (one that holds its last frame stays in the
       // page's list, and is not finished again) and gives its layer back.
