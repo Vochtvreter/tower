@@ -8,7 +8,8 @@ import { hero, hitHere, lookOf } from '../game/sim';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats } from '../game/types';
 import { BONUS_STATS } from '../game/types';
-import { changeCount, game, heroStatsNow, saveShown, tipProps, ui } from '../store';
+import { useRef } from 'preact/hooks';
+import { changeCount, game, heroStatsNow, saveShown, tipProps, ui, useFrame } from '../store';
 import { Bar, fmt } from './common';
 import { css } from './css';
 import { Keep } from './Hold';
@@ -39,12 +40,14 @@ function HeroHeader() {
   );
 }
 
-/** The climber's health as the climb stands, drawn every frame. */
+/** The climber's health as the climb stands, redrawn every frame the climb moves. */
 function HealthRow({ inRoom }: { inRoom: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
   const run = game.run!;
   const max = heroStatsNow().maxHp;
   return (
-    <div class={`hp-row ${inRoom ? 'quiet' : ''}`}>
+    <div ref={box} class={`hp-row ${inRoom ? 'quiet' : ''}`}>
       <Bar value={run.hp} max={max} color="#e5484d" class="tall" ghost />
       <span class="hp-text">
         {Math.ceil(run.hp)} / {max}

@@ -5,6 +5,7 @@
 
 import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
+import type { Ref } from 'preact';
 import type { ClassId, HeroStats, Run } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
 import { css } from './css';
@@ -32,11 +33,11 @@ export function clock(seconds: number): string {
  * The fill is scaled rather than resized: bars change every frame during a
  * fight, and a transform needs no layout and animates off the main thread.
  */
-export function Bar({ value, max, color, class: cls, ghost }: { value: number; max: number; color: string; class?: string; ghost?: boolean }) {
+export function Bar({ value, max, color, class: cls, ghost, box }: { value: number; max: number; color: string; class?: string; ghost?: boolean; box?: Ref<HTMLDivElement> }) {
   const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const fill = `scaleX(${share})`;
   return (
-    <div class={`bar ${cls ?? ''}`} aria-hidden="true">
+    <div ref={box} class={`bar ${cls ?? ''}`} aria-hidden="true">
       {ghost && <div class="bar-ghost" style={css({ transform: fill })} />}
       <div class="bar-fill" style={css({ transform: fill, background: color })} />
     </div>

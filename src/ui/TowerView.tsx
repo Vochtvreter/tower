@@ -4,13 +4,14 @@
  */
 
 import { Component } from 'preact';
+import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
 import { ENEMIES, LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { changeCount, game, go, openUpgrades, saveShown, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { changeCount, game, go, openUpgrades, saveShown, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui, useFrame } from '../store';
 import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
@@ -521,6 +522,31 @@ function ResultBody({ r }: { r: RunResult }) {
   );
 }
 
+/**
+ * The start button's words, and with auto-climb the countdown to the next climb filling
+ * it: redrawn every frame the countdown moves.
+ */
+function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  return (
+    <>
+      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
+      <span ref={box}>{label}</span>
+      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
+    </>
+  );
+}
+
+/** The enemy's health on the focus card, redrawn every frame the climb moves. */
+function FocusFoeBar() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const e = game.run!.enemy;
+  return e ? <Bar box={box} value={e.hp} max={e.maxHp} color="#6fdc5c" class="thin" /> : null;
+}
+
 /** Shown while the climber waits at the gate: last climb's results and the start button. */
 function GateCard() {
   const run = game.run!;
@@ -577,9 +603,7 @@ function GateCard() {
         )}
       </div>
       <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
-        {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-        <span>{r ? 'Climb again' : 'Start the climb'}</span>
-        {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
+        <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={counting} />
       </button>
       <button
         type="button"
@@ -682,7 +706,7 @@ export function TowerView() {
                 </span>
               </span>
             </span>
-            <Bar value={e.hp} max={e.maxHp} color="#6fdc5c" class="thin" />
+            <FocusFoeBar />
           </>
         ) : (
           <span class="soft">{focus.line || 'Next enemy approaches'}</span>

@@ -1,15 +1,28 @@
 /**
- * Redrawing: the listeners every component registers (`useGame`), `notify`
- * for a change the player or the UI made, `notifySoon` for news that can
- * come many times a frame, the frame's own redraw while the climb moves, and
- * what held parts of the page key on (`changeCount`, `saveShown`).
+ * Redrawing: the listeners every component registers (`useGame` for the page,
+ * `useFrame` for the few parts that show the climb as it moves), `notify` for
+ * a change the player or the UI made, `notifySoon` for news that can come many
+ * times a frame, the frame's own redraw while the climb moves, and what held
+ * parts of the page key on (`changeCount`, `saveShown`).
  */
 
+import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Save } from '../game/types';
 import { game } from './state';
 
+/** The page: redrawn whenever anything but the climb's own motion changes (`useGame`, on the root). */
 const listeners = new Set<() => void>();
+
+/** The parts that show the climb as it moves, redrawn on every frame it moves too (`useFrame`). */
+const frameListeners = new Set<() => void>();
+
+/**
+ * What hides a part of the page, for anything that would otherwise draw it
+ * every frame: its camera layer asleep, the meditation screen over the game,
+ * the Upgrades window over the top bar and the stage (MainScreen.tsx).
+ */
+export const OUT_OF_SIGHT = '.asleep, .behind, .covered > .hud, .covered > .main-body';
 
 /**
  * Counts redraws for any reason but the climb moving on by a frame: player
@@ -43,15 +56,53 @@ let saveText: { draw: number; save: Save; text: string } | null = null;
 /** Counts every redraw, so something worked out for one redraw can be reused within it. */
 let draws = 0;
 
-function redraw() {
+/**
+ * How the climb stands, in everything the page shows that does not move from
+ * frame to frame: the room and the enemy in it, the phase, the tallies and
+ * the feed, the result at the gate, and the save (gold, experience and finds
+ * come in with each kill). A frame of the climb that leaves it as it was
+ * redraws only the parts that show the climb as it moves (`useFrame`).
+ */
+function climbShape(): unknown[] {
+  const run = game.run;
+  if (!run) return [run, saveShown()];
+  const log = run.log;
+  return [run, run.phase, run.towerId, run.floor, run.room, run.roomIndex, run.roomTotal, run.queue.length, run.enemy, run.dying, log.length, log[log.length - 1], run.gold, run.xp, run.kills, run.beatenBefore, run.result, saveShown()];
+}
+
+let shownShape: unknown[] = [];
+
+function sameShape(shape: unknown[]): boolean {
+  return shape.length === shownShape.length && shape.every((x, i) => x === shownShape[i]);
+}
+
+/**
+ * The longest the page goes without a full redraw while the climb moves: a
+ * safety net, so a part that follows something the climb's shape leaves out
+ * is never more than this far behind.
+ */
+const FULL_REDRAW_MS = 500;
+let fullAt = 0;
+
+/** Redraw the page (`full`), or only the parts that show the climb as it moves. */
+function redraw(full: boolean) {
   draws++;
-  for (const fn of listeners) fn();
+  const shape = climbShape();
+  const now = performance.now();
+  if (!full) full = !sameShape(shape) || now - fullAt >= FULL_REDRAW_MS;
+  if (full) {
+    shownShape = shape;
+    fullAt = now;
+    for (const fn of listeners) fn();
+  }
+  // A part already redrawn with the page is not drawn twice: Preact renders each one once per pass.
+  for (const fn of frameListeners) fn();
 }
 
 /** Redraw everything after something other than the climb has changed. */
 export function notify() {
   changes++;
-  redraw();
+  redraw(true);
 }
 
 let notifyPending = false;
@@ -73,21 +124,50 @@ export function notifySoon() {
  */
 let missedRedraw = false;
 
-/** Redraw for this frame: a full one if anything but the climb changed. */
-export function redrawFrame(climbMoved: boolean) {
+/**
+ * Redraw for this frame: the whole page if anything but the climb changed
+ * (news, or the camera taking a step), or if the climb's shape did; only the
+ * parts that show the climb as it moves if it just moved on.
+ */
+export function redrawFrame(climbMoved: boolean, cameraStepped = false) {
+  let full = cameraStepped;
   if (notifyPending) {
     notifyPending = false;
     changes++;
-  } else if (!climbMoved) return;
+    full = true;
+  }
+  if (!climbMoved && !full) return;
   if (document.hidden) missedRedraw = true;
-  else redraw();
+  else redraw(full);
 }
 
 /** Draw the page once it is back in view, if a redraw was skipped while it was hidden. */
 export function redrawMissed() {
   if (!missedRedraw) return;
   missedRedraw = false;
-  redraw();
+  redraw(true);
+}
+
+/**
+ * Re-render the calling component on every frame the climb moves, not only
+ * when the page is redrawn: for the parts that show the climb as it goes
+ * (health and cooldowns, the enemy, the countdown). Skipped while `ref`'s
+ * element is out of sight (`OUT_OF_SIGHT`); the frame it is back, it is
+ * drawn again. Keep such a part small: everything it renders is redone up to
+ * 60 times a second.
+ */
+export function useFrame(ref: RefObject<Element | null>) {
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    const fn = () => {
+      if (ref.current?.closest(OUT_OF_SIGHT)) return;
+      setVersion((v) => (v + 1) % 1_000_000);
+    };
+    frameListeners.add(fn);
+    return () => {
+      frameListeners.delete(fn);
+    };
+  }, []);
 }
 
 /** Re-render the calling component whenever the game or UI state changes. */

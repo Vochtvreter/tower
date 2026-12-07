@@ -1,0 +1,104 @@
+/**
+ * The enemy in the room as the fight goes: its place, name plate, health and what is
+ * being done to it, and its figure's moves (FoeFigure). Redrawn every frame the climb
+ * moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
+ */
+
+import { useRef } from 'preact/hooks';
+import { TOWERS } from '../../game/data';
+import type { Enemy, Run } from '../../game/types';
+import { seaMends } from '../../game/sim';
+import { CROWD } from '../../render/flags';
+import { foeLook } from '../../render/looks';
+import { game, useFrame } from '../../store';
+import { WINDUP, enemySizeOf } from '../climbView';
+import { Bar } from '../common';
+import { css } from '../css';
+import { FoeFigure } from '../FoeFigure';
+import { FOE_PARTS } from '../sprites';
+
+/* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
+/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom). */
+function liftStyle(type: string) {
+  const lift = foeLook(type).lift;
+  return lift ? css({ bottom: 60 + lift }) : undefined;
+}
+/** Where its name plate sits, if not the usual 100% + 10px over it. */
+function plateStyle(type: string) {
+  const plate = foeLook(type).plate;
+  return plate ? { bottom: `calc(${plate[0] * 100}% + ${plate[1]}px)` } : {};
+}
+/** Its shadow stays on the floor under a flyer (the usual shadow is 8px under the box). */
+function shadowStyle(type: string) {
+  const lift = foeLook(type).lift;
+  return lift ? { bottom: -8 - lift } : {};
+}
+
+/** How the enemy moves now: the state words FoeFigure reads, the attack under way and its count. */
+function foeMoves(run: Run, e: Enemy) {
+  // It winds up just before each attack, and attacks alternate between two forms.
+  const attacks = run.enemyAttackSeq;
+  const windup = run.phase === 'fight' && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
+  // (the canvas draws the ice, flames, drips and stars on the enemy itself)
+  const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
+  const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
+  return { state, act, actId: attacks, hurtId: run.enemyHurtSeq };
+}
+
+/** The enemy being fought. Its parent gives it a new key for every enemy, so each one arrives afresh. */
+export function FoeSpot() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  const e = run.enemy;
+  if (!e) return null;
+  const size = enemySizeOf(e);
+  // What is being done to the enemy, for the line under its health.
+  const status = [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(TOWERS[run.towerId].rule, e) ? 'Mending' : ''].filter(Boolean);
+  const moves = foeMoves(run, e);
+  return (
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} style={liftStyle(e.type)}>
+      <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
+        <div class="row-between plate-text shadowed">
+          <span>{e.name}</span>
+          <span>{Math.max(0, Math.ceil(e.hp))}</span>
+        </div>
+        <Bar value={e.hp} max={e.maxHp} color={e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+        {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
+      </div>
+      <div class="shadow" style={css({ width: size * 0.8, ...shadowStyle(e.type) })} />
+      <FoeFigure type={e.type} size={size} label={e.name} {...moves} />
+    </div>
+  );
+}
+
+/** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
+export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
+  return (
+    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type)}>
+      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} />
+    </div>
+  );
+}
+
+/** ?crowd=N cycles through every kind of enemy, so measuring covers all of their moves. */
+const CROWD_TYPES = Object.keys(FOE_PARTS);
+
+/** `?crowd=N` stand-ins, moving as the enemy being fought does (for measuring how drawing scales). */
+export function Crowd() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  const e = run.enemy;
+  if (!e) return null;
+  const moves = foeMoves(run, e);
+  return (
+    <div ref={box} class="crowd" aria-hidden="true">
+      {Array.from({ length: CROWD }, (_, i) => (
+        <div key={i} class="crowd-one" style={css({ left: 20 + ((i * 67) % 760), top: 10 + Math.floor((i * 67) / 760) * 64 })}>
+          <FoeFigure type={CROWD_TYPES[i % CROWD_TYPES.length]} size={96} {...moves} />
+        </div>
+      ))}
+    </div>
+  );
+}
