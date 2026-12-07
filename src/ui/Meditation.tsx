@@ -627,7 +627,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
         <div class="med-fromto">
           {startT && curT && cur !== start ? (
             <span class={goalScore(curT, goal) >= goalScore(startT, goal) ? 'to' : 'from'}>
-              {pctText(goalScore(curT, goal) - goalScore(startT, goal), goalScore(startT, goal))} {MORE[goal]}
+              {pctText(goalScore(curT, goal) - goalScore(startT, goal), goalScore(startT, goal))}
             </span>
           ) : looking && curT ? (
             <span class="from">{goalText(goal, towerId, goalScore(curT, goal))}</span>
@@ -893,7 +893,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             <span />
             <span class="med-label">What</span>
             <span class={`med-label ${u.sort === 'big' ? 'lit' : ''}`}>
-              Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% ${more}. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Unclear": luck could not tell even after the most climbs a row gets.`} />
+              Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% is 25% ${more} than you are. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Unclear": luck could not tell even after the most climbs a row gets.`} />
             </span>
             <span class={`med-label ${u.sort === 'soon' ? 'lit' : ''}`}>
               Wait <Ask title="Wait" text="How long until it can be had, climbing here at your pace: now, minutes of climbing, or what it needs when a climb here never brings it." />
@@ -925,7 +925,6 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                       </span>
                       <b>
                         {pct(r.gain)}
-                        <small>{more}</small>
                       </b>
                     </>
                   ) : r.unsure ? (
@@ -935,7 +934,6 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   ) : r.gain < -2 * r.error ? (
                     <b class="med-worse">
                       {pct(r.gain)}
-                      <small>worse</small>
                     </b>
                   ) : (
                     <b class="med-luck">no significant impact</b>

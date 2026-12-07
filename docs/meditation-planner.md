@@ -564,6 +564,9 @@ carries `towerId`, `towers` and `climbMinutes` (for the points row's value);
   screen shows "+12% deeper" against yours, not F7.0 → F7.6. Pacing: per-room
   luck moves no figure over 16 seeds a class; three seed-pinned pacing
   checks were re-pinned on their typical case (ISSUES.md).
+- 2026-12-07: owner: "it should just say +x% not deeper". Impact is the
+  bare percentage everywhere ("+12%", a loss "−3%" in red); the words for
+  what it is more of stay in the tips.
 
 ## Build plan (the simple version)
 

@@ -198,10 +198,10 @@ you shop.
   looks for experience, luck for gold), and the finalists are played again
   on fresh dice. The screen shows what it is looking at: ghost climbers act
   out the imagined climbs on a vision of the tower, the tower or upgrade
-  being tried floats above the climber ("Edge 7?", "+12% deeper"), everything
+  being tried floats above the climber ("Edge 7?", "+12%"), everything
   weighed is listed best first with a glow for how sure, and the stages are
   named underneath. On waking, one list: the point move and every upgrade,
-  each with its **impact** (as a share of the climber now, "+25% deeper";
+  each with its **impact** (as a share of the climber now, "+25%";
   "no significant impact" when it surely adds under 5%, "unclear" when
   luck could not tell), its **wait** (now, minutes of climbing, or what it
   needs) and its **value** (the gain for each minute waited, a climb
