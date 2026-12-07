@@ -212,7 +212,7 @@ describe('gear', () => {
     }
     for (const id of TOWER_ORDER) {
       const dropped = new Set(monstersOf(id).flatMap((type) => DROPS[type] as string[]));
-      // Everything a line, a band's last rank or a reforge of this band asks for can be found here.
+      // Everything a line, a band's last rank or a tier of this tower's asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
     }
   });

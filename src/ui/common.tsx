@@ -59,7 +59,7 @@ export function matTip(mat: string): string {
   if (!info) return '';
   const tower = TOWERS[info.towerId].name;
   if (info.kind === 'rare') return `A rare find from ${tower}. Each line of your gear takes one for its last rank in ${tower}'s band, and it can stand in for an earlier tower's rare.`;
-  if (info.kind === 'boss') return `Dropped by the boss of ${tower}. Reforges a piece of gear.`;
+  if (info.kind === 'boss') return `Dropped by the boss of ${tower}. Raises a piece of gear to its next tier, which opens its next ranks.`;
   return `From the monsters of ${tower}. Raises the ranks of your gear.`;
 }
 

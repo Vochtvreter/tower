@@ -162,15 +162,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bands of `BAND_RANKS`, one band per tower, paid in that tower's material
   for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
   rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
-  Every `LOOK_RANKS` ranks across a piece's lines it takes its next look
-  (`looks` on the piece; `lookOf`, `lookName`), shown in the Upgrades window
-  and meant for the climber. A line's last rank in each band (every
+  Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
+  the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
+  look): a piece's lines stop at the top of its tier's band (`rankCap`,
+  `pieceCap`; checked in `rankProblem`), and `tierUp` raises it with
+  `TIER_BOSS` of the boss drop of the tower whose band it finished
+  (`tierCost`, `tierProblem`), which also makes its lines `TIER_BONUS`
+  bigger. So a tower's boss is farmed before every piece moves on; the bot
+  does that in `autoplay` and reports the minutes apart (`farmSeconds`). A
+  line's last rank in each band (every
   `BAND_RANKS`th, the ranks past the last band too: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
   earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). A reforge
-  (`reforge`, a boss drop, one a tower) multiplies the piece's lines. Drops
+  drops only pay their own band or earlier; `paidWith`). Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -210,7 +215,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
   `heroStats` keeps its last answer for each climber until something it
-  reads changes (level, points, gear ranks, reforges, the skill-ranks object,
+  reads changes (level, points, gear ranks, tiers, the skill-ranks object,
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
@@ -468,7 +473,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
   Gear and a place kept for the Pentagram, following the owner's design
   canvas. Levels, points, training, ranks, alterations, gear ranks and
-  reforges are all bought or placed on the spot, and the forecast at the foot
+  tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
   in Settings.

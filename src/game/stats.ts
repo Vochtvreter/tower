@@ -41,7 +41,7 @@ function curved(stat: StatId, total: number, base: number): number {
  * The climber's stats, gear included; `rule` is the tower's, for rules that
  * change stats (the Weighing). A climb asks for them every tick, but they
  * change only when the climber does (a level, a point, a gear rank or
- * reforge, another skill rank set) or a tuning number does, so the last
+ * tier, another skill rank set) or a tuning number does, so the last
  * answer for each climber is kept and given again until then. The answer is
  * shared: read it, never change it.
  */
@@ -62,7 +62,7 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   const out = [tuningChanges(), RULES.indexOf(rule), c.level];
   for (const stat of STAT_IDS) out.push(c.points[stat]);
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
-  for (const piece of PIECES) out.push(c.reforged[piece] ?? 0);
+  for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
   return out;
 }
 
@@ -74,7 +74,7 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   const lines = GEAR_LINES[c.classId];
   if (kept.length !== i + lines.length + PIECES.length) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
-  for (const piece of PIECES) if (kept[i++] !== (c.reforged[piece] ?? 0)) return false;
+  for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
   return true;
 }
 

@@ -58,8 +58,8 @@ export interface Character {
   trained: number;
   /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */
   ranks: Record<string, number>;
-  /** Reforges bought for each piece: each makes its lines bigger. */
-  reforged: Record<Piece, number>;
+  /** Each piece's tier (its look), bought with boss drops: each makes its lines bigger and opens the next band of their ranks. */
+  tiers: Record<Piece, number>;
   /** Materials held, by material id. */
   mats: Record<string, number>;
   /** Kills of each monster since it last dropped its rare, for the guarantee. */
@@ -107,7 +107,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 12;
+  version: 13;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

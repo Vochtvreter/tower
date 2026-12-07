@@ -17,7 +17,7 @@ import { newCharacter, unspentPoints } from './character';
 import { maxRank } from './gear';
 
 /** The save format this code writes. Raise it (and `Save['version']`) with every migration. */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 /**
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
@@ -70,7 +70,10 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
     const o = (isObject(raw) ? raw : {}) as Partial<Record<Piece, unknown>>;
     return Object.fromEntries(PIECES.map((p) => [p, Math.min(most, count(o[p], 0))])) as Record<Piece, number>;
   };
-  c.reforged = perPiece(c.reforged, TOWER_ORDER.length);
+  // Version 13 made reforges into tiers, one a tower as before: a piece keeps its count as its tier.
+  const old = c as Partial<Character> & { reforged?: unknown };
+  c.tiers = perPiece(old.tiers ?? old.reforged, TOWER_ORDER.length);
+  delete old.reforged;
   const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
   c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
   c.dry = counts(c.dry, () => true);

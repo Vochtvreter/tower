@@ -190,7 +190,7 @@ is good for:
 | Defense | armor, health, regen | Hide | Granite Chip | Shell | Grave Linen | Star Iron |
 | Flow | speed, skill lines | Gloom Gel (speed), Ghost Wick (skill) | Sinew | Storm Gel | Sunstone | Void Silk |
 | Rare | a piece's signature step | Wraith Lantern | Heartstone | Drowned Locket | Sun Disc | Fallen Star |
-| Boss | a reforge | Bell Glyph | Brood Silk | Beacon Lens | Crown Shard | Corona Ember |
+| Boss | a piece's next tier (was a reforge) | Bell Glyph | Brood Silk | Beacon Lens | Crown Shard | Corona Ember |
 
 The first tower splits flow in two because it has four monsters, which makes
 it the place to learn the roles one at a time.
@@ -229,7 +229,10 @@ Each class has seven lines over three pieces:
   step. (Letting it grow past the item's effect made the mace, damage from
   armor, carry the Knight through the Ziggurat in half the time.)
 - **Boss drops** buy reforges: each multiplies one piece's lines by 1.15,
-  one per tower per piece.
+  one per tower per piece. (In the game since: reforges became tiers. Two of
+  a tower's boss drops raise a piece a tier, its look, which opens the next
+  band of its lines' ranks; a piece's lines stop at its tier's band until
+  then. Each tier multiplies the piece's lines by 1.1.)
 
 ### Drops
 

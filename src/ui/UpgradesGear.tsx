@@ -1,11 +1,12 @@
 /**
- * The Upgrades window's Gear page: a tab for each piece with its looks and lines,
- * and the material bag (every material, where it drops, what is held).
+ * The Upgrades window's Gear page: a tab for each piece with its tiers (its
+ * looks), its lines and raising it to the next tier, and the material bag
+ * (every material, where it drops, what is held).
  */
 
-import { CLASSES, DROPS, ENEMIES, GEAR_LINES, LOOK_RANKS, MAT_NAME, STAT_INFO, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
+import { BAND_RANKS, CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, hero, lineAt, lookAhead, lookName, lookOf, looksOf as looksOfPiece, matInfo, nextRank, pieceRanks, pieceUpgradesReady, rankProblem, reforge, reforgeMult, reforgeProblem } from '../game/sim';
+import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, game, tipProps, ui, viewUpgrades } from '../store';
@@ -46,19 +47,23 @@ function droppedBy(mat: string): string[] {
 /** A piece's name and its word in a sentence. */
 const pieceDef = (c: Character, piece: Piece) => CLASSES[c.classId].pieces[piece];
 
-/** Where a piece stands on the way to its next look. */
-function lookProgress(c: Character, piece: Piece) {
-  const sum = pieceRanks(c, piece);
-  const look = lookOf(c, piece);
-  const last = look >= looksOfPiece(c.classId, piece);
-  const at = (look + 1) * LOOK_RANKS;
+/** Where a piece stands in its tier: how many of the ranks its tier opens have been bought across its lines. */
+function tierProgress(c: Character, piece: Piece) {
+  const tier = tierOf(c, piece);
+  const last = tier >= tiersOf();
+  const cap = pieceCap(c, piece);
+  const from = rankCap(tier - 1);
+  const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const room = lines.length * (cap - from);
+  const done = lines.reduce((n, l) => n + Math.max(0, Math.min(cap, c.ranks[l.id] ?? 0) - from), 0);
+  const name = lookName(c.classId, piece, tier);
   return {
-    sum,
-    look,
+    tier,
     last,
-    at,
-    share: last ? 1 : (sum - look * LOOK_RANKS) / LOOK_RANKS,
-    text: last ? `Every look taken · ${sum} ranks` : `${lookName(c.classId, piece, look + 1)} at ${at} ranks · ${sum}/${at}`,
+    cap,
+    full: done >= room,
+    share: room > 0 ? done / room : 1,
+    text: last ? `${name} · every rank open · ${done}/${room}` : `${name} · ranks up to ${cap} · ${done}/${room}`,
   };
 }
 
@@ -66,7 +71,6 @@ function lookProgress(c: Character, piece: Piece) {
 function buyLine(c: Character, line: LineDef) {
   const next = nextRank(c, line.id);
   if (!next) return;
-  const look = lookAhead(c, line);
   const after = lineFigure(c, line, next.rank);
   act(() => {
     if (!buyRank(game, line.id)) return;
@@ -76,9 +80,22 @@ function buyLine(c: Character, line: LineDef) {
       piece: line.piece,
       n: (u.lastBuy?.n ?? 0) + 1,
       text: `${line.name} rank ${next.rank} · ${after.value} ${after.label}`,
-      look: look ? `${lookName(c.classId, line.piece, look)} ${pieceDef(c, line.piece).short}` : '',
+      look: '',
     };
     delete u.peek[line.piece];
+  });
+}
+
+/** Raise a piece to its next tier, and show its new look on the figure. */
+function raise(c: Character, piece: Piece) {
+  const tier = tierOf(c, piece) + 1;
+  act(() => {
+    if (!tierUp(game, piece)) return;
+    const u = ui.upgrades;
+    if (!u) return;
+    const name = `${lookName(c.classId, piece, tier)} ${pieceDef(c, piece).short}`;
+    u.lastBuy = { piece, n: (u.lastBuy?.n ?? 0) + 1, text: `Ranks up to ${rankCap(tier)} open`, look: name };
+    delete u.peek[piece];
   });
 }
 
@@ -167,44 +184,54 @@ export function GearPage({ u }: { u: UpgradesView }) {
 
 function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece }) {
   const def = pieceDef(c, piece);
-  const prog = lookProgress(c, piece);
-  const shown = u.peek[piece] ?? prog.look;
-  const all = looksOfPiece(c.classId, piece);
+  const prog = tierProgress(c, piece);
+  const shown = u.peek[piece] ?? prog.tier;
+  const all = tiersOf();
   const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 380)));
-  const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: shown };
+  const art = (t: number) => tierLook(c.classId, piece, t);
+  const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: art(shown) };
   const name = (i: number) => lookName(c.classId, piece, i);
-  const showing = shown === prog.look ? `Wearing ${name(shown)}` : shown < prog.look ? `Earlier look · ${name(shown)}` : `Preview · ${name(shown)} at ${shown * LOOK_RANKS} ranks`;
+  const costOf = (i: number) => tierCost(i);
+  const showing = shown === prog.tier ? `Wearing ${name(shown)}` : shown < prog.tier ? `Earlier tier · ${name(shown)}` : `Preview · ${name(shown)} for ${costOf(shown).n} ${MAT_NAME[costOf(shown).mat]}`;
   const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
   const here = game.run?.towerId ?? game.save.towerId;
   // The materials this piece's next ranks take, and the gold.
   const mats = [...new Set(lines.map((l) => nextRank(c, l.id)?.mat).filter((m): m is string => !!m))];
-  const forged = c.reforged[piece] ?? 0;
-  const forgeWhy = reforgeProblem(game, piece);
-  const forgeMat = TOWER_MATS[TOWER_ORDER[Math.min(TOWER_ORDER.length, forged + 1) - 1]].boss;
+  const next = prog.tier + 1;
+  const cost = prog.last ? null : costOf(next);
+  const raiseWhy = tierProblem(game, piece);
+  const canRaise = cost ? canPay(c, next, 'boss') : 0;
   return (
     <div class="upg-one">
       <section class="upg-card upg-flush">
         <div class="upg-stage grow">
           <span class="upg-lbl soft upg-stagelbl">{def.name}</span>
-          <span class={`upg-lbl upg-showing ${shown > prog.look ? 'peek' : ''}`}>{showing}</span>
+          <span class={`upg-lbl upg-showing ${shown > prog.tier ? 'peek' : ''}`}>{showing}</span>
           <i class="upg-halo" />
           <div class="row upg-onefigs">
-            <i role="img" aria-label={`${def.name}, ${name(shown)} look`} style={pieceStyle(c.classId, piece, shown, big)} />
+            <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={pieceStyle(c.classId, piece, art(shown), big)} />
             <GearFigure c={c} looks={looks} k={2} u={u} label={`${c.name} with the ${name(shown)} ${def.short}`} />
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">
           <span class="fs20">
-            <span class="dim">Looks</span> {name(prog.look)}
+            <span class="dim">Tier</span> {name(prog.tier)}
           </span>
           <div class="upg-looks">
             {Array.from({ length: all + 1 }, (_, i) => (
-              <button type="button" key={i} class={`upg-look ${i === shown ? 'on' : ''} ${i === prog.look ? 'now' : ''} ${i > prog.look ? 'locked' : ''}`} aria-pressed={i === shown} onClick={() => viewUpgrades((v) => (v.peek[piece] = i))}>
+              <button
+                type="button"
+                key={i}
+                class={`upg-look ${i === shown ? 'on' : ''} ${i === prog.tier ? 'now' : ''} ${i > prog.tier ? 'locked' : ''}`}
+                aria-pressed={i === shown}
+                onClick={() => viewUpgrades((v) => (v.peek[piece] = i))}
+                {...tipProps(name(i), i === 0 ? `Ranks up to ${rankCap(0)}.` : `${costOf(i).n} ${MAT_NAME[costOf(i).mat]} from the boss of ${TOWERS[TOWER_ORDER[i - 1]].name}. Ranks up to ${i >= all ? 'the last' : rankCap(i)}.`)}
+              >
                 <span class="upg-lk">
-                  <i style={{ ...pieceStyle(c.classId, piece, i, fitScale(c.classId, piece, 50, 50)), ...(i > prog.look ? { opacity: 0.45, filter: 'grayscale(.6)' } : {}) }} />
+                  <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), ...(i > prog.tier ? { opacity: 0.45, filter: 'grayscale(.6)' } : {}) }} />
                 </span>
                 <span class="upg-lknm">{name(i)}</span>
-                <em>{i === prog.look ? 'now' : i < prog.look ? 'had' : `${i * LOOK_RANKS}`}</em>
+                <em>{i === prog.tier ? 'now' : i < prog.tier ? 'had' : `boss ${TIER_NAME[i - 1]}`}</em>
               </button>
             ))}
           </div>
@@ -215,7 +242,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             <span class="dim fs15 nowrap">{prog.text}</span>
           </div>
           <span class="dim fs15">
-            Every {LOOK_RANKS} ranks across its lines, the {def.short} takes its next look, in the room too. Pick a look to see it.
+            A tier is a look, in the room too. Its lines stop at the tier's top rank: the boss drops of the tower whose band comes next raise the {def.short} and open more. Pick a tier to see it.
           </span>
         </div>
       </section>
@@ -241,13 +268,43 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             {fmt(game.save.gold)}
           </span>
         </div>
+        <section class={`upg-card upg-tier ${prog.full && !raiseWhy ? 'ready' : ''}`}>
+          <span class="upg-col upg-gap2 grow">
+            <b class="upg-pix13">{cost ? `Raise to ${name(next)}` : name(prog.tier)}</b>
+            <span class="dim fs16">
+              {cost
+                ? `Opens ranks ${prog.cap + 1}–${next >= all ? 'the last' : rankCap(next)} · everything its ranks give ×${(tierMult(c, piece) * (1 + TIER_BONUS)).toFixed(2)}`
+                : `Every rank open · everything its ranks give ×${tierMult(c, piece).toFixed(2)}`}
+            </span>
+          </span>
+          {cost && (
+            <span class="upg-cost" {...tipProps(MAT_NAME[cost.mat], `Dropped by the boss of ${TOWERS[TOWER_ORDER[next - 1]].name}, one each time it falls. A later tower's boss drop will do.`)}>
+              <MatIcon mat={cost.mat} size={24} />
+              <span class={canRaise < cost.n ? 'short' : ''}>
+                {fmt(canRaise)}/{fmt(cost.n)}
+              </span>
+            </span>
+          )}
+          {cost && (
+            <button
+              type="button"
+              class={`upg-btn ${raiseWhy ? 'off' : 'amber'}`}
+              disabled={!!raiseWhy}
+              onClick={() => raise(c, piece)}
+              {...tipProps(`Raise the ${def.short}`, `A new look, everything its ranks give ${Math.round(TIER_BONUS * 100)}% bigger, and the next ranks of its lines open. ${raiseWhy ?? 'For good.'}`)}
+            >
+              Raise
+            </button>
+          )}
+        </section>
         {lines.map((line) => {
           const rank = c.ranks[line.id] ?? 0;
           const now = lineFigure(c, line, rank);
           const next = nextRank(c, line.id);
           const then = next ? lineFigure(c, line, next.rank) : null;
-          const toLook = prog.last ? 0 : prog.at - prog.sum;
-          const from = Math.floor(rank / 10) * 10;
+          const capped = rank >= prog.cap;
+          // The band of ranks the next one falls in (the last one's, at the top of the tier).
+          const from = Math.floor(Math.max(0, capped ? rank - 1 : rank) / BAND_RANKS) * BAND_RANKS;
           return (
             <section class="upg-card upg-gap8" key={line.id}>
               <div class="row upg-gap10">
@@ -262,7 +319,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               <div class="row upg-gap14">
                 <span class="fs24">
                   <span style={{ color: now.color }}>{now.value}</span>
-                  {then && (
+                  {then && !capped && (
                     <>
                       {' '}
                       <span class="dim">→</span> <span style={{ color: now.color }}>{then.value}</span>
@@ -270,45 +327,20 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   )}{' '}
                   <span class="dim fs18">{now.label}</span>
                 </span>
-                <span class="ml-auto">
-                  <LineCost c={c} line={line} />
-                </span>
+                <span class="ml-auto">{capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}</span>
               </div>
               <div class="row upg-gap3">
-                {Array.from({ length: 10 }, (_, i) => (
-                  <i key={i} class={`upg-pip ${i === rank % 10 ? 'at' : ''}`} style={{ background: i < rank % 10 ? now.color : undefined }} />
+                {Array.from({ length: BAND_RANKS }, (_, i) => (
+                  <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
                 <span class="dim fs15 upg-pipwhat">
-                  rank {from}–{from + 10}
-                  {prog.last ? '' : ` · ${toLook} more across the ${def.short} to look ${name(prog.look + 1)}`}
+                  rank {from}–{from + BAND_RANKS}
+                  {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
               </div>
             </section>
           );
         })}
-        <section class="upg-card upg-reforge">
-          <span class="upg-col upg-gap2 grow">
-            <b class="upg-pix13">Reforge</b>
-            <span class="dim fs16">
-              Everything its ranks give ×{reforgeMult(c, piece).toFixed(2)} · {forged} of {TOWER_ORDER.length} done
-            </span>
-          </span>
-          {forged < TOWER_ORDER.length && (
-            <span class="upg-cost">
-              <MatIcon mat={forgeMat} size={24} />
-              <span class={(c.mats[forgeMat] ?? 0) < 1 ? 'short' : ''}>{fmt(c.mats[forgeMat] ?? 0)}/1</span>
-            </span>
-          )}
-          <button
-            type="button"
-            class={`upg-btn ${forgeWhy ? 'off' : 'amber'}`}
-            disabled={!!forgeWhy}
-            onClick={() => act(() => void reforge(game, piece))}
-            {...tipProps('Reforge', `Each reforge makes everything this ${def.short}'s ranks give bigger, once for each tower, for its boss's drop. ${forgeWhy ?? `The next takes a ${MAT_NAME[forgeMat]}.`}`)}
-          >
-            Reforge
-          </button>
-        </section>
       </div>
     </div>
   );
@@ -329,7 +361,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
     const rarity = rarityOf(info.kind);
     const held = c.mats[id] ?? 0;
     const reached = (game.save.towers[towerId]?.best ?? 0) > 0 || game.save.towers[towerId]?.cleared === true;
-    // Rares pay for each band's last ranks and boss drops for reforges; a common pays for the lines of its role.
+    // Rares pay for each band's last ranks and boss drops for tiers; a common pays for the lines of its role.
     const used = rarity !== 'common' || (Object.keys(TOWER_MATS[towerId]) as MatKind[]).some((k) => TOWER_MATS[towerId][k] === id && roles.has(k as never));
     return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: droppedBy(id).join(', ') };
   });

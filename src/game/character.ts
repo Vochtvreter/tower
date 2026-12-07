@@ -48,7 +48,7 @@ export function newCharacter(classId: ClassId): Character {
     skillRanks: {},
     trained: 0,
     ranks: {},
-    reforged: { weapon: 0, offhand: 0, armor: 0 },
+    tiers: { weapon: 0, offhand: 0, armor: 0 },
     mats: {},
     dry: {},
   };

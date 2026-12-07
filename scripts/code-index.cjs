@@ -46,7 +46,7 @@ const JOBS = [
   ['A tuning number (stats, enemies, depth, drops)', 'its kind\'s module in `src/game/data/` (each `export let` has a dial in that module\'s `*_DIALS`); then `npm run balance` and `src/game/balance.test.ts`'],
   ['Stats with gear and tower rule, skill text', '`src/game/stats.ts`'],
   ['A skill', '`SKILLS`/`CLASS_SKILLS` in `data/skills.ts`, `skillNumbers` in `skills.ts`, `skillText` in `stats.ts`, icon in `ui/sprites.ts`, pose in `render/hero.ts`, effect in `render/effects.ts`, sound in `soundEvents.ts` + `sound.ts`, bot in `game/bot.ts`'],
-  ['Gear: a line, ranks and their prices, looks, reforges, materials and drops', '`GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data/gear.ts`, `src/game/gear.ts`; the Gear page is `src/ui/UpgradesGear.tsx`'],
+  ['Gear: a line, ranks and their prices, tiers and looks, materials and drops', '`GEAR_LINES`, `TOWER_MATS` and `DROPS` in `data/gear.ts`, `src/game/gear.ts`; the Gear page is `src/ui/UpgradesGear.tsx`'],
   ['An enemy (first two towers)', '`ENEMIES` in `data/enemies.ts`, art in `ui/lantern.ts`, rig in `render/foes.ts`, attack in `render/effects.ts`, look in `render/looks.ts`, sound in `soundEvents.ts`'],
   ['An enemy (later towers)', '`ENEMIES` in `data/enemies.ts`, `ui/towers/<tower>.ts`, `render/towers/<tower>.ts`, sound in `soundEvents.ts`'],
   ['A tower', '`TOWER_LIST` in `data/towers.ts`, `ui/scenery/` (themes, sets, painters), `ui/themes.ts`, `SHAPES` in `ui/TowerSelect.tsx`, a tune in `tunes.ts`, styles in `styles.css`'],

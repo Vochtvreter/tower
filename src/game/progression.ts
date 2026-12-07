@@ -130,7 +130,10 @@ export interface FloorMark {
 export interface TowerLeg {
   towerId: string;
   cleared: boolean;
+  /** Game minutes in the tower, the boss farm after the clear included. */
   minutes: number;
+  /** Of those, the minutes farming its boss for the tiers its drops buy. */
+  farm: number;
   runs: number;
   /** Level and stats when the leg ended. */
   level: number;
@@ -178,8 +181,8 @@ export interface Journey {
   entries: Checkpoint[];
 }
 
-/** A climber's gear as the player sees it: how far each line has been raised, and the reforges. */
-const gearOf = (c: Character) => JSON.stringify([c.ranks, c.reforged]);
+/** A climber's gear as the player sees it: how far each line has been raised, and each piece's tier. */
+const gearOf = (c: Character) => JSON.stringify([c.ranks, c.tiers]);
 
 /** The floors a split sweep looks at in a tower: two thirds of the way up, and the top. */
 export function checkpointFloors(towerId: string): number[] {
@@ -203,7 +206,7 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
   chooseClass(g, classId);
   enterTower(g);
   const journey: Journey = { classId, seed, legs: [], checkpoints: [], entries: [] };
-  // What the player can see change: their level and their gear (a rank, a signature step, a reforge, another form).
+  // What the player can see change: their level and their gear (a rank or a tier).
   const worn = () => gearOf(hero(g));
   for (const towerId of towers) {
     const marks = checkpointFloors(towerId);
@@ -236,6 +239,8 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
     );
     const s = heroStats(hero(g));
     const minutes = r.seconds / 60;
+    // Floors are reached by the clear; the boss farm after it is not a floor's.
+    const climbing = (r.seconds - r.farmSeconds) / 60;
     const floorsAt = Object.entries(r.reached).filter(([f]) => +f > 1).map(([, m]) => m.minutes);
     gold.end = g.save.gold;
     gold.earned = gold.end - gold.start + gold.spent;
@@ -243,14 +248,15 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
       towerId,
       cleared: r.cleared,
       minutes,
+      farm: r.farmSeconds / 60,
       runs: r.runs,
       level: r.level,
       stats: { health: s.maxHp, armor: s.armor, power: s.power, speed: s.speed },
       reached: r.reached,
-      steps: steps(r.reached, TOWERS[towerId].floors.length, minutes),
+      steps: steps(r.reached, TOWERS[towerId].floors.length, climbing),
       levelStart,
       quiet: longestGap([...news, ...floorsAt], minutes),
-      dry: longestGap(floorsAt, minutes),
+      dry: longestGap(floorsAt, climbing),
       gold,
     });
     if (!r.cleared) break;
@@ -463,7 +469,7 @@ export function sweepPower(entry: Checkpoint, top: Checkpoint, climbs: number): 
     const save = JSON.parse(top.save) as Save;
     const c = save.chars[top.classId];
     if (levels) Object.assign(c, { level: before.level, xp: before.xp, points: { ...before.points }, skills: [...before.skills] });
-    if (gear) Object.assign(c, JSON.parse(JSON.stringify({ ranks: before.ranks, reforged: before.reforged })));
+    if (gear) Object.assign(c, JSON.parse(JSON.stringify({ ranks: before.ranks, tiers: before.tiers })));
     return summarize(simulate(save, { towerId: top.towerId, climbs })).depth;
   };
   return { classId: top.classId, seed: top.seed, towerId: top.towerId, now: depth(false, false), noLevels: depth(true, false), noGear: depth(false, true), neither: depth(true, true) };
@@ -511,6 +517,8 @@ export interface LegSummary {
   played: number;
   cleared: number;
   minutes: { p10: number; median: number; p90: number };
+  /** Minutes farming its boss after the clear, median. */
+  farm: number;
   runs: number;
   level: number;
   stats: Record<StatId, number>;
@@ -547,6 +555,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         played: legs.length,
         cleared: cleared.length,
         minutes: { p10: quantile(minutes, 0.1), median: median(minutes), p90: quantile(minutes, 0.9) },
+        farm: median(done.map((l) => l.leg.farm ?? 0)),
         runs: median(done.map((l) => l.leg.runs)),
         level: median(done.map((l) => l.leg.level)),
         stats: Object.fromEntries(STAT_IDS.map((s) => [s, median(done.map((l) => l.leg.stats[s]))])) as Record<StatId, number>,
@@ -813,14 +822,15 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   out.push(
     '## Pacing and gold',
     '',
-    `Medians over seeds, in game minutes; real time at the top speed (${TOP_SPEED}x) in brackets. "Nothing new" is the longest stretch without a new floor, level or gear change.`,
+    `Medians over seeds, in game minutes; real time at the top speed (${TOP_SPEED}x) in brackets. Minutes include the boss farm after the clear (the bot climbs the tower again until its boss's drops have raised every piece a tier), also shown on its own. "Nothing new" is the longest stretch without a new floor, level or gear change.`,
     '',
     table(
-      ['Tower', 'Class', 'Minutes', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
+      ['Tower', 'Class', 'Minutes', 'Boss farm', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
       legs.map((l) => [
         TOWERS[l.towerId].numeral,
         className(l.classId),
         `${fmt(l.minutes.median)} (${fmt(l.minutes.median / TOP_SPEED)})`,
+        fmt(l.farm),
         fmt(l.levelsGained),
         `${fmt(l.quiet.median)}, ${fmt(l.quiet.worst)}`,
         `${fmt(l.dry.median)}, ${fmt(l.dry.worst)}`,
