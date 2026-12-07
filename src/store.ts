@@ -51,7 +51,7 @@ export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
 export type UpgradesPage = 'char' | 'skills' | 'gear' | 'pent';
-export type GearTab = 'all' | Piece | 'bag';
+export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
 
@@ -370,7 +370,7 @@ export function shownStat(stats: HeroStats, stat: StatId): number {
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
-let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null } = { page: 'char', gear: 'all', skill: null };
+let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null } = { page: 'char', gear: 'weapon', skill: null };
 
 /** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
 export function openUpgrades(page?: UpgradesPage) {
