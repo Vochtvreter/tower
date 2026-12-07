@@ -38,7 +38,7 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 | Part | Spec | Opens when |
 | --- | --- | --- |
 | Progress per character | [character-progress.md](character-progress.md) | first: everything below is per character |
-| Time magic (speed is bought) | [time-magic.md](time-magic.md) | from the start; a sink that runs through the whole game |
+| Timewarp (speed is fed, not free) | [time-magic.md](time-magic.md) | from the start; a sink that runs through the whole game |
 | Perks | [perks.md](perks.md) | the Needle is cleared |
 | The final boss | [final-boss.md](final-boss.md) | the Needle is cleared |
 | Blood Moon and the Pentagram | not written yet | the final boss is beaten |
@@ -48,8 +48,9 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 1. **Progress per character** ([character-progress.md](character-progress.md)).
    Today tower progress and gold are shared by the whole save; every goal
    here is a character's own, so that move comes first.
-2. **Time magic** ([time-magic.md](time-magic.md)). 2x and 4x stop being
-   free: fast time is bought with gold and materials. This sets what "a
+2. **Timewarp** ([time-magic.md](time-magic.md)). 2x and 4x stop being
+   free: the rift craves gold and materials, and its gauge readies warps
+   of 4x. This sets what "a
    night" means in real play, so the endgame's length can be sized against
    it. It is also the sink that never runs dry, beside the perks.
 3. **Perks next.** They work without the boss: an endgame sink for the
@@ -82,10 +83,10 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   nights**, not hours at 1x. A tab left open keeps climbing in the
   background, so a night is about 8 hours of play. With speed free, a night
   at 4x was about 32 hours at 1x, more than the bot's whole climb through
-  towers I to V (about 23 hours at 1x). With time magic
+  towers I to V (about 23 hours at 1x). With the timewarp
   ([time-magic.md](time-magic.md)) a night is 8 hours at 1x plus whatever
-  fast time the character has bought. `npm run balance` reports the real
-  time with the fast time the bot could afford (time-magic T20), and the
+  warps the character has readied. `npm run balance` reports the real
+  time with the warps the bot readies (time-magic R17), and the
   endgame is sized against that. *Recommendation:* the bot goes from
   clearing the Needle to beating the final boss in about **a week of
   nights** of real time:
@@ -101,7 +102,7 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
     ([final-boss.md](final-boss.md), F9).
 
   Perk prices and the boss's numbers are sized to this once the owner
-  agrees on the number of nights and time magic's prices are set.
+  agrees on the number of nights and the rift's numbers are set.
 - **Q2. Is the Blood Moon a reset (a prestige), or a new stage on top of
   the same climber?** This decides whether perks survive it. It belongs in
   the Blood Moon spec, but perks and the boss should not assume an answer.
@@ -114,9 +115,9 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   Blood Moon spec decides what the account gets from wins on several
   characters.
 - **Q4. The towers were one night too.** The bot climbs all five in about
-  23 hours at 1x, about 6 at a free 4x. Time magic answers that: 4x has to
-  be paid for. Whether the towers' real-time length is then right is for
-  the owner to check once time magic's prices are set (see `ISSUES.md`).
+  23 hours at 1x, about 6 at a free 4x. The timewarp answers that: 4x has to
+  be earned. Whether the towers' real-time length is then right is for
+  the owner to check once the rift's numbers are set (see `ISSUES.md`).
 
 ## Settled by the owner
 
@@ -132,6 +133,8 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   step 0.
 - 2026-12-07: grind length restated in nights at 4x. The owner pointed out
   that 7 hours is one overnight idle session.
-- 2026-12-07: time magic added (owner): 2x and 4x are bought with gold and
+- 2026-12-07: timewarp added (owner): 2x and 4x are earned with gold and
   materials. It is built before perks, and the endgame's real time is sized
   with it.
+- 2026-12-07: the timewarp became the rift's craving gauge (owner); see
+  time-magic.md and its canvas.

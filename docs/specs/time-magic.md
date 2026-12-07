@@ -1,199 +1,206 @@
-# Time magic: speed is bought, not free
+# Timewarp: speed is fed, not free
 
-**Status: Draft** (the owner's direction, 2026-12-07). Built after
+**Status: Draft** (the owner's direction, 2026-12-07; reworked the same day
+into the craving gauge). Built after
 [character-progress.md](character-progress.md) and before perks; see
 [endgame.md](endgame.md) for the order.
 
+**Visual design:** the "Timewarp: the craving gauge" canvas
+(https://claude.ai/artifact/8m79ovx93xKtjPE2qrse6N). Its main artboard is a
+playable prototype of the Timewarp page that runs the craving formula below,
+with tweaks for its chances and sizes. A second artboard shows the speed
+control on the main screen in each state. Refine the look and the numbers
+there first; this spec follows it.
+
 ## Why
 
-Today the speed buttons (1x, 2x, 4x on the main screen, `save.speed`) are
-free, so the obvious play is to leave the game at 4x forever. Speed is then
-not a choice, and every real-time target (how many nights the endgame takes)
-has to assume 4x. The owner does not like the game running on fast-forward
-by default.
+Today the speed buttons (1x, 2x, 4x, `save.speed`) are free, so the obvious
+play is to leave the game on 4x forever. Speed is then no choice, and every
+real-time target (how many nights the endgame takes) has to assume 4x. The
+owner does not like the game running on fast-forward by default.
 
-**Time magic** turns speed into a resource. The player pours gold and
-materials into it and gets back a store of **fast time**, spent while the
-climb runs above 1x. 1x stays free. It is a sink that never runs dry: time
-is used up and bought again. It sits beside the endgame's perks and competes
-with them, and with gear, for the same gold and materials.
+The **rift** turns speed into something earned. It **craves** a portion of
+whatever the character carries. Each craving fed fills a **gauge**, and a
+full gauge readies a **warp**: a stretch of time at 4x (or twice as long at
+2x) that the player activates when they choose. 1x stays free.
+
+Cravings are mostly **easy dumps** of what the character holds plenty of,
+which makes the rift a sink for surplus. Now and then the rift **hungers**
+for something the character is short of, which gives farming a target. It is
+a sink that never runs dry, beside the endgame's perks, competing with them
+and with gear for the same stock.
 
 ## How speed works now (what this builds on)
 
 - `save.speed` is 1, 2 or 4 (`MainScreen.tsx`, `setSpeed` in
   `store/actions.ts`, checked in `migrateSave`).
 - The simulation never reads it. The game loop (`store/loop.ts`) multiplies
-  the real time passed by the speed and steps the climb in 1/60 s steps
-  (bigger steps when catching up). **Speed changes no outcome, only how
-  fast the climb plays out in real time.** Forecasts, meditation and the bot
-  are all in game time and are not touched by it.
-- A background tab keeps climbing (twice a second). Time away while the
-  computer sleeps catches up to `MAX_AWAY` (10 minutes) at the chosen
-  speed.
-- The renderer and the room's animations divide their durations by the
-  speed (`--gs`, `FxLayer`, `HeroSpot`, `FoeFigure`, `Progress`,
-  `ForecastView`).
+  the real time passed by the speed and steps the climb in 1/60 s steps.
+  **Speed changes no outcome, only how soon it comes.** Forecasts,
+  meditation and the bot are in game time and are untouched.
+- A background tab keeps climbing. Time away while the computer sleeps
+  catches up to `MAX_AWAY` (10 minutes).
 
 ## Words used here
 
-- **Fast time** (working name, Q1): the store of sped-up play a character
-  holds, counted in **game seconds gained**, the seconds the climb moves
-  beyond what 1x would have moved. At 2x, one real second uses one second of
-  fast time; at 4x, three. So 2x and 4x give the same game time for the same
-  fast time, and only how quickly it is used differs.
-- **The Hourglass** (working name, Q1): where fast time is bought.
+- **The rift**: the time magic itself, on its own page in the Upgrades window
+  ("Timewarp"). The names are working names (Q1).
+- **Craving**: one thing the rift asks for, an amount of one material or of
+  gold. Three are shown at a time.
+- **Easy / hunger / gold**: the three kinds of craving (R4).
+- **Gauge**: 0 to 100%. Each craving fed in full adds its share.
+- **Warp**: what a full gauge readies. It is held until activated, at most
+  `WARP_MAX` at once.
 
 ## Requirements
 
-### Speed and fast time
+### Cravings
 
-- **T1 (Must)** 1x is always free. 2x and 4x use fast time, and are only
-  offered while the character holds some.
-- **T2 (Must)** Fast time is used at `speed − 1` game seconds per real
-  second, only while the climb actually moves: climbing, falling, the
-  room's walk, and the gate's countdown when auto-climb is on. It is not
-  used while the game is held (`live()` false, meditation, a notice up, the
-  class select or any other screen where the climb waits).
-- **T3 (Must)** When fast time runs out, the speed drops to 1x by itself,
-  with a toast, and the speed buttons show why. Nothing is lost: the climb
-  goes on at 1x.
-- **T4 (Must)** Time in a background tab and catch-up after time away use
-  fast time like any other time. A night left at 4x spends 24 hours of it,
-  if held (Q4 on whether that is wanted).
-- **T5 (Must)** Fast time belongs to the character, like gold and materials
-  after [character-progress.md](character-progress.md) (`c.fastTime`, game
-  seconds). The chosen speed stays a player setting (`save.speed`), applied
-  only while the current character has fast time.
-- **T6 (Must)** The speed buttons show the fast time held, as play at the
-  chosen speed ("4x · 2h 10m"), and open the Hourglass with a click when
-  there is none.
+- **R1 (Must)** The rift shows `CRAVINGS` cravings (3) at a time. Each
+  names a material (or gold), how much it wants, how much is fed so far,
+  what the character carries, and how much of the gauge it fills.
+- **R2 (Must)** A craving can be fed in part. Feeding gives what the
+  character carries, up to what is still wanted. When it is fed in full,
+  its share is added to the gauge and a new craving takes its place at
+  once.
+- **R3 (Must)** Every craving is chosen by the game's own seeded luck
+  (`rand` on a seed kept with the rift, as rooms have `roomSeed`), so
+  cravings are the same after a reload and cannot be rerolled by reloading.
+  The rift's seed and its cravings are saved with the character.
+- **R4 (Must)** The craving formula (the prototype runs exactly this; every
+  number is a dial):
+  - A material's **worth** is `WARP_WORTH^(tower index)` (3), times
+    `WARP_RARE` (8) for a rare or `WARP_BOSS` (12) for a boss drop.
+  - **Gold** (chance `WARP_GOLD_CHANCE`, 15%): asks 8–20% of the gold held.
+    Fills 10–18%.
+  - **Hunger** (chance `WARP_HUNGER_CHANCE`, 25%): picks a material with
+    weight `worth ÷ (1 + held)`, so scarce and precious things come up.
+    Asks 1.5–2.5 times what is held, and always a few more than that. Fills
+    28–40%, about twice an easy craving.
+  - **Easy** (the rest): picks among stacks of 10 or more, with weight
+    `(held × worth)^0.7`, so big piles come up most. Asks 10–35% of the
+    stack. Fills 12–20%.
+  - No two cravings name the same thing. Only materials of towers this
+    character has entered can be craved.
+- **R5 (Must)** A **locked** material is never craved, and locking one that
+  is craved replaces that craving. The lock is one per material and every
+  sink honours it (perks too, [perks.md](perks.md), P9).
+- **R6 (Must)** **Soothe** replaces the top craving with a new one, for a
+  share of the gold held (`WARP_SOOTHE`, 4%, at least a floor). So a hunger
+  can be passed over at a price, but never for free.
+- **R7 (Should)** The gauge's fills and the asks follow the character's
+  progress: a late character's easy dump asks for more, so the rift stays a
+  real sink at every tower. How (by furthest tower, by depth) is set when
+  the numbers are measured (R17). See Q3.
 
-### Buying it
+### Warps
 
-- **T7 (Must)** Fast time is bought in **blocks** (working size: one hour of
-  4x, which is 3 hours of game time gained, `TIME_BLOCK`). A block costs
-  **gold and materials together**, so neither alone buys speed. This keeps
-  the owner's rule that there is no shop for gold alone (`CLAUDE.md`,
-  "Gear"); see Q2.
-- **T8 (Must)** A block's price follows the character's progress, so it
-  stays a real price from the first tower to the endgame:
-  - **gold**: `TIME_GOLD` minutes of the gold a 1x climb earns at the
-    character's furthest depth (from the reward curve, `rewardSteps`, not
-    from the last climbs, which luck and choice could game);
-  - **materials**: `TIME_MATS` units of **worth** from any of the
-    character's materials. A material of tower `k` is worth
-    `TIME_WORTH^(k−1)` units, and the price is
-    `TIME_MATS × TIME_WORTH^(f−1)` units for a character whose furthest
-    tower is `f`. So a Needle character can dump early commons, but needs
-    many: 81 Iron do what one Black Glass does.
-- **T9 (Must)** Rares and boss drops count at a worth of their own
-  (`TIME_RARE_WORTH`, `TIME_BOSS_WORTH` times a common of their tower), so
-  the ones that pile up (Wraith Lanterns, Corona Embers) can go into time
-  too.
-- **T10 (Must)** Buying takes the materials of the lowest worth first, then
-  the most held, never one the player has **locked**. Locks are shared with
-  perks ([perks.md](perks.md), P9: one lock per material, honoured by every
-  sink). The Hourglass shows exactly what a block will take before it is
-  bought.
-- **T11 (Must)** Fast time held is capped (`TIME_CAP`, working value: 12
-  hours of 4x, a night and a half), so it stays a running sink that is
-  bought again and again, not one dump at the start of the endgame.
-- **T12 (Must)** Buying speed never pays for itself. A block costs at least
-  `TIME_FLOOR` (working value 50%) of the gold and material worth that the
-  game time it gives would bring at the character's furthest depth. Then
-  speed is a trade of resources for real time, and never a way to farm more
-  resources. Checked by a test over every tower.
-- **T13 (Must)** Every number is a dial (`TIME_*` in a new
-  `src/game/data/time.ts`, family `'time'`), shown on the dials page with a
-  block's price at every tower.
+- **R8 (Must)** A full gauge readies a warp and starts again from what
+  overflowed. A character holds at most `WARP_MAX` (3) warps. While every
+  slot is full, the gauge stops at 100% and cravings cannot be fed.
+- **R9 (Must)** A warp is `WARP_GAIN` of game time gained beyond 1x
+  (default 90 minutes: 30 minutes at 4x, or 90 at 2x). It is spent at
+  `speed − 1` game seconds per real second, only while the climb moves
+  (climbing, the gate's countdown with auto-climb on), never while the game
+  is held (meditation, a notice, another screen).
+- **R10 (Must)** Activating a warp sets the speed to 4x. While it runs, the
+  player can switch to 2x to stretch it, or to 1x to pause it. When it is
+  spent, the speed drops to 1x with a toast. If another warp is ready, it is
+  offered but not started by itself. See Q4.
+- **R11 (Must)** 1x is always free. 2x and 4x are offered only while a warp
+  runs. The main screen's speed control shows each state (the canvas's
+  Speed artboard): rift filling, a warp ready (one click to activate, right
+  there), time warped (time left), the warp closing.
+- **R12 (Must)** A background tab and catch-up after time away spend a warp
+  like any other time.
 
 ### Where it shows
 
-- **T14 (Must)** The Hourglass is a page in the Upgrades window (`CLAUDE.md`:
-  "A new upgrade system is a page there"), and the speed buttons open it.
-  It shows the fast time held and the cap, a block's price line by line
-  against what is held, the materials it would take, the locks, and a Buy
-  button with the game's reason when it cannot buy (`timeProblem`).
-- **T15 (Must)** Forecasts and meditation stay in game time. Where the UI
-  turns game time into real time (the forecast's "a minute" figures, the
-  gate's countdown, meditation's waits), it says which: at 1x, or at the
-  chosen speed while fast time lasts. A "wait" never assumes fast time the
-  character does not hold.
-- **T16 (Should)** Fast time does not count in the Upgrades button's
-  `chores()`. Buying speed is never a chore.
+- **R13 (Must)** The Timewarp page in the Upgrades window (`CLAUDE.md`: "A
+  new upgrade system is a page there"), as on the canvas: the rift and its
+  gauge, the warp slots and Activate, the three cravings with Feed, Soothe,
+  and the satchel (every material held, click to lock). The game says why a
+  craving cannot be fed (`cravingProblem`); the UI never works it out again.
+- **R14 (Must)** The nav entry shows a dot when a warp is ready and none is
+  running. It does not count in `chores()`.
+- **R15 (Must)** Forecasts and meditation stay in game time. Where the UI
+  turns game time into real time, it says at which speed, and never counts
+  on a warp that is not running.
 
-### Saves, the bot and pacing
+### Saves, the simulation and the bot
 
-- **T17 (Must)** Save: `c.fastTime` (game seconds) on each character. Raise
-  `SAVE_VERSION`. `migrateSave` sets the speed to 1x and gives every played
-  character a one-time grant of fast time (`TIME_GRANT`, working value: one
-  night of 4x, 24 game hours gained), so players who ran at 4x are not cut
-  off without warning. A notice says what changed. See Q3.
-- **T18 (Must)** New characters start with `TIME_GRANT_NEW` (working value:
-  one hour of 4x), so the speed buttons can be tried before there is
-  anything to pay with.
-- **T19 (Must)** The simulation is untouched: no climb's outcome changes,
-  and the golden checks of `docs/refactoring.md` hash the same. Fast time is
-  spent in the store's loop, which asks the game how much to take
-  (`spendFastTime(c, gained)` in `src/game/`, so the rule has one owner).
-- **T20 (Must)** The bot buys fast time with what is left after gear (and,
-  in the endgame, perks), keeping its locks. `npm run balance` reports, per
-  tower, the game time, the fast time the bot could afford, and the real
-  time that gives (1x plus what it bought). The towers' game-time pacing is
-  unchanged. This is the real-time figure the endgame is sized against.
+- **R16 (Must)** Save, per character: `c.rift = { gauge, warps, seed,
+  cravings, running }` and `c.matLocks`. Raise `SAVE_VERSION`. `migrateSave`
+  sets the speed to 1x and gives every played character one ready warp, with
+  a notice saying what changed (Q2). A new character starts with one ready
+  warp, so the speed control can be tried at once.
+- **R17 (Must)** Measure, then set the numbers. The bot plays with the rift:
+  it feeds every craving it can after `shop` (and, in the endgame, after
+  perks), never a locked material, and runs every warp at 4x as soon as it is
+  ready. `npm run balance` reports per tower the warps readied, the real time
+  that gives against plain 1x, and what the rift sank (gold, each material).
+  The dials are set so that a warp is a real but steady trickle: about one
+  every few climbs early, and enough in the endgame that the bot's real-time
+  week ([endgame.md](endgame.md), Q1) holds. Write the figures here.
+- **R18 (Must)** The simulation of a climb is untouched: no outcome changes,
+  and the golden checks of `docs/refactoring.md` hash the same. The rift's
+  rules (cravings, feeding, the gauge, warps, spending) live in
+  `src/game/rift.ts` and its numbers in `src/game/data/rift.ts`. The store's
+  loop only asks it how much warp to spend.
+- **R19 (Must)** Every number is a dial (family `'rift'`), shown on the dials
+  page.
 
 ## Where it goes in the code
 
 | Part | Place |
 | --- | --- |
-| `TIME_*` dials, worths | new `src/game/data/time.ts`, passed on by `data.ts` |
-| `blockCost`, `timeProblem`, `buyTime`, `spendFastTime`, `materialWorth` | new `src/game/time.ts`, after `gear.ts` (it reads materials and the reward curve). `materialWorth` and the shared locks may move to a small shared module once perks use them too |
-| `c.fastTime`, the migration, the grant | `types.ts`, `save.ts` |
-| spending in the loop, dropping to 1x | `store/loop.ts`, `store/actions.ts` (`setSpeed` refuses 2x/4x with no fast time) |
-| the speed buttons | `MainScreen.tsx` |
-| the Hourglass page | new `src/ui/UpgradesTime.tsx`, a nav entry in `Upgrades.tsx` |
-| real-time words | `ForecastView.tsx`, the gate's countdown, `Meditation.tsx` |
+| `WARP_*` dials, worths | new `src/game/data/rift.ts`, passed on by `data.ts` |
+| `cravingsFor`, `feedCraving`, `cravingProblem`, `soothe`, `activateWarp`, `spendWarp`, `materialWorth` | new `src/game/rift.ts`, after `gear.ts`; `materialWorth` and the locks may move to a shared module once perks use them |
+| `c.rift`, `c.matLocks`, the migration | `types.ts`, `save.ts` |
+| spending in the loop, dropping to 1x | `store/loop.ts`, `store/actions.ts` (`setSpeed` refuses 2x and 4x with no warp running) |
+| the speed control | `MainScreen.tsx` |
+| the Timewarp page | new `src/ui/UpgradesRift.tsx`, a nav entry in `Upgrades.tsx` |
 | the bot and the report | `bot.ts`, `progression.ts` |
 
 ## Checks that prove it works
 
-- Unit tests (`src/game/time.test.ts`): a block costs what `blockCost`
-  says and takes the cheapest unlocked materials first; nothing is bought
-  past `TIME_CAP`; `spendFastTime` takes `speed − 1` seconds a second and
-  never goes below 0; no block pays for itself at any tower (T12).
-- A loop test: at 4x with fast time the climb moves 4 game seconds a real
-  second and uses 3; with none it moves 1 and the speed is 1x; nothing is
-  used while held or meditating.
-- `migrateSave`: a 4x save comes back at 1x with the grant, and a save
+- Unit tests (`src/game/rift.test.ts`): the same seed gives the same
+  cravings; a locked material is never craved; easy cravings ask at most
+  `dumpMax` of the stack, and hungers more than is held; feeding in part
+  keeps the craving; feeding in full adds its fill and replaces it; the
+  gauge readies warps and stops at `WARP_MAX`; Soothe costs what it says;
+  a warp spends `speed − 1` a second, and only while the climb moves.
+- A loop test: at 4x in a warp the climb moves 4 game seconds a real second;
+  when it is spent the speed is 1x; nothing is spent while held.
+- `migrateSave`: a 4x save comes back at 1x with one warp ready; a save
   already migrated is unchanged.
-- The golden hashes match: speed changes no outcome (T19).
-- `npm run balance`: tower game times unchanged; the new real-time columns.
+- Golden hashes match (R18). `npm run balance`: towers' game times
+  unchanged; the new rift and real-time columns.
 - `npm test`, `npm run typecheck`, `npm run lint` (with `npm run index`),
-  `npm run build`, then play it in `npm run preview`: buy a block, run at
-  4x, watch it run out and drop to 1x, and leave the tab in the background
-  for a while.
+  `npm run build`, then play it in `npm run preview` against the canvas.
 - When done: `README.md` ("How it plays") and `CLAUDE.md` (a **Speed**
-  convention: 1x free, fast time per character, spent in the loop, one lock
-  for every sink). This spec moves to Done.
+  convention: 1x free, warps from the rift, the craving rule's owner, one
+  lock for every sink). This spec moves to Done.
 
 ## Open questions for the owner
 
-- **Q1. Names.** "Time magic", "fast time" and "the Hourglass" are working
-  names. What does the player see?
-- **Q2. Gold and items together, or either?** *Recommendation:* together
-  (T7), as gear ranks are. The other way is two converters, gold into time
-  and items into time, so the player can dump whichever piles up. That is a
-  better "dump", but it is a shop for gold alone.
-- **Q3. Existing saves.** *Recommendation:* drop to 1x with a one-time grant
-  of a night of 4x and a notice (T17).
-- **Q4. Should a night at 4x be affordable?** This decides `TIME_CAP` and
-  the price. If a night of 4x costs about what a night of 1x farming brings,
-  overnight 4x is a choice for a player with surplus, which seems to be the
-  aim. *Recommendation:* yes, with the cap at a night and a half.
-- **Q5. A price that rises with use?** *Recommendation:* no. A fixed price
-  that follows progress (T8) is easy to read. The cap (T11) already keeps it
-  a running sink.
+- **Q1. Names.** The rift, cravings, warps, Timewarp, Soothe: working names.
+- **Q2. Existing saves.** *Recommendation:* drop to 1x, one warp ready, and
+  a notice.
+- **Q3. What grows with progress: the asks, or the gauge?** *Recommendation:*
+  the asks (R7). The gauge stays 100% and a warp stays 30 minutes, so the
+  player always knows what a warp is.
+- **Q4. Chain warps?** When one ends and another is ready, should it start
+  by itself (good overnight) or wait (keeps it a choice)? *Recommendation:*
+  a setting, off by default; overnight players turn it on.
+- **Q5. Should a hunger expire** if left unfed for a long time?
+  *Recommendation:* no. Soothe is the way past one.
 
 ## Progress log
 
-- 2026-12-07: written. Nothing built.
+- 2026-12-07: first written as speed bought in blocks.
+- 2026-12-07: reworked from the owner's idea into the craving gauge: the
+  rift craves a portion of what you carry (mostly easy dumps, sometimes a
+  hunger to farm for), the gauge readies warps, and warps are activated by
+  the player. Visual design and playable prototype on the canvas linked
+  above. Nothing built.

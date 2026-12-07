@@ -76,11 +76,11 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
   earlier tower's common spent on a perk does not pay a later band at
   `UP_PAY` to one. That is a real choice now, and part of the min-maxing.
   A player can **lock** a material so perks never take it. The lock is one
-  per material and every sink honours it: perks and time magic
-  ([time-magic.md](time-magic.md), T10).
+  per material and every sink honours it: perks and the rift
+  ([time-magic.md](time-magic.md), R5).
 - **P10 (Must)** It is a lot, sized in real nights, not hours: the bot
   maxes all five perks in about the endgame's target, a week of nights
-  ([endgame.md](endgame.md), Q1), counted with the fast time it can afford
+  ([endgame.md](endgame.md), Q1), counted with the warps it readies
   ([time-magic.md](time-magic.md)). The first ranks of a perk land within
   an evening; maxing one perk takes one to two nights of farming its tower.
   Measured, not guessed (P23).
@@ -272,5 +272,5 @@ must still pass.
   tower, a top rank, seals for the final boss. Nothing built.
 - 2026-12-07: per character throughout (needs character-progress.md first).
 - 2026-12-07: sized in nights at 4x (a week), not 7 hours at 1x.
-- 2026-12-07: time magic comes first and competes for the same stock;
-  locks are shared with it, and nights are counted with bought speed.
+- 2026-12-07: the timewarp comes first and competes for the same stock;
+  locks are shared with it, and nights are counted with its warps.
