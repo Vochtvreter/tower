@@ -273,6 +273,17 @@ waiting for a rank that will take it. What is left:
 The bot moves on the moment it clears a tower and never farms on purpose;
 a player who farms will be ahead of all of this.
 
+## At 4x, all five towers fit in one night
+
+Found 2026-12-07, while sizing the endgame (`docs/specs/endgame.md`, Q1).
+The balance bot climbs the five towers in about 82 + 161 + 277 + 431 + 434
+minutes at 1x (the Knight's figures above), about 23 hours, so about 6
+hours at 4x. A tab left open keeps climbing in the background, so one
+night of idling at 4x (about 32 hours of 1x play) covers the whole climb.
+The bot never farms on purpose and a player is slower, but prestige 0's
+first goal may be shorter than intended for an idle player. Not a bug; it
+is for the owner to weigh when the endgame's length is settled.
+
 ## Luck does not speed the climb
 
 Measured 2026-12-07 with `npm run balance -- --bot-boons 0,0.3334` (the bot

@@ -76,9 +76,11 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
   earlier tower's common spent on a perk does not pay a later band at
   `UP_PAY` to one. That is a real choice now, and part of the min-maxing.
   A player can **lock** a material on the Perks page so perks never take it.
-- **P10 (Must)** It is a lot. As a target, a perk's first rank costs about
-  what one farm trip through its tower brings (one climb from the gate to
-  the top), and its last rank costs several. Measured, not guessed (P23).
+- **P10 (Must)** It is a lot, sized in nights, not hours: the bot maxes
+  all five perks in about the endgame's target, a week of nights at 4x
+  ([endgame.md](endgame.md), Q1). The first ranks of a perk land within an
+  evening; maxing one perk takes one to two nights of farming its tower.
+  Measured, not guessed (P23).
 - **P11 (Must)** Every perk number is a dial: `PERK_*` scalars in a new
   `src/game/data/perks.ts` with its own `PERK_DIALS`, gathered into
   `SCALAR_DIALS` (family `'perk'`), and per-perk sizes and gold as
@@ -192,9 +194,11 @@ hardest choice of the five.
 At these values, maxing one perk takes about 1,330 of each of its tower's
 commons (40 × 33.3, the sum of 1.25⁰ … 1.25⁹), about 34 of its rare, 4 boss
 drops and 8.3 times its tower's band of gold. For scale, the Knight gathers
-about 118 Iron climbing the whole Spire (`MAT_YIELD`), so Vigor alone is
-around ten full Spire climbs of farming before luck. P23 decides whether
-that is right.
+about 118 Iron climbing the whole Spire (`MAT_YIELD`), and a farming climber
+clears the Spire far faster than a climber on its way up. These defaults are
+almost certainly **too cheap** for a week of nights at 4x. They show the
+shape of the costs; P23 sets the size (likely a much larger `PERK_COMMONS`,
+or a steeper `PERK_GROWTH`, so the last ranks are the long nights).
 
 ## Where it goes in the code
 
@@ -264,3 +268,4 @@ must still pass.
 - 2026-12-07: reworked for the endgame: opened by the Needle, one perk per
   tower, a top rank, seals for the final boss. Nothing built.
 - 2026-12-07: per character throughout (needs character-progress.md first).
+- 2026-12-07: sized in nights at 4x (a week), not 7 hours at 1x.

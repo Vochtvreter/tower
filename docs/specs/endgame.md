@@ -73,11 +73,29 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 
 ## Open questions for the owner
 
-- **Q1. How long should the grind take?** *Recommendation:* the bot should
-  go from clearing the Needle to beating the final boss in about as long as
-  it took to climb the Needle (currently about 7 hours at 1x, per
-  `ISSUES.md`'s pacing figures). Per-perk costs and the boss's numbers are
-  then sized to hit that. A player who min-maxes gets there sooner.
+- **Q1. How long should the grind take?** It is measured in **nights**,
+  not hours at 1x. The game runs at 1x, 2x or 4x, and a tab left open keeps
+  climbing in the background (a computer that sleeps loses all but
+  `MAX_AWAY`, ten minutes, in `store/loop.ts`). So one night idling at 4x
+  (about 8 hours) is about **32 hours of 1x play**. That is more than four
+  times the Needle's climb (about 7 hours at 1x for the bot), and more than
+  the bot's whole climb through towers I to V (about 23 hours at 1x, so
+  about 6 hours at 4x). *Recommendation:* the bot goes from clearing the
+  Needle to beating the final boss in about **a week of nights**:
+  - about 7 nights at 4x, so roughly 220 hours of 1x play (`npm run
+    balance` already reports times at 1x and 4x);
+  - the first perk ranks land in the first evening, so the grind starts with
+    progress;
+  - maxing a perk takes one to two nights, so each night has a clear target;
+  - the night's real choice is which tower to leave it farming, which is
+    the perk it will feed (one tower per perk, [perks.md](perks.md)). That
+    is the min-maxing for an idle player;
+  - the boss's first win is possible before every perk is maxed, around
+    night 5 or 6 for a player who picks well ([final-boss.md](final-boss.md),
+    F9).
+
+  Perk prices and the boss's numbers are sized to this once the owner
+  agrees on the number of nights.
 - **Q2. Is the Blood Moon a reset (a prestige), or a new stage on top of
   the same climber?** This decides whether perks survive it. It belongs in
   the Blood Moon spec, but perks and the boss should not assume an answer.
@@ -89,6 +107,11 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   Moon? *Recommendation:* each character's win starts its own, and the
   Blood Moon spec decides what the account gets from wins on several
   characters.
+- **Q4. The towers are one night too.** The bot climbs all five in about
+  6 hours at 4x. It moves on the moment it clears a tower and never farms,
+  so a player takes longer, but at 4x prestige 0's first goal may also be
+  shorter than intended. That is out of scope here; logged so it is not
+  lost (see `ISSUES.md`).
 
 ## Settled by the owner
 
@@ -102,3 +125,5 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   lives). Nothing built.
 - 2026-12-07: progress made per character (owner); its own spec added as
   step 0.
+- 2026-12-07: grind length restated in nights at 4x. The owner pointed out
+  that 7 hours is one overnight idle session.
