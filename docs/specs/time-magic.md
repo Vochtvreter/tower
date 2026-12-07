@@ -302,3 +302,15 @@ and with gear for the same stock.
   swaying as it climbs, then comes apart: soft veils curl off it to both
   sides and drift across the sky, and motes spill out and fade. The
   spiral arms and rings are gone.
+- 2026-12-07: the setting (owner): the terrace is gone. The hourglass
+  stands on an aetherial altar floating in the void, painted by
+  `scripts/rift-art/altar.py`. The scene fades from darkness on the
+  left, where the black hole hangs, to the altar's light on the right.
+  - The altar: a three-tiered dais carved with glowing runes and trimmed
+    in gold, braziers of aether on its middle step and a gold circle
+    inlaid under the glass.
+  - Around it: a ring of twelve floating rune stones behind the
+    hourglass like a clock face, and two carved obelisks crowned with
+    crystals.
+  - Below and to the left: stepping stones leading in from the dark, and
+    a floating rock dripping crystals into the mist.

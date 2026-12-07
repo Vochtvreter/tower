@@ -1,4 +1,4 @@
-"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. When a warp is ready the stream stops and the power turns gently in the lower bulb; while warping the hole is cut off and the power spirals up out of the glass in a widening column and comes apart into wisps and motes drifting across the scene. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each, the whole 355x200 scene at 4x.
+"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close on the right, on an aetherial altar (altar.py), shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. When a warp is ready the stream stops and the power turns gently in the lower bulb; while warping the hole is cut off and the power spirals up out of the glass in a widening column and comes apart into wisps and motes drifting across the scene. The scene fades from darkness on the left to the altar's light on the right. Four states (dormant, filling, ready, warping), twelve frames each, the whole 355x200 scene at 4x.
 
 Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png.
 """
@@ -6,14 +6,14 @@ import math, os, sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import scene as sc
+import altar
 from scene import Px, W, H, S, TEAL, GOLD, dith, ramp, mix, hsh, rgb
 from siphon import DISK, NEBULA, PILE, MOTES, nebula_at
 
 F = 12
 BX, BY, BR, BA, BT, ROT = 96, 52, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
 HAZE = 0.32                          # how much of the sky lies between us and the black hole
-HX, HB, HH, HW = 236, 193, 104, 21   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
+HX, HB, HH, HW = 236, 150, 98, 20   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
 STATES = {
     #          how bright the hole burns, motes in the stream, its speed, the bulbs' fill, the energy's colour; link: the stream
     #          joins the hole to the glass; swirl: the power spins gently in the lower bulb ('low') or hard in both ('all');
@@ -33,21 +33,6 @@ def rot(dx, dy):
 def unrot(x, y):
     c, s = math.cos(ROT), math.sin(ROT)
     return x * c - y * s, x * s + y * c
-
-
-def cool_sky(px):
-    """An even glow along the horizon: smooth bands of cool light rising from behind the ridge, dithered only where one band meets the next."""
-    bands = [(0.0, None), (0.12, '#1b2f5a'), (0.24, '#1d4a6a'), (0.36, '#1f6f7a')]
-    for y in range(40, 152):
-        t = max(0.0, (y - 40) / 108) ** 2.2
-        for x in range(W):
-            v = t * 3
-            i = int(v)
-            if i < 3 and dith(x, y, v - i):
-                i += 1
-            if i:
-                k, c = bands[min(3, i)]
-                px.put(x, y, mix(px.get(x, y), c, k))
 
 
 def bands(px, x, y, t, colours, alpha, steps=6):
@@ -593,32 +578,23 @@ def paint(state, f, bg):
     px.c = [row[:] for row in bg.c]
     blackhole(px, f, st)
     haze(px, bg)
+    if st['link']:
+        siphon(px, f, st, (HX, HB - HH - 1))
+    hourglass(px, f, st)
+    if st['warp']:
+        warp_rise(px, f)
     img = Image.new('RGBA', (W, H))
     data = img.load()
     for y in range(H):
         for x in range(W):
             data[x, y] = rgb(px.c[y][x]) + (255,)
-    img.alpha_composite(sc.fore)
-    data = img.load()
-    top = Px()
-    top.c = [['#%02x%02x%02x' % data[x, y][:3] for x in range(W)] for y in range(H)]
-    sc.flames(top)
-    if st['link']:
-        siphon(top, f, st, (HX, HB - HH - 1))
-    hourglass(top, f, st)
-    if st['warp']:
-        warp_rise(top, f)
-    for y in range(H):
-        for x in range(W):
-            data[x, y] = rgb(top.c[y][x]) + (255,)
     return img
 
 
 def main(out):
     """Each state's frames, the whole scene each, stacked in a column (the warp reaches every corner)."""
     bg = Px()
-    sc.background(bg, BX, BY, BA + 8)
-    cool_sky(bg)
+    altar.paint(bg, HX, HB)
     paint('filling', 0, bg).resize((W * S, H * S), Image.NEAREST).save(f'{out}/timewarp-bg.png', optimize=True)
     for st in STATES:
         sheet = Image.new('RGBA', (W, H * F))
