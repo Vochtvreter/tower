@@ -275,3 +275,8 @@ and with gear for the same stock.
   winds tight over the crown. It carries on inside the glass: it fans
   out, falls and sinks into the energy, so the stream and the hourglass
   read as one.
+- 2026-12-07: the stream snakes along a curved path (owner): its line is
+  the arc from the disk to the crown, swung in a sine wave two and a half
+  waves long. The wave rolls toward the glass, one wavelength a loop, and
+  swings wider as it comes nearer. It straightens before the crown, so
+  it still drops cleanly into the glass.

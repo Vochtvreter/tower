@@ -1,4 +1,4 @@
-"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that grows as it comes nearer, crossing the sky to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each; the moving part is 256x200 art pixels at 4x.
+"""The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close, on the near ledge of the terrace to the right, shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. Over the meditation terrace (scene.py) with a cool glow along the horizon. Four states (dormant, filling, ready, warping), twelve frames each; the moving part is 256x200 art pixels at 4x.
 
 Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png sheets, timewarp-bg.png (the still scene, 1420x800) and timewarp-<state>-still.png.
 """
@@ -130,6 +130,7 @@ def bez(p, t):
 
 # the stream's colours from the disk to the glass: the disk's fire cooling through rose and violet into the hourglass's
 # own time-blue and teal, so it arrives already the colour of what the glass holds
+WAVES = 2.5                          # the stream's sine: whole waves along it, from the disk to the crown
 STREAM = {'teal': ['#ff8a2a', '#ffb84a', '#ff6a8a', '#a65bff', '#5a86dd', '#3fe0c5', '#b8fff0'],
           'white': ['#ffb84a', '#ffe9a8', '#d8b8ff', '#b8fff0', '#ffffff', '#ffffff', '#ffffff']}
 
@@ -151,14 +152,33 @@ def siphon(px, f, st, mouth):
     mx, my = mouth
     sx, sy = unrot(BA * 0.85, BT * BA * 0.45)
     sx, sy = BX + sx, BY + sy
-    path = ((sx, sy), (sx + 46, sy - 2), (mx + 2, my - 70), (mx, my))
+    path = ((sx, sy), (sx + 62, sy - 16), (mx + 14, my - 62), (mx, my))
+    def centre(t):
+        """The stream's line: the arc from the disk to the crown, swung to and fro in a sine wave that rolls along it toward
+        the glass (one wavelength a loop of the frames). The swing grows as the stream comes nearer and dies away before
+        the crown, so it leaves the disk and drops into the glass cleanly."""
+        x, y = bez(path, t)
+        x2, y2 = bez(path, min(1.0, t + 0.002))
+        if t >= 0.998:
+            x2, y2 = x, y + 1
+        nx, ny = -(y2 - y), x2 - x
+        ln = math.hypot(nx, ny) or 1
+        if t < 0.12:
+            env = math.sin(math.pi / 2 * t / 0.12) ** 0.5
+        elif t < 0.55:
+            env = 1.0
+        else:
+            env = 0.5 + 0.5 * math.cos(math.pi * min(1.0, (t - 0.55) / 0.32))
+        amp = (7 + 8 * t) * env
+        wave = math.sin(2 * math.pi * (WAVES * t) - 2 * math.pi * f / F)
+        return x + nx / ln * amp * wave, y + ny / ln * amp * wave
     def turn(t):
         return t * 4 * math.pi + 26 * max(0.0, t - 0.8) ** 1.6 * math.pi    # the whirl speeds up over the crown
     def width(t):
         w = 1 + 8 * t
         return w * (1 - max(0.0, (t - 0.78) / 0.22) ** 0.7)                 # drawn in to nothing at the crown
     def at(t, ph, k=1.0):
-        x, y = bez(path, t)
+        x, y = centre(t)
         a = turn(t) + ph - spin
         w = width(t) * k
         return x + w * math.sin(a), y + w * math.cos(a) * 0.4, math.cos(a)
@@ -169,9 +189,9 @@ def siphon(px, f, st, mouth):
     flow = st['stream']
     # a soft glow round the whole stream, in even bands
     glow = {}
-    for j in range(400):
-        t = j / 400
-        x, y = bez(path, t)
+    for j in range(700):
+        t = j / 700
+        x, y = centre(t)
         r = 2 + 7 * t * (1 - max(0.0, (t - 0.85) / 0.15))
         for yy in range(int(y - r - 1), int(y + r + 2)):
             for xx in range(int(x - r - 1), int(x + r + 2)):
@@ -186,16 +206,16 @@ def siphon(px, f, st, mouth):
     # three strands twisting round the core, the side turning away first, then the core, then the side toward us
     for side in (-1, 1):
         for s3 in range(3):
-            for j in range(500):
-                t = j / 500
+            for j in range(900):
+                t = j / 900
                 x, y, z = at(t, s3 * 2 * math.pi / 3)
                 if (z < 0) == (side < 0):
                     c = stream_colour(hue, t, int(x), int(y))
                     over(x, y, c if z > 0.3 else mix(c, '#12101f', 0.45), (0.35 + 0.5 * t) * near(t) * flow)
         if side < 0:
-            for j in range(500):                                           # the bright core
-                t = j / 500
-                x, y = bez(path, t)
+            for j in range(900):                                           # the bright core
+                t = j / 900
+                x, y = centre(t)
                 over(x, y, '#ffffff' if t > 0.5 else stream_colour(hue, min(1.0, t + 0.3), int(x), int(y)), (0.2 + 0.6 * t) * near(t) * flow)
     # motes riding the stream, far ones first so the near ones cover them
     order = sorted(range(n), key=lambda i: ((f / F) * st['speed'] + hsh(i, 2)) % 1)
