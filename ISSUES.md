@@ -281,8 +281,9 @@ minutes at 1x (the Knight's figures above), about 23 hours, so about 6
 hours at 4x. A tab left open keeps climbing in the background, so one
 night of idling at 4x (about 32 hours of 1x play) covers the whole climb.
 The bot never farms on purpose and a player is slower, but prestige 0's
-first goal may be shorter than intended for an idle player. Not a bug; it
-is for the owner to weigh when the endgame's length is settled.
+first goal may be shorter than intended for an idle player. Not a bug.
+`docs/specs/time-magic.md` makes 2x and 4x something bought, which changes
+this; check the towers' real time again once that is built.
 
 ## Luck does not speed the climb
 

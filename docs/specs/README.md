@@ -54,6 +54,8 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   the Blood Moon, and the order the parts below are built in.
 - [character-progress.md](character-progress.md): progress belongs to each
   character; an account record counts clears across them.
+- [time-magic.md](time-magic.md): 1x is free, 2x and 4x use fast time
+  bought with gold and materials; a sink that never runs dry.
 - [perks.md](perks.md): perks, the endgame grind: permanent buffs paid in
   each tower's materials, needed for the final boss.
 - [final-boss.md](final-boss.md): the final boss after the Needle, five

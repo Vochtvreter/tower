@@ -75,11 +75,14 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
   spent on a perk is not there for the ranks past the last band, and an
   earlier tower's common spent on a perk does not pay a later band at
   `UP_PAY` to one. That is a real choice now, and part of the min-maxing.
-  A player can **lock** a material on the Perks page so perks never take it.
-- **P10 (Must)** It is a lot, sized in nights, not hours: the bot maxes
-  all five perks in about the endgame's target, a week of nights at 4x
-  ([endgame.md](endgame.md), Q1). The first ranks of a perk land within an
-  evening; maxing one perk takes one to two nights of farming its tower.
+  A player can **lock** a material so perks never take it. The lock is one
+  per material and every sink honours it: perks and time magic
+  ([time-magic.md](time-magic.md), T10).
+- **P10 (Must)** It is a lot, sized in real nights, not hours: the bot
+  maxes all five perks in about the endgame's target, a week of nights
+  ([endgame.md](endgame.md), Q1), counted with the fast time it can afford
+  ([time-magic.md](time-magic.md)). The first ranks of a perk land within
+  an evening; maxing one perk takes one to two nights of farming its tower.
   Measured, not guessed (P23).
 - **P11 (Must)** Every perk number is a dial: `PERK_*` scalars in a new
   `src/game/data/perks.ts` with its own `PERK_DIALS`, gathered into
@@ -196,7 +199,7 @@ commons (40 × 33.3, the sum of 1.25⁰ … 1.25⁹), about 34 of its rare, 4 bo
 drops and 8.3 times its tower's band of gold. For scale, the Knight gathers
 about 118 Iron climbing the whole Spire (`MAT_YIELD`), and a farming climber
 clears the Spire far faster than a climber on its way up. These defaults are
-almost certainly **too cheap** for a week of nights at 4x. They show the
+probably far off for a week of real nights. They show the
 shape of the costs; P23 sets the size (likely a much larger `PERK_COMMONS`,
 or a steeper `PERK_GROWTH`, so the last ranks are the long nights).
 
@@ -269,3 +272,5 @@ must still pass.
   tower, a top rank, seals for the final boss. Nothing built.
 - 2026-12-07: per character throughout (needs character-progress.md first).
 - 2026-12-07: sized in nights at 4x (a week), not 7 hours at 1x.
+- 2026-12-07: time magic comes first and competes for the same stock;
+  locks are shared with it, and nights are counted with bought speed.
