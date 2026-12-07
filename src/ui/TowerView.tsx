@@ -10,7 +10,8 @@ import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, openUpgrades, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { changeCount, game, go, openUpgrades, saveShown, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
+import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite, iconOf } from './sprites';
 import { css } from './css';
@@ -535,7 +536,10 @@ function GateCard() {
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
       <div class="gate-body">
         {r ? (
-          <ResultBody r={r} />
+          // The countdown below moves every frame; what the last climb brought does not.
+          <Keep deps={[r, saveShown(), ui.milestones, changeCount()]}>
+            <ResultBody r={r} />
+          </Keep>
         ) : (
           <>
             <span class="pix12 amber">At the gate</span>
@@ -620,40 +624,44 @@ export function TowerView() {
       <div class="hills near" />
       <div class="ground" />
 
-      <div class="floor-plate">
-        <div class="pix18">
-          Floor {run.floor + 1} of {count}
-        </div>
-        <div class="floor-pips" aria-hidden="true">
-          {tower.floors.map((_, i) => (
-            <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
-          ))}
-        </div>
-        <div class="soft">{bestText(tower, game.save.towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
-      </div>
-
-      <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
-        <div class="ruler" aria-hidden="true">
-          {tower.floors
-            .map((_, i) => i)
-            .reverse()
-            .map((i) => (
-              <div key={i} class={i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
-                F{i + 1}
-              </div>
-            ))}
-        </div>
-        <div class="tower-body">
-          <TowerGlow tower={tower} template={template} />
-          <TowerInk tower={tower} template={template} />
-          <div class={`tower-grid theme-${tower.theme}`} style={template}>
-            {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
-            {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+      {/* The tower changes from room to room, not from frame to frame: what is in the current room is
+          all that moves (the enemy that is there, a chest opened, a fall). */}
+      <Keep deps={[run.towerId, run.floor, run.room, run.beatenBefore, run.phase === 'dead', run.phase === 'loot', e ? e.type : '', !!e?.boss, ui.layout.towerLeft, ui.layout.towerZoom, saveShown(), changeCount()]}>
+        <div class="floor-plate">
+          <div class="pix18">
+            Floor {run.floor + 1} of {count}
           </div>
-          <TowerLive tower={tower} run={run} template={template} />
+          <div class="floor-pips" aria-hidden="true">
+            {tower.floors.map((_, i) => (
+              <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
+            ))}
+          </div>
+          <div class="soft">{bestText(tower, game.save.towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
         </div>
-        <RecordLine tower={tower} run={run} />
-      </div>
+
+        <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
+          <div class="ruler" aria-hidden="true">
+            {tower.floors
+              .map((_, i) => i)
+              .reverse()
+              .map((i) => (
+                <div key={i} class={i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
+                  F{i + 1}
+                </div>
+              ))}
+          </div>
+          <div class="tower-body">
+            <TowerGlow tower={tower} template={template} />
+            <TowerInk tower={tower} template={template} />
+            <div class={`tower-grid theme-${tower.theme}`} style={template}>
+              {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
+              {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+            </div>
+            <TowerLive tower={tower} run={run} template={template} />
+          </div>
+          <RecordLine tower={tower} run={run} />
+        </div>
+      </Keep>
 
       {run.phase === 'gate' ? <GateCard /> : <button type="button" class="focus-card" onClick={() => setCamera('room')}>
         <span class="pix12 amber">{focus.head}</span>

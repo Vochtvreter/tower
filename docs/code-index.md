@@ -47,6 +47,9 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **forecasting.ts** (171 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
   - Types: `BuildForecast`
+- **frameRate.ts** (44 lines): How often the page draws: at most `MAX_FPS` frames a second, whatever the screen's refresh rate.
+  - Exports: `MAX_FPS`, `frameGate`, `drawGate`
+  - Types: `FrameGate`
 - **main.tsx** (14 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (314 lines): Runs a meditation (game/optimize.ts) on its own pool of forecast workers, logs every batch for the meditation screen to replay, and holds that screen's actions.
   - Exports: `meditation`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `wakeEarly`, `stopMeditation`, `openMeditation`, `chooseMeditation`, `showMeditationChoices`, `beginMeditation`, `wakeMeditation`, `riseFromMeditation`, `useMeditationPoints`
@@ -67,10 +70,10 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **soundEvents.ts** (170 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
   - Exports: `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
-- **store.ts** (814 lines): UI state and the game loop: the game and save, screens, camera, the Upgrades window and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
+- **store.ts** (822 lines): UI state and the game loop: the game and save, screens, camera, the Upgrades window and meditation state, tooltips, notices, saving, and every action the UI takes (`act`, `notify`).
   - Exports: `storage`, `settings`, `game`, `ui`, `changeCount`, `saveShown`, `heroStatsNow`, `notify`, `notifySoon`, `useGame`, `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`, `toast`, `shownStat`, `openUpgrades`, `closeUpgrades`, `viewUpgrades`, `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `toggleLegend`, `setCamera`, `setSpeed`, `toggleAuto`, `resetProgress`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `startLoop`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `UpgradesView`, `Tip`, `Notice`
-- **styles.css** (1210 lines): every style in the game. Sections, in order:
+- **styles.css** (1212 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -104,6 +107,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 Tests:
 
 - **content.test.ts**: every class; every skill; every tower; gear
+- **frameRate.test.ts**: frame gate
 - **milestones.test.ts**: milestones
 - **persist.test.ts**: reading the save; backups
 - **settings.test.ts**: settings; the view that follows a climb
@@ -197,7 +201,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **looks.ts** (77 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
   - Exports: `FOE_LOOKS`, `foeLook`, `MOVE_LOOKS`, `shakingMove`
   - Types: `FoeLook`, `MoveLook`
-- **loop.ts** (52 lines): One animation-frame loop for everything drawn on canvases. Canvas figures are not redrawn by Preact: a component registers a painter while it is on the page, and the loop calls every painter once a frame.
+- **loop.ts** (56 lines): One animation-frame loop for everything drawn on canvases. Canvas figures are not redrawn by Preact: a component registers a painter while it is on the page, and the loop calls every painter once a frame.
   - Exports: `addPainter`, `reducedMotion`
 - **meditation.ts** (261 lines): The meditation scene: pixel art from src/ui/meditation/ painted every frame on one small canvas, the climbers breathing and their ghosts acting out climbs.
   - Exports: `ART_W`, `ART_H`, `HEAD`, `preloadMeditation`, `paintMeditation`
@@ -239,19 +243,19 @@ Preact components and the pixel art of figures and icons.
 - **ForecastView.tsx** (236 lines): The build bar: the next climb's forecast, how it reads against another, and the Plan build button with the chores waiting.
   - Exports: `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (341 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (345 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`
 - **Hold.tsx** (39 lines): `Hold` and `Keep`: components that stop their children redrawing until their inputs change.
   - Exports: `Hold`, `Keep`
-- **MainScreen.tsx** (143 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
+- **MainScreen.tsx** (149 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
 - **Meditation.tsx** (751 lines): The meditation screen: the choices, the search shown as it happened, and the answer to use on the climber.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (128 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
-- **Panel.tsx** (117 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
+- **Panel.tsx** (147 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
   - Exports: `Panel`
 - **Progress.tsx** (443 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
   - Exports: `floorPos`, `ProgressView`
@@ -263,7 +267,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **TowerSelect.tsx** (217 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `TowerSelect`
-- **TowerView.tsx** (708 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
+- **TowerView.tsx** (716 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
 - **Upgrades.tsx** (515 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear, and a place kept for the Pentagram), bought on the spot while the climb goes on behind it.
   - Exports: `XpGlyph`, `CoinGlyph`, `Upgrades`
@@ -275,7 +279,7 @@ Preact components and the pixel art of figures and icons.
 - **climbView.ts** (100 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
   - Exports: `HERO_X`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `foePlace`, `aimAt`
   - Types: `HeroView`
-- **common.tsx** (168 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
+- **common.tsx** (185 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
   - Exports: `fmt`, `clock`, `Bar`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`

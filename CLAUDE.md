@@ -472,7 +472,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
 - Performance: the whole page redraws every frame while a climb moves, so
-  keep per-frame work small. Parts that do not show the climb are held with
+  keep per-frame work small. A frame is at most a 60th of a second: both
+  loops that draw (the game loop in `store.ts`, the canvas loop in
+  `render/loop.ts`) ask `drawGate` (`src/frameRate.ts`) and skip the frames
+  a faster screen asks for in between; the climb keeps its own time, so
+  nothing is lost. Nothing is drawn that cannot be seen: the Upgrades window
+  covers the whole screen, so the main screen under it is held and
+  `.covered` (not painted), and the room's canvas stops whenever it is out of
+  sight (`OUT_OF_SIGHT` in `FxLayer.tsx`). A new full-screen window does the
+  same. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
   so the browser skips it), the build bar, the progress chart and the
   Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
@@ -481,8 +489,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   itself, and UI state must change through `act()` / `notify()`. News that
   can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
   of the room that only change with a few inputs (the scenery, the title and
-  pips, the feed, the minimap, the top bar) are wrapped in `Keep` with those
-  inputs and `changeCount()`. Animate bars and sweeps with `transform`, not `width` or
+  pips, the feed, the minimap, the top bar), the tower map (which changes
+  from room to room), the gate card's result and the panel's climber (all
+  but its health) are wrapped in `Keep` with those inputs and
+  `changeCount()`; what follows from the save alone is keyed on `saveShown()`
+  (`heroStatsNow` too, so the stats are not worked out again every frame). Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).

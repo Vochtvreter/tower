@@ -97,10 +97,10 @@ async function scenario(browser, name, camera, opts = {}) {
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: camera === 'tower' ? 'Tower' : 'Room', exact: true }).click();
-  // The build planner open over a running climb.
-  if (camera === 'planner') {
-    await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
-    await page.getByRole('dialog', { name: /Build planner/ }).waitFor();
+  // The Upgrades window open over a running climb.
+  if (camera === 'upgrades') {
+    await page.getByRole('button', { name: /^Upgrades\s*\d*$/ }).click();
+    await page.getByRole('dialog', { name: 'Upgrades' }).waitFor();
   }
 
   if (extraJs) await page.evaluate(extraJs);
@@ -193,7 +193,7 @@ function traceSummary(file, n = 15) {
   for (const [name, cam] of [
     ['room view', 'room'],
     ['tower view', 'tower'],
-    ['planner open', 'planner'],
+    ['upgrades open', 'upgrades'],
   ]) {
     if (only && only !== cam) continue;
     const trace = traceOut && traceOut.replace(/\.json$/, `-${cam}.json`);
