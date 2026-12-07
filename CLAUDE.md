@@ -47,6 +47,12 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
   canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
   emulates a dense screen; the canvas's cost grows with its pixel count.
+- `node scripts/neighbours.cjs [url]` runs the built game beside a page
+  playing a video (`--video clip.webm`) and reports what the game costs the
+  machine's other tabs: Chrome's shared display compositor, the game's main
+  thread and the neighbour's stutters, for each state of the game.
+  `docs/graphics-performance.md` holds its figures and what to change; run it
+  before and after anything that adds motion or frames.
 - `npm run balance` plays every class through every tower on 12 seeds with
   the balance bot and checks the progression curve (every seed clears, no
   floor is a wall, classes keep pace with each other, the point split still

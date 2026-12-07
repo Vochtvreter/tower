@@ -6,6 +6,25 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The game keeps the browser's compositor busy and makes other tabs stutter
+
+Found 2026-12-07 (the owner saw YouTube stutter beside it). The game sends
+the browser a new frame of its whole window about 60 times a second even at
+the gate with nothing happening: eight looping CSS animations on the tower
+map (`twinkle`, `blink`, `herePulse`, `flick`, `bob`, `drift`) each run on
+their own smooth clock, transitions ease values that are already restyled
+every frame (`.cd`, `.climb-fill`, `.bar-fill`, `.bar-ghost`), and the room's
+canvas is redrawn in full at 60 fps at up to 2.5 MP. Chrome draws every tab
+and window through one display compositor, so the neighbours wait. Measured
+with `scripts/neighbours.cjs` at 1920x1080 at 2x beside a playing video: the
+compositor's thread does 612 / 788 / 794 ms of work a second (gate / room /
+tower map) against 31 for the video alone, and the video page stuttered 65
+times in 10 s beside the room view. With CSS loops paused the gate costs 33,
+the same as no game. The figures, the causes and the fixes in order of what
+they buy (rest at about 10 fps with CSS still when the window loses focus,
+put all movement on the game's frames, 30 fps in the room, a smaller canvas)
+are in `docs/graphics-performance.md`.
+
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 
 In so far: gear raised with materials (`src/game/gear.ts`, design in
