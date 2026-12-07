@@ -9,7 +9,7 @@ import { beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, re
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
-import { drawGate } from '../frameRate';
+import { MOTION_FPS, drawGate } from '../frameRate';
 import { setMusic } from '../music';
 import type { Settings } from '../settings';
 import { play, setSoundEnabled } from '../sound';
@@ -42,7 +42,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
     play('good');
   }
   if (key === 'music' || key === 'musicVolume') setMusic(settings.music, settings.musicVolume);
-  if (key === 'frameRate') drawGate.setRate(settings.frameRate);
+  if (key === 'motion') drawGate.setRate(MOTION_FPS[settings.motion]);
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {

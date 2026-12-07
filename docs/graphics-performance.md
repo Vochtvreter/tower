@@ -2,9 +2,12 @@
 
 Investigated 2026-12-07, after the owner saw YouTube stutter with the game
 open. An idle game has to be cheap to leave running beside other things; this
-is what it cost, why, and what to change, in order of what it buys. Changes
-(2) and (3) are done; the figures under "What it costs now" are from before
-them, and "What (2) and (3) bought" has the figures after.
+is what it cost, why, and what to change, in order of what it buys. Change
+(2) is done; (3) was done and then turned back to an option, and (1) is
+turned down, both because the owner found fewer frames too choppy: the way
+on is a cheaper frame, not fewer frames. The figures under "What it costs
+now" are from before the changes, and "What (2) and (3) bought" has the
+figures after.
 
 ## The short answer
 
@@ -83,7 +86,10 @@ In order of what each buys for the owner's case (game open beside something
 else). The figures are from the stand-ins below at 1920x1080 at 2x, in the
 order gate / room / tower map.
 
-### 1. Rest when the player is looking elsewhere
+### 1. Rest when the player is looking elsewhere (turned down)
+
+The owner turned this down (2026-12-07): 10 frames a second would look bad,
+and 30 already looked too choppy. Kept for the figures.
 
 When the game's window does not have focus (`blur`, `document.hasFocus()`),
 the player is watching or doing something else. Then:
@@ -139,14 +145,27 @@ How many frames the display compositor drew a second (Chrome's
 while climbing 30 (was 60), in the room 33 (was 60; the 3 are new animations
 in the frame before the game loop first sees them).
 
-### 3. Draw at 30 fps by default (done)
+### 3. Draw at 30 fps by default (now an option)
 
 With (2) in place, the frame rate sets the compositor's load directly. At
 1920x1080 at 2x with every CSS loop and transition still, the room costs
 595 ms/s of compositor at 60 fps, 320 at 30 and 180 at 10; the game's main
-thread 748, 450 and 290. Done 2026-12-07: the page draws 30 frames a second,
-or 60 with "Smooth" under Motion in Settings (`frameRate` in `settings.ts`,
-`drawGate.setRate` in `frameRate.ts`).
+thread 748, 450 and 290. Done 2026-12-07, then turned back the same day:
+the owner found 30 too choppy. The page draws 60 frames a second, or 30 with
+"Light" under Motion in Settings (`motion` in `settings.ts`, `MOTION_FPS`
+and `drawGate.setRate` in `frameRate.ts`).
+
+With (2) in place, 60 costs little more than 30 except in the room, whose
+canvas is redrawn every frame (1420x800, beside the video, gate / room at
+4x / tower map at 4x; video alone about 32):
+
+| | Compositor ms/s | Game main ms/s | Neighbour stutters in 10 s |
+| --- | --- | --- | --- |
+| 60 a second | 97 / 333 / 130 | 21 / 255 / 43 | 0 / 11 / 0 |
+| 30 a second | 106 / 173 / 110 | 24 / 171 / 38 | 0 / 0 / 0 |
+| Before any change (60) | 399 / 441 / 572 | 37 / 294 / 94 | 0 / 18 / 0 |
+
+So what is left is the room's frame, which (4) makes cheaper.
 
 ### What (2) and (3) bought
 

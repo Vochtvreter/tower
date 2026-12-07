@@ -570,8 +570,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
   mid-fight is a small `useFrame` part, never a reason to redraw the page.
-  Keep per-frame work small. The page draws 30 frames a second, or 60 with
-  Settings' "Smooth" motion (`frameRate`): both loops that draw (the game
+  Keep per-frame work small. The page draws 60 frames a second, or 30 with
+  Settings' "Light" motion (`motion`; the owner found 30 too choppy for the
+  default, so a cheaper frame is the way to spend less, not fewer of them): both loops that draw (the game
   loop in `store/loop.ts`, the canvas loop in `render/loop.ts`) ask
   `drawGate` (`src/frameRate.ts`) and skip the frames the screen asks for in
   between; the climb keeps its own time, so nothing is lost. Every frame the

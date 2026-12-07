@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_RATES, frameGate } from './frameRate';
+import { MOTION_FPS, frameGate } from './frameRate';
 
 /** How many frames a second a gate at `fps` draws on a screen of this refresh rate, with a little jitter. */
 function drawnPerSecond(fps: number, hz: number, seconds = 5, jitter = 0.3): number {
@@ -22,7 +22,7 @@ describe('frame gate', () => {
   });
 
   it('draws about the rate on faster screens', () => {
-    for (const fps of FRAME_RATES)
+    for (const fps of Object.values(MOTION_FPS))
       for (const hz of [60, 75, 90, 120, 144, 165, 240]) {
         if (hz <= fps) continue;
         const drawn = drawnPerSecond(fps, hz);

@@ -1,15 +1,16 @@
 /**
- * How often the page draws: 30 frames a second, or 60 when the player picks
- * smooth motion in Settings, whatever the screen's refresh rate. Every frame
+ * How often the page draws: 60 frames a second, or 30 when the player picks
+ * light motion in Settings, whatever the screen's refresh rate. Every frame
  * drawn is a frame the browser's compositor has to put together, and that
- * compositor is shared with every other tab and window, so an idle game
- * draws no more often than it needs (docs/graphics-performance.md).
+ * compositor is shared with every other tab and window, so the page draws no
+ * more often than that (docs/graphics-performance.md).
  */
 
-/** The rates the page can draw at; the first is the default. */
-export const FRAME_RATES = [30, 60] as const;
-export type FrameRate = (typeof FRAME_RATES)[number];
-export const DEFAULT_FRAME_RATE: FrameRate = FRAME_RATES[0];
+/** Frames a second for each choice of motion in Settings. */
+export const MOTION_FPS = { smooth: 60, light: 30 } as const;
+export type Motion = keyof typeof MOTION_FPS;
+/** The owner found 30 a second too choppy to be the default (2026-12-07). */
+export const DEFAULT_MOTION: Motion = 'smooth';
 
 export interface FrameGate {
   /** Whether the frame with this timestamp is drawn. Asked again for the same frame, it gives the same answer. */
@@ -26,7 +27,7 @@ export interface FrameGate {
  * between are skipped. The climb keeps its own time, so skipping a frame
  * costs no progress.
  */
-export function frameGate(fps: number = DEFAULT_FRAME_RATE): FrameGate {
+export function frameGate(fps: number = MOTION_FPS[DEFAULT_MOTION]): FrameGate {
   let gap = 1000 / fps;
   let due = -Infinity;
   let askedAt = NaN;
@@ -50,5 +51,5 @@ export function frameGate(fps: number = DEFAULT_FRAME_RATE): FrameGate {
   };
 }
 
-/** The page's one gate: every loop that draws asks it. Its rate follows the setting (`frameRate`). */
+/** The page's one gate: every loop that draws asks it. Its rate follows the setting (`motion`). */
 export const drawGate = frameGate();
