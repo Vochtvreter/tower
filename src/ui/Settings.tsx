@@ -220,12 +220,12 @@ export function SettingsWindow() {
           ]}
         />
         <Choice
-          id="frameRate"
+          id="motion"
           title="Motion"
-          hint="How many frames the game draws a second. Light leaves more of the computer to videos and pages open beside it; the climb goes just as fast either way."
+          hint="How many frames the game draws a second: 60 when smooth, 30 when light. Light leaves more of the computer to videos and pages open beside it; the climb goes just as fast either way."
           options={[
-            { value: 30, label: 'Light' },
-            { value: 60, label: 'Smooth' },
+            { value: 'smooth', label: 'Smooth' },
+            { value: 'light', label: 'Light' },
           ]}
         />
         <Progress />

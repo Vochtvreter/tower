@@ -8,7 +8,7 @@
 import { idleAtGate, step } from '../game/sim';
 import { initAudio } from '../audio';
 import { keepTime } from '../beat';
-import { drawGate } from '../frameRate';
+import { MOTION_FPS, drawGate } from '../frameRate';
 import { initMusic, setTune } from '../music';
 import { viewAfter } from '../settings';
 import { claimTab } from '../tabLock';
@@ -105,12 +105,12 @@ function advance() {
 
 export function startLoop() {
   last = performance.now();
-  drawGate.setRate(settings.frameRate);
+  drawGate.setRate(MOTION_FPS[settings.motion]);
   initAudio(() => settings.sound || musicGain(settings.music, settings.musicVolume) > 0);
   initSound(settings.sound);
   initMusic(settings.music, settings.musicVolume);
   // The next frame is asked for first, so an error in this one cannot stop the loop.
-  // Frames past the setting's rate (30 or 60 a second) are skipped: the climb keeps its own time.
+  // Frames past the setting's rate (60 a second, or 30 with light motion) are skipped: the climb keeps its own time.
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     if (!drawGate.drawsAt(now)) return;

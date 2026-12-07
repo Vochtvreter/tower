@@ -3,8 +3,8 @@
  * page draws), kept apart from the save, and which view follows a climb.
  */
 
-import { DEFAULT_FRAME_RATE, FRAME_RATES } from './frameRate';
-import type { FrameRate } from './frameRate';
+import { DEFAULT_MOTION, MOTION_FPS } from './frameRate';
+import type { Motion } from './frameRate';
 import type { Phase } from './game/types';
 
 /** The two ways of watching a climb: the whole tower, or the room the climber is in. */
@@ -23,11 +23,15 @@ export interface Settings {
   musicVolume: number;
   /** The view that follows the climb when one starts. */
   defaultView: View;
-  /** Frames drawn a second: 30 leaves the computer to whatever else is open, 60 is smooth motion. */
-  frameRate: FrameRate;
+  /**
+   * How many frames the page draws a second (`MOTION_FPS`): smooth, or light to leave more of the
+   * computer to whatever else is open. Stored under its own name: an earlier `frameRate` defaulted
+   * to 30 for a few hours and was saved with every other setting, so it is not read.
+   */
+  motion: Motion;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', frameRate: DEFAULT_FRAME_RATE };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION };
 
 /** Read stored settings, falling back to the default for anything missing or odd. */
 export function readSettings(raw: unknown): Settings {
@@ -37,7 +41,7 @@ export function readSettings(raw: unknown): Settings {
     music: typeof got.music === 'boolean' ? got.music : DEFAULT_SETTINGS.music,
     musicVolume: typeof got.musicVolume === 'number' && Number.isFinite(got.musicVolume) ? Math.round(Math.max(0, Math.min(100, got.musicVolume))) : DEFAULT_SETTINGS.musicVolume,
     defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
-    frameRate: FRAME_RATES.find((r) => r === got.frameRate) ?? DEFAULT_SETTINGS.frameRate,
+    motion: typeof got.motion === 'string' && got.motion in MOTION_FPS ? (got.motion as Motion) : DEFAULT_SETTINGS.motion,
   };
 }
 
