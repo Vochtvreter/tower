@@ -208,6 +208,12 @@ and with gear for the same stock.
 - **Q4. Chain warps?** When one ends and another is ready, should it start
   by itself (good overnight) or wait (keeps it a choice)? *Recommendation:*
   a setting, off by default; overnight players turn it on.
+- **Q6. Where does the rift live?** The canvas has three placements: a
+  card on the Timewarp page (the Main artboard), a full-screen scene like
+  meditation (Placement A, painted by `scripts/rift-art/scene.py`), and the
+  Upgrades page laid out like the Character page with the rift as its big
+  picture (Placement B, the same painted art). R13 and R13b follow the
+  owner's pick.
 - **Q5. Should a hunger expire** if left unfed for a long time?
   *Recommendation:* no. Soothe is the way past one.
 
@@ -226,3 +232,8 @@ and with gear for the same stock.
 - 2026-12-07: the rift repainted in the monsters' style (owner: match the
   Lantern-lit monsters and the Blood Moon art): the Lantern palette, flat
   fills, the torch rim, an Eclipse-like corona, the towers on the horizon.
+- 2026-12-07: two placements drawn on the canvas (owner): a full-screen
+  scene like meditation, and the Upgrades page like the Character page. Both
+  use the painted scene in `scripts/rift-art/scene.py` (355 × 200 art
+  pixels like the meditation terrace, with its foreground; the moving part is
+  512 × 576, the Character portrait's size). See Q6.
