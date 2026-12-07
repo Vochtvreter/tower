@@ -1,0 +1,42 @@
+/**
+ * The climber's place in the room as the climb goes: how it moves in and out (the
+ * box the plate and shadow follow), its name plate with health, ward and poison, and
+ * "Level up!". The figure itself is on the canvas (FxLayer). Redrawn every frame the
+ * climb moves.
+ */
+
+import { useRef } from 'preact/hooks';
+import { CLASSES } from '../../game/data';
+import { hero } from '../../game/sim';
+import { game, heroStatsNow, useFrame } from '../../store';
+import { heroView } from '../climbView';
+import { Bar } from '../common';
+import { css } from '../css';
+
+export function HeroSpot() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  const c = hero(game);
+  const stats = heroStatsNow();
+  const view = heroView(run, c, stats);
+  const move = view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
+  const stacks = run.poison ? (run.poison.stacks?.length ?? 1) : 0;
+  return (
+    <div ref={box} class={`hero-wrap ${c.classId} ${move} ${run.poison ? 'poisoned' : ''}`} style={view.timed ? { animationDuration: `${run.phaseDuration / game.save.speed}s` } : undefined}>
+      <div class="plate" style={css({ width: 124 })}>
+        <div class="row-between plate-text shadowed">
+          <span>{c.name}</span>
+          <span>{Math.ceil(run.hp)}</span>
+        </div>
+        <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
+        {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
+        {run.poison && <div class="plate-text shadowed poison-tag">Poisoned{stacks > 1 ? ` x${stacks}` : ''}</div>}
+      </div>
+      <div class="shadow" style={css({ width: 112 })} />
+      {/* drawn on the canvas (FxLayer); this box only names it */}
+      <div class="hero-box" role="img" aria-label={`${c.name} the ${CLASSES[c.classId].name}`} />
+      {view.leveled && <div class="level-up">Level up!</div>}
+    </div>
+  );
+}

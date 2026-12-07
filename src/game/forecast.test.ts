@@ -252,7 +252,7 @@ describe('buildKey', () => {
     expect(buildKey(c, 'crooked')).toBe(tried);
   });
 
-  it('changes when the gear is raised or reforged', () => {
+  it('changes when the gear is raised a rank or a tier', () => {
     const g = atGate();
     const c = hero(g);
     const keys = new Set([buildKey(c, 'crooked')]);
@@ -260,9 +260,9 @@ describe('buildKey', () => {
     keys.add(buildKey(c, 'crooked'));
     c.ranks[GEAR_LINES[c.classId][1].id] = 1;
     keys.add(buildKey(c, 'crooked'));
-    c.reforged.armor = 1;
+    c.tiers.armor = 1;
     keys.add(buildKey(c, 'crooked'));
-    c.reforged.weapon = 1;
+    c.tiers.weapon = 1;
     keys.add(buildKey(c, 'crooked'));
     expect(keys.size).toBe(5);
   });

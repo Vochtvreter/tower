@@ -34,7 +34,7 @@ function leg(towerId: string, minutes: number, shares: number[], cleared = true)
     at += s;
   });
   return {
-    towerId, cleared, minutes, runs: 40, level: 20, stats: { health: 1, armor: 1, power: 1, speed: 1 }, reached, steps: shares,
+    towerId, cleared, minutes, farm: 0, runs: 40, level: 20, stats: { health: 1, armor: 1, power: 1, speed: 1 }, reached, steps: shares,
     levelStart: 1, quiet: 8, dry: Math.max(...shares) * minutes, gold: { start: 0, earned: 1000, spent: 500, end: 500 },
   };
 }
@@ -328,7 +328,10 @@ describe('pacing and gold checks', () => {
     // A new floor is something new, so the quiet stretches are no longer than the waits for a floor.
     expect(leg1.quiet).toBeGreaterThan(0);
     expect(leg1.quiet).toBeLessThanOrEqual(leg1.dry + 1e-9);
-    expect(leg1.dry).toBeCloseTo(Math.max(...leg1.steps) * leg1.minutes, 6);
+    // Floors are measured up to the clear: the boss farm after it is counted apart, and is part of the leg.
+    expect(leg1.farm).toBeGreaterThan(0);
+    expect(leg1.farm).toBeLessThan(leg1.minutes);
+    expect(leg1.dry).toBeCloseTo(Math.max(...leg1.steps) * (leg1.minutes - leg1.farm), 6);
     expect(leg1.level).toBeGreaterThan(leg1.levelStart);
   });
 });

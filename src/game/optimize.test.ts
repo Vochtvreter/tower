@@ -131,7 +131,7 @@ describe('point search', () => {
   it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);
     g.save.gold = 0;
-    const pointsOnly = { weigh: { points: true, level: false, gear: false, skills: false, reforge: false } };
+    const pointsOnly = { weigh: { points: true, level: false, gear: false, skills: false, tier: false } };
     expect(meditationProblem(g, pointsOnly)).toMatch(/Nothing to weigh/);
     // At level 1 there is still the next level, gear and skills to weigh.
     expect(meditationProblem(g)).toBeNull();
@@ -157,8 +157,8 @@ describe('point search', () => {
 describe('upgrade search', () => {
   const start: Points = { health: 2, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 };
   /** A made-up tower: the climber as they are reaches room 5; each upgrade adds what `gains` says, and a point in power a tenth of a room. */
-  const gains: Record<string, number> = { level: 1, 'rank:edge': 2, 'skill:cleave': 0.5, 'reforge:weapon': -0.2 };
-  const key = (up?: Upgrade | null) => (!up ? '' : up.kind === 'level' ? 'level' : up.kind === 'rank' ? `rank:${up.line}` : up.kind === 'reforge' ? `reforge:${up.piece}` : `${up.kind}:${up.skill}`);
+  const gains: Record<string, number> = { level: 1, 'rank:edge': 2, 'skill:cleave': 0.5, 'tier:weapon': -0.2 };
+  const key = (up?: Upgrade | null) => (!up ? '' : up.kind === 'level' ? 'level' : up.kind === 'rank' ? `rank:${up.line}` : up.kind === 'tier' ? `tier:${up.piece}` : `${up.kind}:${up.skill}`);
   const run = (candidates: Upgrade[], waits: Record<string, number | null>, points = false) => {
     const search = searchUpgrades(4, start, candidates, { points, waitOf: (up) => (key(up) in waits ? waits[key(up)] : 0), needOf: () => 'Needs a Lens' });
     const seen: { up: string; fresh: boolean; from: number }[] = [];
@@ -169,7 +169,7 @@ describe('upgrade search', () => {
     }
     return { r: step.value, seen };
   };
-  const ups: Upgrade[] = [{ kind: 'level' }, { kind: 'rank', line: 'edge' }, { kind: 'skill', skill: 'cleave' }, { kind: 'reforge', piece: 'weapon' }];
+  const ups: Upgrade[] = [{ kind: 'level' }, { kind: 'rank', line: 'edge' }, { kind: 'skill', skill: 'cleave' }, { kind: 'tier', piece: 'weapon' }];
 
   it('plays the climber as they are first, then every upgrade imagined, and the finalists on fresh dice', () => {
     const { seen } = run(ups, {});
@@ -182,19 +182,19 @@ describe('upgrade search', () => {
   it('ranks by worth, those beyond luck first: the gain for every minute it takes to have it', () => {
     // Edge gains most, but only in an hour; the level and Cleave are there now.
     const { r } = run(ups, { 'rank:edge': 60 });
-    expect(r.rows.map((x) => key(x.up))).toEqual(['level', 'skill:cleave', 'rank:edge', 'reforge:weapon']);
+    expect(r.rows.map((x) => key(x.up))).toEqual(['level', 'skill:cleave', 'rank:edge', 'tier:weapon']);
     // The level's point goes to the first of the stats most held (health, tied with power), which this tower ignores.
     expect(r.rows[0].figure).toBeCloseTo(r.start.depth + 1);
     expect(r.rows.find((x) => key(x.up) === 'rank:edge')!.wait).toBe(60);
-    expect(r.rows.find((x) => key(x.up) === 'reforge:weapon')!.better).toBe(false);
+    expect(r.rows.find((x) => key(x.up) === 'tier:weapon')!.better).toBe(false);
     // Paid for now, Edge leads.
     expect(key(run(ups, {}).r.rows[0].up)).toBe('rank:edge');
   });
 
   it('leaves out what a climb here never pays for, and says what it needs', () => {
-    const { r, seen } = run(ups, { 'reforge:weapon': null });
-    expect(r.out).toEqual([{ up: { kind: 'reforge', piece: 'weapon' }, need: 'Needs a Lens' }]);
-    expect(seen.some((s) => s.up === 'reforge:weapon')).toBe(false);
+    const { r, seen } = run(ups, { 'tier:weapon': null });
+    expect(r.out).toEqual([{ up: { kind: 'tier', piece: 'weapon' }, need: 'Needs a Lens' }]);
+    expect(seen.some((s) => s.up === 'tier:weapon')).toBe(false);
   });
 
   it('searches the points on the climber as they are, when asked', () => {

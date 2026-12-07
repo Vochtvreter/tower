@@ -167,7 +167,7 @@ function waitsFor(save: Save, weigh: WeighChoices) {
 
 /** Whether a meditation with these choices weighs anything but the points. */
 export function weighsUpgrades(weigh: WeighChoices): boolean {
-  return weigh.weigh.level || weigh.weigh.gear || weigh.weigh.skills || weigh.weigh.reforge;
+  return weigh.weigh.level || weigh.weigh.gear || weigh.weigh.skills || weigh.weigh.tier;
 }
 
 /** Keep an answer for after rising. */
@@ -435,7 +435,7 @@ export function showUpgrade(up: Upgrade): void {
       if (ui.upgrades) ui.upgrades.skill = up.skill;
     });
   } else {
-    const piece: Piece = up.kind === 'reforge' ? up.piece : (GEAR_LINES[hero(game).classId].find((l) => l.id === up.line)?.piece ?? 'weapon');
+    const piece: Piece = up.kind === 'tier' ? up.piece : (GEAR_LINES[hero(game).classId].find((l) => l.id === up.line)?.piece ?? 'weapon');
     openUpgrades('gear');
     act(() => {
       if (ui.upgrades) ui.upgrades.gear = piece;

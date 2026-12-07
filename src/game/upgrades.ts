@@ -1,6 +1,6 @@
 /**
  * Upgrades as data, for meditation: what the climber could buy next (a level,
- * a gear rank, a reforge, a skill rank or an alteration, each with the
+ * a gear rank, a piece's next tier, a skill rank or an alteration, each with the
  * training it needs), what it costs, how long until it can be paid, and
  * imagining it bought on a copy of the save. Nothing here buys anything.
  */
@@ -10,7 +10,7 @@ import type { MatKind } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandsOpen, canPay, lineOf, nextRank, paidWith } from './gear';
+import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, pieceCap, tierCost, tierOf, tiersOf } from './gear';
 
 /**
  * Something the climber could buy. A skill rank or an alteration includes
@@ -19,13 +19,13 @@ import { bandsOpen, canPay, lineOf, nextRank, paidWith } from './gear';
 export type Upgrade =
   | { kind: 'level' }
   | { kind: 'rank'; line: string }
-  | { kind: 'reforge'; piece: Piece }
+  | { kind: 'tier'; piece: Piece }
   | { kind: 'skill'; skill: string }
   | { kind: 'alter'; skill: string };
 
 /** The kinds of upgrade the player may ask meditation to weigh, and the points (the stat split). */
-export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'reforge';
-export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'reforge'];
+export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier';
+export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier'];
 
 /** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
 export interface WeighChoices {
@@ -40,7 +40,7 @@ export interface WeighChoices {
   keepRares?: boolean;
 }
 
-export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, reforge: true } };
+export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, tier: true } };
 
 /** A key that names an upgrade, the same for the same upgrade. */
 export function upgradeKey(up: Upgrade): string {
@@ -49,8 +49,8 @@ export function upgradeKey(up: Upgrade): string {
       return 'level';
     case 'rank':
       return `rank:${up.line}`;
-    case 'reforge':
-      return `reforge:${up.piece}`;
+    case 'tier':
+      return `tier:${up.piece}`;
     case 'skill':
       return `skill:${up.skill}`;
     case 'alter':
@@ -87,12 +87,12 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   if (w.gear)
     for (const line of GEAR_LINES[c.classId]) {
       const next = nextRank(c, line.id);
-      if (next && next.band <= open && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
+      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
     }
-  if (w.reforge)
+  if (w.tier)
     for (const piece of PIECES) {
-      const band = (c.reforged[piece] ?? 0) + 1;
-      if (band <= TOWER_ORDER.length && band <= open) out.push({ kind: 'reforge', piece });
+      const tier = tierOf(c, piece) + 1;
+      if (tier <= tiersOf() && tier <= open) out.push({ kind: 'tier', piece });
     }
   if (w.skills) {
     const trainable = skillPointsInAll(c.classId) - (c.trained ?? 0);
@@ -139,9 +139,10 @@ export function costOf(up: Upgrade, c: Character): Cost {
       if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares });
       break;
     }
-    case 'reforge': {
-      const band = (c.reforged[up.piece] ?? 0) + 1;
-      cost.mats.push({ kind: 'boss', band, mat: TOWER_MATS[TOWER_ORDER[band - 1]].boss, n: 1 });
+    case 'tier': {
+      const tier = tierOf(c, up.piece) + 1;
+      const t = tierCost(tier);
+      cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
       break;
     }
     case 'skill':
@@ -220,7 +221,7 @@ export function outOfReach(cost: Cost, have: Pick<Character, 'mats'> & { xp: num
 
 /**
  * Imagine an upgrade bought, on this save (a copy: it is changed): what the
- * climb reads changes (the level, a rank, a reforge, a skill's rank, an
+ * climb reads changes (the level, a rank, a tier, a skill's rank, an
  * alteration and the training it took) and the price is not paid. A level's
  * new point is placed by `pointsAfter`.
  */
@@ -233,8 +234,8 @@ export function imagine(save: Save, up: Upgrade): void {
     case 'rank':
       c.ranks = { ...c.ranks, [up.line]: (c.ranks[up.line] ?? 0) + 1 };
       break;
-    case 'reforge':
-      c.reforged = { ...c.reforged, [up.piece]: (c.reforged[up.piece] ?? 0) + 1 };
+    case 'tier':
+      c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
       break;
     case 'skill': {
       c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
@@ -271,8 +272,8 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
       return { name: `Level ${c.level + 1}`, trains };
     case 'rank':
       return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${(c.ranks[up.line] ?? 0) + 1}`, trains };
-    case 'reforge':
-      return { name: `Reforge ${CLASSES[c.classId].pieces[up.piece].short.replace(/^the /, '')}`, trains };
+    case 'tier':
+      return { name: tierName(c, up.piece, tierOf(c, up.piece) + 1), trains };
     case 'skill':
       return { name: `${SKILLS[up.skill]?.name ?? up.skill} ${rankOf(c.skillRanks, up.skill) + 1}`, trains };
     case 'alter':
@@ -287,8 +288,8 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
       return now.level > then.level;
     case 'rank':
       return (now.ranks[up.line] ?? 0) > (then.ranks[up.line] ?? 0);
-    case 'reforge':
-      return (now.reforged[up.piece] ?? 0) > (then.reforged[up.piece] ?? 0);
+    case 'tier':
+      return tierOf(now, up.piece) > tierOf(then, up.piece);
     case 'skill':
       return rankOf(now.skillRanks, up.skill) > rankOf(then.skillRanks, up.skill);
     case 'alter':
@@ -306,11 +307,16 @@ export function changedSince(then: Character, now: Character): { bought: string[
   const bought: string[] = [];
   if (now.level > then.level) bought.push(`Level ${now.level}`);
   for (const l of GEAR_LINES[now.classId]) if ((now.ranks[l.id] ?? 0) > (then.ranks[l.id] ?? 0)) bought.push(`${l.name} ${now.ranks[l.id]}`);
-  for (const p of PIECES) if ((now.reforged[p] ?? 0) > (then.reforged[p] ?? 0)) bought.push(`Reforge ${CLASSES[now.classId].pieces[p].short.replace(/^the /, '')}`);
+  for (const p of PIECES) if (tierOf(now, p) > tierOf(then, p)) bought.push(tierName(now, p, tierOf(now, p)));
   for (const id of CLASS_SKILLS[now.classId]) {
     const r = rankOf(now.skillRanks, id);
     if (r > rankOf(then.skillRanks, id)) bought.push(`${SKILLS[id]?.name ?? id} ${r}`);
   }
   for (const id of now.skills) if (!then.skills.includes(id)) bought.push(SKILLS[id]?.name ?? id);
   return { bought, points: POINT_IDS.some((s) => (now.points[s] ?? 0) !== (then.points[s] ?? 0)) };
+}
+
+/** A piece at a tier, as the list says it: "Engraved sword". */
+function tierName(c: Pick<Character, 'classId'>, piece: Piece, tier: number): string {
+  return `${lookName(c.classId, piece, tier)} ${CLASSES[c.classId].pieces[piece].short.replace(/^the /, '')}`;
 }

@@ -101,7 +101,7 @@ export function buildKey(c: Character, towerId: string, build?: Build | null): s
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
   // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.reforged[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */

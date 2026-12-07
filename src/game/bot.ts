@@ -6,7 +6,7 @@
 
 import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { SkillId } from './data';
-import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, rankUp, reforge, skillPoints, skillPointsInAll, skillRankProblem, step, pointsOwned, train, unspentPoints } from './sim';
+import { allocate, beginClimb, buyRank, enterTower, hero, learn, levelUp, pointsOwned, rankUp, skillPoints, skillPointsInAll, skillRankProblem, step, tierOf, tierUp, train, unspentPoints } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
 import { PIECES, POINT_IDS } from './types';
 
@@ -143,13 +143,16 @@ function spendSkillPoints(g: Game) {
 }
 
 /**
- * Spend materials and gold as a sensible player would: the lowest line first,
- * so the gear rises evenly, then reforges. Returns how
- * many things were bought.
+ * Spend materials and gold as a sensible player would: every tier the boss
+ * drops pay for (it opens ranks), then the lowest line first, so the gear
+ * rises evenly. Returns how many things were bought.
  */
 export function shop(g: Game): number {
   const c = hero(g);
   let bought = 0;
+  for (const piece of PIECES) {
+    while (tierUp(g, piece)) bought++;
+  }
   for (let again = true; again; ) {
     again = false;
     const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0));
@@ -160,9 +163,6 @@ export function shop(g: Game): number {
         break;
       }
     }
-  }
-  for (const piece of PIECES) {
-    while (reforge(g, piece)) bought++;
   }
   return bought;
 }
@@ -185,8 +185,10 @@ export function manage(g: Game) {
 
 export interface BotResult {
   cleared: boolean;
-  /** Seconds spent climbing (time waiting at the gate is not counted). */
+  /** Seconds spent climbing (time waiting at the gate is not counted), the boss farm included. */
   seconds: number;
+  /** Of those, the seconds spent farming the cleared tower's boss for tiers. */
+  farmSeconds: number;
   runs: number;
   level: number;
   best: number;
@@ -195,7 +197,21 @@ export interface BotResult {
 }
 
 /**
- * Play one tower until it is cleared or the time budget runs out. `onReach` is
+ * The longest the bot farms a cleared tower's boss for the tiers its drops
+ * buy, in seconds of climbing.
+ */
+const FARM_SECONDS = 4 * 3600;
+
+/** Whether every piece has the tier the tower at `index` (from 0) pays for: what the bot farms its boss for. */
+function tiered(c: Character, index: number): boolean {
+  return PIECES.every((p) => tierOf(c, p) > index);
+}
+
+/**
+ * Play one tower until it is cleared or the time budget runs out, then (but
+ * in the last tower) keep climbing it until every piece has been raised to
+ * the tier its boss's drops buy, as a player must before the next tower's
+ * ranks open (at most `FARM_SECONDS`). `onReach` is
  * called the moment a floor is first reached, with the game as it stands;
  * `onGate` at every visit to the gate, on arrival (before the bot manages
  * anything) and on leaving, with the seconds played in this tower so far.
@@ -213,19 +229,27 @@ export function autoplay(
   if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
   const progress = g.save.towers[towerId];
   const reached: BotResult['reached'] = {};
-  while (t < maxSeconds && !progress.cleared) {
+  const index = TOWER_ORDER.indexOf(towerId);
+  const farm = index < TOWER_ORDER.length - 1;
+  let clearedAt = progress.cleared ? 0 : Infinity;
+  const done = () => progress.cleared && (!farm || tiered(hero(g), index) || t - clearedAt >= FARM_SECONDS);
+  while (t < maxSeconds && !done()) {
     if (g.run!.phase === 'gate') {
       onGate?.(g, t, 'arrive');
       manage(g);
       onGate?.(g, t, 'leave');
+      // A farm ends at the gate, once the boss drops have paid for the tiers.
+      if (done()) break;
       beginClimb(g);
     }
     step(g, dt);
     t += dt;
+    if (progress.cleared && clearedAt === Infinity) clearedAt = t;
     if (reached[progress.best] === undefined) {
       reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };
       onReach?.(progress.best, g);
     }
   }
-  return { cleared: progress.cleared, seconds: t, runs: g.save.runCount - startRuns, level: hero(g).level, best: progress.best, reached };
+  const farmSeconds = progress.cleared ? t - Math.min(t, clearedAt) : 0;
+  return { cleared: progress.cleared, seconds: t, farmSeconds, runs: g.save.runCount - startRuns, level: hero(g).level, best: progress.best, reached };
 }

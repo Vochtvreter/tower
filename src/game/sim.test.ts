@@ -36,10 +36,10 @@ import {
   hitSize,
   LATE_KNEE,
   LEVEL_CAP,
-  LOOK_RANKS,
   MAT_NAME,
   POINTS_PER_LEVEL,
-  REFORGE,
+  TIER_BONUS,
+  TIER_BOSS,
   T_GATE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -69,12 +69,10 @@ import {
   isPrize,
   lineAt,
   lineOf,
-  lookAhead,
   isCapstone,
   lookName,
   lookOf,
   looksOf,
-  pieceRanks,
   matInfo,
   maxRank,
   nextRank,
@@ -83,9 +81,13 @@ import {
   rankCost,
   rareEvery,
   rankProblem,
-  reforge,
-  reforgeMult,
-  reforgeProblem,
+  pieceCap,
+  rankCap,
+  tierLook,
+  tierMult,
+  tierProblem,
+  tierUp,
+  tiersOf,
   scaleAt,
   skillCooldown,
   skillNumbers,
@@ -299,7 +301,7 @@ describe('gear', () => {
       const c = hero(g);
       for (const piece of PIECES) {
         expect(lookOf(c, piece)).toBe(0);
-        expect(c.reforged[piece]).toBe(0);
+        expect(c.tiers[piece]).toBe(0);
       }
       expect(c.ranks).toEqual({});
       expect(c.mats).toEqual({});
@@ -417,6 +419,8 @@ describe('gear', () => {
     const c = hero(g);
     expect(bandsOpen(g.save)).toBe(1);
     c.ranks.edge = BAND_RANKS;
+    // A tempered sword (a later boss's drops can raise it early): only the tower holds the band back.
+    c.tiers.weapon = 1;
     c.mats = { fang: 1e6, iron: 1e6 };
     g.save.gold = 1e9;
     expect(nextRank(c, 'edge')).toMatchObject({ band: 2, mat: 'fang' });
@@ -449,6 +453,7 @@ describe('gear', () => {
     // A second-band rank: its own material goes first, and the first tower's fills in at `UP_PAY` to one.
     g.save.towers.crooked.cleared = true;
     c.ranks.edge = BAND_RANKS;
+    c.tiers.weapon = 1;
     const second = nextRank(c, 'edge')!;
     expect(second.mat).toBe('fang');
     c.mats = { fang: 1, iron: (second.n - 1) * UP_PAY - 1 };
@@ -459,54 +464,50 @@ describe('gear', () => {
     expect(c.mats).toEqual({ fang: 0, iron: 5 });
   });
 
-  it('gives a piece a new look every ten ranks across its lines, up to its last', () => {
-    expect(LOOK_RANKS).toBe(10);
+  it('wears its tier as its look: plain, then one a tier, the last look past the looks', () => {
     const c = hero(atGate());
     expect(looksOf('knight', 'weapon')).toBe(4);
-    expect(pieceRanks(c, 'weapon')).toBe(0);
+    expect(tiersOf()).toBe(TOWER_ORDER.length);
     expect(lookOf(c, 'weapon')).toBe(0);
-    // Ranks in any of the piece's lines count; another piece's do not.
-    c.ranks = { edge: 4, balance: 3, point: 2, facing: 5, padding: 5, mending: 5 };
-    expect(pieceRanks(c, 'weapon')).toBe(9);
+    // Ranks do not change the look; the tier does.
+    c.ranks = { edge: 5, balance: 5, point: 5 };
     expect(lookOf(c, 'weapon')).toBe(0);
-    expect(lookOf(c, 'offhand')).toBe(0);
-    expect(lookOf(c, 'armor')).toBe(1);
-    c.ranks.point = 3;
-    expect(lookOf(c, 'weapon')).toBe(1);
-    c.ranks = { edge: 19, balance: 0, point: 0 };
-    expect(lookOf(c, 'weapon')).toBe(1);
-    c.ranks.point = 1;
+    c.tiers.weapon = 2;
     expect(lookOf(c, 'weapon')).toBe(2);
-    // Past the last look the piece stays at it.
-    c.ranks = { edge: maxRank(), balance: maxRank(), point: maxRank() };
-    expect(pieceRanks(c, 'weapon')).toBeGreaterThan(LOOK_RANKS * 5);
+    expect(lookOf(c, 'offhand')).toBe(0);
+    c.tiers.weapon = tiersOf();
     expect(lookOf(c, 'weapon')).toBe(4);
+    expect(tierLook('knight', 'weapon', tiersOf())).toBe(looksOf('knight', 'weapon'));
   });
 
-  it('names a look: plain, then the piece\'s own words in order', () => {
+  it('names a tier: plain, then the piece\'s own words in order, then Ascended', () => {
     expect(lookName('knight', 'weapon', 0)).toBe('Plain');
     CLASSES.knight.pieces.weapon.looks.forEach((name, i) => expect(lookName('knight', 'weapon', i + 1)).toBe(name));
     expect(lookName('knight', 'weapon', 1)).toBe('Tempered');
     expect(lookName('knight', 'weapon', 4)).toBe('Drowned');
+    expect(lookName('knight', 'weapon', 5)).toBe('Ascended');
     expect(lookName('spellwright', 'armor', 2)).toBe(CLASSES.spellwright.pieces.armor.looks[1]);
   });
 
-  it('tells which rank crosses into a new look, and only that one', () => {
-    const c = hero(atGate());
-    const edge = lineOf('knight', 'edge')!;
-    const facing = lineOf('knight', 'facing')!;
-    for (let ranks = 0; ranks < LOOK_RANKS * 4 + 3; ranks++) {
-      c.ranks = { edge: ranks };
-      const crosses = (ranks + 1) % LOOK_RANKS === 0 && ranks + 1 <= LOOK_RANKS * 4;
-      expect(lookAhead(c, edge), `rank ${ranks + 1}`).toBe(crosses ? (ranks + 1) / LOOK_RANKS : 0);
-    }
-    // Ranks in the piece's other lines bring the crossing nearer; another piece's do not.
-    c.ranks = { balance: 5, point: 4 };
-    expect(lookAhead(c, edge)).toBe(1);
-    expect(lookAhead(c, facing)).toBe(0);
-    // Past the last look no rank crosses into another.
-    c.ranks = { edge: LOOK_RANKS * 5 - 1 };
-    expect(lookAhead(c, edge)).toBe(0);
+  it('stops a piece\'s lines at the top of its tier\'s band until it is raised', () => {
+    for (let tier = 0; tier < tiersOf(); tier++) expect(rankCap(tier)).toBe(BAND_RANKS * (tier + 1));
+    expect(rankCap(tiersOf())).toBe(maxRank());
+    const g = atGate();
+    const c = hero(g);
+    g.save.gold = 1e9;
+    g.save.towers.crooked.cleared = true;
+    c.mats = { iron: 999, fang: 999, lantern: 9, heartstone: 9 };
+    c.ranks = { edge: BAND_RANKS };
+    // The Twin Fangs are open, but a plain sword's lines stop at the first band's top.
+    expect(pieceCap(c, 'weapon')).toBe(BAND_RANKS);
+    expect(rankProblem(g, 'edge')).toMatch(/top of its tier.*Tempered.*Bell Glyph/);
+    expect(buyRank(g, 'edge')).toBe(false);
+    // Another piece's tier does not help.
+    c.tiers.offhand = 1;
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.tiers.weapon = 1;
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.ranks.edge).toBe(BAND_RANKS + 1);
   });
 
   it('takes a rare of the band for each line\'s last rank in it, and none for the others', () => {
@@ -556,6 +557,7 @@ describe('gear', () => {
     // The second tower's band wants that tower's rare; the first tower's stands in only at `UP_PAY` to one.
     g.save.towers.crooked.cleared = true;
     c.ranks = { edge: BAND_RANKS * 2 - 1 };
+    c.tiers.weapon = 2;
     const late = nextRank(c, 'edge')!;
     expect(late.band).toBe(2);
     c.mats = { [late.mat]: late.n, lantern: UP_PAY - 1 };
@@ -571,31 +573,35 @@ describe('gear', () => {
     expect(c.mats.lantern).toBe(UP_PAY);
   });
 
-  it('reforges a piece with a boss drop, once a tower, making that piece\'s lines bigger', () => {
+  it('raises a piece a tier with its tower\'s boss drops, making that piece\'s lines bigger', () => {
     const g = atGate();
     const c = hero(g);
     c.ranks = { edge: 4, facing: 4 };
     const edge = lineOf('knight', 'edge')!;
     const facing = lineOf('knight', 'facing')!;
     const before = { edge: lineAt(c, edge, 4).stats.power!, facing: lineAt(c, facing, 4).stats.armor! };
-    expect(reforgeMult(c, 'weapon')).toBe(1);
-    expect(reforgeProblem(g, 'weapon')).toMatch(/Bell Glyph/);
-    expect(reforge(g, 'weapon')).toBe(false);
-    c.mats.glyph = 2;
-    expect(reforge(g, 'weapon')).toBe(true);
+    expect(tierMult(c, 'weapon')).toBe(1);
+    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_BOSS} Bell Glyph`));
+    expect(tierUp(g, 'weapon')).toBe(false);
+    c.mats.glyph = TIER_BOSS - 1;
+    expect(tierUp(g, 'weapon')).toBe(false);
+    c.mats.glyph = TIER_BOSS + 1;
+    expect(tierUp(g, 'weapon')).toBe(true);
     expect(c.mats.glyph).toBe(1);
-    expect(c.reforged).toEqual({ weapon: 1, offhand: 0, armor: 0 });
-    expect(reforgeMult(c, 'weapon')).toBeCloseTo(1 + REFORGE);
-    expect(lineAt(c, edge, 4).stats.power!).toBeCloseTo(before.edge * (1 + REFORGE), 0);
+    expect(c.tiers).toEqual({ weapon: 1, offhand: 0, armor: 0 });
+    expect(tierMult(c, 'weapon')).toBeCloseTo(1 + TIER_BONUS);
+    expect(lineAt(c, edge, 4).stats.power!).toBeCloseTo(before.edge * (1 + TIER_BONUS), 0);
     expect(lineAt(c, facing, 4).stats.armor!).toBe(before.facing);
-    // The second reforge is the second tower's.
-    expect(reforgeProblem(g, 'weapon')).toMatch(new RegExp(`opens with ${TOWERS.fangs.name}`));
-    g.save.towers.crooked.cleared = true;
-    expect(reforgeProblem(g, 'weapon')).toMatch(/Brood Silk/);
-    expect(reforge(g, 'weapon')).toBe(false);
-    c.reforged.weapon = TOWER_ORDER.length;
-    expect(reforgeProblem(g, 'weapon')).toMatch(/as often as it can be/);
-    expect(reforgeMult(c, 'weapon')).toBeCloseTo(Math.pow(1 + REFORGE, TOWER_ORDER.length));
+    // The second tier is the second tower's: an earlier boss's drop does not pay for it, a later one's does.
+    c.mats.glyph = 9;
+    expect(tierProblem(g, 'weapon')).toMatch(/Brood Silk/);
+    expect(tierUp(g, 'weapon')).toBe(false);
+    c.mats[TOWER_MATS.beacon.boss] = TIER_BOSS;
+    expect(tierUp(g, 'weapon')).toBe(true);
+    expect(c.tiers.weapon).toBe(2);
+    c.tiers.weapon = tiersOf();
+    expect(tierProblem(g, 'weapon')).toMatch(/as high as it goes/);
+    expect(tierMult(c, 'weapon')).toBeCloseTo(Math.pow(1 + TIER_BONUS, TOWER_ORDER.length));
   });
 
   it('counts the upgrades that can be paid for', () => {
@@ -606,8 +612,11 @@ describe('gear', () => {
     c.mats = { iron: 1e6 };
     // Iron pays for the knight's offense lines: Edge and Point.
     expect(upgradesReady(g)).toBe(GEAR_LINES.knight.filter((l) => l.role === 'offense').length);
-    c.mats = { glyph: 1 };
+    // Each piece can be raised with the drops one tier takes.
+    c.mats = { glyph: TIER_BOSS };
     expect(upgradesReady(g)).toBe(PIECES.length);
+    c.mats = { glyph: TIER_BOSS - 1 };
+    expect(upgradesReady(g)).toBe(0);
   });
 
   it('knows where a material is from and which ones are prizes', () => {
@@ -1121,7 +1130,7 @@ describe('stored saves', () => {
     const raw = JSON.parse(JSON.stringify(g.save));
     Object.assign(raw.chars.knight, {
       ranks: { edge: 1e6, ink: 4, point: -2, facing: 'many' },
-      reforged: { armor: 99 },
+      tiers: { armor: 99 },
       mats: { iron: 12, nothing: 5, hide: -1 },
     });
     delete raw.chars.knight.dry;
@@ -1130,7 +1139,7 @@ describe('stored saves', () => {
     expect(c.ranks.ink).toBeUndefined();
     expect(c.ranks.point ?? 0).toBe(0);
     expect(c.ranks.facing ?? 0).toBe(0);
-    expect(c.reforged).toEqual({ weapon: 0, offhand: 0, armor: TOWER_ORDER.length });
+    expect(c.tiers).toEqual({ weapon: 0, offhand: 0, armor: TOWER_ORDER.length });
     expect(c.mats).toEqual({ iron: 12 });
     expect(c.dry).toEqual({});
   });
@@ -1169,7 +1178,7 @@ describe('applying a whole build', () => {
     const c = hero(g);
     c.level = 3;
     c.ranks = { edge: 2 };
-    c.reforged.weapon = 1;
+    c.tiers.weapon = 1;
     g.save.gold = 10_000;
     return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 } } };
   }
@@ -1184,7 +1193,7 @@ describe('applying a whole build', () => {
     expect(c.points).not.toBe(build.points);
     expect(c.skills).toEqual(CLASS_SKILLS.knight);
     expect(c.ranks).toEqual({ edge: 2 });
-    expect(c.reforged.weapon).toBe(1);
+    expect(c.tiers.weapon).toBe(1);
     expect(g.save.gold).toBe(10_000);
     expect(g.run!.hp).toBe(heroStats(c).maxHp);
   });

@@ -107,18 +107,34 @@ interface Glyph {
   /** Advance width, design pixels. */
   w: number;
 }
-const glyphs = new Map<string, Glyph>();
+type TextPaint = Extract<Paint, { text: string }>;
+/** The glyphs of each text style (font, colours, tone and sharpness), by character. */
+const glyphs = new Map<string, Map<string, Glyph>>();
+let glyphCount = 0;
 let measurer: CanvasRenderingContext2D | null = null;
+/** Each text paint's style as a key, worked out once per paint rather than once per character per frame. */
+const styleKeys = new WeakMap<TextPaint, string>();
 
-function glyph(ch: string, paint: Extract<Paint, { text: string }>, h: number, scale: number, tone: Tone): Glyph {
-  const key = `${paint.font}|${paint.color}|${paint.shadow?.join(',')}|${tone}|${scale}|${ch}`;
-  let gl = glyphs.get(key);
+/** The glyphs of a text paint's style at a tone and sharpness. */
+function glyphsOf(paint: TextPaint, scale: number, tone: Tone): Map<string, Glyph> {
+  // A few hundred glyphs cover every number in every style; past that, start again.
+  if (glyphCount > 400) {
+    for (const set of glyphs.values()) for (const old of set.values()) old.img.width = old.img.height = 0;
+    glyphs.clear();
+    glyphCount = 0;
+  }
+  let style = styleKeys.get(paint);
+  if (style === undefined) styleKeys.set(paint, (style = `${paint.font}|${paint.color}|${paint.shadow?.join(',')}`));
+  const key = `${style}|${tone}|${scale}`;
+  let set = glyphs.get(key);
+  if (!set) glyphs.set(key, (set = new Map()));
+  return set;
+}
+
+/** A character in a style (from glyphsOf), painted the first time it is asked for. */
+function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number, scale: number, tone: Tone): Glyph {
+  let gl = set.get(ch);
   if (!gl) {
-    // A few hundred glyphs cover every number in every style; past that, start again.
-    if (glyphs.size > 400) {
-      for (const old of glyphs.values()) old.img.width = old.img.height = 0;
-      glyphs.clear();
-    }
     measurer ??= document.createElement('canvas').getContext('2d')!;
     measurer.font = paint.font;
     const w = measurer.measureText(ch).width;
@@ -137,7 +153,8 @@ function glyph(ch: string, paint: Extract<Paint, { text: string }>, h: number, s
     c.fillStyle = toned(paint.color, tone);
     c.fillText(ch, 0, 0);
     gl = { img, w };
-    glyphs.set(key, gl);
+    set.set(ch, gl);
+    glyphCount++;
   }
   return gl;
 }
@@ -214,8 +231,9 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
     // Setting a canvas font and drawing text are slow: text is stamped from cached glyphs instead.
     const scale = Math.ceil(px * 1.4 * 2) / 2;
     let x = 0;
+    const set = glyphsOf(paint, scale, tone);
     for (const ch of paint.text) {
-      const gl = glyph(ch, paint, h, scale, tone);
+      const gl = glyph(set, ch, paint, h, scale, tone);
       g.drawImage(gl.img, x, 0, gl.img.width / scale, gl.img.height / scale);
       x += gl.w;
     }

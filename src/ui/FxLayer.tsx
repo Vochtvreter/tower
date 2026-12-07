@@ -6,7 +6,7 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, uses } from '../game/sim';
 import type { Dying, Enemy, Run } from '../game/types';
-import { game, heroStatsNow, ui } from '../store';
+import { OUT_OF_SIGHT, game, heroStatsNow, ui } from '../store';
 import { bulwarkAura, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
@@ -45,9 +45,6 @@ const QUAKE: Record<string, Clip> = {
   toll: clip(0.5, 'linear', [[0, { x: 0 }], [0.2, { x: 3 }], [0.4, { x: -3 }], [0.6, { x: 2 }], [0.8, { x: -1 }], [1, { x: 0 }]], { delay: 0.1 }),
 };
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
-
-/** What hides the room: its camera layer asleep, the Upgrades window over the screen, the meditation screen over the game. */
-const OUT_OF_SIGHT = '.asleep, .covered, .behind';
 
 /**
  * The most pixels the canvas's backing store may have. The canvas is redrawn

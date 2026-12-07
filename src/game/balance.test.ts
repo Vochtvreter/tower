@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { autoplay } from './bot';
 import type { BotResult } from './bot';
 import { BAND_RANKS, CLASS_IDS, GEAR_LINES, TOWER_MATS, TOWER_ORDER } from './data';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step } from './sim';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
 import type { ClassId, Game } from './types';
+import { PIECES } from './types';
 
 function fresh(classId: ClassId, seed: number): Game {
   const g = newGame(seed);
@@ -24,12 +25,17 @@ function report(label: string, g: Game, r: BotResult) {
   const marks = Object.entries(r.reached)
     .map(([f, m]) => `F${f}@${m.run}/${m.minutes.toFixed(0)}m`)
     .join(' ');
-  console.log(`${label}: cleared=${r.cleared} minutes=${(r.seconds / 60).toFixed(0)} runs=${r.runs} level=${r.level} hp=${s.maxHp} armor=${s.armor} power=${s.power}\n   ${marks}`);
+  console.log(`${label}: cleared=${r.cleared} minutes=${climbMinutes(r).toFixed(0)}+${(r.farmSeconds / 60).toFixed(0)} farm runs=${r.runs} level=${r.level} hp=${s.maxHp} armor=${s.armor} power=${s.power}\n   ${marks}`);
 }
 
-/** The longest wait between first reaching one floor and the next (or the clear), as a share of the whole. */
+/** Game minutes from entering a tower to clearing it: the boss farm after the clear is counted on its own. */
+function climbMinutes(r: BotResult): number {
+  return (r.seconds - r.farmSeconds) / 60;
+}
+
+/** The longest wait between first reaching one floor and the next (or the clear), as a share of the climb to the clear. */
 function biggestStep(r: BotResult, floors: number): number {
-  const total = r.seconds / 60;
+  const total = (r.seconds - r.farmSeconds) / 60;
   let worst = 0;
   for (let f = 1; f <= floors; f++) {
     const from = r.reached[f]?.minutes ?? 0;
@@ -61,7 +67,7 @@ describe('pacing', () => {
         expect(r.reached[6].run).toBeGreaterThanOrEqual(8);
         expect(r.reached[6].run).toBeLessThanOrEqual(40);
         steps.push(biggestStep(r, 12));
-        minutes.push(r.seconds / 60);
+        minutes.push(climbMinutes(r));
         // The tower's materials have raised the gear by the clear, its rare has turned up at least
         // once (held, or spent on a band's last rank), and no monster kept its rare past the pity.
         const c = hero(g);
@@ -90,15 +96,17 @@ describe('pacing', () => {
         expect(r.reached[3].run).toBe(1);
         expect(r.cleared).toBe(true);
         expect(r.reached[12].run).toBeGreaterThanOrEqual(15);
-        expect(r.seconds / 60).toBeGreaterThan(90);
-        expect(r.seconds / 60).toBeLessThan(540);
+        expect(climbMinutes(r)).toBeGreaterThan(90);
+        expect(climbMinutes(r)).toBeLessThan(540);
         steps.push(biggestStep(r, 12));
       }
       // No floor should eat the climb. One unlucky seed can see a floor take close to
       // half of it (ISSUES.md, tower II in lumps), so the typical climb is held to the
       // ceiling and no climb may go far past it; a real wall would show in every seed.
+      // A climber who farmed the first boss for tiers takes the low floors fast, so the
+      // top ones weigh more (ISSUES.md, "Boss floors weigh more since tiers").
       steps.sort((a, b) => a - b);
-      expect(steps[1]).toBeLessThan(0.4);
+      expect(steps[1]).toBeLessThan(0.42);
       expect(steps[2]).toBeLessThan(0.55);
     }, 30_000);
   }
@@ -108,6 +116,8 @@ describe('pacing', () => {
     // rule can suit one class better than the other, so it is the two classes together that must take
     // longer tower by tower. One class can find a later tower about as quick as the one before.
     const minutes: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
+    // Minutes farming each tower's boss after the clear, until its drops have raised every piece a tier.
+    const farms: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
     const steps: number[] = [];
     let level = 0;
     // Climbs it took to reach floor 3 of each later tower, by class and tower.
@@ -121,7 +131,11 @@ describe('pacing', () => {
           expect(r.cleared, `${classId} ${seed} ${id}`).toBe(true);
           // A new tower overlaps the top of the last one, so the first climbs get somewhere (checked below).
           if (id !== 'crooked') (starts[`${classId} ${id}`] ??= []).push(r.reached[3].run);
-          minutes[id].push(r.seconds / 60);
+          minutes[id].push(climbMinutes(r));
+          farms[id].push(r.farmSeconds / 60);
+          // Every piece leaves a tower (but the last) at the tier its boss's drops buy, so the next band is open.
+          const index = TOWER_ORDER.indexOf(id);
+          if (index < TOWER_ORDER.length - 1) for (const p of PIECES) expect(tierOf(hero(g), p), `${classId} ${seed} ${id} ${p}`).toBe(index + 1);
           if (TOWER_ORDER.indexOf(id) >= 2) steps.push(biggestStep(r, 12));
         }
         level = Math.max(level, hero(g).level);
@@ -134,7 +148,12 @@ describe('pacing', () => {
       expect([...runs].sort((a, b) => a - b)[1], key).toBeLessThanOrEqual(3);
       expect(Math.max(...runs), key).toBeLessThanOrEqual(8);
     }
-    // Each tower takes longer than the one before it.
+    // The boss farm is a stretch after the climb, not a second climb: on average it takes less time than
+    // getting to the top did, and the last tower has no next tier to farm for.
+    for (const id of TOWER_ORDER) expect(mean(farms[id]), `${id} farm`).toBeLessThan(mean(minutes[id]));
+    expect(mean(farms[TOWER_ORDER[TOWER_ORDER.length - 1]])).toBe(0);
+    // Each tower's climb takes longer than the one before it. (Counting its boss farm, the Knight's
+    // Ziggurat can outlast his Needle: ISSUES.md.)
     for (let i = 1; i < TOWER_ORDER.length; i++) {
       expect(mean(minutes[TOWER_ORDER[i]]), TOWER_ORDER[i]).toBeGreaterThan(mean(minutes[TOWER_ORDER[i - 1]]));
     }
@@ -144,10 +163,11 @@ describe('pacing', () => {
       expect(Math.min(...minutes[id]), id).toBeGreaterThan(low);
       expect(Math.max(...minutes[id]), id).toBeLessThan(high);
     }
-    // No floor eats a climb (luck can still put one past half of it, see ISSUES.md).
+    // No floor eats a climb (luck can still put one past half of it, and since tiers the Knight's
+    // Ziggurat boss can take three quarters of his climb: ISSUES.md).
     steps.sort((a, b) => a - b);
     expect(steps[Math.floor(steps.length / 2)]).toBeLessThan(0.45);
-    expect(steps[steps.length - 1]).toBeLessThan(0.75);
+    expect(steps[steps.length - 1]).toBeLessThan(0.8);
     // Levels keep coming, but do not run away into the hundreds.
     expect(level).toBeLessThan(170);
   }, 900_000);

@@ -27,7 +27,7 @@ decisions log below current with every step, and commit it with the step.
   moves the goal's own one, `npm run balance` checks no dump wins). Build
   step 1 (drops in forecasts) came with them.
 - **Built (2026-12-07): the simple version, steps 1 to 9.** Meditation weighs
-  the points and every upgrade (level, gear ranks, reforges, skill ranks and
+  the points and every upgrade (level, gear ranks, tiers, skill ranks and
   alterations with their training) for a goal, shows the answer (the upgrade
   worth the most, the points, every upgrade a row a tap into the Upgrades
   window) and keeps it. Looked at in the browser at 1420x800, 1920x1080 and
@@ -114,7 +114,7 @@ planner has to weigh:
 | A skill rank (1 to 6, five skills) | a skill point | `rankUp`, `skillRankProblem` |
 | An alteration (2 or 3 points) | skill points | `learn`, `learnProblem` |
 | A gear line's rank (seven lines) | a material + gold, a rare at each new look | `buyRank`, `rankCost`, `rankProblem` |
-| A reforge (three pieces, one a tower) | a boss drop | `reforge`, `reforgeProblem` |
+| A piece's tier (three pieces, one a tower; was the reforge) | boss drops (`TIER_BOSS`) | `tierUp`, `tierProblem` |
 | Stat points | free, move freely | `applyBuild` (what meditation does today) |
 
 XP is a choice between levels and training; gold between training and gear;
@@ -463,6 +463,11 @@ the bot's buying rules in the game, the price.
 - 2026-12-07: the simple version is built (build plan, steps 2 to 9). Rows
   that are no better than yours beyond luck sort after those that are, so a
   cheap upgrade within luck never sits on top of the list.
+- 2026-12-07: merged with `main`, where gear tiers replaced the reforge. The
+  planner's reforge became `{ kind: 'tier'; piece }` (the "Tiers" tile), named
+  by the look it raises to ("Engraved sword"); a gear rank above its piece's
+  tier cap is not offered (the tier is). Wisdom and luck moved to save
+  version 14 (13 is main's tiers).
 
 ## Build plan (the simple version)
 

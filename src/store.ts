@@ -1,14 +1,14 @@
 /**
  * The UI's store, passed on from `store/` so the rest of the UI imports it
  * from one place: the shared state (`game`, `ui`, `settings`), redrawing
- * (`notify`, `useGame`), saving and every player action (`act`), the camera,
+ * (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera,
  * the Upgrades window, tips and toasts, and the game loop. Only what code
  * outside `store/` may use is named here.
  */
 
 export { game, heroStatsNow, settings, ui } from './store/state';
 export type { BagKind, BagSort, Camera, GearTab, Notice, ProgressMetric, Screen, Tip, UpgradesPage, UpgradesView, WakeStep } from './store/state';
-export { changeCount, notify, notifySoon, saveShown, useGame } from './store/redraw';
+export { OUT_OF_SIGHT, changeCount, notify, notifySoon, saveShown, useFrame, useGame } from './store/redraw';
 export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText } from './store/saving';
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';

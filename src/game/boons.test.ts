@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { LUCK_MAX, WISDOM_MAX } from './data';
 import { forecast } from './forecast';
-import { boonAt, boonOf, chooseClass, enterTower, hero, migrateSave, newGame, unspentPoints } from './sim';
+import { SAVE_VERSION, boonAt, boonOf, chooseClass, enterTower, hero, migrateSave, newGame, unspentPoints } from './sim';
 import type { Build, Game, PointId } from './types';
 
 function atGate(level: number): Game {
@@ -63,7 +63,7 @@ describe('wisdom and luck', () => {
     raw.version = 12;
     raw.chars.knight.points = { health: 1, armor: 0, power: 2, speed: 0 };
     const read = migrateSave(raw)!;
-    expect(read.version).toBe(13);
+    expect(read.version).toBe(SAVE_VERSION);
     expect(read.chars.knight.points).toEqual({ health: 1, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 });
   });
 });

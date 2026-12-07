@@ -162,15 +162,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bands of `BAND_RANKS`, one band per tower, paid in that tower's material
   for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
   rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
-  Every `LOOK_RANKS` ranks across a piece's lines it takes its next look
-  (`looks` on the piece; `lookOf`, `lookName`), shown in the Upgrades window
-  and meant for the climber. A line's last rank in each band (every
+  Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
+  the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
+  look): a piece's lines stop at the top of its tier's band (`rankCap`,
+  `pieceCap`; checked in `rankProblem`), and `tierUp` raises it with
+  `TIER_BOSS` of the boss drop of the tower whose band it finished
+  (`tierCost`, `tierProblem`), which also makes its lines `TIER_BONUS`
+  bigger. So a tower's boss is farmed before every piece moves on; the bot
+  does that in `autoplay` and reports the minutes apart (`farmSeconds`). A
+  line's last rank in each band (every
   `BAND_RANKS`th, the ranks past the last band too: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
   earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). A reforge
-  (`reforge`, a boss drop, one a tower) multiplies the piece's lines. Drops
+  drops only pay their own band or earlier; `paidWith`). Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -210,7 +215,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
   `heroStats` keeps its last answer for each climber until something it
-  reads changes (level, points, gear ranks, reforges, the skill-ranks object,
+  reads changes (level, points, gear ranks, tiers, the skill-ranks object,
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
@@ -236,7 +241,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the climb waits while `ui.meditation` is set; the main
   screen underneath is inert and held). It weighs what the player chose
-  (`WeighChoices`): every upgrade (`Upgrade`: a level, a gear rank, a reforge,
+  (`WeighChoices`): every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
   a skill rank or alteration with the training it takes; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
@@ -269,7 +274,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Drawing the room: everything that moves in the room (the climber, the
   enemies, every effect and the floating numbers) is painted on one canvas,
   `FxLayer`, from data in `src/render/`. The DOM keeps the scenery, plates,
-  bars, shadows and text. Nothing in `src/render/` uses Preact: the canvas
+  bars, shadows and text: `RoomView` puts together the parts in `src/ui/room/`
+  (scenery, title plate, enemy, climber's plate, jolts, feed, action bar,
+  minimap). Nothing in `src/render/` uses Preact: the canvas
   loop (`render/loop.ts`) paints every frame straight from the run, so a new
   move, flinch or effect is noticed from the run's ids and counters, not from
   a re-render. Keep it to one canvas: every canvas costs the browser a
@@ -491,7 +498,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
   Gear and a place kept for the Pentagram, following the owner's design
   canvas. Levels, points, training, ranks, alterations, gear ranks and
-  reforges are all bought or placed on the spot, and the forecast at the foot
+  tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
   in Settings.
@@ -546,21 +553,31 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
-- Performance: the whole page redraws every frame while a climb moves, so
-  keep per-frame work small. A frame is at most a 60th of a second: both
+- Performance: a moving climb redraws in two lanes (`store/redraw.ts`). The
+  whole page redraws only when the climb's shape changes (`climbShape`: a new
+  room, enemy, phase, kill, log line or save), on `notify()`, when the camera
+  steps and at least every `FULL_REDRAW_MS`. Every other frame only the parts
+  that show the climb as it moves redraw themselves, each with `useFrame(ref)`:
+  the enemy (`FoeSpot`), the climber's plate (`HeroSpot`), the action bar and
+  the room's jolts (all in `src/ui/room/`), the panel's health, the Upgrades
+  window's live strip, the gate's countdown and the tower map's focus bar. A
+  part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
+  with the page must follow from `climbShape`; a new readout that changes
+  mid-fight is a small `useFrame` part, never a reason to redraw the page.
+  Keep per-frame work small. A frame is at most a 60th of a second: both
   loops that draw (the game loop in `store/loop.ts`, the canvas loop in
   `render/loop.ts`) ask `drawGate` (`src/frameRate.ts`) and skip the frames
   a faster screen asks for in between; the climb keeps its own time, so
   nothing is lost. Nothing is drawn that cannot be seen: the Upgrades window
   covers the whole screen, so the main screen under it is held and
   `.covered` (not painted), and the room's canvas stops whenever it is out of
-  sight (`OUT_OF_SIGHT` in `FxLayer.tsx`). A new full-screen window does the
+  sight (`OUT_OF_SIGHT` in `store/redraw.ts`). A new full-screen window does the
   same. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
   so the browser skips it), the build bar, the progress chart and the
   Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
-  own per-frame redraw does not. So a held part must never show the climb
+  own redraws do not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `notify()`. News that
   can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
   of the room that only change with a few inputs (the scenery, the title and
@@ -568,7 +585,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   from room to room), the gate card's result and the panel's climber (all
   but its health) are wrapped in `Keep` with those inputs and
   `changeCount()`; what follows from the save alone is keyed on `saveShown()`
-  (`heroStatsNow` too, so the stats are not worked out again every frame). Animate bars and sweeps with `transform`, not `width` or
+  (`heroStats` keeps its own last answer, so `heroStatsNow()` is cheap to ask
+  every frame). Animate bars and sweeps with `transform`, not `width` or
   `height`. Never put a blurred `filter` over a large area that has anything
   animating inside or near it: the browser redoes the blur every frame
   (the tower's glow is a static box-shadow layer, `.tower-glow`, for this).

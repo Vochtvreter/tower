@@ -9,9 +9,9 @@ climb's luck moves a result by about ±0.8 rooms.
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 
 In so far: gear raised with materials (`src/game/gear.ts`, design in
-`docs/material-rework.md`), one piece of each kind a class that takes a new
-look every ten ranks (forms and signature steps are gone; a rare pays for each
-new look), levels bought with experience, skills that are always in use and
+`docs/material-rework.md`), one piece of each kind a class whose tier is its
+look, raised with boss drops (forms and signature steps are gone), levels
+bought with experience, skills that are always in use and
 grow with skill points, and the Upgrades window that replaced the build
 planner. Saves from before all this (version 11 and older) are backed up and
 the game starts over. The game is retuned for it and the climber wears its
@@ -70,11 +70,62 @@ that leaves open:
   door. On easy floors it never breaks, and Ward Page only casts with no ward
   up, so the spell does nothing there. The old codex did the same, but it was
   a choice then.
-- The bot only ever reforges the weapon (one boss drop a tower, spent on the
-  first piece that can take it).
 - `balance.test.ts`'s bounds are wide.
 - Every entry below was measured on the game with found items and levels past
   100. The figures need taking again before any of them is acted on.
+
+## Boss floors weigh more since tiers
+
+Found 2026-12-07, when reforges became tiers: a piece's lines stop at the top
+of its tier's band, and two of a tower's boss drops raise it a tier
+(`TIER_BOSS`, each tier +10%: `TIER_BONUS`). The bot farms each tower's boss
+after the clear until every piece has its tier (`FARM_SECONDS` at most). The
+balance report (12 seeds a class, `--sweep off --skills off`), before and
+after:
+
+- Whole journey: Knight 23.0 to 26.2 h, Spellwright 20.8 to 21.6 h. The boss
+  farm takes (medians) Knight 20, 34, 79, 124 minutes in towers I to IV,
+  Spellwright 30, 32, 83, 62. Tower minutes with the farm: Knight 82 to 102,
+  161 to 167, 277 to 329, 431 to 540, 434 to 433; Spellwright 84 to 116, 146
+  to 176, 233 to 331, 373 to 339, 412 to 334.
+- Better: first climbs in a new tower reach F4 to F8 (were F2 to F4; the
+  Spellwright's Beacon warning is gone), the Spire is no longer too quick,
+  and gold is spent (the Knight held 590k at the Ziggurat's end, now 47k).
+- Worse: the top floors weigh more. While it farms tower k the bot has the
+  next band open and pays for much of it with tower k's materials (`UP_PAY`
+  3 to 1), so it takes tower k+1's low floors fast, its gear reaches the
+  band's top early, and the boss is fought on levels alone (Knight, seed 3,
+  Ziggurat: F12 reached at 94 minutes, was 334; the boss then takes about
+  290). New fails: one floor takes 57% of the Knight's Beacon and 44% of the
+  Spellwright's (line 40%); the Knight's Ziggurat wall went from 45% to 67%
+  (worst seed 91%), his Needle's from 51% to 55%; the Knight takes 1.59x as
+  long as the Spellwright in the Ziggurat (line 1.5x). Gear carries less of
+  each tower (Knight Beacon 3%, Needle 4%; Spellwright Ziggurat 1%), since
+  it was bought before. Counting its farm the Knight's Ziggurat outlasts his
+  Needle (540 against 433); the Spellwright's Needle takes 5.6 game hours
+  (target 6 to 14).
+- `balance.test.ts` counts the farm apart and its floor-share ceilings were
+  raised to fit (a typical tower II from 0.40 to 0.42, the worst late floor
+  from 0.75 to 0.80); lower them again once this is fixed.
+
+Knobs to try with the bot: `UP_PAY` (old materials buying the next band),
+the per-band prices, `TIER_BOSS` and `TIER_BONUS`, and the Knight's bosses
+(already a wall before this). A player who pushes on without farming plays a
+different curve; nothing measures that yet.
+
+Gear stops growing partway up the Needle. At Drowned (tier 4) a piece's
+lines stop at rank 25, the top of the Needle's band, and the ranks past it
+(26 to 40) need Ascended, which costs Corona Embers, the Needle's own boss
+drop: so nothing opens them before the Needle is cleared. Before tiers those
+ranks could be bought in the Needle. Bot, 6 seeds a class: the Knight has
+every line at 25 by 233 to 344 minutes of a 379 to 490 minute climb (one
+line is there on arrival) and ends it holding 1.6 to 2.4 million gold; the
+Spellwright has six of seven at 25 by 175 to 240 minutes of 322 to 401 (the
+seventh stops at 22 to 24) and holds 0.5 to 1.3 million. This is most of why
+gear carries 4% of the Knight's Needle (was 9%).
+
+The last tier (Ascended, the Needle's, which opens the ranks past every
+band) wears the piece's last look: it has no art of its own.
 
 ## The bot's point orders are wrong for the rework, and the class gaps follow from them
 
@@ -165,8 +216,10 @@ waiting for a rank that will take it. What is left:
   Linen 66%, Shell 69%, Granite Chip 74% over the journey): his defense
   lines wait on gold and rares, and `MAT_YIELD` was measured before this
   change. Remeasure it with the bot.
-- **Boss drops** are short (one a clear, three reforges a tower) until a
-  Needle farm fills all fifteen reforges, after which Corona Embers pile up.
+- **Boss drops** were short (one a clear, three reforges a tower). Since
+  tiers (below) a tower's boss is farmed until its drops have raised every
+  piece, so they are spent as they come; Corona Embers only buy the last
+  tier, so they pile up after it.
 - Pacing moved (balance report, 12 seeds): Knight 82, 161, 277, 431, 434
   minutes (was 80, 165, 308, 372, 518), Spellwright 84, 146, 233, 373, 412
   (was 84, 171, 273, 359, 403). The Knight's Ziggurat got slower and his

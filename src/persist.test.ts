@@ -69,7 +69,7 @@ describe('reading the save', () => {
     knight.xp = 123;
     knight.points = { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 };
     knight.ranks = { [GEAR_LINES.knight[0].id]: 3 };
-    knight.reforged = { weapon: 1, offhand: 0, armor: 0 };
+    knight.tiers = { weapon: 1, offhand: 0, armor: 0 };
     knight.mats = { [TOWER_MATS.crooked.rare]: 2 };
     save.gold = 500;
     const read = parseSave(JSON.stringify(save));
@@ -79,13 +79,27 @@ describe('reading the save', () => {
     expect(parseSave(JSON.stringify(read.save))).toEqual(read);
   });
 
+  it('keeps a version 12 save\'s reforges as its pieces\' tiers', () => {
+    const save = newSave(3) as unknown as { version: number; chars: Record<string, Record<string, unknown>> };
+    save.version = 12;
+    delete save.chars.knight.tiers;
+    save.chars.knight.reforged = { weapon: 2, offhand: 1, armor: 0 };
+    const read = parseSave(JSON.stringify(save));
+    expect(read.kind).toBe('ok');
+    if (read.kind !== 'ok') return;
+    expect(read.save.version).toBe(SAVE_VERSION);
+    expect(read.save.chars.knight.tiers).toEqual({ weapon: 2, offhand: 1, armor: 0 });
+    expect(read.save.chars.knight).not.toHaveProperty('reforged');
+    expect(read.save.chars.spellwright.tiers).toEqual({ weapon: 0, offhand: 0, armor: 0 });
+  });
+
   it('puts right the gear and level of a broken climber of this version', () => {
     const save = newSave(1);
     const knight = save.chars.knight as unknown as Record<string, unknown>;
     const [a, b] = GEAR_LINES.knight;
     knight.level = LEVEL_CAP + 50;
     knight.ranks = { [a.id]: maxRank() + 10, [b.id]: -3, nonsense: 4 };
-    knight.reforged = { weapon: 99, offhand: 'x' };
+    knight.tiers = { weapon: 99, offhand: 'x' };
     knight.mats = { [TOWER_MATS.crooked.rare]: 2, 'no such stone': 5, [TOWER_MATS.crooked.boss]: -1 };
     const read = parseSave(JSON.stringify(save));
     expect(read.kind).toBe('ok');
@@ -94,7 +108,7 @@ describe('reading the save', () => {
     expect(c.level).toBe(LEVEL_CAP);
     // Ranks within what can be bought, only for the class's own lines; none is no entry.
     expect(c.ranks).toEqual({ [a.id]: maxRank() });
-    expect(c.reforged).toEqual({ weapon: TOWER_ORDER.length, offhand: 0, armor: 0 });
+    expect(c.tiers).toEqual({ weapon: TOWER_ORDER.length, offhand: 0, armor: 0 });
     // Only materials the game knows, in whole positive counts.
     expect(c.mats).toEqual({ [TOWER_MATS.crooked.rare]: 2 });
   });

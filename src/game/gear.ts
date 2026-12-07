@@ -1,6 +1,6 @@
 /**
- * Gear: what the three pieces give at their ranks, their looks, what ranks
- * and reforges cost, what monsters drop, and buying.
+ * Gear: what the three pieces give at their ranks and tiers, their looks,
+ * what ranks and tiers cost, what monsters drop, and buying.
  */
 
 import {
@@ -21,12 +21,12 @@ import {
   ELITE_RARE,
   CLASSES,
   GEAR_LINES,
-  LOOK_RANKS,
   MAT_NAME,
   MAT_YIELD,
   RANK_GROWTH,
   RARE_EVERY,
-  REFORGE,
+  TIER_BONUS,
+  TIER_BOSS,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
@@ -93,14 +93,38 @@ export function lineOf(classId: ClassId, lineId: string): LineDef | undefined {
   return GEAR_LINES[classId].find((l) => l.id === lineId);
 }
 
-/** How much bigger a piece's lines are for its reforges. */
-export function reforgeMult(c: Pick<Character, 'reforged'>, piece: Piece): number {
-  return Math.pow(1 + REFORGE, c.reforged[piece] ?? 0);
+/* ------------------------------------------------------------------ */
+/* Tiers                                                               */
+/* ------------------------------------------------------------------ */
+
+/** The tier a piece is at: 0 for plain, one more for each tower's boss drops paid, up to one a tower. */
+export function tierOf(c: Pick<Character, 'tiers'>, piece: Piece): number {
+  return c.tiers[piece] ?? 0;
 }
 
-/** What a line gives at a rank, with the piece's reforges: its stat, or what it does for skills. */
-export function lineAt(c: Pick<Character, 'classId' | 'reforged'>, line: LineDef, rank: number): { stats: GearStats; fx?: { id: EffectId; value: number } } {
-  const mult = reforgeMult(c, line.piece);
+/** How much bigger a piece's lines are for its tiers. */
+export function tierMult(c: Pick<Character, 'tiers'>, piece: Piece): number {
+  return Math.pow(1 + TIER_BONUS, tierOf(c, piece));
+}
+
+/** The highest rank a piece's lines can reach at a tier: the top of the tier's band (a plain piece's is the first tower's), every rank at the last tier. */
+export function rankCap(tier: number): number {
+  return tier >= BANDS ? maxRank() : BAND_RANKS * (tier + 1);
+}
+
+/** The highest rank a piece's lines can reach at the tier it is at. */
+export function pieceCap(c: Pick<Character, 'tiers'>, piece: Piece): number {
+  return rankCap(tierOf(c, piece));
+}
+
+/** What raising a piece to tier `tier` (from 1) costs: `TIER_BOSS` of that tower's boss drop. */
+export function tierCost(tier: number): { mat: string; n: number } {
+  return { mat: TOWER_MATS[TOWER_ORDER[Math.min(BANDS, tier) - 1]].boss, n: TIER_BOSS };
+}
+
+/** What a line gives at a rank, with the piece's tiers: its stat, or what it does for skills. */
+export function lineAt(c: Pick<Character, 'classId' | 'tiers'>, line: LineDef, rank: number): { stats: GearStats; fx?: { id: EffectId; value: number } } {
+  const mult = tierMult(c, line.piece);
   const stats: GearStats = {};
   for (const stat of BONUS_STATS) {
     const own = line.stats?.[stat];
@@ -113,31 +137,31 @@ export function lineAt(c: Pick<Character, 'classId' | 'reforged'>, line: LineDef
 /* Looks                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Ranks bought across a piece's lines. */
-export function pieceRanks(c: Pick<Character, 'classId' | 'ranks'>, piece: Piece): number {
-  return GEAR_LINES[c.classId].filter((l) => l.piece === piece).reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0);
+/** How many tiers a piece has after its plain one: one a tower. */
+export function tiersOf(): number {
+  return BANDS;
 }
 
-/** How many looks a piece has after its plain one. */
+/** How many looks a piece has after its plain one (its art: the last tier wears the last look). */
 export function looksOf(classId: ClassId, piece: Piece): number {
   return CLASSES[classId].pieces[piece].looks.length;
 }
 
-/** The look a piece is at: 0 for plain, then one more every `LOOK_RANKS` ranks across its lines, up to its last. */
-export function lookOf(c: Pick<Character, 'classId' | 'ranks'>, piece: Piece): number {
-  return Math.min(looksOf(c.classId, piece), Math.floor(pieceRanks(c, piece) / LOOK_RANKS));
+/** The look a tier shows: its own, and the piece's last look past it. */
+export function tierLook(classId: ClassId, piece: Piece, tier: number): number {
+  return Math.max(0, Math.min(looksOf(classId, piece), tier));
 }
 
-/** A look's name: "Plain", then the piece's own words. */
-export function lookName(classId: ClassId, piece: Piece, look: number): string {
-  return look <= 0 ? 'Plain' : CLASSES[classId].pieces[piece].looks[look - 1];
+/** The look a piece is at: its tier's (0 for plain). */
+export function lookOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): number {
+  return tierLook(c.classId, piece, tierOf(c, piece));
 }
 
-/** The look a line's next rank would take its piece into, or 0 if that rank does not cross into one. */
-export function lookAhead(c: Pick<Character, 'classId' | 'ranks'>, line: LineDef): number {
-  const now = lookOf(c, line.piece);
-  const after = Math.min(looksOf(c.classId, line.piece), Math.floor((pieceRanks(c, line.piece) + 1) / LOOK_RANKS));
-  return after > now ? after : 0;
+/** A tier's name: "Plain", then the piece's own words for its looks, then "Ascended" for a tier past the last look. */
+export function lookName(classId: ClassId, piece: Piece, tier: number): string {
+  if (tier <= 0) return 'Plain';
+  const looks = CLASSES[classId].pieces[piece].looks;
+  return tier <= looks.length ? looks[tier - 1] : 'Ascended';
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,7 +173,7 @@ export interface GearTotals {
   fx: Effects;
 }
 
-/** Everything the gear gives: its lines at their ranks, with the pieces' reforges. */
+/** Everything the gear gives: its lines at their ranks, with the pieces' tiers. */
 export function gearTotals(c: Character): GearTotals {
   const stats: Record<BonusStat, number> = { health: 0, armor: 0, power: 0, speed: 0, crit: 0, regen: 0 };
   const fx = noEffects();
@@ -238,6 +262,11 @@ export function rankProblem(g: Game, lineId: string): string | null {
   const next = nextRank(c, lineId);
   if (!next) return `${line.name} is as high as it goes.`;
   if (next.band > bandsOpen(g.save)) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
+  if (next.rank > pieceCap(c, line.piece)) {
+    const tier = tierOf(c, line.piece) + 1;
+    const cost = tierCost(tier);
+    return `${line.name} is at the top of its tier: raise the ${CLASSES[c.classId].pieces[line.piece].short} to ${lookName(c.classId, line.piece, tier)} first (${cost.n} ${MAT_NAME[cost.mat]}).`;
+  }
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (g.save.gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
   if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
@@ -258,34 +287,42 @@ export function buyRank(g: Game, lineId: string): boolean {
   return true;
 }
 
-/** Why a piece cannot be reforged again, or null if it can. A reforge costs one boss drop of its tower (or a later one), one per tower. */
-export function reforgeProblem(g: Game, piece: Piece): string | null {
+/**
+ * Why a piece cannot be raised to its next tier, or null if it can. Tier k
+ * costs `TIER_BOSS` of the kth tower's boss drop (a later tower's will do),
+ * so it opens once that tower is cleared and its boss has been beaten often
+ * enough.
+ */
+export function tierProblem(g: Game, piece: Piece): string | null {
   const c = hero(g);
-  const band = (c.reforged[piece] ?? 0) + 1;
-  if (band > BANDS) return 'It has been reforged as often as it can be.';
-  if (band > bandsOpen(g.save)) return `The next reforge opens with ${TOWERS[TOWER_ORDER[band - 1]].name}.`;
-  if (canPay(c, band, 'boss') < 1) return `Needs a ${MAT_NAME[TOWER_MATS[TOWER_ORDER[band - 1]].boss]}.`;
+  const tier = tierOf(c, piece) + 1;
+  if (tier > BANDS) return `It is ${lookName(c.classId, piece, tier - 1)}: as high as it goes.`;
+  const cost = tierCost(tier);
+  const tower = TOWERS[TOWER_ORDER[tier - 1]];
+  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
   return null;
 }
 
-export function reforge(g: Game, piece: Piece): boolean {
-  if (reforgeProblem(g, piece)) return false;
+/** Raise a piece to its next tier with boss drops: a new look, its lines bigger, and the next band of ranks open. */
+export function tierUp(g: Game, piece: Piece): boolean {
+  if (tierProblem(g, piece)) return false;
   const c = hero(g);
-  pay(c, (c.reforged[piece] ?? 0) + 1, 'boss', 1);
-  c.reforged[piece] = (c.reforged[piece] ?? 0) + 1;
+  const tier = tierOf(c, piece) + 1;
+  pay(c, tier, 'boss', tierCost(tier).n);
+  c.tiers = { ...c.tiers, [piece]: tier };
   return true;
 }
 
-/** How many upgrades the climber can pay for right now: ranks and reforges. */
+/** How many upgrades the climber can pay for right now: ranks and tiers. */
 export function upgradesReady(g: Game): number {
   const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !reforgeProblem(g, p)).length;
+  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !tierProblem(g, p)).length;
 }
 
 /** How many upgrades one piece can pay for right now. */
 export function pieceUpgradesReady(g: Game, piece: Piece): number {
   const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !rankProblem(g, l.id)).length + (reforgeProblem(g, piece) ? 0 : 1);
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !rankProblem(g, l.id)).length + (tierProblem(g, piece) ? 0 : 1);
 }
 
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */

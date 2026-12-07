@@ -1,7 +1,8 @@
 /**
  * The gear tables: each class's pieces and seven lines, the bands of ranks
  * and their sizes, gold and materials per tower, what each monster drops and
- * how often, and reforges. The rules that use them are in `gear.ts` one level up.
+ * how often, and the tiers a piece is raised through. The rules that use them
+ * are in `gear.ts` one level up.
  */
 
 import type { BonusStat, ClassId, EffectId, Piece } from '../types';
@@ -16,9 +17,9 @@ import type { ScalarDial } from './dials';
  */
 
 /**
- * One of a class's three pieces of gear. Every `LOOK_RANKS` ranks across its
- * lines it takes its next look (`looks`, after a plain start), on the
- * Upgrades screen and on the climber.
+ * One of a class's three pieces of gear. Its tier is its look (`looks`, after
+ * a plain start), on the Upgrades screen and on the climber: each tier is
+ * bought with a tower's boss drops and opens the next band of its lines' ranks.
  */
 export interface PieceDef {
   name: string;
@@ -49,7 +50,7 @@ export type MatKind = MatRole | 'rare' | 'boss';
 /**
  * Each tower's materials by what they buy. Commons raise the lines of their
  * role, the rare pays for each line's last rank of the band (its capstone)
- * and the boss's a reforge. The first
+ * and the boss's raise a piece to its next tier. The first
  * tower has a material for speed and another for skills (it has four
  * monsters, and it is where the roles are learned); later towers have one
  * for both.
@@ -164,16 +165,22 @@ export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
 /** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
 export let UP_PAY = 3;
-/** Ranks across a piece's lines for each new look. */
-export let LOOK_RANKS = 10;
 /**
  * The rares a line's capstone takes: its last rank in a band (every
  * `BAND_RANKS`th rank, the ranks past the last band included) costs this many
  * of that band's rare on top of its material and gold.
  */
 export let CAP_RARES = 1;
-/** Each reforge (one per tower per piece, for that boss's drop) makes the piece's lines this much bigger. */
-export let REFORGE = 0.15;
+/**
+ * A piece's lines stop at the top of its tier's band: a plain piece's at the
+ * first tower's, and each tier (one a tower, bought with that tower's boss
+ * drops) opens the next band, the last the ranks past every band. A tier
+ * costs this many boss drops, so a tower's boss is farmed a few times before
+ * all three pieces move on.
+ */
+export let TIER_BOSS = 2;
+/** Each tier makes the piece's lines this much bigger. */
+export let TIER_BONUS = 0.1;
 /** A monster drops its common on 1 kill in this many. */
 export let DROP_COMMON = 4;
 /**
@@ -202,9 +209,9 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
-  LOOK_RANKS: { family: 'gear', get: () => LOOK_RANKS, set: (v) => (LOOK_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
-  REFORGE: { family: 'gear', get: () => REFORGE, set: (v) => (REFORGE = v) },
+  TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
+  TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },
   DROP_COMMON: { family: 'gear', get: () => DROP_COMMON, set: (v) => (DROP_COMMON = v) },
   ELITE_COMMONS: { family: 'gear', get: () => ELITE_COMMONS, set: (v) => (ELITE_COMMONS = v) },
   ELITE_RARE: { family: 'gear', get: () => ELITE_RARE, set: (v) => (ELITE_RARE = v) },

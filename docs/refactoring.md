@@ -45,6 +45,7 @@ game in a browser.
 | The dials page reads its notes from every data module (`src/dials/sources.ts`) | It read them from `data.ts` |
 | Unused `PIECE_NAME` and `ROLE_NAME` removed | Nothing read them |
 | `store.ts` (800 lines, imported by 22 modules) split by job into `src/store/`: `state.ts` (the shared state and its shapes), `redraw.ts` (listeners, `notify`, what held parts key on), `saving.ts` (`saveNow`, `act`, notices), `tips.ts` (tips and toasts), `camera.ts`, `upgrades.ts` (the Upgrades window), `actions.ts` (the player's other actions) and `loop.ts`; `store.ts` names what the UI may use, so no import changed. The architecture test keeps code outside `src/store/` going through `store.ts` | Each job can be read and changed on its own, and helpers only the store needs (`moveCamera`, `backAtGate`, `setTab`) are no longer reachable from components |
+| `RoomView` (260 lines) split into parts under `src/ui/room/` (scenery, title plate, enemy, climber's plate, jolts, feed, action bar, minimap); the moving ones redraw themselves each frame with `useFrame` (`store/redraw.ts`) while the page redraws only when the climb's shape changes | Done with the per-frame UI work: the page no longer redraws every frame a climb moves |
 
 Every step was checked as above: the golden hashes match, all tests pass.
 
@@ -92,8 +93,7 @@ these before reaching for anything new.
 Each is its own branch and merge, checked as above. The ones that touch
 files other sessions are working in wait until those land.
 
-1. **Long components split into parts:** `RoomView` (260 lines),
-   `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
+1. **Long components split into parts:** `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
    `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
    gate card. Each has sections that read as components of their own.
 2. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
@@ -127,9 +127,9 @@ files other sessions are working in wait until those land.
 
 Sessions that will deploy are working in the same repository. Before a step,
 check which files they touch and keep out of them, or wait for them to land
-and rebase onto `main`. So far: the per-frame UI work owns `src/ui/`
-(`TowerView`, `RoomView`, `Panel`, `ForecastView`, `Upgrades`) and
-`scripts/bench.cjs`; the drop economy owned the gear and drop tables (now
+and rebase onto `main`. So far: the per-frame UI work (`src/ui/room/`, `useFrame` in
+`store/redraw.ts`, `TowerView`, `Panel`, `Upgrades`, `scripts/bench.cjs`)
+is done and on `main`; the drop economy owned the gear and drop tables (now
 `data/gear.ts`), the drop code in `gear.ts` and its tests, and is done.
 The unmerged clown climber (`claude/epic-johnson-cytrsp`) adds a class in
 `data.ts` from before the gear rework; its hunks now go to `data/classes.ts`

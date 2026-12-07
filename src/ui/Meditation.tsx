@@ -87,7 +87,7 @@ const WEIGH_WORDS: Record<WeighKind, { name: string; text: string }> = {
   level: { name: 'Level', text: 'The next level, bought with experience.' },
   gear: { name: 'Gear', text: 'The next rank of each gear line, bought with materials and gold.' },
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
-  reforge: { name: 'Reforge', text: 'Reforging a piece, with a boss drop.' },
+  tier: { name: 'Tiers', text: 'Raising a piece to its next tier with boss drops: its lines grow and their next band opens.' },
 };
 
 const SHORT: Record<string, string> = { health: 'H', armor: 'A', power: 'P', speed: 'S', wisdom: 'W', luck: 'L' };
@@ -131,7 +131,7 @@ function goalSpread(t: Tally, goal: Goal): number {
 /** The tally that counts for a build: the deciding climbs once there are any. */
 const tallyOf = (t: Tried, final: boolean) => (final && t.fresh ? t.fresh : t.tally);
 
-/** An upgrade's icon: the piece for gear, the skill's own, a star for a level, a flame for a reforge. */
+/** An upgrade's icon: the piece for gear, the skill's own, a star for a level, a flame for a tier. */
 function upIcon(up: Upgrade, c: Character): string {
   switch (up.kind) {
     case 'level':
@@ -140,7 +140,7 @@ function upIcon(up: Upgrade, c: Character): string {
       const line = GEAR_LINES[c.classId].find((l) => l.id === up.line);
       return CLASSES[c.classId].pieces[line?.piece ?? 'weapon'].icon;
     }
-    case 'reforge':
+    case 'tier':
       return 'flame';
     case 'skill':
     case 'alter':
@@ -383,7 +383,7 @@ function readiness(kind: WeighKind, weigh: WeighChoices): { note: string; off: b
     const b = searchBudget(game);
     return { note: `${b}`, off: b <= 0 };
   }
-  const only: WeighChoices = { ...weigh, weigh: { points: false, level: false, gear: false, skills: false, reforge: false, [kind]: true } };
+  const only: WeighChoices = { ...weigh, weigh: { points: false, level: false, gear: false, skills: false, tier: false, [kind]: true } };
   const ups = upgradesOf(game.save, only);
   if (!ups.length) return { note: '—', off: true };
   const f = forecastFor(null);
@@ -401,7 +401,7 @@ const WEIGH_ICONS: Record<WeighKind, (c: Character) => ComponentChildren> = {
   level: () => <Sprite name="crown" size={30} />,
   gear: (c) => <Sprite name={CLASSES[c.classId].pieces.weapon.icon} size={30} />,
   skills: (c) => <Sprite name={CLASS_SKILLS[c.classId][0]} size={30} />,
-  reforge: () => <Sprite name="flame" size={30} />,
+  tier: () => <Sprite name="flame" size={30} />,
 };
 
 function Choices() {

@@ -145,9 +145,16 @@ you shop.
   earlier tower's stand in for one of a later. Each line's last rank in a
   band (5, 10, 15 and so on, up to 40) also takes one of that tower's rare
   materials.
-- **Looks.** Every ten ranks across a piece's lines, it takes its next
-  **look** (the sword goes from Plain to Tempered, Engraved, Jeweled and
-  Drowned), and the climber wears it.
+- **Tiers.** Each piece has a **tier**, which is its look: the sword goes
+  from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
+  climber wears it. A piece's lines stop at the top of its tier's band (a
+  plain piece's at rank 5, the Spire's band). To go on, raise the piece to
+  its next tier with two of the boss drops of the tower whose band it has
+  finished (two Bell Glyphs for Tempered, which opens ranks 6 to 10, and so
+  on; the last tier opens the ranks past every band). One boss drop comes
+  with each clear, so a tower's boss is farmed a few times before all three
+  pieces move on. Each tier also makes everything the piece's lines give 10%
+  bigger.
 - **Materials.** Every monster drops its own: commons on about one kill in
   four (elites drop three), more often the higher the floor. One monster in
   each tower also carries a **rare** (one kill in thirty to seventy, and never
@@ -155,8 +162,8 @@ you shop.
   through a tower brings a little under the rares and gold its band asks for,
   so somewhere every tower runs short of gold, a material or a rare, and the
   rest is farmed. A tower's boss
-  always drops its own, and one of those **reforges** a piece, once for each
-  tower: everything its lines give grows by 15%. Chests hold gold. Each
+  always drops its own, which raises a piece's tier (a later tower's boss
+  drop will do for an earlier tier). Chests hold gold. Each
   climber keeps their own materials; gold is shared.
 - **Forecast.** The build bar under your stats shows what the build you have
   right now is likely to do on its next climb: where it ends and the gold and
@@ -180,7 +187,7 @@ you shop.
   for next. The player picks what for (deeper, experience or gold a minute),
   the tower, what may be weighed (the points, the next level, every gear
   line's next rank, every skill rank and alteration with the training it
-  takes, reforges; "More choices" keeps gold or rares back and leaves lines or
+  takes, each piece's next tier; "More choices" keeps gold or rares back and leaves lines or
   skills out) and how deeply (brief, deep, long). It is a Monte Carlo search:
   every upgrade is imagined bought, price unpaid, and judged by simulated
   climbs on the same dice as the climber as they are; the best get a closer
