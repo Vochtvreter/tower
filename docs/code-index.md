@@ -552,7 +552,10 @@ Notes and audits.
 Specs for features being built: requirements, open questions for the owner and a progress log (`README.md` says how they work).
 
 - **README.md**: Specs
-- **perks.md**: Perks: a sink for spare materials and gold
+- **character-progress.md**: Progress belongs to each character
+- **endgame.md**: The endgame: from the last tower to the Blood Moon
+- **final-boss.md**: The final boss
+- **perks.md**: Perks: the endgame grind
 
 ## docs/designs/meditation-planner/
 

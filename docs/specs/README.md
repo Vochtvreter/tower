@@ -50,5 +50,11 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
 
 ## Specs
 
-- [perks.md](perks.md): perks, a large and permanent sink for spare
-  materials and gold.
+- [endgame.md](endgame.md): the shape of prestige 0, from the last tower to
+  the Blood Moon, and the order the parts below are built in.
+- [character-progress.md](character-progress.md): progress belongs to each
+  character; an account record counts clears across them.
+- [perks.md](perks.md): perks, the endgame grind: permanent buffs paid in
+  each tower's materials, needed for the final boss.
+- [final-boss.md](final-boss.md): the final boss after the Needle, five
+  phases, beaten with perks; a win starts the Blood Moon.
