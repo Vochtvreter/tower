@@ -27,9 +27,20 @@ animations the game loop holds lost theirs. Both now have one (graphics doc,
 (6)): tiles rasterised a second fell from 180 to 66 in the room and from 20
 to 0 at the gate. What is left is compositing the window's layers and the
 canvas each frame, which is cheap on a real GPU; it still wants checking on
-one, beside a video. Still to do, in
-`docs/graphics-performance.md`: a smaller room canvas (`PIXEL_BUDGET`), and
-the meditation screen's worker pool, which the owner has put off for now.
+one, beside a video.
+
+On the owner's PC (two screens, 120 Hz and 60 Hz) the video still stuttered
+with the game maximized on the 60 Hz screen: a frame the game presented
+outside its own (or late) left a frame waiting on that screen's queue, and
+from then on every window there waited for its refresh (graphics doc, (7)).
+Fixed in the cloud on its stand-in (`scripts/frame-steps.cjs`): every change
+now lands in the game's frames (`src/drawnFrame.ts`), layers stay with their
+element, the room's shake is gone, and the gate leaves out a frame a second
+on a faster screen so any wait drains. Not yet checked on the owner's PC:
+the drain cannot be measured in the cloud. The camera's zoom still runs on
+the browser's clock. Still to do, in `docs/graphics-performance.md`: a
+smaller room canvas (`PIXEL_BUDGET`), and the meditation screen's worker
+pool, which the owner has put off for now.
 
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 

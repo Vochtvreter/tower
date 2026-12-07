@@ -728,8 +728,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    room; the climber's plate and shadow sit in it, and the canvas draws the climber the same way. */
 .authored { position: absolute; left: calc(250px - 200px * 2 / 3); top: calc(380px - 594px * 2 / 3); width: 900px; height: 744px; transform: scale(calc(2 / 3)); transform-origin: 0 0; pointer-events: none; }
 /* The climber and every effect are painted on one canvas over the room (FxLayer): above the
-   scene and the climber's plate, under the vignette (which comes later) and the banners. Not shaken
-   with the room, as .authored is not.
+   scene and the climber's plate, under the vignette (which comes later) and the banners.
    When the canvas is drawn below screen resolution (its pixel budget, see FxLayer) it is scaled up
    pixelated, so the art stays crisp. .hero-box only names the climber for screen readers. */
 .fx-canvas { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; image-rendering: pixelated; }
@@ -1209,24 +1208,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hero-wrap.spellwright > .shadow { animation: wShadow 2.8s ease-in-out infinite; }
 @keyframes wShadow { 0%, 100% { transform: translateX(-50%) scaleX(.9); opacity: 1; } 50% { transform: translateX(-50%) scaleX(.7); opacity: .65; } }
 
-/* heavy moves jolt the room (FxLayer moves the enemies on the canvas with it) */
-.shaker { position: absolute; inset: 0; }
-/* --shake-delay is the move's MOVE_LOOKS shake, set on .shaker by RoomView */
-.shaker[data-shake] { animation: shake calc(.3s / var(--gs)) linear calc(var(--shake-delay, .2s) / var(--gs)); }
-@keyframes shake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(6px, -3px); } 30% { transform: translate(-6px, 3px); } 45% { transform: translate(4px, 2px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(2px, 1px); } }
-
-/* the Bell Warden shakes the room when it lands, slams and tolls, and the room's own bell answers */
-.quaker { position: absolute; inset: 0; }
-.quaker[data-quake="land"] { animation: quake .4s linear .34s; }
-.quaker[data-quake="slam"] { animation: quake calc(.36s / var(--gs)) linear calc(.16s / var(--gs)); }
-.quaker[data-quake="toll"] { animation: quakeSoft calc(.5s / var(--gs)) linear calc(.1s / var(--gs)); }
-.quaker[data-quake="toll"] .hung-bell { animation: bellAnswer calc(.9s / var(--gs)) ease-out, sway 3s ease-in-out calc(.9s / var(--gs)) infinite; }
-@keyframes quake { 0%, 100% { transform: translate(0, 0); } 12% { transform: translate(0, 6px); } 28% { transform: translate(-4px, -4px); } 44% { transform: translate(3px, 3px); } 60% { transform: translate(-2px, -2px); } 80% { transform: translate(1px, 1px); } }
-@keyframes quakeSoft { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, 0); } 40% { transform: translate(-3px, 0); } 60% { transform: translate(2px, 0); } 80% { transform: translate(-1px, 0); } }
+/* the room's own bell answers the Bell Warden's toll (the room itself stands still: its shake and the
+   warden's quake were dropped, as each one gave the whole room a layer and had it rasterised again) */
+.tolls { position: absolute; inset: 0; }
+.tolls[data-toll] .hung-bell { animation: bellAnswer calc(.9s / var(--gs)) ease-out, sway 3s ease-in-out calc(.9s / var(--gs)) infinite; }
 @keyframes bellAnswer { 0% { transform: rotate(-3deg); } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-6deg); } 100% { transform: rotate(-3deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-wrap.spellwright > .shadow, .shaker[data-shake], .quaker[data-quake], .quaker[data-quake] .hung-bell { animation: none; }
+  .hero-wrap.spellwright > .shadow, .tolls[data-toll] .hung-bell { animation: none; }
 }
 
 .sil.open { background: repeating-linear-gradient(90deg, transparent 0 9px, #9ff7e6 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #6f93a3; }

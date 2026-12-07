@@ -1,45 +1,28 @@
 /**
- * Restarting CSS animations by taking an attribute off and putting it back a frame
- * later.
+ * Restarting CSS animations by taking an attribute off and putting it back
+ * at the end of the same frame.
  */
 
 import type { RefObject } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
+import { atFrameEnd } from '../drawnFrame';
+
+/** Replays waiting to be put back: for each element, the attributes and their values. Only the latest replay of each counts. */
+const replays = new Map<HTMLElement, Map<string, string>>();
 
 /**
- * Replays waiting to be put back: for each element and attribute, the value
- * and when it was taken off. Only the latest replay of each counts.
+ * Put back the attributes taken off in this frame. The browser has to see
+ * the element without the attribute or the animation does not start over,
+ * so its style is worked out first: at the end of the frame (`atFrameEnd`)
+ * the redraw's other changes are made and that costs no more than the
+ * restyle the frame makes anyway. Putting them back in the next frame
+ * instead had the browser draw a frame the game skips (drawnFrame.ts), and
+ * the move started a frame after the canvas's.
  */
-const replays = new Map<HTMLElement, Map<string, { value: string; at: number }>>();
-let putBackQueued = false;
-
-/**
- * Put back the attributes taken off in an earlier frame. The browser has to
- * draw a frame without the attribute or the animation does not start over.
- * The usual trick is to force a restyle in between, but in a busy fight the
- * climber, the enemy, their flinches and the room's shake replay all the
- * time and each forced restyle costs a full pass over the page; waiting for
- * the frame the browser draws anyway costs nothing and delays a move by one
- * frame. Anything taken off during this frame (its time is after the frame
- * began) waits for the next one.
- */
-function putBack(frameStart: number) {
-  putBackQueued = false;
-  for (const [el, attrs] of replays) {
-    for (const [attr, r] of attrs) {
-      if (r.at >= frameStart) continue;
-      el.setAttribute(attr, r.value);
-      attrs.delete(attr);
-    }
-    if (attrs.size === 0) replays.delete(el);
-  }
-  if (replays.size > 0) queuePutBack();
-}
-
-function queuePutBack() {
-  if (putBackQueued) return;
-  putBackQueued = true;
-  requestAnimationFrame(putBack);
+function putBack() {
+  for (const el of replays.keys()) void getComputedStyle(el).animationName;
+  for (const [el, attrs] of replays) for (const [attr, value] of attrs) el.setAttribute(attr, value);
+  replays.clear();
 }
 
 /**
@@ -56,8 +39,8 @@ export function useReplay(ref: RefObject<HTMLElement | null>, attr: string, valu
       attrs?.delete(attr);
       return;
     }
-    if (attrs) attrs.set(attr, { value, at: performance.now() });
-    else replays.set(el, new Map([[attr, { value, at: performance.now() }]]));
-    queuePutBack();
+    if (attrs) attrs.set(attr, value);
+    else replays.set(el, new Map([[attr, value]]));
+    atFrameEnd(putBack);
   }, [value, id]);
 }

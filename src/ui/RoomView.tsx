@@ -2,7 +2,7 @@
  * The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes,
  * plates, the canvas, the feed and the minimap. Its parts are in `room/`: what
  * stands still is drawn here with the page, what moves with the climb (the enemy,
- * the climber's plate, the action bar, the room's jolts) redraws itself every frame.
+ * the climber's plate, the action bar, the room's bell) redraws itself every frame.
  */
 
 import { useRef } from 'preact/hooks';
@@ -19,7 +19,7 @@ import { RoomScenery } from './room/Scenery';
 import { RoomPlate } from './room/RoomPlate';
 import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
-import { RoomShake } from './room/Shake';
+import { RoomBell } from './room/Bell';
 import { ActionBar, Feed, Minimap, highlightsOf } from './room/RoomHud';
 
 /**
@@ -38,7 +38,7 @@ import { ActionBar, Feed, Minimap, highlightsOf } from './room/RoomHud';
  * its shape changes (a new room or enemy, a kill, the phase, the save: see
  * `climbShape` in store/redraw.ts), so everything it shows must follow from
  * those. Whatever moves between them is in a part that redraws itself
- * (`useFrame`): FoeSpot, HeroSpot, ActionBar and RoomShake.
+ * (`useFrame`): FoeSpot, HeroSpot, ActionBar and RoomBell.
  */
 export function RoomView() {
   const run = game.run!;
@@ -49,8 +49,7 @@ export function RoomView() {
   const hasLadder = run.room === floor.rooms.length - 1 && run.floor < tower.floors.length - 1;
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
   const defeated = run.roomTotal - ((e ? 1 : 0) + run.queue.length);
-  const shaker = useRef<HTMLDivElement>(null);
-  const quaker = useRef<HTMLDivElement>(null);
+  const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;
 
   return (
@@ -63,20 +62,18 @@ export function RoomView() {
         <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
           <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
             <SceneLayer>
-              <div class="shaker" ref={shaker}>
-                <div class="quaker" ref={quaker}>
-                  <div class="scene" key={sceneKey}>
-                    <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
-                      <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />
-                    </Keep>
-                    {/* A new key for every enemy, so each one arrives afresh. */}
-                    {e && <FoeSpot key={`${sceneKey}-${run.roomIndex}`} />}
-                    {CROWD > 0 && <Crowd />}
-                    {run.dying && <DyingFoe key={`d${run.dying.id}`} foe={run.dying} />}
-                  </div>
+              <div class="tolls" ref={tolls}>
+                <div class="scene" key={sceneKey}>
+                  <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
+                    <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />
+                  </Keep>
+                  {/* A new key for every enemy, so each one arrives afresh. */}
+                  {e && <FoeSpot key={`${sceneKey}-${run.roomIndex}`} />}
+                  {CROWD > 0 && <Crowd />}
+                  {run.dying && <DyingFoe key={`d${run.dying.id}`} foe={run.dying} />}
                 </div>
               </div>
-              <RoomShake shaker={shaker} quaker={quaker} />
+              <RoomBell tolls={tolls} />
 
               <div class="authored">
                 <HeroSpot />

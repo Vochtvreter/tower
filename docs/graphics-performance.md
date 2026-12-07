@@ -137,8 +137,10 @@ Nothing may change the window in a frame the game does not draw. Done
   frame). It pauses each one the first time it sees it and sets its time
   from then on: the loops (`infinite`) on a shared beat of `BEAT_HZ` (10) a
   second, all together, and everything else (plates sliding in, the gold
-  pop, the room's shake and slide-in, the climber's plate and shadow, hover
-  transitions) in every frame drawn, finishing it at its end. This covers
+  pop, the room's slide-in, the climber's plate and shadow, hover
+  transitions) in every frame drawn, finishing it at its end. It runs at the
+  end of the frame, after the redraw, so what the redraw starts is paused
+  before the browser can run it (7). This covers
   the room's torch flames and glows too, so they stay in the DOM rather than
   moving to the canvas, and every animation added later is covered with no
   work. Left alone: the camera's zoom on `.layer` (stepping a zoomed layer
@@ -237,9 +239,10 @@ Two things did it:
 The fix: `.bar-fill, .bar-ghost, .cd, .climb-fill { will-change: transform }`
 in the stylesheet (plain fills; text on a layer of its own can go soft when
 the camera zooms), and `keepTime` gives each animation it holds that moves by
-`transform` or `opacity` a matching `will-change` while it plays, and takes it
-back when it ends or is taken away (`src/beat.ts`), as the browser does for
-animations it runs. Screenshots before and after match (room, torches, plates,
+`transform` or `opacity` a matching `will-change` (`src/beat.ts`), as the
+browser does for animations it runs. (At first it took the layer back when
+the animation ended; that made the browser rasterise the element again at
+every start and end, see (7), so a layer now stays as long as its element.) Screenshots before and after match (room, torches, plates,
 skill tiles, tower map, gate, the camera's zoom).
 
 What it changed (1420x800, beside the video, GPU path):
@@ -257,6 +260,72 @@ compositing the window's layers each frame and the canvas's own drawing,
 which a GPU does in a small fraction of the time it takes a processor; tiles
 rasterised are what a GPU also pays for. The rule this leaves: anything
 changed in every frame must be on a layer of its own, or be the canvas.
+
+### 7. Frames out of step (done)
+
+On the owner's PC (Windows, Brave, a 120 Hz ultrawide and a 60 Hz 1080p
+screen) the video still stuttered with the game maximized on the 60 Hz
+screen, even after (2) and (6). Measured there, in a fresh profile, by a
+session on that machine (2026-12-07): the GPU process's main thread waited
+about 8 ms a frame in `DXGISwapChainImageBacking::Present`, 800 ms a second,
+and the video's frames waited behind it. Only `?hide=still` (no CSS
+animations or transitions at all) stopped it; holding every animation still
+without removing it (`?hide=loops,moves`) did not, and "Light" motion mostly
+did.
+
+What it is: the browser presents both windows on the faster screen's clock
+(120 Hz), and the game draws every other tick of it (60 a second, `drawGate`).
+The 60 Hz screen takes one frame a refresh. If the game presents two frames
+in one refresh (one too many, or one a tick late and the next on time), the
+second waits in that screen's queue, and from then on every Present there
+waits for a refresh: the queue empties only when the game skips a frame. A
+plain 60 fps canvas page never waits; the same page with one extra frame a
+second waits like the game. In the game's waiting traces 5 to 22% of its
+frames came one tick after the one before; in the ones that did not wait,
+4% or fewer.
+
+Where the frames out of step came from, found on the cloud's GPU path with
+`scripts/frame-steps.cjs` (Light motion on a 60 Hz clock stands in for 60 a
+second on 120 Hz: there a gap of one tick is the same mistake):
+
+- **Changes in the frames the gate skips.** The room's shake was restarted
+  by taking an attribute off and putting it back in the browser's next frame
+  (`useReplay`), which the gate skips; Preact runs `useEffect` callbacks after
+  the next frame, also skipped; and `keepTime` ran before the redraw, so an
+  animation the redraw started ran on its own for a tick. Each made the
+  browser draw a frame of its own. Now everything the game changes happens in
+  its frames (`src/drawnFrame.ts`): Preact's effects wait for the next frame
+  drawn and its renders are run before the frame's end, a replay puts its
+  attribute back at the end of the same frame (after a restyle, which costs
+  little there), and `keepTime` comes last.
+- **Layers made and dropped.** `keepTime` gave a moving animation a layer
+  and took it back at its end, so each start and end had the browser
+  rasterise the element again: about 20 new GPU images a second. The slowest
+  frames came late. A layer now stays as long as its element.
+- **The room's shake and the Bell Warden's quake** were dropped (the owner's
+  call): each jolt moved the whole room. The bell still answers the toll.
+- **The camera's zoom** still runs on the browser's clock, about two a climb
+  (stepped from the page, a zoomed layer could be painted again each step).
+  So, as a safety net, **the gate leaves out one frame a second** on a screen
+  faster than its rate, at 50 a second or more (`DRAIN_MS` in
+  `src/frameRate.ts`): one frame shows for 25 ms instead of 16.7, and
+  whatever filled the slower screen's queue (a zoom, a click, a late frame)
+  drains within the second. `?hide=drain` turns it off to compare. Not
+  measurable in the cloud (its clock is 60 Hz); to check on a computer with
+  two screens.
+
+What it changed (`frame-steps.cjs`, Light motion on the cloud's 60 Hz
+clock, three runs of 20 s each):
+
+| | Before | After | `?hide=still` |
+| --- | --- | --- | --- |
+| Frames presented a second (the gate draws 30) | 32.1 to 32.3 | 29.1 to 29.8 | 29.6 |
+| Frames one tick after the one before | 24 to 27% | 9 to 11% | 4 to 5% |
+| Compositor animations started a second | 13 to 16 | about 1 | 0 |
+| New GPU images a second | 13 to 15 | 11 to 20 | about 4 |
+
+What is left between "after" and `still` is frames presented late, not
+extra ones, mostly as a room changes and its new parts are rasterised.
 
 ### 4. Draw the canvas smaller
 
@@ -302,6 +371,11 @@ throttle. Run both again on the GPU path (`xvfb-run -a` and the `--chrome`
 flags under "How it was measured") for what a machine with a GPU is asked to
 do. Then check the change on a machine with a GPU, with a video playing
 in another window: the cloud cannot say how a real GPU shares out.
+
+Whether the frames keep in step (7): `xvfb-run -a node
+scripts/frame-steps.cjs`, against the build before and `--query
+"?hide=still"`. A one-tick gap is a frame the gate did not mean to draw, or one
+drawn late.
 
 What a frame repaints: Chrome's DevTools protocol lists the layers
 (`LayerTree.enable`, `layerTreeDidChange`) with a `paintCount` each; two

@@ -98,7 +98,7 @@ describe('keeping CSS animations in drawn frames', () => {
     expect(fresh.currentTime).toBe(50);
   });
 
-  it('gives what moves by transform or opacity a layer while it plays, and takes it back at its end', async () => {
+  it('gives what moves by transform or opacity a layer, for as long as its element lasts', async () => {
     const { keepTime } = await import('./beat');
     const torch = el('torch');
     const flame = new FakeCssAnimation(new FakeEffect(torch, { iterations: Infinity, endTime: Infinity }, ['transform', 'opacity']), 0);
@@ -111,16 +111,16 @@ describe('keeping CSS animations in drawn frames', () => {
     expect(torch.style.willChange).toBe('transform, opacity');
     expect(pop.style.willChange).toBe('opacity');
     expect(painted.style.willChange).toBe('');
+    // Ended, or its class taken away: the layer stays, so the next animation there needs no new one.
     keepTime(1400);
     expect(once.finished).toBe(true);
-    expect(pop.style.willChange).toBe('');
-    // Its class taken away: the animation leaves the list and its element goes back to how it was.
     page.splice(page.indexOf(flame), 1);
     keepTime(1433);
-    expect(torch.style.willChange).toBe('');
+    expect(pop.style.willChange).toBe('opacity');
+    expect(torch.style.willChange).toBe('transform, opacity');
   });
 
-  it('keeps a layer while any of its animations plays, and keeps what the element had', async () => {
+  it('adds to what the element had, and gives each property once', async () => {
     const { keepTime } = await import('./beat');
     const box = el('hero-wrap');
     box.style.willChange = 'contents';
@@ -129,11 +129,10 @@ describe('keeping CSS animations in drawn frames', () => {
     page.push(walk, bob);
     keepTime(100);
     expect(box.style.willChange).toBe('contents, transform');
-    keepTime(250);
-    expect(box.style.willChange).toBe('contents, transform');
-    page.splice(page.indexOf(bob), 1);
-    keepTime(283);
-    expect(box.style.willChange).toBe('contents');
+    const fade = new FakeCssAnimation(new FakeEffect(box, { iterations: 1, endTime: 900 }, ['opacity', 'transform']), 300);
+    page.push(fade);
+    keepTime(350);
+    expect(box.style.willChange).toBe('contents, transform, opacity');
   });
 
   it("leaves the camera's zoom, the meditation screen and script animations alone", async () => {

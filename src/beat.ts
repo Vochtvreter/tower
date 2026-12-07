@@ -4,7 +4,7 @@
  * beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in
  * the page makes the browser draw a frame of its own
  * (docs/graphics-performance.md). What one moves by transform or opacity has
- * a compositor layer of its own while it plays, so each step is not painted.
+ * a compositor layer of its own from its first step, so no step is painted.
  */
 
 import { HIDDEN } from './render/flags';
@@ -36,8 +36,6 @@ interface Kept {
   end: number;
   /** The time it was last set to: setting the same again would only make the browser restyle it. */
   set: number;
-  /** The element it was given a layer on (see `layerFor`), if any. */
-  layered: HTMLElement | SVGElement | null;
 }
 
 const kept = new WeakMap<Animation, Kept>();
@@ -45,46 +43,38 @@ const kept = new WeakMap<Animation, Kept>();
 const free = new WeakSet<Animation>();
 
 /**
- * Layers given to the elements whose animations the game moves: how many of
- * them each element has, and its own `will-change` before (put back when the
- * last ends). The browser gives an animation it runs itself a layer of its own;
- * one moved from script has none, so every step of it made the browser paint
- * the layer it sits on again (the whole window's, for some), and a step in
- * scale had it rasterise the animated element again at the new size, 10 times
- * a second for every torch.
+ * The layers given to the elements whose animations the game moves: what
+ * each element's `will-change` has been given. The browser gives an
+ * animation it runs itself a layer of its own; one moved from script has
+ * none, so every step of it made the browser paint the layer it sits on
+ * again (the whole window's, for some), and a step in scale had it rasterise
+ * the animated element again at the new size, 10 times a second for every
+ * torch. A layer, once given, stays as long as its element: taking it away
+ * at the animation's end and giving it again at the next had the browser
+ * rasterise the element twice each time (the whole room, for every heavy
+ * blow's shake), which could make a frame late.
  */
-const layers = new Map<Element, { count: number; before: string }>();
-/** The animations holding one of those layers, and the frame they were last seen in. */
-const holding = new Map<Animation, number>();
-let frame = 0;
+const layered = new WeakMap<Element, Set<string>>();
 
-/** What an animation's keyframes change that a layer moves without painting: `will-change` for it, or ''. */
-function layerFor(effect: KeyframeEffect): string {
+/** What an animation's keyframes change that a layer moves without painting, or none. */
+function layerFor(effect: KeyframeEffect): string[] {
   const props = new Set<string>();
   for (const key of effect.getKeyframes()) {
     for (const p of Object.keys(key)) {
       if (p === 'transform' || p === 'translate' || p === 'rotate' || p === 'scale' || p === 'opacity') props.add(p);
     }
   }
-  return [...props].join(', ');
+  return [...props];
 }
 
-function hold(a: Animation, el: HTMLElement | SVGElement, change: string) {
-  const had = layers.get(el);
-  if (had) had.count++;
-  else {
-    layers.set(el, { count: 1, before: el.style.willChange });
-    el.style.willChange = el.style.willChange ? `${el.style.willChange}, ${change}` : change;
-  }
-  holding.set(a, frame);
-}
-
-function release(el: Element) {
-  const had = layers.get(el);
-  if (!had) return;
-  if (--had.count > 0) return;
-  layers.delete(el);
-  (el as HTMLElement).style.willChange = had.before;
+/** Give an element a layer for what its animation changes, unless it has one for it already. */
+function hold(el: HTMLElement | SVGElement, change: string[]) {
+  let given = layered.get(el);
+  if (!given) layered.set(el, (given = new Set()));
+  const add = change.filter((p) => !given.has(p));
+  if (add.length === 0) return;
+  for (const p of add) given.add(p);
+  el.style.willChange = el.style.willChange ? `${el.style.willChange}, ${add.join(', ')}` : add.join(', ');
 }
 
 /** Whether an animation comes from the stylesheet (a CSS animation or transition), not from script. */
@@ -100,7 +90,6 @@ function fromCss(a: Animation): boolean {
 export function keepTime(now: number) {
   if (HIDDEN.has('beat')) return;
   const beat = (Math.floor((now * BEAT_HZ) / 1000) * 1000) / BEAT_HZ;
-  frame++;
   for (const a of document.getAnimations()) {
     if (free.has(a)) continue;
     let k = kept.get(a);
@@ -115,31 +104,19 @@ export function keepTime(now: number) {
       // for its timing is slow, so it is asked once (a change of game speed mid-way is not followed).
       const end = Number(effect.getComputedTiming().endTime);
       // (A pseudo-element's animation is left without one: the layer would go on its element.)
-      const change = effect.pseudoElement || HIDDEN.has('layers') ? '' : layerFor(effect);
-      const el = change && 'style' in target ? (target as HTMLElement) : null;
-      k = { origin: a.startTime !== null ? Number(a.startTime) : now - Number(a.currentTime ?? 0), loop: end === Infinity, end, set: NaN, layered: el };
+      const change = effect.pseudoElement || HIDDEN.has('layers') ? [] : layerFor(effect);
+      k = { origin: a.startTime !== null ? Number(a.startTime) : now - Number(a.currentTime ?? 0), loop: end === Infinity, end, set: NaN };
       kept.set(a, k);
       a.pause();
-      if (el) hold(a, el, change);
+      if (change.length && 'style' in target) hold(target as HTMLElement, change);
     } else if (k.set === k.end) continue;
-    else if (k.layered) holding.set(a, frame);
     // (?hide=loops and ?hide=moves are for measuring: render/flags.ts.)
     const time = k.loop && HIDDEN.has('loops') ? 0 : !k.loop && HIDDEN.has('moves') ? k.end : Math.max(0, (k.loop ? beat : now) - k.origin);
     if (time >= k.end) {
       // Done: it finishes as it would have on its own (one that holds its last frame stays in the
-      // page's list, and is not finished again) and gives its layer back.
+      // page's list, and is not finished again).
       a.finish();
       k.set = k.end;
-      if (k.layered) {
-        holding.delete(a);
-        release(k.layered);
-      }
     } else if (time !== k.set) a.currentTime = k.set = time;
-  }
-  // An animation that finished or was taken away (its class or element gone) gives its layer back.
-  for (const [a, seen] of holding) {
-    if (seen === frame) continue;
-    holding.delete(a);
-    release(kept.get(a)!.layered!);
   }
 }
