@@ -1052,6 +1052,91 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-progress { display: block; width: 640px; height: 2px; background: rgba(194, 190, 219, .12); }
 .med-progress i { display: block; height: 2px; background: var(--acc); box-shadow: 0 0 8px var(--acc); transform-origin: left; transition: transform .3s ease; }
 
+/* the planner's parts: chips and tiles (setup), the thought's figures, the answer and its list. Nothing tappable under 56 design px. */
+.med-haze.wide { background: radial-gradient(ellipse 980px 620px at calc(100% - 470px) 50%, rgba(9, 8, 18, .95) 42%, rgba(9, 8, 18, .62) 64%, rgba(9, 8, 18, 0) 82%); }
+.med-choices .med-label { margin-top: 6px; }
+.med-chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.med-chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 56px; min-width: 56px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-family: var(--body); font-size: 23px; color: #8e88b8; text-shadow: var(--shade); box-shadow: inset 0 -2px 0 transparent; white-space: nowrap; }
+.med-chip.on { color: var(--acc-hi); box-shadow: inset 0 -2px 0 var(--acc); text-shadow: var(--glow); }
+.med-chip:hover { filter: brightness(1.2); }
+.med-chips.small .med-chip { font-size: 20px; padding: 0 9px; }
+.med-chip.more { color: #9a94c4; padding-left: 0; font-size: 20px; }
+.med-close { width: 56px; height: 56px; border: 0; background: none; cursor: pointer; font-size: 26px; color: #9a94c4; }
+.med-tiles { display: flex; gap: 10px; }
+.med-tile { width: 82px; height: 84px; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-family: var(--body); background: rgba(20, 18, 34, .7); box-shadow: inset 0 0 0 2px #3a3557; }
+.med-tile b { font-weight: 400; font-size: 19px; color: #dcd8f0; text-shadow: var(--shade); }
+.med-tile small { font-size: 15px; color: #9a94c4; }
+.med-tile.on { box-shadow: inset 0 0 0 2px var(--acc), 0 0 14px var(--acc-soft); }
+.med-tile.off { opacity: .45; cursor: default; }
+.med-fold { position: absolute; right: 526px; top: 50%; transform: translateY(-50%); width: 400px; display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px 14px; box-shadow: inset 2px 0 0 #3a3557; }
+.med-fold .med-label { margin-top: 10px; }
+.med-solid small { font-family: var(--body); font-size: 20px; letter-spacing: 0; font-weight: 400; opacity: .75; text-transform: none; margin-left: 10px; }
+.med-solid:disabled { background: #3a3557; color: #7d76a6; box-shadow: none; cursor: default; }
+.med-dim.center { text-align: center; }
+.med-q { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 4px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; vertical-align: middle; font-family: var(--pix); font-size: 10px; color: #9a94c4; box-shadow: inset 0 0 0 1px #5b5580; text-shadow: none; position: relative; }
+.med-q::after { content: ''; position: absolute; inset: -20px; }
+.med-pts-icon { display: inline-flex; flex-wrap: wrap; flex: none; image-rendering: pixelated; }
+.med-pts-icon i { display: block; }
+.med-big { display: flex; align-items: center; gap: 16px; font-size: 44px; color: #dcd8f0; text-shadow: var(--glow); }
+.med-thought .med-big { font-size: 40px; }
+.med-fromto { display: flex; align-items: center; gap: 14px; font-size: 24px; min-height: 30px; text-shadow: var(--shade); }
+.med-fromto.large { font-size: 28px; gap: 18px; }
+.med-fromto .from { color: #84abf2; }
+.med-fromto .arrow { color: #9a94c4; font-size: .85em; }
+.med-fromto .to { color: var(--acc-hi); }
+.med-tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 6px; color: var(--night); background: var(--acc); text-shadow: none; }
+.med-tag.dim { background: #3a3557; color: #dcd8f0; }
+.med-answer > .med-tag.dim { font-family: var(--body); font-size: 20px; letter-spacing: 0; text-transform: none; padding: 6px 12px; }
+.med-thought .med-tag { animation: medPop .35s steps(3, end); }
+.med-right .med-q, .med-left .med-q { margin-left: 8px; }
+.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px 150px 150px minmax(0, 1fr); align-items: center; gap: 0 10px; }
+.med-wrow .label { font-size: 18px; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-wrow .bar { position: relative; height: 20px; }
+.med-wrow .axis { position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: rgba(194, 190, 219, .12); }
+.med-wrow .halo { position: absolute; top: 6px; height: 8px; opacity: .28; transition: left .3s ease, width .3s ease; }
+.med-wrow .mark { position: absolute; top: 2px; width: 4px; height: 16px; transition: left .3s ease; }
+.med-wrow b { font-family: var(--pix); font-size: 11px; text-align: right; white-space: nowrap; }
+.med-wrow:not(.lit) { opacity: .8; }
+.med-wrow.here::before { content: ''; position: absolute; left: -14px; top: 14px; width: 6px; height: 6px; transform: rotate(45deg); background: #c2bedb; box-shadow: 0 0 8px #c2bedb; }
+.med-stage-row > span[aria-describedby], .med-stage-row > span { cursor: default; }
+.med-veil.deep { background: rgba(7, 6, 13, .82); }
+.med-state { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -60%); width: 900px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+.med-state .big { font-size: 52px; color: #dcd8f0; text-shadow: var(--glow); }
+.med-state .med-dim { font-size: 26px; }
+.med-state .med-buttons { margin-top: 10px; }
+.med-x { font-size: 56px; color: var(--acc); }
+.med-answer { position: absolute; left: 50%; top: 28px; width: 900px; margin-left: -450px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.med-answer .med-head-small { color: var(--acc); }
+.med-answer .med-buttons { margin-top: 4px; gap: 16px; }
+.med-buttons .med-solid { height: 56px; min-width: 112px; font-size: 13px; letter-spacing: 2px; }
+.med-ptsrow { position: absolute; width: 660px; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 0 0 14px; font-size: 22px; background: rgba(20, 18, 34, .75); box-shadow: inset 0 0 0 2px #2a2640; }
+.med-ptsrow .name { color: #dcd8f0; text-shadow: var(--shade); }
+.med-ptsrow .med-dim { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-ptsrow .to { margin-left: auto; color: var(--acc-hi); white-space: nowrap; }
+.med-list { position: absolute; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.med-lrow { flex: none; display: grid; grid-template-columns: 44px 270px calc(var(--bar) + 110px) minmax(0, 1fr) 110px 30px; align-items: center; gap: 0 12px; height: 56px; padding: 0 10px; border: 0; background: none; text-align: left; cursor: pointer; font-family: var(--body); font-size: 22px; color: #dcd8f0; }
+.med-lrow:hover:not(.head) { background: rgba(154, 148, 196, .08); }
+.med-lrow + .med-lrow:not(.head) { box-shadow: inset 0 1px 0 rgba(154, 148, 196, .1); }
+.med-lrow.head { height: 30px; cursor: default; }
+.med-lrow.head .med-label { margin: 0; }
+.med-lrow.top { background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--acc); }
+.med-lrow .name { color: #dcd8f0; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-lrow.top .name { color: var(--acc-hi); }
+.med-lrow > .bar { position: relative; height: 30px; }
+.med-lrow .bar .axis { position: absolute; left: 0; width: var(--bar); top: 14px; height: 2px; background: rgba(154, 148, 196, .18); }
+.med-lrow .bar .from { position: absolute; top: 7px; width: 2px; height: 16px; background: #6c9bf0; opacity: .8; }
+.med-lrow .bar .halo { position: absolute; top: 10px; height: 10px; border-radius: 6px; opacity: .4; }
+.med-lrow .bar .mark { position: absolute; top: 6px; width: 4px; height: 18px; }
+.med-lrow .fig { position: absolute; left: calc(var(--bar) + 12px); top: 2px; font-weight: 400; white-space: nowrap; color: #dcd8f0; text-shadow: var(--shade); }
+.med-lrow.top .fig { color: var(--acc-hi); }
+.med-lrow .wait { color: #9a94c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 19px; }
+.med-lrow .wait.now { color: #dcd8f0; }
+.med-lrow .worth { letter-spacing: 3px; font-size: 18px; }
+.med-lrow .chev { color: #9a94c4; }
+.med-lrow.bought { opacity: .55; }
+.med-lrow.bought .fig { color: #a5ec7c; }
+.med-lrow.stale { opacity: .7; }
+
 /* ------------------------------------------------------------------
    The room's motion that stays in the DOM. Every figure and effect is
    painted on the room's canvas (FxLayer, render/); what moves here is

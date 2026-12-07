@@ -8,8 +8,8 @@
 import { POINTS_PER_LEVEL } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { hero, pointsAfter, upgradeKey } from './sim';
-import type { Income, Upgrade } from './sim';
+import { WEIGH_ALL, hero, pointsAfter, upgradeKey, upgradesOf } from './sim';
+import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
 
@@ -384,7 +384,7 @@ function* within<T>(search: Generator<SearchStep, T, Tally[]>, [from, to]: [numb
 }
 
 /** A tally as income: what a climb earns a minute. */
-function incomeOf(t: Tally): Income {
+export function incomeOf(t: Tally): Income {
   const f = summarize(t);
   return { xpPerMinute: f.xpPerMinute, goldPerMinute: f.goldPerMinute, matsPerMinute: f.matsPerMinute };
 }
@@ -480,6 +480,25 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
   return { start: startF, rows, out, points, tried: trials.seen.size };
 }
 
+/**
+ * Upgrade rows from whatever climbs were played, each against the climber as
+ * they are on its own climbs: the answer of a meditation woken early, before
+ * the deciding climbs.
+ */
+export function rowsSoFar(start: Tally, tried: { up: Upgrade; tally: Tally }[], goal: Goal, waitOf: (up: Upgrade, income: Income) => number | null): UpgradeRow[] {
+  const income = incomeOf(start);
+  const minutesPerClimb = start.elapsed / start.climbs / 60;
+  const [s, se] = goalFigure(summarize(start), goal);
+  const rows: UpgradeRow[] = [];
+  for (const { up, tally } of tried) {
+    const wait = waitOf(up, income);
+    if (wait === null) continue;
+    const [v, e] = goalFigure(summarize(tally), goal);
+    rows.push({ up, figure: v, error: e, climbs: tally.climbs, wait, worth: (v - s) / (wait + minutesPerClimb), better: v > s && differs(v, s, e, se) });
+  }
+  return rows.sort((a, b) => b.worth - a.worth);
+}
+
 /** Run a whole meditation here and now, playing every climb in turn. For tests and scripts. */
 export function meditateNow(save: Save, towerId: string, build: Build, options: SearchOptions = {}): SearchResult {
   const c = save.chars[save.classId!];
@@ -502,8 +521,9 @@ export function searchBudget(g: Game): number {
 }
 
 /** Why meditating cannot start now, in words for the player, or null if it can. */
-export function meditationProblem(g: Game): string | null {
+export function meditationProblem(g: Game, weigh: WeighChoices = WEIGH_ALL): string | null {
   if (!g.run || g.run.phase !== 'gate') return 'Meditation happens at the gate, between climbs.';
-  if (searchBudget(g) <= 0) return 'There are no points to weigh before level 2.';
+  const points = weigh.weigh.points && searchBudget(g) > 0;
+  if (!points && upgradesOf(g.save, weigh).length === 0) return 'Nothing to weigh yet.';
   return null;
 }

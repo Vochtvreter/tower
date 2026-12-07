@@ -295,3 +295,22 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
       return now.skills.includes(up.skill) && !then.skills.includes(up.skill);
   }
 }
+
+/**
+ * What the climber has bought since `then` (a copy of the climber when an
+ * answer was found), named as it stands now ("Level 15", "Edge 7", "Rend"),
+ * and whether the points have moved: the kept answer says it was made before
+ * these.
+ */
+export function changedSince(then: Character, now: Character): { bought: string[]; points: boolean } {
+  const bought: string[] = [];
+  if (now.level > then.level) bought.push(`Level ${now.level}`);
+  for (const l of GEAR_LINES[now.classId]) if ((now.ranks[l.id] ?? 0) > (then.ranks[l.id] ?? 0)) bought.push(`${l.name} ${now.ranks[l.id]}`);
+  for (const p of PIECES) if ((now.reforged[p] ?? 0) > (then.reforged[p] ?? 0)) bought.push(`Reforge ${CLASSES[now.classId].pieces[p].short.replace(/^the /, '')}`);
+  for (const id of CLASS_SKILLS[now.classId]) {
+    const r = rankOf(now.skillRanks, id);
+    if (r > rankOf(then.skillRanks, id)) bought.push(`${SKILLS[id]?.name ?? id} ${r}`);
+  }
+  for (const id of now.skills) if (!then.skills.includes(id)) bought.push(SKILLS[id]?.name ?? id);
+  return { bought, points: POINT_IDS.some((s) => (now.points[s] ?? 0) !== (then.points[s] ?? 0)) };
+}

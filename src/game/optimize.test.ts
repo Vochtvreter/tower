@@ -128,11 +128,15 @@ describe('point search', () => {
     expect(meditateNow(g.save, 'crooked', { points: { ...c.points } })).toEqual(r);
   }, 90_000);
 
-  it('is free, and only at the gate with points to weigh', () => {
+  it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);
     g.save.gold = 0;
-    expect(meditationProblem(g)).toMatch(/no points/);
+    const pointsOnly = { weigh: { points: true, level: false, gear: false, skills: false, reforge: false } };
+    expect(meditationProblem(g, pointsOnly)).toMatch(/Nothing to weigh/);
+    // At level 1 there is still the next level, gear and skills to weigh.
+    expect(meditationProblem(g)).toBeNull();
     hero(g).level = 10;
+    expect(meditationProblem(g, pointsOnly)).toBeNull();
     expect(meditationProblem(g)).toBeNull();
     g.run!.phase = 'fight';
     expect(meditationProblem(g)).toMatch(/at the gate/);

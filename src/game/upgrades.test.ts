@@ -4,6 +4,7 @@ import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_MATS, alterationsOf,
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
+  changedSince,
   boughtSince,
   buyRank,
   chooseClass,
@@ -183,5 +184,24 @@ describe('upgrades as data', () => {
     expect(upgradeName({ kind: 'rank', line: 'edge' }, c).name).toBe('Edge 7');
     expect(upgradeName({ kind: 'skill', skill: 'cleave' }, c)).toEqual({ name: `${SKILLS.cleave.name} 2`, trains: 1 });
     expect(upgradeName({ kind: 'reforge', piece: 'weapon' }, c).name).toMatch(/^Reforge \w/);
+  });
+});
+
+describe('since an answer', () => {
+  it('names what was bought since, as it stands now, and whether the points moved', () => {
+    const g = atGate(6);
+    rich(g);
+    const then = JSON.parse(JSON.stringify(hero(g)));
+    expect(changedSince(then, hero(g))).toEqual({ bought: [], points: false });
+    levelUp(g);
+    buyRank(g, 'edge');
+    buyRank(g, 'edge');
+    train(g);
+    rankUp(g, 'cleave');
+    const since = changedSince(then, hero(g));
+    expect(since.bought).toEqual(['Level 7', `Edge ${hero(g).ranks.edge}`, `${SKILLS.cleave.name} 2`]);
+    expect(since.points).toBe(false);
+    hero(g).points.power++;
+    expect(changedSince(then, hero(g)).points).toBe(true);
   });
 });
