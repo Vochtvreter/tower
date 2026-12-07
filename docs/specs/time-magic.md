@@ -247,3 +247,13 @@ and with gear for the same stock.
   time-warp energy. Four designs to pick from (Siphon, Funnel, Eclipse,
   Spill), painted by `scripts/rift-art/siphon.py` over the terrace of
   `scene.py`, on the canvas's last board. R13b is rewritten for the pick.
+- 2026-12-07: the owner picked Siphon and asked for a bigger, tilted,
+  closer black hole, a slender and more intricate hourglass, energy with
+  gravity in it and an even horizon glow. `scripts/rift-art/timewarp.py`
+  paints it in all four states. The hole is twice the size and its disk
+  is turned 14°. Its event horizon is an unbroken ring with banded light
+  round it, and the sky has a cool glow along the horizon. A funnel of
+  motes leaves the disk's underside slowly and falls faster. The
+  hourglass is ornate: twisted posts, a waist ring and an open crown. Its
+  energy pools and drains, and splashes arc back onto the heap. It is on
+  the canvas's "Siphon, refined" board.
