@@ -83,6 +83,16 @@ issue, add it there; when you fix one, remove its entry in the same commit.
   `metrics/index.html` opens it from disk (sections, a class switch, a run
   picker and "compare with" for before and after a change). Not part of the
   game. See `metrics/README.md`.
+- The dials page shows every dial (`DIALS` in `src/game/tuning.ts`) with its
+  value and the comment over it in the source, and the figures they make
+  (level and training prices, each floor's enemies and rewards, every gear
+  rank's size and price): `dials.html`, or `?dials` on the game's address
+  (`npm run dev`, then `/?dials`; live at
+  https://vochtvreter.github.io/tower/?dials). A value can be changed there
+  to see what it moves and copied as a tuning set; nothing is saved and the
+  game does not start. It reads the dials and the game's formulas, so it
+  follows them with no upkeep (`src/dials/`, a second entry in
+  `vite.config.ts`).
 
 ## Deploying
 
