@@ -7,7 +7,7 @@
 import { touchGate } from '../game/sim';
 import { play } from '../sound';
 import { notify } from './redraw';
-import { game, retiredAtLoad, ui } from './state';
+import { game, retiredAtLoad, riftArrivedAtLoad, ui } from './state';
 import type { Tip } from './state';
 
 let toastId = 0;
@@ -26,6 +26,8 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600) {
 
 // Progress from before the rework starts over (its save is backed up): say so once, on the first screen.
 if (retiredAtLoad) toast('The game has changed: progress starts over. Your old save is kept as a backup.', 'good', 9000);
+// Speed is earned since the rift: the game is back at 1x, with a warp ready to try (docs/specs/time-magic.md, R16).
+else if (riftArrivedAtLoad) toast('Speed is earned now: the game runs at 1x, and 2x or 4x while a warp runs. You have a warp ready. Feed the rift in Upgrades > Timewarp for more.', 'good', 12000);
 
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
 export function showTip(el: Element, tip: { kind: 'text'; title: string; body: string }) {

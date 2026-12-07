@@ -5,7 +5,7 @@
  * redraws. `startLoop` also starts sound, claims the tab and saves on leaving.
  */
 
-import { idleAtGate, step } from '../game/sim';
+import { hero, idleAtGate, settleSpeed, spendWarp, step } from '../game/sim';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -15,7 +15,7 @@ import { claimTab } from '../tabLock';
 import { initSound, play } from '../sound';
 import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
-import { backAtGate, markClimbStart } from './actions';
+import { backAtGate, markClimbStart, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
 import { notify, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
@@ -62,6 +62,8 @@ function advance() {
     return;
   }
 
+  // Faster than 1x only while the climber's warp runs (a class changed since, say).
+  if (settleSpeed(game.save, hero(game))) notify();
   acc = Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
@@ -74,9 +76,19 @@ function advance() {
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
     // Waiting at the gate a step changes nothing, so there is nothing to redraw.
-    if (!idleAtGate(game)) changed = true;
+    const idle = idleAtGate(game);
+    if (!idle) changed = true;
     step(game, dt);
     acc -= dt;
+    // A warp pays for what the climb gains beyond 1x while it moves, never while it waits at the gate.
+    if (!idle && game.save.speed > 1) {
+      const speed = game.save.speed;
+      if (spendWarp(game.save, hero(game), dt)) {
+        // The rest of the time owed was counted at the warp's speed: at 1x it is that much less.
+        acc /= speed;
+        warpSpent();
+      }
+    }
     const after = game.run.phase;
     if (after !== before) {
       // The gate is shown on the tower; once a climb is under way the player's default view follows it.

@@ -178,10 +178,22 @@ you shop.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
   **material bag** (every material, which monsters drop it, how rare it is,
-  how many you hold). The **Pentagram** has its place kept for later.
+  how many you hold). **Timewarp**: the rift (below). The **Pentagram** has
+  its place kept for later.
   Everything is bought on the spot, and the forecast at the foot of the menu
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
+- **Speed and the rift.** The game runs at 1x for free. 2x and 4x are
+  earned: on the Timewarp page a black hole craves a share of what you
+  carry, three things at a time. Mostly it asks for a dump of a big stack;
+  now and then it hungers for something you are short of (a target to farm),
+  or for gold. Each craving fed in full fills the gauge, and a full gauge
+  readies a **warp** in the hourglass (three can wait). Start one from the
+  top bar or the page: the game runs at 4x for 30 minutes, or switch to 2x
+  to make it last 90; 1x pauses it, and it burns only while the climb moves.
+  **Soothe** swaps the top craving for a share of your gold, and a material
+  you **lock** in the satchel is never craved. Speed changes no outcome,
+  only how soon it comes: forecasts and meditation count in game time.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or

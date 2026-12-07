@@ -260,6 +260,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   taking and short of a dump (`docs/wisdom-luck.md`). `npm run balance`
   checks a dump never wins (`sweepBoons`). The Weighing does not weigh them,
   and the bot leaves them at 0, so pacing is tuned without them.
+- Speed: 1x is free; 2x and 4x only while a warp runs (`speedProblem`,
+  `setSpeed` refuses the rest, and the loop falls back to 1x with
+  `settleSpeed`). Warps come from the rift (`src/game/rift.ts`, numbers in
+  `data/rift.ts`, family 'rift'): it craves a share of what the climber
+  carries (`newCraving` is the craving rule's one owner, on the rift's own
+  seed with `randOf`, so a reload brings the same cravings), each craving
+  fed fills the gauge (`feedCraving`, `fillGauge`) and a full gauge readies
+  a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
+  beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
+  idle gate or while the game is held); when spent, the game drops to 1x
+  with a toast. The climb never reads any of it: speed changes no outcome,
+  so forecasts, meditation and the pacing test are in game time. One lock
+  per material (`c.matLocks`, `toggleLock`) and every sink honours it. The
+  UI says why something cannot be done from the rift's `*Problem`s, never
+  works it out again. The Timewarp page (`src/ui/UpgradesRift.tsx`) draws
+  the scene on one small canvas (`src/render/timewarp.ts`) from sheets
+  painted by `scripts/rift-art/timewarp.py` and `altar.py` into
+  `src/ui/timewarp/`, a frame only when it changes and only while the page
+  is open. The balance bot does not feed the rift unless asked
+  (`botFeedsRift`): feeding takes materials the gear could use, so the
+  report measures it beside the plain journeys.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end

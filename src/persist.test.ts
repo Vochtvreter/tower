@@ -73,7 +73,7 @@ describe('reading the save', () => {
     knight.mats = { [TOWER_MATS.crooked.rare]: 2 };
     save.gold = 500;
     const read = parseSave(JSON.stringify(save));
-    expect(read).toEqual({ kind: 'ok', save });
+    expect(read).toEqual({ kind: 'ok', save, from: SAVE_VERSION });
     if (read.kind !== 'ok') return;
     expect(read.save.version).toBe(SAVE_VERSION);
     expect(parseSave(JSON.stringify(read.save))).toEqual(read);

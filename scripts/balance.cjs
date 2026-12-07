@@ -18,6 +18,9 @@
 //                   checkpoints (default on)
 //   --power on|off  where each tower's progress comes from: its levels or its
 //                   gear (default on; the first --power-seeds journeys, 3)
+//   --rift on|off   the first --rift-seeds journeys (3) again with the bot
+//                   feeding the rift and running its warps at 4x: game and
+//                   real minutes, warps and what was fed (default on)
 //   --boons on|off  wisdom and luck at the same checkpoints: none, a sixth, a
 //                   third and every point in each (default on)
 //   --bot-boons W,L the bot puts these shares of its points in wisdom and
@@ -51,6 +54,7 @@ if (!isMainThread) {
     parentPort.on('message', (job) => {
       p.overrideBotBoons(job.botBoons ?? null);
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
+      else if (job.kind === 'rift') parentPort.postMessage(p.playJourney(job.classId, job.seed, undefined, true));
       else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
       else if (job.kind === 'boons') parentPort.postMessage(p.sweepBoons(job.checkpoint, job.climbs));
@@ -81,6 +85,8 @@ function options() {
     skills: opt('--skills', 'on'),
     power: opt('--power', 'on'),
     boons: opt('--boons', 'on'),
+    rift: opt('--rift', 'on'),
+    riftSeeds: +opt('--rift-seeds', 3),
     botBoons: opt('--bot-boons', null),
     powerSeeds: +opt('--power-seeds', 3),
     climbs: +opt('--climbs', 30),
@@ -163,6 +169,11 @@ async function main() {
   if (o.power !== 'off') {
     const powerJobs = p.powerJobs(journeys, o.powerSeeds).map(([entry, top]) => ({ kind: 'power', entry, top, climbs: o.climbs }));
     extras.power = await runAll(powerJobs, workers, progress('power checks', powerJobs.length));
+    process.stderr.write('\n');
+  }
+  if (o.rift !== 'off') {
+    const riftJobs = classIds.flatMap((classId) => Array.from({ length: Math.min(o.seeds, o.riftSeeds) }, (_, n) => ({ kind: 'rift', classId, seed: p.journeySeed(n) })));
+    extras.rift = await runAll(riftJobs, workers, progress('rift journeys', riftJobs.length));
     process.stderr.write('\n');
   }
   if (o.boons !== 'off') {

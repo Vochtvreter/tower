@@ -25,7 +25,8 @@ export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | '
 /** What reading a save turned up. */
 export type ReadResult =
   | { kind: 'none' }
-  | { kind: 'ok'; save: Save }
+  /** `from` is the version the save was written in, before it was brought up to date. */
+  | { kind: 'ok'; save: Save; from: number }
   /** A save this game knows how to read only once it is updated. Never write over it. */
   | { kind: 'newer'; version: number; raw: string }
   /** A save from before `OLDEST_SAVE`: its game is gone. Back it up, then start over. */
@@ -46,7 +47,7 @@ export function parseSave(raw: string): ReadResult {
   if (isRetired(data)) return { kind: 'retired', raw };
   try {
     const save = migrateSave(data);
-    return save ? { kind: 'ok', save } : { kind: 'broken', raw };
+    return save ? { kind: 'ok', save, from: typeof version === 'number' ? version : 0 } : { kind: 'broken', raw };
   } catch {
     return { kind: 'broken', raw };
   }

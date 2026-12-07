@@ -1,7 +1,7 @@
 # Timewarp: speed is fed, not free
 
-**Status: Draft** (the owner's direction, 2026-12-07; reworked the same day
-into the craving gauge). Built after
+**Status: Building** (the owner's direction, 2026-12-07; reworked the same day
+into the craving gauge; built on a branch 2026-12-07, see the progress log). Built after
 [character-progress.md](character-progress.md) and before perks; see
 [endgame.md](endgame.md) for the order.
 
@@ -121,21 +121,22 @@ and with gear for the same stock.
   gauge, the warp slots and Activate, the three cravings with Feed, Soothe,
   and the satchel (every material held, click to lock). The game says why a
   craving cannot be fed (`cravingProblem`); the UI never works it out again.
-- **R13b (Must)** The rift is pixel art, painted by `scripts/rift-art/paint.py`
-  (96 × 54 art pixels at 4×, as on the canvas's Rift artboard), drawn the
-  way the game's monsters are: flat shapes in the Lantern palette
-  (`lanternKit.ts`), no outline, the torch's amber rim on the left and top
-  edges (`rimLight`), and only the runes, the vortex and the hourglass
-  glowing on their own. A ring of tower stone with twelve hour runes over an
-  altar between two torches, a teal vortex and a brass hourglass inside, a
-  corona of solid tongues round it like the Crimson Eclipse's, the five
-  towers on the horizon, and specks of material drawn in. It has four
-  states, each an eight-frame loop: dormant (gauge under 40%, no corona),
-  filling (teal corona), a warp ready (runes and corona amber), and warping
-  (fast, runes white, the stars streaking past). In the game it is drawn on
-  one small canvas, stepped on the game's beat like the meditation scene
-  (`CLAUDE.md`, "Performance"), never by a CSS animation with its own clock,
-  and only while the Timewarp page is open.
+- **R13b (Must)** The rift is pixel art, painted by
+  `scripts/rift-art/timewarp.py` (the scene) and `altar.py` (its setting):
+  the whole 355 × 200 scene, like the meditation terrace. A black hole hangs
+  far off in the dark on the left; an ornate hourglass stands near on the
+  right, on an aetherial altar (a three-tiered dais of glowing runes, a ring
+  of twelve rune stones, two obelisks, braziers of aether) that fades from
+  the dark on the left to its own light. Four states, each a loop of twelve
+  frames of the whole scene (1.8 seconds): dormant (gauge under 40%: a thin
+  stream, low in the glass), filling (a river of time snaking in a sine wave
+  from the disk into the crown), a warp ready (the stream stops; gold turns
+  gently in the lower bulb) and warping (the hole is cut off; the power
+  spirals up out of the glass and comes apart over the scene). The game
+  ships the sheets at the art's own size (`src/ui/timewarp/<state>.webp`)
+  and draws them on one small canvas scaled up without smoothing
+  (`src/render/timewarp.ts`), a frame only when it changes, never by a CSS
+  animation with its own clock, and only while the Timewarp page is open.
 - **R14 (Must)** The nav entry shows a dot when a warp is ready and none is
   running. It does not count in `chores()`.
 - **R15 (Must)** Forecasts and meditation stay in game time. Where the UI
@@ -208,12 +209,14 @@ and with gear for the same stock.
 - **Q4. Chain warps?** When one ends and another is ready, should it start
   by itself (good overnight) or wait (keeps it a choice)? *Recommendation:*
   a setting, off by default; overnight players turn it on.
-- **Q6. Where does the rift live?** The canvas has three placements: a
-  card on the Timewarp page (the Main artboard), a full-screen scene like
-  meditation (Placement A, painted by `scripts/rift-art/scene.py`), and the
-  Upgrades page laid out like the Character page with the rift as its big
-  picture (Placement B, the same painted art). R13 and R13b follow the
-  owner's pick.
+- **Q6. Where does the rift live?** *Settled (built):* the Timewarp page
+  in the Upgrades window, with the scene as its big picture over the
+  cravings, and the warps and the satchel beside it.
+- **Q7. How generous?** With the spec's numbers, the bot feeding the rift
+  and soothing when stuck keeps a warp running nearly all the time (see the
+  progress log). Smaller fills, a shorter `WARP_GAIN` or a dearer Soothe
+  would make warps a treat rather than the default. The dials are all on
+  the dials page.
 - **Q5. Should a hunger expire** if left unfed for a long time?
   *Recommendation:* no. Soothe is the way past one.
 
@@ -314,3 +317,55 @@ and with gear for the same stock.
     crystals.
   - Below and to the left: stepping stones leading in from the dark, and
     a floating rock dripping crystals into the mist.
+- 2026-12-07: built (owner: "implement it"), on the branch.
+  - The rules: `src/game/rift.ts`, numbers in `src/game/data/rift.ts` as dials
+    (family 'rift', on the dials page). The craving rule follows the
+    prototype on the canvas; the rift has its own seed (`randOf`), so a
+    reload brings the same cravings. Tests in `src/game/rift.test.ts`.
+  - Saves: version 15. `c.rift` and `c.matLocks`. An older save comes back
+    at 1x, with a warp ready for every climber who has played, and a toast
+    says what changed. A new climber starts with one warp ready.
+  - Speed: `setSpeed` refuses 2x and 4x without a running warp, and the loop
+    pays for what it gains beyond 1x only while the climb moves (checked in
+    the browser: 3.00 game seconds a real second at 4x, 1.00 at 2x, none at
+    1x or at a gate waiting for Start). A spent warp drops the game to 1x
+    with a toast.
+  - The speed control on the top bar shows each state: the rift's gauge
+    (opens the Timewarp page), "Warp ×N" breathing on the beat (one click
+    starts it), or the time left.
+  - The Timewarp page in the Upgrades window has a nav dot when a warp is
+    ready and none runs (not a chore). It shows:
+    - the scene (`timewarp.py` and `altar.py`, shipped as four WebP sheets at
+      the art's own size, about 250 KB), with the gauge over its dark corner;
+    - the three cravings with Feed and Soothe;
+    - the warps with Activate and 1x, 2x and 4x;
+    - the satchel, where a material is locked.
+  - The bot (R17): `feedRift` locks rares and boss drops, feeds only in
+    full, feeds easy cravings always and hungers only for materials of
+    towers behind it, never feeds gold, and soothes when all three cravings
+    are stuck (once a visit). It starts every warp at once, at 4x. It feeds
+    only when asked (`botFeedsRift`), because feeding takes materials the
+    gear could use, and the pacing test pins game time without it.
+    `npm run balance` plays the first three seeds again with the rift fed
+    (`--rift`, `--rift-seeds`) and sets them beside the plain journeys.
+  - R18 holds. `npm run balance` before and after (12 seeds a class, the
+    bot not feeding) matches in every game-time figure: minutes, levels and
+    gold. Only the real time in brackets moved, now 1x but for the
+    starting warp. The four wall findings it reports were there before.
+  - First figures, with the spec's numbers (3 seeds, medians):
+
+    | Tower | Warps (Knight / Spellwright) | Real / game time | Gold fed, soothing included |
+    | --- | --- | --- | --- |
+    | I | 1 / 1 | 25% | about 11k |
+    | II | 2 / 2 | about 27% | 2k to 5k |
+    | III | 2 / 3 | about 28% | 40k to 66k |
+    | IV | 5 / 2 | 26 to 29% | 300k to 390k |
+    | V | 3 / 4 | 27 to 29% | 150k to 410k |
+
+    So a player who feeds and soothes as the bot does stays at 4x nearly
+    all the time. That costs about a tenth of the gold earned, a few
+    hundred commons a tower, and a few percent of game time, within the
+    luck between seeds. Without soothing, the cravings jam on things the
+    bot keeps, and the rift readies about one warp a tower in I and II and
+    none later. Open (Q7): is "nearly always 4x for an engaged player" what
+    the owner wants?

@@ -70,6 +70,35 @@ export interface Character {
   mats: Record<string, number>;
   /** Kills of each monster since it last dropped its rare, for the guarantee. */
   dry: Record<string, number>;
+  /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
+  rift: Rift;
+  /** Materials the player has locked: no sink takes them (the rift never craves one). */
+  matLocks: string[];
+}
+
+/** What the rift asks for: a material's id, or `'gold'`. */
+export type CravingKind = 'easy' | 'hunger' | 'gold';
+export interface Craving {
+  id: string;
+  kind: CravingKind;
+  /** How much it asks for in all, and how much is fed so far. */
+  want: number;
+  fed: number;
+  /** Percent of the gauge it fills once fed in full. */
+  fill: number;
+}
+
+/** The rift of one climber (docs/specs/time-magic.md). Plain data, saved with the climber. */
+export interface Rift {
+  /** Percent, 0 to 100: a full gauge readies a warp. */
+  gauge: number;
+  /** Warps readied and not yet activated. */
+  warps: number;
+  /** The rift's own luck, stepped by `randOf`: cravings come from it, so a reload brings the same ones. */
+  seed: number;
+  cravings: Craving[];
+  /** Game seconds the running warp still gains beyond 1x, or null when none runs. */
+  running: number | null;
 }
 
 /** The part of a climber the player is free to change back and forth: where the stat points go. */
@@ -113,7 +142,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 14;
+  version: 15;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

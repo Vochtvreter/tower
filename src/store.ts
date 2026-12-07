@@ -13,5 +13,5 @@ export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText }
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';
 export { closeUpgrades, openUpgrades, shownStat, viewUpgrades } from './store/upgrades';
-export { closeSettings, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, toggleAuto, toggleLegend, travel } from './store/actions';
+export { closeSettings, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleLegend, travel } from './store/actions';
 export { startLoop } from './store/loop';

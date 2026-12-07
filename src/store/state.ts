@@ -7,7 +7,7 @@
 
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
-import { enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
+import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
 import type { WeighKind } from '../game/sim';
 import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'pent';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'pent';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -89,10 +89,10 @@ export type Notice =
   | { kind: 'elsewhere' }
   | { kind: 'crash'; message: string };
 
-function load(): { save: Save | null; notice: Notice | null; retired?: boolean } {
+function load(): { save: Save | null; notice: Notice | null; retired?: boolean; from?: number } {
   const store = storage();
   const read = readSave(store);
-  if (read.kind === 'ok') return { save: read.save, notice: null };
+  if (read.kind === 'ok') return { save: read.save, notice: null, from: read.from };
   // A save from a game that is gone: kept as a backup, and play starts over. If it cannot be backed up, nothing is written over it.
   if (read.kind === 'retired') {
     const backupKey = backUp(store, read.raw, Date.now());
@@ -126,6 +126,8 @@ if (game.save.classId) enterTower(game);
 
 /** The old save was retired at load (see `load`), which the player is told once. */
 export const retiredAtLoad = !!loaded.retired;
+/** The save was from before the rift (`RIFT_SINCE`): speed is earned now, which the player is told once. */
+export const riftArrivedAtLoad = loaded.from !== undefined && loaded.from < RIFT_SINCE;
 
 /** Whether this tab is the one playing (see tabLock.ts). */
 let tab: TabState = 'checking';

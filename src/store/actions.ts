@@ -5,7 +5,7 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, retreat, towerOpen } from '../game/sim';
+import { activateWarp, beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -17,6 +17,7 @@ import { jumpCamera, moveCamera } from './camera';
 import { notify } from './redraw';
 import { act, saveNow } from './saving';
 import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
+import { toast } from './tips';
 import type { Screen } from './state';
 
 export function openSettings() {
@@ -125,6 +126,8 @@ export function backAtGate() {
     newBest: result.newBest,
     build: buildPrint(c),
   });
+  // What the climber carries has changed: a rift that craved nothing may crave something now.
+  topUpCravings(game.save, c);
 }
 
 /** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */
@@ -140,10 +143,27 @@ export function toggleLegend(open: boolean) {
   notify();
 }
 
+/** Run the game at `speed`: 1x is always free, 2x and 4x only while a warp runs (`speedProblem`). */
 export function setSpeed(speed: number) {
   act(() => {
+    if (speedProblem(hero(game), speed)) return;
     game.save.speed = speed;
   });
+}
+
+/** Start a ready warp (at 4x). */
+export function startWarp() {
+  act(() => {
+    if (!game.save.classId) return;
+    if (activateWarp(game.save, hero(game))) toast('Time warps: the game runs at 4x. Switch to 2x to make it last longer.', 'good', 5000);
+  });
+}
+
+/** The running warp was just spent (the loop noticed): the game is back at 1x. */
+export function warpSpent() {
+  const c = hero(game);
+  toast(c.rift.warps > 0 ? 'The warp is spent: back to 1x. Another warp is ready.' : 'The warp is spent: back to 1x. Feed the rift to ready another.', 'good', 6000);
+  saveNow();
 }
 
 /** Note the climber's standing as a climb sets off, so the gate can show what the climb gained. */

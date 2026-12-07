@@ -1,6 +1,6 @@
 /**
  * The Upgrades window: a full-screen window over the game for everything the
- * climber grows by (Character, Skills, Gear, and a place kept for the Pentagram),
+ * climber grows by (Character, Skills, Gear, the Timewarp, and a place kept for the Pentagram),
  * bought on the spot while the climb goes on behind it.
  */
 
@@ -41,6 +41,8 @@ import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
+import { RiftPage, riftCalls } from './UpgradesRift';
+import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { Sprite } from './Sprite';
 
@@ -169,6 +171,14 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready} upgrades ready</span>}
           </button>
         ))}
+        <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'rift'))}>
+          <span class="upg-ico upg-tw-ico">
+            <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
+            {riftCalls(c) && <i class="upg-dot" aria-hidden="true" />}
+          </span>
+          <b class="upg-navname">Timewarp</b>
+          {riftCalls(c) && <span class="sr">A warp is ready</span>}
+        </button>
         <span class="upg-lbl upg-later">Later</span>
         <button type="button" class={`upg-navbtn locked ${u.page === 'pent' ? 'on' : ''}`} aria-current={u.page === 'pent' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pent'))}>
           <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" class="upg-pent-ico">
@@ -192,6 +202,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'char' && <CharacterPage u={u} />}
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
+        {u.page === 'rift' && <RiftPage />}
         {u.page === 'pent' && <PentagramPage />}
       </main>
     </>

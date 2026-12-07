@@ -1,6 +1,6 @@
 """The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close on the right, on an aetherial altar (altar.py), shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. When a warp is ready the stream stops and the power turns gently in the lower bulb; while warping the hole is cut off and the power spirals up out of the glass in a widening column and comes apart into wisps and motes drifting across the scene. The scene fades from darkness on the left to the altar's light on the right. Four states (dormant, filling, ready, warping), twelve frames each, the whole 355x200 scene at 4x.
 
-Run: python3 scripts/rift-art/timewarp.py <out-folder>  (needs Pillow). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png.
+Run: python3 scripts/rift-art/timewarp.py <out-folder> [src/ui/timewarp]  (needs Pillow). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png for the design canvas; with the second folder, also <state>.webp at the art's own size for the game.
 """
 import math, os, sys
 from PIL import Image
@@ -591,8 +591,13 @@ def paint(state, f, bg):
     return img
 
 
-def main(out):
-    """Each state's frames, the whole scene each, stacked in a column (the warp reaches every corner)."""
+def main(out, game=None):
+    """
+    Each state's frames, the whole scene each, stacked in a column (the warp
+    reaches every corner), at 4x for the design canvas in `out`; with `game`,
+    also at the art's own size for the game (src/ui/timewarp/), which draws
+    them on one small canvas scaled up without smoothing.
+    """
     bg = Px()
     altar.paint(bg, HX, HB)
     paint('filling', 0, bg).resize((W * S, H * S), Image.NEAREST).save(f'{out}/timewarp-bg.png', optimize=True)
@@ -604,8 +609,10 @@ def main(out):
             if f == 0:
                 im.resize((W * 2, H * 2), Image.NEAREST).save(f'{out}/timewarp-{st}-still.png')
         sheet.resize((W * S, H * F * S), Image.NEAREST).save(f'{out}/timewarp-{st}.png', optimize=True)
+        if game:
+            sheet.save(f'{game}/{st}.webp', lossless=True, quality=100, method=6)
         print(st, 'ok')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

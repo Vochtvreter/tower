@@ -6,7 +6,7 @@
 
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { hero } from '../game/sim';
+import { hero, topUpCravings } from '../game/sim';
 import type { HeroStats, StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { act } from './saving';
@@ -39,6 +39,7 @@ export function openUpgrades(page?: UpgradesPage) {
       startForecast: null,
       lastBuy: null,
     };
+    topUpCravings(game.save, c);
     ui.tip = null;
   });
 }

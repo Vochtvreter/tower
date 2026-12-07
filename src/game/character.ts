@@ -1,7 +1,7 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
-import { CLASSES, CLASS_IDS, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
-import type { BoonId, Character, ClassId, Game } from './types';
+import { CLASSES, CLASS_IDS, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
+import type { BoonId, Character, ClassId, Game, Rift } from './types';
 import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
 
@@ -79,5 +79,17 @@ export function newCharacter(classId: ClassId): Character {
     tiers: { weapon: 0, offhand: 0, armor: 0 },
     mats: {},
     dry: {},
+    rift: newRift(riftSeed(0, classId)),
+    matLocks: [],
   };
+}
+
+/** A climber's rift as it starts: an empty gauge, `WARP_START` warps ready and no cravings yet (`topUpCravings` in rift.ts names them). */
+export function newRift(seed: number): Rift {
+  return { gauge: 0, warps: WARP_START, seed: seed >>> 0, cravings: [], running: null };
+}
+
+/** A climber's rift seed, from the save's seed and the class, so each climber's cravings are its own. */
+export function riftSeed(saveSeed: number, classId: ClassId): number {
+  return (saveSeed ^ Math.imul(CLASS_IDS.indexOf(classId) + 7, 0x9e3779b9)) >>> 0;
 }

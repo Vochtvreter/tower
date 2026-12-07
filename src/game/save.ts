@@ -1,10 +1,11 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, MAT_NAME, SKILL_MAX_RANK, TOWERS, TOWER_ORDER } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, GEAR_LINES, LEVEL_CAP, MAT_NAME, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
   ClimbRecord,
+  Craving,
   Game,
   Piece,
   Save,
@@ -13,14 +14,17 @@ import type {
 } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
-import { newCharacter, unspentPoints } from './character';
+import { newCharacter, newRift, riftSeed, unspentPoints } from './character';
 import { maxRank } from './gear';
 
 /**
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
  * 13: reforges became tiers. 14: wisdom and luck points (a climber without them has none).
+ * 15: the rift (speed is earned with warps; `RIFT_SINCE`).
  */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
+/** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
+export const RIFT_SINCE = 15;
 
 /**
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
@@ -44,7 +48,10 @@ export function newSave(seed = 12345): Save {
     climbs: [],
   };
   for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
-  for (const id of CLASS_IDS) save.chars[id] = newCharacter(id);
+  for (const id of CLASS_IDS) {
+    save.chars[id] = newCharacter(id);
+    save.chars[id].rift.seed = riftSeed(save.seed, id);
+  }
   return save;
 }
 
@@ -84,7 +91,33 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   const skillRanks = (isObject(c.skillRanks) ? c.skillRanks : {}) as Record<string, unknown>;
   c.skillRanks = Object.fromEntries(CLASS_SKILLS[classId].map((id) => [id, Math.min(SKILL_MAX_RANK, count(skillRanks[id], 1))]).filter(([, r]) => (r as number) > 1));
   c.trained = count(c.trained, 0);
+  c.matLocks = Array.isArray(c.matLocks) ? [...new Set(c.matLocks.filter((m) => typeof m === 'string' && !!MAT_NAME[m]))] : [];
+  c.rift = repairRift(c.rift, classId);
   return c as Character;
+}
+
+/** A craving as saved, or null when it names nothing this game knows. */
+function repairCraving(k: unknown): Craving | null {
+  if (!isObject(k)) return null;
+  const o = k as Partial<Craving>;
+  if (typeof o.id !== 'string' || (o.id !== 'gold' && !MAT_NAME[o.id])) return null;
+  const kind = o.kind === 'hunger' || o.kind === 'gold' || o.kind === 'easy' ? o.kind : o.id === 'gold' ? 'gold' : 'easy';
+  const want = count(o.want, 1);
+  return { id: o.id, kind, want, fed: Math.min(want - 1, count(o.fed, 0)), fill: Math.min(100, count(o.fill, 1)) };
+}
+
+/** The rift as saved, put right: whole warps within the most, a gauge in 0 to 100, cravings for things that exist, each once. */
+function repairRift(raw: unknown, classId: ClassId): Character['rift'] {
+  if (!isObject(raw)) return newRift(riftSeed(0, classId));
+  const r = raw as Partial<Character['rift']>;
+  const cravings: Craving[] = [];
+  for (const k of Array.isArray(r.cravings) ? r.cravings : []) {
+    const ok = repairCraving(k);
+    if (ok && !cravings.some((x) => x.id === ok.id) && cravings.length < CRAVINGS) cravings.push(ok);
+  }
+  const running = typeof r.running === 'number' && Number.isFinite(r.running) && r.running > 0 ? Math.min(WARP_GAIN, r.running) : null;
+  const gauge = typeof r.gauge === 'number' && Number.isFinite(r.gauge) ? Math.min(100, Math.max(0, r.gauge)) : 0;
+  return { gauge, warps: Math.min(WARP_MAX, count(r.warps, 0)), seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? r.seed >>> 0 : riftSeed(0, classId), cravings, running };
 }
 
 /**
@@ -99,9 +132,17 @@ export function migrateSave(raw: unknown): Save | null {
   if (!isObject(save.chars) || !isObject(save.towers)) return null;
   // Keep the climbers of the classes this code knows, each under its own class.
   const chars: Partial<Record<ClassId, Character>> = {};
+  const beforeRift = save.version < RIFT_SINCE;
   for (const id of CLASS_IDS) {
     const c = (save.chars as Record<string, unknown>)[id];
-    if (isObject(c)) chars[id] = repairCharacter(c as Partial<Character>, id);
+    if (!isObject(c)) continue;
+    chars[id] = repairCharacter(c as Partial<Character>, id);
+    // The rift arrives: every climber gets a rift of their own, and one who has played a warp ready (R16).
+    if (beforeRift) {
+      const played = chars[id].level > 1 || chars[id].xp > 0 || Object.keys(chars[id].mats).length > 0;
+      chars[id].rift = newRift(riftSeed(typeof save.seed === 'number' ? save.seed : 0, id));
+      chars[id].rift.warps = played ? Math.max(1, WARP_START) : WARP_START;
+    }
   }
   save.chars = chars as Record<ClassId, Character>;
   for (const c of Object.values(save.chars)) {
@@ -122,7 +163,9 @@ export function migrateSave(raw: unknown): Save | null {
   }
   if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
-  if (![1, 2, 4].includes(save.speed)) save.speed = 1;
+  // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
+  const c = save.classId ? save.chars[save.classId] : null;
+  if (![1, 2, 4].includes(save.speed) || beforeRift || !c || c.rift.running === null) save.speed = 1;
   save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
   save.version = SAVE_VERSION;
   return save as Save;

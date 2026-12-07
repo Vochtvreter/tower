@@ -15,6 +15,7 @@ import { enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
+export * from './rift';
 export * from './stats';
 export * from './skills';
 export * from './character';

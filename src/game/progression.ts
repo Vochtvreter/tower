@@ -4,7 +4,8 @@
  * `RULES` they are judged by and the report.
  */
 
-import { autoplay, botGaps } from './bot';
+import { autoplay, botFeedsRift, botGaps } from './bot';
+import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
@@ -150,6 +151,10 @@ export interface TowerLeg {
   dry: number;
   /** Gold held when the leg began and ended, and what was earned and spent along the way. */
   gold: { start: number; earned: number; spent: number; end: number };
+  /** Real minutes the leg took: game minutes, less what the warps sped up (every warp run at 4x as soon as it is ready). Missing in older reports. */
+  real?: number;
+  /** What the rift took and gave (only fed when the journey feeds it). */
+  rift?: RiftTally;
 }
 
 /** The longest gap between moments, counting from 0 and up to `end`. */
@@ -201,8 +206,21 @@ function steps(reached: Record<number, FloorMark>, floors: number, total: number
   return out;
 }
 
-/** A fresh climber of one class plays every tower in order. */
-export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER): Journey {
+/**
+ * A fresh climber of one class plays every tower in order. With `rift`, the
+ * bot also feeds the rift (`feedRift`), which takes materials the gear could
+ * use: the report sets those journeys beside the plain ones.
+ */
+export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER, rift = false): Journey {
+  botFeedsRift(rift);
+  try {
+    return journey(classId, seed, towers);
+  } finally {
+    botFeedsRift(false);
+  }
+}
+
+function journey(classId: ClassId, seed: number, towers: string[]): Journey {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
@@ -259,6 +277,8 @@ export function playJourney(classId: ClassId, seed: number, towers: string[] = T
       quiet: longestGap([...news, ...floorsAt], minutes),
       dry: longestGap(floorsAt, climbing),
       gold,
+      real: r.realSeconds / 60,
+      rift: r.rift,
     });
     if (!r.cleared) break;
   }
@@ -607,6 +627,10 @@ export interface LegSummary {
   dry: { median: number; worst: number };
   /** Gold earned and spent in the tower, and held at its end: medians. */
   gold: { earned: number; spent: number; held: number };
+  /** Real minutes, median (game minutes in an older report that has none). */
+  real: number;
+  /** What the rift readied and took: medians of warps started, gold fed and materials fed (all kinds together). */
+  rift: { warps: number; gold: number; mats: number };
   floors: FloorSummary[];
 }
 
@@ -637,6 +661,12 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         quiet: { median: median(done.map((l) => l.leg.quiet)), worst: Math.max(...done.map((l) => l.leg.quiet)) },
         dry: { median: median(done.map((l) => l.leg.dry)), worst: Math.max(...done.map((l) => l.leg.dry)) },
         gold: { earned: median(done.map((l) => l.leg.gold.earned)), spent: median(done.map((l) => l.leg.gold.spent)), held: median(done.map((l) => l.leg.gold.end)) },
+        real: median(done.map((l) => l.leg.real ?? l.leg.minutes)),
+        rift: {
+          warps: median(done.map((l) => l.leg.rift?.warps ?? 0)),
+          gold: median(done.map((l) => l.leg.rift?.gold ?? 0)),
+          mats: median(done.map((l) => Object.values(l.leg.rift?.mats ?? {}).reduce((a, b) => a + b, 0))),
+        },
         firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),
         walls: cleared.map(({ seed, leg }) => {
           const share = Math.max(...leg.steps);
@@ -683,6 +713,8 @@ const className = (id: ClassId) => CLASSES[id].name;
 export interface Extras {
   power?: PowerSweep[];
   boons?: BoonSweep[];
+  /** Journeys on the first seeds with the bot feeding the rift, set beside the plain ones (R17). */
+  rift?: Journey[];
 }
 
 export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
@@ -870,6 +902,36 @@ function table(head: string[], rows: (string | number)[][]): string {
 }
 
 /** The whole report as Markdown: findings first, then the curves, then the sweeps. */
+/**
+ * The rift beside the plain journeys (R17): the same seeds played with the bot
+ * feeding every craving it can spare and running each warp at 4x as soon as
+ * it is ready. What the rift costs in game time (materials the gear could
+ * use), what it saves in real time, and what it sank.
+ */
+function riftSection(plain: LegSummary[], fed: LegSummary[]): string[] {
+  const rows = fed.map((r) => {
+    const p = plain.find((l) => l.classId === r.classId && l.towerId === r.towerId);
+    return [
+      TOWERS[r.towerId].numeral,
+      className(r.classId),
+      `${r.cleared}/${r.seeds}`,
+      p ? `${fmt(p.minutes.median)} → ${fmt(r.minutes.median)}` : fmt(r.minutes.median),
+      `${fmt(r.real)} (${r.minutes.median > 0 ? pct(r.real / r.minutes.median) : '-'})`,
+      fmt(r.rift.warps, 1),
+      Math.round(r.rift.gold).toLocaleString('en'),
+      fmt(r.rift.mats),
+    ];
+  });
+  return [
+    '## The rift',
+    '',
+    `The first ${Math.max(0, ...fed.map((l) => l.seeds))} seeds again, with the bot feeding the rift every craving it can spare (materials of the towers behind it, never rares or boss drops, never gold) and running every warp at 4x as soon as it is ready. Game minutes against the plain journeys on all seeds (feeding takes what the gear could use), real minutes with the warps (and their share of the game minutes), warps started, and what was fed: medians.`,
+    '',
+    table(['Tower', 'Class', 'Cleared', 'Game minutes (plain → fed)', 'Real minutes', 'Warps', 'Gold fed', 'Materials fed'], rows),
+    '',
+  ];
+}
+
 export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): string {
   const out: string[] = [];
   const seeds = [...new Set(journeys.map((j) => j.seed))];
@@ -909,14 +971,14 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   out.push(
     '## Pacing and gold',
     '',
-    `Medians over seeds, in game minutes; real time at the top speed (${TOP_SPEED}x) in brackets. Minutes include the boss farm after the clear (the bot climbs the tower again until its boss's drops have raised every piece a tier), also shown on its own. "Nothing new" is the longest stretch without a new floor, level or gear change.`,
+    `Medians over seeds, in game minutes; real time in brackets (1x, but for the bot's first warp, which it runs at 4x: speed is earned from the rift now). Minutes include the boss farm after the clear (the bot climbs the tower again until its boss's drops have raised every piece a tier), also shown on its own. "Nothing new" is the longest stretch without a new floor, level or gear change.`,
     '',
     table(
       ['Tower', 'Class', 'Minutes', 'Boss farm', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
       legs.map((l) => [
         TOWERS[l.towerId].numeral,
         className(l.classId),
-        `${fmt(l.minutes.median)} (${fmt(l.minutes.median / TOP_SPEED)})`,
+        `${fmt(l.minutes.median)} (${fmt(l.real)})`,
         fmt(l.farm),
         fmt(l.levelsGained),
         `${fmt(l.quiet.median)}, ${fmt(l.quiet.worst)}`,
@@ -928,6 +990,7 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     ),
     '',
   );
+  if (extras.rift?.length) out.push(...riftSection(legs, summarizeLegs(extras.rift)));
   for (const classId of [...new Set(legs.map((l) => l.classId))]) {
     const total = legs.filter((l) => l.classId === classId).reduce((n, l) => n + l.minutes.median, 0);
     const targets = RULES.towerHours.slice(0, TOWER_ORDER.length);
