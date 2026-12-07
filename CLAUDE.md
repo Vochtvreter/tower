@@ -130,7 +130,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   all luck comes from `rand(g)` (`random.ts`), never `Math.random()`. Keep it
   that way so it stays testable and forecasts stay stable. How much luck there
   is lives in the spread constants in `src/game/data/classes.ts`. UI state lives in
-  `src/store.ts`. The simulation's code is split by job, each module
+  the store (`src/store.ts`, which passes on the modules in `src/store/`:
+  the shared state, redrawing, saving and `act`, tips and toasts, the camera,
+  the Upgrades window, the other actions and the game loop; code outside
+  `src/store/` imports only `store.ts`). The simulation's code is split by job, each module
   importing only from those before it: `random.ts`, `skills.ts` (skill
   numbers, ranks, training and alterations), `character.ts`, `gear.ts` (what the gear gives,
   prices, buying, drops), `stats.ts` (`heroStats`, skill timings and `skillText`),
@@ -470,7 +473,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   add build controls to the panel. Change class and resetting progress are
   in Settings.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
-  class in each tower (`ClimbRecord`), written by `backAtGate` in the store
+  class in each tower (`ClimbRecord`), written by `backAtGate` in `store/actions.ts`
   through `recordClimb`; the simulation never reads it. It is left out of
   forecast jobs and of `saveShown()` (which stands it in by the newest
   climb's number), since both copy the save often. Depth is in rooms, as
@@ -513,7 +516,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the game starts over with a notice (`isRetired`). Nothing may
   write over a save the game could not read: it is backed up first, and a
   save from a newer version is never touched. Saving and the climb run only
-  while `live()` in `store.ts` holds (this tab plays, no notice is up), so new
+  while `live()` in `store/state.ts` holds (this tab plays, no notice is up), so new
   writes go through `saveNow()`. The loops ask for their next frame before
   doing the work, so an error stops the game with a notice, not a freeze.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
@@ -522,7 +525,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   in `src/ui/Settings.tsx`.
 - Performance: the whole page redraws every frame while a climb moves, so
   keep per-frame work small. A frame is at most a 60th of a second: both
-  loops that draw (the game loop in `store.ts`, the canvas loop in
+  loops that draw (the game loop in `store/loop.ts`, the canvas loop in
   `render/loop.ts`) ask `drawGate` (`src/frameRate.ts`) and skip the frames
   a faster screen asks for in between; the climb keeps its own time, so
   nothing is lost. Nothing is drawn that cannot be seen: the Upgrades window
@@ -551,7 +554,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   animating inside it. The tower's ink outline is a static copy behind it for
   this (`TowerInk`, `.tower-ink`); a drop-shadow outline there halved the frame
   rate of the zoom. The frame a zoom starts in must stay light: move the
-  camera with `moveCamera` in `store.ts`, which wakes the layer it goes to
+  camera with `moveCamera` in `store/camera.ts`, which wakes the layer it goes to
   out of view a step a frame (`WakeStep`: drawn while still asleep, then
   painted at opacity 0) before the zoom starts, and change nothing inherited
   (`visibility`, `pointer-events`) on a layer when the camera moves (the layer

@@ -134,6 +134,11 @@ describe('architecture', () => {
     expect(breaches((from, imp) => data.includes(from) && !!imp.file && !data.includes(imp.file) && imp.file !== 'src/game/types.ts')).toEqual([]);
   });
 
+  it("lets code outside src/store/ use the store only through store.ts", () => {
+    expect(FILES.filter((f) => f.startsWith('src/store/')).length).toBeGreaterThan(3);
+    expect(breaches((from, imp) => !from.startsWith('src/store/') && from !== 'src/store.ts' && !!imp.file?.startsWith('src/store/'))).toEqual([]);
+  });
+
   it('lets code outside src/game/ use only its public modules', () => {
     expect(breaches((from, imp) => !inGame(from) && !!imp.file && inGame(imp.file) && !GAME_PUBLIC.includes(moduleOf(imp.file)))).toEqual([]);
   });

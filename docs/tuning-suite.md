@@ -466,7 +466,7 @@ what it grants and how that grows. The rework's ranks past the last band
 - `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`,
   `T_DEAD`, `T_VICTORY`: these turn fights into minutes, so they move every
   hours figure without changing any fight
-- The offline cap: `MAX_AWAY` (in `store.ts`, outside the simulation; a
+- The offline cap: `MAX_AWAY` (in `src/store/loop.ts`, outside the simulation; a
   session-length dial for the pacing metrics, not for climbs)
 
 ### Lenses are not dials

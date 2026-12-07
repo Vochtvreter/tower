@@ -1,0 +1,75 @@
+/**
+ * Saving and what stops the game: `saveNow` (only while this tab plays and no
+ * notice is up), `act` (every player action: do it, save, redraw), the stored
+ * save for copying out or replacing, and `crash`.
+ */
+
+import { touchGate } from '../game/sim';
+import type { Save } from '../game/types';
+import { SAVE_KEY, backUp } from '../persist';
+import { notify } from './redraw';
+import { game, live, setTab, storage, ui } from './state';
+
+export function saveNow() {
+  if (!live()) return;
+  try {
+    storage()?.setItem(SAVE_KEY, JSON.stringify(game.save));
+  } catch {
+    /* storage unavailable: the game still runs, it just will not persist */
+  }
+}
+
+/** The save as stored, for copying out: what a reload would bring back. Falls back to the save in play. */
+export function storedSaveText(): string {
+  try {
+    const raw = storage()?.getItem(SAVE_KEY);
+    if (raw) return raw;
+  } catch {
+    /* fall through */
+  }
+  return JSON.stringify(game.save);
+}
+
+/** The unreadable save was dealt with (copied, or given up): start over with a fresh one. */
+export function startOverFromBroken() {
+  if (ui.notice?.kind !== 'broken') return;
+  ui.notice = null;
+  saveNow();
+  notify();
+}
+
+/** Put a save the player pasted in place of the one in play, keeping a backup of the old one, and reload. */
+export function replaceSave(save: Save): boolean {
+  const store = storage();
+  if (!store || !live()) return false;
+  saveNow();
+  if (!backUp(store, storedSaveText(), Date.now())) return false;
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    return false;
+  }
+  // Stop here: nothing in this page may save over the new save before the reload.
+  setTab('checking');
+  location.reload();
+  return true;
+}
+
+/** The game cannot go on: stop it where it stands and say so. The last save stays as it was. */
+export function crash(error: unknown) {
+  if (ui.notice?.kind === 'crash') return;
+  console.error(error);
+  ui.notice = { kind: 'crash', message: error instanceof Error ? error.message : String(error) };
+  ui.upgrades = null;
+  ui.settingsOpen = false;
+  ui.tip = null;
+  notify();
+}
+
+/** Run a player action, then persist and redraw. Being busy also holds the gate countdown. */
+export function act(fn: () => void) {
+  fn();
+  touchGate(game);
+  saveNow();
+  notify();
+}

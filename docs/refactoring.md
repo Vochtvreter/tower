@@ -44,6 +44,7 @@ game in a browser.
 | `data.ts` (1240 lines) split into a module a kind under `src/game/data/` (`classes`, `skills`, `gear`, `enemies`, `rules`, `towers`, and `dials` for what the tuning suite needs); `data.ts` passes them on, so no import outside changed. Each module keeps its own dials' setters (`CLASS_DIALS` and the rest) and `data.ts` gathers them into `SCALAR_DIALS`, family by family. The architecture test keeps the data modules under everything | A tuning number, its comment and its dial are now in one place, a file small enough to read; the tables' own dependencies are explicit imports (enemies read the classes' hit size and the towers' depths) |
 | The dials page reads its notes from every data module (`src/dials/sources.ts`) | It read them from `data.ts` |
 | Unused `PIECE_NAME` and `ROLE_NAME` removed | Nothing read them |
+| `store.ts` (800 lines, imported by 22 modules) split by job into `src/store/`: `state.ts` (the shared state and its shapes), `redraw.ts` (listeners, `notify`, what held parts key on), `saving.ts` (`saveNow`, `act`, notices), `tips.ts` (tips and toasts), `camera.ts`, `upgrades.ts` (the Upgrades window), `actions.ts` (the player's other actions) and `loop.ts`; `store.ts` names what the UI may use, so no import changed. The architecture test keeps code outside `src/store/` going through `store.ts` | Each job can be read and changed on its own, and helpers only the store needs (`moveCamera`, `backAtGate`, `setTab`) are no longer reachable from components |
 
 Every step was checked as above: the golden hashes match, all tests pass.
 
@@ -74,7 +75,7 @@ these before reaching for anything new.
   rule needs hooks in more places, then gather them into a table of rules).
 - **A facade per area.** `sim.ts` names what the simulation offers; the
   modules behind it can be split or rearranged without touching the UI.
-  `store.ts` is meant to be the same for UI state.
+  `store.ts` is the same for UI state, over `src/store/`.
 - **Observers, not polling or prop chains.** The store notifies its
   listeners (`notify`, `useGame`), the canvas loop calls registered painters
   (`addPainter`), and sounds are named by comparing the run with a frame ago
@@ -91,23 +92,19 @@ these before reaching for anything new.
 Each is its own branch and merge, checked as above. The ones that touch
 files other sessions are working in wait until those land.
 
-1. **`store.ts` split by job** (800 lines, imported by 22 modules): the
-   game loop and saving, the camera, the Upgrades window, tips and toasts,
-   with `store.ts` keeping the shared state and passing the rest on. Waits for
-   the meditation work, which changes its meditation state.
-2. **Long components split into parts:** `RoomView` (260 lines),
+1. **Long components split into parts:** `RoomView` (260 lines),
    `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
    `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
    gate card. Each has sections that read as components of their own.
-3. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
+2. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
    Markdown report are four jobs. An unmerged branch (`hopeful-johnson`)
    changes it; wait for it to land or be dropped.
-4. **The pixel art in its own layer.** The canvas renderer reads figures
+3. **The pixel art in its own layer.** The canvas renderer reads figures
    from `src/ui/lantern.ts`, `src/ui/sprites.ts` and `src/ui/meditation/`:
    art that both the UI and the renderer use, living in the UI's folder. A
    `src/art/` folder under both would make the layers honest; it moves many
    files, so do it when no branch is changing figures.
-5. **Run and enemy fields always present.** `Run` and `Enemy` have optional
+4. **Run and enemy fields always present.** `Run` and `Enemy` have optional
    fields read everywhere as `x ?? 0`. A run is never saved, so `freshRun` and
    `spawnEnemy` can set them all and the `?? 0`s go. (The golden frame hashes
    are then taken on a copy with the new fields' zeros left out.)

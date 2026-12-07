@@ -1,0 +1,180 @@
+/**
+ * The UI's shared state: the game and its save as loaded, the browser's
+ * settings, everything the screens show (`ui`) and the shapes it takes, and
+ * whether this tab is the one playing. Every other part of the store works on
+ * these; nothing here redraws or saves.
+ */
+
+import type { Goal } from '../game/optimize';
+import type { Forecast } from '../game/forecast';
+import { enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
+import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
+import type { Milestone } from '../milestones';
+import { DEFAULT_SETTINGS, readSettings } from '../settings';
+import type { Settings, View } from '../settings';
+import { backUp, readSave } from '../persist';
+import type { SaveStorage } from '../persist';
+import type { TabState } from '../tabLock';
+import { MIN_H, MIN_W, computeLayout } from '../ui/stage';
+
+export const SETTINGS_KEY = 'tower-settings-v1';
+
+export type Screen = 'main' | 'class' | 'towers';
+export type Camera = View;
+/**
+ * Waking a camera layer out of view, a step a frame: it is `drawn` while the
+ * browser still skips it (asleep), then `shown`: styled and painted at
+ * opacity 0, and held. A layer that needs drawing again once shown (`stale`)
+ * is `redrawn` in a frame of its own.
+ */
+export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
+/** What the progress chart plots for each climb. */
+export type ProgressMetric = 'floor' | 'gold' | 'xp';
+
+/** The pages of the Upgrades window, and the gear page's tabs. */
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'pent';
+export type GearTab = Piece | 'bag';
+export type BagKind = 'all' | 'common' | 'rare' | 'boss';
+export type BagSort = 'tower' | 'name' | 'held';
+
+/**
+ * The Upgrades window while it is open: which page and tab, what the gear
+ * pages preview, the material bag's filters, and what the climber was like
+ * when it opened (for "what this visit has changed").
+ */
+export interface UpgradesView {
+  page: UpgradesPage;
+  gear: GearTab;
+  /** The skill the Skills page describes (one of the class's five). */
+  skill: string;
+  /** A look picked on a piece's page to see it; none shows the look it has. */
+  peek: Partial<Record<Piece, number>>;
+  bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
+  /** The climber's stats when the window opened. */
+  before: Record<StatId, number>;
+  /** The climber's forecast key when the window opened, and its forecast once known. */
+  startKey: string;
+  startForecast: Forecast | null;
+  /** The last gear bought here, which the figure lights up (`n` counts them, to restart the flash). */
+  lastBuy: { piece: Piece; n: number; text: string; look: string } | null;
+}
+
+/** A floating hint shown next to whatever the pointer is over. */
+export type Tip =
+  { kind: 'text'; title: string; body: string; x: number; y: number; w: number; h: number };
+
+/** The browser's storage, or null where it cannot be reached at all (some private modes). */
+export function storage(): SaveStorage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Something that stops the game and covers it until the player deals with it.
+ * While one is up the climb stands still and nothing is saved.
+ * - `newer`: the stored save is from a newer version of the game; this copy must not touch it.
+ * - `broken`: the stored save could not be read. It is backed up (`backupKey`) or, if even that failed, left in place.
+ * - `elsewhere`: another tab is playing (see tabLock.ts).
+ * - `crash`: the game hit an error it cannot go on from.
+ */
+export type Notice =
+  | { kind: 'newer'; raw: string }
+  | { kind: 'broken'; raw: string; backupKey: string | null }
+  | { kind: 'elsewhere' }
+  | { kind: 'crash'; message: string };
+
+function load(): { save: Save | null; notice: Notice | null; retired?: boolean } {
+  const store = storage();
+  const read = readSave(store);
+  if (read.kind === 'ok') return { save: read.save, notice: null };
+  // A save from a game that is gone: kept as a backup, and play starts over. If it cannot be backed up, nothing is written over it.
+  if (read.kind === 'retired') {
+    const backupKey = backUp(store, read.raw, Date.now());
+    return backupKey ? { save: null, notice: null, retired: true } : { save: null, notice: { kind: 'broken', raw: read.raw, backupKey } };
+  }
+  if (read.kind === 'newer') return { save: null, notice: { kind: 'newer', raw: read.raw } };
+  if (read.kind === 'broken') return { save: null, notice: { kind: 'broken', raw: read.raw, backupKey: backUp(store, read.raw, Date.now()) } };
+  return { save: null, notice: null };
+}
+
+export function freshSave(): Save {
+  return newSave((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+}
+
+function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? readSettings(JSON.parse(raw)) : { ...DEFAULT_SETTINGS };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+/** Preferences for this browser (see settings.ts). They outlive a progress reset. */
+export const settings: Settings = loadSettings();
+
+const loaded = load();
+
+export const game: Game = { save: loaded.save ?? freshSave(), run: null };
+if (game.save.classId) enterTower(game);
+
+/** The old save was retired at load (see `load`), which the player is told once. */
+export const retiredAtLoad = !!loaded.retired;
+
+/** Whether this tab is the one playing (see tabLock.ts). */
+let tab: TabState = 'checking';
+
+/** Note whether this tab is the one playing (tabLock.ts), or that it must stop (a save is being replaced). */
+export function setTab(state: TabState) {
+  tab = state;
+}
+
+export const ui = {
+  screen: (game.save.classId ? 'main' : 'class') as Screen,
+  camera: 'tower' as Camera,
+  /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
+  cameraNext: null as Camera | null,
+  /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
+  waking: null as { to: Camera; step: WakeStep } | null,
+  /** How many of the last climbs the progress chart shows; 0 for every one kept. */
+  progressWindow: 25,
+  /** What the progress chart plots. */
+  progressMetric: 'floor' as ProgressMetric,
+  /** The tower whose climbs the progress chart shows, or null for the one the climber is at. */
+  progressTower: null as string | null,
+  tip: null as Tip | null,
+  toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
+  confirmReset: false,
+  /** The climber's level when the current (or last) climb set off. */
+  climbStart: null as { level: number } | null,
+  /** Firsts reached by the climb that just ended, for the gate card. */
+  milestones: [] as Milestone[],
+  /** Whether the tower map's key is open; null until the player chooses, when it shows for the first few climbs only. */
+  legendOpen: null as boolean | null,
+  /** How the game is laid out in the current window (see ui/stage.ts). */
+  layout: computeLayout(MIN_W, MIN_H),
+  /** The Upgrades window, or null while it is closed. */
+  upgrades: null as UpgradesView | null,
+  /** The settings window is open. */
+  settingsOpen: false,
+  /**
+   * The meditation screen, while it is open (src/meditating.ts): which part
+   * shows and what to meditate on. The climb waits at the gate meanwhile.
+   */
+  meditation: null as { screen: 'idle' | 'config' | 'run' | 'done'; goal: Goal; towerId: string; depth: 'brief' | 'deep' | 'long' } | null,
+  /** What stops the game until the player deals with it, if anything. */
+  notice: loaded.notice as Notice | null,
+};
+
+/** The game moves on and saves only in the playing tab, and only while nothing stops it. */
+export function live(): boolean {
+  return tab === 'here' && !ui.notice;
+}
+
+/** The climber's stats as they stand, in the tower they are at (`heroStats` keeps them until the climber changes). */
+export function heroStatsNow(): HeroStats {
+  return heroStats(hero(game), ruleHere(game));
+}
