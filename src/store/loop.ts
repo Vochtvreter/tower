@@ -1,0 +1,138 @@
+/**
+ * The game loop: once a frame (and twice a second in a background tab) the
+ * climb moves on at the game's speed, catching up in bigger steps after time
+ * away, the camera takes its step, sounds and music follow, and the page
+ * redraws. `startLoop` also starts sound, claims the tab and saves on leaving.
+ */
+
+import { idleAtGate, step } from '../game/sim';
+import { initAudio } from '../audio';
+import { drawGate } from '../frameRate';
+import { initMusic, setTune } from '../music';
+import { viewAfter } from '../settings';
+import { claimTab } from '../tabLock';
+import { initSound, play } from '../sound';
+import { soundSnap, soundsSince } from '../soundEvents';
+import { musicGain, tuneFor } from '../tunes';
+import { backAtGate, markClimbStart } from './actions';
+import { moveCamera, stepCamera } from './camera';
+import { notify, redrawFrame, redrawMissed } from './redraw';
+import { crash, saveNow } from './saving';
+import { game, live, setTab, settings, ui } from './state';
+import { watchTouches } from './tips';
+
+const DT = 1 / 60;
+/** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
+const CATCH_UP_AFTER = 1;
+const CATCH_UP_DT = 0.05;
+/** Milliseconds a visible tab spends catching up per frame; the rest waits for the next frames, so the page never freezes. */
+const CATCH_UP_BUDGET_MS = 8;
+/** Real seconds of absence that are made up for at most. */
+const MAX_AWAY = 600;
+
+let last = performance.now();
+
+/** Run a step of the loop; an error stops the game with a notice instead of freezing the page. */
+function guarded(fn: () => void) {
+  if (ui.notice?.kind === 'crash') return;
+  try {
+    fn();
+  } catch (e) {
+    crash(e);
+  }
+}
+let acc = 0;
+let sinceSave = 0;
+/** What the run looked like the last time sounds were worked out. */
+let heard = soundSnap(game);
+
+function advance() {
+  const now = performance.now();
+  // Time away is made up for only up to a point.
+  const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
+  last = now;
+  setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
+  const cameraStepped = stepCamera();
+  // While meditating the climber sits still at the gate: the countdown to the next climb waits.
+  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
+    acc = 0;
+    heard = soundSnap(game);
+    redrawFrame(cameraStepped);
+    return;
+  }
+
+  acc = Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
+  // A long way behind (back from another tab or a sleep), the climb catches up in bigger
+  // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
+  const catchingUp = acc > CATCH_UP_AFTER;
+  const budgeted = !document.hidden;
+  let steps = 0;
+  let changed = false;
+  while (acc >= DT && game.run) {
+    if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
+    const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
+    const before = game.run.phase;
+    // Waiting at the gate a step changes nothing, so there is nothing to redraw.
+    if (!idleAtGate(game)) changed = true;
+    step(game, dt);
+    acc -= dt;
+    const after = game.run.phase;
+    if (after !== before) {
+      // The gate is shown on the tower; once a climb is under way the player's default view follows it.
+      const view = viewAfter(before, after, settings);
+      if (view) moveCamera(view);
+      if (after === 'gate') {
+        backAtGate();
+        saveNow();
+      }
+      // A climb that set off by itself (auto-climb) starts from here.
+      if (before === 'gate') markClimbStart();
+    }
+  }
+  sinceSave += elapsed;
+  if (sinceSave > 5) {
+    sinceSave = 0;
+    saveNow();
+  }
+  // Sounds for what just happened, unless the tab was away and this was a long catch-up.
+  const sounds = soundsSince(heard, game);
+  heard = soundSnap(game);
+  if (settings.sound && !document.hidden && elapsed < 0.5 && !catchingUp) for (const name of sounds) play(name, game.save.speed);
+  redrawFrame(changed || cameraStepped);
+}
+
+export function startLoop() {
+  last = performance.now();
+  initAudio(() => settings.sound || musicGain(settings.music, settings.musicVolume) > 0);
+  initSound(settings.sound);
+  initMusic(settings.music, settings.musicVolume);
+  // The next frame is asked for first, so an error in this one cannot stop the loop.
+  // Frames past 60 a second (on faster screens) are skipped: the climb keeps its own time.
+  const frame = (now: number) => {
+    requestAnimationFrame(frame);
+    if (drawGate.drawsAt(now)) guarded(advance);
+  };
+  requestAnimationFrame(frame);
+  // Animation frames stop in background tabs; this keeps the climb going there.
+  setInterval(() => {
+    if (document.hidden) guarded(advance);
+  }, 500);
+  claimTab(
+    (state) => {
+      setTab(state);
+      if (state === 'elsewhere' && !ui.notice) ui.notice = { kind: 'elsewhere' };
+      // Start timing from now, not from when the tab was last playing.
+      last = performance.now();
+      notify();
+    },
+    (canSave) => {
+      if (canSave) saveNow();
+    },
+  );
+  watchTouches();
+  window.addEventListener('beforeunload', saveNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveNow();
+    else redrawMissed();
+  });
+}

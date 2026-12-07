@@ -46,7 +46,6 @@ export type Points = Record<StatId, number>;
  * experience.
  */
 export type Goal = 'depth' | 'xp' | 'gold';
-export const GOALS: Goal[] = ['depth', 'xp', 'gold'];
 
 /** A forecast's figure for a goal, with its standard error. */
 export function goalFigure(f: Forecast, goal: Goal = 'depth'): [value: number, error: number] {

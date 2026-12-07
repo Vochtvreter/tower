@@ -1,5 +1,5 @@
 /**
- * How each material looks: one of seven shapes (`mat_<shape>` in sprites.tsx) in
+ * How each material looks: one of seven shapes (`mat_<shape>` in sprites.ts) in
  * its own tint, as the Upgrades design drew them.
  */
 

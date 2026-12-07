@@ -136,15 +136,19 @@ you shop.
   materials pay for ranks 1 to 5, the Fangs' for 6 to 10, and so on, with
   fifteen smaller ranks past the last band. A band opens with its tower. A
   later tower's material pays for an earlier band one for one, and three of an
-  earlier tower's stand in for one of a later.
+  earlier tower's stand in for one of a later. Each line's last rank in a
+  band (5, 10, 15 and so on, up to 40) also takes one of that tower's rare
+  materials.
 - **Looks.** Every ten ranks across a piece's lines, it takes its next
   **look** (the sword goes from Plain to Tempered, Engraved, Jeweled and
-  Drowned), and the climber wears it. The rank that brings a new look also
-  takes one of its tower's rare materials.
+  Drowned), and the climber wears it.
 - **Materials.** Every monster drops its own: commons on about one kill in
   four (elites drop three), more often the higher the floor. One monster in
-  each tower also carries a **rare** (about one kill in ninety, and never more
-  than ninety kills apart), which pays for new looks. A tower's boss
+  each tower also carries a **rare** (one kill in thirty to seventy, and never
+  further apart than that), which pays for the last rank of a band. A climb
+  through a tower brings a little under the rares and gold its band asks for,
+  so somewhere every tower runs short of gold, a material or a rare, and the
+  rest is farmed. A tower's boss
   always drops its own, and one of those **reforges** a piece, once for each
   tower: everything its lines give grows by 15%. Chests hold gold. Each
   climber keeps their own materials; gold is shared.
@@ -266,7 +270,7 @@ about two hours, the Fangs in three and a half, the Beacon in four, the
 Ziggurat in six and the Needle in seven, some twenty-two hours of climbing
 in all (these are the figures before the retune that follows the rework;
 see `ISSUES.md`). Past the second tower enemies and
-rewards both grow more gently per floor (`LATE_KNEE` in `data.ts`), so gear
+rewards both grow more gently per floor (`LATE_KNEE` in `src/game/data/enemies.ts`), so gear
 bands and levels can keep up. A new tower starts fast (it overlaps the
 top of the last one, so the first climb gets several floors in) before it
 slows again. The aim is the first tower within a few hours and all five over

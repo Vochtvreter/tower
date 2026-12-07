@@ -14,6 +14,7 @@ import {
   CLASSES,
   CLASS_IDS,
   BAND_GOLD,
+  RARE_EVERY,
   BAND_SIZE,
   ENEMIES,
   GEAR_LINES,
@@ -26,6 +27,7 @@ import {
   TOWERS,
   TOWER_ORDER,
   TOWER_TUNE,
+  retuned,
 } from './data';
 import { skillNumbers } from './skills';
 import { STAT_IDS } from './types';
@@ -89,15 +91,22 @@ function build(): Dial[] {
     }
     BAND_SIZE[c].forEach((_, i) => out.push(field(`band.${c}.size.${i}`, 'gear', BAND_SIZE[c], i)));
     for (const m of Object.keys(MAT_YIELD[c])) out.push(field(`yield.${c}.${m}`, 'gear', MAT_YIELD[c], m));
+    BAND_GOLD[c].forEach((_, i) => out.push(field(`band.${c}.gold.${i}`, 'gold', BAND_GOLD[c], i)));
   }
-  BAND_GOLD.forEach((_, i) => out.push(field(`band.gold.${i}`, 'gold', BAND_GOLD, i)));
+  for (const type of Object.keys(RARE_EVERY)) out.push(field(`rare.${type}`, 'gear', RARE_EVERY, type as keyof typeof RARE_EVERY));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
   return out;
 }
 
-/** Every dial, with the game's values as defaults (read when this module first loads, before anything is tuned). */
-export const DIALS: Dial[] = build();
+/** Every dial, with the game's values as defaults (read when this module first loads, before anything is tuned). Setting one notes the change (`retuned`), so figures kept from the old values are worked out again. */
+export const DIALS: Dial[] = build().map((d) => ({
+  ...d,
+  set: (v: number) => {
+    d.set(v);
+    retuned();
+  },
+}));
 const BY_ID = new Map(DIALS.map((d) => [d.id, d]));
 
 /** The dials whose id matches a pattern (`*` matches any run of characters, dots included). */

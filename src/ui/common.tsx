@@ -8,7 +8,7 @@ import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '..
 import type { ClassId, HeroStats, Run } from '../game/types';
 import { game, heroStatsNow, tipProps, ui } from '../store';
 import { css } from './css';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 /**
  * One shared formatter: `toLocaleString` builds a new one on every call, and
@@ -58,7 +58,7 @@ export function matTip(mat: string): string {
   const info = matInfo(mat);
   if (!info) return '';
   const tower = TOWERS[info.towerId].name;
-  if (info.kind === 'rare') return `A rare find from ${tower}. A piece of gear needs one to take its next look.`;
+  if (info.kind === 'rare') return `A rare find from ${tower}. Each line of your gear takes one for its last rank in ${tower}'s band, and it can stand in for an earlier tower's rare.`;
   if (info.kind === 'boss') return `Dropped by the boss of ${tower}. Reforges a piece of gear.`;
   return `From the monsters of ${tower}. Raises the ranks of your gear.`;
 }
@@ -120,7 +120,7 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
     } else ready = true;
   }
   if (run && run.phase !== 'gate' && skill.kind === 'nth') {
-    const n = skillEvery(stats, id);
+    const n = skillEvery(id);
     // Cleave keeps its own count, since gear can bring it round a part of a hit sooner.
     const done = id === 'cleave' ? Math.floor(run.cleave ?? 0) : run.hits % n;
     overlay = (
@@ -182,4 +182,12 @@ export function Toast() {
       {t.text}
     </div>
   );
+}
+
+/** The Upgrades window's experience and gold marks, set beside a price. */
+export function XpGlyph() {
+  return <i class="upg-xp" aria-hidden="true" />;
+}
+export function CoinGlyph() {
+  return <i class="upg-coin" aria-hidden="true" />;
 }

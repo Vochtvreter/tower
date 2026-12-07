@@ -8,6 +8,7 @@ import {
   GEAR_LINES,
   MAT_NAME,
   MAT_YIELD,
+  RARE_EVERY,
   CLASS_SKILLS,
   SKILLS,
   TIER_NAME,
@@ -129,7 +130,7 @@ describe('every tower', () => {
   });
 
   it('has a row in every tier table', () => {
-    for (const table of [TIER_SCALE, TIER_SCALE_SOFT, BAND_GOLD, TIER_NAME]) expect(table.length).toBeGreaterThanOrEqual(TOWER_ORDER.length);
+    for (const table of [TIER_SCALE, TIER_SCALE_SOFT, TIER_NAME, ...CLASS_IDS.map((c) => BAND_GOLD[c])]) expect(table.length).toBeGreaterThanOrEqual(TOWER_ORDER.length);
     for (const classId of CLASS_IDS) expect(BAND_SIZE[classId].length, `band sizes for ${classId}`).toBeGreaterThanOrEqual(TOWER_ORDER.length);
   });
 
@@ -205,10 +206,13 @@ describe('gear', () => {
       if (boss) expect([boss, common], `${type} is a boss`).toEqual([home, mats.boss]);
       else expect([mats.rare, mats.boss], `${type} drops a common`).not.toContain(common);
       if (rare) expect(rare, `${type}'s rare`).toBe(mats.rare);
+      // A monster with a rare says how often it drops it, and nothing else does.
+      expect(RARE_EVERY[type] !== undefined, `RARE_EVERY.${type}`).toBe(!!rare);
+      if (rare) expect(RARE_EVERY[type]).toBeGreaterThan(1);
     }
     for (const id of TOWER_ORDER) {
       const dropped = new Set(monstersOf(id).flatMap((type) => DROPS[type] as string[]));
-      // Everything a line, a new look or a reforge of this band asks for can be found here.
+      // Everything a line, a band's last rank or a reforge of this band asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
     }
   });

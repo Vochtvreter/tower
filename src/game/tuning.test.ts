@@ -4,10 +4,10 @@ import { simulate } from './forecast';
 import { chooseClass, enterTower, newGame } from './sim';
 import { skillNumbers } from './skills';
 import { DIALS, applyTuning, matchDials, resetTuning } from './tuning';
-import dataSource from './data.ts?raw';
 
 describe('tuning dials', () => {
-  it('has a dial for every tuning number data.ts lets change', () => {
+  it('has a dial for every tuning number the data modules let change', () => {
+    const dataSource = Object.values(import.meta.glob<string>('./data/*.ts', { eager: true, query: '?raw', import: 'default' })).join('\n');
     const lets = [...dataSource.matchAll(/^export let ([A-Z_]+) = /gm)].map((m) => m[1]);
     expect(lets.length).toBeGreaterThan(50);
     for (const name of lets) expect(SCALAR_DIALS[name], name).toBeDefined();

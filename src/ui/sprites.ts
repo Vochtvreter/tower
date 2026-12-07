@@ -1,9 +1,9 @@
 /**
- * Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`),
- * and the `Sprite` component.
+ * Icons and effect sprites as pixel art (`ART`), every enemy's parts
+ * (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data,
+ * read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
  */
 
-import type { CSSProperties } from 'preact';
 import { LANTERN, MONSTER_PARTS, lanternLook } from './lantern';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
@@ -175,10 +175,6 @@ const cache = new Map<string, Refined>();
 
 /** A sprite's art as it is drawn: the final grid size and its colour layers. Also used for canvas images (render/bitmaps.ts). */
 export function spriteArt(name: string): Refined {
-  return refined(name);
-}
-
-function refined(name: string): Refined {
   let art = cache.get(name);
   if (!art) {
     const look = ART[name] ? undefined : lanternLook(name);
@@ -189,41 +185,7 @@ function refined(name: string): Refined {
   return art;
 }
 
-interface SpriteProps {
-  name: string;
-  size: number;
-  class?: string;
-  label?: string;
-  style?: CSSProperties;
-}
-
 /** The sprite to show for a monster in a 32px slot: a boss is too big, so it has a head-and-shoulders crop. */
 export function iconOf(type: string): string {
   return ART[`${type}Icon`] ? `${type}Icon` : type;
-}
-
-/**
- * Render a named sprite at any pixel size. Icons and effects are drawn at
- * double their source resolution, with an outline unless they are flat; the
- * Lantern-lit figures are drawn as they are. A hairline stroke in each colour
- * hides the seams between neighbouring cells when the game is scaled.
- */
-export function Sprite({ name, size, class: cls, label, style }: SpriteProps) {
-  const art = refined(name);
-  return (
-    <svg
-      class={cls ? `sprite ${cls}` : 'sprite'}
-      viewBox={`0 0 ${art.size} ${art.size}`}
-      width={size}
-      height={size}
-      style={style}
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : 'true'}
-    >
-      {art.layers.map(([fill, d], i) => (
-        <path key={i} fill={fill} stroke={fill} stroke-width="0.14" d={d} />
-      ))}
-    </svg>
-  );
 }

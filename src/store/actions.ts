@@ -1,0 +1,174 @@
+/**
+ * What the player does outside the Upgrades window: screens, picking a class,
+ * travelling, setting off and retreating, speed and auto-climb, settings and
+ * a progress reset. Also what the store notes as a climb sets off and comes
+ * back (`markClimbStart`, `backAtGate`), which the loop calls too.
+ */
+
+import { beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, retreat, towerOpen } from '../game/sim';
+import type { Character, ClassId } from '../game/types';
+import { STAT_IDS } from '../game/types';
+import { claimMilestones } from '../milestones';
+import { setMusic } from '../music';
+import type { Settings } from '../settings';
+import { play, setSoundEnabled } from '../sound';
+import { jumpCamera, moveCamera } from './camera';
+import { notify } from './redraw';
+import { act, saveNow } from './saving';
+import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
+import type { Screen } from './state';
+
+export function openSettings() {
+  act(() => {
+    ui.settingsOpen = true;
+    ui.tip = null;
+  });
+}
+
+export function closeSettings() {
+  act(() => {
+    ui.settingsOpen = false;
+    ui.confirmReset = false;
+  });
+}
+
+/** Change one setting, and remember it for this browser. */
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+  settings[key] = value;
+  if (key === 'sound') {
+    setSoundEnabled(settings.sound);
+    // Let the player hear that it is back on.
+    play('good');
+  }
+  if (key === 'music' || key === 'musicVolume') setMusic(settings.music, settings.musicVolume);
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    /* storage unavailable: the setting holds until the page is closed */
+  }
+  notify();
+}
+
+export function go(screen: Screen) {
+  act(() => {
+    ui.screen = screen;
+    ui.upgrades = null;
+    ui.settingsOpen = false;
+    ui.tip = null;
+    ui.confirmReset = false;
+  });
+}
+
+export function pickClass(classId: ClassId) {
+  act(() => {
+    if (game.save.classId !== classId || !game.run) {
+      chooseClass(game, classId);
+      enterTower(game);
+      ui.progressTower = null;
+      jumpCamera('tower');
+    }
+    ui.upgrades = null;
+    ui.screen = 'main';
+  });
+}
+
+/** Go and stand at another tower's gate. A climb in progress ends as a retreat. */
+export function travel(towerId: string) {
+  act(() => {
+    if (!towerOpen(game, towerId)) return;
+    if (game.run?.towerId !== towerId) {
+      enterTower(game, towerId);
+      jumpCamera('tower');
+    }
+    ui.screen = 'main';
+    ui.tip = null;
+  });
+}
+
+export function startClimb() {
+  markClimbStart();
+  act(() => beginClimb(game));
+}
+
+export function doRetreat() {
+  act(() => {
+    if (retreat(game)) {
+      moveCamera('tower');
+      backAtGate();
+    }
+  });
+}
+
+/** A climb just ended: work out which firsts it reached, once, for the gate card. */
+export function backAtGate() {
+  const result = game.run?.result;
+  if (!game.run || !result || !game.save.classId) return;
+  ui.milestones = claimMilestones(game.save, result, game.run.towerId, levelsReady(hero(game)));
+  const c = hero(game);
+  recordClimb(game.save, {
+    n: result.runNumber,
+    classId: c.classId,
+    towerId: game.run.towerId,
+    // The level the climb set off at (a level can be bought on the way up).
+    level: ui.climbStart?.level ?? c.level,
+    outcome: result.outcome,
+    depth: Math.round(result.depth * 1000) / 1000,
+    floor: result.floor,
+    roomName: result.roomName,
+    foe: result.lastHit?.enemy ?? null,
+    time: Math.round(result.time * 10) / 10,
+    gold: result.gold + result.reward,
+    xp: result.xp,
+    kills: result.kills,
+    newBest: result.newBest,
+    build: buildPrint(c),
+  });
+}
+
+/** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */
+function buildPrint(c: Character): string {
+  const text = JSON.stringify([STAT_IDS.map((s) => c.points[s]), c.skills]);
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+
+export function toggleLegend(open: boolean) {
+  ui.legendOpen = open;
+  notify();
+}
+
+export function setSpeed(speed: number) {
+  act(() => {
+    game.save.speed = speed;
+  });
+}
+
+/** Note the climber's standing as a climb sets off, so the gate can show what the climb gained. */
+export function markClimbStart() {
+  ui.milestones = [];
+  if (!game.run || !game.save.classId) return;
+  ui.climbStart = { level: game.save.chars[game.save.classId].level };
+}
+
+export function toggleAuto() {
+  act(() => {
+    game.save.autoClimb = !game.save.autoClimb;
+  });
+}
+
+export function resetProgress() {
+  game.save = freshSave();
+  game.run = null;
+  ui.screen = 'class';
+  jumpCamera('tower');
+  ui.progressTower = null;
+  ui.tip = null;
+  ui.confirmReset = false;
+  ui.settingsOpen = false;
+  ui.milestones = [];
+  ui.legendOpen = null;
+  ui.upgrades = null;
+  saveNow();
+  notify();
+}

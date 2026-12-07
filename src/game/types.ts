@@ -26,28 +26,12 @@ export const PIECES: Piece[] = ['weapon', 'offhand', 'armor'];
  * means is noted on each.
  */
 export interface Effects {
-  /** Cleave comes this many hits sooner. */
-  cleaveFaster: number;
-  /** Added to the damage multiplier of a crit (0.5 makes crits deal 2.5x). */
-  critDamage: number;
-  /** Share of armor added to power. */
-  armorDamage: number;
-  /** Share of the damage armor blocked that is dealt back to the attacker. */
-  reflect: number;
-  /** Chance, 0..1, that an enemy hit does nothing at all. */
-  avoid: number;
-  /** Extra power, as a share, at zero health; scales with the health missing. */
-  fury: number;
   /** Extra damage, as a share, for skills that fire on a cooldown. */
   spellPower: number;
   /** Share by which skill cooldowns are shortened. */
   haste: number;
-  /** Share of damage dealt that comes back as health. */
-  leech: number;
   /** Ward gained on entering a room with enemies, as a share of health. */
   roomWard: number;
-  /** Health restored every second, as a share of health. */
-  mend: number;
 }
 
 export type EffectId = keyof Effects;
@@ -63,8 +47,13 @@ export interface Character {
   points: Record<StatId, number>;
   /** The skills in use: the class's five, and every alteration learned for them. */
   skills: string[];
-  /** The rank of each of the five skills, by skill id. One not named is at rank 1. */
-  skillRanks: Record<string, number>;
+  /**
+   * The rank of each of the five skills, by skill id. One not named is at
+   * rank 1. Replaced, never changed in place (`rankUp` makes a new object):
+   * `heroStats` and the skill tips' cache (`common.tsx`) notice a rank-up by
+   * the new object.
+   */
+  skillRanks: Readonly<Record<string, number>>;
   /** Trainings done: every one gave a skill point. What is not spent on ranks and alterations is free to spend. */
   trained: number;
   /** Ranks bought in each line of the gear (`GEAR_LINES`), by line id. */

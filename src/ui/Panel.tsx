@@ -14,7 +14,7 @@ import { css } from './css';
 import { Keep } from './Hold';
 import { BuildBar } from './ForecastView';
 import { ProgressView } from './Progress';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
 
 /* ------------------------------------------------------------------ */
 /* Always-visible header: who you are and how you are doing            */

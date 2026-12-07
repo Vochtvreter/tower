@@ -1,0 +1,270 @@
+/**
+ * The classes and what a climber is made of: each class's base stats and
+ * growth, buying levels (`xpToNext`, `growthAt`), stat points, the four stats'
+ * jobs (fury, armor against hit size, crits, tempo) and the luck in a hit.
+ */
+
+import type { BonusStat, ClassId, Piece, StatId } from '../types';
+import type { PieceDef } from './gear';
+import type { ScalarDial } from './dials';
+
+export interface ClassDef {
+  id: ClassId;
+  name: string;
+  heroName: string;
+  tagline: string;
+  accent: string;
+  /** Stats before any points or gear. Levels add nothing on their own: they bring points to spend. */
+  base: Record<StatId, number>;
+  /** What a level adds to each stat at first; later levels add more (`growthAt`). */
+  growth: Record<StatId, number>;
+  /** 1..5 pips shown on the class select screen. */
+  pips: Record<StatId, number>;
+  /** Its three pieces of gear: one of each for good, raised rank by rank. */
+  pieces: Record<Piece, PieceDef>;
+  attackVerb: string;
+  /** What its skills are called: "skill" or "spell". */
+  skillWord: string;
+  /** What its plain attack is called on the room's timer ("Next swing"). */
+  attackWord: string;
+  /** How it plays, in a few words, so the choice is about feel rather than numbers. */
+  playStyle: string;
+  /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
+  showcase: string[];
+}
+
+export const CLASSES: Record<ClassId, ClassDef> = {
+  knight: {
+    id: 'knight',
+    name: 'Knight',
+    heroName: 'Garrick',
+    tagline: 'Sword and shield. Soaks up hits behind heavy armor and wears enemies down.',
+    accent: '#ffb84a',
+    base: { health: 180, armor: 12, power: 15, speed: 1.0 },
+    // Power grows a quarter faster than it did with forms: the axe, the mace and crit forms gave him his damage.
+    growth: { health: 100, armor: 17, power: 12.5, speed: 0.085 },
+    pips: { health: 4, armor: 5, power: 3, speed: 2 },
+    pieces: {
+      weapon: { name: "Knight's Sword", short: 'sword', looks: ['Tempered', 'Engraved', 'Jeweled', 'Drowned'], icon: 'sword' },
+      offhand: { name: 'Tower Shield', short: 'shield', looks: ['Banded', 'Blazoned', 'Gilded', 'Barnacled'], icon: 'shield' },
+      armor: { name: 'Plate', short: 'plate', looks: ['Riveted', 'Fluted', 'Gilded', 'Brine-forged'], icon: 'mail' },
+    },
+    attackVerb: 'slashes',
+    skillWord: 'skill',
+    attackWord: 'swing',
+    playStyle: 'Steady and tough',
+    showcase: ['attack', 'attack-b', 'cleave', 'attack', 'bash'],
+  },
+  spellwright: {
+    id: 'spellwright',
+    name: 'Spellwright',
+    heroName: 'Isolde',
+    tagline: 'Casts from books. Fragile, but ends fights fast with written spells.',
+    accent: '#3fe0c5',
+    base: { health: 150, armor: 3, power: 18, speed: 1.15 },
+    growth: { health: 106, armor: 7.5, power: 14.5, speed: 0.094 },
+    pips: { health: 2, armor: 1, power: 5, speed: 4 },
+    pieces: {
+      weapon: { name: 'Grimoire', short: 'grimoire', looks: ['Inked', 'Gilded', 'Runed', 'Starbound'], icon: 'grimoire' },
+      offhand: { name: 'Ward Codex', short: 'codex', looks: ['Clasped', 'Warded', 'Sigiled', 'Astral'], icon: 'codex' },
+      armor: { name: 'Robe', short: 'robe', looks: ['Hemmed', 'Embroidered', 'Runed', 'Starwoven'], icon: 'robe' },
+    },
+    attackVerb: 'blasts',
+    skillWord: 'spell',
+    attackWord: 'cast',
+    playStyle: 'Fast and fragile',
+    showcase: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
+  },
+};
+
+/** Every class, in the order they are shown. */
+export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
+
+/**
+ * A level is bought with experience (`levelUp` in `sim.ts`); nothing levels a
+ * climber for them. It gives the class's growth in every stat, a little more
+ * each level, and one stat point. With about thirty levels in the five
+ * towers, each one is an event.
+ */
+export let POINTS_PER_LEVEL = 1;
+/** A spent stat point adds this share to its stat's whole total, growth and gear included. */
+export let POINT_SHARE = 0.02;
+/** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
+export let GROWTH_CURVE = 0.032;
+/** No climber passes this level in these towers; experience past it is kept for other uses. */
+export let LEVEL_CAP = 35;
+
+/** What a class's levels have added to each stat by `level`. */
+export function growthAt(classId: ClassId, level: number): Record<StatId, number> {
+  const n = Math.max(0, level - 1);
+  const f = n * (1 + GROWTH_CURVE * n);
+  const per = CLASSES[classId].growth;
+  return { health: per.health * f, armor: per.armor * f, power: per.power * f, speed: per.speed * f };
+}
+
+/** What buying the next level adds to each stat. */
+export function growthNext(classId: ClassId, level: number): Record<StatId, number> {
+  const now = growthAt(classId, level);
+  const next = growthAt(classId, level + 1);
+  return { health: next.health - now.health, armor: next.armor - now.armor, power: next.power - now.power, speed: next.speed - now.speed };
+}
+
+/**
+ * Enemies grow fiercer the longer a fight lasts: after a few seconds' grace,
+ * each second adds this share to an enemy's damage. Ending fights fast is a
+ * defense of its own, which is the job health cannot do.
+ */
+export let ENEMY_FURY = 0.06;
+export let FURY_GRACE = 5;
+/** Fury stops growing here: an enemy never hits more than this many times as hard. */
+export let FURY_MAX = 2;
+
+/**
+ * The hard enrage: an enemy still standing after this many seconds hits twice
+ * as hard with every swing (the first twice, the next four times, ...), so no
+ * fight lasts forever, even against mending the climber cannot outpace. At
+ * 60 seconds (and half the fury) the Knight's best build was all health or
+ * all armor: his heals and Iron Will let him outlast anything, so killing
+ * faster bought nothing. At 40 a slow kill costs, and power has a job again.
+ */
+export let ENRAGE_AFTER = 40;
+
+/** How much harder an enemy hits after fighting for `age` seconds. */
+export function furyOf(age: number): number {
+  return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
+}
+
+export const STAT_INFO: Record<BonusStat, { name: string; hint: string; color: string }> = {
+  health: { name: 'Health', hint: 'You fall when it reaches 0. Every heal and ward is a share of it, and it carries you through the big hits armor cannot stop.', color: '#e5484d' },
+  armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
+  power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
+  speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
+  crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from gear.', color: '#ffd166' },
+  regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from gear.', color: '#3fe0c5' },
+};
+
+/*
+ * Luck. A spread of 0.2 means a value lands anywhere from 80% to 120% of its
+ * usual size. Hits are rolled every time; enemies roll their health and power
+ * once, when they appear, so a single tough boss can decide a climb.
+ */
+export let HIT_SPREAD = 0.3;
+export let ENEMY_HP_SPREAD = 0.3;
+export let ENEMY_POWER_SPREAD = 0.3;
+/** Chance in percent that an enemy lands a heavy blow, and how much harder it hits. */
+export let ENEMY_HEAVY_CHANCE = 10;
+export let ENEMY_HEAVY_MULT = 1.75;
+
+/** Every climber starts with a small chance to crit. */
+export let BASE_CRIT = 5;
+export let MAX_CRIT = 75;
+
+/** "1 stat point", "3 stat points". */
+export function pointsText(n: number): string {
+  return `${n} stat ${n === 1 ? 'point' : 'points'}`;
+}
+
+/** Format a stat value the way the UI shows it. */
+export function statText(stat: BonusStat, value: number): string {
+  if (stat === 'speed') return value.toFixed(2);
+  if (stat === 'regen') return value.toFixed(1);
+  if (stat === 'crit') return `${Math.round(value)}%`;
+  // Small power and armor values keep a decimal, so +5.5 and +6.5 do not both read as 6.
+  if ((stat === 'power' || stat === 'armor') && value < 10 && value % 1 !== 0) return value.toFixed(1);
+  return String(Math.round(value));
+}
+
+/**
+ * What the next level costs in experience. Experience from kills grows fast
+ * with depth, so the price does too: a climber is about level 6 at the first
+ * tower's top, 11 at the second's and near 30 at the fifth's, and levels come
+ * slower the further they go.
+ */
+export function xpToNext(level: number): number {
+  if (level === 1) return FIRST_LEVEL_XP;
+  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER));
+}
+/** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
+export let XP_CURVE_BASE = 110;
+export let XP_CURVE_POWER = 3.1;
+
+/**
+ * The first level comes cheap, around the fourth climb (third to seventh),
+ * so a new climber has a level to buy early.
+ */
+export let FIRST_LEVEL_XP = 100;
+
+/**
+ * How big a hit counts as for armor when it is the usual size for its depth.
+ * Enemy hits are measured against this; a climber's hits count as the damage
+ * they deal.
+ */
+export let HIT_SIZE = 100;
+/**
+ * The usual enemy hit at a depth, as a share of that depth's base enemy power:
+ * the enemies that roam deep floors (Bone Guards, Serpents, Gargoyles) hit a
+ * bit above the base. Bats and spiders come in under it, wraiths and bosses over.
+ */
+export let USUAL_HIT = 1.2;
+
+/**
+ * Share of a hit that armor blocks, 0..1. The bigger the hit, the less of it
+ * armor stops: armor shrugs off swarms of small bites and barely dents a
+ * boss's slam, while a big hit (power, a crit, a heavy skill) punches through
+ * an armored enemy where quick small ones glance off.
+ */
+export function blockShare(armor: number, hit = HIT_SIZE): number {
+  return armor <= 0 ? 0 : armor / (armor + Math.max(1, hit));
+}
+
+/** A crit's damage, as a multiple of a plain hit. */
+export let CRIT_MULT = 2;
+/**
+ * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
+ * Knight kept Bulwark up nearly nonstop and cleared the Ziggurat in a fifth of
+ * the time; stat points now strengthen skills instead (`bashArmor` and the
+ * rest in `SKILL_NUMBERS`).
+ */
+export let TEMPO_POWER = 0.25;
+/** The cap on cooldown haste. */
+export let HASTE_CAP = 0.6;
+/**
+ * Diminishing returns on a stat's total, off by default (knee 0). Above
+ * `knee` times the class's base, the stat grows at the power `falloff` of the
+ * excess (slope 1 at the knee, so the first points past it feel the same).
+ */
+export const STAT_CURVE: Record<StatId, { knee: number; falloff: number }> = {
+  health: { knee: 0, falloff: 1 },
+  armor: { knee: 0, falloff: 1 },
+  power: { knee: 0, falloff: 1 },
+  speed: { knee: 0, falloff: 1 },
+};
+
+/** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
+export const CLASS_DIALS: Record<string, ScalarDial> = {
+  POINTS_PER_LEVEL: { family: 'levels', get: () => POINTS_PER_LEVEL, set: (v) => (POINTS_PER_LEVEL = v) },
+  POINT_SHARE: { family: 'levels', get: () => POINT_SHARE, set: (v) => (POINT_SHARE = v) },
+  GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
+  LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
+  FIRST_LEVEL_XP: { family: 'levels', get: () => FIRST_LEVEL_XP, set: (v) => (FIRST_LEVEL_XP = v) },
+  XP_CURVE_BASE: { family: 'levels', get: () => XP_CURVE_BASE, set: (v) => (XP_CURVE_BASE = v) },
+  XP_CURVE_POWER: { family: 'levels', get: () => XP_CURVE_POWER, set: (v) => (XP_CURVE_POWER = v) },
+
+  BASE_CRIT: { family: 'stats', get: () => BASE_CRIT, set: (v) => (BASE_CRIT = v) },
+  MAX_CRIT: { family: 'stats', get: () => MAX_CRIT, set: (v) => (MAX_CRIT = v) },
+  CRIT_MULT: { family: 'stats', get: () => CRIT_MULT, set: (v) => (CRIT_MULT = v) },
+  TEMPO_POWER: { family: 'stats', get: () => TEMPO_POWER, set: (v) => (TEMPO_POWER = v) },
+  HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
+  USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
+  HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
+
+  ENEMY_HP_SPREAD: { family: 'enemy', get: () => ENEMY_HP_SPREAD, set: (v) => (ENEMY_HP_SPREAD = v) },
+  ENEMY_POWER_SPREAD: { family: 'enemy', get: () => ENEMY_POWER_SPREAD, set: (v) => (ENEMY_POWER_SPREAD = v) },
+  ENEMY_HEAVY_CHANCE: { family: 'enemy', get: () => ENEMY_HEAVY_CHANCE, set: (v) => (ENEMY_HEAVY_CHANCE = v) },
+  ENEMY_HEAVY_MULT: { family: 'enemy', get: () => ENEMY_HEAVY_MULT, set: (v) => (ENEMY_HEAVY_MULT = v) },
+  ENEMY_FURY: { family: 'enemy', get: () => ENEMY_FURY, set: (v) => (ENEMY_FURY = v) },
+  FURY_GRACE: { family: 'enemy', get: () => FURY_GRACE, set: (v) => (FURY_GRACE = v) },
+  FURY_MAX: { family: 'enemy', get: () => FURY_MAX, set: (v) => (FURY_MAX = v) },
+  ENRAGE_AFTER: { family: 'enemy', get: () => ENRAGE_AFTER, set: (v) => (ENRAGE_AFTER = v) },
+};

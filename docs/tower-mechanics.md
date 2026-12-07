@@ -150,7 +150,7 @@ Alternatives:
 ## What was built
 
 All four recommended rules, as `rule` on each tower and `TOWER_RULES` in
-`src/game/data.ts`, played in `src/game/sim.ts`, so forecasts, the planner and
+`src/game/data/rules.ts`, played in `src/game/combat.ts` (and `stats.ts` for the Weighing), so forecasts, the planner and
 the balance bot all see them. The Spire has none.
 
 - **Stacking venom (Fangs).** Up to `VENOM_STACKS` (3) poisons at once, each

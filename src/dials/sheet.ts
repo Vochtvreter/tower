@@ -65,6 +65,7 @@ const PREFIX_TITLES: Record<string, string> = {
   line: 'Gear lines (size at the top of the first band)',
   band: 'Gear bands',
   yield: 'Material yields (what a class gathers of each common on the way up)',
+  rare: 'Rare drops (one kill in this many, and the pity)',
   tier: 'Tier scales',
 };
 
@@ -236,7 +237,7 @@ export function notesFrom(src: string, decl: RegExp): Record<string, string> {
   return out;
 }
 
-/** Comments on the single-number dials in data.ts. */
+/** Comments on the single-number dials in the data modules (`src/game/data/`). */
 export function dataNotes(dataSrc: string): Record<string, string> {
   return notesFrom(dataSrc, /^export let ([A-Z_][A-Z0-9_]*)\s*=/);
 }

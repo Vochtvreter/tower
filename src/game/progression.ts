@@ -947,20 +947,6 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   return out.join('\n');
 }
 
-/** Everything the checks need, played in one go. The CLI does the same in parallel. */
-export function checkProgression(options: { seeds: number; classIds?: ClassId[]; sweepClimbs?: number; splits?: Split[]; skillClimbs?: number; powerClimbs?: number; powerSeeds?: number }) {
-  const classIds = options.classIds ?? CLASS_IDS;
-  const journeys = classIds.flatMap((classId) => Array.from({ length: options.seeds }, (_, n) => playJourney(classId, journeySeed(n))));
-  // Sweeps use the first seed's checkpoints, like the hand-made tables in ISSUES.md.
-  const first = journeys.filter((j) => j.seed === journeySeed(0));
-  const sweeps = options.sweepClimbs ? first.flatMap((j) => j.checkpoints.map((cp) => sweepSplits(cp, options.sweepClimbs!, options.splits))) : [];
-  const skillSweeps = options.skillClimbs ? first.flatMap((j) => j.checkpoints.map((cp) => sweepSkills(cp, options.skillClimbs!))) : [];
-  const extras: Extras = {
-    power: options.powerClimbs ? powerJobs(journeys, options.powerSeeds ?? 3).map(([entry, top]) => sweepPower(entry, top, options.powerClimbs!)) : [],
-  };
-  return { journeys, sweeps, skillSweeps, extras, findings: progressionChecks(journeys, sweeps, classIds, skillSweeps, extras) };
-}
-
 /** For the first `seeds` journeys of each class: every tower's entry and its top-floor checkpoint, paired for `sweepPower`. */
 export function powerJobs(journeys: Journey[], seeds: number): [Checkpoint, Checkpoint][] {
   const firstSeeds = Array.from({ length: seeds }, (_, n) => journeySeed(n));

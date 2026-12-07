@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { autoplay } from './bot';
 import type { BotResult } from './bot';
-import { CLASS_IDS, DROP_RARE, GEAR_LINES, TOWER_MATS, TOWER_ORDER } from './data';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, lookOf, newGame, step } from './sim';
+import { BAND_RANKS, CLASS_IDS, GEAR_LINES, TOWER_MATS, TOWER_ORDER } from './data';
+import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step } from './sim';
 import type { ClassId, Game } from './types';
-import { PIECES } from './types';
 
 function fresh(classId: ClassId, seed: number): Game {
   const g = newGame(seed);
@@ -64,11 +63,11 @@ describe('pacing', () => {
         steps.push(biggestStep(r, 12));
         minutes.push(r.seconds / 60);
         // The tower's materials have raised the gear by the clear, its rare has turned up at least
-        // once (found or spent on a look), and no monster kept its rare past the pity.
+        // once (held, or spent on a band's last rank), and no monster kept its rare past the pity.
         const c = hero(g);
         expect(GEAR_LINES[classId].reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0)).toBeGreaterThan(GEAR_LINES[classId].length);
-        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + PIECES.reduce((n, p) => n + lookOf(c, p), 0)).toBeGreaterThan(0);
-        for (const dry of Object.values(c.dry)) expect(dry).toBeLessThan(DROP_RARE);
+        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + GEAR_LINES[classId].filter((l) => (c.ranks[l.id] ?? 0) >= BAND_RANKS).length).toBeGreaterThan(0);
+        for (const [type, dry] of Object.entries(c.dry)) expect(dry).toBeLessThan(rareEvery(type));
       }
       // ...and no single floor, the boss included, should eat the climb. A boss can take
       // close to half of one unlucky seed's climb (about one in eight for the
