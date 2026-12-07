@@ -454,9 +454,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and sound recipe (`ActKind` and `Sfx` follow from its `kind`), and a loop
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is
-  the stat points): nothing about them is forecast before it is bought,
-  since it cannot be undone; the Skills page says in words what a rank or
-  alteration does now and next. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
+  the stat points), and buying one cannot be undone, so the Skills page
+  says in words what a rank or alteration does now and next. Meditation may
+  imagine any upgrade, skill ranks and alterations included, to weigh them
+  against each other (the owner lifted the old rule against forecasting
+  skills, 2026-12-07); imagining is not buying. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
   its XP between levels and training by price (`spendXp`). After changing
   skill numbers or costs, read the skill-point tables in `npm run balance`,
   then rerun the pacing test.

@@ -15,11 +15,11 @@ decisions log below current with every step, and commit it with the step.
   **a simple version first**. Mockups redrawn for it (section "The simple
   version"): setup with a "More choices" column, calculating, the answer, the
   kept answer, six states, and two more stage sizes; the aim, the path and
-  the odds are kept as "Later". Open: question 1 (may meditation weigh
-  skills, and so training?), asked again in plain words; then the owner's
-  look at the simple mockups.
-- Next: once the owner agrees the simple mockups, write the build plan under
-  "Build plan" below and build it with tests. `main` is merged (19ede34).
+  the odds are kept as "Later". Question 1 answered: meditation weighs every
+  upgrade, skills included (CLAUDE.md updated). Build plan written below.
+- Next: the owner's go on the simple mockups, then build by the plan, step by
+  step, each step with its tests, ticking the steps off here. `main` is
+  merged (19ede34).
 - Before writing code: merge `main` (f7ee6fb or later). Another session
   refactored it: `sim.ts` split into `run.ts`, `combat.ts`, `moves.ts`,
   `actions.ts` (`sim.ts` still re-exports them); `<Sprite>` moved to
@@ -80,9 +80,9 @@ second Monte Carlo pass (we already do: fresh dice for finalists).
 - Forecasts replay climbs on a **JSON copy of the save** in web workers.
 - The balance bot's rule of thumb (`shop` in `bot.ts`) must not be used by the
   UI. A path planner needs a buying policy; it must be meditation's own.
-- Skills "are not forecast before they are bought, since it cannot be undone"
-  (CLAUDE.md, Skills). **Weighing a skill rank or alteration in meditation
-  changes this rule**: owner's call (open question 1).
+- Meditation may imagine **any upgrade, skill ranks and alterations
+  included** (owner, 2026-12-07; CLAUDE.md's Skills rule now says so).
+  Imagining is not buying: the player still buys in the Upgrades window.
 - Do not add a single "gear score" or a pick-best to the game. A ranked list
   of upgrades for the player's own goal is a meditation answer, not a gear
   score; it must stay inside meditation.
@@ -206,9 +206,9 @@ frames 1 to 7). Engine A only, plus the points search as today.
 - **Words**: no paragraphs on screen; every chip, tile, header and "?" has a
   tip (`tipProps`) that holds the sentence. Tap areas: nothing tappable under
   56 design px; whole rows are tap targets.
-- Training shows as "Train → Cleave 4" (training and the rank it buys,
-  weighed together) **only if the owner allows skills** (question 1);
-  otherwise the Skills tile and those rows go.
+- Skills: training is weighed together with what it buys, a rank ("Train →
+  Cleave 4") or an alteration ("Train ×2 → Rend"); with points already in
+  hand there is no training in the row ("Cleave 4", now).
 
 Later (kept as frames under "Later"): S3 aims, R2 paths, R3 odds, and the
 feature audit's gaps.
@@ -344,7 +344,7 @@ Low:
 | What was asked | Covered by | Verdict |
 |---|---|---|
 | Optimize for many things, stat points one of them | Goals: deeper, XP, gold, a material, an aim; points kept (the "Points" stage) | Covered, if materials get counted in forecasts (`Tally` has no drops yet) |
-| Which upgrades to target next, for a goal | Engine A, R1 | Covered for gear, levels and reforges; **skills and training wait on open question 1** |
+| Which upgrades to target next, for a goal | Engine A, R1 | Covered: gear, levels, reforges, skill ranks and alterations (with the training they need) |
 | Like the Idle Obelisk Monte Carlo calculators | A = ROI analyzer, B = pathfinder, C = odds | Partly: see the gaps below |
 | Built into the game, under meditation | Meditation screen, S1 to S3 | Covered |
 | Easy to use | S1, presets, last choices kept | Partly: no one-tap "what next?" yet (gap 6) |
@@ -396,9 +396,8 @@ the bot's buying rules in the game, the price.
 
 ## Open questions for the owner
 
-1. May meditation weigh **skill ranks and alterations** (it means forecasting
-   something that cannot be undone, which CLAUDE.md rules out today)? Or only
-   gear, levels and training?
+1. ~~May meditation weigh skill ranks and alterations?~~ Yes, every upgrade
+   (2026-12-07).
 2. Which goals? Proposed: Deeper, XP, gold, a material, and targets (a floor,
    a level, a line's rank).
 3. Should a path plan stop the climber when its goal is met
@@ -434,7 +433,66 @@ the bot's buying rules in the game, the price.
   - Fix: tap areas, the goal set in one place, S2 only as a "More choices"
     fold under S1, draw the empty and error states and other stage sizes.
   - Question 1 (skills and training) asked again, explained simply.
+- 2026-12-07: **meditation may weigh every upgrade, skills included**; the
+  old rule against forecasting skills dates from before the rework. CLAUDE.md
+  changed to say so. For the simple version the open questions default to:
+  goals Deeper, XP/min, Gold/min (2); no aims or paths (3, 7); sorted by worth
+  only (4); one answer screen (5); the climb waits while meditating, as today
+  (6); no "weigh my plan" (8).
 
-## Build plan
+## Build plan (the simple version)
 
-(Written once the owner picks.)
+Each step ends with `npm test`, `npm run typecheck`, `npm run lint` green and a
+commit; tick it here in the same commit. Layers: everything that judges or
+imagines an upgrade lives in `src/game/` (plain data, no DOM); the UI imports
+it through `sim`, `forecast` or `optimize` only (`src/architecture.test.ts`).
+
+1. [ ] **Drops in forecasts.** `Tally` gains `mats: Record<string, number>`
+   (what the climbs gathered, from `c.mats` before and after, in
+   `simulate`), summed by `merge`; `summarize` gives each a minute. Tests:
+   a forecast's drops match a real climb's on the same seed.
+2. [ ] **Upgrades as data.** In `src/game/` (a new `upgrades.ts` after
+   `actions.ts`, passed on by `sim.ts`): `Upgrade` = level | gear rank (line)
+   | reforge (piece) | skill rank (skill, with the training it needs) |
+   alteration (id, with the training it needs); `upgradesOf(save, choices)`
+   lists what may be weighed (respecting the Weigh tiles, the lines and
+   skills chosen, keep gold / keep rares); `costOf(up, c)` in XP, gold and
+   materials (`rankCost`, `trainCost`, `xpToNext`, skill costs, the rare at a
+   capstone, a boss drop); `imagine(save, up)` applies it to a copy with the
+   price ignored, reusing `levelUp`/`train`/`rankUp`/`learn`/`buyRank`/
+   `reforge` on a copy given what they need; `waitFor(up, have, income)`
+   minutes until it can be paid (null when its material does not drop in
+   this tower or it needs a boss drop not in hand), plus a name and icon key
+   for the UI. Tests for each kind.
+3. [ ] **Forecast an upgrade.** `SimulateOptions` and `ForecastJob` gain
+   `upgrade?: Upgrade`, imagined on the copy before the climbs. Test: a
+   forecast with `Edge +1` equals a forecast of a save with it bought.
+4. [ ] **The search.** `searchUpgrades(start, candidates, options)` in
+   `optimize.ts`, same shape as `searchPoints`: everything at `SCAN` climbs on
+   the same dice, the best `KEEP` at `CLOSE`, then the points walk
+   (`walkOnly`) with the best upgrade imagined, then the finalists and the
+   start on fresh dice. Each want carries its upgrade; `Why` gains
+   `{ kind: 'upgrade'; up }` and `'points'`. The result: every upgrade with
+   its figure, spread, wait and worth (`(figure − start) / (wait + a
+   climb)`), sorted by worth; the points answer as today. Tests with made-up
+   tallies, as `optimize.test.ts` does.
+5. [ ] **Running it and keeping it.** `src/meditating.ts`: the config gains
+   the Weigh choices; it runs `searchUpgrades`; the answer is kept when the
+   player rises (not cleared by `riseFromMeditation` or "Use"), with what the
+   climber was then (level, ranks, skills, reforges, points) so the screen
+   can say "Since: Edge 7 · Level 15" and tick what was bought. Kept for the
+   page's life, not in the save. Tests for the "since" list.
+6. [ ] **Setup screen.** `Meditation.tsx` `Choices` → the new panel (For, In,
+   Weigh tiles with what is ready, depth, "More choices" column), every
+   control a `tipProps` tip, 56 px hit areas. `meditationProblem` becomes
+   "nothing to weigh" rather than "no points".
+7. [ ] **Calculating.** `Vision`: rows can be upgrades (icon, name); the
+   question is the upgrade; the explaining sentences go to tips; the stages
+   are Yours, Each one, Closer, Points, Make sure.
+8. [ ] **Answer, kept answer and states.** `Found` → the answer (top
+   upgrade, Show / Again / Rise, the points strip, the list); Show and a row's
+   tap open the Upgrades window on that piece or skill (`ui.upgrades.gear` /
+   `.skill`); the kept view; the six states.
+9. [ ] **Look at it.** `npm run build`, `npm run preview`, play to a gate,
+   meditate at 1420x800 and 1920x1080, every state that can be reached;
+   update CLAUDE.md's Meditation paragraph and `npm run index`.

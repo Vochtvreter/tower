@@ -353,7 +353,8 @@ const START = 7.1;
 const ROWS = [
   { icon: 'i-sword', name: 'Edge 7', end: 7.9, spread: 0.15, wait: 0 },
   { icon: 'i-level', name: 'Level 15', end: 7.6, spread: 0.2, wait: 0 },
-  { icon: 'i-train', name: 'Train → Cleave 4', end: 7.7, spread: 0.3, wait: 22, skill: true },
+  { icon: 'i-train', name: 'Train → Cleave 4', end: 7.7, spread: 0.3, wait: 22 },
+  { icon: 'i-skill', name: 'Train ×2 → Rend', end: 7.8, spread: 0.3, wait: 41 },
   { icon: 'i-shield', name: 'Facing 6', end: 7.5, spread: 0.18, wait: 6 },
   { icon: 'i-sword', name: 'Point 6', end: 7.4, spread: 0.22, wait: 4 },
   { icon: 'i-plate', name: 'Padding 6', end: 7.3, spread: 0.2, wait: 11 },
@@ -377,7 +378,7 @@ function list(rows, { lo = 7, hi = 8.4, barW = 300, stale = false, early = false
     const halo = early ? r.spread * 2.2 : r.spread;
     return `<div class="lrow hit ${top ? 'top' : ''} ${r.bought ? 'bought' : ''} ${stale && !r.bought ? 'stale' : ''}">
       <i class="ico ${r.icon}"></i>
-      <span class="name">${r.name}${r.skill ? ' <em class="q">?</em>' : ''}</span>
+      <span class="name">${r.name}</span>
       <span class="bar">
         <i class="axis"></i>
         <i class="from" style="left:${x(START)}px"></i>
@@ -456,7 +457,7 @@ function stateFrame(icon, big, small, buttons, extra = '', cls = 'knight') {
 }
 
 const FRAMES = {
-  setup: () => setupFrame(1420, 800) + callout(1, 560, 180, 'The goal is chosen here only. Each chip’s tip says what it means.', 260) + callout(2, 560, 420, 'Weigh: what may change in the answer, with what is ready now. Skills: if you say yes (question 1).', 260),
+  setup: () => setupFrame(1420, 800) + callout(1, 560, 180, 'The goal is chosen here only. Each chip’s tip says what it means.', 260) + callout(2, 560, 420, 'Weigh: what may change in the answer, with what is ready now. Skills: training with the rank or alteration it buys.', 260),
   'setup-more': () => setupFrame(1420, 800, { more: true }) + callout(1, 40, 380, 'The old full form, folded: keep gold or rares unspent, and which lines and skills may be weighed.', 280),
   'setup-tab': () => setupFrame(1422, 1066),
   calc: calcFrame,
