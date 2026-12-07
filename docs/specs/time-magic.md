@@ -290,3 +290,9 @@ and with gear for the same stock.
   - motes flung out along the arms, growing as they come near;
   - a teal tint toward the edges.
   Each state's frames are now the whole scene, stacked in a column.
+- 2026-12-07: calmer (owner).
+  - Ready: the gold turns gently in the lower bulb only, and the upper
+    bulb is empty.
+  - Warping: the swirl flows out of the lower bulb, not the crown. It is
+    kept calm, without being flashy: softer arms and fainter rings, less
+    bending, fewer motes and no white flashes.
