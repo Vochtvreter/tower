@@ -2,7 +2,7 @@
  * The UI's store, passed on from `store/` so the rest of the UI imports it
  * from one place: the shared state (`game`, `ui`, `settings`), redrawing
  * (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera,
- * the Upgrades window, tips and toasts, and the game loop. Only what code
+ * the Upgrades window, tips and toasts, usage data, and the game loop. Only what code
  * outside `store/` may use is named here.
  */
 
@@ -15,3 +15,4 @@ export { setCamera } from './store/camera';
 export { closeUpgrades, openUpgrades, shownStat, viewUpgrades } from './store/upgrades';
 export { closeSettings, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleLegend, travel } from './store/actions';
 export { startLoop } from './store/loop';
+export { usageLogText } from './store/usage';

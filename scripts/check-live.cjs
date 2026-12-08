@@ -1,5 +1,6 @@
 // Loads a deployed copy of the game in a real browser and plays the first steps.
-// Fails on any failed request, console error or missing screen.
+// Fails on any failed request, console error or missing screen. `notrack` keeps
+// the check out of the usage data (docs/usage-tracking.md).
 //
 //   node scripts/check-live.cjs https://vochtvreter.github.io/tower/
 //
@@ -27,7 +28,7 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     }
   };
 
-  await step('page loads', () => page.goto(`${url}${url.includes('?') ? '&' : '?'}check=${Date.now()}`, { waitUntil: 'networkidle' }));
+  await step('page loads', () => page.goto(`${url}${url.includes('?') ? '&' : '?'}check=${Date.now()}&notrack`, { waitUntil: 'networkidle' }));
   await step('class select is shown', () => page.getByRole('button', { name: /Climb as Knight/ }).waitFor({ timeout: 10000 }));
   await step('picking a class opens the gate', async () => {
     await page.getByRole('button', { name: /Climb as Knight/ }).click();

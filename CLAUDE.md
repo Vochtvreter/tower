@@ -620,6 +620,19 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   while `live()` in `store/state.ts` holds (this tab plays, no notice is up), so new
   writes go through `saveNow()`. The loops ask for their next frame before
   doing the work, so an error stops the game with a notice, not a freeze.
+- Usage tracking (`docs/usage-tracking.md`): `src/usage.ts` records where
+  the player goes in the UI, what they click and the tips they read;
+  `src/store/usage.ts` works out the place from `ui` (`placeOf`) once a frame.
+  A new screen, window or page is a new place there, so the paths show it
+  (`usage.test.ts` checks the names). Clicks are named by a control's
+  `data-track`, `aria-label` or words: give a control whose words change or
+  say little (an icon) a `data-track`, and anything that explains itself a
+  `tipProps` (its `data-tip` keeps a click on it from counting as a click on
+  nothing). Never record the save beyond the progress `placeOf`'s callers
+  send, typed text, or anything that identifies a player. It sends only when
+  the build has `VITE_USAGE_URL` and `VITE_USAGE_KEY` (repository variables
+  `USAGE_URL`, `USAGE_KEY`), never with `?notrack`, and never changes the page.
+  `docs/ui-audit.md` lists the UI's open findings to judge against the data.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`

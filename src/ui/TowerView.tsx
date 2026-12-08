@@ -609,7 +609,7 @@ function GateCard() {
         type="button"
         class="btn meditate-btn"
         onClick={openMeditation}
-        {...tipProps('Meditate', `${c.name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, to find a better split of points or better gear among what you own. Free. The next climb waits until ${c.name} rises.`)}
+        {...tipProps('Meditate', `${c.name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${c.name} rises.`)}
       >
         Meditate
       </button>

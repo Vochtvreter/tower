@@ -18,6 +18,7 @@ import { notify } from './redraw';
 import { act, saveNow } from './saving';
 import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
 import { toast } from './tips';
+import { followUsageSetting, noteClimb } from './usage';
 import type { Screen } from './state';
 
 export function openSettings() {
@@ -44,6 +45,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
   }
   if (key === 'music' || key === 'musicVolume') setMusic(settings.music, settings.musicVolume);
   if (key === 'motion') drawGate.setRate(MOTION_FPS[settings.motion]);
+  if (key === 'usage') followUsageSetting();
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
@@ -126,6 +128,7 @@ export function backAtGate() {
     newBest: result.newBest,
     build: buildPrint(c),
   });
+  noteClimb(result.outcome, result.floor, result.time);
   // What the climber carries has changed: a rift that craved nothing may crave something now.
   topUpCravings(game.save, c);
 }

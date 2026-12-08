@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
-import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui } from '../store';
+import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
 import { css } from './css';
 import { CopyButton } from './Notice';
 import { Sprite } from './Sprite';
@@ -127,6 +127,35 @@ function Progress() {
   );
 }
 
+/**
+ * Usage data (src/usage.ts): on or off, and the log kept in this browser to
+ * copy out, so a player can send it along with what they found confusing.
+ */
+function Usage() {
+  const sends = !!import.meta.env.VITE_USAGE_KEY;
+  return (
+    <div class="setting progress">
+      <div class="setting-text">
+        <h2 id="setting-usage">Usage data</h2>
+        <div class="muted">
+          Which screens and buttons are used, to make the game easier to find your way around. Anonymous: no save, no typed text, nothing that follows you.
+          {sends ? ' Sent to the developer.' : ' Kept in this browser only.'}
+        </div>
+      </div>
+      <div class="setting-actions">
+        <div class="seg" role="group" aria-labelledby="setting-usage">
+          {[true, false].map((value) => (
+            <button type="button" key={String(value)} class={settings.usage === value ? 'on' : ''} aria-pressed={settings.usage === value} onClick={() => setSetting('usage', value)}>
+              {value ? 'On' : 'Off'}
+            </button>
+          ))}
+        </div>
+        <CopyButton label="Copy log" text={usageLogText} />
+      </div>
+    </div>
+  );
+}
+
 /** Switching to the other class, and starting over. Only once a class is chosen. */
 function Climber() {
   if (!game.save.classId) return null;
@@ -164,7 +193,7 @@ function Climber() {
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
   return (
-    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound effects, music and the view a climb starts in.'))}>
+    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}>
       <Sprite name="cog" size={label ? 16 : 20} />
       {label && 'Settings'}
     </button>
@@ -228,6 +257,7 @@ export function SettingsWindow() {
             { value: 'light', label: 'Light' },
           ]}
         />
+        <Usage />
         <Progress />
         <Climber />
         <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>
