@@ -4,7 +4,8 @@
 with a face-off cutscene, keystones from the Bloodline in place of seals, and
 a meditation goal; see [endgame.md](endgame.md))
 
-**Mockups:** `docs/designs/final-boss/index.html` (open from disk): the
+**Mockups:** `docs/designs/final-boss/index.html` (open from disk; also
+published at https://claude.ai/artifact/LAzvmby1y2yvaPAwPdXiqb): the
 Towers screen before and after, the face-off cutscene (playable, every class
 and look), the boss's card, the Bloodline page and meditation's boss goal.
 The climbers there are the game's own sprites; the boss is a sketch, not
