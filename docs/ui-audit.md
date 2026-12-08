@@ -24,9 +24,9 @@ information, **W** wording, **A** additions. Each is marked **functional** or
 | Class select | first visit; Settings > Change class | a class's Climb button | – |
 | Main screen, tower view | the gate always shows it; the Tower button; the room's minimap | the Room button; a climb starting (to the default view) | – |
 | Main screen, room view | the Room button; a climb starting; the focus card on the map | the Tower button; the minimap; the climb ending (back to the tower) | – |
-| Upgrades window (Character, Skills, Gear and its four tabs, Timewarp, Pentagram) | the Upgrades button; each "Before you climb" line on the gate card; the top bar's Rift or warp button (to Timewarp); a meditation answer's Show | Close; Escape | yes |
-| Meditation (sitting, goal, search, answer) | the gate card's Meditate (only at the gate) | Rise (small text, bottom right); the goal picker's ✕ goes back to *sitting*, not to the game | **no** |
-| Towers screen | the top bar's Towers; "… is open" on the gate card after a clear | the current tower's "Back to this tower", or Travel here | **no** |
+| Upgrades window (Character, Skills, Gear and its four tabs, Timewarp; Pentagram until N6) | the Upgrades button; each "Before you climb" line on the gate card; the top bar's Rift or warp button (to Timewarp); a meditation answer's Show | Close; Escape | yes |
+| Meditation (sitting, goal, search, answer) | the gate card's Meditate (only at the gate) | Rise (small text, bottom right); the goal picker's ✕ goes back to *sitting*, not to the game | **no** (yes since N1) |
+| Towers screen | the top bar's Towers; "… is open" on the gate card after a clear | the current tower's "Back to this tower", or Travel here | **no** (Back and Escape since N2) |
 | Settings | the cog (main screen); a Settings button (other screens) | Close; Escape; a click outside | yes |
 
 Two screens have no Escape and no back button where one is expected, and the
@@ -34,7 +34,7 @@ camera moves by itself twice a climb. Those are the first things to fix.
 
 ## Navigation
 
-**N1. Leaving meditation takes two steps, and the way out is hard to see.**
+**N1. Leaving meditation takes two steps, and the way out is hard to see.** **Done (2026-12-08):** the sitting step is gone; ✕ goes back to the list, or rises if there is none; Escape does the same anywhere in meditation (rises outside the goals); Rise is an outlined button.
 Functional. The goal picker's ✕ does not return to the game: it drops to the
 climber sitting on the terrace, where a large *Meditate* button sits next to
 *Rise* in small plain text. Escape does nothing anywhere in meditation.
@@ -44,7 +44,7 @@ straight on the goal picker and dropping the sitting step.
 *Data:* `meditation/config → meditation/idle → main/tower` paths, and time on
 `meditation/idle`.
 
-**N2. The Towers screen has no way back but finding your own tower's card.**
+**N2. The Towers screen has no way back but finding your own tower's card.** **Done (2026-12-08):** a Back button at the top left, and Escape.
 Functional. *Change:* a Back button at the top left and Escape, both back to
 the main screen.
 *Data:* time on `towers` before `main/tower`; dead clicks on `towers`.
@@ -61,7 +61,7 @@ player put it; keep the default view setting only for the first climb.
 *Data:* a manual switch soon after an automatic one (`main/tower →
 main/room` within seconds of a climb ending).
 
-**N4. Auto-climb has two switches.** Functional (one of them can go). The top
+**N4. Auto-climb has two switches.** **Done (2026-12-08):** the top bar's toggle is gone; the gate card's checkbox shows on every gate card. Functional (one of them can go). The top
 bar has *Auto-climb on/off*; the gate card has *Climb again automatically*.
 Both flip the same setting.
 *Change:* keep one. Recommended: keep the gate card's checkbox (show it on
@@ -75,12 +75,12 @@ until a warp runs, beside a Rift gauge or a Warp button.
 ready, "Warp ×1" when one is, and the 1x / 2x / 4x choice only while a warp
 runs. *Data:* clicks on the greyed `Speed #x` buttons (dead in effect).
 
-**N6. The Pentagram is a locked page in the Upgrades menu.** Informational.
+**N6. The Pentagram is a locked page in the Upgrades menu.** **Done (2026-12-08):** removed; it comes back with the Blood Moon. Informational.
 It takes a menu slot and opens an empty page ("Opens after your first Blood
 Moon") for a system that does not exist yet.
 *Remove* until the Blood Moon is built (docs/specs/endgame.md).
 
-**N7. The Upgrades button's caption leaves out the Timewarp.** Informational.
+**N7. The Upgrades button's caption leaves out the Timewarp.** **Done (2026-12-08):** the caption is removed. Informational.
 "Level, skills, gear" sits under the button; the badge already counts what
 is waiting. *Remove* the caption, or say "Level, skills, gear, timewarp".
 
@@ -90,7 +90,7 @@ could not be scrolled to. It now scrolls inside the stage.
 
 ## Information
 
-**I1. The gate card explains the game again after every reload.**
+**I1. The gate card explains the game again after every reload.** **Done (2026-12-08):** the lines show before the first climb only (and "A new tower" until it is first climbed).
 Informational. With no last climb to show (a fresh page load, a travel), the
 Spire's gate card shows the first-visit lines ("Garrick climbs and fights
 alone. You shape the build… Falling is part of it…"), even on climb 46.
@@ -107,7 +107,7 @@ on the Towers screen). Hide it until there are three climbs.
 *Data:* clicks on the chart's controls; tips read on its marks.
 
 **I3. "Auto-battle" in the room's action bar is a label that looks like a
-switch.** Informational. A green square and the words, as on the top bar's
+switch.** **Done (2026-12-08):** removed. Informational. A green square and the words, as on the top bar's
 real Auto-climb toggle, but it does nothing.
 *Remove.* *Data:* dead clicks on `.pix12` or `.auto` in `main/room`.
 
@@ -159,8 +159,8 @@ the camera, `Space` to start the climb at the gate.
 
 ## Recommended order
 
-1. The exits: N1, N2 (small, no design questions).
-2. The duplicates and the dead weight: N4, N6, N7, I1, I3 (removals).
+1. ~~The exits: N1, N2 (small, no design questions).~~ Done.
+2. ~~The duplicates and the dead weight: N4, N6, N7, I1, I3 (removals).~~ Done.
 3. The gate in the room and a camera that stays put: N3.
 4. The panel: I2 with I4, and the top bar with N5.
 5. W1, I5, then whatever the usage data points at.

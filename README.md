@@ -178,8 +178,7 @@ you shop.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
   **material bag** (every material, which monsters drop it, how rare it is,
-  how many you hold). **Timewarp**: the rift (below). The **Pentagram** has
-  its place kept for later.
+  how many you hold). **Timewarp**: the rift (below).
   Everything is bought on the spot, and the forecast at the foot of the menu
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
@@ -225,7 +224,8 @@ you shop.
   is honest. A tap shows an upgrade in the Upgrades window, or places the
   points; nothing is bought or placed until the player says so. The answer
   is kept: meditating again shows it, with what has been bought since. The
-  next climb waits until the climber rises.
+  next climb waits until the climber rises (Rise, or Escape; closing the
+  goals goes back to the list, or rises if there is none).
 - **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
@@ -301,7 +301,8 @@ you shop.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait unless auto-climb is switched off.
+  starts by itself after a short wait unless "Climb again automatically" on
+  the gate card is switched off.
 
 **Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a

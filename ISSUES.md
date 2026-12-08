@@ -9,16 +9,14 @@ climb's luck moves a result by about ±0.8 rooms.
 ## Navigation is unintuitive in places (UI audit)
 
 `docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each
-numbered there with its evidence and recommendation: meditation takes two
-steps to leave and ignores Escape (N1); the Towers screen has no back button
-or Escape (N2); the camera moves by itself twice a climb because the gate
-card exists only in the tower view (N3); auto-climb has two switches (N4);
-the speed control shows four mostly disabled controls (N5); the Pentagram
-holds an empty page in the Upgrades menu (N6); the gate card explains the
-game again after every reload (I1); the progress chart fills the panel and
-starts empty (I2); a static "Auto-battle" label looks like a switch (I3);
-floors are counted three ways (W1). Usage tracking (`docs/usage-tracking.md`)
-was added to judge them by; remove each line here as it is fixed.
+numbered there with its evidence and recommendation: the camera moves by
+itself twice a climb because the gate card exists only in the tower view
+(N3); the speed control shows four mostly disabled controls (N5); the
+progress chart fills the panel and starts empty (I2); the panel names the
+next level's reward, not its price (I4); the material bag pages through
+towers not reached (I5); floors are counted three ways (W1). Usage tracking
+(`docs/usage-tracking.md`) was added to judge them by; remove each line here
+as it is fixed.
 
 
 ## The game keeps the browser's compositor busy and makes other tabs stutter

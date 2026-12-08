@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'pent';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -177,7 +177,7 @@ export const ui = {
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
   meditation: null as {
-    screen: 'idle' | 'config' | 'run' | 'done' | 'kept';
+    screen: 'config' | 'run' | 'done' | 'kept';
     goal: Goal;
     /** How the answer's list is ordered. */
     sort: MeditationSort;

@@ -109,7 +109,8 @@ Blood Moon, the stage where the Pentagram lives (its own spec, later).
   character's milestone on the gate card.
 - **F15 (Must)** A win starts that character's **Blood Moon**. Until the
   Blood Moon spec is built, this only shows: the gate card says the Blood
-  Moon has begun, and the Pentagram page's lock text says it is coming. No
+  Moon has begun, and (once the Pentagram's page is back, `docs/ui-audit.md`
+  N6) that page says it is coming. No
   other system changes.
 - **F16 (Must)** After a win the boss can still be attempted (for the
   account record, and for whatever the Blood Moon spec builds on it).

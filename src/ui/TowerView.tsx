@@ -574,7 +574,8 @@ function GateCard() {
             <span class="soft">
               {tower.floors.length} floors, with a boss at the top.
             </span>
-            {tower.baseDepth === 0 ? (
+            {/* How the game goes, once, before the first climb; after that the gate card has the last climb to show. */}
+            {game.save.runCount === 0 ? (
               <ul class="how">
                 <li>
                   <Sprite name={c.classId} size={24} />
@@ -591,7 +592,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies and new materials.</span>
+                {tower.baseDepth > 0 && game.save.towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
@@ -618,12 +619,11 @@ function GateCard() {
           {TOWERS[nextTower].name} is open
         </button>
       )}
-      {r && (
-        <label class="auto-row">
-          <input type="checkbox" checked={auto} onChange={toggleAuto} />
-          <span>Climb again automatically</span>
-        </label>
-      )}
+      {/* Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4). */}
+      <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. Anything you do at the gate holds the wait.')}>
+        <input type="checkbox" checked={auto} onChange={toggleAuto} />
+        <span>Climb again automatically</span>
+      </label>
     </div>
   );
 }

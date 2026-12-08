@@ -567,8 +567,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   waiting) and the progress chart. Every change to the climber is made in
   the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
-  Gear and a place kept for the Pentagram, following the owner's design
-  canvas. Levels, points, training, ranks, alterations, gear ranks and
+  Gear and the Timewarp, following the owner's design canvas (its locked
+  Pentagram page was removed: no empty pages for systems not built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
