@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'pent';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -161,6 +161,8 @@ export function setTab(state: TabState) {
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
   camera: 'tower' as Camera,
+  /** The view the player last picked with the Tower and Room buttons, or null: where each climb takes the camera (`viewAfter`). */
+  view: null as Camera | null,
   /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
@@ -193,7 +195,7 @@ export const ui = {
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
   meditation: null as {
-    screen: 'idle' | 'config' | 'run' | 'done' | 'kept';
+    screen: 'config' | 'run' | 'done' | 'kept';
     goal: Goal;
     /** How the answer's list is ordered. */
     sort: MeditationSort;

@@ -213,7 +213,6 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
           Upgrades
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
-        <span class="bb-todo">Level, skills, gear</span>
       </div>
     </div>
   );

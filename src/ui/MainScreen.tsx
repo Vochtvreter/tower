@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { climbing } from '../game/sim';
-import { changeCount, doRetreat, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
+import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
 import { AwayNotice } from './AwayNotice';
@@ -46,16 +46,6 @@ function Hud() {
             Retreat
           </button>
         )}
-        <button
-          type="button"
-          class={`btn small toggle ${game.save.autoClimb ? 'on' : ''}`}
-          aria-pressed={game.save.autoClimb}
-          onClick={toggleAuto}
-          {...tipProps('Auto-climb', 'When on, the next climb starts by itself after a short wait at the gate.')}
-        >
-          <i />
-          Auto-climb {game.save.autoClimb ? 'on' : 'off'}
-        </button>
         <SpeedControl />
         <button type="button" class="btn small" onClick={() => go('towers')}>
           Towers
@@ -109,7 +99,7 @@ export function MainScreen() {
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
-      <Keep deps={[game.save.gold, game.save.speed, game.save.autoClimb, game.save.classId, game.save.classId && game.save.chars[game.save.classId].rift.warps, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
+      <Keep deps={[game.save.gold, game.save.speed, game.save.classId, game.save.classId && game.save.chars[game.save.classId].rift.warps, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
         <Hud />
       </Keep>
       <div class="main-body">

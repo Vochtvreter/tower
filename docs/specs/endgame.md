@@ -24,9 +24,10 @@ means choosing which tower to farm. That is where the min-maxing lives. The
 perks' buffs, and what a maxed perk unlocks, are what make the final boss
 beatable.
 
-Beating the final boss starts the **Blood Moon**. The Pentagram (its page
-is already in the Upgrades window, "Opens after your first Blood Moon")
-belongs to that stage and gets its own spec later.
+Beating the final boss starts the **Blood Moon**. The Pentagram belongs to
+that stage and gets its own spec later. (Its locked page in the Upgrades
+window was removed on 2026-12-08, `docs/ui-audit.md` N6: an empty page for a
+system that did not exist yet. It comes back with the Blood Moon.)
 
 ## The order, and why
 

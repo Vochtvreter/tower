@@ -52,7 +52,9 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
   cleared the Needle (`c.towers.needle.cleared`, after
   [character-progress.md](character-progress.md)). Before that, the Perks
   page is visible but locked, and says what opens it ("Clear the Starless
-  Needle to open your perks"), the way the Pentagram page does now.
+  Needle to open your perks"), the way the Pentagram page did until the UI
+  audit removed it (`docs/ui-audit.md` N6: an empty locked page; whether a
+  locked Perks page should show before the Needle is the owner's call).
 - **P6 (Must)** Because nothing opens before the Needle is cleared, perks
   change nothing in towers I to V. `src/game/balance.test.ts` and
   `npm run balance`'s tower times must stay exactly as they were.
@@ -110,8 +112,8 @@ perks' buffs, and what a maxed perk unlocks, are what the final boss needs
 
 - **P15 (Must)** Perks are bought on their own **Perks** page in the
   Upgrades window, beside Character, Skills and Gear (`CLAUDE.md`: "A new
-  upgrade system is a page there"). The Pentagram stays where it is, for the
-  Blood Moon. For each perk the page shows:
+  upgrade system is a page there"). The Pentagram comes back for the Blood
+  Moon. For each perk the page shows:
   - its tower, its rank out of `PERK_MAX`, and what the next rank gives, in
     words, along with what its seal does;
   - the next rank's price, line by line, against what is held, so the

@@ -54,13 +54,13 @@ export function readSettings(raw: unknown, optOut = false): Settings {
 
 /**
  * The view to switch to when the climb moves from one phase to another, or
- * null to leave the view alone. The gate is always shown on the tower, where
- * the result of the last climb is; once the climber has stepped through it,
- * the player's default view takes over.
+ * null to leave the view alone. Once the climber has stepped through the gate
+ * the camera goes to the view the player last picked with the Tower and Room
+ * buttons (`chosen`), or until they pick one, to the default view. Nothing
+ * else moves it: both views show the gate (the map its card, the room its
+ * bar), so a climb's end leaves the camera where it is (docs/ui-audit.md, N3).
  */
-export function viewAfter(before: Phase, after: Phase, settings: Settings): View | null {
-  if (before === after) return null;
-  if (after === 'gate') return 'tower';
-  if (before === 'intro') return settings.defaultView;
-  return null;
+export function viewAfter(before: Phase, after: Phase, settings: Settings, chosen: View | null = null): View | null {
+  if (before === after || before !== 'intro') return null;
+  return chosen ?? settings.defaultView;
 }

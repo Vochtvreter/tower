@@ -5,7 +5,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, GEAR_LINES, STAT_INFO, TOWERS } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
@@ -20,7 +20,9 @@ import {
   addClimbs,
   beginMeditation,
   bestSoFar,
+  closesToAnswer,
   keptHere,
+  leaveMeditation,
   meditation,
   riseFromMeditation,
   showMeditationChoices,
@@ -341,6 +343,7 @@ function undoClimbs(builds: Map<string, Tried>, e: Logged) {
 }
 
 export function MeditationScreen() {
+  useEscape();
   const u = ui.meditation!;
   const c = hero(game);
   const look = LOOK[c.classId];
@@ -356,8 +359,7 @@ export function MeditationScreen() {
   return (
     <div class="meditation" style={vars} role="dialog" aria-label={`${c.name} meditates`}>
       <SceneCanvas classId={c.classId} deep={running || done || failed || !!k} />
-      {(u.screen === 'idle' || (u.screen === 'kept' && !k)) && <Idle />}
-      {u.screen === 'config' && <Start />}
+      {(u.screen === 'config' || (u.screen === 'kept' && !k)) && <Start />}
       {running && <Vision m={m!} p={shown} />}
       {done && <AnswerView answer={m!.result!} goal={m!.config.goal} kept={null} />}
       {k && <AnswerView answer={k.answer} goal={k.config.goal} kept={k} />}
@@ -366,21 +368,15 @@ export function MeditationScreen() {
   );
 }
 
-function Idle() {
-  const c = hero(game);
-  return (
-    <>
-      <NameBlock />
-      <div class="med-corner">
-        <button type="button" class="med-chip" onClick={riseFromMeditation}>
-          Rise
-        </button>
-        <button type="button" class="btn med-solid" onClick={() => showMeditationChoices(true)} {...tipProps('Meditate', `${c.name} plays the climb over and over in the mind’s eye, looking for what helps most. It is free; the next climb waits.`)}>
-          Meditate
-        </button>
-      </div>
-    </>
-  );
+/** Escape leaves meditation as the close button does (`leaveMeditation`); listened for from the moment the screen is up. */
+function useEscape() {
+  useLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && ui.meditation && !ui.settingsOpen && !ui.notice) leaveMeditation();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 }
 
 function NameBlock() {
@@ -395,8 +391,9 @@ function NameBlock() {
   );
 }
 
+/** Getting up, back to the gate: a button that looks like one, beside Again or Meditate. */
 const RiseButton = () => (
-  <button type="button" class="med-chip" onClick={riseFromMeditation}>
+  <button type="button" class="med-rise" onClick={riseFromMeditation} {...tipProps('Rise', 'Get up and go back to the gate. The list is kept for the next time you meditate. (Esc)')}>
     Rise
   </button>
 );
@@ -414,7 +411,7 @@ function Start() {
       <div class="med-choices" role="group" aria-label="What to meditate on">
         <div class="med-head">
           <span class="med-title">Meditate</span>
-          <button type="button" class="med-close" aria-label="Close" onClick={() => showMeditationChoices(false)}>
+          <button type="button" class="med-close" aria-label={closesToAnswer() ? 'Back to the list' : 'Rise'} onClick={() => showMeditationChoices(false)} {...tipProps(closesToAnswer() ? 'Back to the list' : 'Rise', closesToAnswer() ? 'Back to the list this meditation found. (Esc)' : 'Get up and go back to the gate. (Esc)')}>
             ✕
           </button>
         </div>
