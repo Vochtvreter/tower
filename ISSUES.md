@@ -42,37 +42,36 @@ the browser's clock. Still to do, in `docs/graphics-performance.md`: a
 smaller room canvas (`PIXEL_BUDGET`), and the meditation screen's worker
 pool, which the owner has put off for now.
 
-## What meditation never picks
+## What has little or no use (the usefulness suite)
 
-Found 2026-12-08 with the meditation audit (`npm run audit`: meditation's
-planner at every tower's door, two thirds up and its top, two seeds a class,
-for depth and for XP a minute; 60 weighings a class). Its warnings:
+Found 2026-12-08 with `npm run usefulness` (411 situations: every tower's
+door, two thirds up and top on one journey a class, five point leans, three
+goals, and the skill points unspent; full report from `--md`).
 
-- **Ranks that do nothing measurable** (gain pooled over every checkpoint
-  within two errors of zero): Knight's Bulwark (−0.3% ± 0.2% of the
-  climber), Spellwright's Meteor Verse (−0.1% ± 0.3%). Iron Will's rank is
-  never picked (median +0.3%; Last Stand came ahead at 52 of 60). Most
-  other plain ranks are "no significant impact" at most checkpoints too
-  (Cleave, Ward Page, Storm Canto, Frost Script): a rank is worth 0.5 to 2%
-  where an alteration is worth 4 to 13%, so alterations take nearly every
-  pick.
-- **Glacial Tomb is never picked** (20 of 20 behind Mirror Page; median
-  +2.9%), and Wildfire hardly (once in 36, +0.2% for depth). Mirror Page
-  leads the Spellwright's skills almost everywhere, Last Stand and Unbroken
-  the Knight's.
-- **Gear lines that do nothing measurable**: Knight's Point (crit, +0.1% ±
-  0.2%) and Sigil (haste, −0.1% ± 0.2%), Spellwright's Seals (spell power,
-  −0.1% ± 0.3%); Wards (room ward) is never surely better either (+0.2% ±
-  0.1%). The plain stat lines (Edge, Ink, Padding, Facing, Weave, Lining)
-  take most picks.
-- **Tiers**: the Knight's plate is never the tier picked (sword ahead at 5
-  of 6) and the Spellwright's codex tier cannot be told from nothing (16
-  weighings). Tiers are out of reach at most checkpoints (the bot has
-  farmed them), so these rest on few weighings.
-
-One checkpoint is one luck and a single gear rank is small by design, so
-read the tables for patterns; a gear line whose pooled gain is still zero
-over 45 weighings is a number to look at, not luck.
+- **Iron Will ranks (Knight) have no use**: they gained something in 79 of
+  204 situations, and Shield Bash ranks, at the same price, gained surely
+  more in 75 of those.
+- **Barely a use, and some of it may be luck.** An option with no gain still
+  passes the "surely more than nothing" test about once in 40 situations, so
+  a handful of uses in hundreds is weak evidence:
+  - Glacial Tomb: 1 of 57 (Ziggurat, gold, skill points unspent); Mirror
+    Page is the better buy everywhere else.
+  - Bulwark ranks: 2 of 204. Ward Page ranks: 7 of 207 (none as played).
+  - Sigil (Knight's haste line): 6 of 129. Wards (Spellwright's room ward):
+    7 of 114, +0.3% on average. Binding: 8 of 84.
+  - The codex's next tier: 1 of 36, gain −0.1% on average: likely nothing.
+- **Crit and regen are rounded away a rank at a time.** `heroStats` rounds
+  crit to a whole percent and regen to 0.1, and a Point rank adds about half
+  a percent of crit, so about every other rank changes nothing; the same for
+  some Mending ranks. Seen as gains of exactly 0.0% ± 0.0 (identical climbs)
+  for single ranks of Point and Mending at the Beacon's top.
+- **Wisdom and luck lead their goals by far**: a step of points in wisdom
+  gains +18% XP a minute (median), luck +16% gold, against +4% for power or
+  speed. They are the best value for XP or gold in 55 of 68 situations.
+  Health and armor points have uses for depth only.
+- **Some alterations are worth far more than ranks** when skill points are
+  unspent: Rend +25% (median), Siphon Verse +27%, Executioner +20%, against
+  +1 to 8% for three ranks of any skill.
 
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 

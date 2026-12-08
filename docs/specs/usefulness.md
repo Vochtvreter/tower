@@ -104,6 +104,9 @@ answers a different question: not how fast, but what is worth having.
 - **Q3. How rare can a use be?** One situation in a hundred is a use under
   U6. *Recommendation:* keep it so (the owner's "even if players won't reach
   it"), and show how many situations each use is in, so a rare one is seen.
+  But an option with no gain passes "surely more than nothing" about once in
+  40 situations by luck, so a use that rests on a few situations should be
+  played again on fresh dice before it counts (not built yet).
 
 ## Progress log
 
@@ -112,3 +115,8 @@ answers a different question: not how fast, but what is worth having.
   in `npm run balance` the same day (meditation's own picks along the bot's
   path), which kept to the bot's choices and could not weigh what the bot
   had already bought.
+
+- 2026-12-08: First full run (every default, 411 situations): 37 minutes on
+  four cores. One redundant option (Knight's Iron Will ranks), several with
+  only a handful of uses; figures in `ISSUES.md`. Next: confirm thin uses on
+  fresh dice (Q3).
