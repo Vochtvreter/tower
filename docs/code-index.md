@@ -582,6 +582,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **character-progress.md**: Progress belongs to each character
 - **endgame.md**: The endgame: from the last tower to the Blood Moon
 - **final-boss.md**: The final boss
+- **meditation-path.md**: Meditation: the path
 - **perks.md**: Perks: the endgame grind
 - **time-magic.md**: Timewarp: speed is fed, not free
 

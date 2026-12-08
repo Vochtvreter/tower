@@ -61,3 +61,7 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   each tower's materials, needed for the final boss.
 - [final-boss.md](final-boss.md): the final boss after the Needle, five
   phases, beaten with perks; a win starts the Blood Moon.
+- [meditation-path.md](meditation-path.md): meditation's path, the next
+  few upgrades in order, each weighed with the ones before it bought and
+  paid, so it can be followed without meditating after every buy. Its
+  mockups are linked there.

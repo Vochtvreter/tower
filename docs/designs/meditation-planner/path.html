@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meditation: the path (draft)</title>
+<!-- Mockups for docs/specs/meditation-path.md: the next few upgrades as one path, each weighed with the ones before it bought and paid. Static: nothing here runs the game. Frames are the game's stage in design pixels, on the real terrace art. The numbers are made up, in the range of the bot's Knight in the Beacon and Spellwright in the Fangs; they are not measured. -->
+<style>
+@font-face { font-family: 'Silkscreen'; font-weight: 400; src: url(silkscreen-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; src: url(silkscreen-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Jersey 10'; src: url(jersey-10-latin-400-normal.woff2) format('woff2'); }
+:root {
+  --pix: 'Silkscreen', ui-monospace, monospace; --body: 'Jersey 10', system-ui, sans-serif;
+  --ink: #0b0a14; --night: #07060d; --soft: #dcd8f0; --dim: #9a94c4; --label: #7d76a6; --faint: #5d5784;
+  --acc: #ffb84a; --acc-soft: rgba(255,184,74,.45); --acc-hi: #ffe9a8; --acc-lo: #d98a2b; --you: #6c9bf0; --now: #a5ec7c;
+  --hp: #e5484d; --ar: #6c9bf0; --pw: #ffb84a; --sp: #8be05c;
+  --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #14121f; color: var(--soft); font-family: var(--body); font-size: 20px; }
+header.page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 8px; }
+header.page h1 { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); margin: 0 0 12px; text-transform: uppercase; }
+header.page p, .note p, .note li { color: var(--dim); line-height: 1.25; margin: 6px 0; }
+header.page b, .note b { color: var(--soft); font-weight: 400; }
+section.design { max-width: 1460px; margin: 40px auto; padding: 0 20px; }
+section.design h2 { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; color: var(--acc-hi); margin: 0 0 6px; text-transform: uppercase; }
+section.design h2 small { color: var(--label); font-size: 12px; margin-left: 10px; text-transform: none; }
+section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--label); text-transform: uppercase; margin: 0 0 8px; font-weight: 400; }
+.note { max-width: 1100px; margin: 0 0 12px; }
+.note ul { margin: 4px 0; padding-left: 22px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+.fit { width: 100%; position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 2px #2a2640, 0 10px 30px rgba(0,0,0,.5); }
+.frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: var(--night); line-height: 1; -webkit-font-smoothing: antialiased; }
+.scene { position: absolute; image-rendering: pixelated; }
+.veil { position: absolute; inset: 0; background: rgba(7,6,13,.55); }
+.veil.deep { background: rgba(7,6,13,.84); }
+.panel { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 12px; align-items: center; }
+.small-head { font-family: var(--pix); font-size: 12px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
+.label { font-family: var(--pix); font-size: 11px; letter-spacing: 3px; color: var(--label); text-transform: uppercase; }
+.soft { color: var(--soft); text-shadow: var(--shade); line-height: 1.15; margin: 0; }
+.dim { color: var(--dim); text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
+.solid { display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; height: 56px; padding: 0 22px; font-family: var(--pix); font-size: 14px; font-weight: 700; letter-spacing: 3px; background: var(--acc); color: var(--night); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 24px var(--acc-soft); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 56px; min-width: 56px; justify-content: center; padding: 0 12px; font-family: var(--body); font-size: 23px; color: #8e88b8; text-shadow: var(--shade); box-shadow: inset 0 -2px 0 transparent; white-space: nowrap; }
+.chip.on { color: var(--acc-hi); box-shadow: inset 0 -2px 0 var(--acc); text-shadow: var(--glow); }
+.chip small { font-size: 18px; color: var(--faint); }
+.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.chips.small .chip { font-size: 20px; padding: 0 9px; }
+.tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 6px; color: var(--night); background: var(--acc); white-space: nowrap; }
+.tag.dimtag { background: #3a3557; color: var(--soft); }
+.tag.now { background: var(--now); }
+.q { font-style: normal; font-family: var(--pix); font-size: 10px; color: var(--dim); box-shadow: inset 0 0 0 1px #5b5580; border-radius: 50%; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; vertical-align: middle; margin-left: 6px; text-shadow: none; }
+.callout { position: absolute; font-family: var(--body); font-size: 19px; color: #fff3c8; background: rgba(255,110,64,.92); padding: 6px 10px; border-radius: 3px; max-width: 300px; line-height: 1.1; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 9; }
+.callout::before { content: attr(data-n); font-family: var(--pix); font-size: 12px; background: #1b1430; color: #ff9b6a; padding: 1px 5px; margin-right: 6px; }
+.hit { min-height: 56px; cursor: pointer; }
+.show-hits .hit { outline: 2px dashed rgba(255,110,64,.95); outline-offset: -1px; }
+.hits-toggle { display: inline-flex; gap: 10px; align-items: center; margin-top: 10px; color: var(--soft); font-size: 20px; cursor: pointer; }
+.hits-toggle input { width: 20px; height: 20px; accent-color: #ff6e40; }
+
+/* icons (stand-ins for the game's sprites) */
+.ico { width: 26px; height: 26px; flex: none; display: inline-block; image-rendering: pixelated; }
+.i-sword { background: linear-gradient(135deg, transparent 38%, #dfe6f0 38% 52%, transparent 52%), linear-gradient(45deg, transparent 70%, #b0703a 70%); }
+.i-level { background: linear-gradient(transparent 35%, #ffc94a 35%) ; clip-path: polygon(0 30%, 25% 55%, 50% 20%, 75% 55%, 100% 30%, 100% 85%, 0 85%); }
+.i-skill { background: conic-gradient(from 20deg, #ffb84a 0 25%, #ffe9a8 0 50%, #ffb84a 0 75%, #d98a2b 0); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.i-wind { background: linear-gradient(90deg, transparent 40%, #8be05c 40% 60%, transparent 60%), linear-gradient(transparent 40%, #8be05c 40% 60%, transparent 60%); }
+.i-shield { background: radial-gradient(circle at 50% 40%, #ffd166 0 18%, #6c9bf0 19% 70%, transparent 71%); }
+.i-forge { background: linear-gradient(180deg, #ff7a3d, #ffd166); clip-path: polygon(50% 0, 70% 40%, 100% 45%, 75% 70%, 80% 100%, 50% 85%, 20% 100%, 25% 70%, 0 45%, 30% 40%); }
+.i-ember { background: radial-gradient(circle at 50% 60%, #fff3c8 0 15%, #ff7a3d 16% 45%, transparent 46%); }
+.i-book { background: linear-gradient(90deg, #6c4bd0 0 46%, #3a2a80 46% 54%, #6c4bd0 54%); clip-path: polygon(0 15%, 50% 25%, 100% 15%, 100% 85%, 50% 95%, 0 85%); }
+.i-points { background: conic-gradient(var(--hp) 0 25%, var(--ar) 0 50%, var(--pw) 0 75%, var(--sp) 0); }
+
+/* the List | Path switch, above the sorts */
+.views { display: inline-flex; box-shadow: inset 0 0 0 2px #2a2640; background: rgba(20,18,34,.6); }
+.view { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 18px; font-size: 22px; color: #8e88b8; text-shadow: var(--shade); white-space: nowrap; }
+.view.on { color: var(--night); background: var(--acc); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 18px var(--acc-soft); text-shadow: none; }
+.view small { font-size: 17px; opacity: .8; }
+.view.new { color: var(--acc-hi); box-shadow: inset 0 0 0 2px var(--acc-soft); }
+.sorts { display: flex; gap: 6px; align-items: center; }
+.sort { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px; font-size: 22px; color: #8e88b8; text-shadow: var(--shade); box-shadow: inset 0 0 0 2px #2a2640; background: rgba(20,18,34,.6); }
+.sort.on { color: var(--night); background: var(--acc); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 18px var(--acc-soft); text-shadow: none; }
+.head-big { font-size: 40px; color: var(--soft); text-shadow: var(--glow); }
+.head-big em { font-style: normal; color: var(--acc-hi); }
+
+/* the list, as built (round 2, percentages) */
+.lrow { display: grid; grid-template-columns: 34px 30px 340px 260px 140px 120px 84px; align-items: center; gap: 0 14px; height: 54px; padding: 0 12px; font-size: 22px; }
+.lrow + .lrow:not(.head) { box-shadow: inset 0 1px 0 rgba(154,148,196,.1); }
+.lrow.head { height: 34px; min-height: 0; }
+.lrow.first { background: rgba(255,184,74,.07); box-shadow: inset 3px 0 0 var(--acc); }
+.lrow .n { font-family: var(--pix); font-size: 13px; color: var(--faint); text-align: right; }
+.lrow.first .n { color: var(--acc); }
+.what { color: var(--soft); text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.what small { display: block; font-size: 16px; color: var(--dim); margin-top: 2px; }
+.lrow.first .what { color: var(--acc-hi); }
+.imp { display: flex; align-items: center; gap: 10px; }
+.imp .track { position: relative; width: 150px; height: 12px; background: rgba(154,148,196,.12); }
+.imp .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #9a94c4; }
+.imp b { font-weight: 400; white-space: nowrap; color: var(--soft); }
+.luck { color: var(--faint); font-size: 19px; }
+.wait { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--dim); }
+.clock { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px #5b5580; flex: none; }
+.wait.now { color: var(--now); }
+.wait.now .clock { box-shadow: inset 0 0 0 2px var(--now); background: radial-gradient(circle, var(--now) 0 30%, transparent 32%); }
+.wait.never { color: var(--faint); font-size: 18px; }
+.val { display: flex; gap: 5px; }
+.val i { width: 14px; height: 14px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #4b4570; }
+.val i.on { background: var(--acc); box-shadow: 0 0 8px var(--acc-soft); }
+.act { justify-self: end; height: 44px; min-width: 70px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--acc); box-shadow: inset 0 0 0 2px var(--acc-soft); text-transform: uppercase; }
+.act:empty { visibility: hidden; }
+.lrow.pts { background: rgba(108,155,240,.06); }
+.lrow.pts .what { color: #b9cdf7; }
+
+/* the path: steps down a line, each node a step */
+.prow { position: relative; display: grid; grid-template-columns: 44px 30px 330px 128px 300px 84px; align-items: center; gap: 0 14px; height: 66px; padding: 0 12px; font-size: 22px; }
+.prow.head { height: 34px; }
+.prow .node { position: relative; width: 44px; height: 66px; display: flex; align-items: center; justify-content: center; }
+.prow .node::before { content: ''; position: absolute; left: 21px; width: 2px; top: 0; bottom: 0; background: #3a3557; }
+.prow.top .node::before { top: 50%; }
+.prow.last .node::before { bottom: 50%; }
+.prow .node b { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; font-weight: 400; color: var(--dim); background: #14121f; box-shadow: inset 0 0 0 2px #5b5580; }
+.prow.next { background: rgba(255,184,74,.07); box-shadow: inset 3px 0 0 var(--acc); }
+.prow.next .node b { background: var(--acc); color: var(--night); box-shadow: 0 0 14px var(--acc-soft); }
+.prow.next .what { color: var(--acc-hi); }
+.prow.done .node b { background: var(--now); color: var(--night); box-shadow: none; }
+.prow.done .node::before, .prow.done + .prow .node::before { background: linear-gradient(var(--now), var(--now)) top / 2px 50% no-repeat, #3a3557; }
+.prow.done .node::before { background: var(--now); }
+.prow.done .what { color: var(--dim); text-decoration: line-through; text-decoration-color: #7d76a6; }
+.prow.stale { opacity: .55; }
+.prow.pts .what { color: #b9cdf7; }
+.when { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--dim); }
+.when.now { color: var(--now); }
+.when.now .clock { box-shadow: inset 0 0 0 2px var(--now); background: radial-gradient(circle, var(--now) 0 30%, transparent 32%); }
+/* the gain: the whole bar is "you then", the lit end is what this step adds */
+.climb { display: flex; align-items: center; gap: 12px; }
+.climb .track { position: relative; width: 150px; height: 12px; background: rgba(154,148,196,.12); flex: none; }
+.climb .was { position: absolute; left: 0; top: 0; bottom: 0; background: #5b5580; }
+.climb .adds { position: absolute; top: 0; bottom: 0; background: var(--acc); box-shadow: 0 0 10px var(--acc-soft); }
+.climb b { font-weight: 400; white-space: nowrap; color: var(--soft); }
+.climb b small { font-size: 17px; color: var(--dim); margin-left: 6px; }
+.prow.done .climb .adds { background: var(--now); box-shadow: none; }
+/* a fork: two steps luck cannot tell apart; the path follows the first */
+.prow.fork { height: 50px; }
+.prow.fork .node::after { content: ''; position: absolute; left: 21px; top: -6px; width: 24px; height: 31px; border-left: 2px dashed #5b5580; border-bottom: 2px dashed #5b5580; border-bottom-left-radius: 10px; }
+.prow.fork .node b { display: none; }
+.prow.fork .what { color: var(--dim); font-size: 20px; padding-left: 0; }
+.prow.fork .climb b { color: var(--dim); }
+.prow.fork .act { color: var(--dim); box-shadow: inset 0 0 0 2px #3a3557; }
+.end { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 12px 0 26px; color: var(--faint); font-size: 19px; }
+.end i { width: 10px; height: 10px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #5b5580; }
+.foot { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+.banner { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: rgba(229,72,77,.12); box-shadow: inset 3px 0 0 var(--hp); font-size: 21px; color: #f3c3c5; text-shadow: var(--shade); }
+.banner.good { background: rgba(165,236,124,.08); box-shadow: inset 3px 0 0 var(--now); color: #d6f5c3; }
+
+/* the chart beside the path */
+.chart { position: absolute; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font-family: var(--body); font-size: 17px; fill: var(--dim); }
+.chart .lab { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; fill: var(--label); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Meditation · the path (draft)</h1>
+  <p>The owner’s question (2026-12-08): can meditation lay out <b>the next few things to buy</b>, in order, so you can follow it without meditating again after every point?</p>
+  <p>The list today weighs every row <b>on its own</b> against the climber now. The path weighs them <b>one after another</b>: it takes the best step, imagines it bought <b>and paid for</b>, weighs again from there, and repeats. So each step’s gain counts the steps before it, and each step’s time counts what they cost.</p>
+  <p>On the real terrace art. <b>The numbers are made up</b> for the mockup, in the range of the bot’s Knight in the Beacon. Orange notes explain the mockup. Spec: <b>docs/specs/meditation-path.md</b>.</p>
+  <label class="hits-toggle"><input type="checkbox" id="hits"> Show tap areas (dashed; nothing under 56 design px)</label>
+</header>
+
+<section class="design">
+  <h2>1 · The list, with a way to the path <small>the answer as built, plus one switch: List | Path</small></h2>
+  <div class="note"><ul>
+    <li>The list is <b>step one</b> of the path: it has already weighed everything against the climber now. The path only adds the steps after it, so it is asked for here, not chosen before meditating. Start stays one choice.</li>
+    <li>Before the path is weighed, its tab says what it costs to think (“≈ 40 s more”).</li>
+  </ul></div>
+  <div class="fit" data-w="1420" data-h="800" data-frame="list"></div>
+</section>
+
+<section class="design">
+  <h2>2 · Weighing the path <small>the calculating screen as today; its stages become the steps</small></h2>
+  <div class="fit" data-w="1420" data-h="800" data-frame="calc"></div>
+</section>
+
+<section class="design">
+  <h2>3 · The path · Push floors</h2>
+  <div class="note"><ul>
+    <li>Steps go down a line, in the order to buy them. <b>When</b> counts from now: two steps can both be “now”, and a later step waits for what the earlier ones spent.</li>
+    <li><b>Gain</b>: the bar is you after this step, against you now; its lit end is what this step adds. “+21% · +37%” reads “adds 21%, you are then 37% deeper than now”.</li>
+    <li>A level names where its point goes, as the list does. The point move, if there is one, is always step 1: it is free.</li>
+    <li>The chart is the same path over time: the climber now is the flat line, the path the steps up from it.</li>
+  </ul></div>
+  <div class="fit" data-w="1420" data-h="800" data-frame="path"></div>
+</section>
+
+<section class="design">
+  <h2>4 · A fork: two steps luck cannot tell apart</h2>
+  <div class="note"><p>This is the “tree”, kept small. Where the best step and the next best are <b>alike</b> (luck cannot say which is better), the path follows the first and shows the second under it. “Follow” weighs the steps after it again with the other one bought. Forks only show at a real tie, never for the third best, so the path stays a line you can read.</p></div>
+  <div class="fit" data-w="1420" data-h="800" data-frame="fork"></div>
+</section>
+
+<section class="design">
+  <h2>5 · More XP: a short path <small>the path ends where nothing more beats luck</small></h2>
+  <div class="note"><p>For XP or gold the path stays in the tower the list chose. It stops before five steps when no upgrade after the last one is surely better (luck cannot tell, or nothing can be had within two hours), and says why. Short and honest beats long and made up.</p></div>
+  <div class="fit" data-w="1420" data-h="800" data-frame="xp"></div>
+</section>
+
+<section class="design">
+  <h2>6 · Following the path</h2>
+  <div class="note"><p>The path is kept like the list. Reopened, it ticks off what you bought and lights the next step. Buying something <b>off the path</b> does not throw it away: it says which steps may have moved and offers to weigh again from where you are.</p></div>
+  <div class="grid2">
+    <div><h3>On the path: two steps bought</h3><div class="fit" data-w="1420" data-h="800" data-frame="kept"></div></div>
+    <div><h3>Off the path: bought something else</h3><div class="fit" data-w="1420" data-h="800" data-frame="off"></div></div>
+  </div>
+</section>
+
+<section class="design">
+  <h2>7 · At 1669×939 <small>a 1920×1080 window</small></h2>
+  <div class="fit" data-w="1669" data-h="939" data-frame="path-hd"></div>
+</section>
+
+<script>
+/** The terrace, covering a stage of w x h as the game does: whole art pixels, centred, anchored to the bottom. */
+function scene(w, h, file) {
+  const s = Math.max(Math.ceil(w / 355), Math.ceil(h / 200));
+  return `<img class="scene" src="${file}" alt="" style="width:${355 * s}px;height:${200 * s}px;left:${Math.round((w - 355 * s) / 2)}px;top:${h - 200 * s}px">`;
+}
+const callout = (n, x, y, text, w = 300) => `<div class="callout" data-n="${n}" style="left:${x}px;top:${y}px;max-width:${w}px">${text}</div>`;
+const chip = (label, on = false) => `<span class="chip hit ${on ? 'on' : ''}">${label}</span>`;
+const clock = (min) => `<i class="clock" style="background:conic-gradient(#5b5580 0 ${Math.round(Math.min(100, (min / 60) * 100))}%, transparent 0)"></i>`;
+const whenText = (at) => (at <= 0 ? 'now' : `in ${at} min`);
+const views = (on, note = '') => `<div class="views"><span class="view hit ${on === 'list' ? 'on' : ''}">☰ List</span><span class="view hit ${on === 'path' ? 'on' : on === 'new' ? 'new' : ''}">⤳ Path ${note}</span></div>`;
+
+// ---- 1: the list as built ----
+const LIST = [
+  { icon: 'i-wind', what: 'Second Wind 3', gain: 13, wait: 0 },
+  { icon: 'i-points', what: 'Move points', sub: 'Health −2 · Power +2', gain: 4, wait: 0, act: 'Use', pts: true },
+  { icon: 'i-sword', what: 'Edge 15', gain: 7, wait: 6 },
+  { icon: 'i-skill', what: 'Train → War Cry', gain: 19, wait: 12 },
+  { icon: 'i-shield', what: 'Train → Unbroken', gain: 16, wait: 12 },
+  { icon: 'i-level', what: 'Level 15 → Power / Speed', gain: 11, wait: 25 },
+  { icon: 'i-shield', what: 'Bulwark 3', gain: null, wait: 0 },
+  { icon: 'i-forge', what: 'Drowned sword', gain: null, wait: null, needs: 'a Beacon Lens' },
+];
+function listView() {
+  const max = 19;
+  const head = `<div class="lrow head"><span></span><span></span><span class="label">What</span><span class="label">Impact<i class="q">?</i></span><span class="label">Wait<i class="q">?</i></span><span class="label" style="color:var(--acc);text-shadow:var(--glow)">Value<i class="q">?</i></span><span></span></div>`;
+  const pips = [5, 4, 3, 3, 2, 1, 0, 0];
+  return head + LIST.map((r, i) => `<div class="lrow hit ${i === 0 ? 'first' : ''} ${r.pts ? 'pts' : ''}">
+      <span class="n">${i + 1}</span><i class="ico ${r.icon}"></i>
+      <span class="what">${r.what}${r.sub ? `<small>${r.sub}</small>` : ''}</span>
+      <span class="imp">${r.gain === null ? (r.wait === null ? '<b class="luck">—</b>' : '<b class="luck">no significant impact</b>') : `<span class="track"><i class="fill" style="width:${Math.round((r.gain / max) * 150)}px"></i></span><b>+${r.gain}%</b>`}</span>
+      ${r.wait === null ? `<span class="wait never">needs ${r.needs}</span>` : r.wait === 0 ? '<span class="wait now"><i class="clock"></i>now</span>' : `<span class="wait">${clock(r.wait)}${r.wait} min</span>`}
+      <span class="val">${Array.from({ length: 5 }, (_, k) => `<i class="${k < pips[i] ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="act">${r.act ?? 'Show'}</span></div>`).join('');
+}
+
+// ---- the path ----
+const PATH = [
+  { icon: 'i-points', what: 'Move points', sub: 'Health −2 · Power +2', at: 0, add: 4, act: 'Use', pts: true },
+  { icon: 'i-wind', what: 'Second Wind 3', at: 0, add: 12 },
+  { icon: 'i-skill', what: 'Train → War Cry', sub: 'after Second Wind’s gold', at: 14, add: 21 },
+  { icon: 'i-level', what: 'Level 15 → Power / Speed', at: 27, add: 12 },
+  { icon: 'i-sword', what: 'Edge 15', at: 34, add: 9 },
+];
+
+/**
+ * The steps down a line. `done` are bought (ticked), `next` is lit, `stale` from there
+ * on may have moved; `forks` puts an alike step under a step; `end` closes a short path.
+ */
+function pathView(steps, { done = 0, stale = -1, forks = {}, end = '', unit = '%', scale = null, elapsed = 0 } = {}) {
+  let total = 0;
+  const max = scale ?? steps.reduce((n, s) => n + s.add, 0);
+  const bar = (from, add, w = 150) => `<span class="track" style="width:${w}px"><i class="was" style="width:${Math.round((from / max) * w)}px"></i><i class="adds" style="left:${Math.round((from / max) * w)}px;width:${Math.max(3, Math.round((add / max) * w))}px"></i></span>`;
+  const head = `<div class="prow head"><span class="label">Step</span><span></span><span class="label">What</span><span class="label">When<i class="q">?</i></span><span class="label">Gain · you then<i class="q">?</i></span><span></span></div>`;
+  const rows = steps.map((s, i) => {
+    const from = total;
+    total += s.add;
+    const isDone = i < done;
+    const isNext = i === done && stale < 0;
+    const cls = [i === 0 ? 'top' : '', i === steps.length - 1 && !end ? 'last' : '', isDone ? 'done' : '', isNext ? 'next' : '', stale >= 0 && i >= stale ? 'stale' : '', s.pts ? 'pts' : ''].join(' ');
+    const tilde = stale >= 0 && i >= stale ? '~' : '';
+    const at = Math.max(0, s.at - elapsed);
+    const when = isDone ? '<span class="when" style="color:var(--now)">✓ bought</span>' : at <= 0 ? '<span class="when now"><i class="clock"></i>now</span>' : `<span class="when">${clock(at)}${tilde}${whenText(at)}</span>`;
+    let out = `<div class="prow hit ${cls}">
+      <span class="node"><b>${isDone ? '✓' : i + 1}</b></span><i class="ico ${s.icon}"></i>
+      <span class="what">${s.what}${s.sub ? `<small>${s.sub}</small>` : ''}</span>
+      ${when}
+      <span class="climb">${bar(from, s.add)}<b>${tilde}+${s.add}${unit}<small>· ${tilde}+${total}${unit}</small></b></span>
+      <span class="act">${isDone ? '' : s.act ?? 'Show'}</span></div>`;
+    if (forks[i]) {
+      const f = forks[i];
+      out += `<div class="prow fork hit"><span class="node"><b></b></span><i class="ico ${f.icon}" style="opacity:.7"></i>
+        <span class="what">or ${f.what} <span class="tag dimtag" style="margin-left:8px">alike</span></span>
+        <span class="when">${clock(f.at)}${whenText(f.at)}</span>
+        <span class="climb">${bar(from, f.add)}<b>+${f.add}${unit}</b></span>
+        <span class="act">Follow</span></div>`;
+    }
+    return out;
+  }).join('');
+  return head + rows + (end ? `<div class="end"><i></i>${end}</div>` : '');
+}
+
+/** The path over time: the climber now flat, the path stepping up from it. */
+function chart(steps, { minutes = 60, unit = '%', label = 'deeper than now', done = 0 } = {}) {
+  const W = 260, H = 250;
+  const max = steps.reduce((n, s) => n + s.add, 0);
+  const top = Math.ceil((max * 1.15) / 10) * 10;
+  const x = (m) => Math.round((m / minutes) * W);
+  const y = (v) => Math.round(H - (v / top) * H);
+  let v = 0, d = `M0 ${y(0)}`;
+  const dots = [];
+  for (const [i, s] of steps.entries()) {
+    d += ` H${x(s.at)} V${y(v + s.add)}`;
+    v += s.add;
+    dots.push(`<circle cx="${x(s.at)}" cy="${y(v)}" r="9" fill="${i < done ? 'var(--now)' : '#14121f'}" stroke="${i < done ? 'var(--now)' : 'var(--acc)'}" stroke-width="2"/><text x="${x(s.at)}" y="${y(v) + 4}" text-anchor="middle" style="font-family:var(--pix);font-size:10px;fill:${i < done ? 'var(--night)' : 'var(--acc-hi)'}">${i < done ? '✓' : i + 1}</text>`);
+  }
+  d += ` H${W}`;
+  const grid = [0, 0.5, 1].map((f) => `<line x1="0" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="#2a2640"/>${f ? `<text x="-10" y="${y(top * f) + 5}" text-anchor="end">+${Math.round(top * f)}${unit}</text>` : ''}`).join('');
+  const ticks = [0, minutes / 2, minutes].map((m) => `<text x="${x(m)}" y="${H + 44}" text-anchor="middle">${m ? `${m} min` : 'now'}</text>`).join('');
+  return `<svg width="${W}" height="${H + 50}" viewBox="0 0 ${W} ${H + 50}">
+    <text class="lab" x="0" y="-18">You, ${label}</text>
+    ${grid}${ticks}
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#6c9bf0" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${W}" y="${y(0) + 22}" text-anchor="end" style="fill:#84abf2">as you are</text>
+    <path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3" style="filter:drop-shadow(0 0 6px rgba(255,184,74,.5))"/>
+    ${dots.join('')}
+    <text x="${W}" y="${y(max) - 16}" text-anchor="end" style="fill:var(--acc-hi);font-size:20px">+${max}${unit}</text>
+  </svg>`;
+}
+
+function pathFrame(w, h, { head = 'Garrick wakes · Push floors', sub = '<span class="head-big">In <em>the Drowned Beacon</em> · now F6.7</span>', steps = PATH, opts = {}, chartOpts = {}, summary = '5 steps · about 34 min · +58% deeper', banner = '', scn = 'scene-knight-deep.png', buttons = `${chip('Again')}${chip('Rise')}`, top = 0 } = {}) {
+  const cw = 1300;
+  const left = Math.round((w - cw) / 2);
+  return `${scene(w, h, scn)}<div class="veil deep"></div>
+    <div class="panel" style="left:${left}px;top:${24 + top}px;width:${cw}px;align-items:center;text-align:center;gap:12px">
+      <span class="small-head">${head}</span>${sub}
+    </div>
+    <div style="position:absolute;left:${left}px;width:${cw}px;top:${130 + top}px">
+      <div class="row" style="justify-content:space-between;margin-bottom:${banner ? 8 : 14}px">${views('path')}<span class="dim" style="font-size:22px">${summary}<i class="q">?</i></span></div>
+      ${banner}
+      <div style="display:flex;gap:40px;align-items:flex-start">
+        <div style="width:1000px">${pathView(steps, opts)}</div>
+        <div class="chart" style="position:relative;margin-top:56px;margin-left:10px">${chart(steps, chartOpts)}</div>
+      </div>
+    </div>
+    <div class="foot" style="position:absolute;left:${left}px;width:${cw}px;bottom:${18 + top / 2}px">
+      <span class="dim" style="font-size:17px">Each step weighed with the steps before it bought and paid<i class="q">?</i></span>
+      <span style="margin-left:auto" class="row">${buttons}</span>
+    </div>`;
+}
+
+const FRAMES = {
+  list: () => `${scene(1420, 800, 'scene-knight-deep.png')}<div class="veil deep"></div>
+    <div class="panel" style="left:110px;top:24px;width:1200px;align-items:center;text-align:center;gap:12px">
+      <span class="small-head">Garrick wakes · Push floors</span><span class="head-big">In <em>the Drowned Beacon</em> · now F6.7</span>
+    </div>
+    <div style="position:absolute;left:85px;width:1250px;top:130px">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row" style="gap:18px">${views('list', '<small>≈ 40 s more</small>')}
+          <div class="sorts"><span class="sort hit on">◆ Best value</span><span class="sort hit">◷ Soonest</span><span class="sort hit">▲ Biggest</span></div></div>
+        <div class="chips small">${chip('All <small>8</small>', true)}${chip('Skills <small>4</small>')}${chip('Gear <small>2</small>')}</div>
+      </div>
+      ${listView()}
+      <div class="foot"><span class="dim" style="font-size:17px">Each weighed on its own, against you now<i class="q">?</i></span><span style="margin-left:auto" class="row">${chip('Again')}${chip('Rise')}</span></div>
+    </div>
+    ${callout(1, 960, 40, 'New: the switch. The list is what is built; “Path” weighs the steps after it on a tap. It says what that costs to think before you tap.', 330)}`,
+
+  calc: () => `${scene(1420, 800, 'scene-knight-deep.png')}<div class="veil"></div>
+    <div class="panel" style="left:420px;top:36px;width:580px;align-items:center;text-align:center;gap:14px">
+      <span class="small-head">Step 3 of 5</span>
+      <div class="row" style="gap:14px"><span class="soft" style="font-size:40px">After Second Wind 3?</span></div>
+      <div class="row" style="gap:10px;font-size:22px;color:var(--dim)">
+        <i class="ico i-points"></i><span style="color:var(--now)">✓</span><span>→</span><i class="ico i-wind"></i><span style="color:var(--now)">✓</span><span>→</span>
+        <span style="color:var(--acc-hi)">War Cry +21%</span><span class="tag">Best so far</span>
+      </div>
+    </div>
+    <div style="position:absolute;left:400px;right:440px;bottom:0;height:150px;background:linear-gradient(rgba(7,6,13,0),rgba(7,6,13,.85) 35%)"></div>
+    <div style="position:absolute;left:400px;right:440px;bottom:18px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between;white-space:nowrap;font-family:var(--pix);font-size:11px;letter-spacing:2px;text-transform:uppercase">
+        <span style="color:var(--now)">List ✓</span><span style="color:var(--now)">Step 2 ✓</span><span style="color:var(--acc);text-shadow:var(--glow)">Step 3</span><span style="color:#5d5784">Step 4</span><span style="color:#5d5784">Step 5</span>
+      </div>
+      <i style="height:4px;background:#2a2640;display:block;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:48%;background:var(--acc)"></i></i>
+      <div class="row" style="justify-content:space-between"><span class="dim">≈ 22 s left</span><span class="chip hit" style="color:var(--acc)">Wake ▸ path so far</span></div>
+    </div>
+    ${callout(1, 60, 120, 'The same screen as now: the ghosts climb, the vision names what is being weighed. The stages are the steps; the list is already done.', 320)}
+    ${callout(2, 1000, 560, 'Waking early keeps the steps finished so far: a path of two is still a path.', 280)}`,
+
+  path: () => pathFrame(1420, 800)
+    + callout(1, 180, 610, 'Weighed with Second Wind bought and paid: it adds 21% here against 19% alone, and comes at 14 min, not 12, because Second Wind took gold first.', 330)
+    + callout(2, 1080, 600, 'Same path over time: what you would have, and when, if you follow it.', 260),
+
+  fork: () => pathFrame(1420, 800, { opts: { forks: { 2: { icon: 'i-shield', what: 'Train → Unbroken', at: 14, add: 18 } } } })
+    + callout(1, 520, 640, '“Alike”: luck cannot tell these two apart. The path follows War Cry; Follow weighs steps 4 and 5 again with Unbroken instead (≈ 15 s).', 340),
+
+  xp: () => pathFrame(1420, 800, {
+    head: 'Maren wakes · More XP',
+    sub: '<span class="head-big">Farm <em>the Twin Fangs</em> · 3.1k XP/min</span>',
+    scn: 'scene-spellwright-deep.png',
+    steps: [
+      { icon: 'i-level', what: 'Level 12 → Wisdom', at: 0, add: 11 },
+      { icon: 'i-ember', what: 'Ember Glyph 4', at: 6, add: 7 },
+      { icon: 'i-book', what: 'Train → Wildfire', sub: 'two trainings', at: 19, add: 15 },
+    ],
+    opts: { end: 'Nothing after Wildfire is surely better within 2 hours: meditate again once you have it.' },
+    chartOpts: { label: 'more XP than now' },
+    summary: '3 steps · about 19 min · +33% XP',
+  }) + callout(1, 300, 470, 'The path ends where luck can no longer tell. No step is shown that the search could not stand behind.', 320),
+
+  kept: () => pathFrame(1420, 800, {
+    head: 'Your path · 18 min ago · Push floors',
+    sub: '<div class="row" style="gap:16px"><span class="tag now" style="font-family:var(--body);font-size:20px;letter-spacing:0;text-transform:none;padding:6px 12px">On the path · 2 of 5 bought</span></div>',
+    opts: { done: 2, elapsed: 18 }, chartOpts: { done: 2 },
+    summary: 'Next: War Cry · ready now',
+  }) + callout(1, 180, 610, 'What you bought is ticked; the next step is lit, with its wait from now. No need to meditate again while you stay on the path.', 330),
+
+  off: () => pathFrame(1420, 800, {
+    head: 'Your path · 18 min ago · Push floors',
+    sub: '<div class="row" style="gap:16px"><span class="tag dimtag" style="font-family:var(--body);font-size:20px;letter-spacing:0;text-transform:none;padding:6px 12px">Since: Second Wind 3 · Facing 15</span></div>',
+    steps: PATH.map((s, i) => (i === 2 ? { ...s, at: 24 } : s)),
+    opts: { done: 2, stale: 2, elapsed: 18 }, chartOpts: { done: 2 },
+    summary: '2 of 5 bought · 1 off the path',
+    banner: '<div class="banner" style="margin-bottom:8px"><span>Off the path: <b style="font-weight:400;color:#fff">Facing 15</b>. Steps 3 to 5 were weighed without it, and its gold came out of War Cry’s.</span><span class="solid hit" style="margin-left:auto;height:44px">Again from here</span></div>',
+    buttons: `${chip('Rise')}`,
+  }) + callout(1, 180, 610, 'The rest is still shown, marked ~, since it is likely still close. Again from here weighs a new path on the climber as they are now.', 330),
+
+  'path-hd': () => pathFrame(1669, 939, { top: 30, opts: { forks: { 2: { icon: 'i-shield', what: 'Train → Unbroken', at: 14, add: 18 } } } }),
+};
+
+for (const box of document.querySelectorAll('.fit[data-frame]')) {
+  const w = +box.dataset.w, h = +box.dataset.h;
+  box.style.aspectRatio = `${w} / ${h}`;
+  box.innerHTML = `<div class="frame" style="width:${w}px;height:${h}px">${FRAMES[box.dataset.frame]()}</div>`;
+}
+document.getElementById('hits').addEventListener('change', (e) => document.body.classList.toggle('show-hits', e.target.checked));
+const fit = () => document.querySelectorAll('.fit').forEach((b) => { const f = b.querySelector('.frame'); f.style.transform = `scale(${b.clientWidth / +b.dataset.w})`; });
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

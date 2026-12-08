@@ -59,6 +59,11 @@ decisions log below current with every step, and commit it with the step.
   narrowed by kind on the answer. Looked at with bot saves at 1420x800,
   1920x1080 and 1024x768, all three goals. Next, when the owner asks: aiming
   at a specific upgrade.
+- 2026-12-08: the owner asked for a path (the next few upgrades in order, to
+  follow without meditating after each). Drafted as its own spec,
+  `docs/specs/meditation-path.md`, with mockups in `path.html` here: a small
+  Engine B built on `searchUpgrades`, each step weighed with the ones before
+  it bought and paid.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).
