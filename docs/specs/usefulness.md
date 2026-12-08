@@ -82,10 +82,12 @@ answers a different question: not how fast, but what is worth having.
   climbs the suite never plays otherwise, and counts only if it holds there.
   An option none of whose uses hold is **unconfirmed**, a finding.
 - **U11 (Must)** A run can be narrowed to a few options (`--only`), to try a
-  change to one option in minutes. Each is weighed beside the options of its
-  kind that can beat it (those ready no later), so its verdict is the one a
-  full run would give on the same dice (tested), and only the classes that
-  have it are played.
+  change to one option in minutes. Where it gains something, each is weighed
+  beside the options of its kind that can beat it (those ready no later);
+  where it gains nothing it has no use whatever they do. So its verdict is
+  the one a full run would give on the same dice (tested), and only the
+  classes that have it are played. Iron Will alone: 6 minutes on four cores
+  (a full run, 37), with the same verdict.
 
 ## Where it goes in the code
 

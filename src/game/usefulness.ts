@@ -157,10 +157,11 @@ export interface WeighOptions {
   /** The first climb's number: 0 for the suite's own dice, `USEFUL.fresh` for fresh ones. */
   from?: number;
   /**
-   * Weigh only these options, each beside the options of its kind ready no
-   * later (the only ones that can beat it). Their rows are what weighing
-   * everything gives, apart from `reasons`, which are left empty: those also
-   * need the options that come later.
+   * Weigh only these options, each, where it gains something, beside the
+   * options of its kind ready no later (the only ones that can beat it).
+   * Where it gains something its row is what weighing everything gives,
+   * apart from `reasons`, which are left empty (those also need the options
+   * that come later); where it does not, `dominatedBy` is left empty too.
    */
   only?: string[];
 }
@@ -314,21 +315,38 @@ export function weigh(s: Situation, climbs: number, { from = 0, only }: WeighOpt
   const asked = waits.filter((x) => !only || only.includes(x.o.key));
   const out = asked.filter((x) => x.wait === null).map((x) => x.o.key);
   const ready = asked.filter((x) => x.wait !== null);
-  // Narrowed: each option asked for, and those of its kind ready no later, which are all that can beat it.
-  const chosen = waits.filter((x) => x.wait !== null && (ready.includes(x) || ready.some((t) => t.o.kind === x.o.kind && x.wait! <= t.wait!)));
-  const played: { o: Option; tally: Tally; wait: number; save: Save }[] = chosen.map(({ o, wait }) => {
-    const copy = JSON.parse(JSON.stringify(save)) as Save;
-    o.apply(copy);
-    return { o, tally: play(copy, 0), wait: wait!, save: copy };
-  });
-  for (let round = 1; round < USEFUL.rounds; round++) {
-    const unsettled = played.filter((p) => {
-      const g = gainOver(p.tally, start, s.goal);
-      return g.gain - USEFUL.sure * g.error <= 0 && g.gain + USEFUL.sure * g.error > 0;
+
+  type Played = { o: Option; tally: Tally; wait: number; save: Save };
+  const played: Played[] = [];
+  const unsure = (p: Played) => {
+    const g = gainOver(p.tally, start, s.goal);
+    return g.gain - USEFUL.sure * g.error <= 0 && g.gain + USEFUL.sure * g.error > 0;
+  };
+  // Play options, then each luck cannot yet call more than nothing again on more dice. Whether one is played again
+  // depends only on it and the climber, so playing them in groups gives each the tally playing all at once would.
+  const playAll = (xs: typeof waits) => {
+    const group = xs.map(({ o, wait }): Played => {
+      const copy = JSON.parse(JSON.stringify(save)) as Save;
+      o.apply(copy);
+      return { o, tally: play(copy, 0), wait: wait!, save: copy };
     });
-    if (!unsettled.length) break;
-    if (start.climbs < (round + 1) * climbs) start = merge(start, play(save, round * climbs));
-    for (const p of unsettled) p.tally = merge(p.tally, play(p.save, round * climbs));
+    for (let round = 1; round < USEFUL.rounds; round++) {
+      const unsettled = group.filter(unsure);
+      if (!unsettled.length) break;
+      if (start.climbs < (round + 1) * climbs) start = merge(start, play(save, round * climbs));
+      for (const p of unsettled) p.tally = merge(p.tally, play(p.save, round * climbs));
+    }
+    played.push(...group);
+  };
+  playAll(ready);
+  // Narrowed: an option that gains nothing surely has no use whatever else does, so only where one asked for gains
+  // something are the options of its kind ready no later played, which are all that can beat it.
+  if (only) {
+    const gaining = played.filter((p) => {
+      const g = gainOver(p.tally, start, s.goal);
+      return g.gain - USEFUL.sure * g.error > 0;
+    });
+    playAll(waits.filter((x) => x.wait !== null && !ready.includes(x) && gaining.some((t) => t.o.kind === x.o.kind && x.wait! <= t.wait)));
   }
   const [startFigure] = goalFigure(summarize(start), s.goal);
   const of = Math.max(1e-9, Math.abs(startFigure));

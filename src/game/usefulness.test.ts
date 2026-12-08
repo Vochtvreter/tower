@@ -135,7 +135,12 @@ describe('the usefulness suite', () => {
     const only = ['skill:ironwill', 'rank:sigil', 'point:speed'];
     const narrow = weigh(situation, 8, { only });
     expect(narrow.rows.map((r) => r.key)).toEqual(w.rows.filter((r) => only.includes(r.key)).map((r) => r.key));
-    for (const r of narrow.rows) expect({ ...r, reasons: [] }).toEqual({ ...w.rows.find((x) => x.key === r.key)!, reasons: [] });
+    for (const r of narrow.rows) {
+      const full = w.rows.find((x) => x.key === r.key)!;
+      // Where it gains nothing surely, its rivals are not played: it has no use either way.
+      expect({ ...r, reasons: [] }).toEqual({ ...full, reasons: [], dominatedBy: r.positive ? full.dominatedBy : [] });
+    }
+    expect(narrow.rows.some((r) => r.positive)).toBe(true);
     // An option the climber cannot buy here: nothing is played.
     expect(weigh(situation, 8, { only: ['tier:nothing'] })).toMatchObject({ rows: [], out: [], start: 0 });
 
