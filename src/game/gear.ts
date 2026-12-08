@@ -235,7 +235,8 @@ export function canPay(c: Pick<Character, 'mats'>, k: number, kind: MatKind): nu
   return paidWith(k, kind).reduce((n, [m, rate]) => n + Math.floor((c.mats[m] ?? 0) / rate), 0);
 }
 
-function pay(c: Character, k: number, kind: MatKind, n: number) {
+/** Take `n` of band `k`'s material of a kind from what the climber carries, the band's own first, then what stands in for it (`paidWith`). */
+export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number): void {
   let left = n;
   for (const [m, rate] of paidWith(k, kind)) {
     const take = Math.min(left, Math.floor((c.mats[m] ?? 0) / rate));
@@ -280,8 +281,8 @@ export function buyRank(g: Game, lineId: string): boolean {
   const c = hero(g);
   const line = lineOf(c.classId, lineId)!;
   const next = nextRank(c, lineId)!;
-  if (next.rares > 0) pay(c, next.band, 'rare', next.rares);
-  pay(c, next.band, line.role, next.n);
+  if (next.rares > 0) payMats(c, next.band, 'rare', next.rares);
+  payMats(c, next.band, line.role, next.n);
   g.save.gold -= next.gold;
   c.ranks[lineId] = next.rank;
   return true;
@@ -308,7 +309,7 @@ export function tierUp(g: Game, piece: Piece): boolean {
   if (tierProblem(g, piece)) return false;
   const c = hero(g);
   const tier = tierOf(c, piece) + 1;
-  pay(c, tier, 'boss', tierCost(tier).n);
+  payMats(c, tier, 'boss', tierCost(tier).n);
   c.tiers = { ...c.tiers, [piece]: tier };
   return true;
 }

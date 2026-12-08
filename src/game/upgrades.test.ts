@@ -6,9 +6,11 @@ import {
   WEIGH_ALL,
   changedSince,
   boughtSince,
+  buyImagined,
   buyRank,
   chooseClass,
   costOf,
+  earn,
   enterTower,
   hero,
   holdings,
@@ -153,6 +155,52 @@ describe('upgrades as data', () => {
       expect(boughtSince(up, g.save.chars.knight, bought.chars.knight), upgradeKey(up)).toBe(true);
       expect(boughtSince(up, g.save.chars.knight, g.save.chars.knight)).toBe(false);
     }
+  });
+
+  it('pays for an imagined upgrade just as buying it does', () => {
+    const cases: [Upgrade, (g: Game) => void][] = [
+      [{ kind: 'level' }, (g) => void levelUp(g)],
+      [{ kind: 'rank', line: 'edge' }, (g) => void buyRank(g, 'edge')],
+      [{ kind: 'tier', piece: 'weapon' }, (g) => void tierUp(g, 'weapon')],
+      [{ kind: 'skill', skill: 'cleave' }, (g) => (train(g), rankUp(g, 'cleave'))],
+      [
+        { kind: 'alter', skill: alterationsOf('cleave')[0].id },
+        (g) => {
+          for (let i = 0; i < alterationsOf('cleave')[0].cost!; i++) train(g);
+          learn(g, alterationsOf('cleave')[0].id);
+        },
+      ],
+    ];
+    for (const [up, buy] of cases) {
+      const g = atGate();
+      rich(g);
+      // A later tower's material stands in for the first band's, as when buying.
+      const c = hero(g);
+      c.mats[TOWER_MATS.crooked.offense] = 1;
+      const bought = copy(g.save);
+      buy({ save: bought, run: null });
+      const paid = copy(g.save);
+      buyImagined(paid, up);
+      const state = (s: Save) => {
+        const k = s.chars.knight;
+        return JSON.stringify([k.level, k.ranks, k.tiers, k.skillRanks, k.skills, k.trained, k.xp, s.gold, k.mats]);
+      };
+      expect(state(paid), upgradeKey(up)).toBe(state(bought));
+    }
+  });
+
+  it('earns what a climb brings in the minutes waited', () => {
+    const g = atGate();
+    const c = hero(g);
+    c.xp = 10;
+    g.save.gold = 5;
+    c.mats = { iron: 1 };
+    earn(g.save, { xpPerMinute: 100, goldPerMinute: 20, matsPerMinute: { iron: 0.5, hide: 2 } }, 3);
+    expect(c.xp).toBe(310);
+    expect(g.save.gold).toBe(65);
+    expect(hero(g).mats).toEqual({ iron: 2.5, hide: 6 });
+    earn(g.save, { xpPerMinute: 100, goldPerMinute: 20, matsPerMinute: {} }, 0);
+    expect(hero(g).xp).toBe(310);
   });
 
   it('forecasts an imagined upgrade the same as the save with it bought', () => {

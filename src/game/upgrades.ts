@@ -10,7 +10,7 @@ import type { MatKind } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, pieceCap, tierCost, tierOf, tiersOf } from './gear';
+import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, payMats, pieceCap, tierCost, tierOf, tiersOf } from './gear';
 
 /**
  * Something the climber could buy. A skill rank or an alteration includes
@@ -249,6 +249,33 @@ export function imagine(save: Save, up: Upgrade): void {
       break;
     }
   }
+}
+
+/**
+ * Imagine an upgrade bought and paid for, on this save (a copy: it is
+ * changed): `imagine`, and its price (`costOf`) taken from what the climber
+ * holds, as buying it would. Meditation's path pays each step so the next
+ * one waits for what it spent. What is short is taken down to none: a path
+ * pays a step only once it has waited for it.
+ */
+export function buyImagined(save: Save, up: Upgrade): void {
+  const c = save.chars[save.classId!];
+  const cost = costOf(up, c);
+  imagine(save, up);
+  c.xp = Math.max(0, c.xp - cost.xp);
+  save.gold = Math.max(0, save.gold - cost.gold);
+  for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind)));
+}
+
+/** What `minutes` of climbing at a climb's income adds to what the climber holds, on this save (a copy: it is changed). */
+export function earn(save: Save, income: Income, minutes: number): void {
+  if (!(minutes > 0)) return;
+  const c = save.chars[save.classId!];
+  c.xp += income.xpPerMinute * minutes;
+  save.gold += income.goldPerMinute * minutes;
+  const mats = { ...c.mats };
+  for (const [m, rate] of Object.entries(income.matsPerMinute)) mats[m] = (mats[m] ?? 0) + rate * minutes;
+  c.mats = mats;
 }
 
 /**

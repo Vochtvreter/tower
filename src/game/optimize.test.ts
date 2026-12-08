@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from './forecast';
-import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchUpgrades } from './optimize';
+import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchTree, searchUpgrades } from './optimize';
+import type { SearchStep, TreeResult, Want } from './optimize';
 import type { Upgrade } from './sim';
-import { boonAt } from './sim';
+import { boonAt, costOf, holdings, upgradeKey, waitFor } from './sim';
 import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
-import type { Game } from './types';
+import type { Character, Game, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
-import { TOWER_ORDER } from './data';
+import { TOWER_MATS, TOWER_ORDER, xpToNext } from './data';
 
 const sum = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
 
@@ -280,3 +281,150 @@ describe('upgrade search', () => {
   }, 60_000);
 });
 
+
+describe('the path and the tree', () => {
+  /** A knight at the gate who can pay for anything now, so every wait is none. */
+  function richAt(level: number): Game {
+    const g = atGate(level);
+    const c = hero(g);
+    g.save.gold = 1e9;
+    c.xp = 1e9;
+    for (const t of Object.values(TOWER_MATS)) for (const m of Object.values(t)) c.mats[m] = 1e4;
+    return g;
+  }
+  const shared = (n: number) => ((n * 7919) % 13) - 6;
+  /** Climbs on their own dice, each a minute long, ending at `depth(n)`, earning `xp` a minute. */
+  const onDice = (from: number, climbs: number, depth: (n: number) => number, xp = 0): Tally => {
+    const t: Tally = { towerId: 'crooked', climbs, clears: 0, depth: [0, 0], seconds: [60 * climbs, 3600 * climbs], gold: [0, 0], xp: [xp * climbs, 0], elapsed: 60 * climbs, ends: [climbs], mats: {} };
+    t.each = Array.from({ length: climbs }, (_, i) => [from + i, depth(from + i), xp, 0, 60]);
+    t.depth = [t.each.reduce((x, c) => x + c[1], 0), t.each.reduce((x, c) => x + c[1] ** 2, 0)];
+    return t;
+  };
+  const key = (u?: Upgrade | null) => (u ? (u.kind === 'level' ? 'level' : upgradeKey(u)) : '');
+
+  /**
+   * A made-up tower where each upgrade is worth less each time it is bought: Edge 3
+   * rooms, then 1.5, then 1; a level 2.1, then 1.05; Cleave 1.2, then 0.6. Anything
+   * else is worth nothing. What a save has bought is counted against `g`'s climber.
+   */
+  function world(g: Game) {
+    const c0 = JSON.parse(JSON.stringify(hero(g))) as Character;
+    const base: Record<string, number> = { 'rank:edge': 3, level: 2.1, 'skill:cleave': 1.2 };
+    const count = (c: Character, k: string) => (k === 'level' ? c.level - c0.level : k === 'rank:edge' ? (c.ranks.edge ?? 0) - (c0.ranks.edge ?? 0) : (c.skillRanks.cleave ?? 0) - (c0.skillRanks.cleave ?? 0));
+    const worth = (c: Character) => Object.entries(base).reduce((x, [k, b]) => x + Array.from({ length: count(c, k) }, (_, i) => b / (i + 1)).reduce((a, v) => a + v, 0), 0);
+    return (w: Want, save: Save, xp = 0) => {
+      const c = save.chars.knight;
+      const k = key(w.upgrade);
+      const own = base[k] ? base[k] / (count(c, k) + 1) : 0;
+      return onDice(w.from, w.climbs, (n) => 5 + shared(n) + worth(c) + own, xp);
+    };
+  }
+  /** Play a search against the world, each want on the save its step names. */
+  function play<T>(g: Game, search: Generator<SearchStep, T, Tally[]>, tally = world(g)) {
+    let step = search.next([]);
+    let climbs = 0;
+    while (!step.done) {
+      const on = step.value.save ?? g.save;
+      climbs += step.value.wants.reduce((n, w) => n + w.climbs, 0);
+      step = search.next(step.value.wants.map((w) => tally(w, on)));
+    }
+    return { result: step.value, climbs };
+  }
+  const listOf = (g: Game, ups: Upgrade[]) => {
+    const c = hero(g);
+    const have = holdings(g.save);
+    return play(g, searchUpgrades(0, c.points, ups, { points: false, waitOf: (u, i) => waitFor(costOf(u, c), have, i), needOf: () => null })).result;
+  };
+  const ups: Upgrade[] = [{ kind: 'level' }, { kind: 'rank', line: 'edge' }, { kind: 'skill', skill: 'cleave' }];
+  const keys = (t: TreeResult, b: number) => t.branches[b].nodes.map((i) => key(t.nodes[i].up));
+
+  it('takes the best step by value, then weighs again with it bought, five steps', () => {
+    const g = richAt(6);
+    const list = listOf(g, ups);
+    const { result: path } = play(g, searchTree(g.save, hero(g).points, list, { width: 1 }));
+    expect(path.branches).toHaveLength(1);
+    expect(keys(path, 0)).toEqual(['rank:edge', 'level', 'rank:edge', 'skill:cleave', 'level']);
+    expect(path.branches[0].end).toBe('steps');
+    // Each step adds what it is worth on the climber a step on, and the totals add up.
+    const adds = path.branches[0].nodes.map((i) => path.nodes[i].adds);
+    [3, 2.1, 1.5, 1.2, 1.05].forEach((v, i) => expect(adds[i]).toBeCloseTo(v));
+    expect(path.nodes[path.branches[0].nodes[4]].total).toBeCloseTo(8.85);
+    // Paid for now, every step is now; the names count the steps before ("Edge 2" after Edge 1).
+    expect(path.branches[0].nodes.every((i) => path.nodes[i].when === 0)).toBe(true);
+    expect(path.nodes[path.branches[0].nodes[2]].name).toBe(`Edge ${(hero(g).ranks.edge ?? 0) + 2}`);
+    expect(path.trunk).toBeNull();
+    expect(path.searches).toBe(4);
+  }, 30_000);
+
+  it('grows the best first steps side by side, and joins a branch to one that bought the same', () => {
+    const g = richAt(6);
+    const list = listOf(g, ups);
+    const { result: tree } = play(g, searchTree(g.save, hero(g).points, list, { width: 3 }));
+    expect(tree.branches.map((b) => key(tree.nodes[b.nodes[0]].up))).toEqual(['rank:edge', 'level', 'skill:cleave']);
+    expect(keys(tree, 0)).toEqual(['rank:edge', 'level', 'rank:edge', 'skill:cleave', 'level']);
+    // A level then Edge is Edge then a level: the same climber, joined, not weighed again.
+    expect(keys(tree, 1)).toEqual(['level', 'rank:edge']);
+    expect(tree.branches[1].end).toBe('join');
+    expect(tree.nodes[tree.branches[1].nodes[1]].joins).toBe(tree.branches[0].nodes[1]);
+    // Cleave first catches up with the same four buys and joins too.
+    expect(keys(tree, 2)).toEqual(['skill:cleave', 'rank:edge', 'level', 'rank:edge']);
+    expect(tree.branches[2].end).toBe('join');
+    expect(tree.searches).toBe(4 + 1 + 3);
+    // A joined branch goes on as the one it joins, and the best over time is the one that gains first.
+    expect(tree.branches[1].curve.at(-1)![1]).toBeCloseTo(8.85);
+    // Everything is paid for now, so every branch holds its whole gain from the start: a tie, and the first wins.
+    expect(tree.branches[2].area).toBeCloseTo(tree.branches[0].area);
+    expect(tree.best).toBe(0);
+  }, 30_000);
+
+  it('reuses the searches a path ran for the same climber', () => {
+    const g = richAt(6);
+    const list = listOf(g, ups);
+    const cache = new Map();
+    const path = play(g, searchTree(g.save, hero(g).points, list, { width: 1, cache }));
+    const tree = play(g, searchTree(g.save, hero(g).points, list, { width: 3, cache }));
+    const fresh = play(g, searchTree(g.save, hero(g).points, list, { width: 3 }));
+    expect(tree.climbs).toBeLessThan(fresh.climbs);
+    expect(tree.climbs + path.climbs).toBe(fresh.climbs);
+    expect(JSON.stringify(tree.result)).toBe(JSON.stringify(fresh.result));
+  }, 30_000);
+
+  it('waits for each step with what the steps before spent, earning at the pace of the climber before it', () => {
+    // Only levels can be had (nothing else is paid for here), and a climb earns 1000 experience a minute.
+    const g = atGate(6);
+    const c = hero(g);
+    c.xp = 0;
+    g.save.gold = 0;
+    c.mats = {};
+    const tally = world(g);
+    const xp = (w: Want, save: Save) => tally(w, save, 1000);
+    const have = holdings(g.save);
+    const list = play(g, searchUpgrades(0, c.points, [{ kind: 'level' }], { points: false, waitOf: (u, i) => waitFor(costOf(u, c), have, i), needOf: () => null }), xp).result;
+    const { result: path } = play(g, searchTree(g.save, c.points, list, { width: 1, steps: 3 }), xp);
+    const whens = path.branches[0].nodes.map((i) => path.nodes[i].when);
+    const need = [xpToNext(6), xpToNext(7), xpToNext(8)].map((x) => x / 1000);
+    expect(whens[0]).toBeCloseTo(need[0]);
+    expect(whens[1]).toBeCloseTo(need[0] + need[1]);
+    expect(whens[2]).toBeCloseTo(need[0] + need[1] + need[2]);
+  }, 30_000);
+
+  it('starts every branch with the point move the list found, and stops where nothing more is surely better', () => {
+    const g = richAt(6);
+    const list = listOf(g, [{ kind: 'rank', line: 'edge' }]);
+    const moved = { ...hero(g).points, power: hero(g).points.power + 1, health: hero(g).points.health - 1 };
+    const withPoints = { ...list, points: { points: moved, best: { ...list.start, depth: list.start.depth + 0.5 }, start: list.start, better: true, tried: 1 } };
+    // A world where only Edge is worth anything, and only twice.
+    const edge0 = hero(g).ranks.edge ?? 0;
+    const twice = (w: Want, save: Save) => {
+      const edges = (save.chars.knight.ranks.edge ?? 0) - edge0 + (w.upgrade && key(w.upgrade) === 'rank:edge' ? 1 : 0);
+      return onDice(w.from, w.climbs, (n) => 5 + shared(n) + [0, 3, 4.5][Math.min(edges, 2)]);
+    };
+    const { result: path } = play(g, searchTree(g.save, hero(g).points, withPoints, { width: 1 }), twice);
+    expect(path.trunk).not.toBeNull();
+    expect(path.nodes[path.trunk!].points).toEqual(moved);
+    expect(path.nodes[path.trunk!].adds).toBeCloseTo(0.5);
+    expect(keys(path, 0)).toEqual(['rank:edge', 'rank:edge']);
+    expect(path.branches[0].end).toBe('luck');
+    expect(path.nodes[path.branches[0].nodes[1]].total).toBeCloseTo(0.5 + 4.5);
+  }, 30_000);
+});

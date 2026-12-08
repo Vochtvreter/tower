@@ -8,9 +8,9 @@
 import { POINTS_PER_LEVEL, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, hero, pointsAfter, towerOpen, upgradeKey, upgradesOf } from './sim';
+import { WEIGH_ALL, buyImagined, costOf, earn, hero, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
-import type { Build, Game, PointId, Save } from './types';
+import type { Build, Character, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
 
 /**
@@ -98,6 +98,8 @@ export interface SearchStep {
   progress: [from: number, to: number];
   /** Builds tried so far. */
   tried: number;
+  /** The save the wants are played on, when it is not the one the search was started on (a step of a path: `searchTree`). */
+  save?: Save;
 }
 
 export interface SearchResult {
@@ -369,6 +371,10 @@ export interface PlanResult {
   /** The points search on the climber as they are, when the points were weighed. */
   points: SearchResult | null;
   tried: number;
+  /** What a climb of the climber as they are earns a minute (what every wait is worked out from). */
+  income: Income;
+  /** Minutes a climb of the climber as they are takes, the gate counted. */
+  climbMinutes: number;
 }
 
 export interface PlanOptions extends SearchOptions {
@@ -610,7 +616,7 @@ export function* searchUpgrades(budget: number, start: Points, candidates: Upgra
       points = better ? { points: points.points, best, start: startF, better, tried: trials.seen.size } : { points: start, best: startF, start: startF, better: false, tried: trials.seen.size };
     } else points = { points: start, best: startF, start: startF, better: false, tried: trials.seen.size };
   }
-  return { start: startF, rows, out, points, tried: trials.seen.size };
+  return { start: startF, rows, out, points, tried: trials.seen.size, income, climbMinutes: minutesPerClimb };
 }
 
 /**
@@ -644,7 +650,8 @@ export function playNow<T>(save: Save, towerId: string, search: Generator<Search
   let step = search.next([]);
   while (!step.done) {
     const wants = step.value.wants;
-    step = search.next(wants.map((w) => simulate(save, { towerId, build: { points: w.points }, upgrade: w.upgrade, from: w.from, climbs: w.climbs })));
+    const on = step.value.save ?? save;
+    step = search.next(wants.map((w) => simulate(on, { towerId, build: { points: w.points }, upgrade: w.upgrade, from: w.from, climbs: w.climbs })));
   }
   return step.value;
 }
@@ -671,4 +678,336 @@ export function meditationProblem(g: Game, weigh: WeighChoices = WEIGH_ALL): str
   const points = weigh.weigh.points && searchBudget(g) > 0;
   if (!points && upgradesOf(g.save, weigh).length === 0) return 'Nothing to weigh yet.';
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* The path and the tree                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Meditation's path and tree (docs/specs/meditation-path.md): the next few
+ * upgrades in order, each weighed on the climber with every step before it
+ * bought and paid. The list weighs every upgrade on its own against the
+ * climber now; a step here is the list's search run again on the climber a
+ * step on (`searchUpgrades` on a copy of the save with the earlier steps
+ * bought, `buyImagined`), so its gain counts the steps before it, and its
+ * wait what they spent and what was earned meanwhile (`earn`).
+ *
+ * The path is one branch, each step the best by value (gain a minute waited)
+ * that is surely better. The tree is `TREE_WIDTH` branches, one for each of
+ * the list's best first steps, grown the same way side by side; two branches
+ * that have bought the same things are the same climber from there on, so the
+ * later one joins the earlier and is not weighed again. Branches are compared
+ * over the same span (`TREE_SPAN`) by the gain they hold minute by minute, so
+ * one that gets there in the end but starts slow comes second. The point move
+ * the list found, if any, comes first in every branch: it is free and now.
+ *
+ * Like the other searches, this only asks for climbs; each step it yields
+ * says which save its climbs are played on (`SearchStep.save`).
+ */
+
+/** Steps a path or a branch has at most, the point move counted. */
+export const PATH_STEPS = 5;
+/** Branches of the tree: the list's best first steps. */
+export const TREE_WIDTH = 5;
+/** Minutes of climbing past which a step is not waited for: the path ends there. */
+export const PATH_HORIZON = 120;
+/** Minutes over which branches are compared. */
+export const TREE_SPAN = 45;
+/** Upgrades a step carries on from the search before it, the most worth first; the ones the step opened are added. */
+const PATH_CARRY = 8;
+
+/** An upgrade with its name on the climber it is bought by ("Edge 16", "Level 15") and the trainings it takes first. */
+export interface Named {
+  up: Upgrade;
+  name: string;
+  trains: number;
+}
+
+/** One step of a path or a branch. */
+export interface TreeNode {
+  /** The upgrade bought; null for the point move. */
+  up: Upgrade | null;
+  /** The point move's points, for the point move. */
+  points?: Points;
+  /** Its name on the climber the step before it, and the trainings it takes first. */
+  name: string;
+  trains: number;
+  /** The node before it, or -1 for the first. */
+  parent: number;
+  /** Minutes from now until it can be bought, each step before it bought as soon as it could be. */
+  when: number;
+  /** What it adds on the goal over the climber the step before (rooms, or XP or gold a minute), and how far luck could move that. */
+  adds: number;
+  error: number;
+  /** What the steps up to it add on the goal over the climber now. */
+  total: number;
+  /** For a level: the other places for its point that luck cannot tell from its own. */
+  alike?: PointId[];
+  /** The next best upgrade in its place, when luck cannot tell the two apart by value. */
+  rival?: Named;
+  /** Set when it has bought the same things as an earlier node: the branch goes on as that one does. */
+  joins?: number;
+  /** The branch it is on (its index in `branches`), or -1 for the point move. */
+  branch: number;
+}
+
+/** A branch: its steps in order (the point move left out), why it ended, and the goal over time. */
+export interface TreeBranch {
+  nodes: number[];
+  /** Why it has no more steps: all taken, nothing more surely better, nothing within `PATH_HORIZON`, joined another, or not weighed yet (woken early). */
+  end: 'steps' | 'luck' | 'horizon' | 'join' | 'open';
+  /** The goal over time: [minutes from now, gain over the climber now], a step at each buy (a joined branch goes on as the one it joins). */
+  curve: [number, number][];
+  /** The gain held over the span, minute by minute: what ranks the branches. */
+  area: number;
+}
+
+/** A path (one branch) or a tree (one branch for each of the best first steps). */
+export interface TreeResult {
+  nodes: TreeNode[];
+  /** The point move every branch starts with, if the list found one. */
+  trunk: number | null;
+  branches: TreeBranch[];
+  /** The branch with the most gain over the span. */
+  best: number;
+  /** Minutes the branches are compared over. */
+  span: number;
+  /** The goal's figure for the climber now, which every gain is a share of. */
+  start: number;
+  /** Steps grown past the first (each a search, or one already run for the same climber). */
+  searches: number;
+  /** Searches it expects to run in all, for the progress shown while it runs. */
+  planned: number;
+  /** The node whose next step is being weighed, while it runs. */
+  growing: number | null;
+}
+
+/** What the list found, as a path starts from it. */
+export type ListPlan = Pick<PlanResult, 'start' | 'rows' | 'points' | 'income' | 'climbMinutes'>;
+
+export interface TreeOptions extends SearchOptions {
+  /** Branches: 1 for the path, `TREE_WIDTH` for the tree. */
+  width: number;
+  steps?: number;
+  horizon?: number;
+  span?: number;
+  /** Searches already run, by what was bought (`boughtKey`): a path and a tree on the same climber share them. */
+  cache?: Map<string, PlanResult>;
+}
+
+/** A key for what a branch has bought, in any order: the same climber has the same key. */
+export function boughtKey(ups: Upgrade[]): string {
+  return ups.map(upgradeKey).sort().join(' ');
+}
+
+/** The upgrades on a branch up to a node, first first. */
+function boughtTo(nodes: TreeNode[], i: number): Upgrade[] {
+  const out: Upgrade[] = [];
+  for (let n = i; n >= 0; n = nodes[n].parent) if (nodes[n].up) out.unshift(nodes[n].up!);
+  return out;
+}
+
+/** An upgrade as a search lists it: a level without its point (the search tries each place). */
+const asCandidate = (up: Upgrade): Upgrade => (up.kind === 'level' ? { kind: 'level' } : up);
+
+/** A search's rows on what the climber holds now: each wait worked out again on `save`, its worth with it, those past `horizon` left out, the surely better and the most worth first. */
+function rowsOn(found: ListPlan, save: Save, horizon: number, goal: Goal): UpgradeRow[] {
+  const c = save.chars[save.classId!];
+  const have = holdings(save);
+  const [s] = goalFigure(found.start, goal);
+  const out: UpgradeRow[] = [];
+  for (const r of found.rows) {
+    const wait = waitFor(costOf(r.up, c), have, found.income);
+    if (wait === null || wait > horizon) continue;
+    out.push({ ...r, wait, worth: (r.figure - s) / (wait + found.climbMinutes) });
+  }
+  return out.sort(rowOrder);
+}
+
+/** Whether luck cannot tell the second row from the first by value (both surely better). */
+function alikeWorth(a: UpgradeRow, b: UpgradeRow, climbMinutes: number): boolean {
+  const ea = a.error / (a.wait + climbMinutes);
+  const eb = b.error / (b.wait + climbMinutes);
+  return a.better && b.better && a.worth - b.worth <= 2 * Math.hypot(ea, eb);
+}
+
+/** An empty tree, for a search to fill in. */
+export function emptyTree(): TreeResult {
+  return { nodes: [], trunk: null, branches: [], best: 0, span: TREE_SPAN, start: 0, searches: 0, planned: 0, growing: null };
+}
+
+/** Fill in the branches' curves, areas and the best branch from the nodes so far. Safe to call at any time (woken early). */
+export function finishTree(tree: TreeResult, spanMinutes = TREE_SPAN): TreeResult {
+  const trunkGain = tree.trunk !== null ? tree.nodes[tree.trunk].adds : 0;
+  let longest = 0;
+  for (const b of tree.branches) {
+    const curve: [number, number][] = [[0, trunkGain]];
+    for (const i of b.nodes) curve.push([tree.nodes[i].when, tree.nodes[i].total]);
+    const last = tree.nodes[b.nodes[b.nodes.length - 1]];
+    if (b.end === 'join' && last?.joins !== undefined) {
+      // The same climber as the node it joins, a little later or sooner: it goes on as that branch does.
+      const target = tree.nodes[last.joins];
+      const other = tree.branches[target.branch];
+      const shift = last.when - target.when;
+      for (const i of other.nodes.slice(other.nodes.indexOf(last.joins) + 1)) curve.push([Math.max(last.when, tree.nodes[i].when + shift), tree.nodes[i].total + last.total - target.total]);
+    }
+    b.curve = curve;
+    longest = Math.max(longest, ...curve.map(([t]) => t));
+  }
+  tree.span = Math.max(1, Math.min(spanMinutes, Math.ceil(longest) || spanMinutes));
+  for (const b of tree.branches) {
+    let area = 0;
+    b.curve.forEach(([t, g], i) => {
+      const next = i + 1 < b.curve.length ? b.curve[i + 1][0] : tree.span;
+      area += g * Math.max(0, Math.min(tree.span, next) - Math.min(tree.span, t));
+    });
+    b.area = area;
+  }
+  tree.best = tree.branches.reduce((best, b, i) => (b.area > tree.branches[best].area ? i : best), 0);
+  return tree;
+}
+
+/**
+ * Grow a path (`width` 1) or a tree from the list's answer (`plan`, weighed by
+ * the caller on `save`, the climber's own points being `start`). The first
+ * steps are the list's best rows by value, as the list weighed them; every
+ * later step is found by a search of its own (`searchUpgrades`, on the upgrades
+ * worth carrying on and the ones the step before opened) on a copy of the save
+ * with the steps before it bought and paid, the wait for each earned at the
+ * pace of the climber before it. A branch ends when it has `steps` steps, when
+ * nothing after it is surely better (`luck`) or none within `horizon` minutes,
+ * or when it joins a branch that bought the same things. `out` is filled in as
+ * it goes, so a caller woken early can show what there is (`finishTree`).
+ */
+export function* searchTree(save: Save, start: Points, plan: ListPlan, options: TreeOptions, out: TreeResult = emptyTree()): Generator<SearchStep, TreeResult, Tally[]> {
+  const goal = options.goal ?? 'depth';
+  const horizon = options.horizon ?? PATH_HORIZON;
+  const span = options.span ?? TREE_SPAN;
+  const cache = options.cache ?? new Map<string, PlanResult>();
+  const figureOf = (f: Forecast) => goalFigure(f, goal)[0];
+  const [s0] = goalFigure(plan.start, goal);
+  out.start = s0;
+  const c0 = save.chars[save.classId!];
+
+  // The root: the climber now, with the point move made if the list found one.
+  const root = JSON.parse(JSON.stringify(save)) as Save;
+  let points = start;
+  let left = options.steps ?? PATH_STEPS;
+  const moved = plan.points;
+  if (moved?.better && POINT_IDS.some((s) => moved.points[s] !== start[s])) {
+    points = moved.points;
+    const [b, e] = goalFigure(moved.best, goal);
+    const adds = b - figureOf(moved.start);
+    out.trunk = out.nodes.push({ up: null, points, name: 'Move points', trains: 0, parent: -1, when: 0, adds, error: e, total: adds, branch: -1 }) - 1;
+    left--;
+  }
+  root.chars[root.classId!].points = { ...points };
+  const trunkGain = out.trunk !== null ? out.nodes[out.trunk].adds : 0;
+
+  /** A branch's last node, waiting to grow: its climber (the steps bought and paid) and the rows of the search that chose it. */
+  interface Tip {
+    branch: number;
+    node: number;
+    save: Save;
+    points: Points;
+    /** What a climb before this step earned a minute: the pace its wait was earned at. */
+    income: Income;
+    /** The rows that chose it: what the next search carries on. */
+    from: UpgradeRow[];
+  }
+  const named = (up: Upgrade, c: Character): Named => ({ up, ...upgradeName(up, c) });
+  const nextTip = (branch: number, node: number, before: Save, beforePoints: Points, income: Income, from: UpgradeRow[]): Tip => {
+    const n = out.nodes[node];
+    const s = JSON.parse(JSON.stringify(before)) as Save;
+    earn(s, income, n.when - (n.parent >= 0 ? out.nodes[n.parent].when : 0));
+    buyImagined(s, n.up!);
+    return { branch, node, save: s, points: pointsAfter(n.up!, beforePoints), income, from };
+  };
+
+  // The first steps: the list's best rows by value, as the list weighed them.
+  const firstRows = rowsOn(plan, root, horizon, goal).filter((r) => r.better);
+  let tips: Tip[] = [];
+  firstRows.slice(0, options.width).forEach((r, i) => {
+    const branch = out.branches.push({ nodes: [], end: 'open', curve: [], area: 0 }) - 1;
+    const node: TreeNode = { ...named(r.up, c0), parent: out.trunk ?? -1, when: r.wait, adds: r.figure - s0, error: r.error, total: trunkGain + r.figure - s0, alike: r.alike, branch };
+    if (options.width === 1 && firstRows[i + 1] && alikeWorth(r, firstRows[i + 1], plan.climbMinutes)) node.rival = named(firstRows[i + 1].up, c0);
+    out.branches[branch].nodes.push(out.nodes.push(node) - 1);
+    tips.push(nextTip(branch, out.nodes.length - 1, root, points, plan.income, plan.rows));
+  });
+  out.planned = tips.length * Math.max(0, left - 1);
+
+  // Grow every branch a step at a time, the best first, so a later branch can join an earlier one.
+  for (let depth = 1; depth < left && tips.length; depth++) {
+    const next: Tip[] = [];
+    for (const tip of tips) {
+      const b = out.branches[tip.branch];
+      const key = boughtKey(boughtTo(out.nodes, tip.node));
+      out.growing = tip.node;
+      const c = tip.save.chars[tip.save.classId!];
+      let found = cache.get(key);
+      if (!found) {
+        // What the search before found worth weighing, the step just bought, and what that step opened.
+        const carried = new Set(
+          tip.from
+            .filter((r) => r.better || r.unsure)
+            .slice(0, PATH_CARRY)
+            .map((r) => upgradeKey(asCandidate(r.up))),
+        );
+        carried.add(upgradeKey(asCandidate(out.nodes[tip.node].up!)));
+        const weighed = new Set(tip.from.map((r) => upgradeKey(asCandidate(r.up))));
+        const candidates = upgradesOf(tip.save).filter((u) => carried.has(upgradeKey(u)) || !weighed.has(upgradeKey(u)));
+        const have = holdings(tip.save);
+        const search = searchUpgrades(0, tip.points, candidates, {
+          goal,
+          scale: options.scale,
+          points: false,
+          waitOf: (u, income) => waitFor(costOf(u, c), have, income),
+          needOf: (u, income) => outOfReach(costOf(u, c), have, income),
+        });
+        const at = out.searches / Math.max(1, out.planned);
+        found = yield* onSave(within(search, [Math.min(1, at), Math.min(1, at + 1 / Math.max(1, out.planned))]), tip.save);
+        cache.set(key, found);
+      }
+      out.searches++;
+      const rows = rowsOn(found, tip.save, horizon, goal).filter((r) => r.better);
+      const best = rows[0];
+      if (!best) {
+        b.end = found.rows.some((r) => r.better) ? 'horizon' : 'luck';
+        out.planned -= Math.max(0, left - 1 - depth);
+        continue;
+      }
+      const parent = out.nodes[tip.node];
+      const adds = best.figure - figureOf(found.start);
+      const node: TreeNode = { ...named(best.up, c), parent: tip.node, when: parent.when + best.wait, adds, error: best.error, total: parent.total + adds, alike: best.alike, branch: tip.branch };
+      if (options.width === 1 && rows[1] && alikeWorth(best, rows[1], found.climbMinutes)) node.rival = named(rows[1].up, c);
+      const i = out.nodes.push(node) - 1;
+      b.nodes.push(i);
+      // Bought the same things as a node already weighed on another branch: the same climber, so this branch goes on as that one.
+      const mine = boughtKey(boughtTo(out.nodes, i));
+      const twin = out.nodes.findIndex((n, j) => j !== i && n.up !== null && n.branch !== tip.branch && n.joins === undefined && boughtKey(boughtTo(out.nodes, j)) === mine);
+      if (twin >= 0) {
+        node.joins = twin;
+        b.end = 'join';
+        out.planned -= Math.max(0, left - 1 - depth);
+        continue;
+      }
+      if (depth + 1 >= left) {
+        b.end = 'steps';
+        continue;
+      }
+      next.push(nextTip(tip.branch, i, tip.save, tip.points, found.income, found.rows));
+    }
+    tips = next;
+  }
+  for (const b of out.branches) if (b.end === 'open') b.end = b.nodes.length >= left ? 'steps' : 'luck';
+  out.growing = null;
+  return finishTree(out, span);
+}
+
+/** Pass on a search's steps, each saying the save its climbs are played on. */
+function* onSave<T>(search: Generator<SearchStep, T, Tally[]>, save: Save): Generator<SearchStep, T, Tally[]> {
+  let step = search.next([]);
+  while (!step.done) step = search.next(yield { ...step.value, save });
+  return step.value;
 }
