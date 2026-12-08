@@ -45,6 +45,16 @@ import { PIECES, STAT_IDS } from './types';
  * kind: a few points in a stat, skill ranks up to what the dearest alteration
  * costs, a line raised to the top of its band, a piece's next tier.
  *
+ * A use that rests on a few situations may be luck: an option that does nothing
+ * still looks surely better than nothing in about one situation in 40. So every
+ * use of an option with few uses is weighed again on fresh dice (climbs it has
+ * never been played on, `checksWanted`), and an option none of whose uses hold
+ * there is `unconfirmed`, not useful.
+ *
+ * A run can be narrowed to a few options (`only`): each is weighed beside the
+ * options of its kind it could lose to, the ones ready no later, which on the
+ * same dice gives the same answer as weighing everything, in far less time.
+ *
  * Nothing here is pacing: how fast a climber climbs is `npm run balance`.
  */
 
@@ -72,6 +82,11 @@ export const USEFUL = {
   /** A step of points: this share of the points the climber holds, and at least `pointMin`. */
   pointShare: 0.15,
   pointMin: 2,
+  /** An option with at most this many uses, or this share of the situations it was weighed in, has each use weighed again on fresh dice. */
+  thinMin: 10,
+  thinShare: 0.05,
+  /** The first climb of the fresh dice: far past any the suite plays otherwise. */
+  fresh: 100_000,
 };
 
 /**
@@ -129,9 +144,32 @@ export interface Weighing {
   /** The climber without anything bought: the goal's figure. */
   start: number;
   climbs: number;
+  /** The first climb played (0, or `USEFUL.fresh` for fresh dice), and the options asked for, if not all. */
+  from: number;
+  only?: string[];
   rows: OptionRow[];
   /** Options a climb here never pays for (a material that does not drop, a boss not beaten). */
   out: string[];
+}
+
+/** How to weigh a situation. */
+export interface WeighOptions {
+  /** The first climb's number: 0 for the suite's own dice, `USEFUL.fresh` for fresh ones. */
+  from?: number;
+  /**
+   * Weigh only these options, each beside the options of its kind ready no
+   * later (the only ones that can beat it). Their rows are what weighing
+   * everything gives, apart from `reasons`, which are left empty: those also
+   * need the options that come later.
+   */
+  only?: string[];
+}
+
+/** A run of the suite: its weighings, the checks on fresh dice (`checksWanted`), and the options it was narrowed to. */
+export interface UseRun {
+  weighings: Weighing[];
+  checks: Weighing[];
+  only?: string[];
 }
 
 /** An option to weigh: how it changes the climber, and what that costs. */
@@ -245,36 +283,44 @@ export function unspendSkills(c: Character): void {
 }
 
 /**
- * Weigh every option in a situation: the climber as they are and with each
- * option bought, `climbs` climbs each on the same dice, then each option set
- * beside the others of its kind on those dice. An option that luck cannot
- * yet call more than nothing, but might be, is played again on more dice
- * (with the climber), up to `USEFUL.rounds` times as many, so a small real
- * gain is not lost to too few climbs.
+ * Weigh every option in a situation (or those in `only`): the climber as they
+ * are and with each option bought, `climbs` climbs each on the same dice, then
+ * each option set beside the others of its kind on those dice. An option that
+ * luck cannot yet call more than nothing, but might be, is played again on
+ * more dice (with the climber), up to `USEFUL.rounds` times as many, so a
+ * small real gain is not lost to too few climbs. Whether an option is played
+ * again depends only on it and the climber, so narrowing to `only` changes no
+ * row it keeps.
  */
-export function weigh(s: Situation, climbs: number): Weighing {
+export function weigh(s: Situation, climbs: number, { from = 0, only }: WeighOptions = {}): Weighing {
   const save = JSON.parse(s.save) as Save;
   const c = char(save);
   c.points = leanPoints(c.points, s.lean);
   if (s.bare) unspendSkills(c);
-  const play = (x: Save, from: number) => simulate(x, { towerId: s.towerId, climbs, from });
+  const options = optionsOf(save, s.goal);
+  const weighing = (start: number, rows: OptionRow[], out: string[]): Weighing => ({
+    classId: s.classId, seed: s.seed, towerId: s.towerId, floor: s.floor, lean: s.lean, goal: s.goal, bare: s.bare, level: c.level, start, climbs, from, ...(only ? { only } : {}), rows, out,
+  });
+  // Narrowed to options the climber cannot buy here: nothing to play.
+  if (only && !options.some((o) => only.includes(o.key))) return weighing(0, [], []);
+
+  const play = (x: Save, at: number) => simulate(x, { towerId: s.towerId, climbs, from: from + at });
   let start = play(save, 0);
   const income = incomeOf(start);
   const perClimb = start.elapsed / start.climbs / 60;
   const have = holdings(save);
 
-  const out: string[] = [];
-  const played: { o: Option; tally: Tally; wait: number; save: Save }[] = [];
-  for (const o of optionsOf(save, s.goal)) {
-    const wait = waitFor(o.cost, have, income);
-    if (wait === null) {
-      out.push(o.key);
-      continue;
-    }
+  const waits = options.map((o) => ({ o, wait: waitFor(o.cost, have, income) }));
+  const asked = waits.filter((x) => !only || only.includes(x.o.key));
+  const out = asked.filter((x) => x.wait === null).map((x) => x.o.key);
+  const ready = asked.filter((x) => x.wait !== null);
+  // Narrowed: each option asked for, and those of its kind ready no later, which are all that can beat it.
+  const chosen = waits.filter((x) => x.wait !== null && (ready.includes(x) || ready.some((t) => t.o.kind === x.o.kind && x.wait! <= t.wait!)));
+  const played: { o: Option; tally: Tally; wait: number; save: Save }[] = chosen.map(({ o, wait }) => {
     const copy = JSON.parse(JSON.stringify(save)) as Save;
     o.apply(copy);
-    played.push({ o, tally: play(copy, 0), wait, save: copy });
-  }
+    return { o, tally: play(copy, 0), wait: wait!, save: copy };
+  });
   for (let round = 1; round < USEFUL.rounds; round++) {
     const unsettled = played.filter((p) => {
       const g = gainOver(p.tally, start, s.goal);
@@ -313,6 +359,7 @@ export function weigh(s: Situation, climbs: number): Weighing {
       return d.gain - USEFUL.sure * d.error > 0;
     };
     for (const u of mine) u.r.dominatedBy = mine.filter((v) => v !== u && v.r.wait <= u.r.wait && surelyMore(v.t, u.t)).map((v) => v.r.key);
+    if (only) continue;
     const front = mine.filter((x) => x.r.positive && !x.r.dominatedBy.length);
     if (!front.length) continue;
     const bestWorth = Math.max(...front.map((x) => x.r.worth));
@@ -324,7 +371,8 @@ export function weigh(s: Situation, climbs: number): Weighing {
       if (!u.r.reasons.length) u.r.reasons.push('trade');
     }
   }
-  return { classId: s.classId, seed: s.seed, towerId: s.towerId, floor: s.floor, lean: s.lean, goal: s.goal, bare: s.bare, level: c.level, start: startFigure, climbs, rows, out };
+  // Narrowed, the options played only to judge those asked for are not reported: their own rows lack rivals.
+  return weighing(startFigure, only ? rows.filter((r) => only.includes(r.key)) : rows, out);
 }
 
 /* ------------------------------------------------------------------ */
@@ -332,12 +380,13 @@ export function weigh(s: Situation, climbs: number): Weighing {
 /* ------------------------------------------------------------------ */
 
 /**
- * Whether an option has a use somewhere: `useful`, `redundant` (dominated
- * wherever it does anything), `inert` (does nothing anywhere it was weighed),
- * `few` (weighed in too few situations to say) or `unseen` (never weighed:
- * always out of reach or already bought).
+ * Whether an option has a use somewhere: `useful`, `unconfirmed` (it had a
+ * use in a few situations, but none held on fresh dice: luck), `redundant`
+ * (dominated wherever it does anything), `inert` (does nothing anywhere it was
+ * weighed), `few` (weighed in too few situations to say) or `unseen` (never
+ * weighed: always out of reach or already bought).
  */
-export type UseVerdict = 'useful' | 'redundant' | 'inert' | 'few' | 'unseen';
+export type UseVerdict = 'useful' | 'unconfirmed' | 'redundant' | 'inert' | 'few' | 'unseen';
 
 /** One option of a class over every situation it was weighed in. */
 export interface UseTally {
@@ -345,9 +394,12 @@ export interface UseTally {
   kind: UseKind;
   weighed: number;
   out: number;
-  /** Situations where it gained surely more than nothing, and where it had a use (on the front). */
+  /** Situations where it gained surely more than nothing, and where it had a use (on the front, and held on fresh dice where checked). */
   positive: number;
   useful: number;
+  /** Uses weighed again on fresh dice, and how many of them did not hold there. */
+  checked: number;
+  luck: number;
   /** Situations where it was on the front for each reason. */
   value: number;
   biggest: number;
@@ -371,7 +423,7 @@ const median = (xs: number[]) => {
 };
 
 /** Every option a class could have been offered, by key, in the order the report lists them. */
-function everyOption(classId: ClassId): { key: string; kind: UseKind }[] {
+export function everyOption(classId: ClassId): { key: string; kind: UseKind }[] {
   return [
     ...[...STAT_IDS, 'wisdom', 'luck'].map((id) => ({ key: `point:${id}`, kind: 'points' as const })),
     ...CLASS_SKILLS[classId].flatMap((id) => [{ key: `skill:${id}`, kind: 'skills' as const }, ...alterationsOf(id).map((a) => ({ key: `alter:${a.id}`, kind: 'skills' as const }))]),
@@ -380,12 +432,20 @@ function everyOption(classId: ClassId): { key: string; kind: UseKind }[] {
   ];
 }
 
-/** Tally a class's weighings by option and give each its verdict. */
-export function tallyUses(classId: ClassId, weighings: Weighing[]): UseTally[] {
-  const mine = weighings.filter((w) => w.classId === classId);
-  return everyOption(classId).map(({ key, kind }) => {
+const sameSituation = (a: Weighing, b: Weighing) =>
+  a.classId === b.classId && a.seed === b.seed && a.towerId === b.towerId && a.floor === b.floor && a.lean === b.lean && a.goal === b.goal && a.bare === b.bare;
+const isUse = (r: OptionRow) => r.positive && !r.dominatedBy.length;
+
+/** Tally a class's weighings by option and give each its verdict. A use checked on fresh dice counts only if it held there. */
+export function tallyUses(classId: ClassId, run: UseRun): UseTally[] {
+  const mine = run.weighings.filter((w) => w.classId === classId);
+  const checks = run.checks.filter((w) => w.classId === classId);
+  return everyOption(classId).filter(({ key }) => !run.only || run.only.includes(key)).map(({ key, kind }) => {
     const rows = mine.flatMap((w) => w.rows.filter((r) => r.key === key).map((r) => ({ w, r })));
-    const used = rows.filter(({ r }) => r.positive && !r.dominatedBy.length);
+    const firstUses = rows.filter(({ r }) => isUse(r));
+    const checkOf = (w: Weighing) => checks.find((x) => sameSituation(x, w))?.rows.find((r) => r.key === key);
+    const checked = firstUses.filter(({ w }) => checkOf(w));
+    const used = firstUses.filter(({ w }) => !checkOf(w) || isUse(checkOf(w)!));
     const shares = rows.map(({ r }) => r.share);
     const mean = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : NaN;
     const error = shares.length ? Math.sqrt(rows.reduce((a, { r }) => a + r.shareError ** 2, 0)) / shares.length : NaN;
@@ -395,7 +455,17 @@ export function tallyUses(classId: ClassId, weighings: Weighing[]): UseTally[] {
     const top = [...beaten].sort((a, b) => b[1] - a[1])[0];
     const uniq = <T>(xs: T[], order: T[]) => order.filter((x) => xs.includes(x));
     const positive = rows.filter(({ r }) => r.positive).length;
-    const verdict: UseVerdict = !rows.length ? 'unseen' : used.length ? 'useful' : rows.length < USEFUL.minWeighed ? 'few' : positive === 0 && mean - USEFUL.sure * error <= 0 ? 'inert' : 'redundant';
+    const verdict: UseVerdict = !rows.length
+      ? 'unseen'
+      : used.length
+        ? 'useful'
+        : firstUses.length
+          ? 'unconfirmed'
+          : rows.length < USEFUL.minWeighed
+            ? 'few'
+            : positive === 0 && mean - USEFUL.sure * error <= 0
+              ? 'inert'
+              : 'redundant';
     return {
       key,
       kind,
@@ -403,6 +473,8 @@ export function tallyUses(classId: ClassId, weighings: Weighing[]): UseTally[] {
       out: mine.filter((w) => w.out.includes(key)).length,
       positive,
       useful: used.length,
+      checked: checked.length,
+      luck: firstUses.length - used.length,
       value: used.filter(({ r }) => r.reasons.includes('value')).length,
       biggest: used.filter(({ r }) => r.reasons.includes('biggest')).length,
       soonest: used.filter(({ r }) => r.reasons.includes('soonest')).length,
@@ -419,6 +491,27 @@ export function tallyUses(classId: ClassId, weighings: Weighing[]): UseTally[] {
       verdict,
     };
   });
+}
+
+/** Whether an option's uses are few enough that each should be weighed again on fresh dice before it counts. */
+export function isThin(t: Pick<UseTally, 'useful' | 'weighed'>): boolean {
+  return t.useful > 0 && t.useful <= Math.max(USEFUL.thinMin, USEFUL.thinShare * t.weighed);
+}
+
+/**
+ * The situations to weigh again on fresh dice: every use of every option whose
+ * uses are thin (`isThin`), by the weighing's place in `weighings` and with the
+ * options to weigh there (as `only`, with `from: USEFUL.fresh`).
+ */
+export function checksWanted(run: Pick<UseRun, 'weighings' | 'only'>): { at: number; only: string[] }[] {
+  const wanted = new Map<number, string[]>();
+  for (const classId of [...new Set(run.weighings.map((w) => w.classId))])
+    for (const t of tallyUses(classId, { weighings: run.weighings, checks: [], only: run.only }))
+      if (isThin(t))
+        run.weighings.forEach((w, at) => {
+          if (w.classId === classId && w.rows.some((r) => r.key === t.key && isUse(r))) wanted.set(at, [...(wanted.get(at) ?? []), t.key]);
+        });
+  return [...wanted].sort((a, b) => a[0] - b[0]).map(([at, only]) => ({ at, only }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -444,17 +537,18 @@ const KIND_NAME: Record<UseKind, string> = { points: 'Points', skills: 'Skills',
 const pct = (x: number, digits = 1) => (Number.isNaN(x) ? '-' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(digits)}%`);
 
 /** What is wrong, as a line each: the options a class has no use for. */
-export function usefulnessFindings(weighings: Weighing[]): { classId: ClassId; key: string; verdict: UseVerdict; text: string }[] {
+export function usefulnessFindings(run: UseRun): { classId: ClassId; key: string; verdict: UseVerdict; text: string }[] {
   const out: { classId: ClassId; key: string; verdict: UseVerdict; text: string }[] = [];
-  for (const classId of [...new Set(weighings.map((w) => w.classId))]) {
-    for (const t of tallyUses(classId, weighings)) {
+  for (const classId of [...new Set(run.weighings.map((w) => w.classId))]) {
+    for (const t of tallyUses(classId, run)) {
       const name = `${CLASSES[classId].name}: ${optionName(classId, t.key)}`;
       if (t.verdict === 'inert')
         out.push({ classId, key: t.key, verdict: t.verdict, text: `${name} does nothing measurable in any of ${t.weighed} situations (gain ${pct(t.mean)} ± ${(t.error * 100).toFixed(1)}% of the climber on average).` });
       else if (t.verdict === 'redundant') {
         const by = t.dominator ? `; ${optionName(classId, t.dominator.key)} beat it for no more wait in ${t.dominator.times} of the ${t.dominator.of} where it gained something` : '';
         out.push({ classId, key: t.key, verdict: t.verdict, text: `${name} is never the right buy in any of ${t.weighed} situations: it gained something in ${t.positive}, and in each something of its kind gained surely more for no more wait${by}.` });
-      }
+      } else if (t.verdict === 'unconfirmed')
+        out.push({ classId, key: t.key, verdict: t.verdict, text: `${name} looked like the right buy in ${t.luck} of ${t.weighed} situations, but none of them held on fresh dice: luck, most likely (gain ${pct(t.median)} median).` });
     }
   }
   return out;
@@ -465,25 +559,32 @@ function table(head: string[], rows: (string | number)[][]): string {
 }
 
 /** The report: what has no use, then every option of every class with where it has one. */
-export function usefulnessReport(weighings: Weighing[]): string {
-  const findings = usefulnessFindings(weighings);
+export function usefulnessReport(run: UseRun): string {
+  const { weighings, checks, only } = run;
+  const findings = usefulnessFindings(run);
   const classes = [...new Set(weighings.map((w) => w.classId))];
   const out: string[] = ['# Usefulness report', ''];
   const seeds = [...new Set(weighings.map((w) => w.seed))];
+  const offered = weighings.filter((w) => w.rows.length || w.out.length).length;
   out.push(
-    `${weighings.length} situations: the bot's climber at checkpoints of ${seeds.length} journey${seeds.length > 1 ? 's' : ''} a class, leaning their points different ways, climbing for different goals, and with their skill points unspent. An option has a use in a situation when it gains surely more than nothing and nothing of its kind gains surely more for no more wait.`,
+    `${offered} situations: the bot's climber at checkpoints of ${seeds.length} journey${seeds.length > 1 ? 's' : ''} a class, leaning their points different ways, climbing for different goals, and with their skill points unspent. An option has a use in a situation when it gains surely more than nothing and nothing of its kind gains surely more for no more wait.`,
     '',
+    `Every use of an option with few uses (at most ${USEFUL.thinMin}, or ${USEFUL.thinShare * 100}% of the situations it was weighed in) was weighed again on fresh dice${checks.length ? ` (${checks.length} situations)` : ' (none were run)'}, and counts only if it held there.`,
+    '',
+    ...(only
+      ? [`Narrowed to ${only.join(', ')}: each weighed beside the options of its kind ready no later, the only ones that can beat it, so the verdicts are those of a full run; why each use is on the front is not worked out.`, '']
+      : []),
     `## Findings: ${findings.length} with no use`,
     '',
     ...(findings.length ? findings.map((f) => `- **${f.verdict}** ${f.text}`) : ['Everything has a use somewhere.']),
     '',
   );
   for (const classId of classes) {
-    const tallies = tallyUses(classId, weighings);
+    const tallies = tallyUses(classId, run);
     out.push(
       `## ${CLASSES[classId].name}`,
       '',
-      'Weighed: situations it could be bought in (and, in brackets, ones where a climb never pays for it). Use: situations where it is on the front, and why: best value of its kind, biggest gain, soonest had, or a trade between them. Gain: a share of the climber, median and mean ± error over every situation.',
+      'Weighed: situations it could be bought in (and, in brackets, ones where a climb never pays for it). Use: situations where it is on the front (and, in brackets, uses that did not hold on fresh dice), and why: best value of its kind, biggest gain, soonest had, or a trade between them. Gain: a share of the climber, median and mean ± error over every situation.',
       '',
       table(
         ['Kind', 'Option', 'Weighed', 'Gains', 'Use', 'Value / biggest / soonest', 'Gain', 'Where it has a use', 'Verdict'],
@@ -492,7 +593,7 @@ export function usefulnessReport(weighings: Weighing[]): string {
           optionName(classId, t.key),
           `${t.weighed}${t.out ? ` (+${t.out})` : ''}`,
           t.positive,
-          t.useful,
+          `${t.useful}${t.luck ? ` (−${t.luck})` : ''}`,
           `${t.value} / ${t.biggest} / ${t.soonest}`,
           t.weighed ? `${pct(t.median)}, ${pct(t.mean)} ± ${(t.error * 100).toFixed(1)}%` : '-',
           t.useful
@@ -509,11 +610,11 @@ export function usefulnessReport(weighings: Weighing[]): string {
   return out.join('\n');
 }
 
-/** How the verdicts moved since an earlier run, option by option. */
-export function compareUses(before: Weighing[], after: Weighing[]): string {
+/** How the verdicts moved since an earlier run, option by option (those the later run weighed). */
+export function compareUses(before: UseRun, after: UseRun): string {
   const out: string[] = ['## Against the earlier run', ''];
   const rows: (string | number)[][] = [];
-  for (const classId of [...new Set(after.map((w) => w.classId))]) {
+  for (const classId of [...new Set(after.weighings.map((w) => w.classId))]) {
     const was = new Map(tallyUses(classId, before).map((t) => [t.key, t]));
     for (const t of tallyUses(classId, after)) {
       const o = was.get(t.key);

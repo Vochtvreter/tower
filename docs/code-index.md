@@ -198,9 +198,9 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **upgrades.ts** (328 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
   - Exports: `WEIGH_KINDS`, `WEIGH_ALL`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `imagine`, `pointsAfter`, `upgradeName`, `boughtSince`, `changedSince`
   - Types: `Upgrade`, `WeighKind`, `WeighChoices`, `MatPrice`, `Cost`, `Income`
-- **usefulness.ts** (527 lines): The usefulness suite (`npm run usefulness`, docs/specs/usefulness.md): does everything a climber can buy have a use somewhere?
-  - Exports: `USE_KINDS`, `LEANS`, `USEFUL`, `leanPoints`, `optionsOf`, `situationsOf`, `unspendSkills`, `weigh`, `tallyUses`, `optionName`, `usefulnessFindings`, `usefulnessReport`, `compareUses`, `TOWER_ORDER`
-  - Types: `UseKind`, `Lean`, `Situation`, `OptionRow`, `Weighing`, `UseVerdict`, `UseTally`
+- **usefulness.ts** (628 lines): The usefulness suite (`npm run usefulness`, docs/specs/usefulness.md): does everything a climber can buy have a use somewhere?
+  - Exports: `USE_KINDS`, `LEANS`, `USEFUL`, `leanPoints`, `optionsOf`, `situationsOf`, `unspendSkills`, `weigh`, `everyOption`, `tallyUses`, `isThin`, `checksWanted`, `optionName`, `usefulnessFindings`, `usefulnessReport`, `compareUses`, `TOWER_ORDER`
+  - Types: `UseKind`, `Lean`, `Situation`, `OptionRow`, `Weighing`, `WeighOptions`, `UseRun`, `UseVerdict`, `UseTally`
 
 Tests:
 
@@ -530,7 +530,7 @@ Tools run from the command line.
 - **tune.ts** (205 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
   - Exports: `reworkDials`, `listDials`, `splitSet`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
   - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `FightTally`, `PlayJob`
-- **usefulness.cjs** (155 lines): The usefulness suite (docs/specs/usefulness.md): does everything a climber can buy have a use somewhere?
+- **usefulness.cjs** (182 lines): The usefulness suite (docs/specs/usefulness.md): does everything a climber can buy have a use somewhere?
 
 ## scripts/meditation-art/
 

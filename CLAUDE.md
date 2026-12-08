@@ -99,8 +99,12 @@ move its lasting rules into this file and `README.md`.
   (exit 1) on an option with a use nowhere (redundant) or that does nothing
   (inert). `--set` lays a tuning set over the dials, `--json` and
   `--compare` show what moved; `--class`, `--floors`, `--leans`, `--goals`
-  narrow a run. Run it after changing skill, gear, stat or price numbers,
-  and log its findings in `ISSUES.md`.
+  narrow a run. Every use of an option with few uses is weighed again on
+  fresh dice and counts only if it holds (else the option is
+  "unconfirmed"). `--only skill:ironwill` weighs one option (beside what can
+  beat it) with a full run's verdict in a fraction of the time: the way to
+  try a tuning set on one finding. Run it after changing skill, gear, stat
+  or price numbers, and log its findings in `ISSUES.md`.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its

@@ -75,13 +75,25 @@ answers a different question: not how fast, but what is worth having.
 - **U9 (Should)** A run of every default finishes in well under an hour on
   four cores, with options to narrow it (`--class`, `--floors`, `--leans`,
   `--goals`, `--bare`, `--climbs`, `--seeds`).
+- **U10 (Must)** A use that rests on a few situations is not taken on one
+  set of dice: an option that does nothing passes "surely more than nothing"
+  in about one situation in 40. Every use of an option with at most 10 uses
+  (or 5% of the situations it was weighed in) is weighed again on fresh dice,
+  climbs the suite never plays otherwise, and counts only if it holds there.
+  An option none of whose uses hold is **unconfirmed**, a finding.
+- **U11 (Must)** A run can be narrowed to a few options (`--only`), to try a
+  change to one option in minutes. Each is weighed beside the options of its
+  kind that can beat it (those ready no later), so its verdict is the one a
+  full run would give on the same dice (tested), and only the classes that
+  have it are played.
 
 ## Where it goes in the code
 
-- `src/game/usefulness.ts`: options (`optionsOf`), situations
-  (`situationsOf`, `leanPoints`, `unspendSkills`), weighing one (`weigh`),
-  verdicts (`tallyUses`, `useFindings`), the report (`usefulnessReport`,
-  `compareUses`).
+- `src/game/usefulness.ts`: options (`optionsOf`, `everyOption`),
+  situations (`situationsOf`, `leanPoints`, `unspendSkills`), weighing one
+  (`weigh`, narrowed with `only`, on fresh dice with `from`), the uses to
+  check (`isThin`, `checksWanted`), verdicts (`tallyUses`,
+  `usefulnessFindings`), the report (`usefulnessReport`, `compareUses`).
 - `scripts/usefulness.cjs`: plays the journeys and the situations on a pool
   of workers.
 - Tests: `src/game/usefulness.test.ts`.
@@ -105,8 +117,8 @@ answers a different question: not how fast, but what is worth having.
   U6. *Recommendation:* keep it so (the owner's "even if players won't reach
   it"), and show how many situations each use is in, so a rare one is seen.
   But an option with no gain passes "surely more than nothing" about once in
-  40 situations by luck, so a use that rests on a few situations should be
-  played again on fresh dice before it counts (not built yet).
+  40 situations by luck, so a use that rests on a few situations is played
+  again on fresh dice before it counts (U10, built).
 
 ## Progress log
 

@@ -3,8 +3,8 @@ import { STAT_IDS } from './types';
 import type { Save } from './types';
 import { SKILLS } from './data';
 import { chooseClass, enterTower, newGame, skillPoints } from './sim';
-import { leanPoints, optionsOf, situationsOf, tallyUses, unspendSkills, usefulnessFindings, usefulnessReport, weigh } from './usefulness';
-import type { OptionRow, Weighing } from './usefulness';
+import { USEFUL, checksWanted, leanPoints, optionsOf, situationsOf, tallyUses, unspendSkills, usefulnessFindings, usefulnessReport, weigh } from './usefulness';
+import type { OptionRow, Situation, Weighing } from './usefulness';
 
 function freshSave(): Save {
   const g = newGame(7919);
@@ -20,7 +20,7 @@ function row(key: string, share: number, extra: Partial<OptionRow> = {}): Option
 }
 
 function weighing(rows: OptionRow[], extra: Partial<Weighing> = {}): Weighing {
-  return { classId: 'knight', seed: 1, towerId: 'crooked', floor: 0, lean: 'played', goal: 'depth', bare: false, level: 5, start: 10, climbs: 30, rows, out: [], ...extra };
+  return { classId: 'knight', seed: 1, towerId: 'crooked', floor: 0, lean: 'played', goal: 'depth', bare: false, level: 5, start: 10, climbs: 30, from: 0, rows, out: [], ...extra };
 }
 
 describe('the usefulness suite', () => {
@@ -87,28 +87,61 @@ describe('the usefulness suite', () => {
         { floor },
       ),
     );
-    const t = Object.fromEntries(tallyUses('knight', ws.slice(0, 4)).map((x) => [x.key, x]));
+    const run = { weighings: ws, checks: [] };
+    const t = Object.fromEntries(tallyUses('knight', run).map((x) => [x.key, x]));
     expect(t['skill:bash'].verdict).toBe('useful');
     expect(t['skill:ironwill']).toMatchObject({ verdict: 'redundant', dominator: { key: 'skill:bash', times: 4, of: 4 } });
     expect(t['rank:sigil'].verdict).toBe('inert');
     // Useful in one situation of four is useful: a rare use is still a use.
     expect(t['rank:edge']).toMatchObject({ verdict: 'useful', useful: 1 });
     expect(t['alter:rend'].verdict).toBe('unseen');
-    expect(tallyUses('knight', ws.slice(0, 2)).find((x) => x.key === 'skill:ironwill')!.verdict).toBe('few');
-    expect(usefulnessFindings(ws).map((f) => [f.key, f.verdict])).toEqual([
+    expect(tallyUses('knight', { weighings: ws.slice(0, 2), checks: [] }).find((x) => x.key === 'skill:ironwill')!.verdict).toBe('few');
+    expect(usefulnessFindings(run).map((f) => [f.key, f.verdict])).toEqual([
       ['skill:ironwill', 'redundant'],
       ['rank:sigil', 'inert'],
     ]);
-    expect(usefulnessReport(ws)).toContain('## Findings: 2 with no use');
+    expect(usefulnessReport(run)).toContain('## Findings: 2 with no use');
+    // Narrowed, only the options asked for are tallied.
+    expect(tallyUses('knight', { ...run, only: ['skill:bash'] }).map((x) => x.key)).toEqual(['skill:bash']);
   });
 
+  it('weighs a few uses again on fresh dice, and counts a use only if it held there', () => {
+    const ws = [1, 2, 3, 4, 5, 6].map((floor) => weighing([row('skill:bash', 0.1), row('rank:edge', floor === 4 ? 0.03 : 0.01)], { floor }));
+    // Edge has one use (floor 4), so that use is weighed again; Bash, useful everywhere, has thin uses too (6 is under thinMin).
+    expect(checksWanted({ weighings: ws })).toEqual(ws.map((_, at) => ({ at, only: at === 3 ? ['skill:bash', 'rank:edge'] : ['skill:bash'] })));
+    const fresh = (share: number) => [weighing([row('rank:edge', share)], { floor: 4, from: USEFUL.fresh, only: ['rank:edge'] })];
+    const edge = (checks: Weighing[]) => tallyUses('knight', { weighings: ws, checks }).find((x) => x.key === 'rank:edge')!;
+    expect(edge(fresh(0.03))).toMatchObject({ verdict: 'useful', useful: 1, checked: 1, luck: 0 });
+    expect(edge(fresh(0.001))).toMatchObject({ verdict: 'unconfirmed', useful: 0, checked: 1, luck: 1 });
+    expect(usefulnessFindings({ weighings: ws, checks: fresh(0.001) }).map((f) => [f.key, f.verdict])).toEqual([['rank:edge', 'unconfirmed']]);
+    // A check of another situation says nothing about this one.
+    expect(edge([weighing([row('rank:edge', 0.001)], { floor: 5, from: USEFUL.fresh })]).verdict).toBe('useful');
+    // Many uses are not checked: luck alone gives about one situation in 40.
+    expect(checksWanted({ weighings: Array.from({ length: 12 }, (_, floor) => weighing([row('skill:bash', 0.1)], { floor })) })).toEqual([]);
+  });
+
+  const situation: Situation = { classId: 'knight', seed: 7919, towerId: 'crooked', floor: 0, lean: 'played', goal: 'depth', bare: false, save: JSON.stringify(freshSave()) };
+
   it('weighs a real situation: every option beside the climber, the dominated off the front', () => {
-    const w = weigh({ classId: 'knight', seed: 7919, towerId: 'crooked', floor: 0, lean: 'played', goal: 'depth', bare: false, save: JSON.stringify(freshSave()) }, 8);
+    const w = weigh(situation, 8);
     expect(w.rows.length).toBeGreaterThan(5);
     for (const r of w.rows) {
       expect(Number.isFinite(r.gain) && Number.isFinite(r.worth)).toBe(true);
       if (r.dominatedBy.length) expect(r.reasons).toEqual([]);
       for (const d of r.dominatedBy) expect(w.rows.find((x) => x.key === d)!.kind).toBe(r.kind);
     }
+
+    // Narrowed to a few options, each keeps the row weighing everything gave it (apart from why it is on the front).
+    const only = ['skill:ironwill', 'rank:sigil', 'point:speed'];
+    const narrow = weigh(situation, 8, { only });
+    expect(narrow.rows.map((r) => r.key)).toEqual(w.rows.filter((r) => only.includes(r.key)).map((r) => r.key));
+    for (const r of narrow.rows) expect({ ...r, reasons: [] }).toEqual({ ...w.rows.find((x) => x.key === r.key)!, reasons: [] });
+    // An option the climber cannot buy here: nothing is played.
+    expect(weigh(situation, 8, { only: ['tier:nothing'] })).toMatchObject({ rows: [], out: [], start: 0 });
+
+    // Fresh dice: the same options on climbs the suite never plays otherwise.
+    const fresh = weigh(situation, 8, { from: USEFUL.fresh, only });
+    expect(fresh.from).toBe(USEFUL.fresh);
+    expect(fresh.rows.map((r) => r.gain)).not.toEqual(narrow.rows.map((r) => r.gain));
   });
 });

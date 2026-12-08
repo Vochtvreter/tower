@@ -1,16 +1,23 @@
 // The usefulness suite (docs/specs/usefulness.md): does everything a climber
 // can buy have a use somewhere? Weighs every option (points in each stat, skill
 // ranks and alterations, gear lines, tiers) in many situations along the
-// bot's journeys and reports what has a use in none. Not pacing: that is
-// `npm run balance`.
+// bot's journeys and reports what has a use in none. Every use of an option
+// with few uses is then weighed again on fresh dice, and counts only if it
+// holds there. Not pacing: that is `npm run balance`.
 //
 //   npm run usefulness                         # every class, the defaults below
 //   npm run usefulness -- --class knight --goals depth --leans played
 //   npm run usefulness -- --json before.json   # save, change something, then:
 //   npm run usefulness -- --compare before.json
 //   npm run usefulness -- --set try.json       # a tuning set over the dials, no source changed
+//   npm run usefulness -- --only skill:ironwill --set try.json   # one option, in minutes
 //
 // Options:
+//   --only K,K     weigh only these options (keys as the report's JSON has them:
+//                  point:<stat>, skill:<id>, alter:<id>, rank:<line>,
+//                  tier:<piece>), each beside the options of its kind that can
+//                  beat it; the verdicts are a full run's, in far less time.
+//                  Only the classes that have them are played.
 //   --class a,b    only these classes (default: every class)
 //   --seeds N      journeys a class to take situations from (default 1)
 //   --floors F     door, mid (two thirds up), top: the checkpoints of every
@@ -23,6 +30,7 @@
 //                  first is otherwise never weighed
 //   --climbs N     climbs a situation plays each option on at first (default
 //                  30; an option luck cannot settle gets up to three times as many)
+//   --check on|off weigh thin uses again on fresh dice (default on)
 //   --set FILE     a tuning set (JSON, docs/tuning-suite.md) laid over the
 //                  game's dials for the journeys and every weighing
 //   --workers N    threads (default: one per core)
@@ -49,7 +57,7 @@ if (!isMainThread) {
     parentPort.on('message', (job) => {
       t.applyTuning(job.tuning ?? {});
       if (job.kind === 'journey') parentPort.postMessage(p.playJourney(job.classId, job.seed));
-      else parentPort.postMessage(u.weigh(job.situation, job.climbs));
+      else parentPort.postMessage(u.weigh(job.situation, job.climbs, job.weighOptions));
     });
     parentPort.postMessage('ready');
   });
@@ -73,6 +81,8 @@ function options() {
   };
   return {
     classes: opt('--class', null)?.split(','),
+    only: opt('--only', null)?.split(','),
+    check: list('--check', 'on', ['on', 'off'])[0] === 'on',
     seeds: +opt('--seeds', 1),
     floors: list('--floors', 'door,mid,top', ['door', 'mid', 'top']),
     leans: list('--leans', 'played,health,armor,power,speed', ['played', 'health', 'armor', 'power', 'speed']),
@@ -120,8 +130,13 @@ async function main() {
   const { u, p, t } = await load();
   const tuning = o.set ? JSON.parse(fs.readFileSync(o.set, 'utf8')) : {};
   t.applyTuning(tuning);
-  const classIds = o.classes ?? p.CLASS_IDS;
-  for (const id of classIds) if (!p.CLASS_IDS.includes(id)) throw new Error(`No class "${id}". Classes: ${p.CLASS_IDS.join(', ')}`);
+  for (const id of o.classes ?? []) if (!p.CLASS_IDS.includes(id)) throw new Error(`No class "${id}". Classes: ${p.CLASS_IDS.join(', ')}`);
+  const has = (id) => u.everyOption(id).map((x) => x.key);
+  for (const key of o.only ?? [])
+    if (!p.CLASS_IDS.some((id) => has(id).includes(key))) throw new Error(`No option "${key}". ${p.CLASS_IDS.map((id) => `${id}: ${has(id).join(', ')}`).join('\n')}`);
+  // Narrowed, only the classes that have one of the options are played.
+  const classIds = (o.classes ?? p.CLASS_IDS).filter((id) => !o.only || o.only.some((key) => has(id).includes(key)));
+  if (!classIds.length) throw new Error(`No class asked for has any of ${o.only.join(', ')}.`);
   const started = Date.now();
   const workers = await Promise.all(
     Array.from({ length: Math.max(1, o.workers) }, () => new Promise((resolve) => {
@@ -141,15 +156,27 @@ async function main() {
   // The later towers take longest, so they go first and the pool stays busy to the end.
   const late = (s) => -u.TOWER_ORDER.indexOf(s.towerId);
   const situations = u.situationsOf(points, o.leans, o.goals, o.bare).sort((a, b) => late(a) - late(b));
-  const weighings = await runAll(situations.map((situation) => ({ kind: 'weigh', situation, climbs: o.climbs, tuning })), workers, 'situations');
+  const only = o.only ?? undefined;
+  const weighings = await runAll(situations.map((situation) => ({ kind: 'weigh', situation, climbs: o.climbs, weighOptions: { only }, tuning })), workers, 'situations');
+  // Every use of an option with few uses, again on fresh dice.
+  const toCheck = o.check ? u.checksWanted({ weighings, only }) : [];
+  const checks = await runAll(
+    toCheck.map(({ at, only: keys }) => ({ kind: 'weigh', situation: situations[at], climbs: o.climbs, weighOptions: { from: u.USEFUL.fresh, only: keys }, tuning })),
+    workers,
+    'fresh dice',
+  );
   await Promise.all(workers.map((w) => w.terminate()));
 
-  let report = u.usefulnessReport(weighings);
+  const run = { weighings, checks, only };
+  let report = u.usefulnessReport(run);
   if (o.set) report = report.replace('\n\n', `\n\nWith the tuning set ${o.set} laid over the game's dials.\n\n`);
-  if (o.compare) report += '\n\n' + u.compareUses(JSON.parse(fs.readFileSync(o.compare, 'utf8')).weighings, weighings);
+  if (o.compare) {
+    const before = JSON.parse(fs.readFileSync(o.compare, 'utf8'));
+    report += '\n\n' + u.compareUses({ weighings: before.weighings, checks: before.checks ?? [], only: before.only }, run);
+  }
   console.log(report);
   console.error(`\n${((Date.now() - started) / 1000).toFixed(0)}s`);
   if (o.md) fs.writeFileSync(o.md, report + '\n');
-  if (o.json) fs.writeFileSync(o.json, JSON.stringify({ tuning, weighings }));
-  process.exitCode = u.usefulnessFindings(weighings).length ? 1 : 0;
+  if (o.json) fs.writeFileSync(o.json, JSON.stringify({ tuning, only, weighings, checks }));
+  process.exitCode = u.usefulnessFindings(run).length ? 1 : 0;
 }
