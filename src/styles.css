@@ -812,6 +812,20 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .action-bar { width: 404px; flex: none; padding: 12px 12px; display: flex; align-items: center; gap: 10px; }
 .swing { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 18px; }
 .skill-row { display: flex; gap: 5px; }
+.gate-news { gap: 6px; }
+.gate-news .feed-line { opacity: 1; }
+.gate-news-title { font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-news-title span { font-weight: 400; font-size: 11px; }
+.gate-news-title.best { color: #c9f7a8; }
+.gate-news-title.cleared { color: #ffc94a; }
+.gate-news .chore { margin-top: auto; flex: none; font-size: 16px; padding: 3px 8px; }
+.gate-news .chore span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-news .chore em { font-style: normal; color: var(--muted); }
+.gate-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+.gate-bar .climb-btn { flex: 1; }
+.gate-bar-row { display: flex; align-items: center; gap: 14px; }
+.gate-bar-row .btn { height: 38px; }
+.gate-bar-row .auto-row { font-size: 16px; }
 .minimap { width: 116px; flex: none; padding: 12px 0 10px; border: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; cursor: pointer; transition: box-shadow .12s ease; }
 .minimap:hover { box-shadow: inset 0 0 0 2px var(--amber); }
 .minimap span { position: relative; left: 17px; background: #4a4466; flex: none; }

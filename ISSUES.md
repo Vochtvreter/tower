@@ -9,9 +9,7 @@ climb's luck moves a result by about ±0.8 rooms.
 ## Navigation is unintuitive in places (UI audit)
 
 `docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each
-numbered there with its evidence and recommendation: the camera moves by
-itself twice a climb because the gate card exists only in the tower view
-(N3); the speed control shows four mostly disabled controls (N5); the
+numbered there with its evidence and recommendation: the speed control shows four mostly disabled controls (N5); the
 progress chart fills the panel and starts empty (I2); the panel names the
 next level's reward, not its price (I4); the material bag pages through
 towers not reached (I5); floors are counted three ways (W1). Usage tracking
@@ -605,22 +603,6 @@ and 56%, Spellwright 40% and 37%). The pacing test's 45% ceiling had been met
 only by its three seeds; it is 50% until this is fixed. Its tower II check
 takes five seeds now and holds the middle one under 42% (16 seeds, Knight:
 four at 40 to 41% before, two at 46 to 50% after, the rest under 37%).
-
-## The camera's zoom can restart the gate countdown under a resting mouse
-
-Found 2026-12-02. After a climb the camera zooms back out to the tower map,
-and the map's rooms sweep under the mouse pointer even when it does not
-move. The browser sends them hover events, so an element with a tip that
-ends up under the pointer opens its tip, and `showTip` calls `touchGate`:
-the auto-climb countdown starts over at 12 s, as if the player were busy.
-Measured with the pointer resting at the top-left corner, auto-climb on,
-4x speed, recording the countdown every frame: it went back to 12 about
-0.8 s in on 2 of 20 climbs (current main), with the event log showing
-`mouseover` on the scene, the tower grid and then rooms during the zoom and
-nothing from the test itself. Harmless beyond a delay of a few seconds, but
-a tip opened by the camera is not the player being busy. A fix would ignore
-hover tips while the camera is moving, or only count a tip as busy after a
-real pointer move.
 
 ## The ward bar in the room is always full
 

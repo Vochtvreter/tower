@@ -226,7 +226,11 @@ you shop.
   is kept: meditating again shows it, with what has been bought since. The
   next climb waits until the climber rises (Rise, or Escape; closing the
   goals goes back to the list, or rises if there is none).
-- **The gate.** Every climb starts and ends at the gate.
+- **The gate.** Every climb starts and ends at the gate. Both views show it:
+  the tower map as a card with the last climb's result, the room as a bar
+  under the scene (the result in a few words, the first thing worth doing
+  before the next climb, Climb again, Meditate and auto-climb), so the camera
+  stays where the player put it from one climb to the next.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
@@ -293,16 +297,17 @@ you shop.
   are both generated in the browser, so there is nothing to download, and
   they only start after the first click, as browsers require. Music pauses
   while the tab is in the background. **Default view**, Tower or Room: the
-  view that follows a climb when it starts. The gate itself is always shown
-  on the tower. **Usage data**, on or off: which screens and buttons are used,
+  view a climb opens on until the player picks one with the Tower and Room
+  buttons; after that the camera stays where they put it, at the gate too.
+  **Usage data**, on or off: which screens and buttons are used,
   to improve the layout, sent to the developer (anonymous: a random id for
   the browser and nothing else about the player; `docs/usage-tracking.md`),
   with **Copy log** to send the log along with feedback.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait unless "Climb again automatically" on
-  the gate card is switched off.
+  starts by itself after a short wait unless "Climb again automatically" at
+  the gate is switched off.
 
 **Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a

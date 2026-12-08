@@ -1,6 +1,6 @@
 /**
  * The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes,
- * plates, the canvas, the feed and the minimap. Its parts are in `room/`: what
+ * plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap. Its parts are in `room/`: what
  * stands still is drawn here with the page, what moves with the climb (the enemy,
  * the climber's plate, the action bar, the room's bell) redraws itself every frame.
  */
@@ -8,7 +8,7 @@
 import { useRef } from 'preact/hooks';
 import { TOWERS } from '../game/data';
 import { currentRoom } from '../game/sim';
-import { changeCount, game, ui } from '../store';
+import { changeCount, game, saveShown, ui } from '../store';
 import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
@@ -21,6 +21,7 @@ import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
 import { ActionBar, Feed, Minimap, highlightsOf } from './room/RoomHud';
+import { GateBar, GateNews } from './room/Gate';
 
 /**
  * The room is drawn as a framed scene (ROOM_W x ROOM_H) in the middle of the
@@ -92,10 +93,22 @@ export function RoomView() {
         </div>
 
         <div class="room-hud">
-          <Keep deps={[run.gold, run.xp, run.kills, highlightsOf(run).map((l) => l.id).join(), changeCount()]}>
-            <Feed run={run} />
-          </Keep>
-          <ActionBar />
+          {/* At the gate the feed and the action bar give way to the gate itself, so the camera can stay here between climbs. */}
+          {run.phase === 'gate' ? (
+            <>
+              <Keep deps={[run.result, run.towerId, saveShown(), ui.milestones, changeCount()]}>
+                <GateNews />
+              </Keep>
+              <GateBar />
+            </>
+          ) : (
+            <>
+              <Keep deps={[run.gold, run.xp, run.kills, highlightsOf(run).map((l) => l.id).join(), changeCount()]}>
+                <Feed run={run} />
+              </Keep>
+              <ActionBar />
+            </>
+          )}
           <Keep deps={[run.floor, run.room, run.beatenBefore, run.towerId, changeCount()]}>
             <Minimap run={run} />
           </Keep>

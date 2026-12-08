@@ -147,6 +147,8 @@ export function setTab(state: TabState) {
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
   camera: 'tower' as Camera,
+  /** The view the player last picked with the Tower and Room buttons, or null: where each climb takes the camera (`viewAfter`). */
+  view: null as Camera | null,
   /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */

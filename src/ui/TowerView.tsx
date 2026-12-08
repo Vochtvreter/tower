@@ -6,12 +6,12 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { ENEMIES, LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
+import { LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { changeCount, game, go, openUpgrades, saveShown, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui, useFrame } from '../store';
+import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
 import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
@@ -19,7 +19,7 @@ import { iconOf } from './sprites';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { openMeditation } from '../meditating';
+import { AutoClimbRow, ClimbButton, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -444,18 +444,11 @@ function bestText(tower: TowerDef, reached: number, beaten: number): string {
  * card leads with what was gained and what to do next, not with the defeat.
  */
 function ResultBody({ r }: { r: RunResult }) {
-  const run = game.run!;
-  const tower = TOWERS[run.towerId];
   const c = hero(game);
   // Rares and boss drops first: they are the news.
   const found = Object.keys(r.mats).sort((a, b) => +isPrize(b) - +isPrize(a));
-  const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
-  const line =
-    r.outcome === 'fell'
-      ? `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
-      : r.outcome === 'cleared'
-        ? `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`
-        : 'You walked back to the gate.';
+  const title = resultTitle(r);
+  const line = resultLine(r);
   const need = xpToNext(c.level);
   const todo = chores();
   return (
@@ -522,23 +515,6 @@ function ResultBody({ r }: { r: RunResult }) {
   );
 }
 
-/**
- * The start button's words, and with auto-climb the countdown to the next climb filling
- * it: redrawn every frame the countdown moves.
- */
-function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
-  const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
-  const run = game.run!;
-  return (
-    <>
-      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-      <span ref={box}>{label}</span>
-      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
-    </>
-  );
-}
-
 /** The enemy's health on the focus card, redrawn every frame the climb moves. */
 function FocusFoeBar() {
   const box = useRef<HTMLDivElement>(null);
@@ -552,9 +528,7 @@ function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const r = run.result;
-  const auto = game.save.autoClimb;
   const c = hero(game);
-  const counting = !!r && auto;
   // After a clear, point at the tower that just opened (if the climber has not been there yet).
   const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
   const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
@@ -603,27 +577,14 @@ function GateCard() {
           </>
         )}
       </div>
-      <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
-        <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={counting} />
-      </button>
-      <button
-        type="button"
-        class="btn meditate-btn"
-        onClick={openMeditation}
-        {...tipProps('Meditate', `${c.name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${c.name} rises.`)}
-      >
-        Meditate
-      </button>
+      <ClimbButton big />
+      <MeditateButton />
       {nextTower && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open
         </button>
       )}
-      {/* Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4). */}
-      <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. Anything you do at the gate holds the wait.')}>
-        <input type="checkbox" checked={auto} onChange={toggleAuto} />
-        <span>Climb again automatically</span>
-      </label>
+      <AutoClimbRow />
     </div>
   );
 }

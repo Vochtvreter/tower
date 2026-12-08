@@ -93,8 +93,8 @@ function advance() {
     }
     const after = game.run.phase;
     if (after !== before) {
-      // The gate is shown on the tower; once a climb is under way the player's default view follows it.
-      const view = viewAfter(before, after, settings);
+      // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.
+      const view = viewAfter(before, after, settings, ui.view);
       if (view) moveCamera(view);
       if (after === 'gate') {
         backAtGate();

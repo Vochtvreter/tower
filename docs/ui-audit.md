@@ -22,7 +22,7 @@ information, **W** wording, **A** additions. Each is marked **functional** or
 | Place | Ways in | Ways out | Escape |
 | --- | --- | --- | --- |
 | Class select | first visit; Settings > Change class | a class's Climb button | – |
-| Main screen, tower view | the gate always shows it; the Tower button; the room's minimap | the Room button; a climb starting (to the default view) | – |
+| Main screen, tower view | the gate always showed it (until N3); the Tower button; the room's minimap | the Room button; a climb starting (to the default view) | – |
 | Main screen, room view | the Room button; a climb starting; the focus card on the map | the Tower button; the minimap; the climb ending (back to the tower) | – |
 | Upgrades window (Character, Skills, Gear and its four tabs, Timewarp; Pentagram until N6) | the Upgrades button; each "Before you climb" line on the gate card; the top bar's Rift or warp button (to Timewarp); a meditation answer's Show | Close; Escape | yes |
 | Meditation (sitting, goal, search, answer) | the gate card's Meditate (only at the gate) | Rise (small text, bottom right); the goal picker's ✕ goes back to *sitting*, not to the game | **no** (yes since N1) |
@@ -49,7 +49,7 @@ Functional. *Change:* a Back button at the top left and Escape, both back to
 the main screen.
 *Data:* time on `towers` before `main/tower`; dead clicks on `towers`.
 
-**N3. The camera moves by itself, and the gate lives only in the tower view.**
+**N3. The camera moves by itself, and the gate lives only in the tower view.** **Done (2026-12-08):** the room shows the gate under its scene (the result in a few words, the first chore, Climb again with its countdown, Meditate, auto-climb), and the camera no longer moves at a climb's end; a climb opens on the view the player last picked, or the default view until they pick one. This also ends the countdown restarting under a resting mouse as the map zoomed in after a climb (it was in `ISSUES.md`).
 Functional. Each climb the view jumps to the default view (Room) as the
 climber steps in, and back to the tower at the gate, because the gate card
 (the result, Climb again, Meditate, "Before you climb") exists only on the
@@ -161,7 +161,7 @@ the camera, `Space` to start the climb at the gate.
 
 1. ~~The exits: N1, N2 (small, no design questions).~~ Done.
 2. ~~The duplicates and the dead weight: N4, N6, N7, I1, I3 (removals).~~ Done.
-3. The gate in the room and a camera that stays put: N3.
+3. ~~The gate in the room and a camera that stays put: N3.~~ Done.
 4. The panel: I2 with I4, and the top bar with N5.
 5. W1, I5, then whatever the usage data points at.
 

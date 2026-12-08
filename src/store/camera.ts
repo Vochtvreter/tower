@@ -6,10 +6,12 @@
  */
 
 import { notify, notifySoon } from './redraw';
-import { game, ui } from './state';
+import { ui } from './state';
 import type { Camera, WakeStep } from './state';
 
+/** The player's Tower and Room buttons (and the minimap and focus card): the view sticks for the next climbs too. */
 export function setCamera(camera: Camera) {
+  ui.view = camera;
   moveCamera(camera);
   notify();
 }
@@ -23,8 +25,7 @@ export function setCamera(camera: Camera) {
 export function moveCamera(camera: Camera) {
   ui.cameraNext = camera === ui.camera ? null : camera;
   const w = ui.waking;
-  // A layer that is already awake is drawn again first (the gate card that
-  // appears when a climb ends), in a frame of its own.
+  // A layer that is already awake is drawn again first, in a frame of its own.
   if (w && w.to === ui.cameraNext) {
     if (w.step === 'shown') w.step = 'stale';
   } else wakeLayer(ui.cameraNext);
@@ -47,15 +48,11 @@ const WAKE_NEXT: Record<WakeStep, WakeStep> = { asleep: 'drawn', drawn: 'shown',
 
 /**
  * Once a frame, the layer the camera is going to takes a step towards being
- * in view (WakeStep), and once it is shown (or redrawn) the camera moves. A
- * climb that has ended (the climber fell or won) goes back to the tower, so
- * the tower starts waking as soon as it ends. Says whether the page needs a
- * redraw.
+ * in view (WakeStep), and once it is shown (or redrawn) the camera moves.
+ * Says whether the page needs a redraw.
  */
 export function stepCamera(): boolean {
-  const phase = game.run?.phase;
-  const ending = ui.screen === 'main' && (phase === 'dead' || phase === 'victory') && ui.camera !== 'tower';
-  wakeLayer(ui.cameraNext ?? (ending ? 'tower' : null));
+  wakeLayer(ui.cameraNext);
   const w = ui.waking;
   if (!w) return false;
   const ready = w.step === 'shown' || w.step === 'redrawn';

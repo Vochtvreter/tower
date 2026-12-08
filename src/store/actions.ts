@@ -13,7 +13,7 @@ import { MOTION_FPS, drawGate } from '../frameRate';
 import { setMusic } from '../music';
 import type { Settings } from '../settings';
 import { play, setSoundEnabled } from '../sound';
-import { jumpCamera, moveCamera } from './camera';
+import { jumpCamera } from './camera';
 import { notify } from './redraw';
 import { act, saveNow } from './saving';
 import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
@@ -98,7 +98,6 @@ export function startClimb() {
 export function doRetreat() {
   act(() => {
     if (retreat(game)) {
-      moveCamera('tower');
       backAtGate();
     }
   });

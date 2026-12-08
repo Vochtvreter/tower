@@ -45,10 +45,15 @@ describe('the view that follows a climb', () => {
     expect(viewAfter('intro', 'walk', tower)).toBe('tower');
   });
 
-  it('is always the tower back at the gate, where the result is shown', () => {
-    expect(viewAfter('dead', 'gate', room)).toBe('tower');
-    expect(viewAfter('fight', 'gate', room)).toBe('tower');
-    expect(viewAfter('victory', 'gate', tower)).toBe('tower');
+  it('is the view the player last picked, once they have picked one', () => {
+    expect(viewAfter('intro', 'walk', room, 'tower')).toBe('tower');
+    expect(viewAfter('intro', 'walk', tower, 'room')).toBe('room');
+  });
+
+  it('stays where it is back at the gate: both views show it', () => {
+    expect(viewAfter('dead', 'gate', room)).toBeNull();
+    expect(viewAfter('fight', 'gate', room, 'tower')).toBeNull();
+    expect(viewAfter('victory', 'gate', tower)).toBeNull();
   });
 
   it('is left alone for the rest of the climb, so a view the player picked sticks', () => {

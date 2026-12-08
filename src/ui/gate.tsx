@@ -1,0 +1,77 @@
+/**
+ * The gate's controls, shared by the tower map's gate card and the room's gate
+ * bar (`room/Gate.tsx`): the start button with auto-climb's countdown, Meditate,
+ * auto-climb's switch, and the last climb's result in a few words.
+ */
+
+import { useRef } from 'preact/hooks';
+import { ENEMIES, TOWERS } from '../game/data';
+import { hero } from '../game/sim';
+import type { RunResult } from '../game/types';
+import { game, startClimb, tipProps, toggleAuto, useFrame } from '../store';
+import { openMeditation } from '../meditating';
+import { css } from './css';
+
+/** The result's headline: how far the climb got. */
+export function resultTitle(r: RunResult): string {
+  return r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
+}
+
+/** How the climb ended, in a sentence. A fall is the normal end of a climb, so it is said plainly. */
+export function resultLine(r: RunResult): string {
+  const tower = TOWERS[game.run!.towerId];
+  if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
+  if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
+  return 'You walked back to the gate.';
+}
+
+/**
+ * The start button's words, and with auto-climb the countdown to the next climb filling
+ * it: redrawn every frame the countdown moves.
+ */
+function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  return (
+    <>
+      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
+      <span ref={box}>{label}</span>
+      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
+    </>
+  );
+}
+
+/** Start the climb, or climb again, with auto-climb's countdown in it. */
+export function ClimbButton({ big = false }: { big?: boolean }) {
+  const r = game.run!.result;
+  return (
+    <button type="button" class={`btn primary ${big ? 'big' : ''} climb-btn`} onClick={startClimb}>
+      <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={!!r && game.save.autoClimb} />
+    </button>
+  );
+}
+
+export function MeditateButton() {
+  const name = hero(game).name;
+  return (
+    <button
+      type="button"
+      class="btn meditate-btn"
+      onClick={openMeditation}
+      {...tipProps('Meditate', `${name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${name} rises.`)}
+    >
+      Meditate
+    </button>
+  );
+}
+
+/** Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4), wherever the gate is shown. */
+export function AutoClimbRow() {
+  return (
+    <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. Anything you do at the gate holds the wait.')}>
+      <input type="checkbox" checked={game.save.autoClimb} onChange={toggleAuto} />
+      <span>Climb again automatically</span>
+    </label>
+  );
+}
