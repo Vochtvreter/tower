@@ -1,0 +1,169 @@
+# UI audit, December 2026
+
+A walk through every screen after the reworks since the pre-alpha (gear lines
+and tiers, the Upgrades window, meditation, the rift), looking for what makes
+navigation unintuitive and what can be changed, removed or added. The owner's
+rule for this audit: **informational features may be removed; functional ones
+stay** (they may move).
+
+Method: the built game at 1420x800 (the smallest layout), 1280x720 and
+1920x1080, played twice: from a fresh start through the first fall, and from a
+save the balance bot made (a level 6 Knight who has cleared the Spire). Every
+screen, window, page and tab was opened and every exit tried. Usage tracking
+(`docs/usage-tracking.md`) was added with this audit, so each finding says
+what the data would show if it is right; settle the open ones with the data.
+
+Findings are numbered so changes can name them: **N** navigation, **I**
+information, **W** wording, **A** additions. Each is marked **functional** or
+**informational**, and has a recommendation: **remove**, **change** or **add**.
+
+## The map of the UI today
+
+| Place | Ways in | Ways out | Escape |
+| --- | --- | --- | --- |
+| Class select | first visit; Settings > Change class | a class's Climb button | – |
+| Main screen, tower view | the gate always shows it; the Tower button; the room's minimap | the Room button; a climb starting (to the default view) | – |
+| Main screen, room view | the Room button; a climb starting; the focus card on the map | the Tower button; the minimap; the climb ending (back to the tower) | – |
+| Upgrades window (Character, Skills, Gear and its four tabs, Timewarp, Pentagram) | the Upgrades button; each "Before you climb" line on the gate card; the top bar's Rift or warp button (to Timewarp); a meditation answer's Show | Close; Escape | yes |
+| Meditation (sitting, goal, search, answer) | the gate card's Meditate (only at the gate) | Rise (small text, bottom right); the goal picker's ✕ goes back to *sitting*, not to the game | **no** |
+| Towers screen | the top bar's Towers; "… is open" on the gate card after a clear | the current tower's "Back to this tower", or Travel here | **no** |
+| Settings | the cog (main screen); a Settings button (other screens) | Close; Escape; a click outside | yes |
+
+Two screens have no Escape and no back button where one is expected, and the
+camera moves by itself twice a climb. Those are the first things to fix.
+
+## Navigation
+
+**N1. Leaving meditation takes two steps, and the way out is hard to see.**
+Functional. The goal picker's ✕ does not return to the game: it drops to the
+climber sitting on the terrace, where a large *Meditate* button sits next to
+*Rise* in small plain text. Escape does nothing anywhere in meditation.
+*Change:* ✕ and Escape leave meditation (rise) from the goal picker and the
+answer; make Rise a button of the same weight as Meditate; consider opening
+straight on the goal picker and dropping the sitting step.
+*Data:* `meditation/config → meditation/idle → main/tower` paths, and time on
+`meditation/idle`.
+
+**N2. The Towers screen has no way back but finding your own tower's card.**
+Functional. *Change:* a Back button at the top left and Escape, both back to
+the main screen.
+*Data:* time on `towers` before `main/tower`; dead clicks on `towers`.
+
+**N3. The camera moves by itself, and the gate lives only in the tower view.**
+Functional. Each climb the view jumps to the default view (Room) as the
+climber steps in, and back to the tower at the gate, because the gate card
+(the result, Climb again, Meditate, "Before you climb") exists only on the
+tower view; in the room view the gate says only "Waiting at the gate". A
+player who likes the room is moved out of it every climb.
+*Change:* give the room view a compact gate bar (Climb again with its
+countdown, Meditate, and the chores count), then leave the camera where the
+player put it; keep the default view setting only for the first climb.
+*Data:* a manual switch soon after an automatic one (`main/tower →
+main/room` within seconds of a climb ending).
+
+**N4. Auto-climb has two switches.** Functional (one of them can go). The top
+bar has *Auto-climb on/off*; the gate card has *Climb again automatically*.
+Both flip the same setting.
+*Change:* keep one. Recommended: keep the gate card's checkbox (show it on
+the first gate card too) and remove the top bar's toggle, which frees room
+for N5. *Data:* clicks on `button:Auto-climb …` against `input:` on the gate.
+
+**N5. The speed control is four controls for something that is mostly off.**
+Functional. 1x / 2x / 4x are shown at all times with 2x and 4x greyed out
+until a warp runs, beside a Rift gauge or a Warp button.
+*Change:* one control: "1x · Rift 40%" (opens Timewarp) when no warp is
+ready, "Warp ×1" when one is, and the 1x / 2x / 4x choice only while a warp
+runs. *Data:* clicks on the greyed `Speed #x` buttons (dead in effect).
+
+**N6. The Pentagram is a locked page in the Upgrades menu.** Informational.
+It takes a menu slot and opens an empty page ("Opens after your first Blood
+Moon") for a system that does not exist yet.
+*Remove* until the Blood Moon is built (docs/specs/endgame.md).
+
+**N7. The Upgrades button's caption leaves out the Timewarp.** Informational.
+"Level, skills, gear" sits under the button; the badge already counts what
+is waiting. *Remove* the caption, or say "Level, skills, gear, timewarp".
+
+**N8. The settings window ran off the screen at 1420x800.** Functional, fixed
+with this audit: the title, Close and *Reset all progress* were cut off and
+could not be scrolled to. It now scrolls inside the stage.
+
+## Information
+
+**I1. The gate card explains the game again after every reload.**
+Informational. With no last climb to show (a fresh page load, a travel), the
+Spire's gate card shows the first-visit lines ("Garrick climbs and fights
+alone. You shape the build… Falling is part of it…"), even on climb 46.
+*Change:* show them only before the first climb (`runCount === 0`).
+
+**I2. The progress chart is most of the panel, and empty at first.**
+Informational. It takes about 60% of the panel's height (more on a large
+screen), with four figures to pick from, four window sizes, a legend of seven
+marks and a *Last climbs* list; a new player sees an empty grid saying "Your
+climbs show up here as you make them".
+*Change:* in the panel, a compact strip: the last few climbs as small bars,
+the best and the average; the full chart one click away (its own window, or
+on the Towers screen). Hide it until there are three climbs.
+*Data:* clicks on the chart's controls; tips read on its marks.
+
+**I3. "Auto-battle" in the room's action bar is a label that looks like a
+switch.** Informational. A green square and the words, as on the top bar's
+real Auto-climb toggle, but it does nothing.
+*Remove.* *Data:* dead clicks on `.pix12` or `.auto` in `main/room`.
+
+**I4. What the panel says about the next level is its reward, not its price.**
+Informational. "Level 7: growth and 1 stat point" beside "8,237 XP banked";
+how much XP level 7 costs is only in the Upgrades window.
+*Change:* "Level 7 at 28,422 XP" (and "ready" when it is, as now).
+
+**I5. The material bag pages through 26 rows, most of them towers not reached.**
+Informational. 11 rows a page with Previous and Next, and every later tower's
+materials listed as "not found yet".
+*Change:* one scrolling list, the towers not yet open left out unless asked
+for (the "Drops in" filter can still show them).
+
+**I6. The forecast is shown in three places.** Informational, low priority: the
+build bar, the Upgrades menu's corner and the chart's last square. The first
+two are worth keeping (one outside the window, one that moves as you buy);
+the chart's can go with I2.
+
+**I7. The room's minimap repeats the Tower button.** Functional (it zooms
+out), low priority. Keep it if the data shows it is used; otherwise give its
+space to the climb's feed.
+
+## Wording
+
+**W1. Floors are counted three ways.** "Reached floor 2" on the gate card,
+"1 of 12 floors beaten" as the best, "Best 1/12" in the chart, "Floor 1 of
+12" over the map, and the forecast's "F2 · Low Passage 19%" (19% of the way
+through floor 2). *Change:* one vocabulary: the best and records in floors
+*beaten*, a climb's end as "fell on floor 2", and the forecast as "ends on
+F2" (the share as a bar, not a bare percentage).
+
+**W2. Old names for the Upgrades window.** Fixed with this audit: the gold tip
+said to spend it "in the build planner (Plan)", two first-time milestones
+said "build planner", and the Meditate tip said it looks only for "a better
+split of points or better gear among what you own" (it weighs every upgrade
+now).
+
+## Additions
+
+**A1. Usage tracking.** Added with this audit: where players go, what they
+click and click on that does nothing, and the tips they read, kept in the
+browser and sent to the game's PostHog project from the live site
+(`docs/usage-tracking.md`).
+
+**A2. Escape everywhere, and a few keys.** Escape should close whatever covers
+the main screen (N1, N2). Worth considering: `U` for Upgrades, `T` / `R` for
+the camera, `Space` to start the climb at the gate.
+
+## Recommended order
+
+1. The exits: N1, N2 (small, no design questions).
+2. The duplicates and the dead weight: N4, N6, N7, I1, I3 (removals).
+3. The gate in the room and a camera that stays put: N3.
+4. The panel: I2 with I4, and the top bar with N5.
+5. W1, I5, then whatever the usage data points at.
+
+Before 3 and 4, let the usage data run for a while, so the change can be
+judged against it.

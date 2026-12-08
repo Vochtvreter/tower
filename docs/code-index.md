@@ -66,7 +66,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **persist.ts** (99 lines): Reading the save from storage: reads it, backs up one that cannot be read or is from a game that is gone, and leaves one from a newer version alone.
   - Exports: `SAVE_KEY`, `BACKUP_PREFIX`, `parseSave`, `readSave`, `backupKeys`, `backUp`
   - Types: `SaveStorage`, `ReadResult`
-- **settings.ts** (59 lines): Browser preferences (sound, music, the view to watch a climb in, how often the page draws), kept apart from the save, and which view follows a climb.
+- **settings.ts** (66 lines): Browser preferences (sound, music, the view to watch a climb in, how often the page draws, usage data), kept apart from the save, and which view follows a climb.
   - Exports: `DEFAULT_SETTINGS`, `readSettings`, `viewAfter`
   - Types: `View`, `Settings`
 - **sound.ts** (397 lines): Sound effects synthesized with Web Audio: a recipe of tones and noise for every `Sfx`.
@@ -74,10 +74,10 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **soundEvents.ts** (170 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
   - Exports: `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
-- **store.ts** (17 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, and the game loop.
-  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`
+- **store.ts** (18 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
+  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `closeUpgrades`, `openUpgrades`, `shownStat`, `viewUpgrades`, `closeSettings`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleLegend`, `travel`, `startLoop`, `usageLogText`
   - Types: `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1376 lines): every style in the game. Sections, in order:
+- **styles.css** (1377 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -107,6 +107,9 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **tunes.ts** (341 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
   - Exports: `STEPS`, `TUNES`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`
   - Types: `TuneId`, `Tune`, `Voice`, `NoteEvent`
+- **usage.ts** (360 lines): Usage tracking: where the player goes in the UI (screens, windows, pages, the camera) and how long they stay, what they click (and click on that does nothing), which tips they stop to read and how climbs end, so the layout can be judged by how it is used (docs/usage-tracking.md).
+  - Exports: `POSTHOG`, `LOG_MAX`, `TIP_READ_MS`, `USAGE_KEY`, `VISITOR_KEY`, `randomUuid`, `visitorId`, `readLog`, `startUsage`, `setUsageOn`, `notePlace`, `currentPlace`, `noteUsage`, `tipOpened`, `tipClosed`, `clickWords`, `clickTarget`, `batchBody`, `flushUsage`, `leaveUsage`, `usageLogText`, `usageLog`
+  - Types: `UsageKind`, `UsageData`, `UsageEvent`, `Collector`, `UsageStorage`, `Send`, `ClickNode`
 
 Tests:
 
@@ -120,28 +123,31 @@ Tests:
 - **settings.test.ts**: settings; the view that follows a climb
 - **soundEvents.test.ts**: sounds of a climb; sound recipes
 - **tunes.test.ts**: notes; the tune for the moment; music volume
+- **usage.test.ts**: recording where the player goes; sending; naming clicks; where the player is
 
 ## src/store/
 
 The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player's other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).
 
-- **actions.ts** (196 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
+- **actions.ts** (199 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
   - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `startClimb`, `doRetreat`, `backAtGate`, `toggleLegend`, `setSpeed`, `startWarp`, `warpSpent`, `markClimbStart`, `toggleAuto`, `resetProgress`
 - **camera.ts** (73 lines): The camera between the tower map and the room.
   - Exports: `setCamera`, `moveCamera`, `jumpCamera`, `stepCamera`
-- **loop.ts** (158 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
+- **loop.ts** (161 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
   - Exports: `startLoop`
 - **redraw.ts** (212 lines): Redrawing: the listeners every component registers (`useGame` for the page, `useFrame` for the few parts that show the climb as it moves), `notify` for a change the player or the UI made, `notifySoon` for news that can come many times a frame, the frame's own redraw while the climb moves, and what held parts of the page key on (`changeCount`, `saveShown`).
   - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useSettle`, `useGame`
 - **saving.ts** (75 lines): Saving and what stops the game: `saveNow` (only while this tab plays and no notice is up), `act` (every player action: do it, save, redraw), the stored save for copying out or replacing, and `crash`.
   - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`
-- **state.ts** (192 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
+- **state.ts** (199 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
   - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `retiredAtLoad`, `riftArrivedAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `UpgradesView`, `Tip`, `Notice`
-- **tips.ts** (111 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
+- **tips.ts** (117 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`
 - **upgrades.ts** (61 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
   - Exports: `shownStat`, `openUpgrades`, `closeUpgrades`, `viewUpgrades`
+- **usage.ts** (101 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
+  - Exports: `placeOf`, `collectorFor`, `startUsageWatch`, `watchUsage`, `noteClimb`, `followUsageSetting`, `usageLogText`
 
 ## src/game/
 
@@ -337,7 +343,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `ClassSelect`
 - **FoeFigure.tsx** (108 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
   - Exports: `FoeFigure`
-- **ForecastView.tsx** (236 lines): The build bar: the next climb's forecast, how it reads against another, and the Plan build button with the chores waiting.
+- **ForecastView.tsx** (236 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
   - Exports: `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `Diff`, `BuildBar`
   - Types: `Reading`
 - **FxLayer.tsx** (304 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
@@ -360,7 +366,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
-- **Settings.tsx** (237 lines): The settings window and the buttons that open it.
+- **Settings.tsx** (265 lines): The settings window and the buttons that open it.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **SpeedControl.tsx** (94 lines): The top bar's speed control (docs/specs/time-magic.md, R11): 1x is always free, 2x and 4x open only while a warp runs.
   - Exports: `clockText`, `Glass`, `SpeedControl`
@@ -509,7 +515,7 @@ Tools run from the command line.
 
 - **balance.cjs** (196 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
-- **check-live.cjs** (81 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
+- **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
 - **code-index.cjs** (274 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
@@ -525,6 +531,7 @@ Tools run from the command line.
 - **tune.ts** (205 lines): The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades rework with a tuning set laid over the game's dials and the design's, from the start or from a saved starting point, and reduces each journey to the figures the sweeps and the outlier finder read.
   - Exports: `reworkDials`, `listDials`, `splitSet`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
   - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `FightTally`, `PlayJob`
+- **usage-report.cjs** (99 lines): Reads usage logs (Settings > Usage data > Copy log, saved as files; see docs/usage-tracking.md) and reports how the UI is used: where players spend their time, how they move between places, what they click, the clicks that do nothing, quick returns and repeated clicks (signs of getting lost), and the tips they stop to read.
 
 ## scripts/meditation-art/
 
@@ -572,6 +579,8 @@ Notes and audits.
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
 - **tuning-suite.md**: Tuning suite: a plan
+- **ui-audit.md**: UI audit, December 2026
+- **usage-tracking.md**: Usage tracking
 - **wisdom-luck.md**: Wisdom and luck
 
 ## docs/specs/

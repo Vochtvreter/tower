@@ -6,6 +6,7 @@
 
 import { touchGate } from '../game/sim';
 import { play } from '../sound';
+import { tipClosed, tipOpened } from '../usage';
 import { notify } from './redraw';
 import { game, retiredAtLoad, riftArrivedAtLoad, ui } from './state';
 import type { Tip } from './state';
@@ -36,6 +37,7 @@ export function showTip(el: Element, tip: { kind: 'text'; title: string; body: s
   const r = el.getBoundingClientRect();
   const v = stage.getBoundingClientRect();
   const s = ui.layout.scale || 1;
+  tipOpened(tip.title);
   ui.tip = { ...tip, x: (r.left - v.left) / s, y: (r.top - v.top) / s, w: r.width / s, h: r.height / s } as Tip;
   // Reading a tip counts as being busy, so the gate countdown waits.
   touchGate(game);
@@ -44,6 +46,7 @@ export function showTip(el: Element, tip: { kind: 'text'; title: string; body: s
 
 export function hideTip() {
   if (!ui.tip) return;
+  tipClosed();
   ui.tip = null;
   notify();
 }
@@ -85,9 +88,12 @@ export function tipHandlers(show: (el: Element) => void) {
   return { onMouseEnter: open, onFocus: open, onMouseLeave: leave, onBlur: hideTip, onPointerDown: tap };
 }
 
-/** Props that make any element show a plain text tip on hover, focus or tap. */
+/**
+ * Props that make any element show a plain text tip on hover, focus or tap.
+ * `data-tip` names it for usage tracking (a click on it is reading, not a dead click).
+ */
 export function tipProps(title: string, body: string) {
-  return tipHandlers((el) => showTip(el, { kind: 'text', title, body }));
+  return { ...tipHandlers((el) => showTip(el, { kind: 'text', title, body })), 'data-tip': title };
 }
 
 /** Follow whether the player is on a touch screen, and close an open tip when a touch lands outside it. */

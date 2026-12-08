@@ -1,6 +1,6 @@
 /**
- * The build bar: the next climb's forecast, how it reads against another, and the Plan
- * build button with the chores waiting.
+ * The build bar: the next climb's forecast, how it reads against another, and the
+ * Upgrades button with the chores waiting.
  */
 
 import { useRef } from 'preact/hooks';
@@ -172,8 +172,8 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
 
 /**
  * The build bar, at the top of the panel: where the next climb is likely to
- * end and what it earns, and the way into the build planner, which is where
- * every change to the build is made. The Plan button counts what is waiting
+ * end and what it earns, and the way into the Upgrades window, which is where
+ * every change to the build is made. The Upgrades button counts what is waiting
  * there (a level or training to buy, points to place, skill points to spend, gear to raise).
  */
 function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {

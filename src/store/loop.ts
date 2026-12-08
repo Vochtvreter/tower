@@ -21,6 +21,7 @@ import { notify, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { watchTouches } from './tips';
+import { startUsageWatch, watchUsage } from './usage';
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -54,6 +55,7 @@ function advance() {
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
+  watchUsage();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
     acc = 0;
@@ -150,6 +152,7 @@ export function startLoop() {
     },
   );
   watchTouches();
+  startUsageWatch();
   window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveNow();

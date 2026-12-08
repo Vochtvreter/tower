@@ -1,6 +1,6 @@
 /**
  * Browser preferences (sound, music, the view to watch a climb in, how often the
- * page draws), kept apart from the save, and which view follows a climb.
+ * page draws, usage data), kept apart from the save, and which view follows a climb.
  */
 
 import { DEFAULT_MOTION, MOTION_FPS } from './frameRate';
@@ -29,12 +29,18 @@ export interface Settings {
    * to 30 for a few hours and was saved with every other setting, so it is not read.
    */
   motion: Motion;
+  /** Record how the UI is used (src/usage.ts): kept in this browser, and sent if the build names a collector. */
+  usage: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, usage: true };
 
-/** Read stored settings, falling back to the default for anything missing or odd. */
-export function readSettings(raw: unknown): Settings {
+/**
+ * Read stored settings, falling back to the default for anything missing or odd.
+ * `optOut`: the browser asks sites not to track (Global Privacy Control or Do Not
+ * Track), so usage data starts off until the player switches it on.
+ */
+export function readSettings(raw: unknown, optOut = false): Settings {
   const got = raw && typeof raw === 'object' ? (raw as Partial<Record<keyof Settings, unknown>>) : {};
   return {
     sound: typeof got.sound === 'boolean' ? got.sound : DEFAULT_SETTINGS.sound,
@@ -42,6 +48,7 @@ export function readSettings(raw: unknown): Settings {
     musicVolume: typeof got.musicVolume === 'number' && Number.isFinite(got.musicVolume) ? Math.round(Math.max(0, Math.min(100, got.musicVolume))) : DEFAULT_SETTINGS.musicVolume,
     defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
     motion: typeof got.motion === 'string' && got.motion in MOTION_FPS ? (got.motion as Motion) : DEFAULT_SETTINGS.motion,
+    usage: typeof got.usage === 'boolean' ? got.usage : DEFAULT_SETTINGS.usage && !optOut,
   };
 }
 

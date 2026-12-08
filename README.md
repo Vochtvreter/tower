@@ -294,7 +294,10 @@ you shop.
   they only start after the first click, as browsers require. Music pauses
   while the tab is in the background. **Default view**, Tower or Room: the
   view that follows a climb when it starts. The gate itself is always shown
-  on the tower.
+  on the tower. **Usage data**, on or off: which screens and buttons are used,
+  to improve the layout, sent to the developer (anonymous: a random id for
+  the browser and nothing else about the player; `docs/usage-tracking.md`),
+  with **Copy log** to send the log along with feedback.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb

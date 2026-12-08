@@ -11,7 +11,7 @@ import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../g
 import type { WeighKind } from '../game/sim';
 import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
-import { DEFAULT_SETTINGS, readSettings } from '../settings';
+import { readSettings } from '../settings';
 import type { Settings, View } from '../settings';
 import { backUp, readSave } from '../persist';
 import type { SaveStorage } from '../persist';
@@ -107,12 +107,19 @@ export function freshSave(): Save {
   return newSave((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
 }
 
+/** The browser asks sites not to track it (Global Privacy Control, or the older Do Not Track). */
+function privacySignal(): boolean {
+  const nav = globalThis.navigator as (Navigator & { globalPrivacyControl?: boolean }) | undefined;
+  return !!nav && (nav.globalPrivacyControl === true || nav.doNotTrack === '1');
+}
+
 function loadSettings(): Settings {
+  const optOut = privacySignal();
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? readSettings(JSON.parse(raw)) : { ...DEFAULT_SETTINGS };
+    return readSettings(raw ? JSON.parse(raw) : {}, optOut);
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return readSettings({}, optOut);
   }
 }
 
