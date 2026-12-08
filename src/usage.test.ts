@@ -186,6 +186,8 @@ describe('where the player is', () => {
     expect(placeOf({ ...base, upgrades: { page: 'skills', gear: 'weapon' } as unknown as typeof base.upgrades })).toBe('upgrades/skills');
     const meditation = { screen: 'config' } as unknown as typeof base.meditation;
     expect(placeOf({ ...base, upgrades, meditation })).toBe('meditation/config');
+    expect(placeOf({ ...base, meditation: { screen: 'done', view: 'tree' } as unknown as typeof base.meditation })).toBe('meditation/done/tree');
+    expect(placeOf({ ...base, meditation: { screen: 'kept', view: 'list' } as unknown as typeof base.meditation })).toBe('meditation/kept');
     expect(placeOf({ ...base, notice: { kind: 'elsewhere' }, settingsOpen: true })).toBe('notice/elsewhere');
     expect(placeOf(base, true)).toBe('away');
   });

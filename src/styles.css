@@ -310,6 +310,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-cost .upg-coin:first-child { margin-left: 0; }
 .upg-ico { position: relative; display: inline-flex; flex: none; }
 .upg-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #171430, 0 0 6px #ffb84a99; pointer-events: none; }
+.upg-path { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; color: var(--night); background: var(--amber); box-shadow: 0 0 10px #ffb84a77; }
+.upg-path.small { height: 20px; padding: 0 5px; font-size: 12px; letter-spacing: 0; }
 .upg-pbar { flex: 1; height: 7px; background: var(--ink); border: 1px solid #262248; }
 .upg-pbar i { display: block; height: 100%; background: var(--amber); transform-origin: 0 50%; }
 .upg-bar10 { flex: none; height: 10px; border: 1px solid #262248; }
@@ -1226,6 +1228,108 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-foot { display: flex; align-items: center; gap: 16px; }
 .med-foot .med-dim { font-size: 17px; }
 .med-foot .med-buttons { margin-left: auto; gap: 8px; }
+/* Meditation's answer as a path or a tree (docs/specs/meditation-path.md). */
+.med-views { display: inline-flex; margin-right: 10px; }
+.med-view small { font-size: 17px; opacity: .8; margin-left: -2px; }
+.med-view:disabled { opacity: .45; cursor: default; }
+.med-sum { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-since.good { background: rgba(165, 236, 124, .14); color: #d6f5c3; }
+.med-plan-none { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.med-path-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.med-banner { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 14px; background: rgba(229, 72, 77, .12); box-shadow: inset 3px 0 0 #e5484d; font-size: 21px; color: #f3c3c5; text-shadow: var(--shade); }
+.med-banner .med-solid { margin-left: auto; height: 48px; min-width: 0; font-size: 13px; letter-spacing: 2px; flex: none; }
+.med-path-body { flex: 1; min-height: 0; display: flex; gap: 40px; align-items: flex-start; }
+.med-path { flex: 1; min-width: 0; max-height: 100%; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.med-prow { flex: none; position: relative; display: grid; grid-template-columns: 44px 30px minmax(150px, 1fr) 140px calc(var(--bar) + 150px) 70px; align-items: center; gap: 0 14px; height: 62px; padding: 0 12px; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--body); font-size: 22px; color: #dcd8f0; }
+.med-prow:hover:not(.head):not(:disabled) { background: rgba(154, 148, 196, .08); }
+.med-prow:disabled { cursor: default; }
+.med-prow.head { height: 32px; cursor: default; }
+.med-prow.head .med-label { margin: 0; white-space: nowrap; }
+.med-prow .node { position: relative; width: 44px; height: 62px; display: flex; align-items: center; justify-content: center; }
+.med-prow .node::before { content: ''; position: absolute; left: 21px; width: 2px; top: 0; bottom: 0; background: #3a3557; }
+.med-prow.top .node::before { top: 50%; }
+.med-prow.last .node::before { bottom: 50%; }
+.med-prow .node b { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; font-weight: 400; color: #9a94c4; background: #14121f; box-shadow: inset 0 0 0 2px #5b5580; }
+.med-prow .what { min-width: 0; color: #dcd8f0; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-prow .what small { display: block; font-size: 16px; color: #9a94c4; margin-top: 1px; }
+.med-prow.next { background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--acc); }
+.med-prow.next .node b { background: var(--acc); color: var(--night); box-shadow: 0 0 14px var(--acc-soft); }
+.med-prow.next .what { color: var(--acc-hi); }
+.med-prow.done .node b { background: #a5ec7c; color: var(--night); box-shadow: none; }
+.med-prow.done .node::before { background: #a5ec7c; }
+.med-prow.done .what { color: #9a94c4; text-decoration: line-through; text-decoration-color: #7d76a6; }
+.med-prow.stale .med-climb, .med-prow.stale .med-wait { opacity: .55; }
+.med-prow.pts .what { color: #b9cdf7; }
+.med-prow .med-act:empty { visibility: hidden; }
+.med-prow.fork { height: 48px; }
+.med-prow.fork .node::after { content: ''; position: absolute; left: 21px; top: -6px; width: 24px; height: 30px; border-left: 2px dashed #5b5580; border-bottom: 2px dashed #5b5580; border-bottom-left-radius: 10px; }
+.med-prow.fork .what { color: #9a94c4; font-size: 20px; }
+.med-prow.fork .what .med-tag { margin-left: 8px; vertical-align: 3px; }
+.med-prow.fork .med-act { color: #9a94c4; box-shadow: inset 0 0 0 2px #3a3557; }
+.med-prow.fork > svg, .med-prow.fork > canvas { opacity: .7; justify-self: center; }
+.med-climb { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.med-climb .track { position: relative; flex: none; width: var(--bar); height: 12px; background: rgba(154, 148, 196, .12); }
+.med-climb .was { position: absolute; left: 0; top: 0; bottom: 0; background: #5b5580; }
+.med-climb .adds { position: absolute; top: 0; bottom: 0; background: var(--acc); box-shadow: 0 0 10px var(--acc-soft); }
+.med-climb b { font-weight: 400; white-space: nowrap; }
+.med-climb b small { font-size: 17px; color: #9a94c4; margin-left: 6px; }
+.med-prow.done .med-climb .adds { background: #a5ec7c; box-shadow: none; }
+.med-end { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px 0 26px; color: #7d76a6; font-size: 19px; }
+.med-end i { flex: none; width: 10px; height: 10px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px #5b5580; }
+.med-chart { flex: none; margin: 56px 0 0 30px; }
+.med-chart svg { display: block; overflow: visible; }
+.med-chart text { font-family: var(--body); font-size: 17px; fill: #9a94c4; }
+.med-chart text.lab { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; fill: #7d76a6; text-transform: uppercase; }
+.med-chart text.you { fill: #84abf2; }
+.med-chart text.total { fill: var(--acc-hi); font-size: 20px; }
+.med-chart .line { stroke: var(--acc); }
+.med-chart circle.dot { fill: #14121f; stroke: var(--acc); }
+.med-chart circle.done { fill: #a5ec7c; stroke: #a5ec7c; }
+.med-chart text.num { font-family: var(--pix); font-size: 10px; fill: var(--acc-hi); }
+.med-chart text.num.done { fill: var(--night); }
+.med-tree { position: relative; flex: none; }
+.med-tree svg.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.med-tree .edge { fill: none; stroke: #5b5580; stroke-width: 3; }
+.med-tree .edge.hot { stroke: var(--acc); stroke-width: 4; }
+.med-tree .join { fill: none; stroke: #9a94c4; stroke-width: 2; stroke-dasharray: 6 5; }
+.med-tree .arrow { fill: #9a94c4; }
+.med-tree .tnode { position: absolute; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; cursor: pointer; background: #14121f; box-shadow: inset 0 0 0 2px #5b5580; }
+.med-tree .tnode::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+.med-tree .tnode.best { box-shadow: inset 0 0 0 2px var(--acc), 0 0 14px var(--acc-soft); }
+.med-tree .tnode.root { cursor: default; background: rgba(108, 155, 240, .16); box-shadow: inset 0 0 0 2px #6c9bf0; }
+.med-tree .tnode.picked { background: var(--acc); box-shadow: 0 0 0 4px rgba(255, 184, 74, .25), 0 0 22px var(--acc-soft); }
+.med-tree .tlabel { position: absolute; transform: translateX(-50%); text-align: center; font-size: 17px; color: #dcd8f0; text-shadow: var(--shade); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.med-tree .tlabel small { display: block; font-size: 15px; color: #9a94c4; margin-top: 2px; }
+.med-tree .tlabel.best { color: var(--acc-hi); }
+.med-tree .letter { font-family: var(--pix); font-size: 11px; font-weight: 700; color: var(--night); background: #b5afd9; padding: 2px 5px; text-shadow: none; margin-right: 5px; vertical-align: 2px; }
+.med-tree .tlabel.best .letter { background: var(--acc); }
+.med-tree .dimmed { opacity: .28; }
+.med-tree .tree-head { position: absolute; margin: 0; white-space: nowrap; }
+.med-tree .tres { position: absolute; display: grid; grid-template-columns: 110px 112px 90px; align-items: center; gap: 0 12px; transform: translateY(-50%); }
+.med-tree .spark { display: block; overflow: visible; }
+.med-tree .spark path { fill: none; stroke-width: 3; }
+.med-tree .spark .ref { stroke: rgba(255, 184, 74, .35); stroke-width: 2; stroke-dasharray: 4 3; }
+.med-tree .spark .mine { stroke: #b5afd9; }
+.med-tree .spark .best { stroke: var(--acc); }
+.med-tree .tres .fig { font-size: 26px; color: #dcd8f0; text-shadow: var(--shade); line-height: .95; white-space: nowrap; }
+.med-tree .tres .fig small { display: block; font-size: 16px; color: #9a94c4; margin-top: 3px; }
+.med-tree .tres.best .fig { color: var(--acc-hi); text-shadow: var(--glow); }
+.med-tree .tres.joined .fig { font-size: 20px; color: #9a94c4; }
+.med-tree .tres .med-act { border: 0; background: none; cursor: pointer; min-height: 44px; }
+.med-tree .tres .med-act.solid { color: var(--night); background: var(--acc); box-shadow: inset 0 3px 0 var(--acc-hi), inset 0 -3px 0 var(--acc-lo); }
+.med-tree .tres .med-act.on { color: #a5ec7c; box-shadow: inset 0 0 0 2px #a5ec7c; background: none; }
+.med-tree .tcard { position: absolute; z-index: 5; width: 400px; padding: 12px 14px; background: #1b1830; box-shadow: inset 0 0 0 2px var(--acc), 0 10px 30px rgba(0, 0, 0, .6); display: flex; flex-direction: column; gap: 6px; }
+.med-tree .tcard .tname { font-size: 26px; color: #dcd8f0; text-shadow: var(--shade); }
+.med-tree .tcard .k { display: flex; justify-content: space-between; gap: 10px; font-size: 19px; color: #9a94c4; }
+.med-tree .tcard .k b { font-weight: 400; color: #dcd8f0; }
+.med-tree .tcard .med-buttons { gap: 10px; margin-top: 4px; }
+.med-tree .tcard .med-act { border: 0; background: none; cursor: pointer; min-height: 48px; }
+.med-tree .tcard .med-solid { flex: 1; height: 48px; }
+.med-weigh .med-head-small { color: var(--acc); }
+.med-weigh-band { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; pointer-events: none; background: linear-gradient(rgba(7, 6, 13, 0), rgba(7, 6, 13, .88) 40%); }
+.med-chain { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.med-chain > span { display: inline-flex; align-items: center; gap: 8px; }
+.med-chain .ok { color: #a5ec7c; }
 
 /* ------------------------------------------------------------------
    The room's motion that stays in the DOM. Every figure and effect is

@@ -15,6 +15,7 @@ import { CoinGlyph, fmt } from './common';
 import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
+import { PathMark, nextOnPathIs } from './PathMark';
 
 /** What the lines' skill effects are called, and their colour. */
 const FX_LABEL: Partial<Record<EffectId, string>> = { haste: 'cooldowns', spellPower: 'timed skills', roomWard: 'opening ward' };
@@ -160,6 +161,16 @@ const TABS = (c: Character): { id: GearTab; name: string; ready: number; icon: p
   { id: 'bag', name: 'Material bag', ready: 0, icon: <MatIcon mat="hide" size={28} /> },
 ];
 
+/** The path's mark on a piece's tab, when its next step is a rank or the tier of that piece. */
+function PieceMark({ c, piece }: { c: Character; piece: Piece }) {
+  const next = nextOnPathIs((n) => (n.kind === 'tier' && n.piece === piece) || (n.kind === 'rank' && GEAR_LINES[c.classId].find((l) => l.id === n.line)?.piece === piece));
+  return next ? (
+    <span class="upg-path small" aria-label="Next on your path">
+      ⤳
+    </span>
+  ) : null;
+}
+
 export function GearPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   return (
@@ -172,6 +183,7 @@ export function GearPage({ u }: { u: UpgradesView }) {
               {t.ready > 0 && <i class="upg-dot" aria-hidden="true" />}
             </span>
             <span>{t.name}</span>
+            {t.id !== 'bag' && <PieceMark c={c} piece={t.id} />}
             {t.ready > 0 && <span class="sr">{t.ready} upgrades ready</span>}
           </button>
         ))}
@@ -285,6 +297,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               </span>
             </span>
           )}
+          {cost && <PathMark up={{ kind: 'tier', piece }} />}
           {cost && (
             <button
               type="button"
@@ -312,7 +325,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 <span class="dim fs17">
                   rank {rank} · {now.label}
                 </span>
-                <span class="ml-auto">
+                <span class="ml-auto row upg-gap8">
+                  <PathMark up={{ kind: 'rank', line: line.id }} />
                   <UpgradeButton c={c} line={line} />
                 </span>
               </div>

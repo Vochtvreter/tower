@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from './forecast';
-import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, playNow, quarterSplits, searchIds, searchPoints, searchTree, searchUpgrades } from './optimize';
+import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, pathDone, playNow, quarterSplits, searchIds, searchPoints, searchTree, searchUpgrades, stepsOf } from './optimize';
 import type { SearchStep, TreeResult, Want } from './optimize';
 import type { Upgrade } from './sim';
-import { boonAt, costOf, holdings, upgradeKey, waitFor } from './sim';
+import { boonAt, buyRank, costOf, holdings, levelUp, upgradeKey, waitFor } from './sim';
 import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
 import type { Character, Game, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
-import { TOWER_MATS, TOWER_ORDER, xpToNext } from './data';
+import { GEAR_LINES, TOWER_MATS, TOWER_ORDER, xpToNext } from './data';
 
 const sum = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
 
@@ -426,5 +426,29 @@ describe('the path and the tree', () => {
     expect(keys(path, 0)).toEqual(['rank:edge', 'rank:edge']);
     expect(path.branches[0].end).toBe('luck');
     expect(path.nodes[path.branches[0].nodes[1]].total).toBeCloseTo(0.5 + 4.5);
+  }, 30_000);
+
+  it('follows a joined branch on along the one it joined', () => {
+    const g = richAt(6);
+    const list = listOf(g, ups);
+    const { result: tree } = play(g, searchTree(g.save, hero(g).points, list, { width: 3 }));
+    expect(stepsOf(tree, 1).map((i) => key(tree.nodes[i].up))).toEqual(['level', 'rank:edge', 'rank:edge', 'skill:cleave', 'level']);
+  }, 30_000);
+
+  it('counts the steps done as they are bought, and says when something off the path was', () => {
+    const g = richAt(6);
+    const save = JSON.parse(JSON.stringify(g.save)) as Save;
+    const list = listOf(g, ups);
+    const { result: path } = play(g, searchTree(g.save, hero(g).points, list, { width: 1 }));
+    const steps = stepsOf(path, 0);
+    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 0, off: false });
+    // The second step first: nothing done in order yet, and not off the path.
+    levelUp(g);
+    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 0, off: false });
+    buyRank(g, 'edge');
+    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 2, off: false });
+    // Something the path never buys.
+    buyRank(g, GEAR_LINES.knight.find((l) => l.id !== 'edge')!.id);
+    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 2, off: true });
   }, 30_000);
 });

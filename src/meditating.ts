@@ -1,15 +1,16 @@
 /**
  * Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers:
  * finds the tower, weighs everything there, logs every batch for the meditation screen to
- * replay, keeps the last answer, and holds that screen's actions.
+ * replay, keeps the last answer, weighs a path or a tree of upgrades from it when asked,
+ * and holds that screen's actions.
  */
 
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
-import { MEDITATION_SCALE, goalFigure, goalScore, meditationTowers, rowsSoFar, searchBudget, searchPoints, searchUpgrades, tryKey } from './game/optimize';
-import type { Goal, PlanResult, Points, SearchResult, SearchStep, UpgradeRow, Why } from './game/optimize';
+import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
+import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
 import { applyBuild, changedSince, costOf, hero, holdings, outOfReach, touchGate, upgradesOf, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Piece, Save } from './game/types';
@@ -75,6 +76,8 @@ export interface Answer {
   start: Forecast;
   /** Minutes a climb takes here, the gate counted. */
   climbMinutes: number;
+  /** What a climb of the climber as they are brings in a minute (none for points alone): what a path waits with. */
+  income: Income | null;
   tried: number;
   /** Climbs imagined. */
   climbs: number;
@@ -98,6 +101,8 @@ export interface Meditation {
   /** The build it started from: the climber's own points. */
   start: Build;
   startKey: string;
+  /** The save it weighs on (a copy). */
+  save: Save;
   budget: number;
   /** Upgrades weighed (none: only the points). */
   ups: number;
@@ -132,13 +137,45 @@ export interface Kept {
   /** The climber when it was weighed (a copy). */
   then: Character;
   classId: string;
+  /** The save it was weighed on (a copy, climb history left out): a path is weighed on it. */
+  save: Save;
+  /** Seconds the meditation took, when it ran to the end: what the path's and tree's times are guessed from. */
+  listSeconds: number | null;
+  /** The path and the tree, once weighed (or as far as they got when woken early). */
+  path: TreeResult | null;
+  tree: TreeResult | null;
+  /** Which of them was woken early. */
+  early: { path: boolean; tree: boolean };
+  /** The branch the player follows when it is not the path ("Follow" on the tree). */
+  follow: { kind: PlanKind; branch: number } | null;
+  /** The searches the path and the tree ran, by what was bought: one reuses the other's. */
+  cache: Map<string, PlanResult>;
+}
+
+/** The two ways an answer goes further than the list: a path of the best next steps, or a tree of the best first steps and where each leads. */
+export type PlanKind = 'path' | 'tree';
+
+/** A path or a tree being weighed from the kept answer. */
+export interface Planning {
+  kind: PlanKind;
+  /** Filled in as it grows. */
+  tree: TreeResult;
+  /** 0 to 1. */
+  progress: number;
+  startedAt: number;
+  climbs: number;
+  done: boolean;
+  failed: string | null;
 }
 
 /** The meditation under way or just finished, if any. */
 export let meditation: Meditation | null = null;
 /** The last answer, kept for the page's life (not in the save). */
 export let kept: Kept | null = null;
-let stopWorkers: (() => void) | null = null;
+/** The path or tree being weighed, or just weighed, if any. */
+export let planning: Planning | null = null;
+/** The workers at work: one pool at a time, for a meditation or a path. */
+let working: Pool | null = null;
 
 /** Workers to spread the climbs over: one core is left for the page. The climb is paused while meditating. */
 function poolSize(): number {
@@ -218,7 +255,91 @@ function waitsFor(save: Save) {
 
 /** Keep an answer for after rising. */
 function keep(m: Meditation, answer: Answer) {
-  kept = { answer, config: m.config, at: Date.now(), then: JSON.parse(JSON.stringify(hero(game))), classId: game.save.classId! };
+  kept = {
+    answer,
+    config: m.config,
+    at: Date.now(),
+    then: JSON.parse(JSON.stringify(hero(game))),
+    classId: game.save.classId!,
+    save: m.save,
+    listSeconds: answer.early ? null : (performance.now() - m.startedAt) / 1000,
+    path: null,
+    tree: null,
+    early: { path: false, tree: false },
+    follow: null,
+    cache: new Map(),
+  };
+}
+
+/* ---- the workers ---- */
+
+/** A pool of forecast workers that plays a batch of jobs and says when each comes back. */
+interface Pool {
+  run(jobs: ForecastJob[], onReply: (key: string, tally: Tally, finished: number, count: number) => void, then: () => void): void;
+  stop(): void;
+}
+
+/** Start a pool of workers, stopping any other. Null (and `fail` told why) if this browser cannot run them. */
+function openPool(fail: (why: string) => void): Pool | null {
+  working?.stop();
+  const workers: Worker[] = [];
+  let stopped = false;
+  const why = 'This browser cannot run the simulations.';
+  const pool: Pool = {
+    stop() {
+      stopped = true;
+      for (const w of workers) w.terminate();
+      if (working === pool) working = null;
+    },
+    run(jobs, onReply, then) {
+      const count = jobs.length;
+      let finished = 0;
+      if (!count) return void then();
+      const feed = (worker: Worker) => {
+        const next = jobs.shift();
+        if (next) worker.postMessage(next);
+      };
+      for (const worker of workers) {
+        worker.onmessage = (e: MessageEvent<ForecastReply>) => {
+          if (stopped) return;
+          finished++;
+          onReply(e.data.key, e.data.tally, finished, count);
+          if (finished === count) then();
+          else feed(worker);
+        };
+        feed(worker);
+      }
+    },
+  };
+  try {
+    for (let i = 0; i < poolSize(); i++) {
+      const w = new ForecastWorker();
+      w.onerror = () => {
+        if (stopped) return;
+        pool.stop();
+        fail(why);
+      };
+      workers.push(w);
+    }
+  } catch {
+    pool.stop();
+    fail(why);
+    return null;
+  }
+  working = pool;
+  return pool;
+}
+
+/** A search's wants as jobs for the workers, each want in batches, keyed by its place. One want after another, so the screen can follow one build at a time. */
+function jobsOf(wants: Want[], save: Save): ForecastJob[] {
+  const jobs: ForecastJob[] = [];
+  wants.forEach((w, i) => {
+    for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
+      const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
+      jobs.push({ key: `${i}`, save, towerId: w.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
+    }
+  });
+  return jobs;
 }
 
 /** The towers looked at, as figures for the goal, best first. */
@@ -247,6 +368,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     config,
     start,
     startKey: tryKey(start.points),
+    save,
     budget,
     ups: ups.length,
     where: where.length > 1 ? where : [],
@@ -266,62 +388,38 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   const answerOf = (r: PlanResult | SearchResult): Answer => {
     const s = m.builds.get(m.startKey)?.tally;
     const base = { towerId: m.towerId!, towers: m.towers, start: r.start, climbMinutes: s ? s.elapsed / s.climbs / 60 : 1, tried: r.tried, climbs: m.climbs, early: false };
-    return 'rows' in r ? { ...base, rows: r.rows, out: r.out, points: r.points } : { ...base, rows: [], out: [], points: r };
+    return 'rows' in r ? { ...base, rows: r.rows, out: r.out, points: r.points, income: r.income } : { ...base, rows: [], out: [], points: r, income: null };
   };
   const finish = (r: PlanResult | SearchResult) => {
-    stopWorkers?.();
+    pool?.stop();
     m.result = answerOf(r);
     m.progress = 1;
     keep(m, m.result);
     notifySoon();
     onDone();
   };
-  const workers: Worker[] = [];
-  let stopped = false;
-  stopWorkers = () => {
-    stopped = true;
-    for (const w of workers) w.terminate();
-    stopWorkers = null;
-  };
   const fail = (why: string) => {
-    if (stopped) return;
-    stopWorkers?.();
     m.failed = why;
     notifySoon();
     onDone();
   };
+  const pool = openPool(fail);
+  if (!pool) return false;
 
   /** Play a step's wants on the workers, one want after another, and hand back each want's climbs. */
   const play = (wants: Want[], progress: [number, number], then: (parts: Tally[]) => void) => {
     const parts = wants.map(() => null as Tally | null);
-    const jobs: ForecastJob[] = [];
-    // Jobs go out one want at a time, so the screen can follow one build at a time.
-    wants.forEach((w, i) => {
-      for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
-        const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
-        jobs.push({ key: `${i}`, save, towerId: w.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
-      }
-    });
-    const count = jobs.length;
-    let finished = 0;
-    const feed = (worker: Worker) => {
-      const next = jobs.shift();
-      if (next) worker.postMessage(next);
-    };
-    for (const worker of workers) {
-      worker.onmessage = (e: MessageEvent<ForecastReply>) => {
-        if (stopped) return;
-        const i = Number(e.data.key);
-        parts[i] = parts[i] ? merge(parts[i]!, e.data.tally) : e.data.tally;
-        record(m, wants[i], e.data.tally);
-        finished++;
+    pool.run(
+      jobsOf(wants, save),
+      (key, tally, finished, count) => {
+        const i = Number(key);
+        parts[i] = parts[i] ? merge(parts[i]!, tally) : tally;
+        record(m, wants[i], tally);
         m.progress = progress[0] + ((progress[1] - progress[0]) * finished) / count;
         notifySoon();
-        if (finished === count) then(parts as Tally[]);
-        else feed(worker);
-      };
-      feed(worker);
-    }
+      },
+      () => then(parts as Tally[]),
+    );
   };
 
   /** The search proper, in the chosen tower. */
@@ -342,16 +440,6 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     step(gen.next([]));
   };
 
-  try {
-    for (let i = 0; i < poolSize(); i++) {
-      const w = new ForecastWorker();
-      w.onerror = () => fail('This browser cannot run the simulations.');
-      workers.push(w);
-    }
-  } catch {
-    fail('This browser cannot run the simulations.');
-    return false;
-  }
   if (m.where.length) {
     const wants: Want[] = m.where.map((towerId) => ({ points: start.points, why: { kind: 'start' }, where: towerId, fresh: false, from: 0, climbs: WHERE_CLIMBS, towerId }));
     play(wants, [0, WHERE_SHARE], () => {
@@ -369,7 +457,7 @@ export function wakeEarly(): void {
   if (!m) return;
   m.hurried = true;
   if (m.result) return;
-  stopWorkers?.();
+  working?.stop();
   const start = m.builds.get(m.startKey);
   if (!m.towerId || !start?.tally) {
     m.failed = 'Woken before anything was weighed.';
@@ -387,14 +475,142 @@ export function wakeEarly(): void {
     points = { points: best.points, best: summarize(b), start: summarize(s), better: best.key !== m.startKey, tried: m.builds.size };
   }
   const climbMinutes = start.tally.elapsed / start.tally.climbs / 60;
-  m.result = { towerId: m.towerId, towers: m.towers, rows, out: [], points, start: summarize(start.tally), climbMinutes, tried: m.builds.size, climbs: m.climbs, early: true };
+  m.result = { towerId: m.towerId, towers: m.towers, rows, out: [], points, start: summarize(start.tally), climbMinutes, income: incomeOf(start.tally), tried: m.builds.size, climbs: m.climbs, early: true };
   keep(m, m.result);
 }
 
-/** Stop the meditation, keeping nothing but the kept answer. */
+/** Stop the meditation, keeping nothing but the kept answer (and its path and tree as far as they got). */
 export function stopMeditation(): void {
-  stopWorkers?.();
+  if (planning && !planning.done) wakePlanning();
+  working?.stop();
   meditation = null;
+  planning = null;
+}
+
+/* ---- the path and the tree ---- */
+
+/** Why a path or tree cannot be weighed now, or null. Only from an answer that still fits the climber, one with upgrades in it. */
+export function planProblem(): string | null {
+  const k = keptHere();
+  if (!k) return 'Meditate first.';
+  if (!k.answer.income || !k.answer.rows.some((r) => r.better)) return 'Nothing here is surely worth buying, so there is no path to follow.';
+  const since = sinceKept(k);
+  if (since.bought.length || since.points) return 'The climber has changed since: meditate again.';
+  return null;
+}
+
+/** The time one step's search takes, as a share of the list's (measured 2026-12-08: a path 6 to 9 s and a tree 22 to 33 s after a list of about 3 s). */
+const PLAN_SHARE = 0.6;
+
+/** Roughly how long a path or tree takes to weigh, in seconds, from how long the list took; null when that is not known. */
+export function planSeconds(kind: PlanKind): number | null {
+  const k = keptHere();
+  if (!k?.listSeconds) return null;
+  // Each step is a search over fewer upgrades than the list weighed.
+  const searches = kind === 'path' ? PATH_STEPS - 1 : (PATH_STEPS - 2) * TREE_WIDTH;
+  return Math.max(5, k.listSeconds * PLAN_SHARE * searches);
+}
+
+/** Weigh a path or a tree from the kept answer, on workers of its own. False if it could not start. */
+function startPlanning(kind: PlanKind, onDone: () => void): boolean {
+  const k = keptHere();
+  if (!k || planProblem()) return false;
+  const a = k.answer;
+  const tree = emptyTree();
+  const p: Planning = { kind, tree, progress: 0, startedAt: performance.now(), climbs: 0, done: false, failed: null };
+  planning = p;
+  const pool = openPool((why) => {
+    p.failed = why;
+    p.done = true;
+    notifySoon();
+    onDone();
+  });
+  if (!pool) return false;
+  const plan: ListPlan = { start: a.start, rows: a.rows, points: a.points, income: a.income!, climbMinutes: a.climbMinutes };
+  const start = k.save.chars[k.save.classId!].points;
+  const gen = searchTree(k.save, start, plan, { width: kind === 'path' ? 1 : TREE_WIDTH, goal: k.config.goal, scale: MEDITATION_SCALE.deep, cache: k.cache }, tree);
+  const step = (next: IteratorResult<SearchStep, TreeResult>) => {
+    if (planning !== p || p.done) return;
+    if (next.done) {
+      pool.stop();
+      k[kind] = next.value;
+      k.early[kind] = false;
+      p.progress = 1;
+      p.done = true;
+      notifySoon();
+      onDone();
+      return;
+    }
+    const { wants, progress } = next.value;
+    const on = next.value.save ?? k.save;
+    const parts = wants.map(() => null as Tally | null);
+    pool.run(
+      jobsOf(
+        wants.map((w) => ({ ...w, towerId: a.towerId })),
+        on,
+      ),
+      (key, tally, finished, count) => {
+        const i = Number(key);
+        parts[i] = parts[i] ? merge(parts[i]!, tally) : tally;
+        p.climbs += tally.climbs;
+        p.progress = progress[0] + ((progress[1] - progress[0]) * finished) / count;
+        notifySoon();
+      },
+      () => step(gen.next(parts as Tally[])),
+    );
+  };
+  step(gen.next([]));
+  return true;
+}
+
+/** Stop weighing the path or tree and keep the steps found so far. */
+function wakePlanning(): void {
+  const p = planning;
+  const k = keptHere();
+  if (!p || p.done) return;
+  working?.stop();
+  p.done = true;
+  p.tree.growing = null;
+  if (k && p.tree.branches.length) {
+    k[p.kind] = finishTree(p.tree, p.tree.span);
+    k.early[p.kind] = true;
+  }
+}
+
+/** The branch being followed: the tree's, if the player chose one there, otherwise the path. */
+export function followed(k: Kept): { tree: TreeResult; branch: number; kind: PlanKind } | null {
+  if (k.follow) {
+    const t = k[k.follow.kind];
+    if (t?.branches[k.follow.branch]) return { tree: t, branch: k.follow.branch, kind: k.follow.kind };
+  }
+  return k.path?.branches.length ? { tree: k.path, branch: 0, kind: 'path' } : null;
+}
+
+/** Where the climber is on the path they follow: its steps, how many are done, and whether something off the path was bought. */
+export interface OnPath {
+  tree: TreeResult;
+  branch: number;
+  kind: PlanKind;
+  steps: TreeNode[];
+  done: number;
+  off: boolean;
+}
+
+/** Where the climber is on the path they follow, if there is one for this climber. */
+export function onPath(): OnPath | null {
+  const k = keptHere();
+  const f = k && followed(k);
+  if (!k || !f) return null;
+  const ids = stepsOf(f.tree, f.branch);
+  const { done, off } = pathDone(f.tree, ids, k.save, hero(game));
+  return { ...f, steps: ids.map((i) => f.tree.nodes[i]), done, off };
+}
+
+/** The next upgrade on the path followed, for the Upgrades window to mark; none when it is done or left. */
+export function nextOnPath(): Upgrade | null {
+  const p = onPath();
+  if (!p || p.off) return null;
+  return p.steps.slice(p.done).find((n) => n.up)?.up ?? null;
 }
 
 /* ---- the kept answer ---- */
@@ -417,7 +633,7 @@ export function openMeditation(): void {
     if (!game.run || game.run.phase !== 'gate') return;
     const last = ui.meditation;
     const k = keptHere();
-    ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all' };
+    ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
     ui.tip = null;
   });
 }
@@ -429,19 +645,23 @@ export function showMeditationChoices(open: boolean): void {
   });
 }
 
-/** Close the eyes: meditate for a goal, on the climber as they are. */
-export function beginMeditation(goal: Goal): void {
+/** Close the eyes: meditate for a goal, on the climber as they are; then, if asked, weigh a path or tree on the answer. */
+export function beginMeditation(goal: Goal, then: 'list' | PlanKind = 'list'): void {
   act(() => {
     const u = ui.meditation;
     if (!u) return;
     u.goal = goal;
     u.screen = 'run';
     u.show = 'all';
-    const ok = startMeditation({ goal }, () =>
+    u.view = 'list';
+    u.pick = null;
+    const ok = startMeditation({ goal }, () => {
       act(() => {
         if (ui.meditation) ui.meditation.screen = 'done';
-      }),
-    );
+      });
+      // Asked from a path or tree: weigh it again on the fresh answer.
+      if (then !== 'list' && meditation?.result) showMeditationView(then);
+    });
     if (!ok) u.screen = 'idle';
   });
 }
@@ -460,11 +680,69 @@ export function showMeditationKind(show: 'all' | WeighKind): void {
   });
 }
 
-/** Open the eyes now and keep the best so far. */
+/** Open the eyes now and keep the best so far; while a path or tree is weighed, keep the steps found so far. */
 export function wakeMeditation(): void {
   act(() => {
+    const u = ui.meditation;
+    if (planning && !planning.done) {
+      wakePlanning();
+      if (u) u.screen = meditation?.result ? 'done' : 'kept';
+      return;
+    }
     wakeEarly();
-    if (ui.meditation) ui.meditation.screen = 'done';
+    if (u) u.screen = 'done';
+  });
+}
+
+/**
+ * Show the answer as the list, the path or the tree. A path or tree not yet
+ * weighed is weighed now (the climb waits on), if the answer still fits the
+ * climber; one weighed already is shown as it is.
+ */
+export function showMeditationView(view: 'list' | PlanKind): void {
+  act(() => {
+    const u = ui.meditation;
+    if (!u) return;
+    u.view = view;
+    u.pick = null;
+    if (view === 'list') return;
+    const k = keptHere();
+    if (!k || k[view] || (view === 'path' && k.follow) || planProblem()) return;
+    const back = u.screen;
+    u.screen = 'run';
+    const ok = startPlanning(view, () =>
+      act(() => {
+        if (ui.meditation) ui.meditation.screen = back;
+      }),
+    );
+    if (!ok) u.screen = back;
+  });
+}
+
+/** Weigh again from here: a fresh meditation for the same goal, then the same view once it is done. */
+export function planAgain(): void {
+  const u = ui.meditation;
+  if (!u) return;
+  beginMeditation(u.goal, u.view);
+}
+
+/** Pick a step on the tree to see it said in full, or put it away. */
+export function pickTreeNode(node: number | null): void {
+  act(() => {
+    if (ui.meditation) ui.meditation.pick = node;
+  });
+}
+
+/** Follow a branch of the tree: its steps become the path the Upgrades window marks. */
+export function followBranch(branch: number): void {
+  act(() => {
+    const k = keptHere();
+    if (!k?.tree) return;
+    k.follow = { kind: 'tree', branch };
+    if (ui.meditation) {
+      ui.meditation.view = 'path';
+      ui.meditation.pick = null;
+    }
   });
 }
 

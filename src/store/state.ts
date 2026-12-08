@@ -183,6 +183,10 @@ export const ui = {
     sort: MeditationSort;
     /** Which kind of row the answer's list shows. */
     show: 'all' | WeighKind;
+    /** The answer as a list, a path of the next steps, or a tree of the best first steps. */
+    view: 'list' | 'path' | 'tree';
+    /** The step picked on the tree, said in full. */
+    pick: number | null;
   } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,

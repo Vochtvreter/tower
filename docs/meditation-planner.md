@@ -64,6 +64,10 @@ decisions log below current with every step, and commit it with the step.
   `docs/specs/meditation-path.md`, with mockups in `path.html` here: a small
   Engine B built on `searchUpgrades`, each step weighed with the ones before
   it bought and paid.
+- 2026-12-08: the path and the tree are built (`searchTree` in
+  `optimize.ts`; List | Path | Tree on the answer; the Upgrades window marks
+  the path's next step). What was built and what is still to check is in
+  the spec.
 - Do not: apply anything for the player, use the balance bot's rule of thumb
   (`shop`, `manage`, `ORDER` in `bot.ts`) in the game, or add a price for
   meditation yet (the owner will invent one once it plays well).

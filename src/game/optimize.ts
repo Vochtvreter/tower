@@ -8,7 +8,7 @@
 import { POINTS_PER_LEVEL, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, buyImagined, costOf, earn, hero, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
+import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, hero, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Character, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
@@ -1010,4 +1010,51 @@ function* onSave<T>(search: Generator<SearchStep, T, Tally[]>, save: Save): Gene
   let step = search.next([]);
   while (!step.done) step = search.next(yield { ...step.value, save });
   return step.value;
+}
+
+/* ---- following a path ---- */
+
+/**
+ * The steps of a branch in the order they are bought: the point move, the
+ * branch's own steps, and, for a branch that joined another, that branch's
+ * steps after the node it joined (the same climber from there on).
+ */
+export function stepsOf(tree: TreeResult, branch: number): number[] {
+  const b = tree.branches[branch];
+  if (!b) return [];
+  const out = tree.trunk !== null ? [tree.trunk] : [];
+  out.push(...b.nodes);
+  const last = tree.nodes[b.nodes[b.nodes.length - 1]];
+  if (last?.joins !== undefined) {
+    const other = tree.branches[tree.nodes[last.joins].branch];
+    out.push(...other.nodes.slice(other.nodes.indexOf(last.joins) + 1));
+  }
+  return out;
+}
+
+/** Whether `now` holds at least what `c` does: levels, gear ranks and tiers, skill ranks and alterations. */
+function holdsAll(now: Character, c: Character): boolean {
+  return changedSince(now, c).bought.length === 0;
+}
+
+/**
+ * How far the climber has come along a path weighed when they were `then`
+ * (`save` holds that climber): the steps done, counted from the first, a step
+ * done when every step up to it is (the point move when each stat has at
+ * least the points it asked for), and whether they have bought something the
+ * whole path does not hold (off the path: the path no longer says what to
+ * buy next). Buying a later step first is not off the path.
+ */
+export function pathDone(tree: TreeResult, steps: number[], save: Save, now: Character): { done: number; off: boolean } {
+  const s = JSON.parse(JSON.stringify(save)) as Save;
+  let done = 0;
+  let open = true;
+  for (const i of steps) {
+    const n = tree.nodes[i];
+    if (n.up) imagine(s, n.up);
+    const ok = n.up ? holdsAll(now, s.chars[s.classId!]) : POINT_IDS.every((p) => (now.points[p] ?? 0) >= (n.points?.[p] ?? 0));
+    if (open && ok) done++;
+    else open = false;
+  }
+  return { done, off: !holdsAll(s.chars[s.classId!], now) };
 }

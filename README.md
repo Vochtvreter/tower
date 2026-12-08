@@ -224,7 +224,15 @@ you shop.
   tiers. Each row is weighed alone against the climber now, so every order
   is honest. A tap shows an upgrade in the Upgrades window, or places the
   points; nothing is bought or placed until the player says so. The answer
-  is kept: meditating again shows it, with what has been bought since. The
+  is kept: meditating again shows it, with what has been bought since.
+  Two more views go further, each weighed on a tap: the **path** (the best
+  step by value, then the best with that one bought and paid for, up to
+  five steps, each with when it can be had and what the climber is then)
+  and the **tree** (the five best first steps, each grown into its own
+  path, side by side; branches that come to the same buys join, and the
+  one that holds the most gain over 45 minutes is lit). "Follow" makes a
+  branch the path; the Upgrades window then marks its next step, and the
+  path ticks off what is bought, or says when something off it was. The
   next climb waits until the climber rises.
 - **The gate.** Every climb starts and ends at the gate.
 - **The towers.** The view zooms from the whole tower into the room the climber

@@ -328,6 +328,19 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Character page); it never buys or applies itself. The last answer is kept
   for the page's life (`kept`, not in the save) with the climber as it was,
   so meditating again shows it and what was bought since (`changedSince`).
+  The answer can also be shown as a path or a tree (`ui.meditation.view`,
+  `docs/specs/meditation-path.md`), weighed only when its tab is tapped and
+  only while the answer still fits the climber (`planProblem`): the path is
+  the best step by value, then the best with it bought **and paid**
+  (`buyImagined`, held equal to buying by a test) after waiting for it at
+  the pace of the climber before (`earn`), up to `PATH_STEPS`; the tree grows
+  the `TREE_WIDTH` best first steps the same way, side by side, joins
+  branches that bought the same, and ranks them by the gain held over
+  `TREE_SPAN`. Both come from one generator (`searchTree`), which only asks
+  for climbs, each step saying the save it plays on (`SearchStep.save`).
+  They are kept with the answer, not in the save; "Follow" makes a branch
+  the path, and the Upgrades window marks its next step (`nextOnPath`,
+  `src/ui/PathMark.tsx`), never buying it.
   It has its own tune (`meditation` in `tunes.ts`, picked by `tuneFor` while
   `ui.meditation` is set).
 - The meditation scene is pixel art at one size (355x200, four design pixels

@@ -44,6 +44,7 @@ import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
+import { PathMark, TrainMark } from './PathMark';
 import { Sprite } from './Sprite';
 
 /** The recorded loops of each skill in the climb, by skill or alteration id (an alteration's loop shows once it is learned). */
@@ -265,6 +266,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 >
                   Level up
                 </button>
+                <PathMark up={{ kind: 'level' }} />
                 <span class="dim fs16">
                   Level {c.level + 1} gives {growthWords(c.classId, c.level)} and 1 point.
                 </span>
@@ -429,6 +431,8 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <CoinGlyph />
               <span class={game.save.gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
             </span>
+<span class="row upg-gap8">
+              <TrainMark />
             <button
               type="button"
               class={`upg-btn ${problem ? 'off' : 'amber'}`}
@@ -438,6 +442,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
             >
               Train
             </button>
+            </span>
           </div>
         </div>
         {five.map((k) => {
@@ -452,6 +457,10 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                   <span class="row upg-gap8">
                     <b class="upg-pix12">{SKILLS[k].name}</b>
                     <span class="dim fs16">Rank {rankOf(c.skillRanks, k)}</span>
+                    <PathMark up={{ kind: 'skill', skill: k }} small />
+                    {alts.map((a) => (
+                      <PathMark key={a.id} up={{ kind: 'alter', skill: a.id }} small />
+                    ))}
                   </span>
                   <span class="dim fs15 clip">{learned.length ? `With ${learned.join(', ')}` : `${alts.length} ${alts.length === 1 ? 'alteration' : 'alterations'} to learn`}</span>
                 </span>
@@ -483,6 +492,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           <Sprite name={id} size={40} />
           <b class="upg-pix15">{skill.name}</b>
           <span class="dim fs18">Rank {rank}</span>
+          <PathMark up={{ kind: 'skill', skill: id }} />
           <button
             type="button"
             class={`upg-btn ml-auto ${rankWhy ? 'off' : 'amber'}`}
@@ -514,6 +524,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                 <span class="upg-col upg-gap4 grow upg-min0">
                   <span class="row-between">
                     <b class="upg-pix10">{a.name}</b>
+                    <PathMark up={{ kind: 'alter', skill: a.id }} />
                     <button
                       type="button"
                       class={`upg-btn small ${have ? 'done' : why ? 'off' : 'amber'}`}

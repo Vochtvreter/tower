@@ -23,7 +23,8 @@ export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'set
   if (u.notice) return `notice/${u.notice.kind}`;
   if (u.settingsOpen) return 'settings';
   if (u.screen !== 'main') return u.screen;
-  if (u.meditation) return `meditation/${u.meditation.screen}`;
+  // The answer as a path or a tree (or weighing one) is a place of its own.
+  if (u.meditation) return `meditation/${u.meditation.screen}${u.meditation.view && u.meditation.view !== 'list' ? `/${u.meditation.view}` : ''}`;
   if (u.upgrades) return u.upgrades.page === 'gear' ? `upgrades/gear/${u.upgrades.gear}` : `upgrades/${u.upgrades.page}`;
   return `main/${u.camera}`;
 }

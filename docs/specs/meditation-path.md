@@ -1,7 +1,9 @@
 # Meditation: the path
 
-**Status: Draft** (first written 2026-12-08; the tree added the same day). Mockups:
-`docs/designs/meditation-planner/path.html` (open from disk).
+**Status: Built** (first written 2026-12-08; the tree added the same day; the
+owner took every recommendation on the open questions and asked for it to be
+built, and it was, the same day). Some checks are still to do (see "Checks").
+Mockups: `docs/designs/meditation-planner/path.html` (open from disk).
 
 ## Why
 
@@ -103,14 +105,13 @@ have.
 ### Forks
 
 - **M14 (Should)** When a step's best row and the next best by value are
-  alike (luck cannot tell which gains more, after the last `STEPS` climbs),
-  the second is shown under the step as a fork, with its own gain and when
-  (mockup frame 4). Only the second best is shown, and only at a real tie,
-  so the path stays one line you can read.
-- **M15 (Should)** "Follow" on a fork weighs the steps after it again with
-  the fork's upgrade instead, and replaces the rest of the path. The path
-  never weighs both branches unless asked: a full tree grows too fast (three
-  choices at each of three steps is already 27 searches).
+  alike (luck cannot tell them apart by value), the second is named under
+  the step as a hint, "or War Cry · alike · see the tree", which opens the
+  tree (the owner's answer to question 7). Only the second best is named,
+  and only at a real tie, so the path stays one line you can read.
+- ~~**M15 (Should)** "Follow" on a fork weighs the steps after it again with
+  the fork's upgrade instead.~~ Dropped (question 7): the tree is where
+  alternatives live, and "Follow" is on its branches (M26).
 
 ### Following the path
 
@@ -118,12 +119,17 @@ have.
   `src/meditating.ts`, not in the save), with the climber as they were.
   Reopening meditation shows the view last used.
 - **M17 (Must)** Reopened, the path ticks off the steps bought, in order, and
-  lights the first one not bought, with its wait from now (mockup frame 6,
-  left). `boughtSince` and `changedSince` already tell what was bought.
-- **M18 (Must)** Off the path (something bought that is not the next step,
-  or points moved), the path says what changed, marks the steps after it as
-  maybe moved ("~", dimmed), and offers "Again from here" (mockup frame 6,
-  right). It never quietly reweighs.
+  lights the first one not bought (mockup frame 6, left). As built, its wait
+  is counted from the last step done as weighed, not from the clock: the
+  path cannot know how long the climber climbed since. `pathDone` in
+  `optimize.ts` says how far along the climber is.
+- **M18 (Must)** Off the path (something bought that the whole path does not
+  hold), the path says what changed, marks the steps not done as maybe moved
+  ("~", dimmed), and offers "Again from here" (mockup frame 6, right). It
+  never quietly reweighs. As built, moving points is not off the path (they
+  move freely; the point move is done when each stat has at least what it
+  asked for), and buying a later step first is not either: the steps are
+  ticked in order, so the earlier one stays lit.
 - **M19 (Must)** As everywhere in meditation, the path only suggests. "Show"
   opens the step in the Upgrades window; "Use" places the points. Nothing is
   bought for the player, and the balance bot's buying rules (`shop`, `ORDER`
@@ -195,79 +201,103 @@ measured with the path ("Checks"). If it proves too slow, the later
 branches can be weighed on fewer climbs, since they only need to show how
 far behind the best they are.
 
-## Proposed design
+**As built, M25:** the lit branch is the best over the span, but it is not
+made the path on its own. The path is the best step by value, then the best
+after it (M2, M3); the tree's best branch answers a different question (the
+most gain held over 45 minutes), and the two can differ (a cheap step first
+can hold more gain early). "Follow" on a branch makes it the path the
+Upgrades window marks.
 
-### The search
+## Design (as built)
 
-A new generator in `src/game/optimize.ts`:
+### The search (`src/game/optimize.ts`)
 
-```ts
-export function* searchPath(save: Save, list: PlanResult, options: PathOptions): Generator<SearchStep, PathResult, Tally[]>
-```
+One generator grows both: `searchTree(save, start, plan, { width })`, with
+`width` 1 for the path and `TREE_WIDTH` for the tree.
 
-It takes the list's answer as step 1 and loops:
+1. The point move the list found, if it is surely better, is the trunk
+   (`TreeResult.trunk`): every branch starts with it.
+2. The first steps are the list's rows surely better than now, best by
+   value first (`rowsOn` works their waits out again on the save with the
+   points moved).
+3. Branches grow a step at a time, breadth first, best first, so a later
+   branch can join an earlier one. A tip's climber is a JSON copy of the
+   save with its steps bought and paid (`buyImagined` in `upgrades.ts`)
+   after earning the wait at the pace of the climber before it (`earn`,
+   from that search's `income`). Each step is a full `searchUpgrades` on
+   that copy, narrowed by M22 (`PATH_CARRY` 8 rows carried, plus the step
+   just bought and every upgrade the search before did not weigh).
+4. A search's steps say which save they play on (`SearchStep.save`), so
+   the workers get the right climber; `playNow` honours it in tests.
+5. Searches are kept by what was bought (`boughtKey`, any order), in a
+   cache the path and the tree share: a tree weighed after the path reuses
+   the path's steps.
+6. A node that bought the same things as a node on another branch joins it
+   (`TreeNode.joins`) and its branch ends. `finishTree` draws each branch's
+   curve (a joined one goes on as the branch it joined), the area over the
+   span and the best branch. It can be called at any time, so waking early
+   keeps what was grown.
 
-1. Copy the save, apply every step so far with `imagine` and pay it (the new
-   `pay` in `src/game/upgrades.ts`, M6).
-2. Work out the candidates (all of `upgradesOf`, narrowed by M22).
-3. `yield*` a `searchUpgrades` on that copy, at a lower `scale` for later
-   steps if measuring shows it holds (M22).
-4. Take the best `better` row by `worth`. Note a fork if the next best is
-   alike (M14). Add up `when` (M7). Stop on M4.
+Following: `stepsOf(tree, branch)` lists a branch's steps (through a join),
+and `pathDone` says how many are done and whether the climber is off the
+path (M17, M18).
 
-Like the list, the generator only asks for climbs. `src/meditating.ts` plays
-them on its pool of forecast workers and logs every batch, so the
-calculating screen replays the path's search the same way it replays the
-list's. The tests can feed it made-up tallies, as `optimize.test.ts` does.
+### Running it (`src/meditating.ts`)
 
-Each step's search plays on its own copy of the save, so the forecast
-worker gets the copy with the earlier steps bought (`simulate`'s `save`).
-That copy must stay plain data, as every forecast save does.
+One pool of forecast workers at a time (`openPool`) serves the list and
+the path or tree. The path and tree are weighed from the kept answer
+(`startPlanning`, on the save the list was weighed on), only while that
+answer still fits the climber (`planProblem`). They are kept on `Kept`
+(`path`, `tree`, `early`, `follow`, and the shared `cache`), not in the
+save. `onPath()` is where the climber is on the path followed;
+`nextOnPath()` is its next upgrade, which the Upgrades window marks
+(`src/ui/PathMark.tsx`: beside the buy button, on a piece's tab, and beside
+Train while a skill step still needs training). The tabs' time is guessed
+from the list's own time (`planSeconds`, `PLAN_SHARE`).
 
-```ts
-export interface PathStep {
-  up: Upgrade | null;      // null: the point move
-  points?: Points;         // the move, for step 1
-  when: number;            // minutes from now
-  adds: number; error: number; // the gain over the step before, in the goal's units
-  figure: number;          // the goal's figure with this step bought
-  fork?: { up: Upgrade; when: number; adds: number };
-}
-export interface PathResult { steps: PathStep[]; stop: 'steps' | 'luck' | 'horizon'; climbs: number }
-```
+### The screen (`src/ui/Meditation.tsx`)
 
-### What it costs
+`ui.meditation.view` is the List | Path | Tree switch, and `pick` the
+tree's node said in full. `PathView` (rows `.med-prow`, a fork hint row,
+the end's reason, `PathChart`), `TreeView` (nodes, edges and joins drawn
+from the data, a sparkline, result and Follow a branch, a card for a picked
+node) and `Weighing`, the screen while either is weighed.
 
-From `docs/meditation-planner.md` ("What it costs to think"): one list
-search in a late tower takes about 10 to 30 s on a desktop with five
-workers. A path of five steps is four more searches. With M22's narrowing
-(about 10 rows a step against 15 to 25 for the list) and the start's climbs
-reused as income, the guess is two to three times the list's time. That
-needs measuring (see "Checks") before the tab's "≈ 40 s more" can be
-trusted. Phones are a few times slower, which is why the path is asked for
-and not weighed every time (M20).
-
-### The screen
-
-All of it in `src/ui/Meditation.tsx`, next to `AnswerView`:
-
-- `ui.meditation.view: 'list' | 'path'` in the store, set through `act()`.
-- A `PathView` with one row a step (`.med-prow`): a node on a line, the
-  icon, the name (the list's `upText`), **when** (the list's clock), the
-  gain bar (the whole bar is "you then", its lit end what the step adds),
-  and Show / Use.
-- The chart (M11) as one small inline SVG, drawn with the page. It changes
-  only with the answer, so it is part of the held answer, not a per-frame
-  part.
-- The calculating screen keeps its look. Its stage strip names the steps
-  ("List ✓ · Step 2 ✓ · Step 3 · …") and the vision asks "After Second
-  Wind 3?" (mockup frame 2), from a new `Why` kind, `{ kind: 'step'; n }`.
-
-Words: as few as the list uses, with the explanations in tips (the owner's
-rule). The foot reads "Each step weighed with the steps before it bought
-and paid".
+Deviation from the mockup (frame 2): the weighing screen does not replay
+the search with ghosts and the "Weighed" board. It names the branch and
+step being weighed ("After Train ×2 → Unbroken?"), the steps before it, the
+climbs imagined so far, and the steps as stages under a progress bar, with
+"Wake ▸ path so far". A path's search is short, and its log would replay
+several searches on different climbers that the board cannot set side by
+side.
 
 ## Checks
+
+Done (2026-12-08):
+
+- Tests in `upgrades.test.ts` (paying an imagined upgrade equals buying it;
+  earning what a climb brings) and `optimize.test.ts` (in a made-up world:
+  the path takes the best step by value and weighs again with it bought;
+  each step's wait counts what the steps before spent and is earned at the
+  pace of the climber before; the tree grows the best first steps and joins
+  branches that bought the same; a tree reuses the path's searches; the
+  point move starts every branch; a path ends where nothing more is surely
+  better; a joined branch is followed on; steps are ticked in order and
+  buying off the path is noticed).
+- Time, in this cloud container (four cores, three workers), Knight level 9
+  at the Twin Fangs' gate, depth: the list shows in about 25 s (paced by
+  `SHOW_SECONDS`), the path takes 6 to 9 s more, the tree 22 to 33 s more
+  (with the path's searches reused). The tab guessed about 5 s and 20 s, so `PLAN_SHARE` went from 0.4 to 0.6.
+- Look at 1420×800 and 1920×1080: the list with the tabs, weighing, the
+  path (with alike hints and its end), the tree (with joins, when every step
+  is paid for now), a picked node, Follow, the Upgrades window's marks
+  (Character, Skills with Train, Gear and its tab), on the path after buying
+  its first step, and off it after buying something else. No errors.
+
+Still to do: the journeys check, the narrowing check, a phone profile,
+1024×768, and a Spellwright on XP or gold, as planned below.
+
+The checks as planned:
 
 - **Pay equals buying**: a test imagines and pays each kind of upgrade on a
   save, buys it for real on another, and compares the two (as the test for
@@ -287,6 +317,8 @@ and paid".
   fullest case (five steps and a fork), with bot saves of both classes.
 
 ## Open questions for the owner
+
+All answered (2026-12-08): the owner took every recommendation below.
 
 1. **How many steps?** Recommended: 5, cut short when luck cannot tell (M4).
    More steps take longer to think about and are less sure.
@@ -333,3 +365,11 @@ and paid".
   read; the cost is redone (about 12 to 15 searches); question 7 answered
   and removed. Mockups: the tree redrawn with five branches (two join the
   best), the bushy frame removed.
+- 2026-12-08: the owner took every recommendation on the open questions and
+  asked for it to be built. Built: `searchTree` (path and tree from one
+  generator), `buyImagined` and `earn`, the runner and the kept path and
+  tree in `meditating.ts`, the List | Path | Tree views, the weighing screen
+  and the Upgrades window's marks. Deviations are noted where they are
+  (M14, M15, M17, M18, M25, the weighing screen). Measured and looked at as
+  in "Checks"; the journeys check, the narrowing check and a phone profile
+  are still to do.
