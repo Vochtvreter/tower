@@ -2,8 +2,9 @@
  * Usage tracking: where the player goes in the UI (screens, windows, pages, the camera) and how long they
  * stay, what they click (and click on that does nothing), which tips they stop to read and how climbs end,
  * so the layout can be judged by how it is used (docs/usage-tracking.md). Kept in this browser (copied out
- * from Settings) and, when the build names a collector (`VITE_USAGE_URL`, `VITE_USAGE_KEY`), sent there in
- * batches. Nothing personal: no save, no typed text, no lasting id (a random one for each page load).
+ * from Settings) and sent in batches to the game's PostHog project (`POSTHOG`, from the live site only:
+ * `collectorFor` in store/usage.ts). Anonymous: a random id for this browser (`visitorId`), no save, no
+ * typed text, no names, and no person profiles in PostHog.
  *
  * Nothing here changes the page: it listens, keeps a log and sends it, so it stays out of the frames the
  * game draws (docs/graphics-performance.md).
@@ -21,11 +22,19 @@ export interface UsageEvent {
   data?: UsageData;
 }
 
-/** Where batches are sent: a PostHog project (docs/usage-tracking.md). Both are public values in the built page. */
+/** Where batches are sent: a PostHog project (docs/usage-tracking.md). */
 export interface Collector {
   url: string;
   key: string;
 }
+
+/**
+ * The game's PostHog project, on EU Cloud: the one place its host and key are
+ * named. The key is the project's public one, which can only send events (it
+ * cannot read them), so it is meant to ship in the page. The project discards
+ * client IPs.
+ */
+export const POSTHOG: Collector = { url: 'https://eu.i.posthog.com', key: 'phc_xJzTqAdb6eevUJeaiqt92coJH9Qa77AjMxueBcnL63hP' };
 
 /** Events kept in this browser, the newest last. */
 export const LOG_MAX = 2000;
@@ -34,16 +43,19 @@ const PENDING_MAX = 500;
 /** A batch is sent this often (ms), or sooner once this many events wait. */
 const FLUSH_MS = 30_000;
 const FLUSH_COUNT = 40;
-/** After this many failed sends in a row, nothing more is sent until the page is loaded again. */
+/** After this many failed sends, nothing more is sent until the page is loaded again (a failed batch is dropped, not retried). */
 const MAX_FAILURES = 3;
 /** A tip counts as read once it has been open this long (ms); a pointer passing over it is not reading. */
 export const TIP_READ_MS = 700;
 export const USAGE_KEY = 'tower-usage-v1';
+/** Where this browser's random id is kept (`visitorId`). */
+export const VISITOR_KEY = 'tower-usage-id';
 
 /** A storage the log is kept in (localStorage in the browser, a stand-in in tests). */
 export interface UsageStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 /** Sends one batch; resolves to whether it arrived. */
@@ -51,6 +63,9 @@ export type Send = (collector: Collector, body: string) => Promise<boolean>;
 
 interface State {
   on: boolean;
+  /** This browser's random id (`visitorId`): PostHog's `distinct_id`. */
+  visitor: string;
+  /** A random id for this page load, so one visit's events can be told from the next. */
   session: string;
   place: string;
   placeSince: number;
@@ -70,6 +85,7 @@ interface State {
 
 const state: State = {
   on: false,
+  visitor: '',
   session: '',
   place: '',
   placeSince: 0,
@@ -86,10 +102,36 @@ const state: State = {
   now: () => Date.now(),
 };
 
-function randomId(): string {
-  const bytes = new Uint8Array(8);
-  globalThis.crypto?.getRandomValues?.(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+/** A random UUID (version 4). */
+export function randomUuid(): string {
+  const c = globalThis.crypto;
+  if (typeof c?.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * This browser's id: a random UUID made on the first visit and kept in
+ * storage, or one for this page load alone where storage cannot be used.
+ * It says nothing about the player; it only ties their visits together.
+ */
+export function visitorId(storage: UsageStorage | null): string {
+  try {
+    const kept = storage?.getItem(VISITOR_KEY);
+    if (kept && UUID.test(kept)) return kept;
+    const made = randomUuid();
+    storage?.setItem(VISITOR_KEY, made);
+    return made;
+  } catch {
+    return randomUuid();
+  }
 }
 
 /** The log kept in this browser, read back; anything odd in it is dropped. */
@@ -133,7 +175,8 @@ export function startUsage(opts: { on: boolean; place: string; context: UsageDat
   state.collector = opts.collector;
   state.send = opts.send ?? sendBatch;
   state.now = opts.now ?? (() => Date.now());
-  state.session = randomId();
+  state.session = randomUuid();
+  state.visitor = opts.on ? visitorId(opts.storage) : '';
   state.log = readLog(safeGet(opts.storage));
   state.pending = [];
   state.failures = 0;
@@ -159,7 +202,13 @@ export function setUsageOn(on: boolean) {
     record('end', { why: 'off', ms: state.now() - state.placeSince });
     state.pending = [];
     keep();
-  }
+    // Switched off, the browser's id is forgotten; switched on again, it gets a new one.
+    try {
+      state.storage?.removeItem?.(VISITOR_KEY);
+    } catch {
+      /* nothing kept to forget */
+    }
+  } else state.visitor = visitorId(state.storage);
   state.on = on;
   state.placeSince = state.now();
   if (on) record('start', { why: 'on' });
@@ -250,12 +299,13 @@ export function clickTarget(node: ClickNode | null): { kind: 'control' | 'tip' |
 /**
  * A batch in the shape PostHog's `/batch/` takes: places as screens (so its
  * Paths follow them), everything else as its own event, all without a person
- * profile and tied together by the page load's random id.
+ * profile, tied to the browser's random id (`distinct_id`) and the page
+ * load's (`session`).
  */
-export function batchBody(collector: Collector, session: string, events: UsageEvent[]): string {
+export function batchBody(collector: Collector, visitor: string, session: string, events: UsageEvent[]): string {
   const batch = events.map((e) => {
     const event = e.kind === 'view' ? '$screen' : `ui_${e.kind}`;
-    const properties: Record<string, unknown> = { distinct_id: session, $session_id: session, $process_person_profile: false, place: e.place, ...e.data };
+    const properties: Record<string, unknown> = { distinct_id: visitor, $process_person_profile: false, session, place: e.place, ...e.data };
     if (e.kind === 'view') properties.$screen_name = e.place;
     return { event, properties, timestamp: new Date(e.at).toISOString() };
   });
@@ -281,13 +331,14 @@ export function flushUsage(force = false) {
   state.lastFlush = now;
   keep();
   const collector = state.collector;
-  if (!collector || state.sending || !state.pending.length || state.failures >= MAX_FAILURES) return;
+  // Leaving the page, the last batch goes even while another is on its way.
+  if (!collector || (state.sending && !force) || !state.pending.length || state.failures >= MAX_FAILURES) return;
   const events = state.pending.splice(0, state.pending.length);
   state.sending = true;
-  void state.send(collector, batchBody(collector, state.session, events)).then((ok) => {
+  // Fire and forget: a batch that does not arrive is dropped, and a few failures stop the sending.
+  void state.send(collector, batchBody(collector, state.visitor, state.session, events)).then((ok) => {
     state.sending = false;
-    if (ok) state.failures = 0;
-    else if (++state.failures < MAX_FAILURES) state.pending.unshift(...events.slice(-(PENDING_MAX - state.pending.length)));
+    if (!ok) state.failures++;
   });
 }
 

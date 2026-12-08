@@ -107,8 +107,8 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **tunes.ts** (341 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
   - Exports: `STEPS`, `TUNES`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`
   - Types: `TuneId`, `Tune`, `Voice`, `NoteEvent`
-- **usage.ts** (309 lines): Usage tracking: where the player goes in the UI (screens, windows, pages, the camera) and how long they stay, what they click (and click on that does nothing), which tips they stop to read and how climbs end, so the layout can be judged by how it is used (docs/usage-tracking.md).
-  - Exports: `LOG_MAX`, `TIP_READ_MS`, `USAGE_KEY`, `readLog`, `startUsage`, `setUsageOn`, `notePlace`, `currentPlace`, `noteUsage`, `tipOpened`, `tipClosed`, `clickWords`, `clickTarget`, `batchBody`, `flushUsage`, `leaveUsage`, `usageLogText`, `usageLog`
+- **usage.ts** (360 lines): Usage tracking: where the player goes in the UI (screens, windows, pages, the camera) and how long they stay, what they click (and click on that does nothing), which tips they stop to read and how climbs end, so the layout can be judged by how it is used (docs/usage-tracking.md).
+  - Exports: `POSTHOG`, `LOG_MAX`, `TIP_READ_MS`, `USAGE_KEY`, `VISITOR_KEY`, `randomUuid`, `visitorId`, `readLog`, `startUsage`, `setUsageOn`, `notePlace`, `currentPlace`, `noteUsage`, `tipOpened`, `tipClosed`, `clickWords`, `clickTarget`, `batchBody`, `flushUsage`, `leaveUsage`, `usageLogText`, `usageLog`
   - Types: `UsageKind`, `UsageData`, `UsageEvent`, `Collector`, `UsageStorage`, `Send`, `ClickNode`
 
 Tests:
@@ -146,8 +146,8 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`
 - **upgrades.ts** (61 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
   - Exports: `shownStat`, `openUpgrades`, `closeUpgrades`, `viewUpgrades`
-- **usage.ts** (95 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
-  - Exports: `placeOf`, `startUsageWatch`, `watchUsage`, `noteClimb`, `followUsageSetting`, `usageLogText`
+- **usage.ts** (101 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
+  - Exports: `placeOf`, `collectorFor`, `startUsageWatch`, `watchUsage`, `noteClimb`, `followUsageSetting`, `usageLogText`
 
 ## src/game/
 
@@ -366,7 +366,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
-- **Settings.tsx** (267 lines): The settings window and the buttons that open it.
+- **Settings.tsx** (265 lines): The settings window and the buttons that open it.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **SpeedControl.tsx** (94 lines): The top bar's speed control (docs/specs/time-magic.md, R11): 1x is always free, 2x and 4x open only while a warp runs.
   - Exports: `clockText`, `Glass`, `SpeedControl`

@@ -132,14 +132,12 @@ function Progress() {
  * copy out, so a player can send it along with what they found confusing.
  */
 function Usage() {
-  const sends = !!import.meta.env.VITE_USAGE_KEY;
   return (
     <div class="setting progress">
       <div class="setting-text">
         <h2 id="setting-usage">Usage data</h2>
         <div class="muted">
-          Which screens and buttons are used, to make the game easier to find your way around. Anonymous: no save, no typed text, nothing that follows you.
-          {sends ? ' Sent to the developer.' : ' Kept in this browser only.'}
+          Which screens and buttons are used, sent to the developer to make the game easier to find your way around. Anonymous: a random id for this browser, no save, no typed text, no names.
         </div>
       </div>
       <div class="setting-actions">

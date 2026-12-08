@@ -30,12 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      # Usage data is sent only if the repository names a collector (docs/usage-tracking.md):
-      # Settings > Secrets and variables > Actions > Variables: USAGE_URL and USAGE_KEY.
       - run: npm run build
-        env:
-          VITE_USAGE_URL: ${{ vars.USAGE_URL }}
-          VITE_USAGE_KEY: ${{ vars.USAGE_KEY }}
       - name: Note the built entry script
         id: entry
         run: echo "entry=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"

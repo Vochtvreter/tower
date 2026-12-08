@@ -150,7 +150,7 @@ now).
 
 **A1. Usage tracking.** Added with this audit: where players go, what they
 click and click on that does nothing, and the tips they read, kept in the
-browser and sent to a collector once one is set up
+browser and sent to the game's PostHog project from the live site
 (`docs/usage-tracking.md`).
 
 **A2. Escape everywhere, and a few keys.** Escape should close whatever covers

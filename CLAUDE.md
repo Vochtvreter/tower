@@ -628,10 +628,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `data-track`, `aria-label` or words: give a control whose words change or
   say little (an icon) a `data-track`, and anything that explains itself a
   `tipProps` (its `data-tip` keeps a click on it from counting as a click on
-  nothing). Never record the save beyond the progress `placeOf`'s callers
-  send, typed text, or anything that identifies a player. It sends only when
-  the build has `VITE_USAGE_URL` and `VITE_USAGE_KEY` (repository variables
-  `USAGE_URL`, `USAGE_KEY`), never with `?notrack`, and never changes the page.
+  nothing). Never record the save beyond the progress it sends with a move,
+  typed text, names, or anything that identifies a player; the only ids are
+  random (`visitorId`, the page load's `session`). It sends to the game's
+  PostHog project (`POSTHOG` in `src/usage.ts`, EU Cloud, the one place its
+  host and public key are named) from the live site only (`collectorFor`:
+  never from `localhost` or development, never with `?notrack`; `?track`
+  forces it), fire and forget, and never changes the page.
   `docs/ui-audit.md` lists the UI's open findings to judge against the data.
 - Settings (`src/settings.ts`, the `settings` object in the store) are browser
   preferences, stored apart from the save so a progress reset keeps them. A

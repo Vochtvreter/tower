@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LOG_MAX, TIP_READ_MS, USAGE_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog } from './usage';
+import { LOG_MAX, POSTHOG, TIP_READ_MS, USAGE_KEY, VISITOR_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog, visitorId } from './usage';
 import type { ClickNode, Collector, UsageStorage } from './usage';
-import { placeOf } from './store/usage';
+import { collectorFor, placeOf } from './store/usage';
 
 function memory(): UsageStorage & { data: Record<string, string> } {
   const data: Record<string, string> = {};
-  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) };
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v), removeItem: (k) => void delete data[k] };
 }
 
 /** A clock the test moves by hand. */
@@ -96,11 +96,14 @@ describe('sending', () => {
     expect(body.batch.map((e: { event: string }) => e.event)).toEqual(['ui_start', '$screen']);
     const screen = body.batch[1];
     expect(screen.properties).toMatchObject({ $screen_name: 'upgrades/char', place: 'upgrades/char', from: 'main/tower', $process_person_profile: false });
+    expect(screen.properties.distinct_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.properties.distinct_id).toBe(body.batch[0].properties.distinct_id);
+    expect(screen.properties.session).toBe(body.batch[0].properties.session);
+    expect(screen.properties.session).not.toBe(screen.properties.distinct_id);
     expect(new Date(screen.timestamp).getTime()).toBe(t.now() - 31_000);
   });
 
-  it('sends what waits when the page is left, and gives up on a collector that keeps failing', async () => {
+  it('sends what waits when the page is left, drops a batch that fails, and gives up after a few failures', async () => {
     const t = clock();
     let calls = 0;
     startUsage({ on: true, place: 'main/tower', context: {}, storage: memory(), collector: COLLECTOR, send: async () => (calls++, false), now: t.now });
@@ -113,9 +116,40 @@ describe('sending', () => {
     expect(calls).toBe(3);
   });
 
-  it('makes a body with no person profile and a session id only', () => {
-    const body = JSON.parse(batchBody(COLLECTOR, 'abc', [{ at: 0, kind: 'click', place: 'p', data: { target: 'button:Upgrades' } }]));
-    expect(body.batch[0]).toEqual({ event: 'ui_click', properties: { distinct_id: 'abc', $session_id: 'abc', $process_person_profile: false, place: 'p', target: 'button:Upgrades' }, timestamp: '1970-01-01T00:00:00.000Z' });
+  it('keeps one random id for the browser, forgets it when switched off, and makes do without storage', () => {
+    const store = memory();
+    const id = visitorId(store);
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(visitorId(store)).toBe(id);
+    store.data[VISITOR_KEY] = 'Garrick';
+    expect(visitorId(store)).not.toBe('Garrick');
+    const broken: UsageStorage = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+    expect(visitorId(broken)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(visitorId(null)).not.toBe(visitorId(null));
+    const t = clock();
+    startUsage({ on: true, place: 'a', context: {}, storage: store, collector: null, now: t.now });
+    const kept = store.data[VISITOR_KEY];
+    setUsageOn(false);
+    expect(store.data[VISITOR_KEY]).toBeUndefined();
+    setUsageOn(true);
+    expect(store.data[VISITOR_KEY]).not.toBe(kept);
+  });
+
+  it('sends from the live site only, unless asked', () => {
+    expect(collectorFor('', 'vochtvreter.github.io', true)).toBe(POSTHOG);
+    expect(collectorFor('?notrack', 'vochtvreter.github.io', true)).toBeNull();
+    expect(collectorFor('?check=1&notrack', 'vochtvreter.github.io', true)).toBeNull();
+    expect(collectorFor('', 'localhost', true)).toBeNull();
+    expect(collectorFor('', '127.0.0.1', true)).toBeNull();
+    expect(collectorFor('', 'vochtvreter.github.io', false)).toBeNull();
+    expect(collectorFor('?track', 'localhost', false)).toBe(POSTHOG);
+    expect(POSTHOG.url).toBe('https://eu.i.posthog.com');
+  });
+
+  it('makes a body with no person profile, the browser\'s id and the page load\'s', () => {
+    const body = JSON.parse(batchBody(COLLECTOR, 'id', 'load', [{ at: 0, kind: 'click', place: 'p', data: { target: 'button:Upgrades' } }]));
+    expect(body.api_key).toBe('phc_test');
+    expect(body.batch[0]).toEqual({ event: 'ui_click', properties: { distinct_id: 'id', $process_person_profile: false, session: 'load', place: 'p', target: 'button:Upgrades' }, timestamp: '1970-01-01T00:00:00.000Z' });
   });
 });
 

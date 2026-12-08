@@ -6,7 +6,7 @@
  */
 
 import { hero } from '../game/sim';
-import { clickTarget, currentPlace, flushUsage, leaveUsage, notePlace, noteUsage, setUsageOn, startUsage, usageLogText } from '../usage';
+import { POSTHOG, clickTarget, currentPlace, flushUsage, leaveUsage, notePlace, noteUsage, setUsageOn, startUsage, usageLogText } from '../usage';
 import type { ClickNode, Collector } from '../usage';
 import { game, settings, storage, ui } from './state';
 
@@ -35,12 +35,18 @@ function progress(): Record<string, string | number> {
   return { cls: c.classId, level: c.level, tower: game.run?.towerId ?? game.save.towerId, runs: game.save.runCount };
 }
 
-function collector(): Collector | null {
-  const url = import.meta.env.VITE_USAGE_URL as string | undefined;
-  const key = import.meta.env.VITE_USAGE_KEY as string | undefined;
-  // `?notrack` keeps a page from sending (the owner's own play, and the scripts that check the live site).
-  if (!url || !key || /[?&]notrack\b/.test(location.search)) return null;
-  return { url, key };
+/**
+ * Where this page sends its events, or null. Only a built game on a real
+ * address sends (the live site), so development, tests and the measuring
+ * scripts on `localhost` stay out of the data; `?track` sends from anywhere
+ * (to try it), `?notrack` from nowhere (the owner's own play, and the
+ * script that checks the live site).
+ */
+export function collectorFor(search: string, hostname: string, built: boolean): Collector | null {
+  if (/[?&]notrack\b/.test(search)) return null;
+  if (/[?&]track\b/.test(search)) return POSTHOG;
+  const local = hostname === 'localhost' || hostname.startsWith('127.') || hostname === '[::1]' || hostname === '';
+  return built && !local ? POSTHOG : null;
 }
 
 /** Start recording, follow the page's clicks and its leaving. Called once, by `startLoop`. */
@@ -49,7 +55,7 @@ export function startUsageWatch() {
     on: settings.usage,
     place: placeOf(ui, document.hidden),
     storage: storage(),
-    collector: collector(),
+    collector: collectorFor(location.search, location.hostname, import.meta.env.PROD),
     context: {
       width: window.innerWidth,
       height: window.innerHeight,
