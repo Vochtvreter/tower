@@ -42,6 +42,7 @@ const FOLDERS = [
   ['docs', 'Notes and audits.'],
   ['docs/specs', 'Specs for features being built: requirements, open questions for the owner and a progress log (`README.md` says how they work).'],
   ['docs/designs/meditation-planner', 'Mockups for `docs/meditation-planner.md` (open `index.html` from disk): the terrace art as captured from the game, and the game\'s fonts. Not part of the game.'],
+  ['docs/designs/final-boss', 'Mockups for `docs/specs/final-boss.md` and `docs/specs/perks.md` (open `index.html` from disk): the Towers screen, the face-off cutscene drawn from the game\'s own climber sprites, the boss\'s card, the Bloodline page and meditation\'s boss goal, and the game\'s fonts. Not part of the game.'],
   ['.github/workflows', 'CI: Check on every branch push and pull request; Deploy on `main`.'],
 ];
 

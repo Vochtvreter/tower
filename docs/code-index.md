@@ -531,7 +531,7 @@ Tools run from the command line.
 - **balance.cjs** (196 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (274 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (275 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
@@ -608,7 +608,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **final-boss.md**: The final boss
 - **idle.md**: Time away: full earnings for a while, then fading, then none
 - **meditation-path.md**: Meditation: the path
-- **perks.md**: Perks: the endgame grind
+- **perks.md**: Perks: the Bloodline
 - **time-magic.md**: Timewarp: speed is fed, not free
 
 ## docs/designs/meditation-planner/
@@ -616,6 +616,11 @@ Specs for features being built: requirements, open questions for the owner and a
 Mockups for `docs/meditation-planner.md` (open `index.html` from disk): the terrace art as captured from the game, and the game's fonts. Not part of the game.
 
 - 3 images: scene-knight-deep, scene-knight, scene-spellwright-deep
+
+## docs/designs/final-boss/
+
+Mockups for `docs/specs/final-boss.md` and `docs/specs/perks.md` (open `index.html` from disk): the Towers screen, the face-off cutscene drawn from the game's own climber sprites, the boss's card, the Bloodline page and meditation's boss goal, and the game's fonts. Not part of the game.
+
 
 ## .github/workflows/
 

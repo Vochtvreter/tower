@@ -1,7 +1,7 @@
 # The endgame: from the last tower to the Blood Moon
 
-**Status: Draft** (the owner's direction, 2026-12-07; details in the specs
-named below)
+**Status: Draft** (the owner's direction, 2026-12-07, and 2026-12-08 for
+the Bloodline and the face-off; details in the specs named below)
 
 The shape of the game's first cycle ("prestige 0"), from the first climb to
 the first Blood Moon. This page says what comes in which order and why. Each
@@ -12,17 +12,19 @@ part has its own spec with the requirements.
 1. **Beat all five towers.** This is the game as it is now: climb, buy
    levels, skills and gear, and clear the Spire, the Fangs, the Beacon, the
    Ziggurat and the Needle.
-2. **Beat the final boss.** It opens once the Needle is cleared. It can be
-   attempted any time after that, as often as the player likes, but it
-   cannot be beaten without perks.
+2. **Beat the final boss.** It shows itself once the Needle is cleared. It
+   can be attempted any time after that, as often as the player likes, but
+   it cannot be beaten without a fully upgraded climber and the Bloodline.
 
 Between the two lies the **grind**. Once every tower is cleared, the player
-maxes out the climber: the last gear ranks, and the **perks**. Perks are
-permanent buffs bought with large amounts of materials and gold. Each perk
-is paid mostly in one tower's materials, so choosing which perk to push next
-means choosing which tower to farm. That is where the min-maxing lives. The
-perks' buffs, and what a maxed perk unlocks, are what make the final boss
-beatable.
+maxes out the climber: the last gear ranks, and the **Bloodline**, a tree of
+perks bought with **souls** ([perks.md](perks.md)). Souls come from every
+kill, steeply more the deeper it is, so the tree is found during the climb
+and filled after the Needle. Perks act against **demons** only, and no
+monster in towers I to V is one: they never help the towers, only the final
+boss (a demon) and the Blood Moon after it, into which they carry. The
+choosing lives in the order the tree is bought in, and its keystones answer
+the boss's five phases.
 
 Beating the final boss starts the **Blood Moon**. The Pentagram belongs to
 that stage and gets its own spec later. (Its locked page in the Upgrades
@@ -40,8 +42,9 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 | --- | --- | --- |
 | Progress per character | [character-progress.md](character-progress.md) | first: everything below is per character |
 | Timewarp (speed is fed, not free) | [time-magic.md](time-magic.md) | from the start; a sink that runs through the whole game |
-| Perks | [perks.md](perks.md) | the Needle is cleared |
-| The final boss | [final-boss.md](final-boss.md) | the Needle is cleared |
+| The Bloodline (perks) | [perks.md](perks.md) | souls from the first kill; the page once a rank can be paid |
+| The final boss and its face-off | [final-boss.md](final-boss.md) | the Needle is cleared |
+| The economy pass (drops, resource gain, pacing) | not written yet; see step 7 below | after the boss's mechanics exist |
 | Blood Moon and the Pentagram | not written yet | the final boss is beaten |
 
 ## Building order
@@ -54,20 +57,32 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
    of 4x. This sets what "a
    night" means in real play, so the endgame's length can be sized against
    it. It is also the sink that never runs dry, beside the perks.
-3. **Perks next.** They work without the boss: an endgame sink for the
-   materials and gold that pile up (`ISSUES.md`, "Where each resource runs
-   short"). The bot learns to farm for them here.
-4. **The final boss after them**, tuned against climbers with and without perks.
-   Its numbers can only be set once perks exist.
-5. **Blood Moon last**, from its own spec. Until then, beating the boss
+3. **Souls and the Bloodline.** Demons as an enemy kind, souls on every
+   kill (through `earn`), the tree's data, prices and page. They change no
+   tower, and a test holds that from the first commit.
+4. **The final boss's fight**: an attempt as a run of one room, the five
+   phases on the tower rules' code, keystones, the enrage clock, the win
+   and its record; forecasts learn it.
+5. **Its art and the face-off**: sprite, rig, effects, sounds, arena, tune,
+   and the cutscene at the level the owner picks.
+6. **Meditation and the bot**: the boss goal and the souls goal; the bot
+   grinds the tree and attempts the boss; `npm run balance` gains the
+   endgame lines.
+7. **The economy pass**: the owner's planned rebalance of item drops and
+   resource gain, to fix the climb's pacing, done once the endgame exists so
+   it is tuned against the whole of prestige 0. Towers first (drops, gear
+   costs, gold), then the souls curve and perk prices (`perks.md`, B21) and
+   the boss's numbers, sized to real nights. Souls are kept apart from the
+   materials so this pass cannot break the tree.
+8. **Blood Moon last**, from its own spec. Until then, beating the boss
    records the win and shows that the Blood Moon has begun, and nothing more.
 
 ## Rules that hold across all of it
 
 - Nothing in the endgame changes the climb through towers I to V. The
   pacing test (`src/game/balance.test.ts`) and `npm run balance`'s tower
-  times stay as they are, because perks and the boss only open after the
-  Needle.
+  times stay as they are: souls are earned during the climb, but perks act
+  only against demons, and the boss opens after the Needle.
 - Every goal is a **character's**: each character clears its own towers,
   maxes its own perks and beats the boss itself. Nothing is shared between
   characters (owner, 2026-12-07). Only the account record
@@ -91,24 +106,23 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   endgame is sized against that. *Recommendation:* the bot goes from
   clearing the Needle to beating the final boss in about **a week of
   nights** of real time:
-  - the first perk ranks land in the first evening, so the grind starts
-    with progress;
-  - maxing a perk takes one to two nights, so each night has a clear target;
-  - the night's choices are which tower to leave farming (which perk it
-    feeds, one tower per perk, [perks.md](perks.md)) and how much of the
-    surplus to burn on speed instead. That is the min-maxing for an idle
-    player;
-  - the boss's first win is possible before every perk is maxed, around
+  - the first Bloodline ranks are already bought before the Needle falls,
+    so the grind starts with progress;
+  - each night brings a keystone or a good run of ranks, so each night has
+    a clear target;
+  - the night's choices are which branch of the tree to push and how much
+    of the surplus to burn on speed instead ([perks.md](perks.md)). That is
+    the choosing for an idle player;
+  - the boss's first win is possible before the tree is full, around
     night 5 or 6 for a player who picks well
-    ([final-boss.md](final-boss.md), F9).
+    ([final-boss.md](final-boss.md), F16).
 
   Perk prices and the boss's numbers are sized to this once the owner
   agrees on the number of nights and the rift's numbers are set.
 - **Q2. Is the Blood Moon a reset (a prestige), or a new stage on top of
-  the same climber?** This decides whether perks survive it. It belongs in
-  the Blood Moon spec, but perks and the boss should not assume an answer.
-  *Working assumption:* everything bought in prestige 0 is kept until that
-  spec says otherwise.
+  the same climber?** Perks are kept either way (the owner, 2026-12-08). For
+  the rest, it belongs in the Blood Moon spec. *Working assumption:*
+  everything bought in prestige 0 is kept until that spec says otherwise.
 - **Q3. Which character's win starts the Blood Moon?** Each character
   beats the boss on its own. Does the first win by any character start the
   Blood Moon for the account, or does each character have its own Blood
@@ -124,6 +138,11 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 
 - 2026-12-07: progress is not shared between characters; later stages
   unlock from clears on several characters.
+- 2026-12-08: perks are a tree, invested in during the climb at a steep,
+  late-scaled cost; they are the character's own, permanent, carry into the
+  Blood Moon and do not help the current towers. The boss shows itself only
+  after the Needle, opens with a face-off cutscene and counts in meditation.
+  Item drops and resource gain get a rebalance pass later (step 7).
 
 ## Progress log
 
@@ -139,3 +158,6 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   with it.
 - 2026-12-07: the timewarp became the rift's craving gauge (owner); see
   time-magic.md and its canvas.
+- 2026-12-08: the Bloodline (perks as a tree, bought with souls, against
+  demons only), the face-off and the boss goal in meditation; the building
+  order gains the economy pass. Mockups in `docs/designs/final-boss/`.
