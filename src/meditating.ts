@@ -638,11 +638,29 @@ export function openMeditation(): void {
   });
 }
 
-/** Show the goals again, or put them away. */
+/** What putting the goals away goes back to: the answer, or the kept one; with neither, the climber rises. */
+function answerScreen(): 'done' | 'kept' | null {
+  return meditation?.result ? 'done' : keptHere() ? 'kept' : null;
+}
+
+/** Show the goals again, or put them away: back to the answer if there is one, otherwise up from meditation. */
 export function showMeditationChoices(open: boolean): void {
+  const back = open ? 'config' : answerScreen();
+  if (!back) return riseFromMeditation();
   act(() => {
-    if (ui.meditation) ui.meditation.screen = open ? 'config' : meditation?.result ? 'done' : keptHere() ? 'kept' : 'idle';
+    if (ui.meditation) ui.meditation.screen = back;
   });
+}
+
+/** What the close button and Escape do: from the goals, back to the answer (or rise); anywhere else, rise. */
+export function leaveMeditation(): void {
+  if (ui.meditation?.screen === 'config') showMeditationChoices(false);
+  else riseFromMeditation();
+}
+
+/** Whether closing the goals goes back to an answer (or rises). */
+export function closesToAnswer(): boolean {
+  return !!answerScreen();
 }
 
 /** Close the eyes: meditate for a goal, on the climber as they are; then, if asked, weigh a path or tree on the answer. */
@@ -662,7 +680,8 @@ export function beginMeditation(goal: Goal, then: 'list' | PlanKind = 'list'): v
       // Asked from a path or tree: weigh it again on the fresh answer.
       if (then !== 'list' && meditation?.result) showMeditationView(then);
     });
-    if (!ok) u.screen = 'idle';
+    // It could not start (`meditationProblem`): the goals stay, and say why.
+    if (!ok) u.screen = 'config';
   });
 }
 

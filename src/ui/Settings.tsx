@@ -240,7 +240,7 @@ export function SettingsWindow() {
         <Choice
           id="defaultView"
           title="Default view"
-          hint="The view that follows a climb when it starts. You can still switch at any time with the Tower and Room buttons."
+          hint="The view a climb opens on until you pick one with the Tower and Room buttons. After that the camera stays where you put it, at the gate too."
           options={[
             { value: 'tower', label: 'Tower' },
             { value: 'room', label: 'Room' },

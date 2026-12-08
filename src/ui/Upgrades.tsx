@@ -1,6 +1,6 @@
 /**
  * The Upgrades window: a full-screen window over the game for everything the
- * climber grows by (Character, Skills, Gear, the Timewarp, and a place kept for the Pentagram),
+ * climber grows by (Character, Skills, Gear and the Timewarp),
  * bought on the spot while the climb goes on behind it.
  */
 
@@ -180,17 +180,6 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
-        <span class="upg-lbl upg-later">Later</span>
-        <button type="button" class={`upg-navbtn locked ${u.page === 'pent' ? 'on' : ''}`} aria-current={u.page === 'pent' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pent'))}>
-          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" class="upg-pent-ico">
-            <polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33" fill="none" stroke="#8a2432" stroke-width="2" />
-            <circle cx="20" cy="20" r="17" fill="none" stroke="#5a1424" stroke-width="2" />
-          </svg>
-          <span class="upg-col">
-            <b class="upg-navname">Pentagram</b>
-            <span class="dim fs16">After the Blood Moon</span>
-          </span>
-        </button>
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. The average of many simulated climbs.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <span class="fs18">
@@ -204,7 +193,6 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
-        {u.page === 'pent' && <PentagramPage />}
       </main>
     </>
   );
@@ -542,30 +530,6 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           })}
         </div>
       </section>
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------- Pentagram */
-
-function PentagramPage() {
-  return (
-    <div class="upg-card upg-pent">
-      <svg width="220" height="220" viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="17" fill="none" stroke="#3a0c18" stroke-width="1" />
-        <polygon points="20,4 29.4,33 4.8,15 35.2,15 10.6,33" fill="none" stroke="#5a1424" stroke-width="1" />
-        {[
-          [20, 4],
-          [35.2, 15],
-          [29.4, 33],
-          [10.6, 33],
-          [4.8, 15],
-        ].map(([x, y]) => (
-          <circle key={`${x}`} cx={x} cy={y} r="2" fill="#2a0a14" stroke="#5a1424" stroke-width=".6" />
-        ))}
-      </svg>
-      <h2 class="upg-penth">The Pentagram</h2>
-      <span class="fs20 upg-pentext">Opens after your first Blood Moon. Its stones, dust and pacts will be upgraded here, beside everything else.</span>
     </div>
   );
 }

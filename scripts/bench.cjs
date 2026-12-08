@@ -92,8 +92,8 @@ async function scenario(browser, name, camera, opts = {}) {
   await page.getByRole('button', { name: /Start the climb/ }).waitFor();
   await page.getByRole('button', { name: 'Speed 4x' }).click();
   // Keep climbing on its own so the stretch measured is all play.
-  const auto = page.getByRole('button', { name: /Auto-climb off/ });
-  if (await auto.count()) await auto.click();
+  const auto = page.getByRole('checkbox', { name: /Climb again automatically/ });
+  if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: camera === 'tower' ? 'Tower' : 'Room', exact: true }).click();

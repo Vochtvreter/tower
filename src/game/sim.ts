@@ -9,6 +9,7 @@ import { FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOWERS, T_WALK, rewardSteps
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
+import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
@@ -19,6 +20,7 @@ export * from './rift';
 export * from './stats';
 export * from './skills';
 export * from './character';
+export { awayWindow, rateAfter, earnRate } from './away';
 export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat } from './run';
 export { seaMends } from './combat';
@@ -156,7 +158,7 @@ export function step(g: Game, dt: number) {
       if (run.timer <= 0) {
         const tower = TOWERS[run.towerId];
         const depth = floorDepth(tower, run.floor + 1);
-        const bonus = Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6);
+        const bonus = earn(g, Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6));
         g.save.gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');

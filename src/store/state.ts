@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'pent';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -83,6 +83,20 @@ export function storage(): SaveStorage | null {
  * - `elsewhere`: another tab is playing (see tabLock.ts).
  * - `crash`: the game hit an error it cannot go on from.
  */
+/** What a long absence brought (docs/specs/idle.md, A6): seconds away, the window, and what was earned. */
+export interface AwayNotice {
+  id: number;
+  seconds: number;
+  /** Seconds of full earnings, and seconds when they reached nothing (`awayWindow`). */
+  full: number;
+  cap: number;
+  xp: number;
+  gold: number;
+  /** Materials earned, most first. */
+  mats: [string, number][];
+  climbs: number;
+}
+
 export type Notice =
   | { kind: 'newer'; raw: string }
   | { kind: 'broken'; raw: string; backupKey: string | null }
@@ -147,6 +161,8 @@ export function setTab(state: TabState) {
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
   camera: 'tower' as Camera,
+  /** The view the player last picked with the Tower and Room buttons, or null: where each climb takes the camera (`viewAfter`). */
+  view: null as Camera | null,
   /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
   cameraNext: null as Camera | null,
   /** The layer waking up out of view before the camera moves to it (stepCamera, MainScreen.tsx), or null. */
@@ -159,6 +175,8 @@ export const ui = {
   progressTower: null as string | null,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
+  /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
+  away: null as AwayNotice | null,
   confirmReset: false,
   /** The climber's level when the current (or last) climb set off. */
   climbStart: null as { level: number } | null,
@@ -177,7 +195,7 @@ export const ui = {
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
   meditation: null as {
-    screen: 'idle' | 'config' | 'run' | 'done' | 'kept';
+    screen: 'config' | 'run' | 'done' | 'kept';
     goal: Goal;
     /** How the answer's list is ordered. */
     sort: MeditationSort;

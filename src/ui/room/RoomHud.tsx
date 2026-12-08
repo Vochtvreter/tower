@@ -59,10 +59,6 @@ export function ActionBar() {
   return (
     <div ref={box} class="action-bar">
       <div class="swing">
-        <div class="auto">
-          <i />
-          <span class="pix12">Auto-battle</span>
-        </div>
         <div class="soft">Next {CLASSES[c.classId].attackWord}</div>
         <Bar value={run.phase === 'fight' && run.enemy ? run.swing : 0} max={1} color="#ffb84a" class="mid" />
       </div>

@@ -1,0 +1,127 @@
+# Time away: full earnings for a while, then fading, then none
+
+**Status: Done** (idle upgrades still to come, Q1) (the owner's direction, 2026-12-08)
+
+## Why
+
+A tab left open keeps climbing in the background, with no limit. What the
+climber earns while nobody is there waits unspent, and lands at once when
+the player comes back: a night and a day away cleared the Spellwright's
+Ziggurat and Needle in about 2 hours of play instead of 11
+(the figures are under "Measured" below). An hour
+away was already worth less than an hour played, since nothing is bought
+while away. The trouble was the size of the lump, not its rate.
+
+The owner's answer: idle earnings at full rate for a while, then
+diminishing, with a hard cap. Idle play stays worth it, and coming back
+often to spend is worth more. Later, upgrades will make the window longer.
+
+## Words
+
+- **Away**: the real time since the player was last seen (an input, or the
+  tab being shown or hidden).
+- **Earnings**: experience, gold (kills, chests, the climb's reward) and
+  material drops (commons, rares, boss drops). Not progress: floors reached
+  and towers cleared count as always.
+- **The window**: how long earnings stay full (`AWAY_FULL_HOURS`) and when
+  they reach nothing (`AWAY_CAP_HOURS`).
+
+## Requirements
+
+- **A1 (Must)** Earnings are full while away for less than
+  `AWAY_FULL_HOURS` (2), fall evenly to nothing at `AWAY_CAP_HOURS` (4),
+  and are nothing past it. One rule, `earnRate(g)` in `src/game/away.ts`,
+  and every earning reads it: `gainXp`, a kill's gold, the chest, the
+  climb's reward, `dropMaterials`.
+- **A2 (Must)** Past the cap the climber keeps climbing (owner): climbs,
+  kills and new floors go on, and bring nothing.
+- **A3 (Must)** The simulation does not read the clock. How long the player
+  has been away is `g.away` (seconds), set by the game loop and never saved;
+  unset means present. Forecasts, meditation, the balance bot and the
+  pacing test never set it, so they play exactly as before (tested).
+- **A4 (Must)** A return is the tab being shown again, or any input (a
+  pointer, a key, the wheel, a touch). Any of them sets the clock back to
+  nothing. Hiding the tab counts as being seen: the player was there.
+  A visible tab with no input also counts as away, so a window left open on
+  a second screen or a sleeping display is away too.
+- **A5 (Must)** Away less than `AWAY_GRACE_MINUTES` (10) is not idle: no
+  notice (owner: otherwise every tab switch would pop one up). Earnings are
+  full then anyway.
+- **A6 (Must)** Coming back after longer shows a notice that does not block
+  play: how long the player was away, the experience, gold and materials
+  earned meanwhile, and, if away longer than the full window, that earnings
+  faded after `AWAY_FULL_HOURS` and stopped at `AWAY_CAP_HOURS`. It has a
+  close button and goes by itself after 10 seconds (owner).
+- **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
+  that lengthen it can be added later without touching the earnings.
+- **A8 (Should)** The numbers are dials (family `away`), so the tuning
+  suite and the dials page show them.
+- **A9 (Should)** Being away never changes how a climb plays apart from what
+  it brings: luck is drawn as before when earnings are full.
+
+## Design
+
+- `src/game/data/away.ts`: the three dials.
+- `src/game/away.ts` (after `character.ts` in the simulation's chain):
+  `awayWindow(c)`, `earnRate(g)`, `earn(g, n)` for experience and gold
+  (rounded), `keep(g, n)` for a material count (each piece kept with the
+  rate's chance, drawn from `rand(g)` only when the rate is under 1, so a
+  present climb's luck is untouched).
+- `src/store/away.ts`: when the player was last seen, `g.away` each frame
+  (from `Date.now()`, so a sleeping computer counts), what the climber held
+  when the absence began, and the notice on return (`ui.away`).
+- `AwayNotice` in `src/ui/common.tsx`, beside the toast.
+
+## Checks
+
+- `src/game/away.test.ts`: the rate at the window's edges; earnings at full
+  rate are the same as with `g.away` unset, step for step; at the cap a
+  climb brings nothing and still climbs.
+- The idle experiment below, rerun.
+
+## Measured
+
+Before (2026-12-08; the balance bot plays to 20 minutes into a tower, the
+climber auto-climbs for H hours buying nothing, then the bot buys and plays
+on; climbing minutes left after coming back, two seeds):
+
+| Left in | Stayed | 4 h away | 8 h | 16 h |
+| --- | --- | --- | --- | --- |
+| Spellwright, Ziggurat | 594 / 670 | 472 / 433 | 323 / 270 | 96 / 133 |
+| Knight, Ziggurat | 967 / 913 | 742 / 752 | 589 / 415 | 378 / 351 |
+| Knight, Fangs | 1401 / 1404 | 1257 / 1318 | 1278 / 1149 | 1031 / 1181 |
+
+Experience carried it: with the experience put back as it was on leaving,
+16 hours away left about as much as staying. Without the gold the Needle
+took 3 times as long; materials moved little.
+
+After (the same runs, with `g.away` counting the hours; the rate's own
+luck makes 4 h and 16 h differ a little, as earnings are the same):
+
+| Left in | Stayed | 4 h away | 16 h away |
+| --- | --- | --- | --- |
+| Spellwright, Ziggurat | 594 / 670 | 546 / 627 | 547 / 496 |
+| Knight, Ziggurat | 967 / 913 | 861 / 723 | 690 / 844 |
+
+A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
+10 before: the return is a step, not the end of the game.
+
+## Open questions
+
+- **Q1.** Idle upgrades that lengthen the window: where they live (a page in
+  the Upgrades window, perks, the Pentagram) and what they cost. Later.
+- **Q2.** A warp running while away spends itself at 4x as usual and the
+  window is counted in real time. *Recommendation:* leave it; a warp is
+  for play.
+
+## Progress log
+
+- 2026-12-08: written from the owner's direction and answers (return = tab
+  shown or input, 10-minute grace, a notice for 10 seconds, keep climbing
+  past the cap, full 2 h, nothing past 4 h).
+- 2026-12-08: built: the rule and its dials (`away.ts`, `data/away.ts`),
+  every earning through it, the presence watch and notice
+  (`store/away.ts`, `AwayNotice.tsx`), tests (`away.test.ts`), README and
+  CLAUDE.md. Measured above; checked in the built game with a skewed clock
+  (notice after 3 h away, gone after 10 s, none after 5 minutes). Left:
+  idle upgrades that lengthen the window (Q1).

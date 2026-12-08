@@ -1,9 +1,9 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
 import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
-import { tipProps } from '../store';
+import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hero, towerOpen } from '../game/sim';
-import { game, go, travel } from '../store';
+import { game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { css } from './css';
@@ -142,11 +142,25 @@ const SHAPES: Record<TowerTheme, (props: ShapeProps) => JSX.Element> = {
   needle: StarlessNeedle,
 };
 
+/** Back to the main screen and the tower the climber is at, from the Back button or Escape. */
+function back() {
+  go('main');
+}
+
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
+  // Escape goes back, as it closes the windows; the settings window, when it is open over this screen, closes first.
+  useLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && back();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <div class="screen towers">
+      <button type="button" class="btn small corner-back" onClick={back} {...tipProps('Back', `Back to ${TOWERS[game.run?.towerId ?? game.save.towerId].name}. (Esc)`)}>
+        ‹ Back
+      </button>
       <div class="towers-body">
         <div class="towers-ground" />
         <div class="towers-inner">

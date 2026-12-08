@@ -20,8 +20,8 @@ UI, worked out from the store's `ui` by `placeOf`:
 | --- | --- |
 | `class`, `towers` | the class select and Towers screens |
 | `main/tower`, `main/room` | the main screen, by the camera's view |
-| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift`, `upgrades/pent` | the Upgrades window's page (and gear tab) |
-| `meditation/<idle, config, run, done, kept>[/path, /tree]` | the meditation screen's part; `/path` or `/tree` when the answer is shown that way (or `run/…` while one is weighed) |
+| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift` | the Upgrades window's page (and gear tab) |
+| `meditation/<config, run, done, kept>[/path, /tree]` | the meditation screen's part; `/path` or `/tree` when the answer is shown that way (or `run/…` while one is weighed) |
 | `settings` | the settings window, over any screen |
 | `notice/<kind>` | a notice that stops the game |
 | `away` | the tab is hidden |

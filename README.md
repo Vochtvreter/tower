@@ -178,8 +178,7 @@ you shop.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
   **material bag** (every material, which monsters drop it, how rare it is,
-  how many you hold). **Timewarp**: the rift (below). The **Pentagram** has
-  its place kept for later.
+  how many you hold). **Timewarp**: the rift (below).
   Everything is bought on the spot, and the forecast at the foot of the menu
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
@@ -193,6 +192,12 @@ you shop.
   to make it last 90; 1x pauses it, and it burns only while the climb moves.
   **Soothe** swaps the top craving for a share of your gold. Speed changes no outcome,
   only how soon it comes: forecasts and meditation count in game time.
+- **Time away.** The climb goes on in a tab left open, but a climber left
+  alone tires: for the first 2 hours away it earns in full, then less and
+  less, and from 4 hours on it keeps climbing and earns nothing (experience,
+  gold and drops alike; new floors still count). Any input, or coming back
+  to the tab, sets the clock back. Back after 10 minutes or more, a notice
+  shows what the time away brought, and goes by itself after 10 seconds.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or
@@ -233,8 +238,13 @@ you shop.
   one that holds the most gain over 45 minutes is lit). "Follow" makes a
   branch the path; the Upgrades window then marks its next step, and the
   path ticks off what is bought, or says when something off it was. The
-  next climb waits until the climber rises.
-- **The gate.** Every climb starts and ends at the gate.
+  next climb waits until the climber rises (Rise, or Escape; closing the
+  goals goes back to the list, or rises if there is none).
+- **The gate.** Every climb starts and ends at the gate. Both views show it:
+  the tower map as a card with the last climb's result, the room as a bar
+  under the scene (the result in a few words, the first thing worth doing
+  before the next climb, Climb again, Meditate and auto-climb), so the camera
+  stays where the player put it from one climb to the next.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
@@ -301,15 +311,17 @@ you shop.
   are both generated in the browser, so there is nothing to download, and
   they only start after the first click, as browsers require. Music pauses
   while the tab is in the background. **Default view**, Tower or Room: the
-  view that follows a climb when it starts. The gate itself is always shown
-  on the tower. **Usage data**, on or off: which screens and buttons are used,
+  view a climb opens on until the player picks one with the Tower and Room
+  buttons; after that the camera stays where they put it, at the gate too.
+  **Usage data**, on or off: which screens and buttons are used,
   to improve the layout, sent to the developer (anonymous: a random id for
   the browser and nothing else about the player; `docs/usage-tracking.md`),
   with **Copy log** to send the log along with feedback.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait unless auto-climb is switched off.
+  starts by itself after a short wait unless "Climb again automatically" at
+  the gate is switched off.
 
 **Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a

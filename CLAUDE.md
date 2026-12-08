@@ -280,6 +280,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   is open. The balance bot does not feed the rift unless asked
   (`botFeedsRift`): feeding takes materials the gear could use, so the
   report measures it beside the plain journeys.
+- Time away (`docs/specs/idle.md`): a climber left alone earns in full for
+  `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
+  keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
+  earning goes through `earn` (experience, gold) or `keep` (drops), so a new
+  kind of earning must too. The window is the climber's (`awayWindow(c)`),
+  for upgrades that lengthen it later. The simulation never reads the clock:
+  `g.away` (real seconds since the player was last seen, never saved) is set
+  by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
+  the bot and tests, which therefore play exactly as before (`keep` draws
+  luck only when the rate is under 1). The player is seen on any input and
+  when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES`, the
+  notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -580,8 +592,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   waiting) and the progress chart. Every change to the climber is made in
   the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
-  Gear and a place kept for the Pentagram, following the owner's design
-  canvas. Levels, points, training, ranks, alterations, gear ranks and
+  Gear and the Timewarp, following the owner's design canvas (its locked
+  Pentagram page was removed: no empty pages for systems not built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
