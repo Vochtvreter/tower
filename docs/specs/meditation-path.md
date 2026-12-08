@@ -1,6 +1,6 @@
 # Meditation: the path
 
-**Status: Draft** (first written 2026-12-08). Mockups:
+**Status: Draft** (first written 2026-12-08; the tree added the same day). Mockups:
 `docs/designs/meditation-planner/path.html` (open from disk).
 
 ## Why
@@ -143,6 +143,54 @@ have.
   "surely small" stays out. Measure what this misses before relying on it
   (see "Checks").
 
+### The tree
+
+The owner asked next (2026-12-08) for a tree view: branching paths for the
+top options, side by side. Mockup frames 7 to 9.
+
+- **M23 (Should)** A third view, `List | Path | Tree`. The tree starts from
+  the climber now, then the point move if there is one (shared by every
+  branch: it is free and now), then splits into the `TREE_WIDTH` (default 3)
+  best first steps by value. Each first step grows into its own path, by
+  M3 to M10, so every node is weighed with the steps before it on its own
+  branch bought and paid.
+- **M24 (Should)** **Joins.** Two branches whose climbers have bought the
+  same things (the same levels and points, ranks, tiers, skill ranks and
+  alterations) are the same climber from there on, only at a different
+  time. The later one joins the earlier with a dashed line, and is not
+  weighed again. In practice most branches are the same few upgrades in
+  another order, so this keeps the tree as small as what is really
+  different, and saves searches.
+- **M25 (Should)** **Comparing branches.** Branches end at different times,
+  so each is shown over the same span, `TREE_SPAN` (default 45 minutes, or
+  the longest branch if shorter): a small chart of the goal's figure over
+  time, set against the best branch's (dashed), where it ends ("+58%") and
+  when ("by 34 min"). The best branch is the one with the most gain over
+  that span, counted minute by minute (the area under its chart), so a
+  branch that ends as high but starts slow comes second. That best branch
+  is lit, and it is the path.
+- **M26 (Should)** Steps go left to right in buying order, one column a
+  step, each node with its icon, its name and when it comes. A tap on a
+  node shows that step (when, adds, you then, what it costs) with Show,
+  and dims the other branches. "Follow" on a branch (on its result or on a
+  step's card) makes it the path, kept and ticked off as in M16 to M18.
+- **M27 (Could)** A bushier tree: also split each first step into its
+  `TREE_WIDTH_2` (default 2) best second steps (mockup frame 8: six
+  branches, two of which join). No more than that: past about six branch
+  ends the stage cannot show it legibly, and every branch costs a search a
+  step.
+- **M28 (Must)** The tree only suggests, as the path does (M19), is weighed
+  only when asked, with its cost on its tab (M20), and keeps the branches
+  finished so far when woken early (M21).
+
+**What the tree costs.** One search at a node ranks every next step, so
+branching itself is free: what costs is growing each branch. A tree of 3
+branches of 4 steps is 3 × 3 = 9 searches after the list, fewer with joins
+(the main mockup needs 7), against 4 for the path. The bushy tree is about
+3 + 6 × 2 = 15, fewer with joins (12 in the mockup). With M22's narrowing,
+the guess is the tree takes about twice the path and the bushy tree about
+three times. To be measured with the path ("Checks").
+
 ## Proposed design
 
 ### The search
@@ -258,9 +306,25 @@ and paid".
    each minute waited). A path picked by "biggest" waits a long time for
    its first step; one picked by "soonest" buys small things.
 
+7. **Tree: how wide?** Recommended: 3 first steps, each followed 4 steps
+   (frame 7), with the bushy tree (frame 8) left out unless the plain tree
+   proves too narrow. It shows four real choices at best and takes longer.
+8. **Tree and forks.** With a tree, the path's forks (M14, M15) say much
+   the same thing. Recommended: keep the forks in the path only as a hint
+   ("Unbroken is alike: see the tree"), and let the tree be where
+   alternatives live.
+9. **What "best branch" means.** Recommended: the most gain over the span,
+   minute by minute (M25), which rewards gains that come early. The
+   alternative, the highest figure at the end of the span, calls a slow
+   start and a quick one equal.
+
 ## Progress log
 
 - 2026-12-08: draft spec and mockups (`path.html`: the switch on the list,
   calculating, the path, a fork, a short XP path, on and off the path, and
   1920×1080). The numbers in the mockups are made up, not measured. Waiting
   on the owner's answers.
+- 2026-12-08: the owner asked for a tree view of the top options. Added
+  M23 to M28, "What the tree costs" and questions 7 to 9; mockup frames 7
+  to 9 (the tree, a bushier tree, one step looked at), and the `Tree` tab on
+  the list and path frames. Still waiting on the owner's answers.

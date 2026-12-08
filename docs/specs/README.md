@@ -63,5 +63,5 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   phases, beaten with perks; a win starts the Blood Moon.
 - [meditation-path.md](meditation-path.md): meditation's path, the next
   few upgrades in order, each weighed with the ones before it bought and
-  paid, so it can be followed without meditating after every buy. Its
-  mockups are linked there.
+  paid, so it can be followed without meditating after every buy, and a
+  tree of the top few options side by side. Its mockups are linked there.
