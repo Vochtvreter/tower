@@ -51,15 +51,18 @@ goals, and the skill points unspent; full report from `--md`).
 - **Iron Will ranks (Knight) have no use**: they gained something in 79 of
   204 situations, and Shield Bash ranks, at the same price, gained surely
   more in 75 of those.
-- **Barely a use, and some of it may be luck.** An option with no gain still
-  passes the "surely more than nothing" test about once in 40 situations, so
-  a handful of uses in hundreds is weak evidence:
-  - Glacial Tomb: 1 of 57 (Ziggurat, gold, skill points unspent); Mirror
-    Page is the better buy everywhere else.
-  - Bulwark ranks: 2 of 204. Ward Page ranks: 7 of 207 (none as played).
-  - Sigil (Knight's haste line): 6 of 129. Wards (Spellwright's room ward):
-    7 of 114, +0.3% on average. Binding: 8 of 84.
-  - The codex's next tier: 1 of 36, gain −0.1% on average: likely nothing.
+- **No use that holds on fresh dice** (`npm run usefulness -- --only ...`
+  weighed every use again on climbs it had not been played on): each looked
+  like the right buy in a few situations, and none of those held.
+  - Bulwark ranks (Knight): 2 of 204, both luck; Shield Bash ranks beat it
+    in 58 of the 66 where it gains (+0.6% median).
+  - Sigil (Knight's haste line): 6 of 129, all luck; +0.4% median.
+  - Glacial Tomb: 1 of 57, luck. It gains (+5.6% median) but Siphon Verse,
+    for the same skill points, gains surely more in 34 of 48.
+  - The codex's next tier: 1 of 36, luck; −0.1% median, so it does nothing.
+- **A use that holds, but barely**: Ward Page ranks 2 of 207 (Needle top,
+  armor lean, depth), Binding 2 of 84 (gold), Wards (codex) 5 of 114 with
+  +0.3% on average, the shield's next tier 1 of 9.
 - **Crit and regen are rounded away a rank at a time.** `heroStats` rounds
   crit to a whole percent and regen to 0.1, and a Point rank adds about half
   a percent of crit, so about every other rank changes nothing; the same for

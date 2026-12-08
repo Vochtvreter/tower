@@ -134,3 +134,7 @@ answers a different question: not how fast, but what is worth having.
   four cores. One redundant option (Knight's Iron Will ranks), several with
   only a handful of uses; figures in `ISSUES.md`. Next: confirm thin uses on
   fresh dice (Q3).
+- 2026-12-08: Fresh-dice checks (U10) and `--only` (U11) built. The thin
+  options from the first run, narrowed (11 minutes): Bulwark ranks, Sigil,
+  Glacial Tomb and the codex's next tier are unconfirmed (none of their uses
+  held); Ward Page ranks, Binding and Wards keep two to five uses each.
