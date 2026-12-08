@@ -42,6 +42,38 @@ the browser's clock. Still to do, in `docs/graphics-performance.md`: a
 smaller room canvas (`PIXEL_BUDGET`), and the meditation screen's worker
 pool, which the owner has put off for now.
 
+## What meditation never picks
+
+Found 2026-12-08 with the meditation audit (`npm run audit`: meditation's
+planner at every tower's door, two thirds up and its top, two seeds a class,
+for depth and for XP a minute; 60 weighings a class). Its warnings:
+
+- **Ranks that do nothing measurable** (gain pooled over every checkpoint
+  within two errors of zero): Knight's Bulwark (−0.3% ± 0.2% of the
+  climber), Spellwright's Meteor Verse (−0.1% ± 0.3%). Iron Will's rank is
+  never picked (median +0.3%; Last Stand came ahead at 52 of 60). Most
+  other plain ranks are "no significant impact" at most checkpoints too
+  (Cleave, Ward Page, Storm Canto, Frost Script): a rank is worth 0.5 to 2%
+  where an alteration is worth 4 to 13%, so alterations take nearly every
+  pick.
+- **Glacial Tomb is never picked** (20 of 20 behind Mirror Page; median
+  +2.9%), and Wildfire hardly (once in 36, +0.2% for depth). Mirror Page
+  leads the Spellwright's skills almost everywhere, Last Stand and Unbroken
+  the Knight's.
+- **Gear lines that do nothing measurable**: Knight's Point (crit, +0.1% ±
+  0.2%) and Sigil (haste, −0.1% ± 0.2%), Spellwright's Seals (spell power,
+  −0.1% ± 0.3%); Wards (room ward) is never surely better either (+0.2% ±
+  0.1%). The plain stat lines (Edge, Ink, Padding, Facing, Weave, Lining)
+  take most picks.
+- **Tiers**: the Knight's plate is never the tier picked (sword ahead at 5
+  of 6) and the Spellwright's codex tier cannot be told from nothing (16
+  weighings). Tiers are out of reach at most checkpoints (the bot has
+  farmed them), so these rest on few weighings.
+
+One checkpoint is one luck and a single gear rank is small by design, so
+read the tables for patterns; a gear line whose pooled gain is still zero
+over 45 weighings is a number to look at, not luck.
+
 ## The rework is in the engine in stages; its tools and its numbers are not caught up
 
 In so far: gear raised with materials (`src/game/gear.ts`, design in

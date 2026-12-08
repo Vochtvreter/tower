@@ -94,7 +94,7 @@ move its lasting rules into this file and `README.md`.
   over every checkpoint (`src/game/audit.ts`). It warns about an upgrade
   never picked for any goal, and one whose pooled gain cannot be told from
   nothing. Read the tables for patterns: one checkpoint is one luck. About
-  25 minutes on four cores; `--meditate-scale 0.5` halves it,
+  16 minutes on four cores; `--meditate-scale 0.5` halves it,
   `--class`, `--meditate-seeds` narrow it. Run it after changing skill,
   gear or price numbers.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
