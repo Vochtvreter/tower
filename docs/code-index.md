@@ -32,6 +32,7 @@ and search for `export … <name>`.
 | The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
 | Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
 | Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
+| What meditation never picks (the meditation audit) | `src/game/audit.ts`, run by `npm run audit` (`scripts/balance.cjs --meditate`) |
 | Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
 | Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
 
@@ -145,10 +146,13 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
 
 ## src/game/
 
-The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.
+The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot`, `audit` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.
 
 - **actions.ts** (108 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
   - Exports: `levelUp`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
+- **audit.ts** (350 lines): The meditation audit, for `npm run balance -- --meditate` and `npm run audit`: meditation's own planner (`searchUpgrades`) run at checkpoints along the bot's journeys, and tallied over them by upgrade, to find what meditation never picks (an upgrade that is always outranked, or does nothing measurable).
+  - Exports: `AUDIT_KINDS`, `AUDIT`, `auditKey`, `auditKind`, `auditName`, `auditCheckpoint`, `tallyAudits`, `auditVerdicts`, `auditReport`
+  - Types: `AuditKind`, `AuditRow`, `Audit`, `AuditPoint`, `AuditTally`, `AuditVerdict`
 - **bot.ts** (365 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_SKILLS`, gear by `shop`, the rift by `feedRift`) for the balance and progression checks. Nothing in the UI may use it.
   - Exports: `overrideBotOrder`, `overrideBotSkills`, `overrideBotBoons`, `BOT_SKILLS`, `botGaps`, `shop`, `botFeedsRift`, `newRiftTally`, `feedRift`, `manage`, `FARM_SECONDS`, `autoplay`
   - Types: `RiftTally`, `BotResult`
@@ -170,8 +174,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **optimize.ts** (674 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
   - Exports: `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `SMALL`, `gainOver`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationTowers`, `meditationProblem`
   - Types: `Points`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`, `UpgradeRow`, `PlanResult`, `PlanOptions`
-- **progression.ts** (1226 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
-  - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `BOON_GOAL`, `sweepBoons`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `powerJobs`, `reportData`, `compareReports`, `overrideBotBoons`, `CLASS_IDS`
+- **progression.ts** (1250 lines): Progression checks for `npm run balance` and the progression tests: the bot's journeys through every tower, the point-split, skill-row and power sweeps, the `RULES` they are judged by and the report.
+  - Exports: `TOWER_BUDGET_HOURS`, `TOP_SPEED`, `journeySeed`, `RULES`, `checkpointFloors`, `playJourney`, `splitName`, `quarterSplits`, `dumpSplits`, `splitPoints`, `nearestSplit`, `sweepSplits`, `skillCandidates`, `sweepSkills`, `swapGain`, `bestSwap`, `sweepPower`, `powerShares`, `BOON_GOAL`, `sweepBoons`, `quantile`, `summarizeLegs`, `progressionChecks`, `progressionReport`, `powerJobs`, `reportData`, `compareReports`, `overrideBotBoons`, `auditCheckpoint`, `auditReport`, `TOWER_ORDER`, `CLASS_IDS`
   - Types: `FloorMark`, `TowerLeg`, `Checkpoint`, `Journey`, `Split`, `SplitResult`, `Sweep`, `SkillResult`, `SkillSwap`, `SkillSweep`, `PowerSweep`, `BoonResult`, `BoonSweep`, `FloorSummary`, `LegSummary`, `Finding`, `Extras`, `ReportData`
 - **random.ts** (32 lines): The simulation's luck: every random number comes from `rand(g)`, which steps `save.seed`, so a climb plays the same for the same seed.
   - Exports: `rand`, `randOf`, `spread`, `pick`
@@ -200,6 +204,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 
 Tests:
 
+- **audit.test.ts**: the meditation audit
 - **balance.test.ts**: pacing
 - **boons.test.ts**: wisdom and luck
 - **forecast.test.ts**: forecast; differs; placeAt; buildKey
@@ -507,10 +512,10 @@ A recorded loop of each skill (and each alteration that changes its move) in the
 
 Tools run from the command line.
 
-- **balance.cjs** (196 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
+- **balance.cjs** (238 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
 - **check-live.cjs** (81 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen.
-- **code-index.cjs** (274 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (275 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`

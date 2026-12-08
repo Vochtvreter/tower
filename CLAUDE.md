@@ -84,6 +84,19 @@ move its lasting rules into this file and `README.md`.
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
+- `npm run audit` (`npm run balance -- --meditate only`; `--meditate on`
+  adds it to the full report) runs meditation's own planner
+  (`searchUpgrades`, without the points search) at every tower's door, two
+  thirds up and its top, on the bot's first two journeys a class, for
+  depth and XP a minute (`--meditate-goals`), and tallies over them, per
+  upgrade, how often meditation put it first of its kind (skills, gear,
+  tiers) or in its top three, what came ahead of it, and its gain pooled
+  over every checkpoint (`src/game/audit.ts`). It warns about an upgrade
+  never picked for any goal, and one whose pooled gain cannot be told from
+  nothing. Read the tables for patterns: one checkpoint is one luck. About
+  25 minutes on four cores; `--meditate-scale 0.5` halves it,
+  `--class`, `--meditate-seeds` narrow it. Run it after changing skill,
+  gear or price numbers.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its

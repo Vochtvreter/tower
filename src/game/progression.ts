@@ -4,9 +4,14 @@
  * `RULES` they are judged by and the report.
  */
 
+import { auditReport, auditVerdicts } from './audit';
+import type { Audit } from './audit';
 import { autoplay, botFeedsRift, botGaps } from './bot';
 import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
+export { auditCheckpoint, auditReport } from './audit';
+/** Re-exported for `scripts/balance.cjs`. */
+export { TOWER_ORDER };
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
@@ -698,9 +703,11 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
 export interface Finding {
   /** A fail breaks a rule outright; a warn is worth a look; info is context. */
   level: 'fail' | 'warn' | 'info';
-  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'gold' | 'power' | 'build' | 'skill';
+  topic: 'bot' | 'clear' | 'wall' | 'parity' | 'luck' | 'pace' | 'gold' | 'power' | 'build' | 'skill' | 'audit';
   classId?: ClassId;
   towerId?: string;
+  /** What within the topic it is about, when a class can have several (an upgrade's key), so a comparison tells them apart. */
+  subject?: string;
   text: string;
 }
 
@@ -715,6 +722,8 @@ export interface Extras {
   boons?: BoonSweep[];
   /** Journeys on the first seeds with the bot feeding the rift, set beside the plain ones (R17). */
   rift?: Journey[];
+  /** Meditation at checkpoints of the first seeds (`audit.ts`): what it never picks. */
+  audits?: Audit[];
 }
 
 export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
@@ -888,6 +897,10 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       }
     }
   }
+
+  // Meditation: an upgrade it never picks anywhere on the way up, or one that does nothing measurable.
+  const audits = extras.audits ?? [];
+  for (const classId of [...new Set(audits.map((a) => a.classId))]) for (const v of auditVerdicts(classId, audits)) add({ level: 'warn', topic: 'audit', classId, subject: v.key, text: v.text });
   return found;
 }
 
@@ -1115,6 +1128,7 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
       '',
     );
   }
+  if (extras.audits?.length) out.push(auditReport(extras.audits));
   return out.join('\n');
 }
 
@@ -1145,11 +1159,13 @@ export interface ReportData {
   skillSweeps?: SkillSweep[];
   /** Missing from reports saved before wisdom and luck. */
   boons?: BoonSweep[];
+  /** Meditation at checkpoints (`audit.ts`); missing when it was not run. */
+  audits?: Audit[];
   findings: Finding[];
 }
 
 export function reportData(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): ReportData {
-  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, power: extras.power ?? [], boons: extras.boons ?? [], findings };
+  return { legs: summarizeLegs(journeys), sweeps, skillSweeps, power: extras.power ?? [], boons: extras.boons ?? [], audits: extras.audits ?? [], findings };
 }
 
 /** How a report moved since an earlier one: typical clear times, and the sweeps' best and even splits. */
@@ -1213,10 +1229,18 @@ export function compareReports(before: ReportData, after: ReportData): string {
       '',
     );
   }
-  const key = (f: Finding) => `${f.level}|${f.topic}|${f.classId}|${f.towerId}`;
+  const key = (f: Finding) => `${f.level}|${f.topic}|${f.classId}|${f.towerId}|${f.subject ?? ''}`;
   // A run without sweeps has nothing to say about builds or skills, so their findings have not gone anywhere.
   const measured = (f: Finding) =>
-    f.topic === 'build' ? after.sweeps.length > 0 : f.topic === 'skill' ? (after.skillSweeps?.length ?? 0) > 0 : f.topic === 'power' ? (after.power?.length ?? 0) > 0 : true;
+    f.topic === 'build'
+      ? after.sweeps.length > 0
+      : f.topic === 'skill'
+        ? (after.skillSweeps?.length ?? 0) > 0
+        : f.topic === 'power'
+          ? (after.power?.length ?? 0) > 0
+          : f.topic === 'audit'
+            ? (after.audits?.length ?? 0) > 0
+            : true;
   const gone = before.findings.filter((f) => f.level !== 'info' && measured(f) && !after.findings.some((a) => key(a) === key(f)));
   const fresh = after.findings.filter((f) => f.level !== 'info' && !before.findings.some((b) => key(b) === key(f)));
   for (const f of fresh) out.push(`- new **${f.level}**: ${f.text}`);

@@ -6,6 +6,7 @@
 //   npm run balance -- --seeds 30 --sweep dumps --md report.md
 //   npm run balance -- --json before.json  # save, change something, then:
 //   npm run balance -- --compare before.json
+//   npm run audit                          # only the meditation audit (--meditate only)
 //
 // Options:
 //   --seeds N       journeys per class (default 12)
@@ -26,6 +27,14 @@
 //   --bot-boons W,L the bot puts these shares of its points in wisdom and
 //                   luck (e.g. 0.2,0.1; default none, as the pacing is
 //                   tuned): what they would do to the curves if players use them
+//   --meditate MODE on: also run meditation's planner at every tower's door,
+//                   two thirds up and its top, on the first --meditate-seeds
+//                   journeys (2), and report what it never picks
+//                   (src/game/audit.ts); only: that and nothing else (plays
+//                   only those journeys); off (default: it is the slow part)
+//   --meditate-goals G   the goals to meditate for (default depth,xp)
+//   --meditate-scale X   how deeply, as a share of the usual climbs (default
+//                   1, as the meditation screen; 0.5 is twice as quick)
 //   --climbs N      forecast climbs per split, skill purchase or power check
 //                   (default 30)
 //   --workers N     threads (default: one per core)
@@ -58,6 +67,7 @@ if (!isMainThread) {
       else if (job.kind === 'skills') parentPort.postMessage(p.sweepSkills(job.checkpoint, job.climbs));
       else if (job.kind === 'power') parentPort.postMessage(p.sweepPower(job.entry, job.top, job.climbs));
       else if (job.kind === 'boons') parentPort.postMessage(p.sweepBoons(job.checkpoint, job.climbs));
+      else if (job.kind === 'meditate') parentPort.postMessage(p.auditCheckpoint(job.checkpoint, job.goal, job.scale));
       else {
         const splits = job.mode === 'dumps' ? [[1, 1, 1, 1], ...p.dumpSplits()] : p.quarterSplits();
         parentPort.postMessage(p.sweepSplits(job.checkpoint, job.climbs, splits));
@@ -78,14 +88,24 @@ function options() {
     const i = args.indexOf(name);
     return i >= 0 ? args[i + 1] : dflt;
   };
+  const meditate = opt('--meditate', 'off');
+  if (!['on', 'off', 'only'].includes(meditate)) throw new Error('--meditate takes on, off or only');
+  const only = meditate === 'only';
+  const meditateSeeds = +opt('--meditate-seeds', 2);
+  // With --meditate only, everything else is off and only the journeys meditation starts from are played.
+  const off = (name, dflt) => (only ? 'off' : opt(name, dflt));
   return {
-    seeds: +opt('--seeds', 12),
+    meditate,
+    meditateSeeds,
+    meditateGoals: opt('--meditate-goals', 'depth,xp').split(','),
+    meditateScale: +opt('--meditate-scale', 1),
+    seeds: only ? meditateSeeds : +opt('--seeds', 12),
     classes: opt('--class', null)?.split(','),
-    sweep: opt('--sweep', 'full'),
-    skills: opt('--skills', 'on'),
-    power: opt('--power', 'on'),
-    boons: opt('--boons', 'on'),
-    rift: opt('--rift', 'on'),
+    sweep: off('--sweep', 'full'),
+    skills: off('--skills', 'on'),
+    power: off('--power', 'on'),
+    boons: off('--boons', 'on'),
+    rift: off('--rift', 'on'),
     riftSeeds: +opt('--rift-seeds', 3),
     botBoons: opt('--bot-boons', null),
     powerSeeds: +opt('--power-seeds', 3),
@@ -135,7 +155,8 @@ async function main() {
   for (const id of classIds) if (!p.CLASS_IDS.includes(id)) throw new Error(`No class "${id}". Classes: ${p.CLASS_IDS.join(', ')}`);
   const started = Date.now();
 
-  const count = Math.max(1, Math.min(o.workers, o.seeds * classIds.length));
+  // Every core: the sweeps and meditation after the journeys have many more jobs than there are journeys.
+  const count = Math.max(1, o.workers);
   const workers = await Promise.all(
     Array.from({ length: count }, () => new Promise((resolve) => {
       const w = new Worker(__filename);
@@ -182,7 +203,28 @@ async function main() {
     extras.boons = await runAll(boonJobs, workers, progress('wisdom and luck', boonJobs.length));
     process.stderr.write('\n');
   }
+  if (o.meditate !== 'off') {
+    for (const goal of o.meditateGoals) if (!['depth', 'xp', 'gold'].includes(goal)) throw new Error(`No goal "${goal}": depth, xp or gold`);
+    const seeds = Array.from({ length: Math.min(o.seeds, o.meditateSeeds) }, (_, n) => p.journeySeed(n));
+    // The later towers take longest to meditate in, so they go first and the pool stays busy to the end.
+    const late = (cp) => -p.TOWER_ORDER.indexOf(cp.towerId);
+    const points = journeys.filter((j) => seeds.includes(j.seed)).flatMap((j) => [...j.entries, ...j.checkpoints]).sort((a, b) => late(a) - late(b));
+    const auditJobs = points.flatMap((checkpoint) => o.meditateGoals.map((goal) => ({ kind: 'meditate', checkpoint, goal, scale: o.meditateScale })));
+    extras.audits = await runAll(auditJobs, workers, progress('meditation audit', auditJobs.length));
+    process.stderr.write('\n');
+  }
   await Promise.all(workers.map((w) => w.terminate()));
+
+  if (o.meditate === 'only') {
+    const findings = p.progressionChecks([], [], classIds, [], { audits: extras.audits }).filter((f) => f.topic === 'audit');
+    const lines = ['# Meditation audit', '', `## Findings: ${findings.length} to look at`, '', ...(findings.length ? findings.map((f) => `- **${f.level}** ${f.text}`) : ['Nothing to report.']), '', p.auditReport(extras.audits)];
+    const report = lines.join('\n');
+    console.log(report);
+    console.error(`\n${((Date.now() - started) / 1000).toFixed(0)}s`);
+    if (o.md) fs.writeFileSync(o.md, report + '\n');
+    if (o.json) fs.writeFileSync(o.json, JSON.stringify({ audits: extras.audits, findings }));
+    return;
+  }
 
   const findings = p.progressionChecks(journeys, sweeps, classIds, skillSweeps, extras);
   let report = p.progressionReport(journeys, sweeps, findings, skillSweeps, extras);

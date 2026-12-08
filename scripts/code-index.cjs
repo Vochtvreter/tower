@@ -20,7 +20,7 @@ const OUT = 'docs/code-index.md';
 const FOLDERS = [
   ['src', 'Entry point, UI state and the game loop, forecasts and meditation on workers, saving, settings, sound and music.'],
   ['src/store', 'The UI\'s store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player\'s other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).'],
-  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.'],
+  ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot`, `audit` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.'],
   ['src/game/data', 'The game\'s content and tuning numbers, one module a kind (classes and stats, skills, gear, enemies, tower rules, towers). They import only each other and `types.ts`; `data.ts` passes them all on, so the rest of the game imports from `./data` and never from here. Each module keeps the setters of its own single-number dials (`CLASS_DIALS` and the rest), as only it can assign them.'],
   ['src/dials', 'The dials page (`dials.html`, or `?dials` on the game\'s address): every tuning dial with what it is for, and the figures they make. Not part of the game.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
@@ -64,6 +64,7 @@ const JOBS = [
   ['The tower map', '`src/ui/TowerView.tsx`, `src/ui/themes.ts`'],
   ['Layout and sizes', '`src/ui/stage.ts`, `src/styles.css`'],
   ['Balance and progression checks', '`src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs`'],
+  ['What meditation never picks (the meditation audit)', '`src/game/audit.ts`, run by `npm run audit` (`scripts/balance.cjs --meditate`)'],
   ['Tuning dials, sweeps, class outliers', '`src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md`'],
   ['Checks that every content table is complete', '`src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts`'],
 ];
