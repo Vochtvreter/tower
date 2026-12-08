@@ -189,7 +189,7 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
   <h1>Meditation · the path and the tree (draft)</h1>
   <p>The owner’s question (2026-12-08): can meditation lay out <b>the next few things to buy</b>, in order, so you can follow it without meditating again after every point?</p>
   <p>The list today weighs every row <b>on its own</b> against the climber now. The path weighs them <b>one after another</b>: it takes the best step, imagines it bought <b>and paid for</b>, weighs again from there, and repeats. So each step’s gain counts the steps before it, and each step’s time counts what they cost.</p>
-  <p>The <b>tree</b> (frames 7 to 9) is the same idea for your top few options side by side: each of the best first steps grows into its own path, branches that end up with the same buys join, and each branch’s result is shown over the same time so they can be compared.</p>
+  <p>The <b>tree</b> (frames 7 and 8) is the same idea for your <b>next 5 best upgrades</b> side by side: each of the best first steps grows into its own path, branches that end up with the same buys join, and each branch’s result is shown over the same time so they can be compared.</p>
   <p>On the real terrace art. <b>The numbers are made up</b> for the mockup, in the range of the bot’s Knight in the Beacon. Orange notes explain the mockup. Spec: <b>docs/specs/meditation-path.md</b>.</p>
   <label class="hits-toggle"><input type="checkbox" id="hits"> Show tap areas (dashed; nothing under 56 design px)</label>
 </header>
@@ -243,7 +243,7 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 <section class="design">
   <h2>7 · The tree <small>the top first steps, each grown into a branch, side by side</small></h2>
   <div class="note"><ul>
-    <li>The tree starts from you, then the free point move everyone shares, then <b>the three best first steps</b> (the list’s top three by value). Each is grown into its own path, step by step, with the steps before bought and paid, as the path is.</li>
+    <li>The tree starts from you, then the free point move everyone shares, then <b>the five best first steps</b> (the list’s top five by value; fewer if fewer are surely better). Each is grown into its own path, step by step, with the steps before bought and paid, as the path is.</li>
     <li>Steps go left to right in buying order; each says when it comes. Branches that end up with <b>the same buys</b> are the same climber from there on, so they <b>join</b> (dashed). This is common: most branches are the same few upgrades in another order, and joining keeps the tree as small as what is really different.</li>
     <li>On the right, each branch’s result over the same time (45 minutes here): a small chart of the branch over time against the best branch (dashed), where it ends and when. That is how branches of different lengths are compared fairly: a branch that gets there in the end but starts slow shows it.</li>
     <li>“Follow” makes a branch your path (frame 3). The best branch is the path.</li>
@@ -252,18 +252,12 @@ section.design h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2p
 </section>
 
 <section class="design">
-  <h2>8 · A bushier tree <small>three first steps, the two best second steps under each</small></h2>
-  <div class="note"><p>Branching again at step 2 gives six branches. Two of them join A, so it shows four real choices. Any more than this stops being readable on the stage, and every branch costs a search per step: this is the most the tree should show (open question 7 in the spec).</p></div>
-  <div class="fit" data-w="1420" data-h="800" data-frame="bushy"></div>
-</section>
-
-<section class="design">
-  <h2>9 · Looking at one step</h2>
+  <h2>8 · Looking at one step</h2>
   <div class="fit" data-w="1420" data-h="800" data-frame="pick"></div>
 </section>
 
 <section class="design">
-  <h2>10 · At 1669×939 <small>a 1920×1080 window</small></h2>
+  <h2>9 · At 1669×939 <small>a 1920×1080 window</small></h2>
   <div class="fit" data-w="1669" data-h="939" data-frame="path-hd"></div>
 </section>
 
@@ -452,63 +446,40 @@ function tree(nodes, leaves, { sm = false, keep = null, picked = null, resX = 10
   return `<svg class="edges" width="1" height="1">${edges.join('')}</svg>${html}${res}${head}`;
 }
 
-/** The main tree: the three best first steps, each followed for four steps. */
+/** The tree: the five best first steps, each followed for four steps. */
 const XS = [110, 255, 430, 600, 770, 940];
+const YS = [215, 320, 425, 530, 635];
 const TREE = [
-  { id: 'you', x: XS[0], y: 420, icon: 'i-level', name: 'You', when: 'F6.7 now', root: true },
-  { id: 'pts', parent: 'you', x: XS[1], y: 420, icon: 'i-points', name: 'Move points', when: 'now · all', best: true },
-  { id: 'a1', parent: 'pts', x: XS[2], y: 280, icon: 'i-wind', name: 'Second Wind 3', when: 'now', best: true, letter: 'A' },
-  { id: 'a2', parent: 'a1', x: XS[3], y: 280, icon: 'i-skill', name: 'War Cry', when: '14 min', best: true },
-  { id: 'a3', parent: 'a2', x: XS[4], y: 280, icon: 'i-level', name: 'Level 15', when: 'Power · 27 min', best: true },
-  { id: 'a4', parent: 'a3', x: XS[5], y: 280, icon: 'i-sword', name: 'Edge 15', when: '34 min', best: true },
-  { id: 'b1', parent: 'pts', x: XS[2], y: 420, icon: 'i-skill', name: 'War Cry', when: '12 min', letter: 'B' },
-  { id: 'b2', parent: 'b1', x: XS[3], y: 420, icon: 'i-wind', name: 'Second Wind 3', when: '14 min', merge: 'a3', mergeLabel: 'A' },
-  { id: 'c1', parent: 'pts', x: XS[2], y: 560, icon: 'i-sword', name: 'Edge 15', when: '6 min', letter: 'C' },
-  { id: 'c2', parent: 'c1', x: XS[3], y: 560, icon: 'i-shield', name: 'Unbroken', when: '18 min' },
-  { id: 'c3', parent: 'c2', x: XS[4], y: 560, icon: 'i-level', name: 'Level 15', when: 'Speed · 31 min' },
-  { id: 'c4', parent: 'c3', x: XS[5], y: 560, icon: 'i-sword', name: 'Point 15', when: '44 min' },
+  { id: 'you', x: XS[0], y: YS[2], icon: 'i-level', name: 'You', when: 'F6.7 now', root: true },
+  { id: 'pts', parent: 'you', x: XS[1], y: YS[2], icon: 'i-points', name: 'Move points', when: 'now · all', best: true },
+  { id: 'a1', parent: 'pts', x: XS[2], y: YS[0], icon: 'i-wind', name: 'Second Wind 3', when: 'now', best: true, letter: 'A' },
+  { id: 'a2', parent: 'a1', x: XS[3], y: YS[0], icon: 'i-skill', name: 'War Cry', when: '14 min', best: true },
+  { id: 'a3', parent: 'a2', x: XS[4], y: YS[0], icon: 'i-level', name: 'Level 15', when: 'Power · 27 min', best: true },
+  { id: 'a4', parent: 'a3', x: XS[5], y: YS[0], icon: 'i-sword', name: 'Edge 15', when: '34 min', best: true },
+  { id: 'b1', parent: 'pts', x: XS[2], y: YS[1], icon: 'i-skill', name: 'War Cry', when: '12 min', letter: 'B' },
+  { id: 'b2', parent: 'b1', x: XS[3], y: YS[1], icon: 'i-wind', name: 'Second Wind 3', when: '14 min', merge: 'a3', mergeLabel: 'A' },
+  { id: 'c1', parent: 'pts', x: XS[2], y: YS[2], icon: 'i-shield', name: 'Unbroken', when: '12 min', letter: 'C' },
+  { id: 'c2', parent: 'c1', x: XS[3], y: YS[2], icon: 'i-wind', name: 'Second Wind 3', when: '14 min' },
+  { id: 'c3', parent: 'c2', x: XS[4], y: YS[2], icon: 'i-level', name: 'Level 15', when: 'Power · 27 min' },
+  { id: 'c4', parent: 'c3', x: XS[5], y: YS[2], icon: 'i-skill', name: 'War Cry', when: '41 min' },
+  { id: 'd1', parent: 'pts', x: XS[2], y: YS[3], icon: 'i-level', name: 'Level 15', when: 'Power · 25 min', letter: 'D' },
+  { id: 'd2', parent: 'd1', x: XS[3], y: YS[3], icon: 'i-wind', name: 'Second Wind 3', when: '25 min' },
+  { id: 'd3', parent: 'd2', x: XS[4], y: YS[3], icon: 'i-skill', name: 'War Cry', when: '33 min', merge: 'a4', mergeLabel: 'A' },
+  { id: 'e1', parent: 'pts', x: XS[2], y: YS[4], icon: 'i-sword', name: 'Edge 15', when: '6 min', letter: 'E' },
+  { id: 'e2', parent: 'e1', x: XS[3], y: YS[4], icon: 'i-shield', name: 'Unbroken', when: '18 min' },
+  { id: 'e3', parent: 'e2', x: XS[4], y: YS[4], icon: 'i-level', name: 'Level 15', when: 'Speed · 31 min' },
+  { id: 'e4', parent: 'e3', x: XS[5], y: YS[4], icon: 'i-sword', name: 'Point 15', when: '44 min' },
 ];
 const SPARK_A = [[0, 16], [14, 37], [27, 49], [34, 58]];
 const TREE_LEAVES = [
-  { id: 'a4', y: 280, best: true, fig: '+58%', sub: 'by 34 min', spark: SPARK_A },
-  { id: 'b2', y: 420, joins: true, fig: 'joins A', sub: 'at 14 min', spark: [[0, 4], [12, 23], [14, 37], [27, 49], [34, 58]] },
-  { id: 'c4', y: 560, fig: '+41%', sub: 'by 44 min', spark: [[0, 4], [6, 11], [18, 25], [31, 35], [44, 41]] },
-];
-
-/** The bushy tree: three first steps, the two best second steps under each, then each followed. */
-const YS = [215, 295, 385, 465, 555, 635];
-const BUSHY = [
-  { id: 'you', x: XS[0], y: 425, icon: 'i-level', name: 'You', when: 'F6.7 now', root: true },
-  { id: 'pts', parent: 'you', x: XS[1], y: 425, icon: 'i-points', name: 'Move points', when: 'now', best: true },
-  { id: 'a1', parent: 'pts', x: XS[2], y: 255, icon: 'i-wind', name: 'Second Wind 3', when: 'now', best: true, letter: 'A' },
-  { id: 'a2', parent: 'a1', x: XS[3], y: YS[0], icon: 'i-skill', name: 'War Cry', when: '14 min', best: true },
-  { id: 'a3', parent: 'a2', x: XS[4], y: YS[0], icon: 'i-level', name: 'Level 15', when: '27 min', best: true },
-  { id: 'a4', parent: 'a3', x: XS[5], y: YS[0], icon: 'i-sword', name: 'Edge 15', when: '34 min', best: true },
-  { id: 'a2b', parent: 'a1', x: XS[3], y: YS[1], icon: 'i-shield', name: 'Unbroken', when: '14 min' },
-  { id: 'a3b', parent: 'a2b', x: XS[4], y: YS[1], icon: 'i-level', name: 'Level 15', when: '27 min' },
-  { id: 'a4b', parent: 'a3b', x: XS[5], y: YS[1], icon: 'i-skill', name: 'War Cry', when: '41 min' },
-  { id: 'b1', parent: 'pts', x: XS[2], y: 425, icon: 'i-skill', name: 'War Cry', when: '12 min', letter: 'B' },
-  { id: 'b2', parent: 'b1', x: XS[3], y: YS[2], icon: 'i-wind', name: 'Second Wind 3', when: '14 min', merge: 'a3', mergeLabel: 'A' },
-  { id: 'b2b', parent: 'b1', x: XS[3], y: YS[3], icon: 'i-level', name: 'Level 15', when: '26 min' },
-  { id: 'b3b', parent: 'b2b', x: XS[4], y: YS[3], icon: 'i-wind', name: 'Second Wind 3', when: '26 min', merge: 'a4', mergeLabel: 'A' },
-  { id: 'c1', parent: 'pts', x: XS[2], y: 595, icon: 'i-sword', name: 'Edge 15', when: '6 min', letter: 'C' },
-  { id: 'c2', parent: 'c1', x: XS[3], y: YS[4], icon: 'i-shield', name: 'Unbroken', when: '18 min' },
-  { id: 'c3', parent: 'c2', x: XS[4], y: YS[4], icon: 'i-level', name: 'Level 15', when: '31 min' },
-  { id: 'c4', parent: 'c3', x: XS[5], y: YS[4], icon: 'i-sword', name: 'Point 15', when: '44 min' },
-  { id: 'c2b', parent: 'c1', x: XS[3], y: YS[5], icon: 'i-skill', name: 'War Cry', when: '16 min' },
-  { id: 'c3b', parent: 'c2b', x: XS[4], y: YS[5], icon: 'i-level', name: 'Level 15', when: '30 min' },
-  { id: 'c4b', parent: 'c3b', x: XS[5], y: YS[5], icon: 'i-wind', name: 'Second Wind 3', when: '34 min' },
-];
-const BUSHY_LEAVES = [
   { id: 'a4', y: YS[0], best: true, fig: '+58%', sub: 'by 34 min', spark: SPARK_A },
-  { id: 'a4b', y: YS[1], fig: '+55%', sub: 'by 41 min', spark: [[0, 16], [14, 33], [27, 45], [41, 55]] },
-  { id: 'b2', y: YS[2], joins: true, fig: 'joins A', sub: 'at 14 min', spark: [[0, 4], [12, 23], [14, 37], [27, 49], [34, 58]] },
-  { id: 'b3b', y: YS[3], joins: true, fig: 'joins A', sub: 'at 26 min', spark: [[0, 4], [12, 23], [26, 49], [34, 58]] },
-  { id: 'c4', y: YS[4], fig: '+41%', sub: 'by 44 min', spark: [[0, 4], [6, 11], [18, 25], [31, 35], [44, 41]] },
-  { id: 'c4b', y: YS[5], fig: '+58%', sub: 'by 34 min', spark: [[0, 4], [6, 11], [16, 32], [30, 44], [34, 58]] },
+  { id: 'b2', y: YS[1], joins: true, fig: 'joins A', sub: 'at 14 min', spark: [[0, 4], [12, 23], [14, 37], [27, 49], [34, 58]] },
+  { id: 'c4', y: YS[2], fig: '+55%', sub: 'by 41 min', spark: [[0, 4], [12, 20], [14, 33], [27, 45], [41, 55]] },
+  { id: 'd3', y: YS[3], joins: true, fig: 'joins A', sub: 'at 33 min', spark: [[0, 4], [25, 16], [25, 28], [33, 49], [34, 58]] },
+  { id: 'e4', y: YS[4], fig: '+41%', sub: 'by 44 min', spark: [[0, 4], [6, 11], [18, 25], [31, 35], [44, 41]] },
 ];
 
-function treeFrame(w, h, { nodes = TREE, leaves = TREE_LEAVES, opts = {}, summary = 'Your 3 best first steps, each followed 4 steps', extra = '', top = 0 } = {}) {
+function treeFrame(w, h, { nodes = TREE, leaves = TREE_LEAVES, opts = {}, summary = 'Your 5 best first steps, each followed 4 steps', extra = '', top = 0 } = {}) {
   const cw = 1300;
   const left = Math.round((w - cw) / 2);
   return `${scene(w, h, 'scene-knight-deep.png')}<div class="veil deep"></div>
@@ -516,7 +487,7 @@ function treeFrame(w, h, { nodes = TREE, leaves = TREE_LEAVES, opts = {}, summar
       <span class="small-head">Garrick wakes · Push floors</span><span class="head-big">In <em>the Drowned Beacon</em> · now F6.7</span>
     </div>
     <div style="position:absolute;left:${left}px;width:${cw}px;top:${130 + top}px" class="row"><div style="flex:1">${views('tree')}</div><span class="dim" style="font-size:22px">${summary}<i class="q">?</i></span></div>
-    <div class="tree" style="left:${left - 60}px;top:${top}px">${tree(nodes, leaves, opts)}</div>
+    <div class="tree" style="left:${left - 60}px;top:${top}px">${tree(nodes, leaves, { sm: true, ...opts })}</div>
     ${extra}
     <div class="foot" style="position:absolute;left:${left}px;width:${cw}px;bottom:${18 + top / 2}px">
       <span class="dim" style="font-size:17px">Each branch weighed step by step, the steps before bought and paid · dashed: the same buys, joined<i class="q">?</i></span>
@@ -531,7 +502,7 @@ const FRAMES = {
     </div>
     <div style="position:absolute;left:85px;width:1250px;top:130px">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <div class="row" style="gap:18px">${views('list', '<small>≈ 40 s</small>', '<small>≈ 1½ min</small>')}
+        <div class="row" style="gap:18px">${views('list', '<small>≈ 40 s</small>', '<small>≈ 2 min</small>')}
           <div class="sorts"><span class="sort hit on">◆ Best value</span><span class="sort hit">◷ Soonest</span><span class="sort hit">▲ Biggest</span></div></div>
         <div class="chips small">${chip('All <small>8</small>', true)}${chip('Skills <small>4</small>')}${chip('Gear <small>2</small>')}</div>
       </div>
@@ -599,13 +570,11 @@ const FRAMES = {
   }) + callout(1, 180, 610, 'The rest is still shown, marked ~, since it is likely still close. Again from here weighs a new path on the climber as they are now.', 330),
 
   tree: () => treeFrame(1420, 800)
-    + callout(1, 330, 660, 'Your three best first steps (the list’s top three by value), each grown into its own path. The lit branch is the best over 45 minutes.', 330)
-    + callout(2, 780, 640, 'War Cry first ends up with the same buys as A after two steps, so it joins A there: one climber, weighed once.', 300),
-  bushy: () => treeFrame(1420, 800, { nodes: BUSHY, leaves: BUSHY_LEAVES, opts: { sm: true }, summary: '3 first steps × 2 next, then followed' })
-    + callout(1, 40, 530, 'C’s second branch reaches the same +58% by 34 min, but its chart starts low: A has Second Wind from the start.', 320),
+    + callout(1, 40, 520, 'Your five best first steps (the list’s top five by value), each grown into its own path. The lit branch is the best over 45 minutes.', 320)
+    + callout(2, 350, 96, 'B and D end up with the same buys as A, so they join it: one climber, weighed once. Five branches, three real choices.', 600),
   pick: () => treeFrame(1420, 800, {
     opts: { keep: ['you', 'pts', 'a1', 'a2', 'a3', 'a4'], picked: 'a2' },
-    extra: `<div class="tcard" style="left:520px;top:380px">
+    extra: `<div class="tcard" style="left:520px;top:290px">
       <span class="small-head" style="font-size:11px">A · step 3</span>
       <span class="soft" style="font-size:26px">Train → War Cry</span>
       <span class="k">When <b>in 14 min</b></span>

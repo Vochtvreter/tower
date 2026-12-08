@@ -146,12 +146,15 @@ have.
 ### The tree
 
 The owner asked next (2026-12-08) for a tree view: branching paths for the
-top options, side by side. Mockup frames 7 to 9.
+top options, side by side, and then (the same day) that it should cover
+the next **5** best upgrades. Mockup frames 7 and 8.
 
 - **M23 (Should)** A third view, `List | Path | Tree`. The tree starts from
   the climber now, then the point move if there is one (shared by every
-  branch: it is free and now), then splits into the `TREE_WIDTH` (default 3)
-  best first steps by value. Each first step grows into its own path, by
+  branch: it is free and now), then splits into the `TREE_WIDTH` (5, the
+  owner's call) best first steps by value: the list's top five rows that
+  are surely better than the climber now. When fewer than five are, the
+  tree has fewer branches. Each first step grows into its own path, by
   M3 to M10, so every node is weighed with the steps before it on its own
   branch bought and paid.
 - **M24 (Should)** **Joins.** Two branches whose climbers have bought the
@@ -174,22 +177,23 @@ top options, side by side. Mockup frames 7 to 9.
   node shows that step (when, adds, you then, what it costs) with Show,
   and dims the other branches. "Follow" on a branch (on its result or on a
   step's card) makes it the path, kept and ticked off as in M16 to M18.
-- **M27 (Could)** A bushier tree: also split each first step into its
-  `TREE_WIDTH_2` (default 2) best second steps (mockup frame 8: six
-  branches, two of which join). No more than that: past about six branch
-  ends the stage cannot show it legibly, and every branch costs a search a
-  step.
+- ~~**M27 (Could)** A bushier tree: also split each first step into its
+  two best second steps.~~ Dropped (2026-12-08): with five first steps it
+  would be ten branch ends, more than the stage can show legibly. Five
+  wide, one step deep, is the tree.
 - **M28 (Must)** The tree only suggests, as the path does (M19), is weighed
   only when asked, with its cost on its tab (M20), and keeps the branches
   finished so far when woken early (M21).
 
 **What the tree costs.** One search at a node ranks every next step, so
-branching itself is free: what costs is growing each branch. A tree of 3
-branches of 4 steps is 3 × 3 = 9 searches after the list, fewer with joins
-(the main mockup needs 7), against 4 for the path. The bushy tree is about
-3 + 6 × 2 = 15, fewer with joins (12 in the mockup). With M22's narrowing,
-the guess is the tree takes about twice the path and the bushy tree about
-three times. To be measured with the path ("Checks").
+branching itself is free: what costs is growing each branch. A tree of 5
+branches of 4 steps is 5 × 3 = 15 searches after the list, fewer with joins
+(the mockup needs 12: two of its five branches join the best one), against
+4 for the path. With M22's narrowing, the guess is the tree takes about
+three times the path (≈ 2 min on a desktop late on, more on a phone). To be
+measured with the path ("Checks"). If it proves too slow, the later
+branches can be weighed on fewer climbs, since they only need to show how
+far behind the best they are.
 
 ## Proposed design
 
@@ -305,15 +309,11 @@ and paid".
 6. **Which sort picks each step?** Recommended: best value only (gain for
    each minute waited). A path picked by "biggest" waits a long time for
    its first step; one picked by "soonest" buys small things.
-
-7. **Tree: how wide?** Recommended: 3 first steps, each followed 4 steps
-   (frame 7), with the bushy tree (frame 8) left out unless the plain tree
-   proves too narrow. It shows four real choices at best and takes longer.
-8. **Tree and forks.** With a tree, the path's forks (M14, M15) say much
+7. **Tree and forks.** With a tree, the path's forks (M14, M15) say much
    the same thing. Recommended: keep the forks in the path only as a hint
    ("Unbroken is alike: see the tree"), and let the tree be where
    alternatives live.
-9. **What "best branch" means.** Recommended: the most gain over the span,
+8. **What "best branch" means.** Recommended: the most gain over the span,
    minute by minute (M25), which rewards gains that come early. The
    alternative, the highest figure at the end of the span, calls a slow
    start and a quick one equal.
@@ -328,3 +328,8 @@ and paid".
   M23 to M28, "What the tree costs" and questions 7 to 9; mockup frames 7
   to 9 (the tree, a bushier tree, one step looked at), and the `Tree` tab on
   the list and path frames. Still waiting on the owner's answers.
+- 2026-12-08: owner: the tree covers the next 5 best upgrades. `TREE_WIDTH`
+  is 5; the bushier tree (M27) is dropped, as ten branch ends would not
+  read; the cost is redone (about 12 to 15 searches); question 7 answered
+  and removed. Mockups: the tree redrawn with five branches (two join the
+  best), the bushy frame removed.
