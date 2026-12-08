@@ -29,6 +29,7 @@ import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
+import { earn } from './away';
 import { dropMaterials } from './gear';
 import { skillCooldown } from './stats';
 import { currentRoom, gainXp, healHero, pushAct, pushFx, pushLog, roomCleared, ruleOf, setPhase } from './run';
@@ -159,7 +160,7 @@ function enemyDies(g: Game, run: Run) {
   const e = run.enemy;
   if (!e) return;
   const room = currentRoom(run);
-  const gold = Math.round(e.gold * (1 + boonOf(hero(g), 'luck')));
+  const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck'))));
   run.kills++;
   g.save.gold += gold;
   run.gold += gold;

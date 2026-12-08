@@ -1,10 +1,11 @@
 /**
  * The game's content and tuning numbers, one module a kind under `data/`
- * (classes and stats, skills, gear, enemies, tower rules, towers, the rift), passed on
+ * (classes and stats, skills, gear, enemies, tower rules, towers, the rift, time away), passed on
  * from here so the rest of the game imports them from one place. Also gathers
  * every module's single-number dials into `SCALAR_DIALS` for the tuning suite.
  */
 
+import { AWAY_DIALS } from './data/away';
 import { CLASS_DIALS } from './data/classes';
 import { inFamilyOrder, type ScalarDial } from './data/dials';
 import { ENEMY_DIALS } from './data/enemies';
@@ -21,6 +22,7 @@ export * from './data/enemies';
 export * from './data/rules';
 export * from './data/towers';
 export * from './data/rift';
+export * from './data/away';
 export { retuned, tuningChanges, type ScalarDial } from './data/dials';
 
 /**
@@ -30,4 +32,4 @@ export { retuned, tuningChanges, type ScalarDial } from './data/dials';
  * setters (`CLASS_DIALS` and the rest); modules that import a constant see a
  * changed value at once.
  */
-export const SCALAR_DIALS: Record<string, ScalarDial> = inFamilyOrder([CLASS_DIALS, SKILL_DIALS, GEAR_DIALS, ENEMY_DIALS, RULE_DIALS, TOWER_DIALS, RIFT_DIALS]);
+export const SCALAR_DIALS: Record<string, ScalarDial> = inFamilyOrder([CLASS_DIALS, SKILL_DIALS, GEAR_DIALS, ENEMY_DIALS, RULE_DIALS, TOWER_DIALS, RIFT_DIALS, AWAY_DIALS]);

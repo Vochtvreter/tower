@@ -193,6 +193,12 @@ you shop.
   to make it last 90; 1x pauses it, and it burns only while the climb moves.
   **Soothe** swaps the top craving for a share of your gold. Speed changes no outcome,
   only how soon it comes: forecasts and meditation count in game time.
+- **Time away.** The climb goes on in a tab left open, but a climber left
+  alone tires: for the first 2 hours away it earns in full, then less and
+  less, and from 4 hours on it keeps climbing and earns nothing (experience,
+  gold and drops alike; new floors still count). Any input, or coming back
+  to the tab, sets the clock back. Back after 10 minutes or more, a notice
+  shows what the time away brought, and goes by itself after 10 seconds.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or

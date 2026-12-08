@@ -9,6 +9,7 @@ import { climbing } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
+import { AwayNotice } from './AwayNotice';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
@@ -139,6 +140,7 @@ export function MainScreen() {
       <Upgrades />
       <Tooltip />
       <Toast />
+      <AwayNotice />
     </div>
   );
 }

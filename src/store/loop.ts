@@ -2,7 +2,8 @@
  * The game loop: once a frame (and twice a second in a background tab) the
  * climb moves on at the game's speed, catching up in bigger steps after time
  * away, the camera takes its step, sounds and music follow, and the page
- * redraws. `startLoop` also starts sound, claims the tab and saves on leaving.
+ * redraws. `startLoop` also starts sound, claims the tab, watches for the
+ * player (time away, `away.ts`) and saves on leaving.
  */
 
 import { hero, idleAtGate, settleSpeed, spendWarp, step } from '../game/sim';
@@ -22,6 +23,7 @@ import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
+import { startAwayWatch, watchAway } from './away';
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -56,6 +58,8 @@ function advance() {
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
   watchUsage();
+  // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
+  watchAway();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
     acc = 0;
@@ -153,6 +157,7 @@ export function startLoop() {
   );
   watchTouches();
   startUsageWatch();
+  startAwayWatch();
   window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveNow();

@@ -83,6 +83,20 @@ export function storage(): SaveStorage | null {
  * - `elsewhere`: another tab is playing (see tabLock.ts).
  * - `crash`: the game hit an error it cannot go on from.
  */
+/** What a long absence brought (docs/specs/idle.md, A6): seconds away, the window, and what was earned. */
+export interface AwayNotice {
+  id: number;
+  seconds: number;
+  /** Seconds of full earnings, and seconds when they reached nothing (`awayWindow`). */
+  full: number;
+  cap: number;
+  xp: number;
+  gold: number;
+  /** Materials earned, most first. */
+  mats: [string, number][];
+  climbs: number;
+}
+
 export type Notice =
   | { kind: 'newer'; raw: string }
   | { kind: 'broken'; raw: string; backupKey: string | null }
@@ -159,6 +173,8 @@ export const ui = {
   progressTower: null as string | null,
   tip: null as Tip | null,
   toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
+  /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
+  away: null as AwayNotice | null,
   confirmReset: false,
   /** The climber's level when the current (or last) climb set off. */
   climbStart: null as { level: number } | null,

@@ -39,6 +39,7 @@ import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats,
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
 import { boonOf, hero } from './character';
+import { keep } from './away';
 
 /** Bands of ranks: one per tower. */
 const BANDS = TOWER_ORDER.length;
@@ -369,7 +370,10 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   const out: Record<string, number> = {};
   const [common, rare] = DROPS[type as EnemyType] ?? [];
   if (!common) return out;
-  const add = (m: string, n: number) => {
+  const add = (m: string, k: number) => {
+    // Away past the full window, some of what drops is not kept (docs/specs/idle.md).
+    const n = keep(g, k);
+    if (!n) return;
     out[m] = (out[m] ?? 0) + n;
     c.mats[m] = (c.mats[m] ?? 0) + n;
     run.mats[m] = (run.mats[m] ?? 0) + n;

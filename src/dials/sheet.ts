@@ -55,6 +55,7 @@ const SCALAR_TITLES: Record<string, string> = {
   gear: 'Gear, ranks and drops',
   pace: 'Pace (phase seconds)',
   rift: 'The rift and its warps',
+  away: 'Time away',
 };
 const PREFIX_TITLES: Record<string, string> = {
   class: 'Classes: base and growth',

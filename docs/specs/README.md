@@ -57,6 +57,8 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
 - [time-magic.md](time-magic.md): the timewarp. The rift craves a portion
   of what you carry, its gauge readies warps of 4x, and 1x stays free; a
   sink that never runs dry. Its visual design is a canvas, linked there.
+- [idle.md](idle.md): time away. Earnings are full for 2 hours away, fade
+  to nothing at 4, and the climber keeps climbing; a notice on coming back.
 - [perks.md](perks.md): perks, the endgame grind: permanent buffs paid in
   each tower's materials, needed for the final boss.
 - [final-boss.md](final-boss.md): the final boss after the Needle, five

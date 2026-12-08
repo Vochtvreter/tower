@@ -358,6 +358,12 @@ export interface Run {
 export interface Game {
   save: Save;
   run: Run | null;
+  /**
+   * Real seconds since the player was last seen, set by the game loop and
+   * never saved (docs/specs/idle.md). Unset means present: forecasts, the
+   * bot and tests leave it so. Earnings fall with it (`earnRate`).
+   */
+  away?: number;
 }
 
 export interface HeroStats {
