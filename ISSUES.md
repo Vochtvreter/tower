@@ -608,6 +608,43 @@ only by its three seeds; it is 50% until this is fixed. Its tower II check
 takes five seeds now and holds the middle one under 42% (16 seeds, Knight:
 four at 40 to 41% before, two at 46 to 50% after, the rest under 37%).
 
+## Time away comes back as one lump of experience that clears the late towers
+
+Found 2026-12-08 from the owner's play: a long absence, then a burst of
+upgrades, cleared the next tower and nearly all the rest. Measured with the
+balance bot (2 seeds a class, one seed a cell, so read for patterns): it plays
+to 20 minutes into a tower, then the climber auto-climbs that tower for H
+hours buying nothing (a tab left open climbs at 1x in the background with no
+limit), then the bot buys everything and plays on. Climbing minutes left
+after coming back (game time, gate not counted):
+
+| Left in | Stayed (no time away) | 4 h away | 8 h | 16 h |
+| --- | --- | --- | --- | --- |
+| Spellwright, Ziggurat | 594 / 670 | 472 / 433 | 323 / 270 | 96 / 133 |
+| Knight, Ziggurat | 967 / 913 | 742 / 752 | 589 / 415 | 378 / 351 |
+| Knight, Fangs | 1401 / 1404 | 1257 / 1318 | 1278 / 1149 | 1031 / 1181 |
+
+- An hour away is worth less than an hour played (about 20 to 60% of one, more
+  in later towers): the climber does not get stronger while away. The trouble
+  is the shape: everything earned waits unspent and lands at once, and towers
+  IV and V together are only about 10 hours of play, less than one night and a
+  working day.
+- **Experience carries it.** 16 hours away with the experience put back to
+  what was held on leaving: Spellwright 302 + 287 and 335 + 335 minutes left,
+  Knight 506 + 453 (about as if they had stayed). Without the gold the Needle
+  takes 3 times as long; the materials moved little. 16 hours in the
+  Ziggurat bank 45M experience for the Spellwright (level 21 to 31, 12 to 20
+  trainings) and 1.4 to 8.7M gold.
+- A late tower is about 6 levels wide and a night away buys 6 to 10, at any
+  depth, so the lump matters more the later the tower.
+- With unspent experience held to the price of the next 5 levels while away
+  (the rest dropped), the same 16 hours leave Spellwright 306 / 368, Knight
+  774 / 699 minutes: a big step, not the end of the game. Active play is
+  untouched (the bot spends at every gate).
+
+The scripts were throwaway experiments; to rerun, `autoplay` to a point,
+then `beginClimb` / `step` with no `manage`, then `manage` and `autoplay`.
+
 ## The camera's zoom can restart the gate countdown under a resting mouse
 
 Found 2026-12-02. After a climb the camera zooms back out to the tower map,
