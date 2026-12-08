@@ -59,14 +59,14 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   sink that never runs dry. Its visual design is a canvas, linked there.
 - [idle.md](idle.md): time away. Earnings are full for 2 hours away, fade
   to nothing at 4, and the climber keeps climbing; a notice on coming back.
-- [perks.md](perks.md): the Bloodline, a tree of perks bought with souls
-  from every kill (steeply more the deeper), acting against demons only;
-  its keystones answer the final boss's phases, and it carries into the
-  Blood Moon.
-- [final-boss.md](final-boss.md): the final boss after the Needle, a demon
-  in five phases, opened by a face-off cutscene of the climber in its
-  looks; a win starts the Blood Moon. Its mockups (with the Bloodline's) are
-  linked there.
+- [perks.md](perks.md): the Hunt, a tree of perks against the tainted:
+  monsters that come up tainted in cleared towers drop trophies of their
+  kind, and each perk names the trophies it takes; its keystones answer the
+  final boss's phases, and it carries into the Blood Moon.
+- [final-boss.md](final-boss.md): the thing beneath the five towers, fought
+  on the Needle's summit in five phases, opened by a face-off cutscene of
+  the climber in its looks; a win plays the Blood Moon cutscene. Its
+  mockups are linked there.
 - [meditation-path.md](meditation-path.md): meditation's path, the next
   few upgrades in order, each weighed with the ones before it bought and
   paid, so it can be followed without meditating after every buy, and a

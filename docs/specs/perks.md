@@ -1,322 +1,352 @@
-# Perks: the Bloodline
+# Perks: the Hunt
 
-**Status: Draft** (first written 2026-12-07; reworked 2026-12-08 from the
-owner's new direction: a tree, earned through the whole climb, fighting
-demons only. See [endgame.md](endgame.md) and
-[final-boss.md](final-boss.md))
+**Status: Draft, for the owner's review** (first written 2026-12-07;
+rewritten 2026-12-08 around the seal, the tainted and their trophies. See
+[endgame.md](endgame.md) for the story and [final-boss.md](final-boss.md)
+for the fight)
 
-**Mockups:** `docs/designs/final-boss/index.html`, frame 4 (the page, with a
-tree you can click and buy in) and frame 5 (meditation). The tree, its names
-and every number there are proposals.
+The mockups in `docs/designs/final-boss/` show the earlier "Bloodline and
+souls" version. They are redrawn once this text is agreed.
 
 ## Why
 
-The final boss needs something beyond a fully upgraded climber, and the
-Blood Moon after it needs something that carries over. **Perks** are that:
-things inherent to the character, not stats, skills or gear. They are
-permanent, and they fight **demons**: "demons take 1%, 2%, … more damage
-from you". The Moon-Eater is the first demon; the Blood Moon brings more.
-No monster in towers I to V is a demon, so perks do not help the climb
-through the towers, which the owner asked for (they "should not assist
-significantly in progressing the current towers").
+The owner wants three things from perks:
 
-They are a long grind. The currency trickles in from the first towers but
-is scaled at a much higher floor, so it only really flows at the Needle and
-after, and each rank costs more than the last on a steep curve. A player
-finds the tree during the climb, buys its first ranks around the Ziggurat
-or the Needle, and fills it in the endgame.
+1. **A reason to farm specific things.** "Which perk next?" should send the
+   player to a particular monster in a particular tower.
+2. **Inherent to the character.** Not stats, skills or gear: permanent,
+   kept through the Blood Moon's reset ("demons take 1%, 2%, … more
+   damage"), and no real help in climbing the current towers.
+3. **What beats the final boss.** The tree unlocks the answers to its
+   phases.
 
-The tree is called **the Bloodline** here (inherent, and it leads to the
-Blood Moon), and its currency **souls**. Both names are proposals (Q1).
+A single currency failed the first: it pays best at the deepest floor, so
+there is one right answer and nothing to choose (the 2026-12-08 "souls"
+draft, dropped). Perks are instead paid in **trophies**: each monster kind
+has its own, it drops only from that kind's **tainted** form, and each perk
+names the trophies it takes.
+
+## The story it hangs on
+
+The owner's Blood Moon design (the "The Blood Moon" artifact, 2026-12-04)
+says: "When the Eclipse fell, something beneath the five towers broke
+loose. Its power has soaked into the moon and stained it red." This spec
+builds on that:
+
+- **The five towers are a seal.** They stand on the five points of a
+  pentagram over the thing beneath, and each tower's boss is a **warden** of
+  its point. The Eclipse was the last warden; the pentagram it guarded (the
+  one the Blood Moon design keeps) is the seal itself.
+- **Clearing a tower breaks its point.** The thing beneath leaks up through
+  it. From then on, some of that tower's monsters come up **tainted**:
+  dark-veined, eyes lit, much stronger. That is the first glimpse of what the
+  Blood Moon makes of every monster.
+- **Every tainted kill teaches the climber something about the thing and
+  its brood.** That is the Hunt: what the climber has learned, kept as
+  perks. Knowledge survives the Blood Moon's reset, which is why perks do
+  and levels and gear do not.
+- **When the Needle's point breaks, the thing rises** through the Needle,
+  and the final boss is fought on its summit
+  ([final-boss.md](final-boss.md)).
 
 ## Words used here
 
-- **Bloodline**: the perk tree. One per character.
+- **Tainted**: anything the thing beneath has touched. In prestige 0 that
+  is the tainted monsters and the final boss itself. In the Blood Moon,
+  whose red comes from the same power, every moon-touched monster counts
+  too (P5). Perks act against the tainted and nothing else.
+- **Tainted monster**: a tower monster in its tainted form (P6). Each kind
+  has one, the wardens (bosses) too.
+- **Trophy**: what a tainted monster drops, one kind per monster kind
+  (`TrophyId`). A tainted warden drops a **seal shard** of its tower's
+  point.
+- **The Hunt**: the perk tree. One per character.
 - **Perk**: a node of the tree with ranks from 0 to its top, bought one at a
-  time and never taken back (`PerkId`).
-- **Keystone**: a one-rank perk that answers one of the final boss's phases
-  ([final-boss.md](final-boss.md), F11).
-- **Capstone**: a one-rank perk at the top of a branch, opened by two
-  perks below it.
-- **Souls**: what perks are bought with. Every kill gives some, steeply more
-  the deeper it is (B5).
-- **Demon**: an enemy kind (`kin: 'demon'`). Perks act against demons only.
+  time and never taken back (`PerkId`). **Keystone**: a one-rank perk that
+  answers one of the final boss's phases. **Capstone**: a one-rank perk at
+  the top of a branch.
+- **Hunting**: climbing a cleared tower with its tainted sought out (P11).
 
 ## Requirements
 
 ### What a perk is
 
-- **B1 (Must)** A perk is a permanent bonus to the climber **against
-  demons**, bought in ranks. Ranks are kept in the climber (`c.perks`, by
+- **P1 (Must)** A perk is a permanent bonus to the climber **against the
+  tainted**, bought in ranks. Ranks are kept in the climber (`c.perks`, by
   `PerkId`), are never lost on a fall or when points are moved, and can
   never be sold back.
-- **B2 (Must)** **Perks change nothing outside a fight with a demon.** No
+- **P2 (Must)** Perks change nothing outside a fight with the tainted. No
   perk touches `heroStats`, levels, experience, gold, drops, the rift or
-  time away. Since towers I to V hold no demons, a climber with every perk
-  plays every tower exactly as one with none. A test holds this: the same
-  seeds, the same journeys and forecasts, with the Bloodline empty and full.
-- **B3 (Must)** Perks belong to one character and are paid with that
-  character's own souls. Nothing is shared with another character.
-- **B4 (Must)** Perks are kept into the Blood Moon, whatever that spec
-  resets (the owner, 2026-12-08). The Blood Moon spec builds on them; it
-  may add perks to the tree, never take ranks away.
+  time away. Tainted monsters only appear in towers the character has
+  cleared (P6), so the climb through a tower not yet cleared plays the same
+  with every perk as with none. A test holds this.
+- **P3 (Must)** Perks belong to one character and are paid with that
+  character's own trophies and gold. Nothing is shared between characters.
+- **P4 (Must)** Perks are kept through the Blood Moon's reset (the owner,
+  2026-12-08). Its spec may add perks to the tree, never take ranks away.
+- **P5 (Must)** In the Blood Moon, moon-touched monsters count as tainted,
+  so the whole tree works there. The Blood Moon's numbers are set with that
+  in mind (Q6).
 
-### Souls
+### The tainted
 
-- **B5 (Must)** Every kill gives souls:
-  `SOUL_BASE × SOUL_GROWTH^(depth − SOUL_ANCHOR)`, times `SOUL_ELITE` for an
-  elite and `SOUL_BOSS` for a boss. `SOUL_ANCHOR` is the depth where a kill
-  gives `SOUL_BASE` (default the Needle's top, depth 49) and `SOUL_GROWTH`
-  is steep (default 1.3 a depth). Souls are kept as a fraction and shown
-  whole. At the defaults a kill gives:
+- **P6 (Must)** In a tower the character has cleared, each monster that
+  appears may be tainted instead: `TAINT_CHANCE` on the tower's first
+  floor, rising by `TAINT_GROWTH` a floor, so a tower's top floors are where
+  they gather; an elite twice that. A cleared tower's warden is tainted in
+  `TAINT_BOSS` of its fights. Never in a tower not yet cleared. Luck comes
+  from `rand(g)` on the room's seed, like every roll.
+- **P7 (Must)** A tainted monster fights as one `TAINT_DEPTH` depths deeper
+  (default 8) and pays that depth's experience and gold. So a tower's
+  tainted are only farmed comfortably by a climber who has moved well past
+  that tower: the trophies are "scaled at a much higher floor" by the
+  monsters themselves, and a stronger climber farms them faster.
+- **P8 (Must)** A tainted kill drops one of its kind's trophy (an elite
+  two, a warden one seal shard), always, through `keep`
+  (`src/game/away.ts`). It drops its usual materials too.
+- **P9 (Must)** Each kind has a pity counter, as rares do (`c.dry`): after
+  `TAINT_EVERY` kills of a kind in a cleared tower with none of them
+  tainted, the next one is.
+- **P10 (Must)** Tainted monsters look and sound tainted: a tint in
+  `bitmaps.ts` beside frost, gray and venom (dark veins, the glowing parts
+  turned), a mark on the name plate, a line in the feed the first time a
+  kind is met. No new art per monster.
+- **P11 (Should)** **Hunting.** At a cleared tower's gate the player can
+  choose to hunt: tainted come `TAINT_HUNT` times as often, and the climb
+  drops no common gear materials (rares and boss drops still drop). So a
+  night's farming is a real choice between gear and perks. Q3.
+- **P12 (Must)** Wisdom and luck do not raise taint chances or trophies,
+  and no perk does (P2). A perk that paid out more of what it is bought with
+  would feed on itself. Q4.
 
-  | Where | Depth | Souls a kill |
+### Trophies
+
+- **P13 (Must)** One trophy per monster kind, 21 in all, kept in the climber
+  (`c.trophies`). They are not materials: gear never takes them, the rift
+  never craves them, and they pay nothing but perks. Their names (a
+  proposal):
+
+  | Tower | Monster → trophy | Warden → seal shard |
   | --- | --- | --- |
-  | the Spire's top | 12 | 0.00006 |
-  | the Fangs' top | 20 | 0.0005 |
-  | the Beacon's top | 30 | 0.007 |
-  | the Ziggurat's top | 39 | 0.07 |
-  | the Needle's middle | 44 | 0.27 |
-  | the Needle's top | 49 | 1 |
+  | Crooked Spire | Gloom Slime → Gloom Heart · Belfry Bat → Black Wing · Bone Guard → Graven Skull · Lantern Wraith → Guttered Flame | Bell Warden → Bell Seal |
+  | Twin Fangs | Fang Spider → Venom Sac · Spire Serpent → Shed Coil · Stone Gargoyle → Weeping Stone | Fang Matriarch → Brood Seal |
+  | Drowned Beacon | Brine Crab → Black Claw · Storm Jelly → Stormglass · Drowned Sailor → Rotted Compass | Lamp Keeper → Tide Seal |
+  | Hanging Ziggurat | Gilded Scarab → Gilt Carapace · Chained Mummy → Broken Chain · Sun Priest → Ashen Mask | Hanged King → Sun Seal |
+  | Starless Needle | Glass Shard → Black Splinter · Void Eye → Lidless Eye · Star Herald → Herald's Tongue | The Eclipse → Star Seal |
 
-  So the early towers give almost nothing, the later ones a trickle, and
-  the Needle the stream: "scaled at a much higher floor". Farming the Needle
-  is the endgame's grind, and it is also where the last gear ranks come
-  from.
-- **B6 (Must)** A final-boss attempt gives souls for the share of its health
-  taken ([final-boss.md](final-boss.md), F5).
-- **B7 (Must)** Souls are earned through `earn` (`src/game/away.ts`), so time
-  away pays them at the same rate as experience and gold.
-- **B8 (Must)** Wisdom and luck do not add to souls, and no perk does: a
-  perk that paid out more of what it is bought with would feed on itself.
-- **B9 (Should)** The rift does not crave souls. They are the Bloodline's
-  alone.
-
-### What a rank costs
-
-- **B10 (Must)** Every rank of every perk costs souls, and the price grows
-  with the number of ranks bought **anywhere in the tree**:
-  `PERK_BASE × PERK_GROWTH^(ranks bought)`. So the order a player buys in
-  changes what they have first, never what the whole tree costs, and no
-  branch is a cheap shortcut. At the proposed defaults (`PERK_BASE` 40,
-  `PERK_GROWTH` 1.09, 54 ranks):
-
-  | Ranks bought | Next costs | Spent so far |
-  | --- | --- | --- |
-  | 0 | 40 | 0 |
-  | 10 | 95 | 609 |
-  | 20 | 224 | 2,050 |
-  | 30 | 531 | 5,455 |
-  | 40 | 1,256 | 13,518 |
-  | 53 (the last) | 3,852 | 46,207 in all |
-
-  These show the shape; B21 sets the size.
-- **B11 (Must)** It is a lot, sized in real nights, not hours: the bot
-  fills the tree in about the endgame's target, counted with the warps it
-  readies ([endgame.md](endgame.md), Q1; [time-magic.md](time-magic.md)).
-  The first rank lands before the Needle is cleared, and the boss's first
-  win needs most of the tree, not all of it.
-- **B12 (Must)** Every perk number is a dial: `SOUL_*` and `PERK_*` scalars
-  in a new `src/game/data/perks.ts` with its own `PERK_DIALS`, gathered into
-  `SCALAR_DIALS` (family `'perk'`), and each perk's step as a `perk.<id>`
-  dial in `tuning.ts`. The dials page shows the souls a kill gives at each
-  depth and the price of every rank.
+  A new monster needs a trophy: the table is keyed by `EnemyType`, so a
+  missing one does not compile.
+- **P14 (Must)** The Upgrades window shows the trophies held, and for each:
+  the monster, the tower and the floors it is met on, and the perks that
+  want it (the way the material bag names where materials drop).
 
 ### The tree
 
-- **B13 (Must)** The tree is data (`PERKS`, keyed by `PerkId`): each perk
-  has a name, a branch, a top rank, what each rank does, the perks it
-  needs, and for a keystone the phase it answers. A perk opens when a perk
-  it needs has a rank (a capstone needs both). The proposal, three branches
-  from one root (mockup frame 4):
+- **P15 (Must)** The tree is data (`PERKS`, keyed by `PerkId`): each perk
+  has a name, a branch, a top rank, what each rank does, the perks it needs,
+  the trophies a rank takes, and for a keystone the phase it answers. A perk
+  opens when a perk it needs has a rank (a capstone needs both). The
+  proposal, three branches from one root:
 
-  | Perk | Branch | Ranks | Each rank (against demons) | Needs |
-  | --- | --- | --- | --- | --- |
-  | Awakened Blood | root | 1 | demons take 2% more damage from you | — |
-  | Demonbane | Bane | 10 | they take 1% more damage | the root |
-  | Sundering | Bane | 5 | your hits ignore 3% of their armor | Demonbane |
-  | Hexbreaker | Bane | 3 | your skills come back 3% sooner | Demonbane |
-  | Rending Light | Bane, keystone | 1 | each hit stops their mending for 2 s (phase 3) | Sundering |
-  | Moonpiercer | Bane, capstone | 1 | your crits on them deal triple, not double | Rending Light and Hexbreaker |
-  | Hellward | Ward | 10 | they hit you 1% softer | the root |
-  | Unshaken | Ward, keystone | 1 | their blows no longer stun you (phase 1) | Hellward |
-  | Thick Blood | Ward | 5 | their poison stacks 6% lower | Hellward |
-  | Clean Blood | Ward, keystone | 1 | their poison stacks half as high (phase 2) | Thick Blood |
-  | Last Vigil | Ward, capstone | 1 | once a fight, a blow that would fell you leaves 1 health and a 2 s ward | Unshaken and Clean Blood |
-  | Patience | Rite | 5 | the final boss enrages 4% later | the root |
-  | Steady Heart | Rite | 3 | their tipping moves your stats 15% less | Patience |
-  | Iron Breath | Rite | 5 | fury builds 5% slower against them | Patience |
-  | Unweighed | Rite, keystone | 1 | they can no longer tip your stats (phase 4) | Steady Heart |
-  | Stillness | Rite, keystone | 1 | their echoed blows land at half strength (phase 5) | Iron Breath |
+  | Perk | Branch | Ranks | Each rank, against the tainted | Takes | Needs |
+  | --- | --- | --- | --- | --- | --- |
+  | Hunter's Eye | root | 1 | they take 2% more damage from you | Graven Skull, Black Wing | — |
+  | Bane | Strike | 10 | they take 1% more damage | Black Wing, Venom Sac | the root |
+  | Sundering | Strike | 5 | your hits ignore 3% of their armor | Black Claw, Gilt Carapace | Bane |
+  | Hexbreaker | Strike | 3 | your skills come back 3% sooner | Ashen Mask, Herald's Tongue | Bane |
+  | Rending Light | Strike, keystone | 1 | each hit stops their mending for 2 s (phase 3, the Tide) | Tide Seal, Stormglass | Sundering |
+  | Killing Blow | Strike, capstone | 1 | your crits on them deal triple, not double | Lidless Eye, Guttered Flame | Rending Light and Hexbreaker |
+  | Warding | Endure | 10 | they hit you 1% softer | Graven Skull, Weeping Stone | the root |
+  | Unshaken | Endure, keystone | 1 | their blows no longer stun you (phase 1, the Toll) | Bell Seal, Graven Skull | Warding |
+  | Thick Blood | Endure | 5 | their poison stacks 6% lower | Venom Sac, Shed Coil | Warding |
+  | Clean Blood | Endure, keystone | 1 | their poison stacks half as high (phase 2, Venom) | Brood Seal, Shed Coil | Thick Blood |
+  | Last Vigil | Endure, capstone | 1 | once a fight, a blow that would fell you leaves 1 health and a 2 s ward | Rotted Compass, Broken Chain | Unshaken and Clean Blood |
+  | Patience | Rite | 5 | they enrage 4% later | Gloom Heart, Broken Chain | the root |
+  | Steady Heart | Rite | 3 | their tipping moves your stats 15% less | Gilt Carapace, Ashen Mask | Patience |
+  | Iron Breath | Rite | 5 | fury builds 5% slower against them | Rotted Compass, Black Splinter | Patience |
+  | Unweighed | Rite, keystone | 1 | they can no longer tip your stats (phase 4, the Weighing) | Sun Seal, Ashen Mask | Steady Heart |
+  | Stillness | Rite, keystone | 1 | their echoed blows land at half strength (phase 5, the Echo) | Star Seal, Black Splinter | Iron Breath |
 
-  54 ranks in all. Each perk raises one thing, so the stats' roles stay
-  sharp (`CLAUDE.md`, "Stats"); none adds a stat.
-- **B14 (Must)** Until the Needle is cleared the keystones say they answer
-  "something above the Needle", so the tree does not give the boss away
+  54 ranks, every trophy wanted somewhere, most by two perks, so no trophy
+  is a dead end and some are contested. Each keystone takes the seal shard
+  of the warden whose point its phase echoes: the seal's own piece is what
+  answers that power. Each perk raises one thing, so the stats' roles stay
+  sharp (`CLAUDE.md`, "Stats").
+- **P16 (Must)** The tree follows the climb: the root wants Spire trophies,
+  so it opens soon after the Spire is cleared, and each later tower's
+  trophies open more of it. The Needle's (the Star Seal) come last.
+- **P17 (Must)** Until the Needle is cleared, keystones say they answer
+  "something beneath the towers", so the tree does not give the boss away
   ([final-boss.md](final-boss.md), F1).
+
+### What a rank costs
+
+- **P18 (Must)** Rank `r` of a perk takes `PERK_COUNT × PERK_GROWTH^(r-1)`
+  of each trophy it names (rounded up), and `PERK_GOLD × PERK_GROWTH^(r-1)`
+  gold. A keystone takes `PERK_SEALS` seal shards and `PERK_KEY_COUNT` of
+  its other trophy. Proposed defaults: `PERK_COUNT` 4, `PERK_GROWTH` 1.35,
+  `PERK_SEALS` 5, `PERK_KEY_COUNT` 30. So Bane's first rank is 4 Black Wings
+  and 4 Venom Sacs, its tenth 60 of each, and the whole of Bane about 220 of each.
+  These show the shape; P29 sets the size.
+- **P19 (Must)** Only the named trophies pay; nothing stands in for them,
+  so the farm target stays clear.
+- **P20 (Must)** It is a lot, sized in real nights: the first ranks land
+  during the climb, the tree fills in the endgame's target
+  ([endgame.md](endgame.md), Q1), and the boss's first win needs most of
+  the tree, not all of it.
+- **P21 (Must)** Every number is a dial: `TAINT_*` and `PERK_*` scalars in a
+  new `src/game/data/perks.ts` with its own `PERK_DIALS`, gathered into
+  `SCALAR_DIALS` (family `'perk'`), and each perk's step as a `perk.<id>`
+  dial in `tuning.ts`. The dials page shows taint chances by floor and each
+  rank's price.
 
 ### Where it shows and how it plays
 
-- **B15 (Must)** The Bloodline is a page of the Upgrades window, beside
+- **P22 (Must)** The Hunt is a page of the Upgrades window, beside
   Character, Skills, Gear and the Timewarp (`CLAUDE.md`: "A new upgrade
-  system is a page there"). It shows the tree, the souls held and what
-  they come in at now, and the next rank's price. Choosing a perk shows its
-  rank, what it does now and at the next rank in words, the phase a
-  keystone answers, the price, and a Buy button with the reason it cannot
-  be bought from the game (`perkProblem`), never worked out again in the UI.
-  A line says perks act against demons only.
-- **B16 (Must)** The page appears in the menu once the character first
-  holds enough souls for the first rank (a toast says so), so it arrives
-  during the climb as a discovery, not as an empty page (`docs/ui-audit.md`
-  N6). See Q3.
-- **B17 (Must)** Meditation weighs a perk rank as an `Upgrade` kind
-  (`upgradesOf`, `imagine`, `costOf`, `waitFor`), and `imagine` must equal
-  buying it (the existing test pattern). Under the boss goal only
-  ([final-boss.md](final-boss.md), F19): under deeper, XP and gold a perk
-  changes nothing (B2), so it is left out rather than weighed. A
-  **souls a minute** goal (`Goal` gains `'souls'`) picks the tower and
-  build to grind in, as the gold goal does.
-- **B18 (Must)** The page never recommends a perk or ranks them against
-  each other (`CLAUDE.md`, "Gear": no score, no pick-best). Meditation is
-  the one place that weighs them.
-- **B19 (Must)** The bot buys the tree in its own order (`BOT_PERKS` in
-  `bot.ts`, keystones first along each branch) whenever it can pay, and
-  after the Needle it farms the Needle's top for souls and the last gear
-  ranks. `npm run balance` reports, per class, the souls held at each
-  tower's clear, the minutes from the Needle's clear to each keystone and to
-  the full tree, and checks B2 (tower times unchanged with the tree full).
-- **B20 (Should)** Buying a rank has a sound and a toast from the existing
+  system is a page there"). It shows the tree and, for the chosen perk, its
+  rank, what it does now and next in words, the phase a keystone answers,
+  the next rank's price against the trophies held (each naming its monster
+  and tower), and a Buy button with the reason it cannot be bought from the
+  game (`perkProblem`), never worked out again in the UI.
+- **P23 (Must)** The page appears in the menu with the first trophy (a toast
+  and a line in the feed say what it is), so it arrives during the climb as
+  a discovery, not as an empty page (`docs/ui-audit.md` N6).
+- **P24 (Must)** The page never recommends a perk or ranks them (`CLAUDE.md`,
+  "Gear": no score, no pick-best). Meditation is the one place that weighs
+  them.
+- **P25 (Must)** Meditation:
+  - weighs a perk rank as an `Upgrade` kind (`upgradesOf`, `imagine`,
+    `costOf`, `waitFor`), with `imagine` equal to buying it (the existing
+    test pattern), under the boss goal only: under deeper, XP and gold a
+    perk changes nothing (P2), so it is left out;
+  - gets a **trophies** goal for one trophy the player picks: it weighs the
+    towers where that kind lives, hunting or not, and the points, as the
+    gold goal weighs where to farm gold. `waitFor` for a perk rank is
+    measured the same way, from climbs where its trophies drop.
+- **P26 (Must)** The bot hunts in its own order (`BOT_PERKS` in `bot.ts`)
+  once a tower is cleared, splitting its farming between gear and trophies
+  by its own rule of thumb, and buys every perk rank it can pay.
+  `npm run balance` reports, per class, the trophies gathered and the ranks
+  held at each tower's clear, the minutes from the Needle's clear to each
+  keystone and to the full tree, and the check in P2.
+- **P27 (Should)** Buying a rank has a sound and a toast from the existing
   purchase recipes; a keystone gets a one-time milestone on the gate card.
   A rank that can be paid counts in the Upgrades button's `chores()`.
 
 ### Measuring
 
-- **B21 (Must)** Measure before settling prices. The bot plays every class
-  through every tower and then farms the Needle on 12 seeds, tallying souls
-  per minute at each tower and from attempts. `SOUL_*` and `PERK_*` are set
-  from those tallies so that the first rank comes before the Needle's
-  clear and the tree fills in the endgame's target. Write the tallies and the
-  chosen values here. This is done **after** the drop and resource
-  rebalance ([endgame.md](endgame.md), step 7), since that pass moves how
-  fast the bot reaches the Needle.
+- **P28 (Must)** Farming a cleared tower meets the tainted, and they are
+  tougher, so the bot's farm trips for boss drops (`farmSeconds`) get a
+  little slower. `npm run balance --compare` shows by how much; if tower
+  times move past the pacing test's bounds, `TAINT_BOSS` and `TAINT_CHANCE`
+  come down, not the test.
+- **P29 (Must)** Measure before settling prices: the bot plays every class
+  through every tower on 12 seeds, tallying trophies a minute by kind,
+  hunting and not. The `TAINT_*` and `PERK_*` values are set from those
+  tallies, **after** the drop and resource rebalance
+  ([endgame.md](endgame.md), step 7). Write the tallies and the chosen values
+  here.
 
 ### Simulation, saves and tools
 
-- **B22 (Must)** Save: `c.perks: Readonly<Record<string, number>>` and
-  `c.souls: number`, empty and 0 for a new climber. Raise `SAVE_VERSION`
-  (15 to 16 today); `migrateSave` adds them. `c.perks` is replaced, never
-  changed in place.
-- **B23 (Must)** Perks act in combat, not in stats: `combat.ts` asks
-  `perkVs(c, enemy)` (in `perks.ts`) for its bonuses when the enemy is a
-  demon. `heroStats` and its cache are untouched, so the stats the UI shows
-  for a tower are right with no rule passed.
-- **B24 (Must)** Everything stays plain data and seeded. Perks draw no luck
-  (Last Vigil is a fixed once a fight), so forecasts need nothing beyond
-  reading the new fields.
-- **B25 (Must)** Content tables are keyed by `PerkId`, so a missing entry
-  does not compile. Each perk has an icon in `sprites.ts`, checked in
-  `content.test.ts`.
+- **P30 (Must)** Save: `c.perks` and `c.trophies` (both by id, empty for a
+  new climber), the tainted counters in `c.dry`, and the hunt choice per
+  cleared tower. Raise `SAVE_VERSION` (15 to 16 today); `migrateSave` adds
+  them. `c.perks` is replaced, never changed in place.
+- **P31 (Must)** Perks act in combat, not in stats: `combat.ts` asks
+  `perkVs(c, enemy)` (in `perks.ts`) when the enemy is tainted. `heroStats`
+  and its cache are untouched.
+- **P32 (Must)** A tainted monster is a flag on the run's enemy
+  (`enemy.tainted`), set when the room is rolled, so forecasts and replays
+  meet the same ones. Everything stays plain data and seeded.
+- **P33 (Must)** Tables keyed by `PerkId`, `TrophyId` and `EnemyType`, so
+  a missing entry does not compile. Each perk and trophy has an icon in
+  `sprites.ts`, checked in `content.test.ts`.
 
 ## Where it goes in the code
 
-Follows the layers in `docs/refactoring.md`. `src/architecture.test.ts`
-must still pass.
+Follows the layers in `docs/refactoring.md`; `src/architecture.test.ts` must
+still pass.
 
 | Part | Place |
 | --- | --- |
-| `PerkId`, `PERKS` (name, branch, ranks, effect, needs, keystone), `SOUL_*`, `PERK_*` dials | new `src/game/data/perks.ts`, passed on by `data.ts` |
-| `soulsFor(depth, kind)`, `perkPrice`, `perkOpen`, `perkProblem`, `buyPerk`, `perkVs`, `hasKeystone` | new `src/game/perks.ts`, after `gear.ts` and before `stats.ts` in the layer order (add it to `architecture.test.ts`, `CLAUDE.md` and `docs/refactoring.md`) |
-| souls on a kill and on an attempt | `combat.ts` (kills, through `earn`), `run.ts` (attempts) |
-| the bonuses in a demon fight | `combat.ts` (reads `perkVs`) |
-| `perks`, `souls` on `Character`, the migration | `types.ts`, `save.ts` |
-| passed on to the UI | `sim.ts` |
-| the page | new `src/ui/UpgradesBloodline.tsx`, a menu entry in `Upgrades.tsx`, a place in `src/store/usage.ts` |
-| meditation | an `Upgrade` kind in `src/game/upgrades.ts` / `optimize.ts`, the goals, their words in `Meditation.tsx` |
-| the bot and the report | `bot.ts` (`BOT_PERKS`, the grind), `progression.ts` (the report, B2's check) |
-| dials page | `src/dials/` (souls by depth, price by rank) |
+| `PerkId`, `PERKS`, `TrophyId`, `TROPHIES` (by `EnemyType`), `TAINT_*`, `PERK_*` dials | new `src/game/data/perks.ts`, passed on by `data.ts` |
+| `taintChance`, `perkPrice`, `perkOpen`, `perkProblem`, `buyPerk`, `perkVs`, `hasKeystone` | new `src/game/perks.ts`, after `gear.ts` and before `stats.ts` in the layer order (add it to `architecture.test.ts`, `CLAUDE.md` and `docs/refactoring.md`) |
+| rolling the tainted, the pity, hunting | `run.ts` (rooms) |
+| a tainted fight: its depth, trophies, the perk bonuses | `combat.ts` |
+| `perks`, `trophies` on `Character`, the migration | `types.ts`, `save.ts` |
+| the tint and plate mark | `src/render/bitmaps.ts`, `src/ui/room/` |
+| the page and the trophy list | new `src/ui/UpgradesHunt.tsx`, a menu entry in `Upgrades.tsx`, a place in `src/store/usage.ts` |
+| the hunt choice at the gate | `src/ui/gate.tsx` |
+| meditation | an `Upgrade` kind and the trophies goal in `upgrades.ts`, `optimize.ts`, `Meditation.tsx` |
+| the bot and the report | `bot.ts`, `progression.ts` |
+| dials page | `src/dials/` |
 
 ## Checks that prove it works
 
-- Unit tests (`src/game/perks.test.ts`): a perk opens only when a perk it
-  needs has a rank (a capstone, both); a rank costs exactly `perkPrice`,
-  whichever perk it is; nothing buys past a perk's top; `perkProblem` names
-  what is short; souls a kill follow B5 at every depth.
-- B2: a journey through every tower on 3 seeds per class plays the same,
+- Unit tests (`src/game/perks.test.ts`): no tainted in a tower not yet
+  cleared; taint chances follow P6 by floor; the pity forces one; a tainted
+  kill drops its own trophy; a rank costs exactly `perkPrice`, in the named
+  trophies only; a perk opens only when a perk it needs has a rank; nothing
+  buys past a perk's top; `perkProblem` names what is short and where it is
+  found.
+- P2: a journey through every tower on 3 seeds per class plays the same,
   event for event, with the tree empty and full; so do forecasts.
-- `migrateSave` turns a version-15 save into one with no perks and no souls,
-  and leaves a version-16 save unchanged.
-- Meditation: `imagine` of a perk rank equals buying it; under the depth,
-  XP and gold goals no perk row appears.
-- `content.test.ts`: every `PerkId` has an icon and an entry in every table.
-- `npm run balance -- --compare before.json`: tower times unchanged; the new
-  endgame lines show every class filling the tree.
-- `npm test`, `npm run typecheck`, `npm run lint` (with `npm run index` for
-  the new files), `npm run build`, then play it in `npm run preview` with a
-  save at the Needle: buy a rank and watch the boss's forecast move and the
-  tower's stay put.
-- When done: `README.md` gets a **Bloodline** paragraph under "How it
-  plays", and `CLAUDE.md` a convention (demons only, souls through `earn`,
-  one price curve for the whole tree, perks in combat not in stats). This
-  spec moves to Done.
-
-## What to invest: the options weighed
-
-The owner asked for help choosing what perks are bought with. The
-recommendation is souls (B5); the others, for the record:
-
-| Currency | For | Against |
-| --- | --- | --- |
-| **Souls** from every kill, steep by depth (recommended) | Earned through the whole climb but only really from the Needle on, as asked. Its own resource, so the coming drop and resource rebalance cannot break the tree, and the tree cannot starve gear. One number to tune the whole grind (`SOUL_GROWTH`). Fits demons and the Blood Moon. | One more thing to show. Does not soak up the materials that pile up today. |
-| Each tower's materials (the 2026-12-07 draft) | Uses what piles up; "which tower to farm" becomes the choice. | Competes with gear for the same stock, so buying a perk during the climb would slow the climb; ties the tree to the drop tables just as they are about to be rebalanced. |
-| Experience past the level cap | No new resource; a reason to keep wisdom. | The cap is far off for most of the climb, so the tree would open late; and experience already pays for levels and training. |
-| Only from final-boss attempts | Ties the grind to the boss. | Nothing during the climb, against the owner's wish; repeating a fight you lose is a poor loop. |
-| Gold | Simple. | Gold already buys training and gear; a gold sink this deep would leave the climb short. |
-
-A middle way, if the material piles need a sink: keystones could also take
-a few of each tower's boss drops (one tower each). Q2.
+- `migrateSave` from version 15; meditation's `imagine` of a perk rank equals
+  buying it; `content.test.ts` covers every perk, trophy and tint.
+- `npm run balance -- --compare before.json`: P28's bounds; the endgame
+  lines show every class filling the tree.
+- `npm test`, `npm run typecheck`, `npm run lint` (with `npm run index`),
+  `npm run build`, then `npm run preview` with a save that has cleared the
+  Fangs: meet a tainted, take its trophy, buy a rank, and see the tower's
+  forecast stay put.
+- When done: `README.md` gets a **The Hunt** paragraph and `CLAUDE.md` a
+  convention (the tainted only in cleared towers, trophies apart from
+  materials, perks in combat not in stats). This spec moves to Done.
 
 ## Settled by the owner
 
-- 2026-12-07: nothing is shared between characters: each grows its own
-  Bloodline.
-- 2026-12-08: perks are a **tree** that can be invested in during the climb,
-  with a significant cost scaled at a much higher floor and a steep curve.
-- 2026-12-08: perks are inherent to the character, not stats or skills;
-  permanent; they carry into the Blood Moon ("demons take 1%, 2%, … more
-  damage") and do not significantly help the current towers.
-- 2026-12-08: the tree unlocks what helps beat the final boss.
-
-(The 2026-12-07 draft's one perk per tower, paid in its tower's materials
-and multiplying a stat, is replaced by this.)
+- 2026-12-07: nothing is shared between characters.
+- 2026-12-08: perks are a tree, invested in during the climb, at a cost
+  scaled at a much higher floor and on a steep curve.
+- 2026-12-08: perks are inherent, permanent, carry into the Blood Moon and
+  do not significantly help the current towers; the tree unlocks what beats
+  the final boss.
+- 2026-12-08: perks must give a reason to farm specific things; a single
+  new currency ("souls") does not.
 
 ## Open questions for the owner
 
-- **Q1. Names: the Bloodline and souls?** *Recommendation:* yes; both fit
-  the Blood Moon and demons.
-- **Q2. Souls alone, or keystones also take boss drops?** *Recommendation:*
-  souls alone for now. Decide after the economy pass shows what still piles
-  up.
-- **Q3. When does the page appear?** *Recommendation:* once the first rank
-  can be paid (B16). The alternative is from the start, locked, which shows
-  the long-term goal but is an empty page for most of the climb.
-- **Q4. Zero help in towers I to V, or a little?** The owner said "not
-  significantly". *Recommendation:* zero (B2): it keeps the pacing test and
-  tower tuning entirely apart from the tree, which the coming rebalance
-  needs. If the tree should feel useful earlier, the answer is a few demons
-  as rare visitors in the Needle, not perks that help everywhere.
-- **Q5. Can ranks be refunded?** *Recommendation:* no, as skills. One price
-  curve for the whole tree means the order never wastes souls, only time.
+- **Q1. The story: towers as a seal, wardens, the thing beneath leaking
+  through?** It builds on the Blood Moon design's "something beneath the
+  five towers broke loose". *Recommendation:* yes; it explains the tainted,
+  why they only come after a clear, the final boss, and the pentagram the
+  Blood Moon keeps.
+- **Q2. Names: the Hunt, tainted, trophies, seal shards, the 21 trophy
+  names.** All proposals. ("Moon-touched" and "soul power" are kept for the
+  Blood Moon, which already uses them.)
+- **Q3. Hunting as a choice at the gate (P11)?** *Recommendation:* yes. It
+  makes a night's farming a trade between gear and perks. Without it, the
+  tainted are only a low, steady chance in every cleared tower.
+- **Q4. Should luck raise taint chances?** It would make luck the farming
+  stat of the endgame. *Recommendation:* no, to keep perks from touching
+  anything the climb uses; revisit after the economy pass.
+- **Q5. Can ranks be refunded?** *Recommendation:* no, as skills.
+- **Q6. The whole tree works on every moon-touched monster (P5), and it is
+  kept through the reset.** A full tree could make the start of the Blood
+  Moon easy. *Recommendation:* keep it (it is the carry-over the owner
+  asked for) and let the Blood Moon spec size its monsters against a full
+  tree, or count moon-touched monsters at a share of a perk's effect.
 
 ## Progress log
 
-- 2026-12-07: first draft, perks as a general sink for spare materials.
-- 2026-12-07: reworked for the endgame: opened by the Needle, one perk per
-  tower, a top rank, seals for the final boss. Nothing built.
-- 2026-12-07: per character throughout (needs character-progress.md first).
-- 2026-12-07: sized in nights at 4x (a week), not 7 hours at 1x.
-- 2026-12-07: the timewarp comes first and competes for the same stock.
-- 2026-12-08: rewritten from the owner's new direction: a tree (the
-  Bloodline) bought with souls earned through the whole climb and scaled at
-  the Needle's top, acting against demons only, so it changes no tower;
-  keystones answer the final boss's phases; kept into the Blood Moon.
-  Mockup in `docs/designs/final-boss/`. Nothing built.
+- 2026-12-07: first draft, perks as a general sink for spare materials;
+  then one perk per tower, paid in its tower's materials, with seals for the
+  final boss.
+- 2026-12-08: a tree (the Bloodline) bought with souls, against demons only.
+  The owner: perks must send the player to farm specific things, and the
+  story must fit the Blood Moon.
+- 2026-12-08: rewritten around the seal: the tainted appear in cleared
+  towers, each kind drops its own trophy, each perk names the trophies it
+  takes, keystones take the wardens' seal shards. For review; nothing built.

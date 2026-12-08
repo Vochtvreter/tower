@@ -1,7 +1,7 @@
 # The endgame: from the last tower to the Blood Moon
 
 **Status: Draft** (the owner's direction, 2026-12-07, and 2026-12-08 for
-the Bloodline and the face-off; details in the specs named below)
+the seal, the Hunt and the face-off; details in the specs named below)
 
 The shape of the game's first cycle ("prestige 0"), from the first climb to
 the first Blood Moon. This page says what comes in which order and why. Each
@@ -14,35 +14,53 @@ part has its own spec with the requirements.
    Ziggurat and the Needle.
 2. **Beat the final boss.** It shows itself once the Needle is cleared. It
    can be attempted any time after that, as often as the player likes, but
-   it cannot be beaten without a fully upgraded climber and the Bloodline.
+   it cannot be beaten without a fully upgraded climber and the Hunt.
 
-Between the two lies the **grind**. Once every tower is cleared, the player
-maxes out the climber: the last gear ranks, and the **Bloodline**, a tree of
-perks bought with **souls** ([perks.md](perks.md)). Souls come from every
-kill, steeply more the deeper it is, so the tree is found during the climb
-and filled after the Needle. Perks act against **demons** only, and no
-monster in towers I to V is one: they never help the towers, only the final
-boss (a demon) and the Blood Moon after it, into which they carry. The
-choosing lives in the order the tree is bought in, and its keystones answer
-the boss's five phases.
+## The story
 
-Beating the final boss starts the **Blood Moon**. The Pentagram belongs to
-that stage and gets its own spec later. (Its locked page in the Upgrades
-window was removed on 2026-12-08, `docs/ui-audit.md` N6: an empty page for a
-system that did not exist yet. It comes back with the Blood Moon.)
+The owner's Blood Moon design (the "The Blood Moon" artifact, 2026-12-04)
+is the reference for everything after the Needle: "When the Eclipse fell,
+something beneath the five towers broke loose. Its power has soaked into
+the moon and stained it red." The endgame fills in what comes before that:
+
+- The five towers stand on the points of a pentagram, a **seal** over the
+  thing beneath. Each tower's boss is a **warden**, and each clear breaks a
+  point.
+- Through every broken point the thing leaks up: the cleared towers'
+  monsters start coming up **tainted**, and each kind drops its own
+  **trophy**. The trophies buy the **Hunt**, a tree of perks: what the
+  climber learns about the thing and its brood ([perks.md](perks.md)).
+- When the Eclipse falls, the seal is broken everywhere, and the thing
+  rises through the Needle to its summit: the **final boss**
+  ([final-boss.md](final-boss.md)).
+- When the thing falls, its power pours into the moon and stains it red,
+  and the Blood Moon's own cutscene plays: the pulse throws the climber off
+  the summit, and the fall is the reset.
+
+Between the two goals lies the **grind**: the last gear ranks, and the Hunt.
+Perks act only against the tainted, who only appear in towers already
+cleared, so they never help the climb through a new tower; they answer the
+final boss's five phases, and they carry into the Blood Moon, where every
+moon-touched monster counts as tainted. The choosing lives in which monster
+to hunt for which perk, and in the order the tree is bought in.
+
+Beating the final boss starts the **Blood Moon**, with the Pentagram, the
+stones and the pacts as its design has them; it gets its own spec later.
+(The Pentagram's locked page in the Upgrades window was removed on
+2026-12-08, `docs/ui-audit.md` N6. It comes back with the Blood Moon.)
 
 ## The order, and why
 
 ```
-towers I–V  ──►  the grind: gear to the top, perks  ──►  final boss  ──►  Blood Moon ─► Pentagram
- (goal 1)          (opens when the Needle is cleared)       (goal 2)        (later spec)
+towers I–V  ──►  the grind: gear to the top, the Hunt  ──►  final boss  ──►  Blood Moon ─► Pentagram
+ (goal 1)          (the tainted from the first clear)          (goal 2)        (later spec)
 ```
 
 | Part | Spec | Opens when |
 | --- | --- | --- |
 | Progress per character | [character-progress.md](character-progress.md) | first: everything below is per character |
 | Timewarp (speed is fed, not free) | [time-magic.md](time-magic.md) | from the start; a sink that runs through the whole game |
-| The Bloodline (perks) | [perks.md](perks.md) | souls from the first kill; the page once a rank can be paid |
+| The Hunt (perks, the tainted, trophies) | [perks.md](perks.md) | the tainted from a tower's clear; the page with the first trophy |
 | The final boss and its face-off | [final-boss.md](final-boss.md) | the Needle is cleared |
 | The economy pass (drops, resource gain, pacing) | not written yet; see step 7 below | after the boss's mechanics exist |
 | Blood Moon and the Pentagram | not written yet | the final boss is beaten |
@@ -57,32 +75,36 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
    of 4x. This sets what "a
    night" means in real play, so the endgame's length can be sized against
    it. It is also the sink that never runs dry, beside the perks.
-3. **Souls and the Bloodline.** Demons as an enemy kind, souls on every
-   kill (through `earn`), the tree's data, prices and page. They change no
-   tower, and a test holds that from the first commit.
+3. **The tainted and the Hunt.** Tainted monsters in cleared towers, their
+   trophies, the tree's data, prices and page, hunting at the gate. They
+   change no climb through a new tower, and a test holds that from the first
+   commit.
 4. **The final boss's fight**: an attempt as a run of one room, the five
    phases on the tower rules' code, keystones, the enrage clock, the win
    and its record; forecasts learn it.
 5. **Its art and the face-off**: sprite, rig, effects, sounds, arena, tune,
    and the cutscene at the level the owner picks.
-6. **Meditation and the bot**: the boss goal and the souls goal; the bot
-   grinds the tree and attempts the boss; `npm run balance` gains the
+6. **Meditation and the bot**: the boss goal and the trophies goal; the bot
+   hunts, buys the tree and attempts the boss; `npm run balance` gains the
    endgame lines.
 7. **The economy pass**: the owner's planned rebalance of item drops and
    resource gain, to fix the climb's pacing, done once the endgame exists so
    it is tuned against the whole of prestige 0. Towers first (drops, gear
-   costs, gold), then the souls curve and perk prices (`perks.md`, B21) and
-   the boss's numbers, sized to real nights. Souls are kept apart from the
-   materials so this pass cannot break the tree.
-8. **Blood Moon last**, from its own spec. Until then, beating the boss
-   records the win and shows that the Blood Moon has begun, and nothing more.
+   costs, gold), then the taint chances and perk prices (`perks.md`, P29)
+   and the boss's numbers, sized to real nights. Trophies are kept apart
+   from the materials so this pass cannot break the tree.
+8. **Blood Moon last**, from its own spec, written from the owner's design
+   page. Until then, beating the boss records the win and shows that the
+   Blood Moon has begun, and nothing more.
 
 ## Rules that hold across all of it
 
 - Nothing in the endgame changes the climb through towers I to V. The
   pacing test (`src/game/balance.test.ts`) and `npm run balance`'s tower
-  times stay as they are: souls are earned during the climb, but perks act
-  only against demons, and the boss opens after the Needle.
+  times stay as they are: the tainted only appear in towers already
+  cleared, perks act only against them, and the boss opens after the
+  Needle. (Farming a cleared tower meets the tainted, so the bot's farm
+  trips are measured, `perks.md` P28.)
 - Every goal is a **character's**: each character clears its own towers,
   maxes its own perks and beats the boss itself. Nothing is shared between
   characters (owner, 2026-12-07). Only the account record
@@ -106,23 +128,28 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
   endgame is sized against that. *Recommendation:* the bot goes from
   clearing the Needle to beating the final boss in about **a week of
   nights** of real time:
-  - the first Bloodline ranks are already bought before the Needle falls,
+  - the first perk ranks are already bought before the Needle falls,
     so the grind starts with progress;
   - each night brings a keystone or a good run of ranks, so each night has
     a clear target;
-  - the night's choices are which branch of the tree to push and how much
-    of the surplus to burn on speed instead ([perks.md](perks.md)). That is
-    the choosing for an idle player;
+  - the night's choices are which monster to hunt for which perk, whether
+    to hunt or farm gear, and how much of the surplus to burn on speed
+    instead ([perks.md](perks.md)). That is the choosing for an idle
+    player;
   - the boss's first win is possible before the tree is full, around
     night 5 or 6 for a player who picks well
     ([final-boss.md](final-boss.md), F16).
 
   Perk prices and the boss's numbers are sized to this once the owner
   agrees on the number of nights and the rift's numbers are set.
-- **Q2. Is the Blood Moon a reset (a prestige), or a new stage on top of
-  the same climber?** Perks are kept either way (the owner, 2026-12-08). For
-  the rest, it belongs in the Blood Moon spec. *Working assumption:*
-  everything bought in prestige 0 is kept until that spec says otherwise.
+- **Q2. The Blood Moon is a reset.** The owner's design page has it a true
+  prestige: levels, gear, gold and tower clears start over; Moonsworn, the
+  Pentagram, its stones and dust are kept. Perks are kept too (the owner,
+  2026-12-08). Parts of that page predate the gear rework (item kinds, skill
+  rows, save version 9) and are rewritten in its spec.
+- **Q5. The Blood Moon cutscene moves.** The design page plays it after the
+  Needle's first clear; with the final boss between, it plays after the
+  boss's win ([final-boss.md](final-boss.md), F22). *Recommendation:* yes.
 - **Q3. Which character's win starts the Blood Moon?** Each character
   beats the boss on its own. Does the first win by any character start the
   Blood Moon for the account, or does each character have its own Blood
@@ -161,3 +188,7 @@ towers I–V  ──►  the grind: gear to the top, perks  ──►  final bos
 - 2026-12-08: the Bloodline (perks as a tree, bought with souls, against
   demons only), the face-off and the boss goal in meditation; the building
   order gains the economy pass. Mockups in `docs/designs/final-boss/`.
+- 2026-12-08: the story set against the owner's Blood Moon design: the
+  towers are a seal, the tainted leak through cleared towers and drop
+  trophies, the Hunt is bought with them, the thing beneath is fought on the
+  Needle's summit, and its win plays the Blood Moon cutscene.
