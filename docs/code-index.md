@@ -608,7 +608,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **final-boss.md**: The final boss
 - **idle.md**: Time away: full earnings for a while, then fading, then none
 - **meditation-path.md**: Meditation: the path
-- **perks.md**: Perks: the Bloodline
+- **perks.md**: Perks: the Hunt
 - **time-magic.md**: Timewarp: speed is fed, not free
 
 ## docs/designs/meditation-planner/
