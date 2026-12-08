@@ -84,19 +84,23 @@ move its lasting rules into this file and `README.md`.
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
-- `npm run audit` (`npm run balance -- --meditate only`; `--meditate on`
-  adds it to the full report) runs meditation's own planner
-  (`searchUpgrades`, without the points search) at every tower's door, two
-  thirds up and its top, on the bot's first two journeys a class, for
-  depth and XP a minute (`--meditate-goals`), and tallies over them, per
-  upgrade, how often meditation put it first of its kind (skills, gear,
-  tiers) or in its top three, what came ahead of it, and its gain pooled
-  over every checkpoint (`src/game/audit.ts`). It warns about an upgrade
-  never picked for any goal, and one whose pooled gain cannot be told from
-  nothing. Read the tables for patterns: one checkpoint is one luck. About
-  16 minutes on four cores; `--meditate-scale 0.5` halves it,
-  `--class`, `--meditate-seeds` narrow it. Run it after changing skill,
-  gear or price numbers.
+- `npm run usefulness` is the usefulness suite, apart from pacing
+  (`docs/specs/usefulness.md`): does everything a climber can buy have a
+  use somewhere? Balance here is not everything worth the same (the owner's
+  definition) but every option having some situation, however rare, where
+  buying it is sound. It weighs every option (points in each stat, skill
+  ranks three at a time, every alteration, each gear line through its band,
+  each tier) with meditation's maths (paired climbs, `gainOver`, `waitFor`)
+  in many situations: every tower's door, two thirds up and top along the
+  bot's journeys, the points as played and leaning half into each stat,
+  every goal, and with the skill points unspent. An option has a use where
+  it gains surely more than nothing and nothing of its kind gains surely
+  more for no more wait. It reports where and why each has one, and fails
+  (exit 1) on an option with a use nowhere (redundant) or that does nothing
+  (inert). `--set` lays a tuning set over the dials, `--json` and
+  `--compare` show what moved; `--class`, `--floors`, `--leans`, `--goals`
+  narrow a run. Run it after changing skill, gear, stat or price numbers,
+  and log its findings in `ISSUES.md`.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its

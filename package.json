@@ -10,7 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "balance": "node scripts/balance.cjs",
-    "audit": "node scripts/balance.cjs --meditate only",
+    "usefulness": "node scripts/usefulness.cjs",
     "metrics": "node scripts/metrics/metrics.cjs build",
     "metrics:run": "node scripts/metrics/metrics.cjs run",
     "lint": "oxlint src scripts && node scripts/code-index.cjs --check",

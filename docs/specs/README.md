@@ -61,3 +61,5 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   each tower's materials, needed for the final boss.
 - [final-boss.md](final-boss.md): the final boss after the Needle, five
   phases, beaten with perks; a win starts the Blood Moon.
+- [usefulness.md](usefulness.md): the usefulness suite. Does everything a
+  climber can buy have a use somewhere? Separate from pacing.
