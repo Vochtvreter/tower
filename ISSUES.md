@@ -284,17 +284,48 @@ waiting for a rank that will take it. What is left:
 The bot moves on the moment it clears a tower and never farms on purpose;
 a player who farms will be ahead of all of this.
 
-## At 4x, all five towers fit in one night
+## The towers are over in a day or two of real play
 
-Found 2026-12-07, while sizing the endgame (`docs/specs/endgame.md`, Q1).
-The balance bot climbs the five towers in about 82 + 161 + 277 + 431 + 434
-minutes at 1x (the Knight's figures above), about 23 hours, so about 6
-hours at 4x. A tab left open keeps climbing in the background, so one
-night of idling at 4x (about 32 hours of 1x play) covers the whole climb.
-The bot never farms on purpose and a player is slower, but prestige 0's
-first goal may be shorter than intended for an idle player. Not a bug.
-`docs/specs/time-magic.md` makes 2x and 4x something bought, which changes
-this; check the towers' real time again once that is built.
+Measured 2026-12-09 with `scripts/calendar.cjs`, which plays the towers on a
+real calendar for kinds of player (the bot buys while the player is at the
+game; away, the climber climbs alone on the away rule). Days from the first
+session to the Needle's clear, both classes, 3 seeds: at the game all day
+with the rift fed, the same day (6 to 7.5 hours at the game); five check-ins
+a day with the tab open, 1.2 to 1.4 days (2.0 to 2.4 without the rift);
+twice a day, 3.5 days (5 to 5.5); 45 minutes a day with the game closed
+otherwise, 8 to 9 days (29 to 35 without the rift). The towers are 21 to 26
+game hours and the rift, fed, runs a present player at about 3.5 times 1x.
+Short for an idle game, and the rift decides nearly all of it for anyone who
+closes the tab. `docs/specs/pacing.md` proposes a length and the order to
+get there; a prices-only stretch to about 90 game hours clears on every seed
+(`docs/specs/pacing-stretch.json`) but makes every wall four to seven times
+as long. Halving the rift's fills barely slows it (on the stretched towers
+the Spellwright started 52 warps against 50 to 58): soothing keeps the gauge
+moving.
+
+Also found with it:
+
+- **The Knight has about 16 things to buy in all of the Needle** (5 or 6
+  levels, 3 or 4 trainings, 5 to 7 gear ranks) in 7.4 game hours, against 49
+  in the Spire's 1.8: his Needle band was bought during the Ziggurat's boss
+  farm (see "Boss floors weigh more since tiers"). The Spellwright has about
+  29.
+- **The longest wait for one floor** (first reaching it to first reaching
+  the next, or the clear) is 0.4, 1.0, 1.6, 4.6 and 4.1 game hours in the
+  Knight's five towers (26% to 72% of the climb to the clear) and 0.5, 0.8,
+  1.0, 1.8 and 1.9 in the Spellwright's (29% to 39%), nearly always from the
+  boss floor or the one under it.
+
+## The first twenty minutes are thin
+
+Measured 2026-12-09: a new climber at 1x, the bot buying at every gate, gate
+waits counted, three seeds a class. Level 2 comes at minute 3, the first
+training at minute 6 to 9, the first gear rank at minute 10 to 19 and level
+3 at minute 13 to 21: four or five purchases in twenty minutes, and usually
+nothing between minute 8 and minute 15. Gear is the system with the most to
+buy and a new player does not meet it until the first session is half over
+(see also "A new climber can wait many climbs for a first material" above).
+The starting warp hides it for a player who uses it at once.
 
 ## Luck does not speed the climb
 

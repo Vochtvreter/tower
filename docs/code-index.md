@@ -32,6 +32,7 @@ and search for `export … <name>`.
 | The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
 | Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
 | Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
+| Pacing in real time: days by kind of player | `scripts/calendar.cjs` + `scripts/calendar.ts`, `docs/specs/pacing.md` |
 | Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
 | Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
 
@@ -530,8 +531,12 @@ Tools run from the command line.
 
 - **balance.cjs** (196 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench.cjs** (214 lines): Plays the built game in a real browser and measures how hard it works.
+- **calendar.cjs** (129 lines): Plays the five towers on a real calendar, for kinds of player: how many days each tower takes someone who is at the game all day, who checks in a few times a day with the tab left open, or who plays one sitting a day.
+- **calendar.ts** (228 lines): The towers on a real calendar (docs/specs/pacing.md), loaded by scripts/calendar.cjs.
+  - Exports: `PLAYERS`, `playCalendar`
+  - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (274 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (275 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`
@@ -608,6 +613,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **final-boss.md**: The final boss
 - **idle.md**: Time away: full earnings for a while, then fading, then none
 - **meditation-path.md**: Meditation: the path
+- **pacing.md**: Pacing: how long the game lasts, and what a day of it feels like
 - **perks.md**: Perks: the endgame grind
 - **time-magic.md**: Timewarp: speed is fed, not free
 

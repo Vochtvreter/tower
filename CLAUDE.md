@@ -84,6 +84,15 @@ move its lasting rules into this file and `README.md`.
   before a balance change and pass `--compare before.json` after it. Takes
   about two minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
+- `node scripts/calendar.cjs` plays the towers on a real calendar, which
+  `npm run balance` does not: the days each tower takes a player at the game
+  all day, one who checks in a few times a day with the tab open, and one
+  who plays one sitting a day (`PLAYERS` in `scripts/calendar.ts`), with the
+  away rule and the rift's warps counted. `--towers` adds each tower's game
+  hours, what was bought in it and the longest wait for a floor; `--set`
+  takes a tuning set. `docs/specs/pacing.md` holds its figures and the
+  targets; rerun it after anything that changes the pacing, the rift or the
+  away window.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its
