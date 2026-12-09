@@ -569,3 +569,20 @@ with S2, not after it.
   Needle's 15 hours, luck alone leaves one gap of 45 minutes. The towers
   run long now (the Beacon about 6 hours, the Needle 16 to 18) and are
   sized again next.
+- 2026-12-09: the towers sized again after the longer bands, by enemy
+  numbers and no experience (levels a tower are as they were: 5, 7, 4, 7,
+  4 for the Knight and 6, 6, 4, 9, 5 for the Spellwright). The Beacon's
+  blows are softer (`power` 0.72), the Ziggurat's and the Needle's enemies
+  have a little less health (`hp` 1.17 and 1.61), the Spellwright's last
+  band is a little bigger (3.6). `npm run balance`, 12 seeds: Knight 98,
+  210, 344, 617, 877 minutes (35.8 h), Spellwright 102, 179, 343, 618, 948
+  (36.5 h); every seed clears. Longest stretch with nothing new, typical
+  seed, last three towers: Knight 44, 54, 50 minutes (86, 102, 111
+  before), Spellwright 26, 33, 44 (up to 82 before); no tower is over the
+  60 line. **One rule fails**: the Knight's Beacon spends 41% of a typical
+  climb on one floor (line 40%; 39% before, on the same lump). Nine ways
+  to move it from the tower's dials left it between 37% and 47%
+  (`ISSUES.md`); it wants the Beacon's elite rooms looked at, not its
+  numbers. R2 and the quiet half of R3 are met; R3's 30% is not, for any
+  tower's worst seeds. Not rerun: the calendar (`scripts/calendar.cjs`);
+  the game is about an hour longer in all than when it was last run.

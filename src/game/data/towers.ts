@@ -374,9 +374,9 @@ export interface TowerTune {
  */
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   fangs: { hp: 0.85 },
-  beacon: { hp: 1.0, power: 0.78, xp: 0.55, elite: 0.72, rise: 0.19 },
-  ziggurat: { hp: 1.2, power: 0.95, xp: 0.65 },
-  needle: { hp: 1.68, power: 0.7, xp: 0.345, elite: 0.72, rise: 0.03 },
+  beacon: { hp: 1.0, power: 0.72, xp: 0.55, elite: 0.72, rise: 0.19 },
+  ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },
+  needle: { hp: 1.61, power: 0.7, xp: 0.345, elite: 0.72, rise: 0.03 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, ...TOWER_TUNE_SET[t.id] }]),

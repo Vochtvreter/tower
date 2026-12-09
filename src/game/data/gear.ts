@@ -149,7 +149,7 @@ export let BAND_SIZE_SOFT = 1.4;
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
   knight: [2.73, 2.9, 2.15, 2.25, 2.9],
-  spellwright: [2.5, 2.3, 3.1, 2.6, 3.5],
+  spellwright: [2.5, 2.3, 3.1, 2.6, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from

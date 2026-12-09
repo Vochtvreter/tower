@@ -122,31 +122,30 @@ that leaves open:
   game with found items and levels past 100. Their figures need taking
   again before any of them is acted on.
 
-## Boss farms are long, and gear stops partway up the Needle
+## Boss farms are long
 
 A piece's lines stop at the top of its tier's band, and two of a tower's
 boss drops raise it a tier (`TIER_BOSS`). The bot farms each tower's boss
 after the clear until every piece has its tier (`FARM_SECONDS` at most).
-`npm run balance`, 12 seeds a class, 2026-12-09 (after the pacing retune):
+`npm run balance`, 12 seeds a class, 2026-12-09 (after the longer bands):
 
-- The farm takes (medians) the Knight 21, 38, 102 and 123 minutes in towers
-  I to IV and the Spellwright 26, 34, 72 and 73: a sixth to a third of the
-  tower, spent on one fight over and over. Fewer drops needed, or a drop
-  from the tower's elites as well, would shorten it; the tower's length
-  would then have to come from somewhere else.
-- While it farms tower k the bot has the next band open and pays for part
-  of it with tower k's materials (`UP_PAY` 3 to 1): the Knight enters the
-  Beacon with 11 to 13 of its 35 ranks bought and takes its first seven
-  floors in a minute each (see "The Knight's Beacon and the Needle still
-  lump"). A player who pushes on without farming plays a different curve;
-  nothing measures that yet.
-- Gear stops growing partway up the Needle. At tier 4 a piece's lines stop
-  at rank 25, the top of the Needle's band, and the ranks past it need
-  Ascended, which costs the Needle's own boss drop. The Knight buys about
-  19 ranks in the Needle and the Spellwright about 25, then nothing; both
-  end it holding about 3.5 million gold (60% and 77% of what the Needle
-  paid them was spent). The spec's step 4 is to open the ranks past the
-  last band with something found in the Needle.
+- The farm takes (medians) the Knight 18, 26, 96 and 139 minutes in towers
+  I to IV and the Spellwright 29, 38, 70 and 90: a sixth to a quarter of
+  the tower, spent on one fight over and over. The first clear often comes
+  on a lucky climb, so the five kills after it can take twenty climbs.
+  Since an earlier tower's materials pay a later band at ten to one
+  (`UP_PAY`), little is bought in the farm but the band's last ranks and
+  the three tiers: the longest stretch with nothing new, the farm counted,
+  is about 40 minutes in the Knight's Beacon and Ziggurat against 30 on the
+  way up. Fewer drops needed (`TIER_BOSS` 1), or a drop from the tower's
+  elites as well, would shorten it; the tower's length would then have to
+  come from somewhere else.
+- A player who pushes on without farming plays a different curve; nothing
+  measures that yet.
+- The ranks past the last band need Ascended, which costs the Needle's own
+  boss drop, so they are bought after the Needle is cleared. The Needle's
+  own band (10 ranks a line) now lasts to about its clear: 60 to 64 ranks
+  are bought on the way up.
 - `balance.test.ts` counts the farm apart, and lets a boss farm run out
   with a piece short of its tier (it did for the Knight's Ziggurat in about
   one seed in ten before the retune; not measured since).
@@ -177,13 +176,19 @@ longer runs (see the first entry).
 ## Where each resource runs short, and where it still piles up
 
 2026-12-09: the pacing retune sized `MAT_YIELD` and `BAND_GOLD` for towers
-III to V again, from what the bot gathers at each tower's new length. Gold
-spent of what each tower paid (12 seeds, medians): Knight 71%, 103%, 90%,
-89%, 62%; Spellwright 92%, 98%, 99%, 86%, 74%. Both hold about 3.5 million
-at the Needle's end, with every line at its tier's cap (see "Boss farms are
-long, and gear stops partway up the Needle"). The tallies below (what stops
-each purchase, rares, boss drops) were not taken again: rerun them before
-acting on any.
+III to V again, from what the bot gathers at each tower's new length; the
+longer bands and `UP_PAY` at ten to one came after, with the band prices
+left as they were. Gold spent of what each tower paid (12 seeds, medians):
+Knight 58%, 85%, 65%, 60%, 79%; Spellwright 55%, 87%, 77%, 71%, 77%. The
+Knight holds 4.3 million at the Needle's end and the Spellwright 5.0
+million, with nothing but the ranks past the last band to spend it on:
+gold piles up in the last three towers and `BAND_GOLD` there wants sizing
+again. Each band is bought out at 91% to 102% of the way to its tower's
+clear, so the materials are about right. What an earlier tower leaves over
+no longer buys much of a later band; the rift takes it (the bot feeds it
+350 to 450 materials over the five towers when asked, for two warps). The
+tallies below (what stops each purchase, rares, boss drops) were not taken
+again: rerun them before acting on any.
 
 Measured 2026-12-07, after capstone rares (`CAP_RARES`), each rare monster's
 own rate (`RARE_EVERY`) and gold per class (`BAND_GOLD`): the bot plays all
@@ -207,13 +212,13 @@ waiting for a rank that will take it. What is left:
   She kills more of each rare monster than the Knight (Lockets 7 to 9 to his
   6 to 8, Sun Discs 11 to his 7), and her lines wait on materials, so a rare
   stops her at under 3% of gates after the Fangs. They are spent later (an
-  earlier tower's rare pays a later band at `UP_PAY` to one, and the ranks
+  earlier tower's rare pays a later band at `UP_PAY` to one, ten now, and the ranks
   past the last band take 21 Fallen Stars a class), but in the Beacon and
   the Ziggurat she has no reason to farm one. Rares are per monster, not per
   class; a per-class `CAP_RARES` would fix it.
 - **Wraith Lanterns pile up for the Spellwright in the Needle**: wraiths
-  hold its first two floors, about 13 Lanterns a climb-through, worth 4
-  Fallen Stars at 3 to 1.
+  hold its first two floors, about 13 Lanterns a climb-through, worth one
+  Fallen Star at ten to one: they are for the rift.
 - **Fallen Stars wait while gold holds the Knight back**: 11 dropped by the
   end of the farm, 8 spent; the next ones are for ranks 30, 35 and 40.
 - **The Knight's defense commons are not all spent** (Star Iron 54%, Grave
@@ -268,19 +273,29 @@ Also found with it:
   is spare. Doubling or tripling `WARP_BAND_FILL` added no warp for anyone,
   so the rift's numbers were left as they are.
 
-## Nothing new for an hour or more in the last three towers
+## The Needle still has gaps of three quarters of an hour
 
-`npm run balance`, 12 seeds a class, 2026-12-09: on a typical seed the
-longest stretch with no new floor, level or gear change is 86 game minutes
-in the Knight's Beacon (worst seed 103), 102 in his Ziggurat (109), 111 in
-his Needle (217), 72 in the Spellwright's Ziggurat (92) and 82 in her
-Needle (131). The line is 60 (`RULES.quietMinutes`). The longest wait for a
-new floor is 2.5 to 5.1 game hours on a typical seed of the Ziggurat and
-the Needle. The towers got longer by the retune and their purchases did
-not get more numerous: levels are 4 to 9 a tower, trainings 2 to 6, and a
-band is 35 ranks. More to buy late, in smaller steps (the spec's step 4:
-the ranks past the last band, skill ranks worth a point, levels that are
-smaller and come oftener), is what fills these.
+`npm run balance`, 12 seeds a class, 2026-12-09: the longest stretch with
+no new floor, level or gear change is, on a typical seed, 44, 54 and 50
+game minutes in the Knight's last three towers (worst seeds 62, 76, 108)
+and 26, 33 and 44 in the Spellwright's (42, 63, 58). It was 86, 102 and 111
+for the Knight and up to 82 for her before the bands got longer and
+`UP_PAY` dearer; the line is 60 (`RULES.quietMinutes`) and no tower's
+typical seed is over it. The longest wait for a new floor is 2.4 to 5 game
+hours on a typical seed of the Ziggurat and the Needle (line 6).
+
+What is left follows from the count. The Needle has about 85 things to buy
+or reach in 15 hours (62 ranks, 12 floors, 4 levels, 3 trainings), one
+every 10 minutes, and with luck in when they land the longest gap is about
+that times the log of the count: 45 minutes. More ranks did not help (9
+and 12 a line in the last two bands, 16 seeds), nor cheaper first ranks
+(`BAND_RISE` 3.5: the dry spot moved from the tower's bottom to its top),
+nor flatter drops (`DROP_BOTTOM` 0.7 or 0.8). Two things would: purchases
+that land evenly rather than by luck, and the first third of the Needle,
+where one material's monster (the Star Herald, Star Iron, three of the
+Knight's seven lines) only appears from floor 5 and a rank comes every
+half hour. The owner does not want more levels (2026-12-09), so levels
+are not the lever.
 
 ## The Knight's first ten minutes still have three-minute gaps
 
@@ -311,31 +326,33 @@ fighting points. Wisdom, by contrast, takes 1 to 10% off. Figures in
 `docs/wisdom-luck.md`. Not a bug: luck pays as gold a minute. But a player
 told luck means "more gold and drops" may expect it to help them climb.
 
-## The Knight's Beacon and the Needle still lump
+## The Knight's Beacon spends 41% of its climb on one floor
 
-`npm run balance`, 12 seeds a class, 2026-12-09: no tower's typical seed
-spends 40% of its climb on one floor (medians 27% to 39%; before the
-pacing retune the Knight's last three towers were at 51%, 67% and 49%),
-but the Knight's Beacon is at the line: 39% on 12 seeds and 41% on 24, with
-half its seeds past 40% (worst 51%). His Spire has 4 seeds of 12 past 40%
-on floor 11 and his Needle 5; the Spellwright's Beacon and Needle have
-worst seeds of 60% and 53%. The spec's line is 30% (R3); `RULES.wallShare`
-is still 40%.
+`npm run balance`, 12 seeds a class, 2026-12-09: **the wall rule fails**
+for the Knight's Beacon, at 41% of a typical climb on one floor (line 40%,
+`RULES.wallShare`; worst seed 81%, on floor 10). It was 39% on 12 seeds
+and 41% on 24 before the longer bands, so it has not moved: it sits on the
+line and luck decides the side. Every other tower's typical seed is at 24%
+to 36%. The Spellwright's Spire and Beacon have 4 or 5 seeds of 12 past
+40% (worst 49%). The spec's line is 30% (R3).
 
-Why, in the Knight's Beacon (minutes on each floor, 16 seeds from its
-door): he takes floors 1 to 7 in a minute each, since he arrives with a
-third of the Beacon's band bought (see "Boss farms are long"), so the tower
-is really its last four or five floors. On those he waits 30 to 130
-minutes at one floor and then takes the next one or two at once: he gains
-only 2 levels on the way to floor 12 (4 in the tower), and each is worth a
-floor or more. Tried from the door, none of which brought the biggest
-floor under 42%: a gentler slope (`rise` 0.16), a harder bottom with the
-same top (`hp` 1.26 to 1.42, `rise` 0.08 to 0.12; floors 3 to 8 then take
-time, but one floor still takes 100 to 260 minutes), more experience
-(`xp` 0.7), a bigger band with less experience, the sea mending less
-(`MEND_RATE` 0.03), lighter elites. Levels a fifth smaller with a third
-more of them gave 38%. So the lumps are the size of a level against the
-size of a floor, and want the spec's step 4, not the tower's numbers.
+Why: he takes the Beacon's first eight floors in his first three climbs
+(20 minutes), so the tower is floors 9 to 12 and the boss for him, in
+about 35 climbs of 9 minutes. Five stretches that share the time by luck
+give a biggest one of about 40%. He gains one level on the way from floor
+9 to 12.
+
+Tried from the door on 24 seeds, all between 37% and 47% (luck moves the
+figure by about 4): softer hits (`power` 0.72, kept), less health (`hp`
+0.94), lighter elites (`elite` 0.6 or 0.55), a bigger band
+(`band.knight.size.2` 2.3 or 2.5 with a smaller Fangs band), the sea
+mending less (`MEND_RATE` 0.03 or 0.04), a gentler slope (`rise` 0.15),
+and a tower that starts harder and rises gently to the same top (`hp` 1.35
+to 1.55, `rise` 0 to 0.05), which was the worst: then the elite on floor 8
+is the wall. Before the longer bands: more experience, a bigger band with
+less experience, levels a fifth smaller with a third more of them. What
+has not been tried is the rooms themselves: the elite rooms on floors 8
+and 11 and the boss are fixed steps that no tower dial spreads.
 
 ## An even split of stat points is always close to the best one
 
@@ -432,16 +449,16 @@ by tower:
 
 | Class | I | II | III | IV | V |
 | --- | --- | --- | --- | --- | --- |
-| Knight | 44%, 24% | 73%, 17% | 81%, 22% | 80%, 34% | 27%, 35% |
-| Spellwright | 54%, 20% | 84%, 21% | 52%, 37% | 84%, 28% | 43%, 49% |
+| Knight | 45%, 25% | 70%, 20% | 68%, 25% | 74%, 24% | 42%, 51% |
+| Spellwright | 54%, 20% | 82%, 17% | 51%, 42% | 76%, 27% | 44%, 53% |
 
 The warning line is 65% for levels; the spec's aim (S1) is levels at most
 half and gear at least 30%, which only the Needle and the Spellwright's
 Beacon meet. Before the pacing retune gear carried 2% to 12% of the
 Knight's last three towers (bought during the boss farm before). Skills are
-not measured yet. Levers: `BAND_SIZE` up with enemies to match, the growth
-a level gives down, and a band that is not bought before its tower starts
-(`UP_PAY`).
+not measured yet. Levers: `BAND_SIZE` up with enemies to match, and the
+growth a level gives down (not more levels: the owner wants them as often
+as they come now).
 
 ## The Needle's echoes lift every build more than they reshape it
 
