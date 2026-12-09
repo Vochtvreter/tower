@@ -189,7 +189,7 @@ export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
 }
 
-/** Echoes that are due land at part strength (`ECHO_SHARE`): part of the damage, stun, slow, ward or heal. */
+/** Echoes that are due land at `ECHO_SHARE` of the skill's strength (all of it in the game): its damage, stun, slow, ward or heal. */
 export function landEchoes(g: Game, run: Run, stats: HeroStats) {
   if (!run.echoes?.length) return;
   const due = run.echoes.filter((x) => x.at <= run.time);

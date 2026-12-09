@@ -43,8 +43,8 @@ const smooth = Array(12).fill(1 / 12);
 /** Journeys for every class, every tower, on a few seeds, that pass every rule unless changed. */
 function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
   return CLASS_IDS.flatMap((classId) =>
-    // Tower n takes 1.5 times as long as the one before, inside the pacing targets.
-    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.5 ** i * (1 + n / 50), smooth)) })),
+    // Tower n takes 1.7 times as long as the one before, inside the pacing targets.
+    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.7 ** i * (1 + n / 50), smooth)) })),
   );
 }
 

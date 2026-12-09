@@ -475,3 +475,50 @@ with S2, not after it.
   marathon 1.0 to 1.1 (17 to 18 hours at the game), engaged 1.4 to 1.5,
   casual 3 to 3.5, evening 5, sitdown 5. The towers are still 21 to 26 game
   hours; their length is step 6.
+- 2026-12-09: step 3 built, with step 6 and part of step 4, since none of
+  them could be judged alone. `npm run balance`, 12 seeds a class, before
+  and after (medians):
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Knight, minutes by tower | 106, 168, 304, 548, 427 (25.9 h) | 126, 202, 312, 591, 840 (34.5 h) |
+  | Spellwright, minutes by tower | 110, 173, 324, 366, 303 (21.3 h) | 115, 171, 332, 621, 888 (35.5 h) |
+  | Biggest floor, Knight | 25%, 29%, 51%, 67%, 49% | 28%, 27%, 38%, 32%, 30% |
+  | Biggest floor, Spellwright | 28%, 29%, 36%, 40%, 35% | 29%, 28%, 33%, 33%, 34% |
+  | Gear's share, Knight | 27%, 38%, 8%, 12%, 2% | 25%, 24%, 22%, 29%, 47% |
+  | Gear's share, Spellwright | 20%, 13%, 20%, -2%, 56% | 23%, 14%, 34%, 24%, 50% |
+  | Rules failed | 4 (walls) | 0 |
+
+  What was changed, and why:
+  - **The walls were a fight shape, not a price.** Past the second tower
+    enemy power outgrew a climber's health: a usual hit after armor took a
+    third to half of the Knight's health, so he lived by stuns and blocks
+    and died to two blows in a row, mostly at a boss, and only health was
+    worth a point. Each tower now has its own tuning (`TOWER_TUNE`: health,
+    power, experience, gold, its elites' blows, and a rise per floor); the
+    last three hit softer and the last two have more health, the Needle
+    starts where the Ziggurat ends, and a late elite has 1.5 times an
+    ordinary enemy's health, not 2.2. The bosses were resized to match.
+  - **The Knight was all armor.** His armor grew faster than anything
+    could hit through, which is what made his bosses a race against the
+    enrage. His levels and gear give less health and armor and more power.
+  - **Lengths** (L1, L3) come from each tower's experience and its band's
+    prices, sized from what the bot gathers at the target pace
+    (`MAT_YIELD`, `BAND_GOLD`, `BAND_SIZE` for towers III to V).
+    `RULES.towerHours`, `towerGrowth` (1.4), `quietMinutes` (60) and
+    `dryMinutes` (360) are the spec's now, and `balance.test.ts` is
+    re-pinned.
+  - **Echoes** are at full strength: at half the Needle's rule was too
+    slight to build around.
+  - Tried and dropped: a bash that calms only part of an enemy's fury, a
+    higher fury ceiling, points that crowd each other out in one stat,
+    tougher monsters with the same blows. None stopped all-health from
+    winning while a hit was a third of his health.
+
+  Still short: R3's 30% line (medians are 27% to 38%), R2 in feel (60 to
+  100 game minutes with nothing new in the last three towers, though there
+  is more than one purchase an hour), S1 (levels carry 68% to 88% of towers
+  II and IV, and the Knight's III), S6 (Ward Page's ranks). On the calendar
+  (2 seeds, rift fed): marathon 1.5 to 1.6 days and 27 to 31 hours at the
+  game, engaged 1.5 to 1.8, casual 4 to 5, one sitting a day 6 to 7. The
+  rift readies 2 to 4 warps in the set and wants sizing again for 35 hours.

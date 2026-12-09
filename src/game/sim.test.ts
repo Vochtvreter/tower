@@ -22,7 +22,9 @@ import {
   ELITE_COMMONS,
   ELITE_HP,
   ELITE_HP_FADE_FROM,
+  ELITE_HP_LATE,
   ELITE_HP_MIN,
+  ELITE_POWER,
   eliteHp,
   ENEMIES,
   ENEMY_HP_SPREAD,
@@ -30,6 +32,7 @@ import {
   enemySteps,
   FLOOR_HP_BASE,
   FLOOR_POWER_BASE,
+  FLOOR_POWER_GROWTH,
   floorDepth,
   GEAR_LINES,
   HIT_SIZE,
@@ -47,6 +50,7 @@ import {
   TOP_EASE_FLOORS,
   TOWER_MATS,
   TOWER_ORDER,
+  TOWER_TUNE,
   TOWERS,
   TWIN_FANGS,
   UP_PAY,
@@ -845,11 +849,12 @@ describe('towers', () => {
     for (const id of TOWER_ORDER) {
       const tower = TOWERS[id];
       const n = tower.floors.length;
-      // Past the late knee the towers were tuned without the ease.
+      // Past the late knee there is no ease: a floor is its depth's steps and the tower's rise.
       if (floorDepth(tower, n) > LATE_KNEE) {
-        expect(enemySteps(tower, n)).toBe(depthSteps(floorDepth(tower, n)));
+        expect(enemySteps(tower, n)).toBeCloseTo(depthSteps(floorDepth(tower, n)) + TOWER_TUNE[id].rise * (n - 1), 9);
         continue;
       }
+      expect(TOWER_TUNE[id].rise).toBe(0);
       const plain = (f: number) => depthSteps(floorDepth(tower, f + 1)) - depthSteps(floorDepth(tower, f));
       const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
       // Below the top floors, enemies grow by depth as usual; over them, by TOP_EASE of that, but still up.
@@ -868,13 +873,56 @@ describe('towers', () => {
     expect(hitSize(LATE_KNEE + 10)).toBeGreaterThan(HIT_SIZE * 1.5);
   });
 
-  it('open the towers in order, each overlapping the top of the one before', () => {
+  it('open the towers in order, each starting no more than a step past the top of the one before', () => {
     for (let i = 1; i < TOWER_ORDER.length; i++) {
       const tower = TOWERS[TOWER_ORDER[i]];
       const before = TOWERS[TOWER_ORDER[i - 1]];
       expect(tower.requires).toBe(before.id);
       expect(floorDepth(tower, 1)).toBeGreaterThan(floorDepth(before, 1));
-      expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length));
+      // The first three overlap; the last two start where the one before ended, and their softer hits do the easing.
+      expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length) + 2);
+    }
+  });
+
+  it("add a tower's rise floor by floor, and none on its first", () => {
+    try {
+      const plain = (f: number) => enemySteps(CROOKED_SPIRE, f);
+      const before = [1, 2, 6].map(plain);
+      applyTuning({ 'tower.crooked.rise': 0.25 });
+      expect(plain(1)).toBe(before[0]);
+      expect(plain(2)).toBeCloseTo(before[1] + 0.25, 9);
+      expect(plain(6)).toBeCloseTo(before[2] + 5 * 0.25, 9);
+    } finally {
+      resetTuning();
+    }
+  });
+
+  it("scale a tower's enemies by its tuning, and its elites' blows by `elite` besides", () => {
+    try {
+      applyTuning({ ENEMY_POWER_SPREAD: 0, 'tower.crooked.power': 0.8, 'tower.crooked.elite': 0.5 });
+      // Every enemy met over a few climbs: its power is the floor's, its own weight, the tower's, and for an elite the elite's.
+      let elites = 0;
+      let others = 0;
+      for (let seed = 1; seed <= 6 && (elites < 2 || others < 2); seed++) {
+        const g = climbing('knight', seed);
+        strengthen(g);
+        let last: unknown = null;
+        runUntil(g, (x) => {
+          const e = x.run!.enemy;
+          if (e && e !== last) {
+            last = e;
+            const base = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, enemySteps(CROOKED_SPIRE, x.run!.floor + 1)) * ENEMIES[e.type].power * 0.8;
+            if (e.elite) elites++;
+            else if (!e.boss) others++;
+            if (!e.boss) expect(e.power).toBeCloseTo(e.elite ? base * ELITE_POWER * 0.5 : base, 6);
+          }
+          return x.run!.phase === 'gate';
+        }, 900);
+      }
+      expect(elites).toBeGreaterThan(0);
+      expect(others).toBeGreaterThan(0);
+    } finally {
+      resetTuning();
     }
   });
 
@@ -883,8 +931,9 @@ describe('towers', () => {
     expect(eliteHp(floorDepth(CROOKED_SPIRE, CROOKED_SPIRE.floors.length))).toBe(ELITE_HP);
     expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeLessThan(ELITE_HP);
     expect(eliteHp(floorDepth(TWIN_FANGS, 11))).toBeGreaterThan(ELITE_HP_MIN);
-    // Past the late knee elites are back to full weight: later towers keep the elites they were tuned with.
-    expect(eliteHp(LATE_KNEE + 1)).toBe(ELITE_HP);
+    // Past the late knee an elite is light: at full weight one was worth many floors of the gentle late growth.
+    expect(eliteHp(LATE_KNEE + 1)).toBe(ELITE_HP_LATE);
+    expect(ELITE_HP_LATE).toBeLessThan(ELITE_HP);
   });
 
   it('keep the second tower shut until the first is cleared', () => {

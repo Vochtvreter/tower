@@ -5,7 +5,7 @@
  */
 
 import { HIT_SIZE } from './classes';
-import { floorDepth, type TowerDef } from './towers';
+import { TOWER_TUNE, floorDepth, type TowerDef } from './towers';
 import type { ScalarDial } from './dials';
 
 export interface EnemyDef {
@@ -37,17 +37,17 @@ const ENEMY_DEFS = {
   crab: { id: 'crab', name: 'Brine Crab', hp: 1.3, power: 0.9, interval: 1.9, armor: [60, 10], xp: 1.4 },
   jelly: { id: 'jelly', name: 'Storm Jelly', hp: 0.7, power: 0.6, interval: 0.9, armor: [0, 0], xp: 1.1, venom: true },
   drowned: { id: 'drowned', name: 'Drowned Sailor', hp: 1.5, power: 1.2, interval: 2.3, armor: [0, 0], xp: 1.6 },
-  keeper: { id: 'keeper', name: 'The Lamp Keeper', hp: 4.2, power: 1.4, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
+  keeper: { id: 'keeper', name: 'The Lamp Keeper', hp: 2.3, power: 0.85, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
 
   scarab: { id: 'scarab', name: 'Gilded Scarab', hp: 0.9, power: 0.75, interval: 1.1, armor: [40, 10], xp: 1.3 },
   mummy: { id: 'mummy', name: 'Chained Mummy', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
   priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
-  king: { id: 'king', name: 'The Hanged King', hp: 3.0, power: 1.45, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+  king: { id: 'king', name: 'The Hanged King', hp: 2.6, power: 1.3, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 
   glass: { id: 'glass', name: 'Glass Shard', hp: 1.45, power: 1.0, interval: 1.6, armor: [80, 14], xp: 1.6 },
-  eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.6, interval: 2.0, armor: [0, 0], xp: 1.7 },
+  eye: { id: 'eye', name: 'Void Eye', hp: 0.8, power: 1.3, interval: 1.65, armor: [0, 0], xp: 1.7 },
   herald: { id: 'herald', name: 'Star Herald', hp: 1.5, power: 1.15, interval: 1.3, armor: [20, 3], xp: 1.7 },
-  eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 4.5, power: 1.4, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
+  eclipse: { id: 'eclipse', name: 'The Eclipse', hp: 3.0, power: 0.9, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 } satisfies Record<string, EnemyDef>;
 
 /** Every enemy's type. Tables that need an entry for every enemy are keyed by it. */
@@ -122,9 +122,13 @@ export function depthSteps(depth: number): number {
   return knee + (late - knee) * DEPTH_SOFTEN + (d - late) * LATE_SOFTEN;
 }
 
-/** Growth steps for enemies on a floor (1-based) of a tower: its depth's, eased over the tower's last floors. */
+/**
+ * Growth steps for enemies on a floor (1-based) of a tower: its depth's, plus
+ * the tower's own `rise` for every floor above the first, eased over the
+ * tower's last floors.
+ */
 export function enemySteps(tower: TowerDef, floor: number): number {
-  let steps = depthSteps(floorDepth(tower, floor));
+  let steps = depthSteps(floorDepth(tower, floor)) + (TOWER_TUNE[tower.id]?.rise ?? 0) * (floor - 1);
   // Each of the last floors grows by TOP_EASE of what it otherwise would. Past LATE_KNEE the late knee
   // eases everything instead, and the later towers were tuned without this.
   for (let f = Math.max(2, tower.floors.length - TOP_EASE_FLOORS + 1); f <= floor && floorDepth(tower, f) <= LATE_KNEE; f++) {
@@ -138,18 +142,24 @@ export function enemySteps(tower: TowerDef, floor: number): number {
  * same reason as the second knee, a fixed multiple would cost a deep climber
  * many more levels than a shallow one, so from depth `ELITE_HP_FADE_FROM` to
  * `LATE_KNEE` elites get a little lighter with every level of depth (Fang
- * Root, depth 19: 1.78). Past it the late knee eases everything instead, and
- * elites are back to full weight: the later towers were tuned with them.
+ * Root, depth 19: 1.78). Past it an elite is `ELITE_HP_LATE` of an ordinary
+ * enemy.
  */
 export let ELITE_HP = 2.2;
 export let ELITE_HP_FADE_FROM = 12;
 export let ELITE_HP_FADE = 0.06;
 export let ELITE_HP_MIN = 1.5;
 export let ELITE_POWER = 1.25;
+/**
+ * An elite's health past `LATE_KNEE`, as a multiple of an ordinary enemy's.
+ * At the full `ELITE_HP` one elite was worth many floors of the gentle late
+ * growth, so a climber stood at one floor for half a tower; at this the
+ * floors of a late tower each take their share.
+ */
+export let ELITE_HP_LATE = 1.5;
 
 export function eliteHp(depth: number): number {
-  // Past LATE_KNEE the late knee eases everything instead, and the later towers were tuned with full elites.
-  if (depth > LATE_KNEE) return ELITE_HP;
+  if (depth > LATE_KNEE) return ELITE_HP_LATE;
   return Math.max(ELITE_HP_MIN, ELITE_HP - ELITE_HP_FADE * Math.max(0, depth - ELITE_HP_FADE_FROM));
 }
 /** How many growth steps a depth is worth for the experience and gold enemies give. */
@@ -192,6 +202,7 @@ export const ENEMY_DIALS: Record<string, ScalarDial> = {
   ELITE_HP_FADE: { family: 'enemy', get: () => ELITE_HP_FADE, set: (v) => (ELITE_HP_FADE = v) },
   ELITE_HP_MIN: { family: 'enemy', get: () => ELITE_HP_MIN, set: (v) => (ELITE_HP_MIN = v) },
   ELITE_POWER: { family: 'enemy', get: () => ELITE_POWER, set: (v) => (ELITE_POWER = v) },
+  ELITE_HP_LATE: { family: 'enemy', get: () => ELITE_HP_LATE, set: (v) => (ELITE_HP_LATE = v) },
   VENOM_SHARE: { family: 'enemy', get: () => VENOM_SHARE, set: (v) => (VENOM_SHARE = v) },
   VENOM_TIME: { family: 'enemy', get: () => VENOM_TIME, set: (v) => (VENOM_TIME = v) },
 

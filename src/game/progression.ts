@@ -41,7 +41,7 @@ import { BOON_IDS, STAT_IDS } from './types';
 export { CLASS_IDS };
 
 /** Game time a tower may take before a journey gives up on it. */
-export const TOWER_BUDGET_HOURS = 12;
+export const TOWER_BUDGET_HOURS = 30;
 
 /** The fastest game speed a player can pick (the 1x/2x/4x buttons): real time is game time over this. */
 export const TOP_SPEED = 4;
@@ -83,24 +83,25 @@ export const RULES = {
   /**
    * Pacing. On a typical seed, the longest stretch of a tower with nothing new for the player
    * (no new floor, level or gear change) may last this many
-   * game minutes, and the longest without a new floor this many...
+   * game minutes, and the longest without a new floor this many (docs/specs/pacing.md, R2 and
+   * R3: something to buy in every hour, and no floor waited on for six)...
    */
-  quietMinutes: 15,
-  dryMinutes: 60,
-  /** ...and every tower should take at least this many times as long as the one before it. */
-  towerGrowth: 1.1,
+  quietMinutes: 60,
+  dryMinutes: 360,
+  /** ...and every tower should take at least this many times as long as the one before it (L3). */
+  towerGrowth: 1.4,
   /**
-   * How long each tower should take the bot, in game hours at 1x, in `TOWER_ORDER`: the first
-   * within a few hours, all five over a few days of play that is not all active. Players are
-   * slower than the bot, which knows what it wants, so these are for an efficient player.
-   * Towers past the end of the list are held to the growth rule only.
+   * How long each tower should take the bot, in game hours at 1x, in `TOWER_ORDER`: about 2, 3,
+   * 5, 10 and 15 (docs/specs/pacing.md, L1), the first one sitting and all five about 35 hours.
+   * Players are slower than the bot, which knows what it wants, so these are for an efficient
+   * player. Towers past the end of the list are held to the growth rule only.
    */
   towerHours: [
     [1.5, 3],
     [2, 4.5],
-    [3, 7],
-    [4.5, 10],
-    [6, 14],
+    [4, 7],
+    [8, 12.5],
+    [12, 19],
   ] as [number, number][],
   /** Gold should have a use: over a whole journey, at least this share of the gold earned gets spent. */
   goldUse: 0.25,

@@ -95,14 +95,16 @@ export interface LineDef {
 const SWIFT_WORTH = 1.75;
 /** Each class's seven lines over its three pieces. */
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
+  // The knight's damage is in his blade (Edge) and his shield and mending are modest, for the same reason his
+  // armor grows slowly (`CLASSES`): he should be worn down by a floor's fights, not only timed out by its boss.
   knight: [
-    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 13.9 } },
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 } },
     { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
     { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
-    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 } },
     { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
     { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
-    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 1.4 } },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 } },
   ],
   spellwright: [
     { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
@@ -133,8 +135,8 @@ export let BAND_SIZE_SOFT = 1.4;
  * as it ranks up (a test checks).
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 3.03, 1.7, 2.3, 1.28],
-  spellwright: [2.63, 2.3, 2.66, 1.45, 2.3],
+  knight: [2.73, 2.9, 2.15, 2.25, 2.9],
+  spellwright: [2.5, 2.3, 3.1, 2.6, 3.5],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -143,21 +145,24 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * against training.
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  knight: [30e3, 230e3, 500e3, 0.9e6, 2.2e6],
-  spellwright: [45e3, 350e3, 750e3, 2.2e6, 4.2e6],
+  knight: [40e3, 322e3, 650e3, 1.5e6, 5.6e6],
+  spellwright: [46e3, 295e3, 900e3, 3.2e6, 7.8e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
- * (measured with the bot). Rank prices are sized from these, per class.
+ * (measured with the bot, at the pace the tower is meant to take). Rank
+ * prices are sized from these, per class. Size them from a climb that went
+ * faster than meant and the band comes cheap, which makes the climb faster
+ * still.
  */
 export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
   knight: {
-    iron: 118, hide: 120, gel: 59, wick: 57, fang: 117, sinew: 110, granite: 85, pearl: 42,
-    shell: 72, stormgel: 44, scarab: 35, linen: 43, sunstone: 30, glass: 100, voidsilk: 75, stariron: 46,
+    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 60,
+    shell: 100, stormgel: 65, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
   },
   spellwright: {
-    iron: 166, hide: 163, gel: 85, wick: 88, fang: 149, sinew: 153, granite: 109, pearl: 55,
-    shell: 110, stormgel: 69, scarab: 327, linen: 287, sunstone: 163, glass: 218, voidsilk: 149, stariron: 110,
+    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 85,
+    shell: 135, stormgel: 90, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
   },
 };
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */

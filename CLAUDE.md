@@ -82,7 +82,7 @@ move its lasting rules into this file and `README.md`.
   and its gear carry. Prints a Markdown report and
   exits with 1 when a rule fails. Save the figures with `--json before.json`
   before a balance change and pass `--compare before.json` after it. Takes
-  about two minutes on four cores; `--sweep off` skips the point-split sweeps
+  about four minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
 - `node scripts/calendar.cjs` plays the towers on a real calendar, which
   `npm run balance` does not: the days each tower takes a player at the game
@@ -535,10 +535,25 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   top) enemies grow more gently per depth (`LATE_SOFTEN`) and so do the XP
   and gold they give (`rewardSteps`, `REWARD_SOFTEN`): gear bands can only
   step about 1.85x (`TIER_SCALE`), so without this levels
-  had to carry the late towers alone and ran past 300. A later tower's start
-  overlaps the last one's top by two or three depths (its `baseDepth`), which
-  is how a new tower starts fast and also the main knob for how long it
-  takes. The tower map and minimap draw any layout from that data; a new
+  had to carry the late towers alone and ran past 300. The Fangs and the
+  Beacon start two or three depths under the top of the tower before (its
+  `baseDepth`); the Ziggurat and the Needle start where the one before
+  ended. Each tower then has its own tuning (`TOWER_TUNE` in
+  `data/towers.ts`, dials `tower.<id>.<field>`): multipliers on its enemies'
+  health, power, XP and gold, `elite` on its elites' blows, and `rise`,
+  growth steps added per floor so a tower can start gently and end hard.
+  They set its length (about 2, 3, 5, 10 and 15 game hours:
+  `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
+  past the second tower enemy power outgrows a climber's health, and when a
+  usual hit after armor took a third to half of it, climbers lived by stuns
+  and blocks, died to two blows in a row, and every point belonged in
+  health. The last three towers hit softer for that, and the Ziggurat's and
+  the Needle's enemies have more health (a usual hit is about a quarter of
+  the bot's health there, an eighth in the first two), so fights last long
+  enough for kill speed to count and a spread beats every single stat. Past `LATE_KNEE` an elite has
+  `ELITE_HP_LATE` of an ordinary enemy's health, not the full `ELITE_HP`:
+  one elite was worth many floors of the gentle late growth and stood a
+  climber at one floor for half a tower. The tower map and minimap draw any layout from that data; a new
   tower is one entry in `TOWER_LIST` (`TOWERS` and `TOWER_ORDER` follow) and
   needs a theme (`TowerTheme`, a block in `styles.css`, its materials and
   painters in `SCENERY`, its rooms in `ROOM_SETS` (with its sign), its roof

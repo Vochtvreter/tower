@@ -48,8 +48,8 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
     crooked: ['health', 'power', 'armor', 'speed', 'health', 'power'],
     // Even: with speed shortening cooldowns less, the Beacon's and the Needle's best splits are even (tried from their doors).
     beacon: ['health', 'armor', 'power', 'speed'],
-    // Armor up, power given up: giving up speed instead costs him most of his hits and the climb.
-    ziggurat: ['armor', 'health', 'speed', 'armor', 'health', 'speed', 'armor', 'armor'],
+    // Health up, armor given up: his armor is the least of what he has, and health keeps him through the long fights.
+    ziggurat: ['health', 'power', 'speed', 'health', 'power', 'speed', 'health', 'health'],
     needle: ['health', 'armor', 'power', 'speed'],
   },
   spellwright: {

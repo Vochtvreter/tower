@@ -282,8 +282,8 @@ you shop.
     it is. The Character page marks what the scales do. Which lean works differs
     by class, and the wrong one is ruinous.
   - **Starless Needle, echoes.** Every skill on a cooldown fires again a
-    moment later at half strength (half the damage, stun, slow, ward or
-    heal), replayed in violet glass; Bulwark's block echoes as a glass shield
+    moment later at full strength (the same damage, stun, slow, ward or
+    heal again), replayed in violet glass; Bulwark's block echoes as a glass shield
     that halves the next hit.
 
   Rules are part of the simulation, so forecasts count them: the forecast in
@@ -339,17 +339,22 @@ two floors of every tower grow more gently still, so the top of a tower is a
 slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in three and a half, the Beacon in four, the
-Ziggurat in six and the Needle in seven, some twenty-two hours of climbing
-in all (these are the figures before the retune that follows the rework;
-see `ISSUES.md`). Past the second tower enemies and
-rewards both grow more gently per floor (`LATE_KNEE` in `src/game/data/enemies.ts`), so gear
-bands and levels can keep up. A new tower starts fast (it overlaps the
-top of the last one, so the first climb gets several floors in) before it
-slows again. The aim is the first tower within a few hours and all five over
-a few days of play that is not all active (`towerHours` in
-`src/game/progression.ts`; `npm run balance` warns when a tower falls outside
-it).
+about two hours, the Fangs in three, the Beacon in five and a half, the
+Ziggurat in ten and the Needle in fourteen or fifteen, some thirty-five hours
+of climbing in all, about the same for both classes. Past the second tower
+enemies and rewards both grow more gently per floor (`LATE_KNEE` in
+`src/game/data/enemies.ts`), so gear bands and levels can keep up, and each
+tower has its own tuning on top (`TOWER_TUNE` in `src/game/data/towers.ts`):
+the last three hit softer than the plain curve would have them, and the
+Ziggurat's and the Needle's enemies have more health, so their fights are
+long enough for every stat to count. A new
+tower starts fast (the Fangs and the Beacon overlap the top of the tower
+before, so the first climb gets several floors in) before it slows again.
+The aim is the first tower in one sitting and all five over a week or so of
+play that is not all active (`towerHours` in `src/game/progression.ts`;
+`npm run balance` warns when a tower falls outside it, and
+`node scripts/calendar.cjs` counts the days).
+
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded

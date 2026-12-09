@@ -91,7 +91,7 @@ function training(): Figure {
 /** An ordinary enemy of weight 1 on every floor of a tower, before its own multipliers and the luck of the roll. */
 function tower(id: string): Figure {
   const t = TOWERS[id];
-  const tune = TOWER_TUNE[id] ?? { hp: 1, power: 1, xp: 1, gold: 1 };
+  const tune = TOWER_TUNE[id] ?? { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0 };
   const goldRoll = GOLD_ROLL_MIN + GOLD_ROLL_SPAN / 2;
   const rows = t.floors.map((_, i) => {
     const floor = i + 1;

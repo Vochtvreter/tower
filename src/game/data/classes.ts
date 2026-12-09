@@ -42,7 +42,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     accent: '#ffb84a',
     base: { health: 180, armor: 12, power: 15, speed: 1.0 },
     // Power grows a quarter faster than it did with forms: the axe, the mace and crit forms gave him his damage.
-    growth: { health: 100, armor: 17, power: 12.5, speed: 0.085 },
+    // Health and armor grow less than they did (100 and 17): ordinary monsters could not hurt him then, only the
+    // enrage on an elite or a boss could stop him, and a tower was two or three floors he stood at.
+    growth: { health: 90, armor: 11, power: 12.5, speed: 0.085 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     pieces: {
       weapon: { name: "Knight's Sword", short: 'sword', looks: ['Tempered', 'Engraved', 'Jeweled', 'Drowned'], icon: 'sword' },

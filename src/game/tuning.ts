@@ -72,7 +72,7 @@ function build(): Dial[] {
 
   for (const id of TOWER_ORDER) {
     out.push(field(`tower.${id}.baseDepth`, 'tower', TOWERS[id], 'baseDepth'));
-    for (const k of ['hp', 'power', 'xp', 'gold'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
+    for (const k of ['hp', 'power', 'xp', 'gold', 'elite', 'rise'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
   }
 
   const numbers = skillNumbers() as Record<string, number>;
