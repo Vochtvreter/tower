@@ -6,7 +6,7 @@
  * with the game closed (nothing happens).
  */
 
-import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, spendWarp, step, tierOf } from '../src/game/sim';
+import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally } from '../src/game/bot';
 import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, TOWER_ORDER, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
@@ -215,6 +215,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
         towerSeconds += dt;
         if (present) active += real;
         spendWarp(g.save, hero(g), dt);
+        restRift(g.save, hero(g), dt);
         const best = progress().best;
         if (floorAt[best] === undefined) floorAt[best] = towerSeconds;
         if (progress().cleared && clearedAt === Infinity) clearedAt = towerSeconds;

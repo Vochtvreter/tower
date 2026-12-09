@@ -36,7 +36,7 @@ import {
 import type { PointId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
+import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
@@ -172,7 +172,7 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready} upgrades ready</span>}
           </button>
         ))}
-        <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'rift'))}>
+        <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
           <span class="upg-ico upg-tw-ico">
             <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
             {riftCalls(c) && <i class="upg-dot" aria-hidden="true" />}

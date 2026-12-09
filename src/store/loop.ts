@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, settleSpeed, spendWarp, step } from '../game/sim';
+import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step } from '../game/sim';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -18,7 +18,7 @@ import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
 import { backAtGate, markClimbStart, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
-import { notify, redrawFrame, redrawMissed } from './redraw';
+import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { watchTouches } from './tips';
@@ -95,6 +95,8 @@ function advance() {
         warpSpent();
       }
     }
+    // The rift's places rest in climbing time, warp or not; one that wakes may crave something.
+    if (!idle && restRift(game.save, hero(game), dt)) notifySoon();
     const after = game.run.phase;
     if (after !== before) {
       // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.

@@ -21,10 +21,13 @@ import { maxRank } from './gear';
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
  * 13: reforges became tiers. 14: wisdom and luck points (a climber without them has none).
  * 15: the rift (speed is earned with warps; `RIFT_SINCE`).
+ * 16: the rift craves only what is spare and rests after a craving (`SPARE_SINCE`).
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
 export const RIFT_SINCE = 15;
+/** The version from which the rift craves only what the gear can spare, and its places rest. */
+export const SPARE_SINCE = 16;
 
 /**
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
@@ -101,13 +104,11 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
 function repairCraving(k: unknown): Craving | null {
   if (!isObject(k)) return null;
   const o = k as Partial<Craving>;
-  if (typeof o.id !== 'string' || (o.id !== 'gold' && !MAT_NAME[o.id])) return null;
-  const kind = o.kind === 'hunger' || o.kind === 'gold' || o.kind === 'easy' ? o.kind : o.id === 'gold' ? 'gold' : 'easy';
-  const want = count(o.want, 1);
-  return { id: o.id, kind, want, fed: Math.min(want - 1, count(o.fed, 0)), fill: Math.min(100, count(o.fill, 1)) };
+  if (typeof o.id !== 'string' || !MAT_NAME[o.id]) return null;
+  return { id: o.id, want: count(o.want, 1), fill: Math.min(100, count(o.fill, 1)) };
 }
 
-/** The rift as saved, put right: whole warps within the most, a gauge in 0 to 100, cravings for things that exist, each once. */
+/** The rift as saved, put right: whole warps within the most, a gauge in 0 to 100, cravings for things that exist, each once, and no more places resting than there are. */
 function repairRift(raw: unknown, classId: ClassId): Character['rift'] {
   if (!isObject(raw)) return newRift(riftSeed(0, classId));
   const r = raw as Partial<Character['rift']>;
@@ -116,9 +117,10 @@ function repairRift(raw: unknown, classId: ClassId): Character['rift'] {
     const ok = repairCraving(k);
     if (ok && !cravings.some((x) => x.id === ok.id) && cravings.length < CRAVINGS) cravings.push(ok);
   }
+  const resting = (Array.isArray(r.resting) ? r.resting : []).filter((s) => typeof s === 'number' && Number.isFinite(s) && s > 0).slice(0, CRAVINGS - cravings.length);
   const running = typeof r.running === 'number' && Number.isFinite(r.running) && r.running > 0 ? Math.min(WARP_GAIN, r.running) : null;
   const gauge = typeof r.gauge === 'number' && Number.isFinite(r.gauge) ? Math.min(100, Math.max(0, r.gauge)) : 0;
-  return { gauge, warps: Math.min(WARP_MAX, count(r.warps, 0)), seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? r.seed >>> 0 : riftSeed(0, classId), cravings, running };
+  return { gauge, warps: Math.min(WARP_MAX, count(r.warps, 0)), seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? r.seed >>> 0 : riftSeed(0, classId), cravings, resting, running };
 }
 
 /**
@@ -144,6 +146,8 @@ export function migrateSave(raw: unknown): Save | null {
       chars[id].rift = newRift(riftSeed(typeof save.seed === 'number' ? save.seed : 0, id));
       chars[id].rift.warps = played ? Math.max(1, WARP_START) : WARP_START;
     }
+    // The rift craves only what is spare now: what it craved before is forgotten, and it names new cravings when next looked at.
+    if (save.version < SPARE_SINCE) chars[id].rift.cravings = [];
   }
   save.chars = chars as Record<ClassId, Character>;
   for (const c of Object.values(save.chars)) {

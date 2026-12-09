@@ -272,10 +272,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Speed: 1x is free; 2x and 4x only while a warp runs (`speedProblem`,
   `setSpeed` refuses the rest, and the loop falls back to 1x with
   `settleSpeed`). Warps come from the rift (`src/game/rift.ts`, numbers in
-  `data/rift.ts`, family 'rift'): it craves a share of what the climber
-  carries (`newCraving` is the craving rule's one owner, on the rift's own
-  seed with `randOf`, so a reload brings the same cravings), each craving
-  fed fills the gauge (`feedCraving`, `fillGauge`) and a full gauge readies
+  `data/rift.ts`, family 'rift'): it is a place for what is left over
+  (the owner's call), so it craves only what the gear can spare (`spareOf`:
+  held beyond `gearNeeds` in `gear.ts`, what the material's own band still
+  costs; `newCraving` is the craving rule's one owner, on the rift's own
+  seed with `randOf`, so a reload brings the same cravings). A craving
+  fills the gauge by the share of a band it is worth (`gaugeWorth`,
+  `WARP_BAND_FILL`, `WARP_WORTH` less per tower back) and its place then
+  rests in climbing time (`feedCraving`, `restRift`, `WARP_REST`), which
+  caps the gauge at one fill in about twelve hours however much is fed:
+  never make a warp something farming can loop. A full gauge readies
   a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
   beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
   idle gate or while the game is held); when spent, the game drops to 1x
@@ -287,8 +293,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   painted by `scripts/rift-art/timewarp.py` and `altar.py` into
   `src/ui/timewarp/`, a frame only when it changes and only while the page
   is open. The balance bot does not feed the rift unless asked
-  (`botFeedsRift`): feeding takes materials the gear could use, so the
-  report measures it beside the plain journeys.
+  (`botFeedsRift`): what is spare could still have paid for a later band
+  (`UP_PAY`), so the report measures it beside the plain journeys, and
+  `scripts/calendar.cjs` counts the warps each kind of player gets.
 - Time away (`docs/specs/idle.md`): a climber left alone earns in full for
   `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
   keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every

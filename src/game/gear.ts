@@ -209,6 +209,51 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step), rare, rares: isCapstone(rank) ? CAP_RARES : 0 };
 }
 
+/**
+ * What the whole band of a material's own tower costs a class in it: every
+ * rank of every line paid in it for a common, a capstone's rares for each
+ * line for a rare, every piece's tier for a boss drop.
+ */
+export function bandCost(classId: ClassId, mat: string): number {
+  const info = matInfo(mat);
+  if (!info) return 0;
+  if (info.kind === 'boss') return PIECES.length * TIER_BOSS;
+  if (info.kind === 'rare') return GEAR_LINES[classId].length * CAP_RARES;
+  const k = TOWER_ORDER.indexOf(info.towerId) + 1;
+  let n = 0;
+  for (const line of GEAR_LINES[classId]) {
+    for (let rank = BAND_RANKS * (k - 1) + 1; rank <= BAND_RANKS * k; rank++) {
+      const cost = rankCost(classId, line, rank);
+      if (cost.mat === mat) n += cost.n;
+    }
+  }
+  return n;
+}
+
+/**
+ * What the climber's gear still takes of each material in the material's
+ * own band: the ranks not yet bought there, their capstones' rares, and the
+ * tiers not yet raised. The ranks past the last band are left out (they
+ * have no end worth waiting for), and so is what another tower's material
+ * could stand in for. What is held beyond this is spare (`spareOf` in
+ * rift.ts).
+ */
+export function gearNeeds(c: Character): Record<string, number> {
+  const out: Record<string, number> = {};
+  const add = (mat: string, n: number) => {
+    if (n > 0) out[mat] = (out[mat] ?? 0) + n;
+  };
+  for (const line of GEAR_LINES[c.classId]) {
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= BAND_RANKS * BANDS; rank++) {
+      const cost = rankCost(c.classId, line, rank);
+      add(cost.mat, cost.n);
+      add(cost.rare, cost.rares);
+    }
+  }
+  for (const piece of PIECES) for (let tier = tierOf(c, piece) + 1; tier <= BANDS; tier++) add(tierCost(tier).mat, tierCost(tier).n);
+  return out;
+}
+
 /** How many towers are open: a band's ranks can only be bought once its tower is. */
 export function bandsOpen(save: Save): number {
   return TOWER_ORDER.filter((id) => {

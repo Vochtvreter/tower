@@ -208,8 +208,8 @@ function steps(reached: Record<number, FloorMark>, floors: number, total: number
 
 /**
  * A fresh climber of one class plays every tower in order. With `rift`, the
- * bot also feeds the rift (`feedRift`), which takes materials the gear could
- * use: the report sets those journeys beside the plain ones.
+ * bot also feeds the rift (`feedRift`), which takes materials a later band
+ * could still use: the report sets those journeys beside the plain ones.
  */
 export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER, rift = false): Journey {
   botFeedsRift(rift);
@@ -629,8 +629,8 @@ export interface LegSummary {
   gold: { earned: number; spent: number; held: number };
   /** Real minutes, median (game minutes in an older report that has none). */
   real: number;
-  /** What the rift readied and took: medians of warps started, gold fed and materials fed (all kinds together). */
-  rift: { warps: number; gold: number; mats: number };
+  /** What the rift readied and took: medians of warps started and materials fed (all kinds together). */
+  rift: { warps: number; mats: number };
   floors: FloorSummary[];
 }
 
@@ -664,7 +664,6 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         real: median(done.map((l) => l.leg.real ?? l.leg.minutes)),
         rift: {
           warps: median(done.map((l) => l.leg.rift?.warps ?? 0)),
-          gold: median(done.map((l) => l.leg.rift?.gold ?? 0)),
           mats: median(done.map((l) => Object.values(l.leg.rift?.mats ?? {}).reduce((a, b) => a + b, 0))),
         },
         firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),
@@ -918,16 +917,15 @@ function riftSection(plain: LegSummary[], fed: LegSummary[]): string[] {
       p ? `${fmt(p.minutes.median)} → ${fmt(r.minutes.median)}` : fmt(r.minutes.median),
       `${fmt(r.real)} (${r.minutes.median > 0 ? pct(r.real / r.minutes.median) : '-'})`,
       fmt(r.rift.warps, 1),
-      Math.round(r.rift.gold).toLocaleString('en'),
       fmt(r.rift.mats),
     ];
   });
   return [
     '## The rift',
     '',
-    `The first ${Math.max(0, ...fed.map((l) => l.seeds))} seeds again, with the bot feeding the rift every craving it can spare (materials of the towers behind it, never rares or boss drops, never gold) and running every warp at 4x as soon as it is ready. Game minutes against the plain journeys on all seeds (feeding takes what the gear could use), real minutes with the warps (and their share of the game minutes), warps started, and what was fed: medians.`,
+    `The first ${Math.max(0, ...fed.map((l) => l.seeds))} seeds again, with the bot feeding the rift every craving it shows (the rift craves only what the gear's own bands can spare) and running every warp at 4x as soon as it is ready. Game minutes against the plain journeys on all seeds (what is spare could still have paid for a later band), real minutes with the warps (and their share of the game minutes), warps started, and what was fed: medians.`,
     '',
-    table(['Tower', 'Class', 'Cleared', 'Game minutes (plain → fed)', 'Real minutes', 'Warps', 'Gold fed', 'Materials fed'], rows),
+    table(['Tower', 'Class', 'Cleared', 'Game minutes (plain → fed)', 'Real minutes', 'Warps', 'Materials fed'], rows),
     '',
   ];
 }

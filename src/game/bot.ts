@@ -12,22 +12,17 @@ import {
   allocate,
   beginClimb,
   buyRank,
-  cravingProblem,
   enterTower,
   feedCraving,
   hero,
-  heldFor,
   learn,
   levelUp,
-  matInfo,
   pointsOwned,
   rankUp,
-  soothe,
-  sootheCost,
-  sootheProblem,
   skillPoints,
   skillPointsInAll,
   skillRankProblem,
+  restRift,
   spendWarp,
   step,
   tierOf,
@@ -200,17 +195,17 @@ export function shop(g: Game): number {
 export interface RiftTally {
   /** Warps readied and started. */
   warps: number;
-  /** Gold and each material fed to it. */
-  gold: number;
+  /** Each material fed to it. */
   mats: Record<string, number>;
 }
 
 /**
  * Whether the bot feeds the rift (`feedRift`). Off by default: the game's
- * pacing is pinned and tuned in game time without it, as feeding takes
- * materials the gear could still use. The balance report turns it on for
- * the journeys that measure the rift (docs/specs/time-magic.md, R17). A
- * warp held is started either way; that changes only the real time.
+ * pacing is pinned and tuned in game time without it (what it takes is
+ * spare, but a spare material of an earlier tower could still have paid for
+ * a later band). The balance report turns it on for the journeys that
+ * measure the rift (docs/specs/time-magic.md, R17). A warp held is started
+ * either way; that changes only the real time.
  */
 let feedsRift = false;
 export function botFeedsRift(on: boolean) {
@@ -218,50 +213,22 @@ export function botFeedsRift(on: boolean) {
 }
 
 export function newRiftTally(): RiftTally {
-  return { warps: 0, gold: 0, mats: {} };
+  return { warps: 0, mats: {} };
 }
 
 /**
- * Feed the rift as a sensible player would, after the gear is bought: rares
- * and boss drops are never fed (the gear's capstones and tiers need every one),
- * and gold is kept for the gear and training. A craving is fed only in
- * full: an easy one (a share of a big stack) always, a hunger only for the
- * materials of a tower behind the one being climbed (whose band is done),
- * round and round. When nothing can be fed and every craving is stuck, it
- * soothes the top one (once a visit). Returns what was fed and paid.
+ * Feed the rift as a player would, after the gear is bought: every craving
+ * it shows, since it only craves what the gear can spare. Returns what was
+ * fed.
  */
 export function feedRift(g: Game, tally: RiftTally = newRiftTally()): RiftTally {
   const c = hero(g);
   topUpCravings(g.save, c);
-  const here = TOWER_ORDER.indexOf(g.run?.towerId ?? g.save.towerId);
-  const spare = (k: { id: string; kind: string }) => {
-    if (k.id === 'gold') return false;
-    const info = matInfo(k.id);
-    if (info?.kind === 'rare' || info?.kind === 'boss') return false;
-    return k.kind === 'easy' || TOWER_ORDER.indexOf(info?.towerId ?? '') < here;
-  };
-  const feedable = (i: number) => {
-    const k = c.rift.cravings[i];
-    return spare(k) && !cravingProblem(g.save, c, i) && heldFor(g.save, c, k.id) >= k.want - k.fed;
-  };
-  let fed = false;
-  for (let again = true; again; ) {
-    again = false;
-    for (let i = 0; i < c.rift.cravings.length; i++) {
-      if (!feedable(i)) continue;
-      const id = c.rift.cravings[i].id;
-      const given = feedCraving(g.save, c, i);
-      if (id === 'gold') tally.gold += given;
-      else tally.mats[id] = (tally.mats[id] ?? 0) + given;
-      fed ||= given > 0;
-      again = given > 0;
-      if (again) break;
-    }
-  }
-  // Every craving stuck on something it will not give: soothe the top one, once a visit, as a player would.
-  if (!fed && c.rift.cravings.length && !c.rift.cravings.some((_, i) => feedable(i)) && !sootheProblem(g.save, c)) {
-    tally.gold += sootheCost(g.save);
-    soothe(g.save, c);
+  while (c.rift.cravings.length) {
+    const id = c.rift.cravings[0].id;
+    const given = feedCraving(c, 0);
+    if (given <= 0) break;
+    tally.mats[id] = (tally.mats[id] ?? 0) + given;
   }
   return tally;
 }
@@ -354,6 +321,7 @@ export function autoplay(
     // Speed changes no outcome: the climb is the same, only the real time it takes is shorter.
     real += dt / g.save.speed;
     spendWarp(g.save, hero(g), dt);
+    restRift(g.save, hero(g), dt);
     if (progress.cleared && clearedAt === Infinity) clearedAt = t;
     if (reached[progress.best] === undefined) {
       reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };

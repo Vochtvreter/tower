@@ -288,25 +288,20 @@ a player who farms will be ahead of all of this.
 
 Measured 2026-12-09 with `scripts/calendar.cjs`, which plays the towers on a
 real calendar for kinds of player (the bot buys while the player is at the
-game; away, the climber climbs alone on the away rule). Days from the first
-session to the Needle's clear, both classes, 3 seeds: at the game all day
-with the rift fed, the same day (6 to 7.5 hours at the game); five check-ins
-a day with the tab open, 1.2 to 1.4 days (2.0 to 2.4 without the rift);
-twice a day, 3.5 days (5 to 5.5); 45 minutes a day with the game closed
-otherwise, 8 to 9 days (29 to 35 without the rift). The towers are 21 to 26
-game hours and the rift, fed, runs a present player at about 3.5 times 1x.
-Short for an idle game, and the rift decides nearly all of it for anyone who
-closes the tab. `docs/specs/pacing.md` proposes a length and the order to
-get there; a prices-only stretch to about 90 game hours clears on every seed
-(`docs/specs/pacing-stretch.json`) but makes every wall four to seven times
-as long. Halving the rift's fills barely slows it (on the stretched towers
-the Spellwright started 52 warps against 50 to 58): soothing keeps the gauge
-moving. The owner has since said these five towers are the first of five
-sets, that the rift should be an excess dump toward an occasional speed
-buff, and that time with the game closed should earn, capped or fading
-(the spec, "Settled by the owner"). With cravings that are dumps only and a
-quarter of the fills, the bot readies two warps in the five towers at the
-game and three or four checking in, and real time is about game time.
+game; away, the climber climbs alone on the away rule). The towers are 21
+to 26 game hours. Days from the first session to the Needle's clear, both
+classes, 3 seeds, since the rift was rebuilt as a dump for what is spare
+(it no longer decides the speed: 2 to 4 warps in the five towers): at the
+game all day, 1.1 to 1.3 days (19 to 23 hours at the game); five check-ins a
+day with the tab open, 1.5 to 1.6 days; twice a day, 4 to 4.5 days; one
+evening sitting with the tab open three hours after, 8 to 9 days; 45
+minutes a day with the game closed otherwise, about 30 days, since nothing
+is earned with the game closed. The owner has said these five towers are
+the first of five sets and that time with the game closed should earn,
+capped or fading. `docs/specs/pacing.md` has the targets (about 35 game
+hours for this set) and the order to get there; a prices-only stretch to
+about 90 game hours clears on every seed (`docs/specs/pacing-stretch.json`)
+but makes every wall four to seven times as long.
 
 Also found with it:
 

@@ -328,18 +328,35 @@ The towers are 21 to 26 game hours, so the last row is a warp about every
 day, the player at the game one in a long day, and the five towers take
 about as many real hours as game hours.
 
-*Proposed:* cravings are dumps only (no hungers, no gold cravings), a dump
-fills 3 to 5%, and a warp stays what it is (30 minutes at 4x, three held at
-most), so it is still worth saving for the right moment. Soothe stays as a
-way to swap a craving for a stack the player would rather keep. Two things
-the dials cannot do, to build with it:
+*Built (2026-12-09), and not as the table's last row.* Smaller fills alone
+left two holes. A dump was still a share of any stack, the current tower's
+too, which the gear wants. And the count of cravings, not the amount fed,
+filled the gauge, so a player willing to feed everything, or to farm an old
+tower for fodder, could still keep a warp running: a warp gains more game
+time than the farming for it costs. So:
 
-- **What counts as excess.** A dump asks for 10 to 35% of any stack of ten
-  or more, the current tower's too, which the gear still wants. The rift
-  should lean toward the materials of towers whose band is finished
-  (`newCraving`'s weights), so feeding it rarely costs a rank.
-- **The words.** The Timewarp page, the README and
-  [time-magic.md](time-magic.md) describe hungers as a target to farm.
+- The rift craves only what the gear can **spare**: what is held beyond what
+  the material's own band still costs. Feeding never takes a rank away.
+- A craving fills the gauge by **how much of a band it is worth** (a whole
+  band of one material is 30%), and a tower back counts a third.
+- A place **rests** after its craving is fed, 22.5 minutes of climbing for
+  each percent, so the gauge fills at most once in 12.5 hours of climbing.
+  No amount of farming beats that.
+
+Hungers, gold cravings and Soothe are gone. Measured (3 seeds a class, the
+bot feeding every craving; the first warp is the one a new climber is
+given):
+
+| Player | Warps started in the five towers | Hours at the game | Days |
+| --- | --- | --- | --- |
+| marathon | 2 to 3 | 19 to 23 (21 to 25 game hours) | 1.1 to 1.3 |
+| engaged | 3 | 3.3 to 3.8 | 1.5 to 1.6 |
+| casual | 3 to 4 | 2.1 to 2.5 | 4.0 to 4.5 |
+| evening | 2 | 4.3 to 4.5 | 8 to 9 |
+
+Real time is game time again, so the towers can be sized in game hours.
+The numbers (`WARP_BAND_FILL`, `WARP_FILL`, `WARP_REST`) are to be set
+again once the towers' lengths and prices are (they follow what is spare).
 
 Before this was settled, a third of the fills was tried with soothing left
 in, the window growing an hour a tower (S3, `--window 1`), on the stretched
@@ -448,3 +465,7 @@ with S2, not after it.
   to about 35 game hours, L5 added, S2 and S4 rewritten, the rift measured
   with dumps only and smaller fills, the order of work turned round (the
   rift and closed-game earnings first). Nothing built.
+- 2026-12-09: the owner gave full control of the game's numbers and code
+  for pacing. Step 1 built: the rift craves only what is spare, sized by its
+  band, and rests after ("The rift" above; [time-magic.md](time-magic.md),
+  R1b to R6b).

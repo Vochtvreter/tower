@@ -74,15 +74,11 @@ export interface Character {
   rift: Rift;
 }
 
-/** What the rift asks for: a material's id, or `'gold'`. */
-export type CravingKind = 'easy' | 'hunger' | 'gold';
+/** What the rift asks for: `want` of a material the climber can spare. */
 export interface Craving {
   id: string;
-  kind: CravingKind;
-  /** How much it asks for in all, and how much is fed so far. */
   want: number;
-  fed: number;
-  /** Percent of the gauge it fills once fed in full. */
+  /** Percent of the gauge it fills once fed. */
   fill: number;
 }
 
@@ -95,6 +91,8 @@ export interface Rift {
   /** The rift's own luck, stepped by `randOf`: cravings come from it, so a reload brings the same ones. */
   seed: number;
   cravings: Craving[];
+  /** Game seconds of climbing each resting place still waits before the rift craves there again (`restRift`). */
+  resting: number[];
   /** Game seconds the running warp still gains beyond 1x, or null when none runs. */
   running: number | null;
 }
@@ -140,7 +138,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 15;
+  version: 16;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

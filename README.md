@@ -183,15 +183,18 @@ you shop.
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
 - **Speed and the rift.** The game runs at 1x for free. 2x and 4x are
-  earned: on the Timewarp page a black hole craves a share of what you
-  carry, three things at a time. Mostly it asks for a dump of a big stack;
-  now and then it hungers for something you are short of (a target to farm),
-  or for gold. Each craving fed in full fills the gauge, and a full gauge
-  readies a **warp** in the hourglass (three can wait). Start one from the
-  top bar or the page: the game runs at 4x for 30 minutes, or switch to 2x
-  to make it last 90; 1x pauses it, and it burns only while the climb moves.
-  **Soothe** swaps the top craving for a share of your gold. Speed changes no outcome,
-  only how soon it comes: forecasts and meditation count in game time.
+  earned: on the Timewarp page a black hole craves what your gear can
+  spare, up to three things at a time. Spare is what you hold of a material
+  beyond what the ranks and tiers of its own tower still cost, so feeding
+  the rift never takes a rank away. Each craving fed fills the gauge by how
+  much of a band it was worth (an older tower's things count for less), and
+  its place then rests for a few hours of climbing, so the gauge fills at
+  most once in about twelve. A full gauge readies a **warp** in the
+  hourglass (three can wait). Start one from the top bar or the page: the
+  game runs at 4x for 30 minutes, or switch to 2x to make it last 90; 1x
+  pauses it, and it burns only while the climb moves. A warp is an
+  occasional treat, not the game's speed. Speed changes no outcome, only
+  how soon it comes: forecasts and meditation count in game time.
 - **Time away.** The climb goes on in a tab left open, but a climber left
   alone tires: for the first 2 hours away it earns in full, then less and
   less, and from 4 hours on it keeps climbing and earns nothing (experience,
