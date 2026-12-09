@@ -300,14 +300,24 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
   keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
-  kind of earning must too. The window is the climber's (`awayWindow(c)`),
-  for upgrades that lengthen it later. The simulation never reads the clock:
+  kind of earning must too. The window is the save's (`awayWindow(save)`)
+  and grows `AWAY_TOWER_HOURS` for each tower cleared. The simulation never reads the clock:
   `g.away` (real seconds since the player was last seen, never saved) is set
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
   luck only when the rate is under 1). The player is seen on any input and
   when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES`, the
-  notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought.
+  notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought. Time
+  the game did not play through (the page closed, or more than `MAX_AWAY`
+  between the loop's turns: a frozen tab, a sleeping computer) is paid as
+  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays a
+  few climbs on a copy of the save and pays their earnings for
+  `earningSeconds` of the stretch, with no floor reached and nothing for a
+  climber that never set out or has auto-climb off. The store knows how
+  long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
+  last saved and last saw the player; `settleClosed`, `settleGap` in
+  `store/away.ts`). So closing the game is never better or worse than
+  leaving it open: keep it that way.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end

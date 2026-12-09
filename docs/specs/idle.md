@@ -54,6 +54,21 @@ often to spend is worth more. Later, upgrades will make the window longer.
   close button and goes by itself after 10 seconds (owner).
 - **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
   that lengthen it can be added later without touching the earnings.
+  *Since 2026-12-09* it is the save's (`awayWindow(save)`) and grows
+  `AWAY_TOWER_HOURS` (1) for each tower cleared, full and cap alike
+  ([pacing.md](pacing.md), S3).
+- **A10 (Must, 2026-12-09)** Time the game did not play through earns as
+  time away (the owner: closed-tab time should earn, capped or with
+  diminishing returns; [pacing.md](pacing.md), S4). That is the page
+  closed, and any gap of more than ten minutes between the loop's turns (a
+  frozen tab, a sleeping computer). The climber is paid for the stretch by
+  A1's rule (`earningSeconds`), at the rate a few climbs played on a copy
+  of the save earn (`payAbsence`): experience, gold and drops. It reaches no
+  new floor, a climber that never set out or has auto-climb off is paid
+  nothing, and the rift's places rest through it. A stamp beside the save
+  holds when the game last saved and last saw the player, so time alone
+  before the game closed counts toward the window. The notice (A6) shows
+  what it brought.
 - **A8 (Should)** The numbers are dials (family `away`), so the tuning
   suite and the dials page show them.
 - **A9 (Should)** Being away never changes how a climb plays apart from what
@@ -114,10 +129,7 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   window is counted in real time. *Recommendation:* leave it; a warp is
   for play.
 - **Q3.** Time with the game closed. *Answered by the owner, 2026-12-09:* it
-  should earn, capped or with diminishing returns. [pacing.md](pacing.md)
-  (S4, Q4) proposes the same window and `earnRate` as a tab left open, paid
-  on loading from what the last climbs brought. Not built: the README still
-  lists offline progress as left out.
+  should earn, capped or with diminishing returns. Built as A10.
 
 ## Progress log
 
@@ -130,3 +142,9 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   CLAUDE.md. Measured above; checked in the built game with a skewed clock
   (notice after 3 h away, gone after 10 s, none after 5 minutes). Left:
   idle upgrades that lengthen the window (Q1).
+- 2026-12-09: A10 built (time the game did not play through is paid as time
+  away) and the window grows an hour for each tower cleared (A7). On the
+  calendar (`scripts/calendar.cjs`, 3 seeds a class), the player with one
+  45-minute sitting a day and the game closed otherwise clears the five
+  towers in 5 days, where it took about 30; the same as one who leaves the
+  tab open for three hours after an evening sitting.

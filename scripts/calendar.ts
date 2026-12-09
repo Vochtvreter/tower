@@ -3,12 +3,13 @@
  * scripts/calendar.cjs. The balance bot plays a climber through every tower
  * for a kind of player: at the game (it buys at every gate), away with the
  * tab open (the climber climbs alone on the away rule and buys nothing) or
- * with the game closed (nothing happens).
+ * with the game closed (the climber is paid for the time as time away).
  */
 
 import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally } from '../src/game/bot';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, TOWER_ORDER, T_GATE } from '../src/game/data';
+import { payAbsence } from '../src/game/absence';
+import { TOWER_ORDER, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
@@ -57,8 +58,6 @@ export const PLAYERS: Record<string, Player> = {
     day: [{ from: 0, to: 19, mode: 'closed' }, { from: 19, to: 19.5, mode: 'active' }, { from: 19.5, to: 22.5, mode: 'open' }, { from: 22.5, to: 24, mode: 'closed' }],
   },
   sitdown: { name: '45 minutes a day, the game closed otherwise', day: dayOf([[20, 45]], 'closed', 'closed') },
-  // The sit-down player if time with the game closed counted as time away: what offline earnings would give.
-  offline: { name: '45 minutes a day, the rest counted as time away', day: dayOf([[20, 45]], 'open', 'open') },
 };
 
 /** One tower of a journey, as the climber left it. */
@@ -94,8 +93,6 @@ export interface CalendarResult {
 export interface CalendarOptions {
   /** A tuning set laid over the game's dials for this journey. */
   tuning?: Tuning;
-  /** Hours added to the away window, full and cap alike, for each tower cleared. */
-  windowPerTower?: number;
   /** Give up after this many days. */
   maxDays?: number;
 }
@@ -104,8 +101,6 @@ export interface CalendarOptions {
 export function playCalendar(playerId: string, classId: ClassId, seed: number, rift: boolean, opt: CalendarOptions = {}): CalendarResult {
   const tuning = opt.tuning ?? {};
   applyTuning(tuning);
-  const baseFull = AWAY_FULL_HOURS;
-  const baseCap = AWAY_CAP_HOURS;
   const player = PLAYERS[playerId];
   const g = newGame(seed);
   chooseClass(g, classId);
@@ -127,6 +122,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let active = 0;
   let game = 0;
   let done = false;
+  let closed = false;
 
   const progress = () => g.save.towers[TOWER_ORDER[index]];
   const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > index);
@@ -173,10 +169,6 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       clearedAt = Infinity;
       floorAt = {};
       climbs = 0;
-      if (opt.windowPerTower) {
-        const more = opt.windowPerTower * index;
-        applyTuning({ ...tuning, AWAY_FULL_HOURS: baseFull + more, AWAY_CAP_HOURS: baseCap + more });
-      }
       enterTower(g, TOWER_ORDER[index]);
       manage(g);
     }
@@ -188,11 +180,15 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       const end = day * 86400 + span.to * 3600;
       now = Math.max(now, day * 86400 + span.from * 3600);
       if (span.mode === 'closed') {
-        // Nothing happens, and a page just loaded has just been seen.
+        // The game is not running: the climber is paid for the time as time away (`payAbsence`), and climbs no floor.
+        if (end > now) payAbsence(g, Math.max(0, now - lastSeen), end - lastSeen);
         now = end;
-        lastSeen = now;
+        closed = true;
         continue;
       }
+      // Opening the page is being seen.
+      if (closed) lastSeen = now;
+      closed = false;
       const present = span.mode === 'active';
       while (now < end) {
         if (g.run!.phase === 'gate') {

@@ -198,9 +198,15 @@ you shop.
 - **Time away.** The climb goes on in a tab left open, but a climber left
   alone tires: for the first 2 hours away it earns in full, then less and
   less, and from 4 hours on it keeps climbing and earns nothing (experience,
-  gold and drops alike; new floors still count). Any input, or coming back
-  to the tab, sets the clock back. Back after 10 minutes or more, a notice
-  shows what the time away brought, and goes by itself after 10 seconds.
+  gold and drops alike; new floors still count). Both grow an hour for
+  every tower cleared, so with four towers down it is 6 hours and 8. Any
+  input, or coming back to the tab, sets the clock back. Back after 10
+  minutes or more, a notice shows what the time away brought, and goes by
+  itself after 10 seconds. **With the game closed** (or frozen by the
+  browser, or the computer asleep) the climber earns by the same rule: on
+  coming back it is paid what its climbs here bring for the time gone, as
+  if the tab had been open, but it reaches no new floor while the game is
+  not running, and a climber with auto-climb off earns nothing alone.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or
@@ -351,10 +357,11 @@ when loaded. A save the game cannot read is never written over: it is kept as
 a backup and the game says so, and a save from a newer version is left alone
 until the page is reloaded. Only one tab plays at a time; another tab offers
 to take over. Settings has **Copy save** and **Load a save** for keeping
-progress safe or moving it to another browser. There is no offline progress
-yet: a tab in the background keeps climbing, and up to ten minutes away (a
-sleeping laptop) are made up for on return, quickly but without freezing the
-page.
+progress safe or moving it to another browser. A tab in the background keeps climbing, and up to ten minutes the page
+missed are made up for on return by playing them, quickly but without
+freezing the page. A longer gap (the game closed, a frozen tab, a sleeping
+laptop) is paid for as time away ("Time away" above); a small stamp beside
+the save says when the game last saved and last saw the player.
 
 ## Code map
 
@@ -370,4 +377,4 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Things left out on purpose: offline progress, a phone layout.
+Things left out on purpose: a phone layout.

@@ -8,10 +8,10 @@
 //
 //   node scripts/calendar.cjs                          # every player, 2 seeds a class, rift fed
 //   node scripts/calendar.cjs --players engaged --rift on,off --towers
-//   node scripts/calendar.cjs --set stretch.json --window 1 --days 120
+//   node scripts/calendar.cjs --set stretch.json --days 120
 //
 // Options:
-//   --players a,b  marathon, engaged, casual, evening, sitdown, offline
+//   --players a,b  marathon, engaged, casual, evening, sitdown
 //                  (PLAYERS in scripts/calendar.ts; default: all)
 //   --seeds N      journeys per class (default 2; the balance report's seeds)
 //   --class a,b    only these classes (default: every class)
@@ -19,7 +19,6 @@
 //                  or both (default on)
 //   --set FILE     a tuning set (JSON, as scripts/tune.cjs takes) laid over
 //                  the dials, or the JSON itself
-//   --window H     the away window grows H hours for each tower cleared
 //   --days N       give up after N days (default 60)
 //   --towers       also print each tower's game hours, purchases and longest
 //                  wait for a floor (the first player and rift setting)
@@ -60,13 +59,13 @@ function median(xs) {
 async function main() {
   const args = process.argv.slice(2);
   const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
-  const players = opt('--players', 'marathon,engaged,casual,evening,sitdown,offline').split(',');
+  const players = opt('--players', 'marathon,engaged,casual,evening,sitdown').split(',');
   const classes = opt('--class', 'knight,spellwright').split(',');
   const rifts = opt('--rift', 'on').split(',').map((r) => r === 'on');
   const seeds = +opt('--seeds', 2);
   const set = opt('--set', '{}');
   const tuning = JSON.parse(set.trim().startsWith('{') ? set : fs.readFileSync(set, 'utf8'));
-  const options = { tuning, windowPerTower: +opt('--window', 0), maxDays: +opt('--days', 60) };
+  const options = { tuning, maxDays: +opt('--days', 60) };
 
   const jobs = [];
   for (const player of players) for (const rift of rifts) for (const classId of classes) for (let n = 0; n < seeds; n++) jobs.push({ player, classId, seed: (n + 1) * 7919, rift, opt: options });

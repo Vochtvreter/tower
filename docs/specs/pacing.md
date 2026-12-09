@@ -469,3 +469,9 @@ with S2, not after it.
   for pacing. Step 1 built: the rift craves only what is spare, sized by its
   band, and rests after ("The rift" above; [time-magic.md](time-magic.md),
   R1b to R6b).
+- 2026-12-09: step 2 built: time the game did not play through earns as
+  time away, and the window grows an hour a tower ([idle.md](idle.md), A7
+  and A10). Days to clear the five towers now, 3 seeds a class, rift fed:
+  marathon 1.0 to 1.1 (17 to 18 hours at the game), engaged 1.4 to 1.5,
+  casual 3 to 3.5, evening 5, sitdown 5. The towers are still 21 to 26 game
+  hours; their length is step 6.

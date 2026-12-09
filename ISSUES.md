@@ -292,13 +292,12 @@ game; away, the climber climbs alone on the away rule). The towers are 21
 to 26 game hours. Days from the first session to the Needle's clear, both
 classes, 3 seeds, since the rift was rebuilt as a dump for what is spare
 (it no longer decides the speed: 2 to 4 warps in the five towers): at the
-game all day, 1.1 to 1.3 days (19 to 23 hours at the game); five check-ins a
-day with the tab open, 1.5 to 1.6 days; twice a day, 4 to 4.5 days; one
-evening sitting with the tab open three hours after, 8 to 9 days; 45
-minutes a day with the game closed otherwise, about 30 days, since nothing
-is earned with the game closed. The owner has said these five towers are
-the first of five sets and that time with the game closed should earn,
-capped or fading. `docs/specs/pacing.md` has the targets (about 35 game
+game all day, 1.0 to 1.1 days (17 to 18 hours at the game); five check-ins a
+day with the tab open, 1.4 to 1.5 days; twice a day, 3 to 3.5 days; one
+sitting a day, with the tab left open after or the game closed, 5 days
+(time with the game closed earns as time away now, and the window grows an
+hour a tower). The owner has said these five towers are the first of five
+sets. `docs/specs/pacing.md` has the targets (about 35 game
 hours for this set) and the order to get there; a prices-only stretch to
 about 90 game hours clears on every seed (`docs/specs/pacing-stretch.json`)
 but makes every wall four to seven times as long.
