@@ -584,5 +584,9 @@ with S2, not after it.
   to move it from the tower's dials left it between 37% and 47%
   (`ISSUES.md`); it wants the Beacon's elite rooms looked at, not its
   numbers. R2 and the quiet half of R3 are met; R3's 30% is not, for any
-  tower's worst seeds. Not rerun: the calendar (`scripts/calendar.cjs`);
-  the game is about an hour longer in all than when it was last run.
+  tower's worst seeds.
+- 2026-12-09: the calendar on the new pacing (`scripts/calendar.cjs`, rift
+  fed). Days to clear the set: marathon 1.5 to 1.6 (29 to 31 hours at the
+  game), engaged 2.2 (4.3 hours at the game; 1.5 to 1.8 before), casual 4.3
+  to 5.0, one sitting an evening 7, one short sitting a day 7. The rift
+  readies 2 to 4 warps in the set, as before.
