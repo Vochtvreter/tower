@@ -83,7 +83,9 @@ describe('pacing', () => {
       steps.sort((a, b) => a - b);
       expect(steps[1]).toBeLessThan(0.4);
       expect(steps[2]).toBeLessThan(0.55);
-      expect(Math.min(...minutes)).toBeGreaterThan(75);
+      // About 70 minutes to the first clear and 100 with the boss farm (12 seeds: 94 to 111): the first
+      // levels and each line's first rank come cheap, so the early floors go by quicker than they did.
+      expect(Math.min(...minutes)).toBeGreaterThan(60);
       expect(Math.max(...minutes)).toBeLessThan(260);
     }, 30_000);
 

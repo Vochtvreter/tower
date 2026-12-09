@@ -522,3 +522,27 @@ with S2, not after it.
   (2 seeds, rift fed): marathon 1.5 to 1.6 days and 27 to 31 hours at the
   game, engaged 1.5 to 1.8, casual 4 to 5, one sitting a day 6 to 7. The
   rift readies 2 to 4 warps in the set and wants sizing again for 35 hours.
+- 2026-12-09: the rift measured again on the longer towers (calendar, 2
+  seeds a class). It readies 2 to 4 warps in the set, the starting one
+  counted. `WARP_BAND_FILL` at 60 and at 100 added none: at the game the
+  rest between feeds is the limit, as meant, and for the others what is
+  spare. Left as it is.
+- 2026-12-09: step 5 built in part (R1). A line's first rank costs a
+  quarter (`FIRST_RANK_PRICE`; the rest of the first band pays for it, so
+  the band costs the same), the first level 60 experience and levels 2 to 4
+  less than the curve (`XP_EASE_LEVELS`). A new climber's first ten
+  minutes, 4 seeds a class, before and after: 2 or 3 purchases, now 5
+  (Knight) and 4 to 8 (Spellwright); the first gear rank at minute 8 to 14,
+  now 3 to 5 and 2.5 to 3. R1's 90 seconds is met for neither class on
+  every seed, and the Knight still has gaps of 3 minutes (`ISSUES.md`).
+  The Spire takes about 1.7 game hours now. `npm run balance`: 0 rules
+  fail; Knight 103, 195, 317, 597, 871 minutes (34.7 h), Spellwright 101,
+  167, 325, 638, 878 (35.2 h).
+- 2026-12-09: looked for the cause of what is left of the walls and the
+  quiet stretches, in the Knight's Beacon. It is not the tower's slope, its
+  rule or its elites: he gains 2 levels on the way to its top floor, and a
+  level is worth a floor or more, so he waits at one floor and then takes
+  two. Step 4 (smaller steps that come oftener: levels, the ranks past the
+  last band, skill ranks) is what R2, R3 and S1 all wait on, and speed
+  shortening the Knight's defensive cooldowns is to be settled with it
+  (`ISSUES.md`, "Speed does defence's job for the Knight").

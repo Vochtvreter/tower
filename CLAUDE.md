@@ -196,7 +196,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
   class, one stat or one thing skills do) are raised a rank at a time with
-  materials and gold (`rankCost`, `buyRank` in `gear.ts`). Ranks come in
+  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's very first
+  rank costs `FIRST_RANK_PRICE` of its price and the rest of the first band
+  pays for it, so the gear is met in the first minutes). Ranks come in
   bands of `BAND_RANKS`, one band per tower, paid in that tower's material
   for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
   rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
@@ -240,7 +242,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
-  `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, the
+  `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, with
+  the first level at `FIRST_LEVEL_XP` and those under `XP_EASE_LEVELS` cheaper
+  than the curve, so a new climber's first minutes have levels in them; the
   cap `LEVEL_CAP`); nothing levels a climber for the player, and the bot buys
   every level it can at the gate. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)

@@ -23,6 +23,7 @@ import {
   GEAR_LINES,
   MAT_NAME,
   MAT_YIELD,
+  FIRST_RANK_PRICE,
   RANK_GROWTH,
   RARE_EVERY,
   TIER_BONUS,
@@ -202,7 +203,9 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   // Lines that are paid in the same material share what the class gathers of it.
   const sharing = GEAR_LINES[classId].filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).length;
   const sum = (Math.pow(RANK_GROWTH, BAND_RANKS) - 1) / (RANK_GROWTH - 1);
-  const step = Math.pow(RANK_GROWTH, rank - BAND_RANKS * (k - 1) - 1);
+  // A line's first rank comes cheap, and the rest of its first band pays for that, so the band costs what it did.
+  const first = k > 1 ? 1 : rank === 1 ? FIRST_RANK_PRICE : (sum - FIRST_RANK_PRICE) / (sum - 1);
+  const step = Math.pow(RANK_GROWTH, rank - BAND_RANKS * (k - 1) - 1) * first;
   const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
   const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
