@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FARM_SECONDS, autoplay } from './bot';
 import type { BotResult } from './bot';
-import { BAND_RANKS, CLASS_IDS, GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './data';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
+import { CLASS_IDS, GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './data';
+import { bandTop, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
 import type { ClassId, Game } from './types';
 import { PIECES } from './types';
 
@@ -74,7 +74,7 @@ describe('pacing', () => {
         // once (held, or spent on a band's last rank), and no monster kept its rare past the pity.
         const c = hero(g);
         expect(GEAR_LINES[classId].reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0)).toBeGreaterThan(GEAR_LINES[classId].length);
-        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + GEAR_LINES[classId].filter((l) => (c.ranks[l.id] ?? 0) >= BAND_RANKS).length).toBeGreaterThan(0);
+        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + GEAR_LINES[classId].filter((l) => (c.ranks[l.id] ?? 0) >= bandTop(1)).length).toBeGreaterThan(0);
         for (const [type, dry] of Object.entries(c.dry)) expect(dry).toBeLessThan(rareEvery(type));
       }
       // ...and no single floor, the boss included, should eat the climb. A boss can take

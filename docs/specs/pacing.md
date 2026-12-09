@@ -546,3 +546,26 @@ with S2, not after it.
   last band, skill ranks) is what R2, R3 and S1 all wait on, and speed
   shortening the Knight's defensive cooldowns is to be settled with it
   (`ISSUES.md`, "Speed does defence's job for the Knight").
+- 2026-12-09: the owner does not want more levels: they come about as
+  often as they should. Tested from the door instead (16 seeds a class,
+  every tower): levels a fifth smaller with bigger gear changed nothing, so
+  the note above was wrong about level size. The quiet stretches come from
+  gear. While farming a tower's boss the next band was open and a third of
+  it was bought with the old tower's materials at three to one, so the
+  band was bought out at about 80% of the way up its own tower, and the
+  longest stretch with nothing new sat right after that. Built: a band has
+  more, smaller ranks in the long towers (`BAND_RANKS` 5, 5, 6, 8, 10 a
+  line; prices rise evenly to `BAND_RISE` times the first rank's, however
+  many ranks), and an earlier tower's material pays a later band at ten to
+  one (`UP_PAY`), so what is left over goes to the rift. A save keeps each
+  line's place in its band (version 17). Longest stretch with no new floor,
+  level, rank, tier or skill point, medians, towers III to V: Knight 42,
+  52, 107 game minutes before and 28, 31, 53 after; Spellwright 21, 41, 72
+  and 22, 26, 49. Levels a tower are unchanged. Tried and dropped, as none
+  shortened the stretch further: 9 and 12 ranks in the last two bands,
+  cheaper first ranks in a band (it moved the dry spot from the bottom of
+  the tower to its top), flatter drops from bottom to top. What is left
+  follows from the count: with about 85 things to buy or reach in the
+  Needle's 15 hours, luck alone leaves one gap of 45 minutes. The towers
+  run long now (the Beacon about 6 hours, the Needle 16 to 18) and are
+  sized again next.

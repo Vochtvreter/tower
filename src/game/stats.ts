@@ -127,7 +127,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     speed,
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
-    crit: Math.min(MAX_CRIT, Math.round(crit)),
+    crit: Math.min(MAX_CRIT, Math.round(crit * 10) / 10),
     regen: Math.round(regen * 10) / 10,
     fx,
     ranks: c.skillRanks ?? {},

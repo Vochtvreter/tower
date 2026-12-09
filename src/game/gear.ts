@@ -4,10 +4,12 @@
  */
 
 import {
+  ASCEND_BAND,
   ASCEND_RANKS,
   ASCEND_STEP,
   BAND_GOLD,
   BAND_RANKS,
+  BAND_RISE,
   BAND_SHARE,
   BAND_SIZE,
   BAND_SIZE_SOFT,
@@ -24,7 +26,6 @@ import {
   MAT_NAME,
   MAT_YIELD,
   FIRST_RANK_PRICE,
-  RANK_GROWTH,
   RARE_EVERY,
   TIER_BONUS,
   TIER_BOSS,
@@ -53,8 +54,8 @@ export function noEffects(): Effects {
 
 function roundStat(stat: BonusStat, value: number): number {
   if (stat === 'speed') return Math.round(value * 100) / 100;
-  // Power and armor start small enough on gear that a whole number would hide an upgrade.
-  if (stat === 'regen' || stat === 'power' || stat === 'armor') return Math.round(value * 10) / 10;
+  // Power and armor start small enough on gear that a whole number would hide an upgrade, and a rank of crit is under a whole percent in the long bands.
+  if (stat === 'regen' || stat === 'power' || stat === 'armor' || stat === 'crit') return Math.round(value * 10) / 10;
   return Math.round(value);
 }
 
@@ -62,14 +63,42 @@ function roundStat(stat: BonusStat, value: number): number {
 /* Ranks                                                               */
 /* ------------------------------------------------------------------ */
 
+/** How many ranks a line has in band `k` (from 1). */
+export function bandRanks(k: number): number {
+  return BAND_RANKS[Math.min(BANDS, Math.max(1, k)) - 1];
+}
+
+/** The last rank of band `k` (from 1): 0 for the band before the first. */
+export function bandTop(k: number): number {
+  let top = 0;
+  for (let i = 1; i <= Math.min(BANDS, k); i++) top += bandRanks(i);
+  return top;
+}
+
 /** The highest rank a line can reach: every band, then the ranks past the last. */
 export function maxRank(): number {
-  return BAND_RANKS * BANDS + ASCEND_RANKS;
+  return bandTop(BANDS) + ASCEND_RANKS;
 }
 
 /** The band a rank belongs to, from 1: the tower whose materials pay for it. Ranks past the last band belong to the last. */
 export function bandOf(rank: number): number {
-  return Math.min(BANDS, Math.max(1, Math.ceil(rank / BAND_RANKS)));
+  for (let k = 1; k < BANDS; k++) if (rank <= bandTop(k)) return k;
+  return BANDS;
+}
+
+/**
+ * The stretch of ranks a rank is in: its band's, or past the last band its
+ * `ASCEND_BAND` ranks. `from` is the last rank before it and `to` its last
+ * rank, the capstone.
+ */
+export function stretchOf(rank: number): { from: number; to: number } {
+  const top = bandTop(BANDS);
+  if (rank > top) {
+    const from = top + Math.floor((rank - top - 1) / ASCEND_BAND) * ASCEND_BAND;
+    return { from, to: from + ASCEND_BAND };
+  }
+  const k = bandOf(Math.max(1, rank));
+  return { from: bandTop(k - 1), to: bandTop(k) };
 }
 
 /**
@@ -80,14 +109,14 @@ export function bandOf(rank: number): number {
  */
 export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   if (rank <= 0) return 0;
-  const top = BAND_RANKS * BANDS;
+  const top = bandTop(BANDS);
   if (rank > top) return scaleAt(classId, top, soft) * Math.pow(1 + ASCEND_STEP, rank - top);
   const tiers = soft ? TIER_SCALE_SOFT : TIER_SCALE;
   // Per-class band sizes apply to the big stats only: speed, crit and the skill lines keep one rising curve.
   const size = (k: number) => (soft ? BAND_SIZE_SOFT : BAND_SIZE[classId][k - 1]);
   const end = (k: number) => (k === 0 ? BAND_START * size(1) : size(k) * tiers[k - 1]);
   const k = bandOf(rank);
-  const into = (rank - BAND_RANKS * (k - 1)) / BAND_RANKS;
+  const into = (rank - bandTop(k - 1)) / bandRanks(k);
   return end(k - 1) * Math.pow(end(k) / end(k - 1), into);
 }
 
@@ -111,7 +140,7 @@ export function tierMult(c: Pick<Character, 'tiers'>, piece: Piece): number {
 
 /** The highest rank a piece's lines can reach at a tier: the top of the tier's band (a plain piece's is the first tower's), every rank at the last tier. */
 export function rankCap(tier: number): number {
-  return tier >= BANDS ? maxRank() : BAND_RANKS * (tier + 1);
+  return tier >= BANDS ? maxRank() : bandTop(tier + 1);
 }
 
 /** The highest rank a piece's lines can reach at the tier it is at. */
@@ -191,9 +220,9 @@ export function gearTotals(c: Character): GearTotals {
 /* Prices and paying                                                   */
 /* ------------------------------------------------------------------ */
 
-/** Whether a rank is a capstone: a line's last rank in a band (and every `BAND_RANKS`th past the last band), which also takes the band's rare. */
+/** Whether a rank is a capstone: a line's last rank in a band (and every `ASCEND_BAND`th past the last band), which also takes the band's rare. */
 export function isCapstone(rank: number): boolean {
-  return rank > 0 && rank % BAND_RANKS === 0;
+  return rank > 0 && rank === stretchOf(rank).to;
 }
 
 /** The material, rares and gold a line's rank costs (ranks count from 1). `rare` is the band's rare and `rares` how many the rank takes (none but at a capstone). */
@@ -202,10 +231,16 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const mat = TOWER_MATS[TOWER_ORDER[k - 1]][line.role];
   // Lines that are paid in the same material share what the class gathers of it.
   const sharing = GEAR_LINES[classId].filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).length;
-  const sum = (Math.pow(RANK_GROWTH, BAND_RANKS) - 1) / (RANK_GROWTH - 1);
+  // The band's prices rise evenly from its first rank to its last (`BAND_RISE`) and add up to the band's price.
+  // The ranks past the last band are priced as a band of `ASCEND_BAND` that keeps rising.
+  const past = rank > bandTop(BANDS);
+  const ranks = past ? ASCEND_BAND : bandRanks(k);
+  const into = past ? ASCEND_BAND + rank - bandTop(BANDS) : rank - bandTop(k - 1);
+  const rise = Math.pow(BAND_RISE, 1 / Math.max(1, ranks - 1));
+  const sum = rise === 1 ? ranks : (Math.pow(rise, ranks) - 1) / (rise - 1);
   // A line's first rank comes cheap, and the rest of its first band pays for that, so the band costs what it did.
   const first = k > 1 ? 1 : rank === 1 ? FIRST_RANK_PRICE : (sum - FIRST_RANK_PRICE) / (sum - 1);
-  const step = Math.pow(RANK_GROWTH, rank - BAND_RANKS * (k - 1) - 1) * first;
+  const step = Math.pow(rise, into - 1) * first;
   const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
   const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
@@ -225,7 +260,7 @@ export function bandCost(classId: ClassId, mat: string): number {
   const k = TOWER_ORDER.indexOf(info.towerId) + 1;
   let n = 0;
   for (const line of GEAR_LINES[classId]) {
-    for (let rank = BAND_RANKS * (k - 1) + 1; rank <= BAND_RANKS * k; rank++) {
+    for (let rank = bandTop(k - 1) + 1; rank <= bandTop(k); rank++) {
       const cost = rankCost(classId, line, rank);
       if (cost.mat === mat) n += cost.n;
     }
@@ -247,7 +282,7 @@ export function gearNeeds(c: Character): Record<string, number> {
     if (n > 0) out[mat] = (out[mat] ?? 0) + n;
   };
   for (const line of GEAR_LINES[c.classId]) {
-    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= BAND_RANKS * BANDS; rank++) {
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= bandTop(BANDS); rank++) {
       const cost = rankCost(c.classId, line, rank);
       add(cost.mat, cost.n);
       add(cost.rare, cost.rares);

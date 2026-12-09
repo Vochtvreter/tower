@@ -138,13 +138,15 @@ you shop.
   with what the monsters drop. Each piece has two or three **lines**, one stat
   each (the Knight's blade has Edge for power, Balance for speed and Point for
   crit), and a line goes up a **rank** at a time for a material and some
-  gold. Ranks come in bands of five, one band per tower: the Spire's
-  materials pay for ranks 1 to 5, the Fangs' for 6 to 10, and so on, with
-  fifteen smaller ranks past the last band. A band opens with its tower. A
-  later tower's material pays for an earlier band one for one, and three of an
-  earlier tower's stand in for one of a later. Each line's last rank in a
-  band (5, 10, 15 and so on, up to 40) also takes one of that tower's rare
-  materials.
+  gold. Ranks come in bands, one band per tower: the Spire's materials pay
+  for ranks 1 to 5, the Fangs' for 6 to 10, and the longer towers have
+  longer bands of smaller ranks (six in the Beacon, eight in the Ziggurat,
+  ten in the Needle, so ranks 11 to 16, 17 to 24 and 25 to 34), with fifteen
+  smaller ranks past the last band. A band opens with its tower. A later
+  tower's material pays for an earlier band one for one; ten of an earlier
+  tower's stand in for one of a later, so what a tower leaves over is mostly
+  for the rift. Each line's last rank in a band (5, 10, 16, 24, 34, then
+  every fifth) also takes one of that tower's rare materials.
 - **Tiers.** Each piece has a **tier**, which is its look: the sword goes
   from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
   climber wears it. A piece's lines stop at the top of its tier's band (a

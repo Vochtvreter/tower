@@ -138,7 +138,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 16;
+  version: 17;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;

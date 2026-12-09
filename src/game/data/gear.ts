@@ -117,10 +117,16 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   ],
 };
 
-/** Ranks in a tower's band. Five bigger ranks rather than ten small ones keep upgrades about as frequent as finds were. */
-export let BAND_RANKS = 5;
-/** Each rank of a band costs this much more than the one before. */
-export let RANK_GROWTH = 1.16;
+/**
+ * Ranks in each tower's band, a line. The long towers have more, smaller
+ * ranks: with five, a band was bought up well before its tower's top and
+ * the Ziggurat and the Needle went an hour with nothing new.
+ */
+export const BAND_RANKS: number[] = [5, 5, 6, 8, 10];
+/** A band's last rank costs this many times its first, however many ranks it has. */
+export let BAND_RISE = 1.81;
+/** The ranks past the last band come in stretches of this many, each ending in a capstone, and are priced as a band this long that keeps rising. */
+export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
 /**
@@ -175,11 +181,17 @@ export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
 export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
-/** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
-export let UP_PAY = 3;
 /**
- * The rares a line's capstone takes: its last rank in a band (every
- * `BAND_RANKS`th rank, the ranks past the last band included) costs this many
+ * An earlier tower's material pays for a later band's rank at this many to
+ * one (a later tower's pays earlier bands one for one). Dear on purpose: at
+ * three to one a third of the next band was bought while farming the boss
+ * before, and the band then ran out well before its own tower's top. What an
+ * earlier tower leaves over is for the rift.
+ */
+export let UP_PAY = 10;
+/**
+ * The rares a line's capstone takes: its last rank in a band (and every
+ * `ASCEND_BAND`th rank past the last band) costs this many
  * of that band's rare on top of its material and gold.
  */
 export let CAP_RARES = 1;
@@ -213,8 +225,8 @@ export let DROP_TOP = 1.6;
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const GEAR_DIALS: Record<string, ScalarDial> = {
-  BAND_RANKS: { family: 'gear', get: () => BAND_RANKS, set: (v) => (BAND_RANKS = v) },
-  RANK_GROWTH: { family: 'gear', get: () => RANK_GROWTH, set: (v) => (RANK_GROWTH = v) },
+  BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
+  ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
   FIRST_RANK_PRICE: { family: 'gear', get: () => FIRST_RANK_PRICE, set: (v) => (FIRST_RANK_PRICE = v) },
   BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },

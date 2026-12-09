@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './game/data';
-import { OLDEST_SAVE, SAVE_VERSION, maxRank, migrateSave, newSave } from './game/sim';
+import { LONG_BANDS_SINCE, OLDEST_SAVE, SAVE_VERSION, bandRanks, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -91,6 +91,24 @@ describe('reading the save', () => {
     expect(read.save.chars.knight.tiers).toEqual({ weapon: 2, offhand: 1, armor: 0 });
     expect(read.save.chars.knight).not.toHaveProperty('reforged');
     expect(read.save.chars.spellwright.tiers).toEqual({ weapon: 0, offhand: 0, armor: 0 });
+  });
+
+  it('keeps every line\'s place in its band when an older save meets the longer bands', () => {
+    const save = newSave(3) as unknown as { version: number; chars: Record<string, { ranks: Record<string, number>; tiers: Record<string, number> }> };
+    save.version = LONG_BANDS_SINCE - 1;
+    const [a, b, c, d, e] = GEAR_LINES.knight;
+    save.chars.knight.tiers = { weapon: 5, offhand: 5, armor: 5 };
+    // The first band's top, the third's, three ranks of five into the last band, two past it, and one rank.
+    save.chars.knight.ranks = { [a.id]: 5, [b.id]: 15, [c.id]: 23, [d.id]: 27, [e.id]: 1 };
+    const read = parseSave(JSON.stringify(save));
+    expect(read.kind).toBe('ok');
+    if (read.kind !== 'ok') return;
+    expect(read.save.chars.knight.ranks).toEqual({ [a.id]: bandTop(1), [b.id]: bandTop(3), [c.id]: bandTop(4) + Math.ceil((3 * bandRanks(5)) / 5), [d.id]: bandTop(5) + 2, [e.id]: 1 });
+    // No rank is lost, a later rank never lands under an earlier one, and a save of this version is left alone.
+    for (let old = 1; old <= 40; old++) expect(longBandRank(old), `rank ${old}`).toBeGreaterThanOrEqual(Math.max(old, longBandRank(old - 1)));
+    expect(longBandRank(40)).toBe(maxRank());
+    const again = parseSave(JSON.stringify(read.save));
+    expect(again.kind === 'ok' && again.save.chars.knight.ranks).toEqual(read.save.chars.knight.ranks);
   });
 
   it('puts right the gear and level of a broken climber of this version', () => {

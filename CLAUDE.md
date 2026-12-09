@@ -199,9 +199,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's very first
   rank costs `FIRST_RANK_PRICE` of its price and the rest of the first band
   pays for it, so the gear is met in the first minutes). Ranks come in
-  bands of `BAND_RANKS`, one band per tower, paid in that tower's material
-  for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
-  rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
+  bands, one band per tower, paid in that tower's material for the line's
+  role (`TOWER_MATS`). A band has `BAND_RANKS` ranks a line, more in the
+  long towers (`bandRanks`, `bandTop`, `bandOf`, `stretchOf` in `gear.ts`:
+  never count ranks in fives), so that there is something to buy all the
+  way up; its prices rise evenly to `BAND_RISE` times the first rank's.
+  `scaleAt` says how big a line is at a rank (`BAND_SIZE` per class,
+  `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
+  `ASCEND_BAND`).
   Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
   the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
   look): a piece's lines stop at the top of its tier's band (`rankCap`,
@@ -210,12 +215,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`tierCost`, `tierProblem`), which also makes its lines `TIER_BONUS`
   bigger. So a tower's boss is farmed before every piece moves on; the bot
   does that in `autoplay` and reports the minutes apart (`farmSeconds`). A
-  line's last rank in each band (every
-  `BAND_RANKS`th, the ranks past the last band too: `isCapstone`) also takes
+  line's last rank in each band (and every `ASCEND_BAND`th past the last
+  band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
   earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). Drops
+  drops only pay their own band or earlier; `paidWith`). `UP_PAY` is dear
+  on purpose: when it was cheap, a third of the next band was bought while
+  farming the boss before, the band ran out well before its tower's top and
+  nothing was left to buy there. Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASCEND_BAND,
   ASCEND_RANKS,
   ASCEND_STEP,
-  BAND_RANKS,
   CAP_RARES,
   BAND_SIZE,
   BAND_SIZE_SOFT,
@@ -65,6 +65,7 @@ import {
   totalRooms,
   allocate,
   bandOf,
+  bandTop,
   bandsOpen,
   buyRank,
   canPay,
@@ -87,6 +88,7 @@ import {
   rankProblem,
   pieceCap,
   rankCap,
+  stretchOf,
   tierLook,
   tierMult,
   tierProblem,
@@ -332,11 +334,11 @@ describe('gear', () => {
   });
 
   it('gives nothing at rank 0 and more with every rank, through every band and past the last', () => {
-    const top = BAND_RANKS * TOWER_ORDER.length;
+    const top = bandTop(TOWER_ORDER.length);
     expect(maxRank()).toBe(top + ASCEND_RANKS);
     expect(bandOf(1)).toBe(1);
-    expect(bandOf(BAND_RANKS)).toBe(1);
-    expect(bandOf(BAND_RANKS + 1)).toBe(2);
+    expect(bandOf(bandTop(1))).toBe(1);
+    expect(bandOf(bandTop(1) + 1)).toBe(2);
     expect(bandOf(maxRank())).toBe(TOWER_ORDER.length);
     for (const classId of CLASS_IDS) {
       for (const soft of [false, true]) {
@@ -345,8 +347,8 @@ describe('gear', () => {
       }
       // A band's last rank is the tower's tier, at the class's size for that band.
       for (let k = 1; k <= TOWER_ORDER.length; k++) {
-        expect(scaleAt(classId, BAND_RANKS * k, false)).toBeCloseTo(BAND_SIZE[classId][k - 1] * TIER_SCALE[k - 1]);
-        expect(scaleAt(classId, BAND_RANKS * k, true)).toBeCloseTo(BAND_SIZE_SOFT * TIER_SCALE_SOFT[k - 1]);
+        expect(scaleAt(classId, bandTop(k), false)).toBeCloseTo(BAND_SIZE[classId][k - 1] * TIER_SCALE[k - 1]);
+        expect(scaleAt(classId, bandTop(k), true)).toBeCloseTo(BAND_SIZE_SOFT * TIER_SCALE_SOFT[k - 1]);
       }
       expect(scaleAt(classId, 1, false)).toBeGreaterThan(BAND_START * BAND_SIZE[classId][0]);
       // Past the last band every rank adds the same small step.
@@ -356,14 +358,27 @@ describe('gear', () => {
         const none = lineAt(c, line, 0);
         expect(Object.values(none.stats).every((v) => v === 0)).toBe(true);
         expect(none.fx?.value ?? 0).toBe(0);
-        const some = lineAt(c, line, BAND_RANKS);
+        const some = lineAt(c, line, bandTop(1));
         expect(Object.values(some.stats).reduce((n, v) => n + v, 0) + (some.fx?.value ?? 0)).toBeGreaterThan(0);
       }
     }
     // Speed and crit multiply everything else, so they grow more gently from band to band.
-    const grow = (soft: boolean) => scaleAt('knight', BAND_RANKS * 2, soft) / scaleAt('knight', BAND_RANKS, soft);
+    const grow = (soft: boolean) => scaleAt('knight', bandTop(2), soft) / scaleAt('knight', bandTop(1), soft);
     expect(grow(true)).toBeLessThan(1.4);
     expect(grow(true)).toBeLessThan(grow(false));
+  });
+
+  it('gives something that shows with every rank of every line', () => {
+    for (const classId of CLASS_IDS) {
+      const c = hero(atGate(classId));
+      for (const line of GEAR_LINES[classId]) {
+        const shown = (rank: number) => {
+          const at = lineAt(c, line, rank);
+          return Object.values(at.stats).reduce((n, v) => n + v, 0) + (at.fx?.value ?? 0);
+        };
+        for (let rank = 1; rank <= maxRank(); rank++) expect(shown(rank), `${classId} ${line.id} rank ${rank}`).toBeGreaterThan(shown(rank - 1));
+      }
+    }
   });
 
   it('feeds the lines\' stats into the climber, crit and regen included', () => {
@@ -407,7 +422,7 @@ describe('gear', () => {
     expect(c.mats.iron).toBe(2);
     expect(g.save.gold).toBe(7);
     expect(heroStats(c).power).toBeGreaterThan(power);
-    for (let rank = 2; rank <= BAND_RANKS; rank++) {
+    for (let rank = 2; rank <= bandTop(1); rank++) {
       expect(rankCost('knight', line, rank).gold).toBeGreaterThan(rankCost('knight', line, rank - 1).gold);
       expect(rankCost('knight', line, rank).n).toBeGreaterThanOrEqual(rankCost('knight', line, rank - 1).n);
     }
@@ -422,7 +437,7 @@ describe('gear', () => {
     const g = atGate();
     const c = hero(g);
     expect(bandsOpen(g.save)).toBe(1);
-    c.ranks.edge = BAND_RANKS;
+    c.ranks.edge = bandTop(1);
     // A tempered sword (a later boss's drops can raise it early): only the tower holds the band back.
     c.tiers.weapon = 1;
     c.mats = { fang: 1e6, iron: 1e6 };
@@ -433,7 +448,7 @@ describe('gear', () => {
     g.save.towers.crooked.cleared = true;
     expect(bandsOpen(g.save)).toBe(2);
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.ranks.edge).toBe(BAND_RANKS + 1);
+    expect(c.ranks.edge).toBe(bandTop(1) + 1);
   });
 
   it('takes a later tower\'s material one for one and an earlier tower\'s at a worse rate, its own first', () => {
@@ -456,7 +471,7 @@ describe('gear', () => {
     expect(c.mats.fang).toBe(0);
     // A second-band rank: its own material goes first, and the first tower's fills in at `UP_PAY` to one.
     g.save.towers.crooked.cleared = true;
-    c.ranks.edge = BAND_RANKS;
+    c.ranks.edge = bandTop(1);
     c.tiers.weapon = 1;
     const second = nextRank(c, 'edge')!;
     expect(second.mat).toBe('fang');
@@ -494,16 +509,16 @@ describe('gear', () => {
   });
 
   it('stops a piece\'s lines at the top of its tier\'s band until it is raised', () => {
-    for (let tier = 0; tier < tiersOf(); tier++) expect(rankCap(tier)).toBe(BAND_RANKS * (tier + 1));
+    for (let tier = 0; tier < tiersOf(); tier++) expect(rankCap(tier)).toBe(bandTop(tier + 1));
     expect(rankCap(tiersOf())).toBe(maxRank());
     const g = atGate();
     const c = hero(g);
     g.save.gold = 1e9;
     g.save.towers.crooked.cleared = true;
     c.mats = { iron: 999, fang: 999, lantern: 9, heartstone: 9 };
-    c.ranks = { edge: BAND_RANKS };
+    c.ranks = { edge: bandTop(1) };
     // The Twin Fangs are open, but a plain sword's lines stop at the first band's top.
-    expect(pieceCap(c, 'weapon')).toBe(BAND_RANKS);
+    expect(pieceCap(c, 'weapon')).toBe(bandTop(1));
     expect(rankProblem(g, 'edge')).toMatch(/top of its tier.*Tempered.*Bell Glyph/);
     expect(buyRank(g, 'edge')).toBe(false);
     // Another piece's tier does not help.
@@ -511,35 +526,43 @@ describe('gear', () => {
     expect(buyRank(g, 'edge')).toBe(false);
     c.tiers.weapon = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.ranks.edge).toBe(BAND_RANKS + 1);
+    expect(c.ranks.edge).toBe(bandTop(1) + 1);
   });
 
   it('takes a rare of the band for each line\'s last rank in it, and none for the others', () => {
-    for (let rank = 1; rank <= maxRank(); rank++) expect(isCapstone(rank), `rank ${rank}`).toBe(rank % BAND_RANKS === 0);
+    // The last rank of every band, then every `ASCEND_BAND`th rank past the last band.
+    const top = bandTop(TOWER_ORDER.length);
+    const tops = new Set(TOWER_ORDER.map((_, i) => bandTop(i + 1)));
+    for (let rank = 1; rank <= maxRank(); rank++) expect(isCapstone(rank), `rank ${rank}`).toBe(rank <= top ? tops.has(rank) : (rank - top) % ASCEND_BAND === 0);
+    for (let rank = 1; rank <= maxRank(); rank++) {
+      const { from, to } = stretchOf(rank);
+      expect(rank > from && rank <= to, `rank ${rank}`).toBe(true);
+      expect(isCapstone(to)).toBe(true);
+    }
     const edge = lineOf('knight', 'edge')!;
-    expect(rankCost('knight', edge, BAND_RANKS)).toMatchObject({ rare: 'lantern', rares: CAP_RARES });
-    expect(rankCost('knight', edge, BAND_RANKS - 1).rares).toBe(0);
-    expect(rankCost('knight', edge, BAND_RANKS * 2).rare).toBe(TOWER_MATS.fangs.rare);
-    // Past the last band, every `BAND_RANKS`th rank takes the last tower's rare.
+    expect(rankCost('knight', edge, bandTop(1))).toMatchObject({ rare: 'lantern', rares: CAP_RARES });
+    expect(rankCost('knight', edge, bandTop(1) - 1).rares).toBe(0);
+    expect(rankCost('knight', edge, bandTop(2)).rare).toBe(TOWER_MATS.fangs.rare);
+    // Past the last band, every `ASCEND_BAND`th rank takes the last tower's rare.
     expect(rankCost('knight', edge, maxRank())).toMatchObject({ rare: TOWER_MATS.needle.rare, rares: CAP_RARES });
 
     const g = atGate();
     const c = hero(g);
     g.save.gold = 1e9;
-    c.ranks = { edge: BAND_RANKS - 1 };
+    c.ranks = { edge: bandTop(1) - 1 };
     const next = nextRank(c, 'edge')!;
     expect(next.band).toBe(1);
     c.mats = { iron: next.n + 3 };
     expect(rankProblem(g, 'edge')).toMatch(/Wraith Lantern/);
     expect(rankProblem(g, 'edge')).toMatch(/last of Edge's band/);
     expect(buyRank(g, 'edge')).toBe(false);
-    expect(c.ranks.edge).toBe(BAND_RANKS - 1);
+    expect(c.ranks.edge).toBe(bandTop(1) - 1);
     // With a rare, the rank costs the usual material and gold and exactly `CAP_RARES` rares.
     c.mats.lantern = CAP_RARES + 1;
     expect(rankProblem(g, 'edge')).toBeNull();
     const gold = g.save.gold;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.ranks.edge).toBe(BAND_RANKS);
+    expect(c.ranks.edge).toBe(bandTop(1));
     expect(c.mats).toEqual({ iron: 3, lantern: 1 });
     expect(g.save.gold).toBe(gold - next.gold);
     // A rank that is not a band's last takes no rare, with none held.
@@ -553,14 +576,14 @@ describe('gear', () => {
     const g = atGate();
     const c = hero(g);
     g.save.gold = 1e9;
-    c.ranks = { balance: BAND_RANKS - 1 };
+    c.ranks = { balance: bandTop(1) - 1 };
     const first = nextRank(c, 'balance')!;
     c.mats = { [first.mat]: first.n, heartstone: 1 };
     expect(buyRank(g, 'balance')).toBe(true);
     expect(c.mats.heartstone).toBe(0);
     // The second tower's band wants that tower's rare; the first tower's stands in only at `UP_PAY` to one.
     g.save.towers.crooked.cleared = true;
-    c.ranks = { edge: BAND_RANKS * 2 - 1 };
+    c.ranks = { edge: bandTop(2) - 1 };
     c.tiers.weapon = 2;
     const late = nextRank(c, 'edge')!;
     expect(late.band).toBe(2);
@@ -570,7 +593,7 @@ describe('gear', () => {
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats).toMatchObject({ lantern: UP_PAY - 1, [TOWER_MATS.fangs.rare]: 0 });
     g.save.towers.fangs.cleared = true;
-    c.ranks.edge = BAND_RANKS * 3 - 1;
+    c.ranks.edge = bandTop(3) - 1;
     const third = nextRank(c, 'edge')!;
     c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
     expect(buyRank(g, 'edge')).toBe(true);
@@ -768,8 +791,8 @@ describe('what the gear\'s skill lines do', () => {
     const g = atGate('knight');
     const c = hero(g);
     const before = skillCooldown(heroStats(c), 'bash');
-    c.ranks = { sigil: BAND_RANKS };
-    const haste = lineAt(c, lineOf('knight', 'sigil')!, BAND_RANKS).fx!.value;
+    c.ranks = { sigil: bandTop(1) };
+    const haste = lineAt(c, lineOf('knight', 'sigil')!, bandTop(1)).fx!.value;
     expect(haste).toBeGreaterThan(0);
     expect(heroStats(c).fx.haste).toBeCloseTo(haste);
     expect(skillCooldown(heroStats(c), 'bash')).toBeCloseTo(before * (1 - haste));

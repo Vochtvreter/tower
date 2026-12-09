@@ -192,7 +192,8 @@ export function pointsText(n: number): string {
 export function statText(stat: BonusStat, value: number): string {
   if (stat === 'speed') return value.toFixed(2);
   if (stat === 'regen') return value.toFixed(1);
-  if (stat === 'crit') return `${Math.round(value)}%`;
+  // Crit from gear comes in tenths: a whole number would show a rank that gives 0.4% as nothing.
+  if (stat === 'crit') return `${Math.round(value * 10) % 10 === 0 ? Math.round(value) : value.toFixed(1)}%`;
   // Small power and armor values keep a decimal, so +5.5 and +6.5 do not both read as 6.
   if ((stat === 'power' || stat === 'armor') && value < 10 && value % 1 !== 0) return value.toFixed(1);
   return String(Math.round(value));

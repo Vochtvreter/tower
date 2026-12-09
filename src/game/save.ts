@@ -22,12 +22,33 @@ import { maxRank } from './gear';
  * 13: reforges became tiers. 14: wisdom and luck points (a climber without them has none).
  * 15: the rift (speed is earned with warps; `RIFT_SINCE`).
  * 16: the rift craves only what is spare and rests after a craving (`SPARE_SINCE`).
+ * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
 export const RIFT_SINCE = 15;
 /** The version from which the rift craves only what the gear can spare, and its places rest. */
 export const SPARE_SINCE = 16;
+/** The version that gave the later towers' bands more ranks: an older save's lines keep their place in their band (`longBandRank`). */
+export const LONG_BANDS_SINCE = 17;
+/** Ranks a band before that version, and in each tower's band from it: written out here, so a later change to `BAND_RANKS` leaves this migration as it was. */
+const OLD_BAND = 5;
+const LONG_BANDS = [5, 5, 6, 8, 10];
+
+/**
+ * A line's rank from before `LONG_BANDS_SINCE` as its rank now: the same
+ * share of the way through its band, rounded up, so nothing bought is lost
+ * and a band's top stays its top. Ranks past the last band stay as many past it.
+ */
+export function longBandRank(old: number): number {
+  let top = 0;
+  for (let k = 1; k <= LONG_BANDS.length; k++) {
+    const into = old - OLD_BAND * (k - 1);
+    if (into <= OLD_BAND) return top + Math.ceil((Math.max(0, into) * LONG_BANDS[k - 1]) / OLD_BAND);
+    top += LONG_BANDS[k - 1];
+  }
+  return top + old - OLD_BAND * LONG_BANDS.length;
+}
 
 /**
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
@@ -139,6 +160,11 @@ export function migrateSave(raw: unknown): Save | null {
   for (const id of CLASS_IDS) {
     const c = (save.chars as Record<string, unknown>)[id];
     if (!isObject(c)) continue;
+    // The later towers' bands grew: a rank is read as the old count before it is put right.
+    if (save.version < LONG_BANDS_SINCE && isObject((c as Partial<Character>).ranks)) {
+      const ranks = (c as Partial<Character>).ranks as Record<string, unknown>;
+      for (const [line, rank] of Object.entries(ranks)) ranks[line] = longBandRank(count(rank, 0));
+    }
     chars[id] = repairCharacter(c as Partial<Character>, id);
     // The rift arrives: every climber gets a rift of their own, and one who has played a warp ready (R16).
     if (beforeRift) {
