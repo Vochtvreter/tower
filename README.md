@@ -341,8 +341,8 @@ two floors of every tower grow more gently still, so the top of a tower is a
 slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in three, the Beacon in five and a half, the
-Ziggurat in ten and the Needle in fourteen or fifteen, some thirty-five hours
+about two hours, the Fangs in three, the Beacon in five, the
+Ziggurat in ten and a half and the Needle in fifteen, some thirty-six hours
 of climbing in all, about the same for both classes. Past the second tower
 enemies and rewards both grow more gently per floor (`LATE_KNEE` in
 `src/game/data/enemies.ts`), so gear bands and levels can keep up, and each
@@ -350,8 +350,11 @@ tower has its own tuning on top (`TOWER_TUNE` in `src/game/data/towers.ts`):
 the last three hit softer than the plain curve would have them, and the
 Ziggurat's and the Needle's enemies have more health, so their fights are
 long enough for every stat to count. A new
-tower starts fast (the Fangs and the Beacon overlap the top of the tower
-before, so the first climb gets several floors in) before it slows again.
+tower starts fast (the Fangs overlap the top of the tower before, and the
+Beacon's first two floors are eased, so the first climb gets a few floors
+in) before it slows again. The Beacon is flat from there: its enemies have
+twice the health and grow little from floor to floor, so every floor takes
+its share of the tower.
 The aim is the first tower in one sitting and all five over a week or so of
 play that is not all active (`towerHours` in `src/game/progression.ts`;
 `npm run balance` warns when a tower falls outside it, and

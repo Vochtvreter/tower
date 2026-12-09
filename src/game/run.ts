@@ -142,7 +142,7 @@ export function runDepth(g: Game): number {
 }
 
 /** A tower with no tuning entry: nothing scaled. */
-const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0 };
+const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
 
 /** Build an enemy for a depth (difficulty counted across towers). */
 function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean): Enemy {

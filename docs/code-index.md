@@ -241,7 +241,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **dials.ts** (39 lines): What the tuning suite needs from every data module: the shape of a single-number dial (`ScalarDial`), the order its families are listed in, and the count of tuning changes that caches key on (`tuningChanges`).
   - Exports: `inFamilyOrder`, `tuningChanges`, `retuned`
   - Types: `ScalarDial`
-- **enemies.ts** (215 lines): The monsters and how they grow with depth: every `EnemyDef`, the base health, power, XP and gold of a depth (`depthSteps`, `enemySteps`, `rewardSteps`), elites, the size of their hits and what a kill pays.
+- **enemies.ts** (217 lines): The monsters and how they grow with depth: every `EnemyDef`, the base health, power, XP and gold of a depth (`depthSteps`, `enemySteps`, `rewardSteps`), elites, the size of their hits and what a kill pays.
   - Exports: `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `ELITE_HP_LATE`, `eliteHp`, `rewardSteps`, `ELITE_XP`, `ELITE_GOLD`, `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `ENEMY_DIALS`
   - Types: `EnemyDef`, `EnemyType`, `BossType`
 - **gear.ts** (245 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
@@ -255,7 +255,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **skills.ts** (133 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
   - Exports: `SKILLS`, `CLASS_SKILLS`, `alterationsOf`, `classSkills`, `classMoves`, `SKILL_MAX_RANK`, `TRAIN_XP_BASE`, `TRAIN_XP_POWER`, `TRAIN_GOLD_SHARE`, `trainCost`, `SKILL_DIALS`
   - Types: `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `AlteredMoveId`
-- **towers.ts** (399 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
+- **towers.ts** (406 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
   - Exports: `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `TOWERS`, `TOWER_ORDER`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ROOM_THREE_CHANCE`, `TOWER_TUNE`, `TOWER_DIALS`
   - Types: `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`, `TowerTune`
 
@@ -540,6 +540,9 @@ Tools run from the command line.
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
 - **code-index.cjs** (275 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **deaths.cjs** (48 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
+- **deaths.ts** (54 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
+  - Exports: `deaths`
 - **drops.cjs** (166 lines): Measures how many of each monster a climber kills through the progression, and turns that into materials at a set of drop rates.
 - **drops.ts** (90 lines): Kill counts for the drop economy (docs/drop-economy.md), loaded by scripts/drops.cjs. The balance bot plays one class through every tower; every kill is counted by monster, elite and boss.
   - Exports: `journey`, `journeySeed`, `CLASS_IDS`, `ENEMIES`, `TOWERS`, `TOWER_ORDER`

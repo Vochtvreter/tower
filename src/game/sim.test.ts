@@ -884,10 +884,22 @@ describe('towers', () => {
       expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
       expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1), 9);
       expect(grow(n - 1)).toBeGreaterThan(0);
-      // The next tower starts from its depth as if this one had not eased.
+      // The next tower starts from its depth as if this one had not eased (less its own way in).
       const next = TOWERS[TOWER_ORDER[TOWER_ORDER.indexOf(id) + 1]];
-      if (next) expect(enemySteps(next, 1)).toBe(depthSteps(floorDepth(next, 1)));
+      if (next) expect(enemySteps(next, 1)).toBe(depthSteps(floorDepth(next, 1)) - TOWER_TUNE[next.id].open);
     }
+  });
+
+  it("take a tower's way in off its first floor, half of it off its second and nothing off its third", () => {
+    for (const id of TOWER_ORDER) {
+      const tower = TOWERS[id];
+      const { rise, open } = TOWER_TUNE[id];
+      const plain = (f: number) => depthSteps(floorDepth(tower, f)) + rise * (f - 1);
+      expect(enemySteps(tower, 1)).toBeCloseTo(plain(1) - open, 9);
+      expect(enemySteps(tower, 2)).toBeCloseTo(plain(2) - open / 2, 9);
+      expect(enemySteps(tower, 3)).toBeCloseTo(plain(3), 9);
+    }
+    expect(TOWER_TUNE.beacon.open).toBeGreaterThan(0);
   });
 
   it('weigh the usual hit against armor the same up to the second tower, and more after it', () => {

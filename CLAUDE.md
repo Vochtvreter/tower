@@ -93,6 +93,10 @@ move its lasting rules into this file and `README.md`.
   takes a tuning set. `docs/specs/pacing.md` holds its figures and the
   targets; rerun it after anything that changes the pacing, the rift or the
   away window.
+- `node scripts/deaths.cjs <tower>` plays each class up to a tower and
+  through it and counts where its climbs end, by room and by what struck
+  last (`--class`, `--seeds`, `--set`). `npm run balance` says that a floor
+  is a wall; this says which room and which monster.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its
@@ -552,8 +556,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `baseDepth`); the Ziggurat and the Needle start where the one before
   ended. Each tower then has its own tuning (`TOWER_TUNE` in
   `data/towers.ts`, dials `tower.<id>.<field>`): multipliers on its enemies'
-  health, power, XP and gold, `elite` on its elites' blows, and `rise`,
-  growth steps added per floor so a tower can start gently and end hard.
+  health, power, XP and gold, `elite` on its elites' blows, `rise`, growth
+  steps added per floor (over zero for a tower that starts gently and ends
+  hard, under zero for a flat one), and `open`, steps taken off its first
+  floor and half as many off its second. The Beacon is flat with a way in:
+  starting far under the climber, it was eight floors walked in twenty
+  minutes and then one floor for 43% of the Knight's climb. A tower's
+  pools hold its own monsters: one from an earlier tower hits at that
+  tower's rate, well over a later tower's own, and is then the hardest
+  thing on its floors (the Beacon's serpents and wraiths ended most of the
+  Knight's climbs, low in the tower, and are gone). When a floor is a
+  wall, look at where climbs end (`scripts/deaths.cjs`) before turning the
+  tower's dials.
   They set its length (about 2, 3, 5, 10 and 15 game hours:
   `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
   past the second tower enemy power outgrows a climber's health, and when a

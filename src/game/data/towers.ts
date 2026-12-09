@@ -142,9 +142,7 @@ export const DROWNED_BEACON: TowerDef = {
   requires: 'fangs',
   pools: [
     { from: 1, types: ['jelly', 'crab'] },
-    { from: 3, types: ['jelly', 'crab', 'serpent'] },
     { from: 5, types: ['crab', 'drowned', 'jelly'] },
-    { from: 8, types: ['drowned', 'crab', 'wraith'] },
     { from: 10, types: ['drowned', 'crab'] },
   ],
   floors: [
@@ -341,8 +339,10 @@ export let ROOM_THREE_CHANCE = 0.45;
 /**
  * A tower's own tuning: multipliers on its enemies' health and power, on the
  * XP and gold they give and on how hard its elites hit, and `rise`, the
- * growth steps each floor adds on top of its depth's (so a tower can start
- * gently and still end hard).
+ * growth steps each floor adds on top of its depth's (over zero for a tower
+ * that starts gently and ends hard, under zero for a flatter one), and
+ * `open`, growth steps taken off its first floor and half as many off its
+ * second: a way in for a tower that is hard from its third floor.
  */
 export interface TowerTune {
   hp: number;
@@ -351,6 +351,7 @@ export interface TowerTune {
   gold: number;
   elite: number;
   rise: number;
+  open: number;
 }
 /**
  * Each tower's tuning; 1 (and no rise) unless named here. They set how long a
@@ -367,19 +368,25 @@ export interface TowerTune {
  *
  * Less XP in the last three stretches them without making a fight harder.
  * `elite` softens the elites of the Beacon and the Needle, whose burst
- * stopped the Spellwright where ordinary fights stopped the Knight. `rise`
- * makes the Beacon start gently and end hard: its first floor is below the
- * Fangs' top, and without the rise a climber's first climb ran past half
- * the tower.
+ * stopped the Spellwright where ordinary fights stopped the Knight.
+ *
+ * The Beacon is flat: its `rise` is under zero and takes back a third of
+ * what each depth adds, and its enemies start with more than twice the
+ * health. Its first floor is below the Fangs' top, so with a gentle start a
+ * climber walked eight floors in twenty minutes and then stood at one of
+ * the last four for most of the tower (the Knight for 43% of it). Now every
+ * floor from the third up takes its share, and `open` lets the first climb
+ * still reach the third floor (without it the Spellwright's ended on the
+ * first, at the Brine Crabs).
  */
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   fangs: { hp: 0.85 },
-  beacon: { hp: 1.0, power: 0.72, xp: 0.55, elite: 0.72, rise: 0.19 },
+  beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 2 },
   ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },
   needle: { hp: 1.61, power: 0.7, xp: 0.345, elite: 0.72, rise: 0.03 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
-  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, ...TOWER_TUNE_SET[t.id] }]),
+  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
 );
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */

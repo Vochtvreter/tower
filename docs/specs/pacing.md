@@ -590,3 +590,29 @@ with S2, not after it.
   game), engaged 2.2 (4.3 hours at the game; 1.5 to 1.8 before), casual 4.3
   to 5.0, one sitting an evening 7, one short sitting a day 7. The rift
   readies 2 to 4 warps in the set, as before.
+- 2026-12-09: the Knight's Beacon lump. It was not the elite rooms: the
+  elites' and the boss's mending changed nothing for him (Rend stops it).
+  `node scripts/deaths.cjs` (new: where climbs end, by room and by what
+  struck last) showed three things. Lantern Wraiths on floors 8 and 9
+  ended 30% of his climbs: a visitor from the Spire hits at twice the rate
+  of the Beacon's own monsters. With them gone, Spire Serpents on floors 3
+  and 4 were the same, and 70% of his climbs fell there. And the tower
+  started so far under him that he walked eight floors in twenty minutes
+  and spent the rest on four. So the Beacon has no visitors now, and is
+  flat: twice the health, harder blows and a `rise` under zero (`hp` 2.3,
+  `power` 1.12, `rise` -0.11), with `open`, a new tuning field that takes
+  growth steps off a tower's first floor and half as many off its second,
+  so the first climb still gets to floor 3 or 4. Its band costs about 0.6
+  of the materials it did (fewer enemies are killed on the way up), the
+  Spellwright's Beacon band is bigger (3.7) and the Knight's Ziggurat band
+  a little (2.33). On 48 seeds his biggest floor is 37% of a typical climb
+  (43% before), 15 seeds at 40% or more (29 before), and where his climbs
+  end is spread over every floor from the third; hers is 28%. `npm run
+  balance`, 12 seeds: **no rule fails**; Knight 98, 206, 307, 636, 920
+  minutes (36.1 h), Spellwright 102, 178, 329, 623, 926 (36.0 h); levels a
+  tower 5, 7, 4, 7, 4 and 6, 6, 4, 9, 4; longest stretch with nothing new
+  in the last three towers 36, 37, 59 minutes for the Knight and 28, 43,
+  45 for the Spellwright. What is left of the lump is the Knight's luck
+  from climb to climb, not the tower (`ISSUES.md`, "The Knight's best
+  floor waits on a lucky climb"); R3's 30% is still not met for him. The
+  calendar was not run again (the set's length moved by under 1%).

@@ -148,8 +148,8 @@ export let BAND_SIZE_SOFT = 1.4;
  * as it ranks up (a test checks).
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.9, 2.15, 2.25, 2.9],
-  spellwright: [2.5, 2.3, 3.1, 2.6, 3.6],
+  knight: [2.73, 2.9, 2.15, 2.33, 2.9],
+  spellwright: [2.5, 2.3, 3.7, 2.6, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -170,12 +170,12 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
  */
 export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
   knight: {
-    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 60,
-    shell: 100, stormgel: 65, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
+    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 37,
+    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
   },
   spellwright: {
-    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 85,
-    shell: 135, stormgel: 90, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
+    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 47,
+    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
   },
 };
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */

@@ -129,8 +129,8 @@ boss drops raise it a tier (`TIER_BOSS`). The bot farms each tower's boss
 after the clear until every piece has its tier (`FARM_SECONDS` at most).
 `npm run balance`, 12 seeds a class, 2026-12-09 (after the longer bands):
 
-- The farm takes (medians) the Knight 18, 26, 96 and 139 minutes in towers
-  I to IV and the Spellwright 29, 38, 70 and 90: a sixth to a quarter of
+- The farm takes (medians) the Knight 18, 23, 90 and 122 minutes in towers
+  I to IV and the Spellwright 29, 35, 65 and 82: a sixth to a quarter of
   the tower, spent on one fight over and over. The first clear often comes
   on a lucky climb, so the five kills after it can take twenty climbs.
   Since an earlier tower's materials pay a later band at ten to one
@@ -178,10 +178,13 @@ longer runs (see the first entry).
 2026-12-09: the pacing retune sized `MAT_YIELD` and `BAND_GOLD` for towers
 III to V again, from what the bot gathers at each tower's new length; the
 longer bands and `UP_PAY` at ten to one came after, with the band prices
-left as they were. Gold spent of what each tower paid (12 seeds, medians):
-Knight 58%, 85%, 65%, 60%, 79%; Spellwright 55%, 87%, 77%, 71%, 77%. The
-Knight holds 4.3 million at the Needle's end and the Spellwright 5.0
-million, with nothing but the ranks past the last band to spend it on:
+left as they were, but for the Beacon's: its commons' `MAT_YIELD` is about
+0.6 of what it was, since its enemies have twice the health now and fewer
+of them are killed on the way up (at the old prices its band was not
+bought out by the clear). Gold spent of what each tower paid (12 seeds,
+medians): Knight 58%, 98%, 81%, 60%, 76%; Spellwright 55%, 101%, 94%, 70%,
+78%. The Knight holds 3.9 million at the Needle's end and the Spellwright
+4.7 million, with nothing but the ranks past the last band to spend it on:
 gold piles up in the last three towers and `BAND_GOLD` there wants sizing
 again. Each band is bought out at 91% to 102% of the way to its tower's
 clear, so the materials are about right. What an earlier tower leaves over
@@ -326,33 +329,44 @@ fighting points. Wisdom, by contrast, takes 1 to 10% off. Figures in
 `docs/wisdom-luck.md`. Not a bug: luck pays as gold a minute. But a player
 told luck means "more gold and drops" may expect it to help them climb.
 
-## The Knight's Beacon spends 41% of its climb on one floor
+## The Knight's best floor waits on a lucky climb
 
-`npm run balance`, 12 seeds a class, 2026-12-09: **the wall rule fails**
-for the Knight's Beacon, at 41% of a typical climb on one floor (line 40%,
-`RULES.wallShare`; worst seed 81%, on floor 10). It was 39% on 12 seeds
-and 41% on 24 before the longer bands, so it has not moved: it sits on the
-line and luck decides the side. Every other tower's typical seed is at 24%
-to 36%. The Spellwright's Spire and Beacon have 4 or 5 seeds of 12 past
-40% (worst 49%). The spec's line is 30% (R3).
+His Beacon stood at one floor for 43% of a typical climb (48 seeds; 29 of
+them at 40% or more, worst 81%; the line is 40%, `RULES.wallShare`). It is
+at 37% now (15 of 48, and 38% on the balance report's 12 seeds, worst
+45%), with no rule failing. The Spellwright's is 28%. The spec's line is
+30% (R3).
 
-Why: he takes the Beacon's first eight floors in his first three climbs
-(20 minutes), so the tower is floors 9 to 12 and the boss for him, in
-about 35 climbs of 9 minutes. Five stretches that share the time by luck
-give a biggest one of about 40%. He gains one level on the way from floor
-9 to 12.
+What it was, found with `node scripts/deaths.cjs` (where climbs end, by
+room and by what struck last), fixed 2026-12-09:
 
-Tried from the door on 24 seeds, all between 37% and 47% (luck moves the
-figure by about 4): softer hits (`power` 0.72, kept), less health (`hp`
-0.94), lighter elites (`elite` 0.6 or 0.55), a bigger band
-(`band.knight.size.2` 2.3 or 2.5 with a smaller Fangs band), the sea
-mending less (`MEND_RATE` 0.03 or 0.04), a gentler slope (`rise` 0.15),
-and a tower that starts harder and rises gently to the same top (`hp` 1.35
-to 1.55, `rise` 0 to 0.05), which was the worst: then the elite on floor 8
-is the wall. Before the longer bands: more experience, a bigger band with
-less experience, levels a fifth smaller with a third more of them. What
-has not been tried is the rooms themselves: the elite rooms on floors 8
-and 11 and the boss are fixed steps that no tower dial spreads.
+- **Visiting monsters.** A Lantern Wraith or a Spire Serpent hits at its
+  own tower's rate, half as much again a second as anything of the
+  Beacon's own, more with the Beacon's tuning on top. Wraiths on floors 8
+  and 9 ended 30% of his climbs; with them gone and the fights longer,
+  serpents on floors 3 and 4 ended 45%, and 70% of all his climbs fell on
+  those two floors, up to the clear. The Beacon has neither now.
+- **A tower that started far under him.** Its first floor is below the
+  Fangs' top, so he walked eight floors in twenty minutes and the tower
+  was its last four. It is flat now (`rise` under zero, twice the health),
+  with a way in (`open`).
+
+What did not move it, each on 48 seeds: the elites' and the boss's mending
+(his Rend stops it), a bigger band (`band.knight.size.2` 2.7 or 3.2: a
+shorter tower, the same 37%), softer hits (`power` 1.0: 38%), jellies only
+on the first two floors, six slopes.
+
+What is left is the class: at one level and one set of gear his climbs end
+anywhere from floor 3 to floor 9 (venom goes past his armor, and a room
+has two or three enemies by luck), so a best floor is set by a lucky climb
+and waits for the rest of him to catch up. On a seed where one floor takes
+half the tower he then passes the next three in one climb. Levers not
+tried: less luck in his fights (`ROOM_THREE_CHANCE`, the spreads in
+`data/classes.ts`, the Storm Jelly's venom against him).
+
+Still to look at with `deaths.cjs`: the Fangs' wraiths on floors 8 and 9
+and the Needle's on floors 1 and 2 (visitors too), and the walls on some
+seeds of the Spellwright's Spire (5 of 12 past 40%, worst 49%).
 
 ## An even split of stat points is always close to the best one
 
@@ -449,8 +463,8 @@ by tower:
 
 | Class | I | II | III | IV | V |
 | --- | --- | --- | --- | --- | --- |
-| Knight | 45%, 25% | 70%, 20% | 68%, 25% | 74%, 24% | 42%, 51% |
-| Spellwright | 54%, 20% | 82%, 17% | 51%, 42% | 76%, 27% | 44%, 53% |
+| Knight | 45%, 25% | 70%, 20% | 75%, 22% | 66%, 40% | 37%, 52% |
+| Spellwright | 54%, 20% | 82%, 17% | 69%, 30% | 85%, 20% | 48%, 65% |
 
 The warning line is 65% for levels; the spec's aim (S1) is levels at most
 half and gear at least 30%, which only the Needle and the Spellwright's

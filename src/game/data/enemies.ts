@@ -124,11 +124,13 @@ export function depthSteps(depth: number): number {
 
 /**
  * Growth steps for enemies on a floor (1-based) of a tower: its depth's, plus
- * the tower's own `rise` for every floor above the first, eased over the
- * tower's last floors.
+ * the tower's own `rise` for every floor above the first, less its `open`
+ * on the first floor and half of it on the second, eased over the tower's
+ * last floors.
  */
 export function enemySteps(tower: TowerDef, floor: number): number {
-  let steps = depthSteps(floorDepth(tower, floor)) + (TOWER_TUNE[tower.id]?.rise ?? 0) * (floor - 1);
+  const tune = TOWER_TUNE[tower.id];
+  let steps = depthSteps(floorDepth(tower, floor)) + (tune?.rise ?? 0) * (floor - 1) - (tune?.open ?? 0) * Math.max(0, (3 - floor) / 2);
   // Each of the last floors grows by TOP_EASE of what it otherwise would. Past LATE_KNEE the late knee
   // eases everything instead, and the later towers were tuned without this.
   for (let f = Math.max(2, tower.floors.length - TOP_EASE_FLOORS + 1); f <= floor && floorDepth(tower, f) <= LATE_KNEE; f++) {
