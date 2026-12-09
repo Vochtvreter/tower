@@ -301,7 +301,12 @@ get there; a prices-only stretch to about 90 game hours clears on every seed
 (`docs/specs/pacing-stretch.json`) but makes every wall four to seven times
 as long. Halving the rift's fills barely slows it (on the stretched towers
 the Spellwright started 52 warps against 50 to 58): soothing keeps the gauge
-moving.
+moving. The owner has since said these five towers are the first of five
+sets, that the rift should be an excess dump toward an occasional speed
+buff, and that time with the game closed should earn, capped or fading
+(the spec, "Settled by the owner"). With cravings that are dumps only and a
+quarter of the fills, the bot readies two warps in the five towers at the
+game and three or four checking in, and real time is about game time.
 
 Also found with it:
 

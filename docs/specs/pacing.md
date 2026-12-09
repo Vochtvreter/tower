@@ -2,7 +2,9 @@
 
 **Status: Draft** (a proposal, 2026-12-09: the owner asked for a take on
 pacing for an idle game, for players who play actively and passively, with
-every system usable and none overpowered. Nothing here is built or agreed.)
+every system usable and none overpowered. The owner answered its first
+questions the same day, under "Settled by the owner"; the rest is not agreed
+yet, and nothing is built.)
 
 ## Why
 
@@ -124,42 +126,60 @@ From `npm run balance` (12 seeds a class, the same day):
   checkpoints.
 - The rift, fed, takes 73% off the real time of every tower.
 
+## Settled by the owner
+
+- 2026-12-09: **These five towers are the beginning.** Four more sets of
+  five towers are planned, each with its own final boss and each bringing
+  new mechanics. So the game's length comes from the sets, and the first set
+  does not have to carry it (L1 was "about four times today" before this).
+- 2026-12-09: **The rift is far too strong.** It should be a dump for excess
+  that builds toward a speed buff used occasionally (S2).
+- 2026-12-09: **Time with the game closed should earn**, capped or with
+  diminishing returns (S4).
+
 ## The proposal
 
 ### How long
 
-- **L1 (Must)** The five towers take the bot about **90 to 100 game hours**
-  (today 21 to 26). By tower, about **2, 5, 14, 26 and 45** (today 2, 3, 5,
-  6 to 9, 5 to 7). The Spire stays as it is: it is the first sitting, and it
-  is the right length for one.
-- **L2 (Must)** On the calendar, for one character:
+- **L1 (Must)** The first set's towers take the bot about **35 game hours**
+  (today 21 to 26). By tower, about **2, 3, 5, 10 and 15**: the first three
+  as they are, the Ziggurat about what the Knight's is now, and the Needle
+  two to three times today's, so that it is the longest and has a band's
+  worth to buy in it (R2). The Spire is the first sitting, and it is the
+  right length for one.
+- **L2 (Must)** On the calendar, for one character, with the rift as S2
+  makes it (speed no longer decides it) and the window as S3 and S4 make it.
+  These are read off the measured runs between today's length and the
+  stretch below, not played: measure them when L1 is built.
 
-  | Player | Towers I to V | To the first Blood Moon |
+  | Player | The first set's towers | To its final boss |
   | --- | --- | --- |
-  | marathon | 40 to 55 hours at the game | about 120 hours |
-  | engaged | 5 to 7 days | about 2 weeks |
-  | casual | 9 to 14 days | 3 to 4 weeks |
-  | one sitting a day (with offline earnings, S4) | 2 to 3 weeks | about 5 weeks |
+  | marathon | about 33 hours at the game | about 55 hours |
+  | engaged | about 3 days | 5 days |
+  | casual | about a week | 2 weeks |
+  | one sitting a day (with offline earnings, S4) | 10 to 14 days | about 3 weeks |
 
   A second character is the same again ([character-progress.md](character-progress.md)).
-- **L3 (Must)** Each tower takes each class at least 1.6 times as long as
-  the one before it (`RULES.towerGrowth` is 1.1 today, and the Needle fails
-  it for both classes).
+- **L3 (Must)** Each tower takes each class clearly longer than the one
+  before it, 1.4 times or more (`RULES.towerGrowth` is 1.1 today, and the
+  Needle fails even that for both classes).
 - **L4 (Should)** The endgame is sized in earning hours, not nights. A night
   with the tab open is three earning hours since the away rule, not eight,
   and not thirty-two ([endgame.md](endgame.md), Q1 predates the rule). The
-  grind from the Needle to the final boss is about **120 to 150 earning
-  hours**: a week for the engaged player and about ten days for the casual
-  one, with the window as S3 grows it. It has about 160 purchases to fill
-  them (50 perk ranks, the 105 ranks past the last band, three tiers).
+  first set's grind, from the Needle to its final boss, is about as long as
+  its last two towers together: about **25 earning hours**, two days for the
+  engaged player and a week for the casual one.
+- **L5 (Should)** Each later set takes about one and a half times as long as
+  the set before it. Five sets are then about two months for the engaged
+  player and five or six for the casual one, with the first set a week or
+  two of that: short enough that most players who start it finish it.
 
-Why about four times today and not ten: there are about 235 purchases in
-the towers, 50 to 60 in each of the first four. A player back from a full
-absence should always have a few things to buy (R2), so a tower cannot hold
-more earning hours than it has purchases. At 45 game hours the Needle is at
-that line even after it is given a band's worth to buy. Past this, more
-playtime has to come from more to buy and from the endgame, not from
-thinner earnings.
+Why not longer for the first set: a tower cannot hold more earning hours
+than it has purchases, or a player comes back from an absence with nothing
+to buy (R2). There are about 235 purchases in these towers, 50 to 60 in each
+of the first four, and the stretch below shows what four times the length
+does to the late ones. Playtime comes from more sets and more to buy, not
+from thinner earnings.
 
 ### What a session feels like
 
@@ -186,20 +206,27 @@ thinner earnings.
 - **S1 (Must)** Three engines carry a tower: its levels at most half, its
   gear at least 30%, its skills at least 15% (the power check in
   `progression.ts` measures the first two; skills need adding to it).
-- **S2 (Must)** The rift is a treat for being there. A player at the game
-  runs under a warp about half the time, an average of 1.6x to 2x (3.5x
-  today). A player who checks in readies a warp or two a day.
+- **S2 (Must)** The rift is a dump for excess that builds toward a speed
+  buff used occasionally (owner). A warp comes about once every 12 hours of
+  earning: one or two a day for a player who checks in, one every few days
+  for one sitting a day, and at the game the towers take about as many real
+  hours as game hours (3.5 times fewer today). So speed stops deciding the
+  pacing, and the towers can be sized in game time again. Cravings are
+  dumps of what is piled up; nothing jams, so nothing needs soothing to keep
+  the gauge moving. Numbers under "The rift" below.
 - **S3 (Must)** Time away stays as it is in rate: an hour away is worth
   two thirds to four fifths of an hour at the game. The window grows with the
   towers (`awayWindow(c)` was made the climber's for this): an hour longer,
   full and cap alike, for each tower cleared, so 2 and 4 hours in the Spire
   and 6 and 8 in the Needle. The towers get longer; the absence that is
   worth coming back from should too.
-- **S4 (Should)** Time with the game closed counts as time away, through the
-  same window and the same rule, paid on loading from what the last climbs
-  brought (`save.climbs`). Without it "passive" means "left a tab open",
-  which most players will not do, and they are left with the rift as their
-  only way forward.
+- **S4 (Must)** Time with the game closed earns, capped and with
+  diminishing returns (owner): it counts as time away, through the same
+  window and the same rule as a tab left open (`earnRate`: full, then
+  fading, then nothing), so there is one rule for being gone and closing the
+  game is never better or worse than leaving it open. Without it "passive"
+  means "left a tab open", which most players will not do. How it is paid is
+  Q4.
 - **S5 (Must)** Wisdom and luck stay small: neither takes more than 15% off
   a tower. Luck should reach something that holds gear back (the rare's
   pity, or boss drops), since today it does not shorten the climb at all
@@ -217,7 +244,11 @@ thinner earnings.
 
 ### The stretch: prices, not earnings
 
-Tested: `docs/specs/pacing-stretch.json`, a tuning set of prices only.
+L1 asks for a small stretch of the last two towers. A big one was tested
+before the owner said four more sets follow (L1 was "four times today"
+then): `docs/specs/pacing-stretch.json`, a tuning set of prices only. It is
+kept here for what it shows: how to lengthen a tower, and what lengthening
+does to one.
 
 - Each tower's band costs more gold and more of its materials: times 2, 3,
   4.5 and 7 for towers II to V (`band.<class>.gold.<n>`, `yield.<class>.<material>`),
@@ -267,12 +298,53 @@ Two things it does not fix, which is why it is not a set to apply:
 
 ### The rift
 
-Halving every craving's fill changes little: at the game on the stretched
-towers the Spellwright started 52 warps against 50 to 58, the Knight 42
-against 46 to 47. When cravings jam, `soothe` swaps the top one for 4% of
-the gold held, so the gauge never waits on materials for long. A third of
-the fills (the six `WARP_*_FILL` dials), with the window growing an hour a
-tower (S3, `--window 1`), on the stretched towers:
+The owner's direction (2026-12-09): a dump for excess that builds toward a
+speed buff used occasionally. Three things make it the default speed today:
+
+- **Soothing keeps it fed.** When cravings jam on things worth keeping,
+  `soothe` swaps the top one for 4% of the gold held, so the gauge never
+  waits long. With soothing priced out of reach, the bot readies one warp in
+  the whole five towers.
+- **Hungers and gold are what jam it.** A hunger asks for more than is held
+  of something scarce, and a gold craving for gold the gear wants. They are
+  the opposite of a dump.
+- **A fill is big.** An easy dump fills 12 to 20% of the gauge.
+
+Measured on today's towers, the bot feeding as it does
+(`node scripts/calendar.cjs --players marathon,engaged --seeds 3 --set '{...}'`;
+"no soothing" is `WARP_SOOTHE_MIN` out of reach, "dumps only" is
+`WARP_HUNGER_CHANCE` and `WARP_GOLD_CHANCE` at 0):
+
+| Rift | At the game: warps, hours for the five towers | Engaged: warps, days |
+| --- | --- | --- |
+| today | 11 to 13, 6.0 to 7.4 | 8 to 9, 1.2 to 1.4 |
+| no soothing | 1, 21 to 25 | 1, 1.5 to 2.0 |
+| dumps only, no soothing | 5, 13 to 17 | 7 to 9, 1.2 to 1.5 |
+| the same, fills halved (6 to 10%) | 3, 19 to 22 | 6 to 7, 1.4 to 1.5 |
+| the same, fills a quarter (3 to 5%) | 2, 20 to 24 | 3 to 4, 1.6 to 2.0 |
+
+The towers are 21 to 26 game hours, so the last row is a warp about every
+12 hours of earning. That is S2: the engaged player readies one or two a
+day, the player at the game one in a long day, and the five towers take
+about as many real hours as game hours.
+
+*Proposed:* cravings are dumps only (no hungers, no gold cravings), a dump
+fills 3 to 5%, and a warp stays what it is (30 minutes at 4x, three held at
+most), so it is still worth saving for the right moment. Soothe stays as a
+way to swap a craving for a stack the player would rather keep. Two things
+the dials cannot do, to build with it:
+
+- **What counts as excess.** A dump asks for 10 to 35% of any stack of ten
+  or more, the current tower's too, which the gear still wants. The rift
+  should lean toward the materials of towers whose band is finished
+  (`newCraving`'s weights), so feeding it rarely costs a rank.
+- **The words.** The Timewarp page, the README and
+  [time-magic.md](time-magic.md) describe hungers as a target to farm.
+
+Before this was settled, a third of the fills was tried with soothing left
+in, the window growing an hour a tower (S3, `--window 1`), on the stretched
+towers. It is kept for what it shows about the window and about closing the
+game:
 
 | Player | Days (hours at the game) | Warps |
 | --- | --- | --- |
@@ -283,37 +355,39 @@ tower (S3, `--window 1`), on the stretched towers:
 | sitdown | 63 to 73 (47 to 55) | 29 to 54 |
 | offline | 14.5 to 15.5 (11 to 12) | 8 to 17 |
 
-That is L2 for every player but the two who close the game, who need S4:
-with a leaner rift and no offline earnings the sit-down player takes two
-months. The Spellwright at the game still runs at 2.7 times 1x (the Knight
-at 1.7), so the fills alone do not settle S2.
-
-The dials to settle it are the fills, `WARP_SOOTHE` (or a limit of soothes
-per warp) and `WARP_GAIN`; measure with `scripts/calendar.cjs`, marathon
-against engaged.
+The growing window takes a third off the casual player's time (15 to 18
+days without it, in the table above this section). With a lean rift and no
+earnings while the game is closed, the sit-down player takes four times as
+long as the same player with them (sitdown against offline): S4 has to come
+with S2, not after it.
 
 ### Order of work
 
-1. **Flatten the walls** (R3): the boss floors, the Knight's first. Nothing
-   else here can be judged while one floor is half a tower.
-2. **Even the engines** (S1): gear bigger late and levels smaller, and the
+1. **The rift** (S2): agreed, small, and it moves no game time (the bot does
+   not feed it in the pacing test). Until it is done every real-time figure
+   is three times too fast.
+2. **Earnings while the game is closed** (S4), with **the growing window**
+   (S3): its own spec. Together with the rift, since a lean rift alone
+   leaves the players who close the game with nothing.
+3. **Flatten the walls** (R3): the boss floors, the Knight's first. Nothing
+   about a tower's length can be judged while one floor is half of it.
+4. **Even the engines** (S1): gear bigger late and levels smaller, and the
    Needle given its own band's worth to buy while it is climbed (the ranks
    past the last band opened by something found in the Needle, not after
    it). Skill ranks worth more (S6).
-3. **The first ten minutes** (R1).
-4. **The stretch** (L1, L3), a tower at a time, re-pinning
-   `balance.test.ts`, `RULES.towerHours` and the bot's budgets
-   (`TOWER_BUDGET_HOURS` is 12, `FARM_SECONDS` 4 hours).
-5. **The rift's price** (S2) and **the growing window** (S3), measured
-   together on the calendar.
-6. **Offline earnings** (S4), its own spec.
-7. **Then perks and the final boss** are sized (L4), against a climber and
-   a calendar that will not move under them.
+5. **The first ten minutes** (R1).
+6. **The Needle's length** (L1, L3), by prices as the stretch above does,
+   re-pinning `balance.test.ts` and `RULES.towerHours`.
+7. **Then perks and the first final boss** are sized (L4), against a climber
+   and a calendar that will not move under them. The same order serves each
+   later set: its towers by the rules above, then its grind and boss.
 
 ## Checks that prove it works
 
-- `node scripts/calendar.cjs --seeds 3 --rift on,off`: L2's table, within
-  its ranges, for both classes.
+- `node scripts/calendar.cjs --seeds 3 --rift on,off`: L2's table for both
+  classes, and S2: with the rift fed, a warp about every 12 hours of
+  earning, and the marathon player's hours at the game within a tenth of
+  the game hours.
 - `node scripts/calendar.cjs --players marathon --rift off --towers`: L1 and
   L3 by tower, R2 (purchases against game hours) and R3 (the longest wait).
 - `npm run balance`: no wall fails at the 30% line, the power shares inside
@@ -325,27 +399,40 @@ against engaged.
 
 ## Open questions for the owner
 
-- **Q1. How long?** L2 is a week of towers for the engaged player and two
-  for the casual one, about four times today. *Recommendation:* that. Twice
-  today is still a long weekend; ten times needs twice as much to buy in the
-  late towers before it is fun.
-- **Q2. Is a present player meant to be at 4x nearly always?**
-  ([time-magic.md](time-magic.md), Q7.) *Recommendation:* no: about half the
-  time (S2). At 3.5x the rift is worth more than every other system
-  together, and the towers have to be sized for it, which makes them a slog
-  for anyone who does not feed it.
-- **Q3. Offline earnings?** *Recommendation:* yes (S4), through the away
-  rule that exists, before the endgame is sized. The README lists it as left
-  out on purpose.
-- **Q4. Does the window grow by itself with towers cleared, or is it
-  bought?** ([idle.md](idle.md), Q1.) *Recommendation:* by itself for towers
-  I to V, so it cannot be missed; bought upgrades on top belong to perks or
+- **Q1. How long is the first set?** L1 and L2: about 35 game hours of
+  towers, three days for the engaged player and a week for the casual one,
+  five days and two weeks to its final boss. *Recommendation:* that, with
+  each later set about one and a half times the one before (L5). It is the
+  set every player sees, so it should be the one most players finish.
+- **Q2. How occasional is a warp?** *Recommendation:* about one every 12
+  hours of earning (dumps fill 3 to 5%): one or two a day for a player who
+  checks in. Twice that (fills of 6 to 10%) is a warp at most check-ins,
+  which is closer to a habit than an occasion.
+- **Q3. Do hungers and gold cravings go?** They are what jams the rift, and
+  they are not excess. *Recommendation:* yes, dumps only. If a target to
+  farm is wanted from the rift, a hunger could come back as a bonus craving
+  beside the three, one that fills more and never blocks them.
+- **Q4. How are earnings paid for time with the game closed?**
+  *Recommendation:* on loading, the climber is given what its last climbs
+  in this tower brought a minute (`save.climbs` has them), for the time
+  gone, through `earnRate`, with the same notice as coming back to an open
+  tab. No climbs are played for it, so loading is instant and no floor is
+  reached while closed: floors are for a game that is running. Playing the
+  climbs for real (as the ten-minute catch-up does) would be exact, but
+  eight hours is about half a million steps on loading.
+- **Q5. Does the window grow by itself with towers cleared, or is it
+  bought?** ([idle.md](idle.md), Q1.) *Recommendation:* by itself within a
+  set, so it cannot be missed; bought upgrades on top belong to perks or
   the Pentagram.
-- **Q5. A warp that runs while away** is worth 1.5 earning hours on top of
+- **Q6. A warp that runs while away** is worth 1.5 earning hours on top of
   the window's 3 ([idle.md](idle.md), Q2). *Recommendation:* keep it. With
-  warps scarcer it is a real choice: spend one watching, or let it carry the
+  warps scarce it is a real choice: spend one watching, or let it carry the
   night.
-- **Q6. Should the bot place points in wisdom?** Players who meditate for
+- **Q7. How do the later sets sit beside the Blood Moon?**
+  [endgame.md](endgame.md) has the first final boss start the Blood Moon,
+  where the Pentagram lives. Is the second set of towers the Blood Moon, or
+  beside it? This spec assumes nothing; L5 only says how long a set is.
+- **Q8. Should the bot place points in wisdom?** Players who meditate for
   experience will, and it takes up to 10% off the towers.
   *Recommendation:* tune without it, as now, and report it beside.
 
@@ -354,3 +441,10 @@ against engaged.
 - 2026-12-09: written as a proposal, with `scripts/calendar.cjs` and
   `scripts/calendar.ts` to measure it and `pacing-stretch.json` as the
   tested stretch. Nothing in the game changed.
+- 2026-12-09: the owner answered: these five towers are the first of five
+  sets, each with a final boss and new mechanics; the rift is to be a dump
+  for excess toward an occasional speed buff; time with the game closed
+  earns, capped or fading. L1, L2 and L4 came down from "four times today"
+  to about 35 game hours, L5 added, S2 and S4 rewritten, the rift measured
+  with dumps only and smaller fills, the order of work turned round (the
+  rift and closed-game earnings first). Nothing built.

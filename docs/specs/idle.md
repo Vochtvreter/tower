@@ -113,6 +113,11 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
 - **Q2.** A warp running while away spends itself at 4x as usual and the
   window is counted in real time. *Recommendation:* leave it; a warp is
   for play.
+- **Q3.** Time with the game closed. *Answered by the owner, 2026-12-09:* it
+  should earn, capped or with diminishing returns. [pacing.md](pacing.md)
+  (S4, Q4) proposes the same window and `earnRate` as a tab left open, paid
+  on loading from what the last climbs brought. Not built: the README still
+  lists offline progress as left out.
 
 ## Progress log
 
