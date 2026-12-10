@@ -352,3 +352,13 @@ expect all of them. Instead:
   beam). It is still the Eclipse's silhouette, rig and attack effects, and
   it fights in the Needle's rooms to the Needle's boss tune: a figure drawn
   from nothing, an arena and a tune are F24's rest.
+- 2026-12-10: the win hand-off (F21 to F23). `bloodMoon(g)` in `run.ts`
+  is the one place that says the Blood Moon has begun (the summit is
+  cleared); a first win plays its rising (`paintMoonrise`,
+  `src/ui/BloodMoon.tsx`, `ui.bloodMoon`: the boss's light climbs to the
+  moon, the moon turns red, the pulse throws the climber off), the moon on
+  every map is red from then on (`--sc-moon-blood`, `.blood-moon`), and the
+  boss's card says so. Nothing else changes and the boss can be fought
+  again. Not here: the account record (`save.cleared.final`), which waits
+  for per-character progress.
+

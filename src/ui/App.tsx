@@ -4,10 +4,12 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
+import { bloodMoon } from '../game/sim';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Toast } from './common';
 import { css } from './css';
+import { BloodMoon } from './BloodMoon';
 import { FaceOff } from './FaceOff';
 import { MainScreen } from './MainScreen';
 import { MeditationScreen } from './Meditation';
@@ -35,22 +37,24 @@ export function App() {
   ui.layout = layout;
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
+  const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
   return (
     <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      <div class="viewport" style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
+      <div class={`viewport ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}
           {screen === 'main' && (
             // While meditating, the game underneath is out of reach and out of sight, and not redrawn.
-            <div class={`main-wrap ${ui.meditation || ui.faceoff ? 'behind' : ''}`} inert={!!ui.meditation || !!ui.faceoff}>
-              <Hold hold={!!ui.meditation || !!ui.faceoff}>
+            <div class={`main-wrap ${covered ? 'behind' : ''}`} inert={covered}>
+              <Hold hold={covered}>
                 <MainScreen />
               </Hold>
             </div>
           )}
           {screen === 'main' && ui.meditation && <MeditationScreen />}
           {screen === 'main' && ui.faceoff && <FaceOff />}
+          {screen === 'main' && ui.bloodMoon && <BloodMoon />}
           {screen !== 'main' && <SettingsButton label />}
           {screen !== 'main' && <Toast />}
           <SettingsWindow />

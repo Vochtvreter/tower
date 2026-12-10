@@ -701,6 +701,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   boss's phases share their icons (`src/ui/huntArt.ts`), and the boss's
   health is drawn the same way wherever it shows (`.boss-bar`: the fight's
   plate, the result card, the Towers screen's card).
+- The Blood Moon begins when the final boss falls, and `bloodMoon(g)`
+  (`run.ts`, passed on by `sim.ts`) is the one place that says so: whatever
+  the Blood Moon brings opens on it, never on the summit's record read
+  directly. Nothing is reset by it (the owner's call). The page's root has
+  `.blood-moon` from then on.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
