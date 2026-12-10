@@ -109,29 +109,26 @@ move its lasting rules into this file and `README.md`.
   figures, the drop table, the formulas and how other games set upgrade
   costs: a reference for tuning drops and costs, not a rule. Rerun it after
   changing enemies, pools, towers or pacing, and update the doc's tables.
-- `scripts/rework-sim.cjs` played the gear rework next to the item game
-  before it was built (`docs/material-rework.md` holds its figures and the
-  design). The rework is the game now and the sim no longer runs: it rewrote
-  the item tables, which are gone. `scripts/tune.cjs` and
-  `npm run metrics:run` play its journeys, so they do not run either until
-  they are re-pointed at the game's own bot (see `ISSUES.md`).
 - `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
   every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
-  them, plus the rework design's fields as `rework.<field>`), and an
-  experiment is a tuning set (JSON) laid over them, never a patch to the
-  source. `dials [pattern]` lists them; `fixtures --out fx.json` records
-  baseline journeys with a save at every tower's door; `run --set ...`
-  plays a set (from scratch, or `--fixtures fx.json --from <tower>` for one
-  tower alone); `sens --dials a,b` moves each dial (or pattern) 15% each way
-  on the same seeds and shows what it moved, per class and tower, and the
-  class gap; `probe` tallies every fight by monster (seconds, swings,
-  blocks, XP a second); `leans --from <tower>` plays every point lean the
-  bot could take there (its `ORDER` is a rule of thumb: check it before
-  blaming the game's numbers); `outliers` flags the floors where one class is held back well
-  past its own pace (the fairness rule: outliers, not trends). With no set,
-  the game plays exactly as it does without the suite (tested).
-- `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and
-  the balance report and saves both in `metrics/runs/<name>.json`;
+  them), and an experiment is a tuning set (JSON) laid over them, never a
+  patch to the source. The game's own balance bot plays (`journeyFrom` in
+  `progression.ts`, as `npm run balance` does, boss farm included), in
+  seconds where the report takes minutes. `dials [pattern]` lists them;
+  `fixtures --out fx.json` records baseline journeys with a save at every
+  tower's door; `run --set ...` plays a set (from scratch, or
+  `--fixtures fx.json --from <tower>` for one tower alone); `sens --dials a,b`
+  moves each dial (or pattern) 15% each way on the same seeds and shows what
+  it moved, per class and tower, and the class gap; `probe` tallies every
+  fight by monster (seconds, swings, blocks, XP a second);
+  `leans --from <tower>` plays every point lean the bot could take there (its
+  `ORDER` is a rule of thumb: check it before blaming the game's numbers);
+  `outliers` flags the floors where one class is held back well past its own
+  pace (the fairness rule: outliers, not trends). With no set, the game
+  plays exactly as it does without the suite (tested). One seed's floors
+  move a lot with luck: judge a change on 48 seeds, not 12.
+- `npm run metrics:run -- <name>` plays the balance report and saves it in
+  `metrics/runs/<name>.json` (arguments after a lone `--` go to the report);
   `npm run metrics` rebuilds the dashboard from every saved run, and
   `metrics/index.html` opens it from disk (sections, a class switch, a run
   picker and "compare with" for before and after a change). Not part of the
@@ -569,7 +566,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hard, under zero for a flat one), and `open`, steps taken off its first
   floor and half as many off its second. The Beacon is flat with a way in:
   starting far under the climber, it was eight floors walked in twenty
-  minutes and then one floor for 43% of the Knight's climb. A monster
+  minutes and then one floor for 43% of the Knight's climb. The Spire is
+  flat too, with its top about where it was and its first two floors eased:
+  its last four floors were three quarters of the climb. A monster
   from an earlier tower keeps its own damage rate (power over interval),
   so check it against the pool it joins: the Beacon's own monsters hit at
   half the rate of a Spire Serpent or a Lantern Wraith, which ended most
@@ -644,7 +643,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   What every skill does comes from `skillNumbers` in `src/game/skills.ts`,
   where a number that grows with rank has a `<name>Rank` twin and is read
   with `ranked(ranks, name)`; a timed skill's cooldown shortens by
-  `cooldownRank` a rank (`skillCooldown`). Combat, `skillText` and `rankGain`
+  `cooldownRank` a rank (`skillCooldown`). Ward Page's ranks lift every ward
+  the climber has by the same share of health (`wardGrowth`; `wardTop` in
+  `run.ts` is the biggest ward a climber can have, which the room's ward
+  bar is drawn against). Combat, `skillText` and `rankGain`
   (the words the UI shows) and the bot all read them there. An alteration
   that changes its skill's move (`move` on the `SkillDef`: Rend, War Cry,
   Glacial Tomb) reports the move under its own `ActKind`, so it has its own
