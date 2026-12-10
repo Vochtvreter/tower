@@ -29,6 +29,9 @@ import {
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
 
+/** The moon's five steps, darkest first, under the Blood Moon. */
+const BLOOD_MOON: [string, string, string, string, string] = ['#2a0a14', '#5a1020', '#8a2432', '#c22a3a', '#ff7a6a'];
+
 /**
  * The scenery's pictures, by the name the stylesheet knows them by
  * (`var(--sc-<name>)`), for one tower: the pieces every tower has, then the
@@ -66,6 +69,8 @@ export function sceneryPics(t: SceneryTheme): Record<string, Pic> {
     bricks: brickOverlay(),
     ground: groundTile(t),
     moon: moonPiece(t),
+    // The same moon once the final boss has fallen: stained red (a sun stays a sun).
+    'moon-blood': moonPiece(t.moon.kind === 'sun' ? t : { ...t, moon: { ...t.moon, ramp: BLOOD_MOON } }),
     ...t.pics(t),
   };
 }

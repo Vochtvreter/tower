@@ -229,6 +229,11 @@ export const ui = {
    */
   faceoff: null as { vs: boolean; at: number } | null,
   /**
+   * The scene after a climber's first win over the final boss, while it shows (src/ui/BloodMoon.tsx): whether it
+   * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
+   */
+  bloodMoon: null as { done: boolean; at: number } | null,
+  /**
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
