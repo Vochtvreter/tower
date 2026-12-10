@@ -76,9 +76,9 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
-  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
+  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1595 lines): every style in the game. Sections, in order:
+- **styles.css** (1601 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -132,8 +132,8 @@ Tests:
 
 The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player's other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).
 
-- **actions.ts** (257 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
-  - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `attemptBoss`, `skipFaceoff`, `leaveFaceoff`, `beginAttempt`, `toggleHunt`, `startClimb`, `doRetreat`, `backAtGate`, `toggleLegend`, `setSpeed`, `startWarp`, `warpSpent`, `markClimbStart`, `toggleAuto`, `resetProgress`
+- **actions.ts** (267 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
+  - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `travel`, `attemptBoss`, `skipFaceoff`, `passBloodMoon`, `leaveFaceoff`, `beginAttempt`, `toggleHunt`, `startClimb`, `doRetreat`, `backAtGate`, `toggleLegend`, `setSpeed`, `startWarp`, `warpSpent`, `markClimbStart`, `toggleAuto`, `resetProgress`
 - **away.ts** (162 lines): Time away (docs/specs/idle.md): when the player was last seen (an input, or the tab shown or hidden), how long the climber has been left alone (`game.away`, which the simulation's earnings read), paying for time the game did not play through (the page closed, or frozen by the browser), and, on coming back after `AWAY_GRACE_MINUTES` or more, a notice of what was earned meanwhile.
   - Exports: `MAX_AWAY`, `awayGains`, `settleClosed`, `seen`, `closeAway`, `watchAway`, `startAwayWatch`
 - **camera.ts** (70 lines): The camera between the tower map and the room.
@@ -144,14 +144,14 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
   - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useSettle`, `useGame`
 - **saving.ts** (78 lines): Saving and what stops the game: `saveNow` (only while this tab plays and no notice is up), `act` (every player action: do it, save, redraw), the stored save for copying out or replacing, and `crash`.
   - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`
-- **state.ts** (261 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
+- **state.ts** (266 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
   - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `STAMP_KEY`, `presence`, `stampAtLoad`, `retiredAtLoad`, `riftArrivedAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `UpgradesView`, `Tip`, `ClimbSetOff`, `AwayNotice`, `Notice`
 - **tips.ts** (117 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`
 - **upgrades.ts** (94 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
   - Exports: `shownStat`, `openUpgrades`, `closeUpgrades`, `showRift`, `feedRift`, `buyPerkRank`, `viewUpgrades`
-- **usage.ts** (324 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
+- **usage.ts** (325 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
   - Exports: `placeOf`, `collectorFor`, `startUsageWatch`, `watchUsage`, `buildData`, `forecastData`, `provideForecast`, `climbSetOff`, `noteClimb`, `noteFinal`, `buysBetween`, `noteBuys`, `noteRift`, `noteBack`, `followUsageSetting`, `usageLogText`
 
 ## src/game/
@@ -196,12 +196,12 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `rand`, `randOf`, `spread`, `pick`
 - **rift.ts** (238 lines): The rift (docs/specs/time-magic.md): it craves what the climber's gear has no more use for, each craving fed fills its gauge and then rests a while, and a full gauge readies a warp, game time at 4x (or longer at 2x) that the player starts when they choose. 1x is free.
   - Exports: `SPEEDS`, `WARP_SPEED`, `riftMats`, `spareOf`, `gaugeWorth`, `newCraving`, `topUpCravings`, `riftSated`, `cravingProblem`, `feedCraving`, `fillGauge`, `restRift`, `warpProblem`, `activateWarp`, `speedProblem`, `warpShare`, `spendWarp`, `warpRealSeconds`, `settleSpeed`
-- **run.ts** (535 lines): A climb's state and its rooms: standing at a tower's gate and setting off, the enemies each room holds, walking and climbing from room to room, and how a climb ends. Also the run's log, effects and moves, which the room view reads.
-  - Exports: `pushLog`, `pushFx`, `ACT_LIFE`, `pushAct`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `ruleOf`, `isAttempt`, `finalOpen`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `huntProblem`, `hunting`, `setHunt`, `attemptFinal`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `finishRun`, `setPhase`, `enterRoom`, `roomCleared`, `gainXp`, `healHero`
+- **run.ts** (543 lines): A climb's state and its rooms: standing at a tower's gate and setting off, the enemies each room holds, walking and climbing from room to room, and how a climb ends. Also the run's log, effects and moves, which the room view reads.
+  - Exports: `pushLog`, `pushFx`, `ACT_LIFE`, `pushAct`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `ruleOf`, `isAttempt`, `finalOpen`, `bloodMoon`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `huntProblem`, `hunting`, `setHunt`, `attemptFinal`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `finishRun`, `setPhase`, `enterRoom`, `roomCleared`, `gainXp`, `healHero`
 - **save.ts** (393 lines): Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `OWN_SINCE`, `RIFT_SINCE`, `SPARE_SINCE`, `LONG_BANDS_SINCE`, `longBandRank`, `OLDEST_SAVE`, `newSave`, `clearedBy`, `noteCleared`, `migrateSave`, `isRetired`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
 - **sim.ts** (190 lines): The simulation's tick (`step`) and its public face.
-  - Exports: `step`, `awayWindow`, `earningSeconds`, `rateAfter`, `earnRate`, `rand`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `ruleOf`, `attemptFinal`, `finalOpen`, `isAttempt`, `huntProblem`, `hunting`, `setHunt`, `seaMends`, `levelUp`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
+  - Exports: `step`, `awayWindow`, `earningSeconds`, `rateAfter`, `earnRate`, `rand`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `retreat`, `ruleOf`, `attemptFinal`, `finalOpen`, `bloodMoon`, `isAttempt`, `huntProblem`, `hunting`, `setHunt`, `seaMends`, `levelUp`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **skills.ts** (201 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
   - Types: `RankedNumber`
@@ -307,8 +307,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **effects.ts** (527 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
   - Exports: `moveFx`, `foeFx`, `bulwarkAura`, `wardAura`, `foeStatusFx`, `eliteEmbers`, `eliteRoar`, `motes`, `floatFx`
   - Types: `MoveFxParams`, `FoeStatus`, `FoeFxParams`
-- **faceoff.ts** (250 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up.
-  - Exports: `FACE_W`, `FACE_H`, `FACE_BEATS`, `beatAt`, `paintFaceoff`
+- **faceoff.ts** (335 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up; and the scene after a first win on the same summit (F22): the thing's power pours into the moon, the moon turns red and the pulse throws the climber off.
+  - Exports: `FACE_W`, `FACE_H`, `FACE_BEATS`, `beatAt`, `paintFaceoff`, `MOON_END`, `paintMoonrise`
   - Types: `FaceBeat`, `FaceCanvasState`, `FaceCast`
 - **figure.ts** (325 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
   - Exports: `since`, `run`, `newLook`, `apply`, `drawPart`, `drawBits`, `EDGE_OFFSETS`, `drawFoe`
@@ -367,10 +367,12 @@ Each later tower's enemy rigs and attack effects.
 
 Preact components and the pixel art of figures and icons.
 
-- **App.tsx** (62 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+- **App.tsx** (66 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
 - **AwayNotice.tsx** (72 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window.
   - Exports: `awayTime`, `AwayNotice`
+- **BloodMoon.tsx** (56 lines): The scene after a climber's first win over the final boss (docs/specs/final-boss.md, F22): its power pours into the moon, the moon turns red and the climber is thrown off the summit; then the words that the Blood Moon has begun.
+  - Exports: `BloodMoon`
 - **ClassSelect.tsx** (131 lines): The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far.
   - Exports: `ownProgress`, `ClassSelect`
 - **FaceOff.tsx** (97 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
@@ -408,7 +410,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `clockText`, `Glass`, `SpeedControl`
 - **Sprite.tsx** (41 lines): The `Sprite` component: a named piece of pixel art (sprites.ts) drawn as an SVG at any size.
   - Exports: `Sprite`
-- **TowerSelect.tsx** (285 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
+- **TowerSelect.tsx** (291 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `TowerSelect`
 - **TowerView.tsx** (740 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
@@ -502,7 +504,7 @@ Each later tower's monsters as Lantern-lit figures.
 
 The rooms' and the tower map's scenery, painted once at startup.
 
-- **install.ts** (125 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
+- **install.ts** (130 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
   - Exports: `sceneryPics`, `sceneryCss`, `installScenery`
 - **paint.ts** (282 lines): Painting the scenery's pixel art: a small canvas of colours, a seeded random source, and the masonry every tower is built from. Nothing here touches the page; `install.ts` turns finished pictures into images for the stylesheet.
   - Exports: `pic`, `put`, `get`, `rect`, `stamp`, `mirror`, `fromRows`, `rng`, `mix`, `shiftRamp`, `shadeStone`, `masonry`, `line`, `paintEach`, `edgeOf`, `alpha`, `recolor`

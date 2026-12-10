@@ -143,6 +143,14 @@ export function finalOpen(g: Game): boolean {
   return towerOpen(g, SUMMIT.id);
 }
 
+/**
+ * Whether the Blood Moon has begun: the final boss has fallen (docs/specs/final-boss.md, F21 and F22). The one
+ * place that says so: what the Blood Moon brings (its towers, the Pentagram) opens on this.
+ */
+export function bloodMoon(g: Game): boolean {
+  return hero(g).towers[SUMMIT.id]?.cleared === true;
+}
+
 /** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
 export function hitHere(g: Game): number {
   if (isAttempt(g.run)) return hitSize(FINAL_DEPTH);

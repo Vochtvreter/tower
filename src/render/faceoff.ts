@@ -2,7 +2,9 @@
  * The face-off before an attempt on the final boss (docs/specs/final-boss.md,
  * F6 to F10, level B): the Needle's summit under the pale moon, the climber
  * walking in as it looks now, the glass cracking, the Unsealed rising, and the
- * split frame with both close up. Painted on one small canvas in whole art
+ * split frame with both close up; and the scene after a first win on the same
+ * summit (F22): the thing's power pours into the moon, the moon turns red and
+ * the pulse throws the climber off. Painted on one small canvas in whole art
  * pixels, a frame only when what it shows has changed.
  */
 
@@ -247,4 +249,87 @@ export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seco
   const t = Math.floor(seconds * STEP) / STEP;
   if (vs) versus(ctx, cast, t);
   else playing(ctx, cast, t);
+}
+
+/** How long the scene after a win plays before it rests on its last frame, in seconds. */
+export const MOON_END = 5.4;
+
+/**
+ * The scene after a first win (F22), `seconds` in: the boss comes apart into a column of red light that climbs to
+ * the moon, the moon turns red, a pulse rolls out from it and throws the climber off the summit. From `MOON_END`
+ * (or with `done`, skipped to) it rests: the red moon over the empty, broken glass.
+ */
+export function paintMoonrise(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, done: boolean, drawn: FaceCanvasState): void {
+  const t = done ? MOON_END : Math.min(MOON_END, Math.floor(seconds * STEP) / STEP);
+  const key = `moon:${cast.climber}:${t}`;
+  if (drawn.shown === key) return;
+  drawn.shown = key;
+  const g = ctx;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(summit(), 0, 0);
+  const red = Math.max(0, Math.min(1, (t - 1.2) / 1.8));
+  // The sky takes the moon's colour.
+  if (red > 0) {
+    g.globalAlpha = Math.round(red * 3) / 10;
+    g.fillStyle = '#8a2432';
+    g.fillRect(0, 0, FACE_W, FLOOR);
+    g.globalAlpha = 1;
+    disk(g, MOON.x, MOON.y, MOON.r + 6, '#3a1c2a');
+    disk(g, MOON.x, MOON.y, MOON.r + 3, '#5a1020');
+    disk(g, MOON.x, MOON.y, MOON.r, '#cfcbee');
+    disk(g, MOON.x - 3, MOON.y - 3, MOON.r - 5, '#e8e4ff');
+    g.globalAlpha = Math.round(red * 10) / 10;
+    disk(g, MOON.x, MOON.y, MOON.r, '#b3262f');
+    disk(g, MOON.x - 3, MOON.y - 3, MOON.r - 5, '#d8434a');
+    for (const [x, y, r] of [[-14, -10, 6], [10, 6, 8], [-6, 16, 4], [16, -16, 3], [-22, 8, 3]]) disk(g, MOON.x + x, MOON.y + y, r, '#8a2432');
+    g.globalAlpha = 1;
+  }
+  cracks(g, 1, t < 3.2);
+  // The boss shudders, then thins away as its light climbs.
+  const gone = Math.max(0, Math.min(1, (t - 1.2) / 1.6));
+  if (gone < 1) {
+    const im = bitmap(cast.boss, 1);
+    const shake = t < 1.2 ? (Math.floor(t * STEP) % 2 ? 1 : -1) : 0;
+    const w = Math.max(2, Math.round(im.width * (1 - gone)));
+    g.globalAlpha = gone > 0.6 ? 0.6 : 1;
+    g.drawImage(im, 0, 0, im.width, im.height, BOSS_X - w / 2 + shake, FLOOR - 4 - im.height - Math.round(gone * 20), w, im.height);
+    g.globalAlpha = 1;
+  }
+  // The column of light from where it stood to the moon.
+  if (t > 1.2 && t < 3.4) {
+    const rise = Math.min(1, (t - 1.2) / 0.8);
+    const top = Math.round(FLOOR - (FLOOR - MOON.y) * rise);
+    const wide = t > 3 ? 2 : 6;
+    g.fillStyle = '#d8343f';
+    g.fillRect(BOSS_X - wide, top, wide * 2, FLOOR - top);
+    g.fillStyle = '#ffd0b0';
+    g.fillRect(BOSS_X - wide / 2, top, wide, FLOOR - top);
+  }
+  // The pulse: a ring rolling out from the moon.
+  const pulse = t - 3.2;
+  if (pulse > 0 && pulse < 1.4) {
+    const r = Math.round(MOON.r + pulse * 220);
+    g.fillStyle = '#ff9a8a';
+    for (let a = 0; a < 360; a += 1) {
+      const x = Math.round(MOON.x + r * Math.cos((a * Math.PI) / 180));
+      const y = Math.round(MOON.y + r * Math.sin((a * Math.PI) / 180));
+      if (x >= 0 && x < FACE_W && y >= 16 && y < FACE_H - 16) g.fillRect(x, y, 2, 2);
+    }
+  }
+  // The climber stands, then is thrown back off the summit as the pulse reaches it.
+  const thrown = Math.max(0, t - 3.7);
+  const im = bitmap(cast.climber, 1);
+  const x = Math.round(HERO_X - im.width / 2 - thrown * thrown * 160);
+  const y = Math.round(FLOOR - im.height - Math.sin(Math.min(1, thrown / 1.2) * Math.PI) * 26);
+  if (x > -im.width) g.drawImage(im, x, y);
+  const flash = t - 3.1;
+  if (flash > 0 && flash < 0.4) {
+    g.globalAlpha = flash < 0.12 ? 1 : Math.round((1 - (flash - 0.12) / 0.28) * 5) / 5;
+    g.fillStyle = '#fff0e0';
+    g.fillRect(0, 0, FACE_W, FACE_H);
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, FACE_W, 16);
+  g.fillRect(0, FACE_H - 16, FACE_W, 16);
 }

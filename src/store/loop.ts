@@ -60,7 +60,7 @@ function advance() {
   // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
   const gapPaid = watchAway();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
-  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff) {
+  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon) {
     acc = 0;
     heard = soundSnap(game);
     redrawFrame(false, cameraStepped);

@@ -169,7 +169,13 @@ function FinalCard() {
         <span class="pix16b" tabIndex={0} {...tipProps(FINAL_BOSS.name, "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.")}>
           {FINAL_BOSS.name}
         </span>
-        <span class="soft fs14">{progress?.cleared ? 'Beaten' : best}</span>
+        {progress?.cleared ? (
+          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. What rises under the Blood Moon is still to come. It can be fought again.')}>
+            Beaten · the Blood Moon has begun
+          </span>
+        ) : (
+          <span class="soft fs14">{best}</span>
+        )}
       </div>
       {/* The five phases as the fight's own bar draws them, emptied as far as a usual attempt gets; a phase answered is marked. */}
       <div class="boss-bar">
