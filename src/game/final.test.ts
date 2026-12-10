@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
+import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
 import { attemptFinal, bloodMoon, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
 import type { ClassId, Enemy, Game } from './types';
 
@@ -334,5 +335,41 @@ describe('forecasting an attempt', () => {
     const a = summarize(simulate(none.save, { towerId: SUMMIT.id, climbs: 6 }));
     const b = summarize(simulate(all.save, { towerId: SUMMIT.id, climbs: 6 }));
     expect(b.depth).toBeGreaterThan(a.depth);
+  });
+});
+
+describe('meditating on the final boss', () => {
+  it('is weighed on the summit, once the boss shows itself', () => {
+    const g = newGame(5);
+    chooseClass(g, 'knight');
+    enterTower(g);
+    expect(meditationTowers(g, 'boss')).toEqual([]);
+    expect(meditationTowers(after(), 'boss')).toEqual([SUMMIT.id]);
+  });
+
+  it('scores an attempt by the share of its health taken, and sets a perk beside the climber on the same attempts', () => {
+    const g = after();
+    const base = simulate(g.save, { towerId: SUMMIT.id, climbs: 6 });
+    const share = goalScore(base, 'boss');
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(1);
+    expect(goalFigure(summarize(base), 'boss')[0]).toBeCloseTo(share);
+    // A rank of Bane, imagined: the tainted take more damage, so more of its health goes on the very same dice.
+    hero(g).perks = { eye: 1 };
+    const from = simulate(g.save, { towerId: SUMMIT.id, climbs: 6 });
+    hero(g).perks = { eye: 1, bane: 3 };
+    const withIt = simulate(g.save, { towerId: SUMMIT.id, climbs: 6, upgrade: { kind: 'perk', perk: 'bane' } });
+    const gain = gainOver(withIt, from, 'boss');
+    expect(gain.climbs).toBe(6);
+    expect(gain.gain).toBeGreaterThan(0);
+  });
+
+  it('a forecast of a hunt counts the trophies it brings a minute', () => {
+    const g = after();
+    hero(g).hunt = { crooked: true };
+    const hunt = summarize(simulate(g.save, { towerId: 'crooked', climbs: 3 }));
+    expect(Object.keys(hunt.trophiesPerMinute).length).toBeGreaterThan(0);
+    delete hero(g).hunt;
+    expect(summarize(simulate(g.save, { towerId: 'crooked', climbs: 3 })).trophiesPerMinute).toEqual({});
   });
 });

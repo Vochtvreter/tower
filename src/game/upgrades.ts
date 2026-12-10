@@ -1,16 +1,17 @@
 /**
  * Upgrades as data, for meditation: what the climber could buy next (a level,
  * a gear rank, a piece's next tier, a skill rank or an alteration, each with the
- * training it needs), what it costs, how long until it can be paid, and
+ * training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and
  * imagining it bought on a copy of the save. Nothing here buys anything.
  */
 
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, MAT_NAME, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { MatKind } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import type { EnemyType, MatKind, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
 import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, payMats, pieceCap, tierCost, tierOf, tiersOf } from './gear';
+import { perkOpen, perkPrice, perkRank } from './perks';
 
 /**
  * Something the climber could buy. A skill rank or an alteration includes
@@ -22,15 +23,18 @@ export type Upgrade =
   | { kind: 'rank'; line: string }
   | { kind: 'tier'; piece: Piece }
   | { kind: 'skill'; skill: string }
-  | { kind: 'alter'; skill: string };
+  | { kind: 'alter'; skill: string }
+  /** The next rank of a perk of the Hunt, bought with trophies and gold. */
+  | { kind: 'perk'; perk: PerkId };
 
 /** The kinds of upgrade the player may ask meditation to weigh, and the points (the stat split). */
-export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier';
-export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier'];
+export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier' | 'perks';
+export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier', 'perks'];
 
 /** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
 export interface WeighChoices {
-  weigh: Record<WeighKind, boolean>;
+  /** A kind left out is not weighed. Perks only count against the tainted, so they are asked for by name (`WEIGH_HUNT`). */
+  weigh: Partial<Record<WeighKind, boolean>>;
   /** Gear lines that may be weighed; all of them when left out. */
   lines?: string[];
   /** Skills (of the five, and alterations) that may be weighed; all of them when left out. */
@@ -42,6 +46,8 @@ export interface WeighChoices {
 }
 
 export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, tier: true } };
+/** Everything, and the Hunt's perks: for climbs that meet the tainted (a hunt, the final boss). */
+export const WEIGH_HUNT: WeighChoices = { weigh: { ...WEIGH_ALL.weigh, perks: true } };
 
 /** A key that names an upgrade, the same for the same upgrade. */
 export function upgradeKey(up: Upgrade): string {
@@ -56,6 +62,8 @@ export function upgradeKey(up: Upgrade): string {
       return `skill:${up.skill}`;
     case 'alter':
       return `alter:${up.skill}`;
+    case 'perk':
+      return `perk:${up.perk}`;
   }
 }
 
@@ -63,6 +71,7 @@ export function upgradeKey(up: Upgrade): string {
 export function weighKindOf(up: Upgrade): WeighKind {
   if (up.kind === 'rank') return 'gear';
   if (up.kind === 'skill' || up.kind === 'alter') return 'skills';
+  if (up.kind === 'perk') return 'perks';
   return up.kind;
 }
 
@@ -107,6 +116,8 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
       }
     }
   }
+  // A perk whose foot is held and that is not at its top; what it takes is its price, waited for like any other.
+  if (w.perks) for (const id of PERK_IDS) if (perkOpen(c, id) && perkRank(c, id) < PERKS[id].max) out.push({ kind: 'perk', perk: id });
   return out;
 }
 
@@ -124,6 +135,8 @@ export interface Cost {
   gold: number;
   mats: MatPrice[];
   trains: number;
+  /** Trophies of the Hunt a perk takes, by the monster kind that drops them. */
+  trophies?: [type: EnemyType, n: number][];
 }
 
 export function costOf(up: Upgrade, c: Character): Cost {
@@ -157,16 +170,25 @@ export function costOf(up: Upgrade, c: Character): Cost {
       }
       break;
     }
+    case 'perk': {
+      const price = perkPrice(up.perk, perkRank(c, up.perk) + 1);
+      cost.gold = price.gold;
+      cost.trophies = price.trophies;
+      break;
+    }
   }
   return cost;
 }
 
+/** What the climber holds to pay with, as the waits read it. */
+export type Holdings = Pick<Character, 'mats'> & { xp: number; gold: number; trophies?: Record<string, number> };
+
 /** What the climber has to pay with: experience, gold (less what is kept) and materials (less the rares, if kept). */
-export function holdings(save: Save, choices: WeighChoices = WEIGH_ALL): Pick<Character, 'mats'> & { xp: number; gold: number } {
+export function holdings(save: Save, choices: WeighChoices = WEIGH_ALL): Holdings {
   const c = save.chars[save.classId!];
   const mats = { ...c.mats };
   if (choices.keepRares) for (const t of TOWER_ORDER) delete mats[TOWER_MATS[t].rare];
-  return { xp: c.xp, gold: Math.max(0, c.gold - (choices.keepGold ?? 0)), mats };
+  return { xp: c.xp, gold: Math.max(0, c.gold - (choices.keepGold ?? 0)), mats, trophies: { ...c.trophies } };
 }
 
 /** What a climb earns a minute: experience, gold and each material (a forecast's figures). */
@@ -174,50 +196,80 @@ export interface Income {
   xpPerMinute: number;
   goldPerMinute: number;
   matsPerMinute: Record<string, number>;
+  /** Trophies a minute, by monster kind: only a hunt brings any. */
+  trophiesPerMinute?: Record<string, number>;
 }
 
 /** What is still missing to pay for a cost, by resource; empty when it can be paid now. */
-export function shortOf(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }): { xp: number; gold: number; mats: MatPrice[] } {
+export function shortOf(cost: Cost, have: Holdings): { xp: number; gold: number; mats: MatPrice[]; trophies: [type: EnemyType, n: number][] } {
   return {
     xp: Math.max(0, cost.xp - have.xp),
     gold: Math.max(0, cost.gold - have.gold),
     mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind)) })).filter((m) => m.n > 0),
+    trophies: (cost.trophies ?? []).map(([type, n]): [EnemyType, number] => [type, Math.max(0, n - (have.trophies?.[type] ?? 0))]).filter(([, n]) => n > 0),
   };
+}
+
+/** What a climb brings a minute of a material, counting the other towers' that pay for it (`paidWith`). */
+const matRate = (m: MatPrice, income: Income) => paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
+
+/** Everything a cost is short of, each with what a climb brings of it a minute and its name. */
+function shortRates(cost: Cost, have: Holdings, income: Income): { missing: number; rate: number; need: string }[] {
+  const short = shortOf(cost, have);
+  return [
+    { missing: short.xp, rate: income.xpPerMinute, need: 'Needs experience' },
+    { missing: short.gold, rate: income.goldPerMinute, need: 'Needs gold' },
+    ...short.mats.map((m) => ({ missing: m.n, rate: matRate(m, income), need: `Needs ${m.n === 1 ? (m.kind === 'boss' ? 'a' : '1') : m.n} ${MAT_NAME[m.mat]}` })),
+    ...short.trophies.map(([type, n]) => ({ missing: n, rate: income.trophiesPerMinute?.[type] ?? 0, need: `Needs ${n} ${TROPHIES[type]}` })),
+  ].filter((x) => x.missing > 0);
 }
 
 /**
  * Minutes of climbing until an upgrade can be paid, at a climb's income: 0
  * when it can be paid now, null when something it needs does not come from
  * this climb (a material that does not drop here, a boss drop when the climb
- * does not clear).
+ * does not clear, a trophy when it is no hunt).
  */
-export function waitFor(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }, income: Income): number | null {
-  const short = shortOf(cost, have);
+export function waitFor(cost: Cost, have: Holdings, income: Income): number | null {
   let wait = 0;
-  const need = (missing: number, rate: number) => {
-    if (missing <= 0) return true;
-    if (!(rate > 0)) return false;
-    wait = Math.max(wait, missing / rate);
-    return true;
-  };
-  if (!need(short.xp, income.xpPerMinute) || !need(short.gold, income.goldPerMinute)) return null;
-  for (const m of short.mats) {
-    const rate = paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
-    if (!need(m.n, rate)) return null;
+  for (const x of shortRates(cost, have, income)) {
+    if (!(x.rate > 0)) return null;
+    wait = Math.max(wait, x.missing / x.rate);
   }
   return wait;
 }
 
 /** What an upgrade still needs that a climb here does not bring, in a few words ("Needs a Beacon Lens"), or null. */
-export function outOfReach(cost: Cost, have: Pick<Character, 'mats'> & { xp: number; gold: number }, income: Income): string | null {
-  const short = shortOf(cost, have);
-  if (short.xp > 0 && !(income.xpPerMinute > 0)) return 'Needs experience';
-  if (short.gold > 0 && !(income.goldPerMinute > 0)) return 'Needs gold';
-  for (const m of short.mats) {
-    const rate = paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
-    if (!(rate > 0)) return `Needs ${m.n === 1 ? (m.kind === 'boss' ? 'a' : '1') : m.n} ${MAT_NAME[m.mat]}`;
+export function outOfReach(cost: Cost, have: Holdings, income: Income): string | null {
+  return shortRates(cost, have, income).find((x) => !(x.rate > 0))?.need ?? null;
+}
+
+/**
+ * Minutes until an upgrade can be paid when what it takes comes from more
+ * than one kind of climb (a perk's trophies from hunts in two towers, its
+ * gold from wherever pays best): each thing short is gathered where it comes
+ * fastest, one place after another, so the waits of the places add up. Null
+ * when something comes from none of them.
+ */
+export function waitAcross(cost: Cost, have: Holdings, incomes: Income[]): number | null {
+  const at = incomes.map(() => 0);
+  const lists = incomes.map((income) => shortRates(cost, have, income));
+  const n = lists[0]?.length ?? 0;
+  if (!incomes.length) return shortRates(cost, have, { xpPerMinute: 0, goldPerMinute: 0, matsPerMinute: {} }).length ? null : 0;
+  for (let i = 0; i < n; i++) {
+    let best = -1;
+    for (let k = 0; k < lists.length; k++) if (lists[k][i].rate > 0 && (best < 0 || lists[k][i].rate > lists[best][i].rate)) best = k;
+    if (best < 0) return null;
+    at[best] = Math.max(at[best], lists[best][i].missing / lists[best][i].rate);
   }
-  return null;
+  return at.reduce((a, b) => a + b, 0);
+}
+
+/** What an upgrade needs that none of these climbs brings, in a few words, or null (`waitAcross`). */
+export function outOfReachAcross(cost: Cost, have: Holdings, incomes: Income[]): string | null {
+  const lists = incomes.map((income) => shortRates(cost, have, income));
+  const first = lists[0] ?? shortRates(cost, have, { xpPerMinute: 0, goldPerMinute: 0, matsPerMinute: {} });
+  return first.find((_, i) => !lists.some((l) => l[i].rate > 0))?.need ?? null;
 }
 
 /**
@@ -248,6 +300,9 @@ export function imagine(save: Save, up: Upgrade): void {
       c.skills = tidySkills(c.classId, [...c.skills, up.skill]);
       break;
     }
+    case 'perk':
+      c.perks = { ...c.perks, [up.perk]: perkRank(c, up.perk) + 1 };
+      break;
   }
 }
 
@@ -265,6 +320,14 @@ export function buyImagined(save: Save, up: Upgrade): void {
   c.xp = Math.max(0, c.xp - cost.xp);
   c.gold = Math.max(0, c.gold - cost.gold);
   for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind)));
+  if (cost.trophies?.length) {
+    const trophies = { ...c.trophies };
+    for (const [type, n] of cost.trophies) {
+      trophies[type] = Math.max(0, (trophies[type] ?? 0) - n);
+      if (!trophies[type]) delete trophies[type];
+    }
+    c.trophies = trophies;
+  }
 }
 
 /** What `minutes` of climbing at a climb's income adds to what the climber holds, on this save (a copy: it is changed). */
@@ -276,6 +339,12 @@ export function earn(save: Save, income: Income, minutes: number): void {
   const mats = { ...c.mats };
   for (const [m, rate] of Object.entries(income.matsPerMinute)) mats[m] = (mats[m] ?? 0) + rate * minutes;
   c.mats = mats;
+  const brought = Object.entries(income.trophiesPerMinute ?? {});
+  if (brought.length) {
+    const trophies = { ...c.trophies };
+    for (const [t, rate] of brought) trophies[t] = (trophies[t] ?? 0) + rate * minutes;
+    c.trophies = trophies;
+  }
 }
 
 /**
@@ -311,6 +380,8 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
       return { name: `${SKILLS[up.skill]?.name ?? up.skill} ${rankOf(c.skillRanks, up.skill) + 1}`, trains };
     case 'alter':
       return { name: SKILLS[up.skill]?.name ?? up.skill, trains };
+    case 'perk':
+      return { name: PERKS[up.perk].max > 1 ? `${PERKS[up.perk].name} ${perkRank(c, up.perk) + 1}` : PERKS[up.perk].name, trains };
   }
 }
 
@@ -327,6 +398,8 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
       return rankOf(now.skillRanks, up.skill) > rankOf(then.skillRanks, up.skill);
     case 'alter':
       return now.skills.includes(up.skill) && !then.skills.includes(up.skill);
+    case 'perk':
+      return perkRank(now, up.perk) > perkRank(then, up.perk);
   }
 }
 
@@ -346,6 +419,7 @@ export function changedSince(then: Character, now: Character): { bought: string[
     if (r > rankOf(then.skillRanks, id)) bought.push(`${SKILLS[id]?.name ?? id} ${r}`);
   }
   for (const id of now.skills) if (!then.skills.includes(id)) bought.push(SKILLS[id]?.name ?? id);
+  for (const id of PERK_IDS) if (perkRank(now, id) > perkRank(then, id)) bought.push(PERKS[id].max > 1 ? `${PERKS[id].name} ${perkRank(now, id)}` : PERKS[id].name);
   return { bought, points: POINT_IDS.some((s) => (now.points[s] ?? 0) !== (then.points[s] ?? 0)) };
 }
 

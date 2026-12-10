@@ -5,10 +5,10 @@
  * It plays no climb itself.
  */
 
-import { POINTS_PER_LEVEL, TOWER_ORDER } from './data';
+import { POINTS_PER_LEVEL, SUMMIT, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, hero, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
+import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, finalOpen, hero, totalRooms, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Character, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
@@ -44,9 +44,17 @@ export type Points = Record<PointId, number>;
  * experience (`xp`) or gold (`gold`) a minute, the wait at the gate counted.
  * At a wall no split clears, and the deepest one is often the one that grows
  * slowest, so a climber who cannot clear yet does better to meditate for
- * experience.
+ * experience. `boss` is the final boss (docs/specs/final-boss.md, F18): an
+ * attempt on the summit is one fight, so its figure is the share of the boss's
+ * health taken (and past 1, a win with that share of the climber's own health
+ * left: the depth past the rooms before the fight, `beforeBoss`), and the most
+ * of that is what it looks for.
  */
-export type Goal = 'depth' | 'xp' | 'gold';
+export type Goal = 'depth' | 'xp' | 'gold' | 'boss';
+/** Whether a goal is counted in depth (rooms, or the share of the final boss's health), not in something a minute. */
+export const inDepth = (goal: Goal) => goal === 'depth' || goal === 'boss';
+/** Rooms of the summit before the fight: a forecast's depth there counts them, the boss goal's figure does not. */
+const beforeBoss = () => totalRooms(SUMMIT.id) - 1;
 
 /**
  * The stats a search moves points among for a goal: the four that fight, and
@@ -63,12 +71,12 @@ export function searchIds(goal: Goal = 'depth'): PointId[] {
 export function goalFigure(f: Forecast, goal: Goal = 'depth'): [value: number, error: number] {
   if (goal === 'xp') return [f.xpPerMinute, f.xpError];
   if (goal === 'gold') return [f.goldPerMinute, f.goldError];
-  return [f.depth, f.depthError];
+  return [goal === 'boss' ? f.depth - beforeBoss() : f.depth, f.depthError];
 }
 
 /** A tally's figure for a goal: rooms reached a climb, or experience or gold a minute. */
 export function goalScore(t: Tally, goal: Goal = 'depth'): number {
-  if (goal === 'depth') return t.depth[0] / t.climbs;
+  if (inDepth(goal)) return t.depth[0] / t.climbs - (goal === 'boss' ? beforeBoss() : 0);
   return (goal === 'xp' ? t.xp[0] : t.gold[0]) / Math.max(1e-9, t.elapsed / 60);
 }
 
@@ -424,10 +432,10 @@ export function gainOver(mine: Tally, base: Tally, goal: Goal): { gain: number; 
     return { gain: v - b, error: Math.hypot(e, be), climbs: Math.min(mine.climbs, base.climbs) };
   }
   const n = pairs.length;
-  const at = goal === 'depth' ? 1 : goal === 'xp' ? 2 : 3;
+  const at = inDepth(goal) ? 1 : goal === 'xp' ? 2 : 3;
   let diffs: number[];
   let gain: number;
-  if (goal === 'depth') {
+  if (inDepth(goal)) {
     diffs = pairs.map(([a, b]) => a[1] - b[1]);
     gain = diffs.reduce((x, y) => x + y, 0) / n;
   } else {
@@ -485,7 +493,7 @@ function bestLevel<T extends Upgrade | { up: Upgrade }>(list: T[], score: (t: T)
 /** A tally as income: what a climb earns a minute. */
 export function incomeOf(t: Tally): Income {
   const f = summarize(t);
-  return { xpPerMinute: f.xpPerMinute, goldPerMinute: f.goldPerMinute, matsPerMinute: f.matsPerMinute };
+  return { xpPerMinute: f.xpPerMinute, goldPerMinute: f.goldPerMinute, matsPerMinute: f.matsPerMinute, trophiesPerMinute: f.trophiesPerMinute };
 }
 
 /**
@@ -665,9 +673,11 @@ export function searchBudget(g: Game): number {
  * The towers a meditation for a goal looks at, to find where it is best met:
  * for the deepest climbs, the newest tower unlocked (depth in an older one says
  * nothing about pushing on); for experience or gold, every tower unlocked, since
- * an older one may pay better a minute.
+ * an older one may pay better a minute; for the final boss, its summit (none
+ * until the boss shows itself).
  */
 export function meditationTowers(g: Game, goal: Goal): string[] {
+  if (goal === 'boss') return finalOpen(g) ? [SUMMIT.id] : [];
   const open = TOWER_ORDER.filter((id) => towerOpen(g, id));
   return goal === 'depth' ? open.slice(-1) : open;
 }

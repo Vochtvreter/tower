@@ -36,6 +36,8 @@ export interface Tally {
   ends: number[];
   /** Materials dropped in all the climbs, by material. */
   mats: Record<string, number>;
+  /** Trophies of the Hunt taken in all the climbs, by monster kind (none when no climb was a hunt). */
+  trophies?: Record<string, number>;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -74,6 +76,8 @@ export interface Forecast {
   xpError: number;
   /** Each material dropped per minute of game time, counting the wait at the gate. */
   matsPerMinute: Record<string, number>;
+  /** Each trophy of the Hunt taken per minute of game time, by monster kind. */
+  trophiesPerMinute: Record<string, number>;
 }
 
 export interface SimulateOptions {
@@ -148,6 +152,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     const goldBefore = hero(g).gold;
     const xpBefore = xpEarned(c.level, c.xp);
     const matsBefore = { ...c.mats };
+    const trophiesBefore = { ...c.trophies };
 
     // The UI only asks about the tower the climber stands at; anything else is a mistake to report plainly.
     if (!enterTower(g, towerId)) throw new Error(`Cannot forecast ${towerId}: no class chosen, or the tower is not open yet.`);
@@ -176,6 +181,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     add(tally.gold, gold);
     add(tally.xp, xp);
     for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
+    for (const [m, n] of Object.entries(hero(g).trophies ?? {})) if (n > (trophiesBefore[m] ?? 0)) (tally.trophies ??= {})[m] = (tally.trophies[m] ?? 0) + n - (trophiesBefore[m] ?? 0);
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -196,6 +202,7 @@ export function merge(a: Tally, b: Tally): Tally {
     elapsed: a.elapsed + b.elapsed,
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
+    ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
   };
 }
@@ -224,6 +231,7 @@ export function summarize(t: Tally): Forecast {
     goldError: errorOf(t.gold, t.climbs) / minutesEach,
     xpError: errorOf(t.xp, t.climbs) / minutesEach,
     matsPerMinute: Object.fromEntries(Object.entries(t.mats).map(([m, n]) => [m, n / t.climbs / minutesEach])),
+    trophiesPerMinute: Object.fromEntries(Object.entries(t.trophies ?? {}).map(([m, n]) => [m, n / t.climbs / minutesEach])),
   };
 }
 

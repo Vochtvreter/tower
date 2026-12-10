@@ -8,14 +8,15 @@
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CLASSES, GEAR_LINES, STAT_INFO, TOWERS } from '../game/data';
+import { CLASSES, FINAL_BOSS, GEAR_LINES, STAT_INFO, SUMMIT, TOWERS, TROPHIES } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
-import { PATH_HORIZON, PATH_STEPS, SMALL, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, meditationProblem, meditationTowers } from '../game/optimize';
+import { PATH_HORIZON, PATH_STEPS, SMALL, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { hero, upgradeName, boughtSince } from '../game/sim';
+import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
+import { PERK_ICON } from './huntArt';
 import { POINT_IDS, STAT_IDS } from '../game/types';
 import {
   SHOW_SECONDS,
@@ -88,6 +89,10 @@ const GOAL_WORDS: { id: Goal; name: string; icon: string; line: (newest: string)
   { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute, the wait at the gate counted, in whichever tower unlocked gives the most.' },
   { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute, the wait at the gate counted, in whichever tower unlocked pays the most.' },
 ];
+/** The final boss as a goal: offered once it shows itself (`finalOpen`). */
+const bossName = FINAL_BOSS.name.replace(/^The /, 'the ');
+const BOSS_GOAL: (typeof GOAL_WORDS)[number] = { id: 'boss', name: `Face ${bossName}`, icon: 'flame', line: () => 'Take more of its health', text: `The most of ${bossName}'s health an attempt takes. The perks of the Hunt are weighed too, and every wait counts hunts and climbs in the towers, since an attempt pays nothing.` };
+const goalWords = (id: Goal) => (id === 'boss' ? BOSS_GOAL : GOAL_WORDS.find((g) => g.id === id)!);
 
 /** A tower's name in a sentence: "the Crooked Spire". */
 const towerIn = (id: string) => TOWERS[id].name.replace(/^The /, 'the ');
@@ -99,6 +104,7 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   gear: { name: 'Gear', text: 'The next rank of each gear line, bought with materials and gold.' },
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
   tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
+  perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
 };
 
 const SORT_WORDS: { id: MeditationSort; name: string; text: string }[] = [
@@ -131,6 +137,8 @@ function floorText(towerId: string, depth: number): string {
 function goalText(goal: Goal, towerId: string, value: number): string {
   if (goal === 'xp') return `${shortNum(value)} XP/min`;
   if (goal === 'gold') return `${shortNum(value)} gold/min`;
+  // An attempt on the final boss is one room: its depth is the share of the boss's health taken.
+  if (goal === 'boss' && towerId === SUMMIT.id) return value >= 1 ? 'Beaten' : `${value > 0 && value < 0.01 ? '<1' : Math.round(Math.max(0, value) * 100)}% of its health`;
   return floorText(towerId, value);
 }
 
@@ -142,11 +150,11 @@ function pctText(gain: number, of: number): string {
 }
 
 /** What a gain is more of, for each goal. */
-const MORE: Record<Goal, string> = { depth: 'deeper', xp: 'more XP', gold: 'more gold' };
+const MORE: Record<Goal, string> = { depth: 'deeper', xp: 'more XP', gold: 'more gold', boss: 'of its health' };
 
 /** How sure a tally's figure is: about 95% of the time the true one is within this much. */
 function goalSpread(t: Tally, goal: Goal): number {
-  if (goal === 'depth') return t.climbs < 2 ? 3 : 1.96 * Math.sqrt(Math.max(0.0001, t.depth[1] / t.climbs - mean(t) ** 2) / t.climbs);
+  if (inDepth(goal)) return t.climbs < 2 ? (goal === 'boss' ? 0.5 : 3) : 1.96 * Math.sqrt(Math.max(0.0001, t.depth[1] / t.climbs - mean(t) ** 2) / t.climbs);
   if (t.climbs < 2) return goalScore(t, goal) * 0.5;
   const sums = goal === 'xp' ? t.xp : t.gold;
   const m = sums[0] / t.climbs;
@@ -171,6 +179,8 @@ function upIcon(up: Upgrade, c: Character): string {
     case 'skill':
     case 'alter':
       return up.skill;
+    case 'perk':
+      return PERK_ICON[up.perk];
   }
 }
 
@@ -304,7 +314,9 @@ function usePresenter(m: Meditation | null): Shown {
           }
           if (p.current) {
             const best = bestSoFar(p.builds, m.config.goal, false, !!p.current.where);
-            p.verdict = best && best.key === p.current.key ? { text: 'Best so far', good: true, at: now } : { text: 'Not better', good: false, at: now };
+            // For the final boss the towers are only looked at for what they bring: none is better.
+            if (m.config.goal === 'boss' && p.current.where) p.verdict = null;
+            else p.verdict = best && best.key === p.current.key ? { text: 'Best so far', good: true, at: now } : { text: 'Not better', good: false, at: now };
           }
           p.current = { key: e.key, why: e.why, where: e.where, at: now };
           p.queue = [];
@@ -429,7 +441,7 @@ function Start() {
           </button>
         </div>
         <span class="med-label">What for?</span>
-        {GOAL_WORDS.map((g) => (
+        {[...GOAL_WORDS, ...(finalOpen(game) ? [BOSS_GOAL] : [])].map((g) => (
           <button type="button" key={g.id} class={`med-goal ${u.goal === g.id ? 'last' : ''}`} disabled={!!problem} onClick={() => beginMeditation(g.id)} {...tipProps(g.name, `${g.text} Your climber as they are, with everything weighed: the points, levels, gear, tiers and skills. Free; the next climb waits.`)}>
             <Sprite name={g.icon} size={40} />
             <b>{g.name}</b>
@@ -465,7 +477,7 @@ function Chip({ on, icon, onClick, tip, children }: { on: boolean; icon?: Compon
 
 /** The stages of a meditation: which climbs belong to each, as (why, whether an upgrade is imagined, whether it is a tower being looked at). */
 function stageList(m: Meditation): { name: string; text: string; has: (kind: Why['kind'], up: boolean, where: boolean) => boolean }[] {
-  const where = { name: 'Where', text: 'First: your climber as they are, in every tower unlocked, to find where the goal is met best.', has: (_k: Why['kind'], _u: boolean, w: boolean) => w };
+  const where = { name: m.config.goal === 'boss' ? 'Hunts' : 'Where', text: m.config.goal === 'boss' ? 'First: your climber as they are, on a climb and on a hunt in every tower, to see what each brings: an attempt pays nothing, so this is what every wait is counted from.' : 'First: your climber as they are, in every tower unlocked, to find where the goal is met best.', has: (_k: Why['kind'], _u: boolean, w: boolean) => w };
   const yours = { name: 'Yours', text: 'Where your climber’s climbs end as they are.', has: (k: Why['kind'], _u: boolean, w: boolean) => !w && k === 'start' };
   const sure = { name: 'Make sure', text: 'The best and yours again, on fresh climbs, so luck cannot fool it.', has: (k: Why['kind']) => k === 'final' };
   const first = m.where.length ? [where, yours] : [yours];
@@ -516,7 +528,8 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const tower = TOWERS[towerId];
   const now = performance.now();
   const final = [...builds.values()].some((t) => t.fresh && !t.where);
-  const goal = m.config.goal;
+  // For the final boss the towers are looked at for what they bring, so there they are set side by side by their gold a minute.
+  const goal: Goal = m.config.goal === 'boss' && looking ? 'gold' : m.config.goal;
   const best = bestSoFar(builds, goal, false, looking);
   const start = looking ? null : (builds.get(m.startKey) ?? null);
   const curT = cur ? tallyOf(cur, final) : null;
@@ -559,8 +572,9 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const means = board.map(score);
   const lowest = Math.min(...means, Infinity);
   const highest = Math.max(...means, 0);
-  const lo = goal === 'depth' ? Math.max(0, Math.floor(lowest - 1)) : Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02);
-  const hi = goal === 'depth' ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
+  const rooms = goal === 'depth';
+  const lo = rooms ? Math.max(0, Math.floor(lowest - 1)) : Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02);
+  const hi = rooms ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
   const xOf = (d: number) => ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 110;
 
   const stages = stageList(m);
@@ -574,7 +588,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const searchLeft = m.result ? 0 : m.progress > 0.04 ? (elapsed * (1 - m.progress)) / m.progress : null;
   const left = searchLeft === null ? null : Math.max(searchLeft, pace - elapsed);
   const leftText = left === null ? '…' : left < 50 ? `≈ ${Math.max(5, Math.round(left / 5) * 5)} s` : `≈ ${Math.round(left / 60)} min`;
-  const label = (t: Tried) => (t.where ? TOWERS[t.where].name.replace(/^The /, '') : t.up ? upText(t.up, c) : t.key === m.startKey ? 'Yours' : splitText(t.points));
+  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? upText(t.up, c) : t.key === m.startKey ? 'Yours' : splitText(t.points));
   const icon = (t: Tried, size: number) => (t.where ? <Sprite name="pennant" size={size} /> : t.up ? <Sprite name={upIcon(t.up, c)} size={size} /> : <PointsIcon size={size} />);
 
   return (
@@ -768,7 +782,7 @@ const minutesAgo = (at: number) => {
 };
 
 /** Which kind of row an upgrade is, as the list narrows. */
-const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' ? 'gear' : up.kind === 'tier' ? 'tier' : 'skills');
+const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
 
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {
@@ -833,7 +847,14 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
     rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, unsure: false, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
   }
   const upRow = (up: Upgrade) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upText(up, named), bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
-  for (const r of answer.rows) rows.push({ ...upRow(r.up), name: upText(r.up, named, r.alike), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
+  // A perk's row says what it is still short of and the tower to hunt in for it: the farming target.
+  const have = holdings(kept ? kept.save : game.save);
+  const perkSub = (up: Upgrade): { sub?: string } => {
+    if (up.kind !== 'perk') return {};
+    const short = shortOf(costOf(up, named), have).trophies.map(([type, n]) => `${n} ${TROPHIES[type]} (${TOWERS[trophyHome(type)?.towerId ?? '']?.name.replace(/^The /, '') ?? '?'})`);
+    return short.length ? { sub: `Hunt for ${short.join(' and ')}` } : {};
+  };
+  for (const r of answer.rows) rows.push({ ...upRow(r.up), ...perkSub(r.up), name: upText(r.up, named, r.alike), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
   for (const o of answer.out) rows.push({ ...upRow(o.up), figure: s0, gain: 0, error: 0, wait: null, need: o.need, worth: 0, better: false, unsure: false });
 
   const again = (solid: boolean) => (
@@ -859,7 +880,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const listW = Math.min(1250, width - 100);
   const bar = listW >= 1150 ? 170 : 110;
   const share = (v: number) => Math.max(0, Math.min(1, v / maxGain)) * bar;
-  const goalName = GOAL_WORDS.find((g) => g.id === goal)!.name;
+  const goalName = goalWords(goal).name;
   /** A gain as a share of the climber now: +25%. */
   const pct = (gain: number) => `${stale ? '~' : ''}${pctText(gain, s0)}`;
   const more = MORE[goal];
@@ -879,7 +900,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
         <div class="med-top">
           <span class="med-head-small">{view === 'list' ? head : kept ? `${view === 'path' ? 'Your path' : 'The tree'} · ${minutesAgo(kept.at)} · ${goalName}` : head}</span>
           <span class="med-where">
-            {farm ? 'Farm' : 'In'} <em>{towerIn(towerId)}</em> · {goal === 'depth' ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}
+            {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
           </span>
           {view === 'list' && stale && <span class="med-since">Since: {[...since!.bought, ...(since!.points ? ['points moved'] : [])].join(' · ')}</span>}
           {view === 'path' && pathShown && stale && <PathStatus on={pathShown} />}
@@ -912,7 +933,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                 <Chip on={show === 'all'} onClick={() => showMeditationKind('all')}>
                   All <small>{rows.length}</small>
                 </Chip>
-                {(['points', 'level', 'skills', 'gear', 'tier'] as WeighKind[])
+                {(['points', 'level', 'skills', 'gear', 'tier', 'perks'] as WeighKind[])
                   .filter((k) => counts.has(k))
                   .map((k) => (
                     <Chip key={k} on={show === k} onClick={() => showMeditationKind(k)} tip={[KIND_WORDS[k].name, KIND_WORDS[k].text]}>
