@@ -1,6 +1,7 @@
+import { sharedSave } from './testSaves';
 import { describe, expect, it } from 'vitest';
 import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './game/data';
-import { LONG_BANDS_SINCE, OLDEST_SAVE, SAVE_VERSION, bandRanks, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
+import { LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -45,7 +46,7 @@ describe('reading the save', () => {
     expect(parseSave('{not json').kind).toBe('broken');
     expect(parseSave('null').kind).toBe('broken');
     expect(parseSave(JSON.stringify({ ...newSave(1), chars: 'nobody' })).kind).toBe('broken');
-    expect(parseSave(JSON.stringify({ ...newSave(1), towers: [] })).kind).toBe('broken');
+    expect(parseSave(JSON.stringify({ ...sharedSave(newSave(1), OWN_SINCE - 1), towers: [] })).kind).toBe('broken');
   });
 
   it('backs up a save from before the oldest version it reads, instead of reading it', () => {
@@ -71,7 +72,7 @@ describe('reading the save', () => {
     knight.ranks = { [GEAR_LINES.knight[0].id]: 3 };
     knight.tiers = { weapon: 1, offhand: 0, armor: 0 };
     knight.mats = { [TOWER_MATS.crooked.rare]: 2 };
-    save.gold = 500;
+    knight.gold = 500;
     const read = parseSave(JSON.stringify(save));
     expect(read).toEqual({ kind: 'ok', save, from: SAVE_VERSION });
     if (read.kind !== 'ok') return;
@@ -80,8 +81,7 @@ describe('reading the save', () => {
   });
 
   it('keeps a version 12 save\'s reforges as its pieces\' tiers', () => {
-    const save = newSave(3) as unknown as { version: number; chars: Record<string, Record<string, unknown>> };
-    save.version = 12;
+    const save = sharedSave(newSave(3), 12) as { version: number; chars: Record<string, Record<string, unknown>> };
     delete save.chars.knight.tiers;
     save.chars.knight.reforged = { weapon: 2, offhand: 1, armor: 0 };
     const read = parseSave(JSON.stringify(save));
@@ -94,8 +94,7 @@ describe('reading the save', () => {
   });
 
   it('keeps every line\'s place in its band when an older save meets the longer bands', () => {
-    const save = newSave(3) as unknown as { version: number; chars: Record<string, { ranks: Record<string, number>; tiers: Record<string, number> }> };
-    save.version = LONG_BANDS_SINCE - 1;
+    const save = sharedSave(newSave(3), LONG_BANDS_SINCE - 1) as { version: number; chars: Record<string, { ranks: Record<string, number>; tiers: Record<string, number> }> };
     const [a, b, c, d, e] = GEAR_LINES.knight;
     save.chars.knight.tiers = { weapon: 5, offhand: 5, armor: 5 };
     // The first band's top, the third's, three ranks of five into the last band, two past it, and one rank.
@@ -133,9 +132,7 @@ describe('reading the save', () => {
 
   it('gives a class the save has no climber for a new one, and mends a climber it can read', () => {
     const save = newSave(1) as unknown as Record<string, unknown>;
-    save.chars = { knight: { level: 'x', xp: -5, points: { health: 2, armor: 'lots' }, skills: ['cleave'] }, spellwright: 5 };
-    save.gold = null;
-    save.towers = { crooked: { best: 3, cleared: 'yes' } };
+    save.chars = { knight: { level: 'x', xp: -5, points: { health: 2, armor: 'lots' }, skills: ['cleave'], gold: null, towers: { crooked: { best: 3, cleared: 'yes' } } }, spellwright: 5 };
     const read = parseSave(JSON.stringify(save));
     expect(read.kind).toBe('ok');
     if (read.kind !== 'ok') return;
@@ -143,9 +140,9 @@ describe('reading the save', () => {
     // Level 1 has no points to spend, so the two in health go.
     expect(knight).toMatchObject({ classId: 'knight', level: 1, xp: 0, points: { health: 0, armor: 0, power: 0, speed: 0 } });
     expect(spellwright).toMatchObject({ classId: 'spellwright', level: 1, xp: 0 });
-    expect(read.save.gold).toBe(0);
-    expect(read.save.towers.crooked).toEqual({ best: 3, cleared: false, lastDeath: null });
-    expect(read.save.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
+    expect(knight.gold).toBe(0);
+    expect(knight.towers.crooked).toEqual({ best: 3, cleared: false, lastDeath: null });
+    expect(knight.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
   });
 
   it('sends back every point when more are spent than the level gives, so they can be placed again', () => {

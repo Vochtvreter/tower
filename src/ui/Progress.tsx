@@ -81,7 +81,7 @@ function climbText(r: ClimbRecord): string {
 /** The tower whose climbs are shown: the one picked, else where the climber stands. */
 function shownTower(): string {
   // An attempt on the final boss is not a climb and has no floors to chart: the tower the climber came from stays shown.
-  const here = (isAttempt(game.run) ? game.run?.backTo : undefined) ?? game.run?.towerId ?? game.save.towerId;
+  const here = (isAttempt(game.run) ? game.run?.backTo : undefined) ?? game.run?.towerId ?? hero(game).towerId;
   return ui.progressTower && TOWERS[ui.progressTower] ? ui.progressTower : here;
 }
 
@@ -343,7 +343,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
   const metric = ui.progressMetric;
   // Towers this class has climbs in, to look back at; only shown once there is more than one.
   const towers = TOWER_ORDER.filter((id) => id === towerId || game.save.climbs.some((r) => r.classId === c.classId && r.towerId === id));
-  const here = game.run?.towerId ?? game.save.towerId;
+  const here = game.run?.towerId ?? hero(game).towerId;
   return (
     <section class="block progress">
       <div class="row-between">

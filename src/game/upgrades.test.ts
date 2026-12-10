@@ -49,7 +49,7 @@ function atGate(level = 6): Game {
 /** Plenty of everything, so any upgrade can be bought for real. */
 function rich(g: Game) {
   const c = hero(g);
-  g.save.gold = 1e9;
+  hero(g).gold = 1e9;
   c.xp = 1e9;
   for (const t of Object.values(TOWER_MATS)) for (const m of [t.offense, t.defense, t.swift, t.arcane, t.rare, t.boss]) c.mats[m] = 1000;
 }
@@ -115,11 +115,11 @@ describe('upgrades as data', () => {
     const c = hero(g);
     const cost = costOf({ kind: 'rank', line: 'edge' }, c);
     const mat = cost.mats[0];
-    g.save.gold = 0;
+    hero(g).gold = 0;
     c.mats = {};
     const income: Income = { xpPerMinute: 100, goldPerMinute: cost.gold / 10, matsPerMinute: { [mat.mat]: mat.n / 4 } };
     expect(waitFor(cost, holdings(g.save), income)).toBeCloseTo(10);
-    g.save.gold = cost.gold;
+    hero(g).gold = cost.gold;
     expect(waitFor(cost, holdings(g.save), income)).toBeCloseTo(4);
     c.mats[mat.mat] = mat.n;
     expect(waitFor(cost, holdings(g.save), none)).toBe(0);
@@ -188,7 +188,7 @@ describe('upgrades as data', () => {
       buyImagined(paid, up);
       const state = (s: Save) => {
         const k = s.chars.knight;
-        return JSON.stringify([k.level, k.ranks, k.tiers, k.skillRanks, k.skills, k.trained, k.xp, s.gold, k.mats]);
+        return JSON.stringify([k.level, k.ranks, k.tiers, k.skillRanks, k.skills, k.trained, k.xp, k.gold, k.mats]);
       };
       expect(state(paid), upgradeKey(up)).toBe(state(bought));
     }
@@ -198,11 +198,11 @@ describe('upgrades as data', () => {
     const g = atGate();
     const c = hero(g);
     c.xp = 10;
-    g.save.gold = 5;
+    hero(g).gold = 5;
     c.mats = { iron: 1 };
     earn(g.save, { xpPerMinute: 100, goldPerMinute: 20, matsPerMinute: { iron: 0.5, hide: 2 } }, 3);
     expect(c.xp).toBe(310);
-    expect(g.save.gold).toBe(65);
+    expect(hero(g).gold).toBe(65);
     expect(hero(g).mats).toEqual({ iron: 2.5, hide: 6 });
     earn(g.save, { xpPerMinute: 100, goldPerMinute: 20, matsPerMinute: {} }, 0);
     expect(hero(g).xp).toBe(310);
@@ -268,7 +268,7 @@ describe('perks of the Hunt as upgrades', () => {
   /** A climber with every tower cleared, who holds the root perk. */
   function hunter(): Game {
     const g = atGate(40);
-    for (const id of TOWER_ORDER) g.save.towers[id].cleared = true;
+    for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
     hero(g).perks = { eye: 1 };
     return g;
   }
@@ -293,7 +293,7 @@ describe('perks of the Hunt as upgrades', () => {
     expect(cost.trophies).toEqual(price.trophies);
     expect(upgradeName(up, hero(g)).name).toBe('Bane 1');
 
-    g.save.gold = price.gold + 7;
+    hero(g).gold = price.gold + 7;
     for (const [type, n] of price.trophies) hero(g).trophies[type] = n + 2;
     const imagined = copy(g.save);
     imagine(imagined, up);
@@ -304,7 +304,7 @@ describe('perks of the Hunt as upgrades', () => {
     expect(imagined.chars.knight.perks).toEqual(hero(g).perks);
     expect(paid.chars.knight.perks).toEqual(hero(g).perks);
     expect(paid.chars.knight.trophies).toEqual(hero(g).trophies);
-    expect(paid.gold).toBe(g.save.gold);
+    expect(paid.chars.knight.gold).toBe(hero(g).gold);
     expect(boughtSince(up, then, hero(g))).toBe(true);
     expect(changedSince(then, hero(g)).bought).toContain('Bane 1');
   });
@@ -314,7 +314,7 @@ describe('perks of the Hunt as upgrades', () => {
     const up: Upgrade = { kind: 'perk', perk: 'bane' };
     const cost = costOf(up, hero(g));
     const [[a, na], [b, nb]] = cost.trophies!;
-    g.save.gold = cost.gold;
+    hero(g).gold = cost.gold;
     const have = holdings(g.save);
     expect(waitFor(cost, have, none)).toBeNull();
     expect(outOfReach(cost, have, none)).toBe(`Needs ${na} ${TROPHIES[a]}`);

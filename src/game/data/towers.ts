@@ -265,7 +265,7 @@ const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGI
 /** Every place a run can stand on, by id: the towers, and the summit (which `TOWER_ORDER` leaves out). */
 export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, SUMMIT].map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
-/** Everything that keeps progress in `save.towers`: the towers, then the summit. */
+/** Everything a climber keeps progress in (`c.towers`) and the account record counts (`save.cleared`): the towers, then the summit. */
 export const STAGES: string[] = [...TOWER_ORDER, SUMMIT.id];
 
 /** A tower's place in the order, from 1: its band of ranks. */

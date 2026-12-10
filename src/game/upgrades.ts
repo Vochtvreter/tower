@@ -89,7 +89,7 @@ function pointsNeeded(c: Character, up: Upgrade): { needs: number; trains: numbe
 export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgrade[] {
   const c = save.chars[save.classId!];
   const out: Upgrade[] = [];
-  const open = bandsOpen(save);
+  const open = bandsOpen(c);
   const w = choices.weigh;
   const lineOk = (id: string) => !choices.lines || choices.lines.includes(id);
   const skillOk = (id: string) => !choices.skills || choices.skills.includes(id);
@@ -188,7 +188,7 @@ export function holdings(save: Save, choices: WeighChoices = WEIGH_ALL): Holding
   const c = save.chars[save.classId!];
   const mats = { ...c.mats };
   if (choices.keepRares) for (const t of TOWER_ORDER) delete mats[TOWER_MATS[t].rare];
-  return { xp: c.xp, gold: Math.max(0, save.gold - (choices.keepGold ?? 0)), mats, trophies: { ...c.trophies } };
+  return { xp: c.xp, gold: Math.max(0, c.gold - (choices.keepGold ?? 0)), mats, trophies: { ...c.trophies } };
 }
 
 /** What a climb earns a minute: experience, gold and each material (a forecast's figures). */
@@ -318,7 +318,7 @@ export function buyImagined(save: Save, up: Upgrade): void {
   const cost = costOf(up, c);
   imagine(save, up);
   c.xp = Math.max(0, c.xp - cost.xp);
-  save.gold = Math.max(0, save.gold - cost.gold);
+  c.gold = Math.max(0, c.gold - cost.gold);
   for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind)));
   if (cost.trophies?.length) {
     const trophies = { ...c.trophies };
@@ -335,7 +335,7 @@ export function earn(save: Save, income: Income, minutes: number): void {
   if (!(minutes > 0)) return;
   const c = save.chars[save.classId!];
   c.xp += income.xpPerMinute * minutes;
-  save.gold += income.goldPerMinute * minutes;
+  c.gold += income.goldPerMinute * minutes;
   const mats = { ...c.mats };
   for (const [m, rate] of Object.entries(income.matsPerMinute)) mats[m] = (mats[m] ?? 0) + rate * minutes;
   c.mats = mats;

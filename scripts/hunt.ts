@@ -19,7 +19,7 @@ export function huntReport(set: Tuning, classId: ClassId, seed: number, budgetHo
   const g = newGame(seed * SEED_STEP);
   chooseClass(g, classId);
   for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
-  if (!g.save.towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}, seed ${seed}: did not clear the towers`;
+  if (!hero(g).towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}, seed ${seed}: did not clear the towers`;
   const level = hero(g).level;
   const r = autohunt(g, budgetHours * 3600);
   const ev = r.events;
@@ -37,7 +37,7 @@ export function huntReport(set: Tuning, classId: ClassId, seed: number, budgetHo
     `Keystones and capstones (h): ${ev.filter((e) => e.kind === 'perk' && e.what.includes('(')).map((e) => `${e.what.replace(/ 1 \(.*/, '')} ${hours(e.t)}`).join(', ') || 'none'}.`,
     `Hunts cleared (h): ${ev.filter((e) => e.kind === 'cleared').map((e) => `${e.what.replace('a hunt through ', '')} ${hours(e.t)}`).join(', ') || 'none'}.`,
     `Hunt climbs: ${Object.entries(r.climbs).map(([id, n]) => `${id} ${n}`).join(', ')}. Trophies: ${Object.values(r.trophies).reduce((a, b) => a + b, 0)} (${(Object.values(r.trophies).reduce((a, b) => a + b, 0) / (r.seconds / 3600)).toFixed(1)} an hour): ${Object.entries(r.trophies).map(([type, n]) => `${TROPHIES[type as keyof typeof TROPHIES] ?? type} ${n}`).join(', ')}.`,
-    `Left: ${Math.round(g.save.gold).toLocaleString('en-US')} gold.`,
+    `Left: ${Math.round(hero(g).gold).toLocaleString('en-US')} gold.`,
   ];
   if (list) for (const e of ev) lines.push(`- ${hours(e.t)} h: ${e.kind} ${e.what}`);
   return lines.join('\n');

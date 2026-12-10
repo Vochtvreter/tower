@@ -156,7 +156,7 @@ function back() {
  */
 function FinalCard() {
   const c = hero(game);
-  const progress = game.save.towers[SUMMIT.id];
+  const progress = hero(game).towers[SUMMIT.id];
   const f = forecastFor(null, undefined, SUMMIT.id);
   // An attempt's depth is the summit's one room plus the share of the boss's health taken.
   const usual = f ? Math.min(1, Math.max(0, f.depth - 1)) : null;
@@ -216,7 +216,7 @@ export function TowerSelect() {
   }, []);
   return (
     <div class="screen towers">
-      <button type="button" class="btn small corner-back" onClick={back} {...tipProps('Back', `Back to ${TOWERS[game.run?.towerId ?? game.save.towerId].name}. (Esc)`)}>
+      <button type="button" class="btn small corner-back" onClick={back} {...tipProps('Back', `Back to ${TOWERS[game.run?.towerId ?? hero(game).towerId].name}. (Esc)`)}>
         ‹ Back
       </button>
       <div class="towers-body">
@@ -238,7 +238,7 @@ export function TowerSelect() {
           <div class="t-row">
             {TOWER_ORDER.map((id) => {
               const tower = TOWERS[id];
-              const progress = game.save.towers[id];
+              const progress = hero(game).towers[id];
               const Shape = SHAPES[tower.theme];
               return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} />;
             })}
@@ -247,7 +247,7 @@ export function TowerSelect() {
           <div class="t-plates">
             {TOWER_ORDER.map((id) => {
               const tower = TOWERS[id];
-              const progress = game.save.towers[id];
+              const progress = hero(game).towers[id];
               const count = tower.floors.length;
               const open = towerOpen(game, id);
               const here = game.run?.towerId === id;

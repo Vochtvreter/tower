@@ -46,7 +46,7 @@ describe('milestones', () => {
   });
 
   it('shows one per climb, the most notable first, and keeps the rest for later', () => {
-    const save = newSave(1);
+    const save = newSave(1).chars.knight;
     const r = result({ outcome: 'cleared', floor: tower.floors.length, reward: 500, mats: { iron: 1 } });
     const order = ['cleared', 'elite', 'treasure', 'reward', 'level', 'loot'];
     // The same climb again earns the next one, and each is only ever shown once.

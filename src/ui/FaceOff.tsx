@@ -46,7 +46,7 @@ export function FaceOff() {
   if (!f) return null;
   const { width, height } = ui.layout;
   const s = Math.max(Math.ceil(width / FACE_W), Math.ceil(height / FACE_H));
-  const record = game.save.towers[SUMMIT.id];
+  const record = hero(game).towers[SUMMIT.id];
   const best = record?.attempts ? `Best so far: ${Math.floor((record.share ?? 0) * 100)}% of its health, phase ${record.phase ?? 1} of ${FINAL_PHASES.length}.` : 'No one has faced it yet.';
   const words = WORDS[beat];
   return (

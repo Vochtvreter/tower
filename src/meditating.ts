@@ -382,7 +382,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   const scale = MEDITATION_SCALE.deep;
   const boss = config.goal === 'boss';
   // The Hunt's perks count only against the tainted: weighed for the boss, and when a hunt is switched on.
-  const ups = upgradesOf(save, boss || Object.keys(save.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL);
+  const ups = upgradesOf(save, boss || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL);
   const where = meditationTowers(game, config.goal);
   // For the boss, the towers are looked at for what they bring: every one that can be hunted in.
   const farms = boss ? TOWER_ORDER.filter((id) => !huntProblem(game, id)) : [];
@@ -466,7 +466,8 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
 
   if (boss && farms.length) {
     // What a climb (the commons) and a hunt (the trophies) in each tower bring a minute, the climber as they are.
-    const withHunt = (on: boolean): Save => ({ ...save, hunt: on ? Object.fromEntries(farms.map((id) => [id, true])) : {} });
+    // The hunt switch is the climber's own: a copy of the save whose climber hunts in every tower farmed, and one whose climber hunts nowhere.
+    const withHunt = (on: boolean): Save => ({ ...save, chars: { ...save.chars, [c.classId]: { ...save.chars[c.classId], hunt: on ? Object.fromEntries(farms.map((id) => [id, true])) : {} } } });
     const [hunts, climbs] = [withHunt(true), withHunt(false)];
     const wants: Want[] = farms.flatMap((towerId) => [true, false].map((hunt): Want => ({ points: start.points, why: { kind: 'start' }, where: towerId, hunt, save: hunt ? hunts : climbs, fresh: false, from: 0, climbs: FARM_CLIMBS, towerId })));
     play(wants, [0, WHERE_SHARE], (parts) => {

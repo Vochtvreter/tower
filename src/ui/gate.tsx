@@ -97,7 +97,7 @@ export function AutoClimbRow({ short }: { short?: boolean } = {}) {
 export function HuntRow({ short }: { short?: boolean } = {}) {
   const id = game.run!.towerId;
   if (huntProblem(game, id)) return null;
-  const on = !!game.save.hunt?.[id];
+  const on = !!hero(game).hunt?.[id];
   return (
     <button
       type="button"
@@ -119,7 +119,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
  */
 export function BossButton() {
   if (!finalOpen(game)) return null;
-  const won = !!game.save.towers.summit?.cleared;
+  const won = !!hero(game).towers.summit?.cleared;
   return (
     <button
       type="button"

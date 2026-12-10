@@ -132,7 +132,7 @@ describe('point search', () => {
 
   it('is free, and only at the gate with something to weigh', () => {
     const g = atGate(1);
-    g.save.gold = 0;
+    hero(g).gold = 0;
     const pointsOnly = { weigh: { points: true, level: false, gear: false, skills: false, tier: false } };
     expect(meditationProblem(g, pointsOnly)).toMatch(/Nothing to weigh/);
     // At level 1 there is still the next level, gear and skills to weigh.
@@ -148,7 +148,7 @@ describe('point search', () => {
     const g = atGate(1);
     expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[0]]);
     expect(meditationTowers(g, 'gold')).toEqual([TOWER_ORDER[0]]);
-    g.save.towers[TOWER_ORDER[0]].cleared = true;
+    hero(g).towers[TOWER_ORDER[0]].cleared = true;
     expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[1]]);
     expect(meditationTowers(g, 'xp')).toEqual(TOWER_ORDER.slice(0, 2));
   });
@@ -287,7 +287,7 @@ describe('the path and the tree', () => {
   function richAt(level: number): Game {
     const g = atGate(level);
     const c = hero(g);
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     c.xp = 1e9;
     for (const t of Object.values(TOWER_MATS)) for (const m of Object.values(t)) c.mats[m] = 1e4;
     return g;
@@ -394,7 +394,7 @@ describe('the path and the tree', () => {
     const g = atGate(6);
     const c = hero(g);
     c.xp = 0;
-    g.save.gold = 0;
+    hero(g).gold = 0;
     c.mats = {};
     const tally = world(g);
     const xp = (w: Want, save: Save) => tally(w, save, 1000);

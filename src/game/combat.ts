@@ -223,7 +223,7 @@ function lastVigil(g: Game, run: Run, e: Enemy): boolean {
 function heroFalls(g: Game, run: Run, killer: string) {
   run.hp = 0;
   run.poison = null;
-  const progress = g.save.towers[run.towerId];
+  const progress = hero(g).towers[run.towerId];
   progress.lastDeath = { floor: run.floor, room: run.room };
   setPhase(run, 'dead', T_DEAD);
   pushLog(run, `${hero(g).name} falls to ${killer}.`, 'bad');
@@ -244,7 +244,7 @@ function enemyDies(g: Game, run: Run) {
   }
   const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck'))));
   run.kills++;
-  g.save.gold += gold;
+  hero(g).gold += gold;
   run.gold += gold;
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${gold}`);

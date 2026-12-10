@@ -149,7 +149,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     if (options.build) {
       c.points = { ...options.build.points };
     }
-    const goldBefore = g.save.gold;
+    const goldBefore = hero(g).gold;
     const xpBefore = xpEarned(c.level, c.xp);
     const matsBefore = { ...c.mats };
     const trophiesBefore = { ...c.trophies };
@@ -176,7 +176,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     tally.ends[Math.min(rooms, Math.floor(depth))]++;
     add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
-    const gold = g.save.gold - goldBefore;
+    const gold = hero(g).gold - goldBefore;
     const xp = xpEarned(hero(g).level, hero(g).xp) - xpBefore;
     add(tally.gold, gold);
     add(tally.xp, xp);

@@ -9,7 +9,7 @@ import type { ClassId, Enemy, Game } from './types';
 function after(classId: ClassId = 'knight', seed = 5): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) g.save.towers[id].cleared = true;
+  for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
   const c = hero(g);
   c.level = 80;
   c.points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
@@ -41,9 +41,9 @@ describe('reaching the final boss', () => {
     enterTower(g);
     expect(finalOpen(g)).toBe(false);
     expect(attemptFinal(g)).toBe(false);
-    for (const id of TOWER_ORDER.slice(0, -1)) g.save.towers[id].cleared = true;
+    for (const id of TOWER_ORDER.slice(0, -1)) hero(g).towers[id].cleared = true;
     expect(finalOpen(g)).toBe(false);
-    g.save.towers.needle.cleared = true;
+    hero(g).towers.needle.cleared = true;
     expect(finalOpen(g)).toBe(true);
   });
 
@@ -52,9 +52,9 @@ describe('reaching the final boss', () => {
     const climbs = g.save.runCount;
     expect(attemptFinal(g)).toBe(true);
     expect(isAttempt(g.run)).toBe(true);
-    expect(g.save.towerId).toBe('needle');
+    expect(hero(g).towerId).toBe('needle');
     expect(g.save.runCount).toBe(climbs);
-    expect(g.save.towers[SUMMIT.id].attempts).toBe(1);
+    expect(hero(g).towers[SUMMIT.id].attempts).toBe(1);
     runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
     const e = g.run!.enemy!;
     expect(e.name).toBe(FINAL_BOSS.name);
@@ -65,7 +65,7 @@ describe('reaching the final boss', () => {
 
   it('a fall ends back at the tower the climber came from, with the attempt to show, and nothing is paid', () => {
     const g = after();
-    const gold = g.save.gold;
+    const gold = hero(g).gold;
     const xp = hero(g).xp;
     attemptFinal(g);
     runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
@@ -78,11 +78,11 @@ describe('reaching the final boss', () => {
     expect(run.result?.outcome).toBe('fell');
     expect(run.result?.final?.phase).toBe(1);
     expect(run.result?.final?.share).toBeLessThan(1);
-    expect(g.save.gold).toBe(gold);
+    expect(hero(g).gold).toBe(gold);
     expect(hero(g).xp).toBe(xp);
-    expect(g.save.towers[SUMMIT.id].cleared).toBe(false);
+    expect(hero(g).towers[SUMMIT.id].cleared).toBe(false);
     expect(bloodMoon(g)).toBe(false);
-    expect(g.save.towers[SUMMIT.id].share).toBe(run.result?.final?.share);
+    expect(hero(g).towers[SUMMIT.id].share).toBe(run.result?.final?.share);
     // Back at a tower, auto-climb goes on as before.
     expect(idleAtGate(g)).toBe(false);
   });
@@ -100,21 +100,21 @@ describe('reaching the final boss', () => {
 
   it('a win is recorded, pays nothing and can be tried again', () => {
     const g = after();
-    const gold = g.save.gold;
+    const gold = hero(g).gold;
     attemptFinal(g);
     runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
     g.run!.enemy!.hp = 1;
     runUntil(g, (x) => x.run!.phase === 'gate');
-    expect(g.save.towers[SUMMIT.id].cleared).toBe(true);
+    expect(hero(g).towers[SUMMIT.id].cleared).toBe(true);
     // The Blood Moon begins with the win: the seam the next set attaches to.
     expect(bloodMoon(g)).toBe(true);
     expect(g.run!.result?.outcome).toBe('cleared');
     expect(g.run!.result?.final).toEqual({ share: 1, phase: expect.any(Number) });
-    expect(g.save.gold).toBe(gold);
+    expect(hero(g).gold).toBe(gold);
     expect(hero(g).mats).toEqual({});
     expect(hero(g).trophies).toEqual({});
     expect(attemptFinal(g)).toBe(true);
-    expect(g.save.towers[SUMMIT.id].attempts).toBe(2);
+    expect(hero(g).towers[SUMMIT.id].attempts).toBe(2);
   });
 });
 
@@ -314,7 +314,7 @@ describe('forecasting an attempt', () => {
     expect(f.depth).toBeGreaterThanOrEqual(1);
     expect(f.depth).toBeLessThanOrEqual(3);
     // The real save is not touched, and the same dice give the same attempts.
-    expect(g.save.towers[SUMMIT.id].attempts).toBeUndefined();
+    expect(hero(g).towers[SUMMIT.id].attempts).toBeUndefined();
     expect(simulate(g.save, { towerId: SUMMIT.id, climbs: 4 }).each).toEqual(tally.each);
     // A real attempt on the same dice ends where the forecast's did.
     const real: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
@@ -366,10 +366,10 @@ describe('meditating on the final boss', () => {
 
   it('a forecast of a hunt counts the trophies it brings a minute', () => {
     const g = after();
-    g.save.hunt = { crooked: true };
+    hero(g).hunt = { crooked: true };
     const hunt = summarize(simulate(g.save, { towerId: 'crooked', climbs: 3 }));
     expect(Object.keys(hunt.trophiesPerMinute).length).toBeGreaterThan(0);
-    delete g.save.hunt;
+    delete hero(g).hunt;
     expect(summarize(simulate(g.save, { towerId: 'crooked', climbs: 3 })).trophiesPerMinute).toEqual({});
   });
 });

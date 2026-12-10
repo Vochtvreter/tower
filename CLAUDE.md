@@ -210,6 +210,28 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `data/`. A new single-number tuning constant is an `export let` with an
   entry in its own module's `*_DIALS` (only that module can set it);
   `data.ts` gathers them into `SCALAR_DIALS`.
+- Progress is each climber's own (`docs/specs/character-progress.md`, the
+  owner's call): gold (`c.gold`), the towers (`c.towers`: best floor,
+  cleared, last death, and the summit's attempts), the tower it stands at
+  (`c.towerId`), its hunts (`c.hunt`) and its firsts (`c.firsts`) are on the
+  `Character` with its level, gear and materials. Nothing of it is on the
+  save, and nothing moves from one climber to another: a tower opens for the
+  climber who cleared the one before it (`towerOpen`), and the away window
+  and the gear bands count that climber's clears. Read it through `hero(g)`
+  (or `charOf(save)` where there is only a save); a function that works on
+  a climber takes the climber. What is the player's stays on the save: the
+  seed, the speed, auto-climb, `runCount` and the climb history. The one
+  thing that counts across climbers is the account record, `save.cleared`
+  (for each stage in `STAGES`, the classes whose climber has cleared it):
+  `noteCleared` writes it where a clear is noticed (`roomCleared`), it is
+  never taken back, and an unlock that needs several climbers asks
+  `clearedBy(save, stage)` and nothing else. A save from before `OWN_SINCE`
+  held progress once for all climbers and does not say who earned what:
+  `shareOut` (`save.ts`) gives each climber the towers its own materials,
+  gear and climbs show it earned (`earned`), never more than the save held,
+  and what nobody accounts for, with the gold, to the climber being played
+  (the owner's call: each keeps what it earned itself). New progress goes on the `Character`, with its repair
+  in `repairProgress` (`save.ts`).
 - Gear: every class has one piece of each kind for good (`PIECES`: weapon,
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
@@ -332,8 +354,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
   keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
-  kind of earning must too. The window is the save's (`awayWindow(save)`)
-  and grows `AWAY_TOWER_HOURS` for each tower cleared. The simulation never reads the clock:
+  kind of earning must too. The window is the climber's (`awayWindow(save)`
+  reads the climber the save plays) and grows `AWAY_TOWER_HOURS` for each
+  tower that climber has cleared. The simulation never reads the clock:
   `g.away` (real seconds since the player was last seen, never saved) is set
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
@@ -718,7 +741,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
-  from the climb's result and remembered in `save.firsts`. On the gate
+  from the climb's result and remembered on the climber (`c.firsts`), so each
+  climber is shown its own firsts. On the gate
   card, everything above the buttons is in `.gate-body`, which scrolls if it
   outgrows the stage, so the buttons always stay in view. Put new rows there,
   and check the fullest case at 1420x800 so scrolling stays the exception.

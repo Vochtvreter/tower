@@ -132,12 +132,12 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
               </div>
             );
           })}
-          <div class={`hunt-line ${game.save.gold >= price.gold ? 'ok' : 'short'}`}>
+          <div class={`hunt-line ${hero(game).gold >= price.gold ? 'ok' : 'short'}`}>
             <span>
               <CoinGlyph /> Gold
             </span>
             <b>
-              {fmt(Math.min(game.save.gold, price.gold))} / {fmt(price.gold)}
+              {fmt(Math.min(hero(game).gold, price.gold))} / {fmt(price.gold)}
             </b>
           </div>
         </div>

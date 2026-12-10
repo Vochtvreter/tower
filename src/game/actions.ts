@@ -61,11 +61,11 @@ export function allocate(g: Game, stat: PointId, delta: 1 | -1): boolean {
  */
 export function train(g: Game): string | null {
   const c = hero(g);
-  const problem = trainProblem(c, g.save.gold);
+  const problem = trainProblem(c, hero(g).gold);
   if (problem) return problem;
   const cost = trainCost(c.trained ?? 0);
   c.xp -= cost.xp;
-  g.save.gold -= cost.gold;
+  hero(g).gold -= cost.gold;
   c.trained = (c.trained ?? 0) + 1;
   return null;
 }

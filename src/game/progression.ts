@@ -241,7 +241,7 @@ export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: str
     const marks = checkpointFloors(towerId);
     const news: number[] = [];
     const levelStart = hero(g).level;
-    const gold = { start: g.save.gold, earned: 0, spent: 0, end: 0 };
+    const gold = { start: hero(g).gold, earned: 0, spent: 0, end: 0 };
     let level = levelStart;
     let wearing = worn();
     let goldIn = 0;
@@ -256,11 +256,11 @@ export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: str
       (at, seconds, moment) => {
         const minute = seconds / 60;
         if (moment === 'arrive') {
-          goldIn = at.save.gold;
+          goldIn = hero(at).gold;
           if (hero(at).level > level) news.push(minute);
           level = hero(at).level;
         } else {
-          gold.spent += Math.max(0, goldIn - at.save.gold);
+          gold.spent += Math.max(0, goldIn - hero(at).gold);
           if (worn() !== wearing) news.push(minute);
           wearing = worn();
         }
@@ -272,7 +272,7 @@ export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: str
     // Floors are reached by the clear; the boss farm after it is not a floor's.
     const climbing = (r.seconds - r.farmSeconds) / 60;
     const floorsAt = Object.entries(r.reached).filter(([f]) => +f > 1).map(([, m]) => m.minutes);
-    gold.end = g.save.gold;
+    gold.end = hero(g).gold;
     gold.earned = gold.end - gold.start + gold.spent;
     journey.legs.push({
       towerId,

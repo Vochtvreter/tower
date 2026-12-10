@@ -1,12 +1,21 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
-import { CLASSES, CLASS_IDS, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
-import type { BoonId, Character, ClassId, Game, Rift } from './types';
+import { CLASSES, CLASS_IDS, STAGES, TOWER_ORDER, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
+import type { BoonId, Character, ClassId, Game, Rift, Save } from './types';
 import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
 
 export function hero(g: Game): Character {
-  return g.save.chars[g.save.classId ?? CLASS_IDS[0]];
+  return charOf(g.save);
+}
+
+/**
+ * The climber a save is playing. Gold, towers and all other progress are
+ * each climber's own (docs/specs/character-progress.md), so whatever is read
+ * for "the player" is read from here.
+ */
+export function charOf(save: Save): Character {
+  return save.chars[save.classId ?? CLASS_IDS[0]];
 }
 
 /** All the XP a climber at this level with this much banked has earned (what its levels cost, and what is left). */
@@ -63,7 +72,7 @@ export function boonOf(c: Pick<Character, 'level' | 'points'>, id: BoonId): numb
   return boonAt(id, c.points[id], pointsOwned(c));
 }
 
-/** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, and no materials. */
+/** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, no materials, no gold, and no tower entered. */
 export function newCharacter(classId: ClassId): Character {
   const cls = CLASSES[classId];
   return {
@@ -82,6 +91,9 @@ export function newCharacter(classId: ClassId): Character {
     perks: {},
     trophies: {},
     rift: newRift(riftSeed(0, classId)),
+    gold: 0,
+    towerId: TOWER_ORDER[0],
+    towers: Object.fromEntries(STAGES.map((id) => [id, { best: 0, cleared: false, lastDeath: null }])),
   };
 }
 
