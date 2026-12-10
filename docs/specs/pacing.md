@@ -643,8 +643,8 @@ with S2, not after it.
   held at any tower's end, and the bot's next rank waits on gold for 12%
   to 32% of their time. `npm run balance`, 12 seeds: **no rule fails**;
   Knight 98, 206, 307, 592, 906 minutes (35.2 h), Spellwright 102, 178,
-  325, 584, 950 (35.7 h); levels a tower as before (5, 7, 4, 7, 4 and 6,
-  6, 5, 9, 4). The Ziggurat is about 40 minutes shorter for both: with
+  325, 584, 950 (35.7 h); levels a tower 5, 7, 4, 7, 4 and 6, 6, 5, 9, 4
+  (as before, but the Spellwright's Beacon: 5 for 4). The Ziggurat is about 40 minutes shorter for both: with
   gold short a training waits and the experience goes to levels first.
   Calendar (rift fed), days to clear the set: marathon 1.5 to 1.6 (29
   hours at the game), engaged 2.0 (4 hours at the game), casual 3.8, one
