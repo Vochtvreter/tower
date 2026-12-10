@@ -86,6 +86,14 @@ export function storage(): SaveStorage | null {
  * - `crash`: the game hit an error it cannot go on from.
  */
 /** What a long absence brought (docs/specs/idle.md, A6): seconds away, the window, and what was earned. */
+/** What the usage data notes as a climb sets off (store/usage.ts): when, whether it hunts, and the forecast known then. */
+export interface ClimbSetOff {
+  /** By the wall clock, in ms. */
+  at: number;
+  hunt: boolean;
+  forecast: Forecast | null;
+}
+
 export interface AwayNotice {
   id: number;
   seconds: number;
@@ -203,8 +211,8 @@ export const ui = {
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,
-  /** The climber's level when the current (or last) climb set off. */
-  climbStart: null as { level: number } | null,
+  /** The climber's level when the current (or last) climb set off, and what the usage data notes of that moment (store/usage.ts). */
+  climbStart: null as { level: number; usage?: ClimbSetOff } | null,
   /** Firsts reached by the climb that just ended, for the gate card. */
   milestones: [] as Milestone[],
   /** Whether the tower map's key is open; null until the player chooses, when it shows for the first few climbs only. */

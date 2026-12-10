@@ -725,13 +725,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Usage tracking (`docs/usage-tracking.md`): `src/usage.ts` records where
   the player goes in the UI, what they click and the tips they read;
   `src/store/usage.ts` works out the place from `ui` (`placeOf`) once a frame.
+  It also records how the game plays, for tuning (the owner asked for it,
+  2026-12-10): every climb's end with the forecast it set off under
+  (`forecastData`; the one known then, never one asked for) and the build
+  that made it (`buildData`), attempts on the final boss, everything bought
+  (`noteBuys`, read after every `act` from how the climber changed, so a new
+  thing to buy is a field there), the rift and what time away brought. Every
+  event sent names the build it came from. A new part of the build, a new way
+  for a climb to end or a new thing to buy belongs in those.
   A new screen, window or page is a new place there, so the paths show it
   (`usage.test.ts` checks the names). Clicks are named by a control's
   `data-track`, `aria-label` or words: give a control whose words change or
   say little (an icon) a `data-track`, and anything that explains itself a
   `tipProps` (its `data-tip` keeps a click on it from counting as a click on
-  nothing). Never record the save beyond the progress it sends with a move,
-  typed text, names, or anything that identifies a player; the only ids are
+  nothing). Never record anything of the save beyond those figures (no
+  materials, no climb history, no seed), typed text, names, or anything that
+  identifies a player; the only ids are
   random (`visitorId`, the page load's `session`). It sends to the game's
   PostHog project (`POSTHOG` in `src/usage.ts`, EU Cloud, the one place its
   host and public key are named) from the live site only (`collectorFor`:

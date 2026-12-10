@@ -14,6 +14,7 @@ import { STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
+import { noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
@@ -69,7 +70,10 @@ export function showRift() {
 /** Feed the rift's craving at `index`. */
 export function feedRift(index: number) {
   act(() => {
-    if (game.save.classId) feedCraving(hero(game), index);
+    if (!game.save.classId) return;
+    const c = hero(game);
+    const craving = c.rift.cravings?.[index];
+    if (feedCraving(c, index) > 0 && craving) noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
   });
 }
 

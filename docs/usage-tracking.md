@@ -1,7 +1,7 @@
 # Usage tracking
 
-How the game records the way players move around its UI, where the data goes,
-and how to read it. The code is `src/usage.ts` (the recorder) and
+How the game records the way players move around its UI and how the game
+plays for them (for tuning), where the data goes, and how to read it. The code is `src/usage.ts` (the recorder) and
 `src/store/usage.ts` (where the player is, and the wiring).
 
 ## Does it work on GitHub Pages?
@@ -32,11 +32,45 @@ UI, worked out from the store's `ui` by `placeOf`:
 | `view` | the place changes | where from, how long the player stayed there, class, level, tower, climbs |
 | `click` | any click | `control` (a button, tab, link or field, named by its `data-track`, `aria-label` or words, numbers as `#`), `tip` (something with a tip, by its title) or `dead` (nothing that answers a click, named by the class of what was hit); the climb's phase |
 | `tip` | a tip closes after being open 0.7 s or more | its title, how long |
-| `climb` | a climb ends | outcome, floor, seconds, class, level, tower |
+| `climb` | a climb ends | see "A climb" below |
+| `final` | an attempt on the final boss ends | outcome, `share` of its health taken, `phase` reached, seconds, attempts so far, what struck last, the climber's standing and build |
+| `buy` | something is bought | `what` (`level`, `train`, `skill`, `alter`, `gear`, `tier`, `perk`), its `id`, the level or rank it is at now (`to`), gold and experience held after, the climb's phase |
+| `rift` | the rift is used | `what`: `fed` (the material, how much, the gauge it filled), `warp` (one started) or `spent`; warps ready |
+| `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought |
 | `end` | the page is closed, or usage data switched off | how long the player was in the last place |
 
-Not recorded: the save, gold or anything else from it beyond the progress
-above, typed text (the material search, a pasted save), mouse movement,
+Every event sent also names the `build` (the commit the page was built
+from), since tuning changes from build to build: compare play within a build,
+or across two to see what a change did.
+
+### A climb
+
+A `climb` event is meant to answer "why did this climb end where it did" by
+itself:
+
+- **The result**: `outcome`, `floor`, `room`, `depth` (in rooms, as forecasts
+  count it), `seconds` of game time and `real` seconds by the clock, `kills`,
+  `xp`, `gold`, `new_best`, and for a fall `foe` (the kind of monster that
+  struck last) and `hit` (that blow's damage).
+- **The forecast it set off under** (`forecast` says whether one was known
+  then; it is never worked out for the data's sake): `fc_clear` (the share of
+  its climbs that cleared: the "Clears 12% of climbs"), `fc_depth` and
+  `fc_floor` (the usual end), `fc_seconds`, `fc_climbs`, `fc_gap` (rooms
+  between the result and the usual end, under zero when sooner) and
+  `fc_worse`: the share of the forecast's climbs that ended in the same room
+  or sooner. A fall with `fc_worse` of 0.03 ended sooner than 97% of what the
+  forecast played: rare bad luck if it happens that rarely, a forecast that
+  is wrong about such builds if it happens often.
+- **The build**: `start_level` and `level`, the points (`pt_<stat>`,
+  `unspent`), each piece's tier (`tier_<piece>`), every gear line's rank
+  (`gear_<line>`, `gear_ranks` in all), each skill's rank (`skill_<id>`,
+  `skill_ranks`), the alterations learned (`alters`), trainings (`trained`)
+  and the Hunt's perks (`perks`, `perk_ranks`).
+- **How it was played**: `hunt`, `speed`, `auto`, `watched` (the player was
+  at the game when it ended), `gold_held`, `xp_held` and `levels_ready` (what
+  lies unspent).
+
+Not recorded: materials held, the climb history, typed text (the material search, a pasted save), mouse movement,
 names, emails, or anything else that could identify a player. Two random ids
 tie events together: the browser's (`visitorId`: a UUID made on the first
 visit and kept in `localStorage` under `tower-usage-id`, or one for the page
@@ -83,6 +117,32 @@ sent as a `$screen` event with `$screen_name` set to the place, so PostHog's
 cheap, anonymous kind), plus what its kind adds (the table above).
 
 - **Activity > Events** shows them as they arrive.
+- For tuning, **SQL** is the quickest. Falls that ended far sooner than
+  forecast, newest first:
+
+  ```sql
+  select timestamp, properties.build, properties.cls, properties.tower, properties.level,
+         properties.floor, properties.room, properties.foe,
+         properties.fc_clear, properties.fc_floor, properties.fc_worse
+  from events
+  where event = 'ui_climb' and properties.outcome = 'fell' and properties.forecast and properties.fc_worse <= 0.1
+  order by timestamp desc
+  ```
+
+  Whether the forecast's clear % holds (the two columns should match):
+
+  ```sql
+  select properties.tower, floor(properties.fc_clear * 5) / 5 as said, count() as climbs,
+         avg(properties.fc_clear) as forecast, avg(properties.outcome = 'cleared') as cleared
+  from events
+  where event = 'ui_climb' and properties.forecast and properties.outcome != 'retreated'
+  group by 1, 2 order by 1, 2
+  ```
+
+  What ends climbs, and where: group falls by `tower`, `floor` and `foe`.
+  Where players stall: climbs and real time per `tower` and `level`. What
+  lies unspent: `gold_held` and `levels_ready` by `tower`. What gets bought
+  and in what order: `ui_buy` by `what` and `id`.
 - A **Paths** insight on screen views shows how players move between places.
 - A **Trends** insight on `ui_click`, filtered by `kind = dead` and broken
   down by `target`, shows where players click on nothing.
@@ -113,5 +173,9 @@ Read with `docs/ui-audit.md`, which lists what to check the data against:
 - Dead clicks on the same thing: players expect it to do something.
 - Tips read often: the information is wanted, maybe on the screen itself.
   Tips never read: it can go.
+- Falls far sooner than forecast that share a room or a monster: a fight the
+  forecast does not see coming, or a wall (`scripts/deaths.cjs` plays it).
+- A forecast clear % that play does not bear out: the forecast is off.
+- Gold or levels lying unspent tower after tower: nothing worth buying there.
 - A new player's first minutes: the first `view`s after `start` with
   `returning = false`.

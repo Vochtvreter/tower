@@ -1,8 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 
+// The build's name in the usage data (src/store/usage.ts): the commit it was built from, so play can be told apart by tuning.
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+const BUILD = (env?.GITHUB_SHA ?? 'local').slice(0, 7);
+
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(BUILD) },
   plugins: [preact()],
   build: {
     rolldownOptions: {
