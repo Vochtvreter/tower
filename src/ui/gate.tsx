@@ -5,8 +5,8 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, TOWERS } from '../game/data';
-import { finalOpen, hero, huntProblem } from '../game/sim';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../game/data';
+import { finalOpen, hasKeystone, hero, huntProblem } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, game, startClimb, tipProps, toggleAuto, toggleHunt, useFrame } from '../store';
 import { openMeditation } from '../meditating';
@@ -24,7 +24,10 @@ export function resultLine(r: RunResult): string {
   if (r.final) {
     const phase = FINAL_PHASES[r.final.phase - 1];
     if (r.outcome === 'cleared') return 'Its power pours up into the moon. The Blood Moon has begun.';
-    return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}.`;
+    // What ended it and what answers it, so that a loss names the next thing to hunt for.
+    const answer = PERKS[phase.keystone].name;
+    const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt.`;
+    return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
   }
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
   if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;

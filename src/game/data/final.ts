@@ -16,7 +16,7 @@ import type { TowerRule } from './rules';
  * quick and light, since a slow heavy one is what Bulwark and a ward stop whole (`scripts/final.cjs`).
  * It is kept out of `ENEMIES`: it has no trophy, no drops and, for now, no art of its own.
  */
-export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Unsealed', hp: 68, power: 1.1, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
+export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Unsealed', hp: 24, power: 0.6, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
 /** GUESS: until its own art is drawn (F24) it wears this boss's figure, rig, effects and sounds, tainted. */
 export const FINAL_WEARS = 'eclipse';
 
@@ -27,36 +27,56 @@ export let FINAL_ENRAGE = 180;
 /** Fury builds this much slower than in a tower's fight, since this one is meant to last minutes. GUESS. */
 export let FINAL_FURY = 0.2;
 
-/** Phase 1, the Toll: its blows come this much slower, hit this much harder, and stun the climber for this long. */
+/**
+ * Each phase has a pressure of its own that only its keystone takes away, sized in shares of the climber's health or
+ * of the boss's, so that no build blocks or outlasts it and both classes meet the same wall (the ladder, F16).
+ * Each grows with every blow the boss strikes in the phase (`press`): the numbers below are the first blow's, the
+ * second's is twice that, and so on, so that no amount of healing waits a phase out, while a climber strong enough
+ * to burn a fifth of its health in a few blows can still force one phase without its keystone.
+ */
+/** Phase 1, the Toll: its blows come this much slower and hit this much harder; without Unshaken each toll also stuns for this long and shakes this share of the climber's health loose, blocked or not. */
 export let TOLL_SLOW = 1.5;
 export let TOLL_POWER = 1.6;
-export let TOLL_STUN = 1.2;
-/** Phase 2, Venom: every blow adds a stack of poison (the Fangs' rule), each this share of a tower venom's. */
-export let FINAL_VENOM = 2.5;
-/** Phase 3, the Tide: share of its health it mends a second unless pressed (the Beacon's rule). */
-export let FINAL_MEND = 0.025;
-/** Phase 5, the Echo: each blow lands again a moment later at this share of its strength. */
-export let FINAL_ECHO = 1;
+export let TOLL_STUN = 0.8;
+export let TOLL_SHOCK = 0.012;
+/** Phase 2, Venom: every blow, blocked or not, adds a stack of poison (the Fangs' rule), each this share of the climber's health a second, up to `FINAL_STACKS`. Clean Blood cuts it. */
+export let FINAL_VENOM = 0.004;
+export let FINAL_STACKS = 6;
+/** Phase 3, the Tide: share of its health it mends a second (the Beacon's rule) unless it is seared, which is what Rending Light does. */
+export let FINAL_MEND = 0.001;
+/** Phase 4, the Weighing: the climber's stats are tipped as in the Ziggurat and their blows count this much less. Unweighed lifts both. */
+export let FINAL_WEIGH = 0.08;
+/** Phase 5, the Echo: each blow sounds again a moment later for this share of the climber's health, blocked or not. Stillness quiets it. */
+export let FINAL_ECHO = 0.02;
+
+/**
+ * Share of the climber's damage that bites in a later phase without its keystone: the thing draws on a tower's
+ * power the climber has no answer to. Venom's is a little weaker and the Echo's stronger: the last rung is the one
+ * that must not be forced. Not a dial: it is part of the phases' table (`final.phase.<id>.guard`).
+ */
+const FINAL_GUARD = 0.12;
 
 /** One phase: its name, the tower whose power it turns, and the keystone that answers it. */
 export interface FinalPhase {
   id: 'toll' | 'venom' | 'tide' | 'weighing' | 'echo';
   name: string;
   tower: string;
-  /** What it does, in a sentence, for the boss's card. */
+  /** What it does to a climber without its keystone, in a sentence, for the boss's card. */
   text: string;
   keystone: PerkId;
+  /** Share of the climber's damage that bites in this phase without its keystone (1 for all of it). */
+  guard: number;
   /** The tower rule that holds while the phase lasts, where the phase is that rule turned on the climber (`combat.ts` and `stats.ts` own the rules). */
   rule?: TowerRule;
 }
 
 /** The five phases, first to last. Each lasts an even share of the boss's health. */
 export const FINAL_PHASES: FinalPhase[] = [
-  { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, very heavy blows that stun.', keystone: 'unshaken' },
-  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow adds a stack of poison.', keystone: 'clean', rule: 'stacking' },
-  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends unless it is pressed: seared, burning or wounded.', keystone: 'rending', rule: 'mending' },
-  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped, as in the Ziggurat.', keystone: 'unweighed', rule: 'weighing' },
-  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Its blows land twice.', keystone: 'stillness' },
+  { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, heavy blows. Each toll stuns you and shakes you harder than the last, shield or no shield.', keystone: 'unshaken', guard: 1 },
+  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, and your blows barely bite.', keystone: 'clean', guard: 0.15, rule: 'stacking' },
+  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows barely bite.', keystone: 'rending', guard: FINAL_GUARD, rule: 'mending' },
+  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows barely bite, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, rule: 'weighing' },
+  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows barely bite.', keystone: 'stillness', guard: 0.08 },
 ];
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
@@ -68,6 +88,9 @@ export const FINAL_DIALS: Record<string, ScalarDial> = {
   TOLL_POWER: { family: 'final', get: () => TOLL_POWER, set: (v) => (TOLL_POWER = v) },
   TOLL_STUN: { family: 'final', get: () => TOLL_STUN, set: (v) => (TOLL_STUN = v) },
   FINAL_VENOM: { family: 'final', get: () => FINAL_VENOM, set: (v) => (FINAL_VENOM = v) },
+  FINAL_STACKS: { family: 'final', get: () => FINAL_STACKS, set: (v) => (FINAL_STACKS = v) },
+  TOLL_SHOCK: { family: 'final', get: () => TOLL_SHOCK, set: (v) => (TOLL_SHOCK = v) },
+  FINAL_WEIGH: { family: 'final', get: () => FINAL_WEIGH, set: (v) => (FINAL_WEIGH = v) },
   FINAL_MEND: { family: 'final', get: () => FINAL_MEND, set: (v) => (FINAL_MEND = v) },
   FINAL_ECHO: { family: 'final', get: () => FINAL_ECHO, set: (v) => (FINAL_ECHO = v) },
 };

@@ -7,6 +7,7 @@
 //   node scripts/final.cjs                         # every class, 2 seeds
 //   node scripts/final.cjs --class knight --seeds 6 --attempts 30
 //   node scripts/final.cjs --set '{"FINAL_DEPTH":55}'
+//   node scripts/final.cjs --ladder 5,15           # the ladder: after 5 and 15 hours of hunting, with the first k keystones
 //
 // A seed takes about two minutes: the bot climbs all five towers first.
 const fs = require('node:fs');
@@ -20,12 +21,16 @@ function arg(name, fallback) {
 async function main() {
   const { runnerImport } = await import('vite');
   const load = async (file) => (await runnerImport(path.join(__dirname, file))).module;
-  const { finalReport } = await load('final.ts');
+  const { finalReport, ladderReport } = await load('final.ts');
   const { CLASS_IDS } = await load('../src/game/data.ts');
   const given = arg('set', '{}');
   const set = JSON.parse(given.trim().startsWith('{') ? given : fs.readFileSync(given, 'utf8'));
   const classes = arg('class', CLASS_IDS.join(',')).split(',');
-  for (const classId of classes) console.log(`${finalReport(set, classId, Number(arg('seeds', 2)), Number(arg('attempts', 20)))}\n`);
+  const ladder = arg('ladder', '');
+  for (const classId of classes) {
+    if (ladder) for (const hours of ladder.split(',')) console.log(`${ladderReport(set, classId, Number(arg('seeds', 2)), Number(arg('attempts', 20)), Number(hours))}\n`);
+    else console.log(`${finalReport(set, classId, Number(arg('seeds', 2)), Number(arg('attempts', 20)))}\n`);
+  }
 }
 
 main().catch((e) => {

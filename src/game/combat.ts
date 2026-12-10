@@ -23,11 +23,15 @@ import {
   ECHO_DELAY,
   MEND_RATE,
   VENOM_STACKS,
+  FINAL_ECHO,
   FINAL_ENRAGE,
   FINAL_FURY,
   FINAL_MEND,
   FINAL_PHASES,
+  FINAL_STACKS,
   FINAL_VENOM,
+  FINAL_WEIGH,
+  TOLL_SHOCK,
   TOLL_POWER,
   TOLL_STUN,
   TROPHIES,
@@ -39,9 +43,17 @@ import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn, keep } from './away';
 import { dropMaterials } from './gear';
-import { perkVs } from './perks';
+import { hasKeystone, perkVs } from './perks';
+import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
 import { currentRoom, gainXp, healHero, pushAct, pushFx, pushLog, roomCleared, ruleOf, setPhase, statsAt } from './run';
+
+/** Share of the climber's damage that bites: all of it, but against the final boss in a phase whose keystone they lack (`guard` in `FINAL_PHASES`). */
+function guardOf(c: Character, e: Enemy): number {
+  if (!e.final) return 1;
+  const phase = e.phase ?? 1;
+  return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
+}
 
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). */
 export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null): number {
@@ -54,8 +66,10 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   // The Hunt's perks count against the tainted, and only them (`NO_EDGE` changes nothing).
   const edge = perkVs(c, e);
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg;
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw))));
+  // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
+  const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
+  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting;
+  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
   e.hp -= dmg;
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   if (e.final) notePhase(g, run, e);
@@ -84,7 +98,9 @@ export function addBurn(run: Run, e: Enemy, total: number, ticks: number) {
  * from this too.
  */
 export function seaMends(rule: TowerRule | undefined, e: Enemy): boolean {
-  return rule === 'mending' && e.hp < e.maxHp && !e.burn && e.open <= 0 && (e.sear ?? 0) <= 0;
+  if (rule !== 'mending' || e.hp >= e.maxHp || (e.sear ?? 0) > 0) return false;
+  // The final boss's Tide is not held off by a burn or a wound: only a sear stops it (Rending Light, or a skill that sears).
+  return e.final ? true : !e.burn && e.open <= 0;
 }
 
 /**
@@ -102,6 +118,7 @@ function notePhase(g: Game, run: Run, e: Enemy) {
     return;
   }
   e.phase = phase;
+  e.press = 0;
   run.finalPhase = phase;
   const now = FINAL_PHASES[phase - 1];
   // Venom is the Fangs' rule turned on the climber: its blows are venomous while the phase lasts.
@@ -114,7 +131,9 @@ function notePhase(g: Game, run: Run, e: Enemy) {
 
 /** The sea mends an enemy (`seaMends`). What it regains shows as one number a second. */
 function mend(run: Run, e: Enemy, dt: number) {
-  const gain = Math.min(e.maxHp - e.hp, e.maxHp * (e.final ? FINAL_MEND : MEND_RATE * (e.boss ? 0.5 : 1)) * dt);
+  // The final boss's Tide rises with every blow it strikes, and never carries it back out of the phase.
+  const top = e.final ? e.maxHp * (1 - ((e.phase ?? 1) - 1) / FINAL_PHASES.length) : e.maxHp;
+  const gain = Math.max(0, Math.min(top - e.hp, e.maxHp * (e.final ? FINAL_MEND * (e.press ?? 0) : MEND_RATE * (e.boss ? 0.5 : 1)) * dt));
   e.hp += gain;
   e.mended = (e.mended ?? 0) + gain;
   if (Math.floor(run.time) !== Math.floor(run.time - dt) && e.mended >= 1) {
@@ -260,8 +279,54 @@ function enemyDies(g: Game, run: Run) {
   }
 }
 
-/** The enemy's blow. `echo` is the final boss's blow landing again (its Echo phase), at that share of its strength. */
-export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
+/**
+ * A phase's own harm to the climber, as a share of their health: no armor, shield or ward meets it (Last Vigil's
+ * moment does), so every build feels it alike and only the phase's keystone answers it. Returns whether the climber fell.
+ */
+function shock(g: Game, run: Run, stats: HeroStats, e: Enemy, share: number, what: string): boolean {
+  if (share <= 0 || (run.safe ?? 0) > 0) return false;
+  const taken = Math.max(1, Math.round(stats.maxHp * share));
+  run.hp -= taken;
+  run.heroHurtSeq++;
+  run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked: 0 };
+  pushFx(run, 'hero', 'hurt', `${taken}`);
+  if (run.hp > 0 || lastStand(g, run, stats) || lastVigil(g, run, e)) return false;
+  pushLog(run, `${what} is more than ${hero(g).name} can bear.`, 'bad');
+  heroFalls(g, run, e.name);
+  return true;
+}
+
+/** The final boss's Echo: its last blow sounds again, for a share of the climber's health (less with Stillness). */
+export function echoBlow(g: Game, run: Run, stats: HeroStats) {
+  const e = run.enemy;
+  if (!e) return;
+  const c = hero(g);
+  // Each echo is louder than the last, unless Stillness holds it to a murmur.
+  shock(g, run, stats, e, FINAL_ECHO * (hasKeystone(c, 5) ? perkVs(c, e).echo : (e.press ?? 1)), 'The echo');
+}
+
+/**
+ * An enemy's poison on the climber. Poison ignores armor. Each bite refreshes it, or under stacking venom (the Fangs,
+ * the final boss's second phase) adds a stack of its own, up to `VENOM_STACKS` (`FINAL_STACKS` for the final boss).
+ */
+function envenom(c: Character, run: Run, e: Enemy, edge: PerkEdge, maxHp: number) {
+  // The final boss's poison is a share of the climber's own health a second, so it presses every build alike.
+  // Without Clean Blood each stack is stronger than the last (`press`); with it they stay as weak as the first, cut.
+  const dps = Math.max(1, Math.round((e.final ? maxHp * FINAL_VENOM * (hasKeystone(c, 2) ? 1 : (e.press ?? 1)) : e.power * VENOM_SHARE) * edge.venom));
+  if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
+  if (ruleOf(run) === 'stacking') {
+    const stacks = run.poison ? [...(run.poison.stacks ?? [{ dps: run.poison.dps, time: run.poison.time }])] : [];
+    if (stacks.length >= (e.final ? FINAL_STACKS : VENOM_STACKS)) {
+      stacks.sort((a, b) => a.time - b.time);
+      stacks.shift();
+    } else if (stacks.length > 0) pushFx(run, 'hero', 'poison', `Poison x${stacks.length + 1}`);
+    stacks.push({ dps, time: VENOM_TIME });
+    run.poison = { dps: stacks.reduce((t, x) => t + x.dps, 0), time: Math.max(...stacks.map((x) => x.time)), from: e.name, fromType: e.type, stacks };
+  } else run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
+}
+
+/** The enemy's blow. */
+export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const e = run.enemy;
   if (!e) return;
   const c = hero(g);
@@ -270,7 +335,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
   run.enemyAttackSeq++;
   // The hard enrage: past ENRAGE_AFTER every swing hits twice as hard as the last, blocked and dodged ones counted.
   // The final boss keeps its own, longer clock; Patience holds the tainted off a little longer.
-  if (!echo && (e.age ?? 0) >= (e.final ? FINAL_ENRAGE : ENRAGE_AFTER) * edge.patience) {
+  if ((e.age ?? 0) >= (e.final ? FINAL_ENRAGE : ENRAGE_AFTER) * edge.patience) {
     e.rage = (e.rage ?? 0) + 1;
     if (e.rage === 1) {
       pushFx(run, 'enemy', 'status', 'Enraged');
@@ -278,6 +343,15 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
     }
   }
   const n = skillNumbers();
+  if (e.final) e.press = (e.press ?? 0) + 1;
+  // What a phase does whether or not the blow is turned aside (a shield stops the blow, not the bell or the spit),
+  // so that the keystone is the answer and not a block: the Toll stuns unless Unshaken, Venom lays on a stack.
+  if (phase?.id === 'toll' && !edge.unshaken) {
+    if (!((run.stunned ?? 0) > 0)) pushFx(run, 'hero', 'status', 'Stunned');
+    run.stunned = Math.max(run.stunned ?? 0, TOLL_STUN);
+    if (shock(g, run, stats, e, TOLL_SHOCK * (e.press ?? 1), 'The toll')) return;
+  }
+  if (e.final && e.venom) envenom(c, run, e, edge, stats.maxHp);
   if (run.bulwark) {
     // A shield that holds more blows stays up, and its cooldown starts once it comes down.
     if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;
@@ -297,7 +371,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
     return;
   }
   // The Echo: the final boss's blow lands again a moment later.
-  if (phase?.id === 'echo' && !echo) e.echoAt = run.time + ECHO_DELAY;
+  if (phase?.id === 'echo') e.echoAt = run.time + ECHO_DELAY;
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
@@ -305,8 +379,8 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1));
-  // What only the tainted bring: Warding softens them, the Toll's blows are heavy, an echo is part of a blow.
-  const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1) * (echo || 1);
+  // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
+  const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
   const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint);
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
@@ -345,30 +419,12 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, echo = 0) {
   if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
   if (parried) pushFx(run, 'hero', 'block', 'Parried');
   else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
-  const stacking = ruleOf(run) === 'stacking';
   // In the Fangs a parried bite leaves no poison (dodged, blocked and warded ones never do).
-  if (e.venom && !(stacking && parried)) {
-    // Poison ignores armor. Each bite refreshes it, or in the Fangs adds a stack of its own.
-    const dps = Math.max(1, Math.round(e.power * VENOM_SHARE * (e.final ? FINAL_VENOM : 1) * edge.venom));
-    if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
-    if (stacking) {
-      const stacks = run.poison ? [...(run.poison.stacks ?? [{ dps: run.poison.dps, time: run.poison.time }])] : [];
-      if (stacks.length >= VENOM_STACKS) {
-        stacks.sort((a, b) => a.time - b.time);
-        stacks.shift();
-      } else if (stacks.length > 0) pushFx(run, 'hero', 'poison', `Poison x${stacks.length + 1}`);
-      stacks.push({ dps, time: VENOM_TIME });
-      run.poison = { dps: stacks.reduce((t, x) => t + x.dps, 0), time: Math.max(...stacks.map((x) => x.time)), from: e.name, fromType: e.type, stacks };
-    } else run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
-  }
+  // The final boss's venom was already laid on, turned aside or not.
+  if (e.venom && !e.final && !(ruleOf(run) === 'stacking' && parried)) envenom(c, run, e, edge, stats.maxHp);
   if (run.hp <= 0 && !lastStand(g, run, stats) && !lastVigil(g, run, e)) {
     heroFalls(g, run, e.name);
     return;
-  }
-  // The Toll: a blow that lands stuns the climber, unless they are Unshaken.
-  if (phase?.id === 'toll' && !edge.unshaken && !echo) {
-    if (!((run.stunned ?? 0) > 0)) pushFx(run, 'hero', 'status', 'Stunned');
-    run.stunned = TOLL_STUN;
   }
   if (broke) mirrorBurst(g, run, stats);
   if (parried && run.enemy === e) {
