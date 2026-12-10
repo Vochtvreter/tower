@@ -342,7 +342,7 @@ slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
 about two hours, the Fangs in three, the Beacon in five, the
-Ziggurat in ten and a half and the Needle in fifteen, some thirty-six hours
+Ziggurat in ten and the Needle in fifteen and a half, some thirty-five hours
 of climbing in all, about the same for both classes. Past the second tower
 enemies and rewards both grow more gently per floor (`LATE_KNEE` in
 `src/game/data/enemies.ts`), so gear bands and levels can keep up, and each

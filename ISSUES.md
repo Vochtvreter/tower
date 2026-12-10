@@ -175,23 +175,53 @@ longer runs (see the first entry).
 
 ## Where each resource runs short, and where it still piles up
 
+2026-12-10: gold no longer piles up in the last two towers. `BAND_GOLD`
+for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
+8.2 million for 1.5 and 5.6; Spellwright 4.6 and 11.0 for 3.2 and 7.8).
+The bands had been sized from what a climb pays, and the gold of the boss
+farm before each tower was carried in on top: the bot's next rank never
+once waited on gold in either tower, and the Knight ended the Needle with
+3.9 million and the Spellwright with 4.7. Gold spent of what each tower
+paid now (12 seeds, medians): Knight 58%, 98%, 86%, 100%, 99%; Spellwright
+55%, 101%, 94%, 94%, 99%. Held at each tower's end: Knight 32k, 42k, 169k,
+276k, 287k; Spellwright 41k, 25k, 91k, 506k, 346k. How much of a tower's
+time the bot's next rank waits on gold (alone, or with its material; 24
+seeds): Knight 8%, 9%, 41%, 19%, 12%; Spellwright 7%, 18%, 60%, 32%, 12%.
+Three things to know:
+
+- **Training gives way to gear when gold is short.** The bot buys ranks at
+  every gate and a training only when the gold for it is there, so with
+  gold short a training waits and the experience goes to levels first
+  (the Knight trains once less in the Needle). That is the likely reason
+  the Ziggurat came out about 40 minutes shorter for both (592 and 584
+  minutes for 636 and 623) with the same levels gained (7 and 9). The
+  Spellwright's Needle band is a little bigger (3.87 for 3.6) to keep her
+  Needle its length with less gold carried in.
+- **The Beacon is where gold is shortest**, above all for the Spellwright
+  (her next rank waits on gold 60% of the tower's time). It was so before
+  this change and its band was left alone.
+- **The Spire spends 55% to 58%** of what it pays, and the rest is spent
+  in the Fangs. Half of what is held comes from the boss farm after the
+  clear. Its band was left alone: a dearer one puts the first rank later
+  in the first minutes.
+
+After the Needle only the ranks past the last band take gold (they are
+priced from the Needle's band, so they are dearer now too). When the next
+set of towers comes, size its first band with the gold carried out of the
+Needle's farm counted in.
+
 2026-12-09: the pacing retune sized `MAT_YIELD` and `BAND_GOLD` for towers
 III to V again, from what the bot gathers at each tower's new length; the
 longer bands and `UP_PAY` at ten to one came after, with the band prices
 left as they were, but for the Beacon's: its commons' `MAT_YIELD` is about
 0.6 of what it was, since its enemies have twice the health now and fewer
 of them are killed on the way up (at the old prices its band was not
-bought out by the clear). Gold spent of what each tower paid (12 seeds,
-medians): Knight 58%, 98%, 81%, 60%, 76%; Spellwright 55%, 101%, 94%, 70%,
-78%. The Knight holds 3.9 million at the Needle's end and the Spellwright
-4.7 million, with nothing but the ranks past the last band to spend it on:
-gold piles up in the last three towers and `BAND_GOLD` there wants sizing
-again. Each band is bought out at 91% to 102% of the way to its tower's
-clear, so the materials are about right. What an earlier tower leaves over
-no longer buys much of a later band; the rift takes it (the bot feeds it
-350 to 450 materials over the five towers when asked, for two warps). The
-tallies below (what stops each purchase, rares, boss drops) were not taken
-again: rerun them before acting on any.
+bought out by the clear). Each band is bought out at 91% to 102% of the
+way to its tower's clear, so the materials are about right. What an
+earlier tower leaves over no longer buys much of a later band; the rift
+takes it (the bot feeds it 350 to 450 materials over the five towers when
+asked, for two warps). The tallies below (what stops each purchase, rares,
+boss drops) were not taken again: rerun them before acting on any.
 
 Measured 2026-12-07, after capstone rares (`CAP_RARES`), each rare monster's
 own rate (`RARE_EVERY`) and gold per class (`BAND_GOLD`): the bot plays all
