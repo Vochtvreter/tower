@@ -82,8 +82,21 @@ move its lasting rules into this file and `README.md`.
   and its gear carry. Prints a Markdown report and
   exits with 1 when a rule fails. Save the figures with `--json before.json`
   before a balance change and pass `--compare before.json` after it. Takes
-  about two minutes on four cores; `--sweep off` skips the point-split sweeps
+  about four minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
+- `node scripts/calendar.cjs` plays the towers on a real calendar, which
+  `npm run balance` does not: the days each tower takes a player at the game
+  all day, one who checks in a few times a day with the tab open, and one
+  who plays one sitting a day (`PLAYERS` in `scripts/calendar.ts`), with the
+  away rule and the rift's warps counted. `--towers` adds each tower's game
+  hours, what was bought in it and the longest wait for a floor; `--set`
+  takes a tuning set. `docs/specs/pacing.md` holds its figures and the
+  targets; rerun it after anything that changes the pacing, the rift or the
+  away window.
+- `node scripts/deaths.cjs <tower>` plays each class up to a tower and
+  through it and counts where its climbs end, by room and by what struck
+  last (`--class`, `--seeds`, `--set`). `npm run balance` says that a floor
+  is a wall; this says which room and which monster.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its
@@ -187,10 +200,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
   class, one stat or one thing skills do) are raised a rank at a time with
-  materials and gold (`rankCost`, `buyRank` in `gear.ts`). Ranks come in
-  bands of `BAND_RANKS`, one band per tower, paid in that tower's material
-  for the line's role (`TOWER_MATS`); `scaleAt` says how big a line is at a
-  rank (`BAND_SIZE` per class, `TIER_SCALE`, then `ASCEND_RANKS` small ranks).
+  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's very first
+  rank costs `FIRST_RANK_PRICE` of its price and the rest of the first band
+  pays for it, so the gear is met in the first minutes). Ranks come in
+  bands, one band per tower, paid in that tower's material for the line's
+  role (`TOWER_MATS`). A band has `BAND_RANKS` ranks a line, more in the
+  long towers (`bandRanks`, `bandTop`, `bandOf`, `stretchOf` in `gear.ts`:
+  never count ranks in fives), so that there is something to buy all the
+  way up; its prices rise evenly to `BAND_RISE` times the first rank's.
+  `scaleAt` says how big a line is at a rank (`BAND_SIZE` per class,
+  `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
+  `ASCEND_BAND`).
   Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
   the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
   look): a piece's lines stop at the top of its tier's band (`rankCap`,
@@ -199,12 +219,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`tierCost`, `tierProblem`), which also makes its lines `TIER_BONUS`
   bigger. So a tower's boss is farmed before every piece moves on; the bot
   does that in `autoplay` and reports the minutes apart (`farmSeconds`). A
-  line's last rank in each band (every
-  `BAND_RANKS`th, the ranks past the last band too: `isCapstone`) also takes
+  line's last rank in each band (and every `ASCEND_BAND`th past the last
+  band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
   earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). Drops
+  drops only pay their own band or earlier; `paidWith`). `UP_PAY` is dear
+  on purpose: when it was cheap, a third of the next band was bought while
+  farming the boss before, the band ran out well before its tower's top and
+  nothing was left to buy there. Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -231,7 +254,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hit's damage, speed also shortens cooldowns through `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
-  `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, the
+  `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, with
+  the first level at `FIRST_LEVEL_XP` and those under `XP_EASE_LEVELS` cheaper
+  than the curve, so a new climber's first minutes have levels in them; the
   cap `LEVEL_CAP`); nothing levels a climber for the player, and the bot buys
   every level it can at the gate. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
@@ -263,10 +288,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Speed: 1x is free; 2x and 4x only while a warp runs (`speedProblem`,
   `setSpeed` refuses the rest, and the loop falls back to 1x with
   `settleSpeed`). Warps come from the rift (`src/game/rift.ts`, numbers in
-  `data/rift.ts`, family 'rift'): it craves a share of what the climber
-  carries (`newCraving` is the craving rule's one owner, on the rift's own
-  seed with `randOf`, so a reload brings the same cravings), each craving
-  fed fills the gauge (`feedCraving`, `fillGauge`) and a full gauge readies
+  `data/rift.ts`, family 'rift'): it is a place for what is left over
+  (the owner's call), so it craves only what the gear can spare (`spareOf`:
+  held beyond `gearNeeds` in `gear.ts`, what the material's own band still
+  costs; `newCraving` is the craving rule's one owner, on the rift's own
+  seed with `randOf`, so a reload brings the same cravings). A craving
+  fills the gauge by the share of a band it is worth (`gaugeWorth`,
+  `WARP_BAND_FILL`, `WARP_WORTH` less per tower back) and its place then
+  rests in climbing time (`feedCraving`, `restRift`, `WARP_REST`), which
+  caps the gauge at one fill in about twelve hours however much is fed:
+  never make a warp something farming can loop. A full gauge readies
   a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
   beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
   idle gate or while the game is held); when spent, the game drops to 1x
@@ -278,20 +309,31 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   painted by `scripts/rift-art/timewarp.py` and `altar.py` into
   `src/ui/timewarp/`, a frame only when it changes and only while the page
   is open. The balance bot does not feed the rift unless asked
-  (`botFeedsRift`): feeding takes materials the gear could use, so the
-  report measures it beside the plain journeys.
+  (`botFeedsRift`): what is spare could still have paid for a later band
+  (`UP_PAY`), so the report measures it beside the plain journeys, and
+  `scripts/calendar.cjs` counts the warps each kind of player gets.
 - Time away (`docs/specs/idle.md`): a climber left alone earns in full for
   `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
   keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
-  kind of earning must too. The window is the climber's (`awayWindow(c)`),
-  for upgrades that lengthen it later. The simulation never reads the clock:
+  kind of earning must too. The window is the save's (`awayWindow(save)`)
+  and grows `AWAY_TOWER_HOURS` for each tower cleared. The simulation never reads the clock:
   `g.away` (real seconds since the player was last seen, never saved) is set
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
   luck only when the rate is under 1). The player is seen on any input and
   when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES`, the
-  notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought.
+  notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought. Time
+  the game did not play through (the page closed, or more than `MAX_AWAY`
+  between the loop's turns: a frozen tab, a sleeping computer) is paid as
+  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays a
+  few climbs on a copy of the save and pays their earnings for
+  `earningSeconds` of the stretch, with no floor reached and nothing for a
+  climber that never set out or has auto-climb off. The store knows how
+  long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
+  last saved and last saw the player; `settleClosed`, `settleGap` in
+  `store/away.ts`). So closing the game is never better or worse than
+  leaving it open: keep it that way.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -509,10 +551,37 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   top) enemies grow more gently per depth (`LATE_SOFTEN`) and so do the XP
   and gold they give (`rewardSteps`, `REWARD_SOFTEN`): gear bands can only
   step about 1.85x (`TIER_SCALE`), so without this levels
-  had to carry the late towers alone and ran past 300. A later tower's start
-  overlaps the last one's top by two or three depths (its `baseDepth`), which
-  is how a new tower starts fast and also the main knob for how long it
-  takes. The tower map and minimap draw any layout from that data; a new
+  had to carry the late towers alone and ran past 300. The Fangs and the
+  Beacon start two or three depths under the top of the tower before (its
+  `baseDepth`); the Ziggurat and the Needle start where the one before
+  ended. Each tower then has its own tuning (`TOWER_TUNE` in
+  `data/towers.ts`, dials `tower.<id>.<field>`): multipliers on its enemies'
+  health, power, XP and gold, `elite` on its elites' blows, `rise`, growth
+  steps added per floor (over zero for a tower that starts gently and ends
+  hard, under zero for a flat one), and `open`, steps taken off its first
+  floor and half as many off its second. The Beacon is flat with a way in:
+  starting far under the climber, it was eight floors walked in twenty
+  minutes and then one floor for 43% of the Knight's climb. A monster
+  from an earlier tower keeps its own damage rate (power over interval),
+  so check it against the pool it joins: the Beacon's own monsters hit at
+  half the rate of a Spire Serpent or a Lantern Wraith, which ended most
+  of the Knight's climbs there, low in the tower, and are gone from it.
+  The Fangs' and the Needle's wraiths stay: their own monsters hit about
+  as hard, and the wraith ends no more climbs than its share. When a floor
+  is a wall, look at where climbs end (`scripts/deaths.cjs`) before
+  turning the tower's dials.
+  They set its length (about 2, 3, 5, 10 and 15 game hours:
+  `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
+  past the second tower enemy power outgrows a climber's health, and when a
+  usual hit after armor took a third to half of it, climbers lived by stuns
+  and blocks, died to two blows in a row, and every point belonged in
+  health. The last three towers hit softer for that, and the Ziggurat's and
+  the Needle's enemies have more health (a usual hit is about a quarter of
+  the bot's health there, an eighth in the first two), so fights last long
+  enough for kill speed to count and a spread beats every single stat. Past `LATE_KNEE` an elite has
+  `ELITE_HP_LATE` of an ordinary enemy's health, not the full `ELITE_HP`:
+  one elite was worth many floors of the gentle late growth and stood a
+  climber at one floor for half a tower. The tower map and minimap draw any layout from that data; a new
   tower is one entry in `TOWER_LIST` (`TOWERS` and `TOWER_ORDER` follow) and
   needs a theme (`TowerTheme`, a block in `styles.css`, its materials and
   painters in `SCENERY`, its rooms in `ROOM_SETS` (with its sign), its roof

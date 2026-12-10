@@ -24,7 +24,7 @@ const GAME_CHAIN = ['random', 'skills', 'character', 'away', 'gear', 'rift', 'st
 /** The tables and types under everything in the simulation: `data.ts`, the modules it passes on (`data/`) and `types.ts`. */
 const isBase = (m: string) => m === 'data' || m === 'types' || m.startsWith('data/');
 /** What code outside src/game/ may import from it: the public face, the tables and types, and the services built on the climb. */
-const GAME_PUBLIC = ['sim', 'data', 'types', 'forecast', 'optimize', 'tuning'];
+const GAME_PUBLIC = ['sim', 'data', 'types', 'forecast', 'absence', 'optimize', 'tuning'];
 
 /** A path with `.` and `..` worked out. */
 function normalize(path: string): string {

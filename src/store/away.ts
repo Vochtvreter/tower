@@ -1,38 +1,56 @@
 /**
  * Time away (docs/specs/idle.md): when the player was last seen (an input,
  * or the tab shown or hidden), how long the climber has been left alone
- * (`game.away`, which the simulation's earnings read), and, on coming back
- * after `AWAY_GRACE_MINUTES` or more, a notice of what was earned meanwhile.
+ * (`game.away`, which the simulation's earnings read), paying for time the
+ * game did not play through (the page closed, or frozen by the browser),
+ * and, on coming back after `AWAY_GRACE_MINUTES` or more, a notice of what
+ * was earned meanwhile.
  */
 
+import { payAbsence } from '../game/absence';
 import { AWAY_GRACE_MINUTES } from '../game/data';
 import { awayWindow, hero } from '../game/sim';
 import { notify } from './redraw';
-import { game, ui } from './state';
+import { saveNow } from './saving';
+import { game, live, presence, stampAtLoad, ui } from './state';
 import type { AwayNotice } from './state';
 
 /** With no input for this long on a visible tab, an absence may have begun: what the climber holds is noted then. */
 const SETTLE_MS = 2000;
 /** How long the notice stays (owner: 10 seconds, and it can be closed sooner). */
 const NOTICE_MS = 10_000;
+/** Real seconds the loop makes up for by playing them; a longer gap between its turns is paid for as time away. */
+export const MAX_AWAY = 600;
+/** A page that was closed for less than this (a reload) is paid nothing: nothing was played, and little was missed. */
+const CLOSED_MIN_SECONDS = 60;
 
-/** When the player was last seen, by the wall clock, so a computer asleep in between counts. */
-let lastSeen = Date.now();
+interface Holding {
+  xp: number;
+  gold: number;
+  mats: Record<string, number>;
+  runs: number;
+}
+
 /** What the climber held when the absence began, or null while the player is here. */
-let held: { xp: number; gold: number; mats: Record<string, number>; runs: number } | null = null;
+let held: Holding | null = null;
+/** Climbs the climber is counted as having made in time the game did not play, for the notice. */
+let unplayedClimbs = 0;
+/** When the loop last had its turn, by the wall clock, so a computer asleep or a frozen tab in between shows as a gap. */
+let lastTurn = Date.now();
+/** A gap was just paid for: the loop does not also play through it. */
+let gapPaid = false;
+/** Whether the time the game was closed before this page loaded is still to be paid. */
+let closedOwed = stampAtLoad !== null;
 let noticeId = 0;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-function holding() {
+function holding(): Holding {
   const c = hero(game);
   return { xp: c.xp, gold: game.save.gold, mats: { ...c.mats }, runs: game.save.runCount };
 }
 
 /** What changed between what was held on leaving and now, for the notice; null when nothing came of the time away. */
-export function awayGains(
-  before: { xp: number; gold: number; mats: Record<string, number>; runs: number },
-  now: { xp: number; gold: number; mats: Record<string, number>; runs: number },
-): Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'> | null {
+export function awayGains(before: Holding, now: Holding): Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'> | null {
   const mats = Object.entries(now.mats)
     .map(([m, n]): [string, number] => [m, n - (before.mats[m] ?? 0)])
     .filter(([, n]) => n > 0)
@@ -41,20 +59,65 @@ export function awayGains(
   return out.climbs || out.xp || out.gold || mats.length ? out : null;
 }
 
+/**
+ * Pay for the turns the loop missed, if it missed more than it makes up for
+ * by playing (`MAX_AWAY`): the tab was frozen, or the computer slept. The
+ * climber is paid as for time away, and the climb goes on from where it
+ * stood.
+ */
+function settleGap(now: number) {
+  const gap = (now - lastTurn) / 1000;
+  lastTurn = now;
+  if (gap <= MAX_AWAY || !live() || !game.run || !game.save.classId) return;
+  const from = Math.max(0, (now - presence.seenAt) / 1000 - gap);
+  held ??= holding();
+  const pay = payAbsence(game, from, from + gap);
+  if (!pay) return;
+  unplayedClimbs += pay.climbs;
+  gapPaid = true;
+  saveNow();
+}
+
+/**
+ * Once, when this tab starts playing a save that was loaded: pay for the
+ * time the game was closed, as time away (the climber had been alone since
+ * the player was last seen before it closed), and say what it brought.
+ */
+export function settleClosed() {
+  if (!closedOwed || !live()) return;
+  closedOwed = false;
+  const now = Date.now();
+  lastTurn = now;
+  const stamp = stampAtLoad!;
+  const gap = (now - stamp.savedAt) / 1000;
+  if (gap < CLOSED_MIN_SECONDS || !game.run || !game.save.classId) return;
+  const from = Math.max(0, (stamp.savedAt - stamp.seenAt) / 1000);
+  const before = holding();
+  const pay = payAbsence(game, from, from + gap);
+  if (!pay) return;
+  saveNow();
+  if (from + gap < AWAY_GRACE_MINUTES * 60) return;
+  const gains = awayGains(before, { ...holding(), runs: before.runs + pay.climbs });
+  if (gains) show(from + gap, gains);
+}
+
 /** The player is here: an input, or the tab shown or hidden. Back from a long absence, say what it brought. */
 export function seen() {
   const now = Date.now();
-  const gone = now - lastSeen;
-  if (held && gone >= AWAY_GRACE_MINUTES * 60_000) welcome(gone / 1000, held);
+  settleGap(now);
+  const gone = now - presence.seenAt;
+  if (held && gone >= AWAY_GRACE_MINUTES * 60_000) {
+    const gains = awayGains(held, { ...holding(), runs: game.save.runCount + unplayedClimbs });
+    if (gains) show(gone / 1000, gains);
+  }
   held = null;
-  lastSeen = now;
+  unplayedClimbs = 0;
+  presence.seenAt = now;
   game.away = 0;
 }
 
-function welcome(seconds: number, before: NonNullable<typeof held>) {
-  const gains = awayGains(before, holding());
-  if (!gains) return;
-  const { full, cap } = awayWindow(hero(game));
+function show(seconds: number, gains: Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'>) {
+  const { full, cap } = awayWindow(game.save);
   ui.away = { id: ++noticeId, seconds, full, cap, ...gains };
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(closeAway, NOTICE_MS);
@@ -69,11 +132,20 @@ export function closeAway() {
   notify();
 }
 
-/** Once a frame (and twice a second in a background tab), before the climb moves: how long the player has been gone. */
-export function watchAway() {
+/**
+ * Once a frame (and twice a second in a background tab), before the climb
+ * moves: how long the player has been gone. Returns true when a gap the
+ * loop missed was just paid for, so the loop does not play through it too.
+ */
+export function watchAway(): boolean {
   const now = Date.now();
-  if (!held && (document.hidden || now - lastSeen > SETTLE_MS)) held = holding();
-  game.away = (now - lastSeen) / 1000;
+  settleClosed();
+  settleGap(now);
+  if (!held && (document.hidden || now - presence.seenAt > SETTLE_MS)) held = holding();
+  game.away = (now - presence.seenAt) / 1000;
+  const paid = gapPaid;
+  gapPaid = false;
+  return paid;
 }
 
 /** Listen for the player: any input, and the tab being shown or hidden. */

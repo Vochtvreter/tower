@@ -422,20 +422,14 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-btn.tw-activate { padding: 10px; font-size: 12px; }
 .tw-running { display: flex; flex-direction: column; gap: 6px; }
 .tw-run-bar { height: 6px; background: var(--ink); border: 1px solid #1f6f67; overflow: hidden; }
-.tw-run-bar span, .tw-crave-bar span { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: 0 50%; }
+.tw-run-bar span { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: 0 50%; }
 .tw-run-bar span { will-change: transform; }
 .tw-cravings { min-height: 0; overflow-y: auto; }
 .tw-crave { display: grid; grid-template-columns: 40px minmax(0, 1fr) 42px 76px; align-items: center; gap: 10px; padding: 6px 8px; background: #12101fcc; border: 1px solid #262248; }
-.tw-crave.hunger { border-color: #5a2a2a; }
 .tw-crave-ico { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 1px solid #262248; }
-.tw-crave-bar { height: 5px; background: var(--ink); border: 1px solid #262248; overflow: hidden; }
-.tw-crave.hunger .tw-crave-bar span { background: #ff8a6b; }
-.tw-crave.gold .tw-crave-bar span { background: var(--amber); }
 .tw-crave .upg-btn.small { width: 100%; }
+.tw-crave.rest { grid-template-columns: 40px minmax(0, 1fr); border-style: dashed; }
 .tw-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tw-tag { flex: none; padding: 1px 4px; font-family: var(--pix); font-size: 8px; letter-spacing: 1px; border: 1px solid var(--teal); color: var(--teal); }
-.tw-tag.hunger { border-color: #ff8a6b; color: #ff8a6b; }
-.tw-tag.gold { border-color: var(--amber); color: var(--amber); }
 
 /* Gear */
 .upg-gear { display: flex; flex-direction: column; gap: 12px; }

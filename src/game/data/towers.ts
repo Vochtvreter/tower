@@ -142,9 +142,7 @@ export const DROWNED_BEACON: TowerDef = {
   requires: 'fangs',
   pools: [
     { from: 1, types: ['jelly', 'crab'] },
-    { from: 3, types: ['jelly', 'crab', 'serpent'] },
     { from: 5, types: ['crab', 'drowned', 'jelly'] },
-    { from: 8, types: ['drowned', 'crab', 'wraith'] },
     { from: 10, types: ['drowned', 'crab'] },
   ],
   floors: [
@@ -176,7 +174,7 @@ export const HANGING_ZIGGURAT: TowerDef = {
   blurb: 'An upside-down pyramid hung from chains over the desert. You enter at its point; its king waits at the wide top.',
   theme: 'ziggurat',
   columns: 9,
-  baseDepth: 27,
+  baseDepth: 30,
   boss: 'king',
   requires: 'beacon',
   pools: [
@@ -214,7 +212,7 @@ export const STARLESS_NEEDLE: TowerDef = {
   blurb: 'A needle of black glass that drank the stars. The last one is caged at its tip.',
   theme: 'needle',
   columns: 9,
-  baseDepth: 37,
+  baseDepth: 43,
   boss: 'eclipse',
   requires: 'ziggurat',
   pools: [
@@ -339,22 +337,56 @@ export function climbReward(tower: TowerDef, floor: number, outcome: Outcome): n
 /** Chance that a combat room holds three enemies instead of two. */
 export let ROOM_THREE_CHANCE = 0.45;
 /**
- * Multipliers on every enemy of a tower: health, power, and the XP and gold
- * they give. 1 unless named here. The Needle's enemies hit 15% softer: its
- * echoes double every skill on a cooldown, so it felt the slower cooldowns
- * of `TEMPO_POWER` 0.25 twice over (the Knight went from about 5 hours to
- * failing to clear in 12). The health multipliers set each tower's length
- * after forms were taken out of gear: the Fangs a little easier, the later
- * three a little harder, so each tower takes longer than the one before.
+ * A tower's own tuning: multipliers on its enemies' health and power, on the
+ * XP and gold they give and on how hard its elites hit, and `rise`, the
+ * growth steps each floor adds on top of its depth's (over zero for a tower
+ * that starts gently and ends hard, under zero for a flatter one), and
+ * `open`, growth steps taken off its first floor and half as many off its
+ * second: a way in for a tower that is hard from its third floor.
  */
-const TOWER_TUNE_SET: Record<string, Partial<{ hp: number; power: number; xp: number; gold: number }>> = {
+export interface TowerTune {
+  hp: number;
+  power: number;
+  xp: number;
+  gold: number;
+  elite: number;
+  rise: number;
+  open: number;
+}
+/**
+ * Each tower's tuning; 1 (and no rise) unless named here. They set how long a
+ * tower takes (docs/specs/pacing.md: about 2, 3, 5, 10 and 15 game hours)
+ * and the shape of its fights.
+ *
+ * Power down in the last three, and health up in the last two: past the
+ * second tower enemy power outgrows a climber's health, and left alone a
+ * usual hit took a third to half of it. A climber then lives by stunning and
+ * blocking and dies to two blows in a row, and only health is worth a point.
+ * At these numbers a usual hit takes about a quarter after armor, fights are
+ * long enough for how fast a climber kills to count, and a spread of points
+ * beats every single stat (measured with the bot, both classes).
+ *
+ * Less XP in the last three stretches them without making a fight harder.
+ * `elite` softens the elites of the Beacon and the Needle, whose burst
+ * stopped the Spellwright where ordinary fights stopped the Knight.
+ *
+ * The Beacon is flat: its `rise` is under zero and takes back a third of
+ * what each depth adds, and its enemies start with more than twice the
+ * health. Its first floor is below the Fangs' top, so with a gentle start a
+ * climber walked eight floors in twenty minutes and then stood at one of
+ * the last four for most of the tower (the Knight for 43% of it). Now every
+ * floor from the third up takes its share, and `open` lets the first climb
+ * still reach the third floor (without it the Spellwright's ended on the
+ * first, at the Brine Crabs).
+ */
+const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   fangs: { hp: 0.85 },
-  beacon: { hp: 1.1 },
-  ziggurat: { hp: 1.2 },
-  needle: { hp: 1.3, power: 0.85 },
+  beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 2 },
+  ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },
+  needle: { hp: 1.61, power: 0.7, xp: 0.345, elite: 0.72, rise: 0.03 },
 };
-export const TOWER_TUNE: Record<string, { hp: number; power: number; xp: number; gold: number }> = Object.fromEntries(
-  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, ...TOWER_TUNE_SET[t.id] }]),
+export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
+  TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
 );
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */

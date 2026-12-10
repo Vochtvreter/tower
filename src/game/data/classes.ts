@@ -42,7 +42,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     accent: '#ffb84a',
     base: { health: 180, armor: 12, power: 15, speed: 1.0 },
     // Power grows a quarter faster than it did with forms: the axe, the mace and crit forms gave him his damage.
-    growth: { health: 100, armor: 17, power: 12.5, speed: 0.085 },
+    // Health and armor grow less than they did (100 and 17): ordinary monsters could not hurt him then, only the
+    // enrage on an elite or a boss could stop him, and a tower was two or three floors he stood at.
+    growth: { health: 90, armor: 11, power: 12.5, speed: 0.085 },
     pips: { health: 4, armor: 5, power: 3, speed: 2 },
     pieces: {
       weapon: { name: "Knight's Sword", short: 'sword', looks: ['Tempered', 'Engraved', 'Jeweled', 'Drowned'], icon: 'sword' },
@@ -190,7 +192,8 @@ export function pointsText(n: number): string {
 export function statText(stat: BonusStat, value: number): string {
   if (stat === 'speed') return value.toFixed(2);
   if (stat === 'regen') return value.toFixed(1);
-  if (stat === 'crit') return `${Math.round(value)}%`;
+  // Crit from gear comes in tenths: a whole number would show a rank that gives 0.4% as nothing.
+  if (stat === 'crit') return `${Math.round(value * 10) % 10 === 0 ? Math.round(value) : value.toFixed(1)}%`;
   // Small power and armor values keep a decimal, so +5.5 and +6.5 do not both read as 6.
   if ((stat === 'power' || stat === 'armor') && value < 10 && value % 1 !== 0) return value.toFixed(1);
   return String(Math.round(value));
@@ -204,17 +207,23 @@ export function statText(stat: BonusStat, value: number): string {
  */
 export function xpToNext(level: number): number {
   if (level === 1) return FIRST_LEVEL_XP;
-  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER));
+  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER) * Math.min(1, level / XP_EASE_LEVELS));
 }
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
 export let XP_CURVE_BASE = 110;
 export let XP_CURVE_POWER = 3.1;
+/**
+ * The first levels come cheaper than the curve: a level under this one costs
+ * its share of it (level 2 of 5 costs two fifths), so a new climber's first
+ * minutes have levels in them. 1 for none.
+ */
+export let XP_EASE_LEVELS = 5;
 
 /**
- * The first level comes cheap, around the fourth climb (third to seventh),
- * so a new climber has a level to buy early.
+ * The first level comes cheap, in the second minute, so a new climber has a
+ * level to buy early.
  */
-export let FIRST_LEVEL_XP = 100;
+export let FIRST_LEVEL_XP = 60;
 
 /**
  * How big a hit counts as for armor when it is the usual size for its depth.
@@ -273,6 +282,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   LUCK_MAX: { family: 'levels', get: () => LUCK_MAX, set: (v) => (LUCK_MAX = v) },
   LUCK_KNEE: { family: 'levels', get: () => LUCK_KNEE, set: (v) => (LUCK_KNEE = v) },
   FIRST_LEVEL_XP: { family: 'levels', get: () => FIRST_LEVEL_XP, set: (v) => (FIRST_LEVEL_XP = v) },
+  XP_EASE_LEVELS: { family: 'levels', get: () => XP_EASE_LEVELS, set: (v) => (XP_EASE_LEVELS = v) },
   XP_CURVE_BASE: { family: 'levels', get: () => XP_CURVE_BASE, set: (v) => (XP_CURVE_BASE = v) },
   XP_CURVE_POWER: { family: 'levels', get: () => XP_CURVE_POWER, set: (v) => (XP_CURVE_POWER = v) },
 

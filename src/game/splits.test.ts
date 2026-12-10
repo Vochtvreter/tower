@@ -15,7 +15,9 @@ describe('point splits', () => {
       const journey = playJourney(classId, journeySeed(0));
       const expected = TOWER_ORDER.flatMap((t) => checkpointFloors(t).map((f) => `${t} F${f}`));
       expect(journey.checkpoints.map((cp) => `${cp.towerId} F${cp.floor}`)).toEqual(expected);
-      const sweeps = journey.checkpoints.map((cp) => sweepSplits(cp, 15, [[1, 1, 1, 1], ...dumpSplits()]));
+      // 30 climbs a split, as `npm run balance` plays: at 15 a forecast is off by half a room in the later
+      // towers, which is more than the rule's own margin, and a dump won or lost a checkpoint on luck.
+      const sweeps = journey.checkpoints.map((cp) => sweepSplits(cp, 30, [[1, 1, 1, 1], ...dumpSplits()]));
       const broken = progressionChecks([journey], sweeps, [classId]).filter((f) => f.topic === 'build' && f.level === 'fail');
       expect(broken.map((f) => f.text)).toEqual([]);
     }, 240_000);

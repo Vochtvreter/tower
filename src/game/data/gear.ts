@@ -95,14 +95,16 @@ export interface LineDef {
 const SWIFT_WORTH = 1.75;
 /** Each class's seven lines over its three pieces. */
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
+  // The knight's damage is in his blade (Edge) and his shield and mending are modest, for the same reason his
+  // armor grows slowly (`CLASSES`): he should be worn down by a floor's fights, not only timed out by its boss.
   knight: [
-    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 13.9 } },
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 } },
     { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
     { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
-    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 24 } },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 } },
     { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
     { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
-    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 1.4 } },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 } },
   ],
   spellwright: [
     { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
@@ -115,12 +117,25 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   ],
 };
 
-/** Ranks in a tower's band. Five bigger ranks rather than ten small ones keep upgrades about as frequent as finds were. */
-export let BAND_RANKS = 5;
-/** Each rank of a band costs this much more than the one before. */
-export let RANK_GROWTH = 1.16;
+/**
+ * Ranks in each tower's band, a line. The long towers have more, smaller
+ * ranks: with five, a band was bought up well before its tower's top and
+ * the Ziggurat and the Needle went an hour with nothing new.
+ */
+export const BAND_RANKS: number[] = [5, 5, 6, 8, 10];
+/** A band's last rank costs this many times its first, however many ranks it has. */
+export let BAND_RISE = 1.81;
+/** The ranks past the last band come in stretches of this many, each ending in a capstone, and are priced as a band this long that keeps rising. */
+export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
+/**
+ * A line's very first rank costs this share of its price (materials and
+ * gold), so a new climber meets the gear in the first minutes: at the full
+ * price the first rank came after ten. The other ranks of the first band
+ * pay for it (`rankCost`), so the band costs what it would without.
+ */
+export let FIRST_RANK_PRICE = 0.25;
 /** Gear before the first rank's band is done starts from this share of the first band's top. */
 export let BAND_START = 0.6;
 /** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
@@ -133,8 +148,8 @@ export let BAND_SIZE_SOFT = 1.4;
  * as it ranks up (a test checks).
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 3.03, 1.7, 2.3, 1.28],
-  spellwright: [2.63, 2.3, 2.66, 1.45, 2.3],
+  knight: [2.73, 2.9, 2.15, 2.33, 2.9],
+  spellwright: [2.5, 2.3, 3.7, 2.6, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -143,31 +158,40 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * against training.
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  knight: [30e3, 230e3, 500e3, 0.9e6, 2.2e6],
-  spellwright: [45e3, 350e3, 750e3, 2.2e6, 4.2e6],
+  knight: [40e3, 322e3, 650e3, 1.5e6, 5.6e6],
+  spellwright: [46e3, 295e3, 900e3, 3.2e6, 7.8e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
- * (measured with the bot). Rank prices are sized from these, per class.
+ * (measured with the bot, at the pace the tower is meant to take). Rank
+ * prices are sized from these, per class. Size them from a climb that went
+ * faster than meant and the band comes cheap, which makes the climb faster
+ * still.
  */
 export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
   knight: {
-    iron: 118, hide: 120, gel: 59, wick: 57, fang: 117, sinew: 110, granite: 85, pearl: 42,
-    shell: 72, stormgel: 44, scarab: 35, linen: 43, sunstone: 30, glass: 100, voidsilk: 75, stariron: 46,
+    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 37,
+    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
   },
   spellwright: {
-    iron: 166, hide: 163, gel: 85, wick: 88, fang: 149, sinew: 153, granite: 109, pearl: 55,
-    shell: 110, stormgel: 69, scarab: 327, linen: 287, sunstone: 163, glass: 218, voidsilk: 149, stariron: 110,
+    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 47,
+    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
   },
 };
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
 export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
-/** An earlier tower's material pays for a later band's rank at this many to one (a later tower's pays earlier bands one for one). */
-export let UP_PAY = 3;
 /**
- * The rares a line's capstone takes: its last rank in a band (every
- * `BAND_RANKS`th rank, the ranks past the last band included) costs this many
+ * An earlier tower's material pays for a later band's rank at this many to
+ * one (a later tower's pays earlier bands one for one). Dear on purpose: at
+ * three to one a third of the next band was bought while farming the boss
+ * before, and the band then ran out well before its own tower's top. What an
+ * earlier tower leaves over is for the rift.
+ */
+export let UP_PAY = 10;
+/**
+ * The rares a line's capstone takes: its last rank in a band (and every
+ * `ASCEND_BAND`th rank past the last band) costs this many
  * of that band's rare on top of its material and gold.
  */
 export let CAP_RARES = 1;
@@ -201,9 +225,10 @@ export let DROP_TOP = 1.6;
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const GEAR_DIALS: Record<string, ScalarDial> = {
-  BAND_RANKS: { family: 'gear', get: () => BAND_RANKS, set: (v) => (BAND_RANKS = v) },
-  RANK_GROWTH: { family: 'gear', get: () => RANK_GROWTH, set: (v) => (RANK_GROWTH = v) },
+  BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
+  ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
+  FIRST_RANK_PRICE: { family: 'gear', get: () => FIRST_RANK_PRICE, set: (v) => (FIRST_RANK_PRICE = v) },
   BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },

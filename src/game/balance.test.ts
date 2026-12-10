@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FARM_SECONDS, autoplay } from './bot';
 import type { BotResult } from './bot';
-import { BAND_RANKS, CLASS_IDS, GEAR_LINES, TOWER_MATS, TOWER_ORDER } from './data';
-import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
+import { CLASS_IDS, GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './data';
+import { bandTop, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
 import type { ClassId, Game } from './types';
 import { PIECES } from './types';
 
@@ -74,7 +74,7 @@ describe('pacing', () => {
         // once (held, or spent on a band's last rank), and no monster kept its rare past the pity.
         const c = hero(g);
         expect(GEAR_LINES[classId].reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0)).toBeGreaterThan(GEAR_LINES[classId].length);
-        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + GEAR_LINES[classId].filter((l) => (c.ranks[l.id] ?? 0) >= BAND_RANKS).length).toBeGreaterThan(0);
+        expect((c.mats[TOWER_MATS.crooked.rare] ?? 0) + GEAR_LINES[classId].filter((l) => (c.ranks[l.id] ?? 0) >= bandTop(1)).length).toBeGreaterThan(0);
         for (const [type, dry] of Object.entries(c.dry)) expect(dry).toBeLessThan(rareEvery(type));
       }
       // ...and no single floor, the boss included, should eat the climb. A boss can take
@@ -83,7 +83,9 @@ describe('pacing', () => {
       steps.sort((a, b) => a - b);
       expect(steps[1]).toBeLessThan(0.4);
       expect(steps[2]).toBeLessThan(0.55);
-      expect(Math.min(...minutes)).toBeGreaterThan(75);
+      // About 70 minutes to the first clear and 100 with the boss farm (12 seeds: 94 to 111): the first
+      // levels and each line's first rank come cheap, so the early floors go by quicker than they did.
+      expect(Math.min(...minutes)).toBeGreaterThan(60);
       expect(Math.max(...minutes)).toBeLessThan(260);
     }, 30_000);
 
@@ -130,16 +132,15 @@ describe('pacing', () => {
       for (const seed of [1, 2, 3]) {
         const g = fresh(classId, seed * 7919);
         for (const id of TOWER_ORDER) {
-          const r = autoplay(g, 20 * 3600, id);
+          const r = autoplay(g, 30 * 3600, id);
           if (id !== 'crooked') report(`${classId} seed ${seed} ${id}`, g, r);
           expect(r.cleared, `${classId} ${seed} ${id}`).toBe(true);
-          // A new tower overlaps the top of the last one, so the first climbs get somewhere (checked below).
+          // A new tower starts at or under the top of the last one, so the first climbs get somewhere (checked below).
           if (id !== 'crooked') (starts[`${classId} ${id}`] ??= []).push(r.reached[3].run);
           minutes[id].push(climbMinutes(r));
           farms[id].push(r.farmSeconds / 60);
           // Every piece leaves a tower (but the last) at the tier its boss's drops buy, so the next band is
-          // open, unless the bot gave up farming at its limit: the Knight's Ziggurat boss, about one seed
-          // in ten (ISSUES.md), counted below.
+          // open, unless the bot gave up farming at its limit, counted below.
           const index = TOWER_ORDER.indexOf(id);
           if (r.farmSeconds >= FARM_SECONDS) (outOfTime[`${classId} ${id}`] ??= []).push(seed);
           else if (index < TOWER_ORDER.length - 1) for (const p of PIECES) expect(tierOf(hero(g), p), `${classId} ${seed} ${id} ${p}`).toBe(index + 1);
@@ -160,26 +161,25 @@ describe('pacing', () => {
     // getting to the top did, and the last tower has no next tier to farm for.
     for (const id of TOWER_ORDER) expect(mean(farms[id]), `${id} farm`).toBeLessThan(mean(minutes[id]));
     expect(mean(farms[TOWER_ORDER[TOWER_ORDER.length - 1]])).toBe(0);
-    // Each tower's climb takes longer than the one before it. (Counting its boss farm, the Knight's
-    // Ziggurat can outlast his Needle: ISSUES.md.)
+    // Each tower's climb takes longer than the one before it.
     for (let i = 1; i < TOWER_ORDER.length; i++) {
       expect(mean(minutes[TOWER_ORDER[i]]), TOWER_ORDER[i]).toBeGreaterThan(mean(minutes[TOWER_ORDER[i - 1]]));
     }
-    // ...within bounds: a few hours for each later tower, not a wall and not a stroll. The Needle's
-    // ceiling is loose for the Spellwright's unlucky seeds (ISSUES.md: her Needle is a wall).
-    for (const [id, low, high] of [['beacon', 90, 400], ['ziggurat', 110, 520], ['needle', 150, 700]] as const) {
+    // ...within bounds, not a wall and not a stroll: with their boss farms the towers are meant to take
+    // about 5, 10 and 15 game hours (docs/specs/pacing.md), and the climb to the clear is most of that.
+    // Over 12 seeds a class the whole tower runs 295 to 367, 568 to 663 and 721 to 1052 minutes (p10 to
+    // p90); one seed's climb alone can be a third off either way.
+    for (const [id, low, high] of [['beacon', 110, 420], ['ziggurat', 220, 760], ['needle', 500, 1500]] as const) {
       expect(Math.min(...minutes[id]), id).toBeGreaterThan(low);
       expect(Math.max(...minutes[id]), id).toBeLessThan(high);
     }
-    // No floor eats a climb (luck can still put one past half of it, and since tiers the Knight's
-    // Ziggurat boss can take three quarters of his climb: ISSUES.md). Over 16 seeds the typical
-    // late climb's biggest floor is 46% of it (the Knight's 56%, the Spellwright's 37%: ISSUES.md,
-    // "Late towers can still go in lumps"); lower this as that is fixed.
+    // No floor eats a climb. Over 12 seeds a class the typical late climb's biggest floor is 27% to
+    // 38% of it and the worst seed's about half (`npm run balance`); luck can still put one past that.
     steps.sort((a, b) => a - b);
-    expect(steps[Math.floor(steps.length / 2)]).toBeLessThan(0.5);
-    expect(steps[steps.length - 1]).toBeLessThan(0.8);
-    // Levels keep coming, but do not run away into the hundreds.
-    expect(level).toBeLessThan(170);
+    expect(steps[Math.floor(steps.length / 2)]).toBeLessThan(0.42);
+    expect(steps[steps.length - 1]).toBeLessThan(0.7);
+    // Levels keep coming, and the last tower ends with room under the cap.
+    expect(level).toBeLessThan(LEVEL_CAP);
   }, 900_000);
 });
 

@@ -1,0 +1,114 @@
+{
+  "band.knight.gold.1": {
+    "x": 2.0
+  },
+  "yield.knight.fang": {
+    "x": 2.0
+  },
+  "yield.knight.sinew": {
+    "x": 2.0
+  },
+  "yield.knight.granite": {
+    "x": 2.0
+  },
+  "band.spellwright.gold.1": {
+    "x": 2.0
+  },
+  "yield.spellwright.fang": {
+    "x": 2.0
+  },
+  "yield.spellwright.sinew": {
+    "x": 2.0
+  },
+  "yield.spellwright.granite": {
+    "x": 2.0
+  },
+  "rare.gargoyle": {
+    "x": 2.0
+  },
+  "band.knight.gold.2": {
+    "x": 3.0
+  },
+  "yield.knight.pearl": {
+    "x": 3.0
+  },
+  "yield.knight.shell": {
+    "x": 3.0
+  },
+  "yield.knight.stormgel": {
+    "x": 3.0
+  },
+  "band.spellwright.gold.2": {
+    "x": 3.0
+  },
+  "yield.spellwright.pearl": {
+    "x": 3.0
+  },
+  "yield.spellwright.shell": {
+    "x": 3.0
+  },
+  "yield.spellwright.stormgel": {
+    "x": 3.0
+  },
+  "rare.drowned": {
+    "x": 3.0
+  },
+  "band.knight.gold.3": {
+    "x": 4.5
+  },
+  "yield.knight.scarab": {
+    "x": 4.5
+  },
+  "yield.knight.linen": {
+    "x": 4.5
+  },
+  "yield.knight.sunstone": {
+    "x": 4.5
+  },
+  "band.spellwright.gold.3": {
+    "x": 4.5
+  },
+  "yield.spellwright.scarab": {
+    "x": 4.5
+  },
+  "yield.spellwright.linen": {
+    "x": 4.5
+  },
+  "yield.spellwright.sunstone": {
+    "x": 4.5
+  },
+  "rare.priest": {
+    "x": 4.5
+  },
+  "band.knight.gold.4": {
+    "x": 7.0
+  },
+  "yield.knight.glass": {
+    "x": 7.0
+  },
+  "yield.knight.voidsilk": {
+    "x": 7.0
+  },
+  "yield.knight.stariron": {
+    "x": 7.0
+  },
+  "band.spellwright.gold.4": {
+    "x": 7.0
+  },
+  "yield.spellwright.glass": {
+    "x": 7.0
+  },
+  "yield.spellwright.voidsilk": {
+    "x": 7.0
+  },
+  "yield.spellwright.stariron": {
+    "x": 7.0
+  },
+  "rare.herald": {
+    "x": 7.0
+  },
+  "XP_CURVE_POWER": 4.1,
+  "XP_CURVE_BASE": 22.0,
+  "TRAIN_XP_POWER": 4.2,
+  "TRAIN_XP_BASE": 78.3
+}

@@ -171,6 +171,12 @@ towers I–V  ──►  the grind: gear to the top, the Hunt  ──►  final 
   after the Needle, opens with a face-off cutscene and counts in meditation.
   Item drops and resource gain get a rebalance pass later (step 7).
 
+- 2026-12-09: four more sets of five towers are planned, each with its own
+  final boss and each bringing new mechanics; these five towers are the
+  beginning. How the later sets sit beside the Blood Moon is not said yet
+  ([pacing.md](pacing.md), Q7, which also restates Q1's nights as earning
+  hours: a night away is three since the away rule).
+
 ## Progress log
 
 - 2026-12-07: written from the owner's direction (perks lead to a final boss

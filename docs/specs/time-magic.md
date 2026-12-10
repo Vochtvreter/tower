@@ -56,6 +56,35 @@ and with gear for the same stock.
 
 ### Cravings
 
+**Changed 2026-12-09** (the owner: the rift was far too powerful; it should
+be a dump for excess that builds toward a speed buff used occasionally; see
+[pacing.md](pacing.md), S2). R1 to R7 below are as first built and are kept
+for the record. What the game does now:
+
+- **R1b** Up to `CRAVINGS` cravings (3). Each names a material, how much it
+  wants and how much of the gauge it fills. There is no gold craving, no
+  hunger and no Soothe.
+- **R2b** The rift craves only what the gear can **spare**: what is held of
+  a material beyond what the ranks and tiers of its own tower still cost
+  (`gearNeeds`; the ranks past the last band are not counted, so in the
+  endgame the rift and those ranks compete for the Needle's materials).
+  Feeding it never takes a rank away. A craving the gear has since taken
+  the material of is dropped.
+- **R4b** A craving's size is how far it fills the gauge: as much of a
+  material as its tower's whole band costs fills `WARP_BAND_FILL` (30%),
+  and a material of a tower behind the newest entered counts `WARP_WORTH`
+  (3) times less for each tower back. A craving fills `WARP_FILL` to
+  `WARP_FILL_TOP` (8 to 16%), or less when less is spare; the biggest
+  spare piles come up most (`WARP_LEAN`). A craving is fed whole or not at
+  all.
+- **R6b** A place whose craving was fed **rests**: `WARP_REST` game seconds
+  of climbing for each percent it filled (22.5 minutes). With three places
+  the gauge fills at most once in 12.5 hours of climbing, however much is
+  fed. This is what keeps warps from being farmed: a quantity alone cannot
+  be both payable from what is left over and too dear to farm.
+
+As first built:
+
 - **R1 (Must)** The rift shows `CRAVINGS` cravings (3) at a time. Each
   names a material (or gold), how much it wants, how much is fed so far,
   what the character carries, and how much of the gauge it fills.
@@ -212,7 +241,12 @@ and with gear for the same stock.
 - **Q6. Where does the rift live?** *Settled (built):* the Timewarp page
   in the Upgrades window, the scene covering the page and the controls
   floating over it.
-- **Q7. How generous?** With the spec's numbers, the bot feeding the rift
+- **Q7. How generous?** *Answered by the owner, 2026-12-09:* far too
+  generous as built. The rift should be a dump for excess that builds toward
+  a speed buff used occasionally. [pacing.md](pacing.md) (S2, "The rift")
+  has the measurements and the proposed numbers: dumps only, fills of 3 to
+  5%, about one warp every 12 hours of earning. Not built yet. The question
+  as it stood: with the spec's numbers, the bot feeding the rift
   and soothing when stuck keeps a warp running nearly all the time (see the
   progress log). Smaller fills, a shorter `WARP_GAIN` or a dearer Soothe
   would make warps a treat rather than the default. The dials are all on
@@ -388,3 +422,18 @@ and with gear for the same stock.
   save that has locks drops them when it loads. Each craving row has only
   Feed. The bot no longer locks rares and boss drops. It now never feeds
   them, and soothes when every craving is stuck.
+- 2026-12-09: the owner on Q7: the rift is way too powerful; it should be an
+  excess dump that builds toward a speed buff used occasionally. Measured in
+  [pacing.md](pacing.md): fed as the bot feeds it, a player at the game
+  clears the five towers in 6 to 7.5 hours where they take 21 to 26 game
+  hours; without soothing, one warp in the whole journey; dumps only at a
+  quarter of the fills, two. To build from there.
+- 2026-12-09: rebuilt as a dump for what is spare (R1b to R6b). Hungers,
+  gold cravings and Soothe are gone; cravings are sized by the band they are
+  worth and their places rest after. Save version 16 forgets old cravings.
+  Measured with `scripts/calendar.cjs` (3 seeds a class, the bot feeding
+  every craving): a player at the game starts 2 to 3 warps in the five
+  towers (the first is the one a new climber is given) and takes 19 to 23
+  hours at the game for 21 to 25 game hours; one who checks in five times a
+  day 3, the casual player 3 to 4, one evening sitting a day 2. Before: 11 to
+  13 and 6 to 7.5 hours.

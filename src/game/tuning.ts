@@ -14,6 +14,7 @@ import {
   CLASSES,
   CLASS_IDS,
   BAND_GOLD,
+  BAND_RANKS,
   RARE_EVERY,
   BAND_SIZE,
   ENEMIES,
@@ -72,7 +73,7 @@ function build(): Dial[] {
 
   for (const id of TOWER_ORDER) {
     out.push(field(`tower.${id}.baseDepth`, 'tower', TOWERS[id], 'baseDepth'));
-    for (const k of ['hp', 'power', 'xp', 'gold'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
+    for (const k of ['hp', 'power', 'xp', 'gold', 'elite', 'rise', 'open'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
   }
 
   const numbers = skillNumbers() as Record<string, number>;
@@ -94,6 +95,7 @@ function build(): Dial[] {
     BAND_GOLD[c].forEach((_, i) => out.push(field(`band.${c}.gold.${i}`, 'gold', BAND_GOLD[c], i)));
   }
   for (const type of Object.keys(RARE_EVERY)) out.push(field(`rare.${type}`, 'gear', RARE_EVERY, type as keyof typeof RARE_EVERY));
+  BAND_RANKS.forEach((_, i) => out.push(field(`band.ranks.${i}`, 'gear', BAND_RANKS, i)));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
   return out;

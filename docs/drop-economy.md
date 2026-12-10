@@ -33,10 +33,10 @@ after their own tower.
 | I Crooked Spire | Gloom Slime | Gloom Gel | | 1–4 |
 | | Belfry Bat | Hide | | 2–8 (also Fangs 1–2, Ziggurat 1–2) |
 | | Bone Guard | Iron | | 3–11 |
-| | Lantern Wraith | Ghost Wick | Wraith Lantern | 7–11 (also Fangs 8–9, Beacon 8–9, Needle 1–2) |
+| | Lantern Wraith | Ghost Wick | Wraith Lantern | 7–11 (also Fangs 8–9, Needle 1–2) |
 | | The Bell Warden (boss) | Bell Glyph | | top |
 | II Twin Fangs | Fang Spider | Fang | | 1–7 |
-| | Spire Serpent | Sinew | | 3–11 (also Beacon 3–4) |
+| | Spire Serpent | Sinew | | 3–11 |
 | | Stone Gargoyle | Granite Chip | Heartstone | 5–11 (also Ziggurat 8–9) |
 | | The Fang Matriarch (boss) | Brood Silk | | top |
 | III Drowned Beacon | Storm Jelly | Storm Gel | | 1–7 |
@@ -118,6 +118,12 @@ common rate.
 ### Kills behind the table
 
 Medians per journey. Floors are where the bot met each monster.
+
+The Beacon has had no Spire Serpents or Lantern Wraiths since 2026-12-09
+(they were the hardest thing on their floors: `ISSUES.md`), and its enemies
+have twice the health, so fewer are killed there than this table says. It
+was not taken again (`scripts/drops.cjs` does not play the game as it is:
+`ISSUES.md`).
 
 | Tower | Monster | Floors | Up | Elites up | Farm / h | Back / h |
 |---|---|---|---|---|---|---|

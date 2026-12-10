@@ -6,7 +6,7 @@
 
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { hero, topUpCravings } from '../game/sim';
+import { feedCraving, hero, topUpCravings } from '../game/sim';
 import type { HeroStats, StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { act } from './saving';
@@ -50,6 +50,22 @@ export function closeUpgrades() {
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill };
     ui.upgrades = null;
     ui.tip = null;
+  });
+}
+
+/** Show the Timewarp page: the rift names its cravings from what the climber can spare now (the gear may have been bought since). */
+export function showRift() {
+  act(() => {
+    if (!ui.upgrades || !game.save.classId) return;
+    ui.upgrades.page = 'rift';
+    topUpCravings(game.save, hero(game));
+  });
+}
+
+/** Feed the rift's craving at `index`. */
+export function feedRift(index: number) {
+  act(() => {
+    if (game.save.classId) feedCraving(hero(game), index);
   });
 }
 

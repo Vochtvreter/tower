@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, settleSpeed, spendWarp, step } from '../game/sim';
+import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step } from '../game/sim';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -18,12 +18,12 @@ import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
 import { backAtGate, markClimbStart, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
-import { notify, redrawFrame, redrawMissed } from './redraw';
+import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
-import { startAwayWatch, watchAway } from './away';
+import { MAX_AWAY, startAwayWatch, watchAway } from './away';
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -31,8 +31,6 @@ const CATCH_UP_AFTER = 1;
 const CATCH_UP_DT = 0.05;
 /** Milliseconds a visible tab spends catching up per frame; the rest waits for the next frames, so the page never freezes. */
 const CATCH_UP_BUDGET_MS = 8;
-/** Real seconds of absence that are made up for at most. */
-const MAX_AWAY = 600;
 
 let last = performance.now();
 
@@ -52,14 +50,15 @@ let heard = soundSnap(game);
 
 function advance() {
   const now = performance.now();
-  // Time away is made up for only up to a point.
+  // Time away is made up for by playing it only up to a point (store/away.ts pays for the rest).
   const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
   watchUsage();
   // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
-  watchAway();
+  // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
+  const gapPaid = watchAway();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation) {
     acc = 0;
@@ -70,7 +69,7 @@ function advance() {
 
   // Faster than 1x only while the climber's warp runs (a class changed since, say).
   if (settleSpeed(game.save, hero(game))) notify();
-  acc = Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
+  acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
   const catchingUp = acc > CATCH_UP_AFTER;
@@ -95,6 +94,8 @@ function advance() {
         warpSpent();
       }
     }
+    // The rift's places rest in climbing time, warp or not; one that wakes may crave something.
+    if (!idle && restRift(game.save, hero(game), dt)) notifySoon();
     const after = game.run.phase;
     if (after !== before) {
       // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.

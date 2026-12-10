@@ -15,7 +15,7 @@ export interface Milestone {
 
 /** Every milestone, most notable first. */
 const ALL: Milestone[] = [
-  { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours.' },
+  { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours. Left alone, your climber now earns an hour longer before it tires, and so for every tower cleared.' },
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
   { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold.' },
   { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
