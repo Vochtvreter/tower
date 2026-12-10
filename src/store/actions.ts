@@ -114,6 +114,14 @@ export function skipFaceoff() {
   });
 }
 
+/** A tap on the scene after a win: on to its last frame, and from there back to the gate. */
+export function passBloodMoon() {
+  act(() => {
+    if (ui.bloodMoon?.done) ui.bloodMoon = null;
+    else if (ui.bloodMoon) ui.bloodMoon.done = true;
+  });
+}
+
 /** Turn back from the face-off: the game goes on as it was. */
 export function leaveFaceoff() {
   act(() => (ui.faceoff = null));
@@ -162,6 +170,8 @@ export function backAtGate() {
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
     noteFinal(result, c);
+    // A first win plays the Blood Moon's rising (final-boss.md, F22), unless the face-off is switched off.
+    if (ui.milestones.some((m) => m.id === 'final') && settings.faceoff !== 'never') ui.bloodMoon = { done: false, at: performance.now() };
     topUpCravings(game.save, c);
     return;
   }
