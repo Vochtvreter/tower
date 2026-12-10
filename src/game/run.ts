@@ -41,13 +41,21 @@ import {
   rewardSteps,
   floorDepth,
   floorEnemyPool,
+  depthSteps,
+  FINAL_BOSS,
+  FINAL_DEPTH,
+  FINAL_PHASES,
+  FINAL_WEARS,
+  SUMMIT,
+  TAINT_DEPTH,
 } from './data';
-import type { TowerDef, TowerRule } from './data';
+import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
 import { pick, rand, spread } from './random';
 import { skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn } from './away';
+import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
@@ -87,22 +95,56 @@ export function currentTower(g: Game): TowerDef {
   return TOWERS[g.run?.towerId ?? g.save.towerId] ?? TOWERS[TOWER_ORDER[0]];
 }
 
-/** The rule of the tower the climber is at, if it has one. */
+/** The rule that holds where the climber is: the tower's, or the one the final boss's phase turns on them. */
 export function ruleHere(g: Game): TowerRule | undefined {
-  return currentTower(g).rule;
+  return g.run ? ruleOf(g.run) : currentTower(g).rule;
 }
 
-/** The climber's stats in the tower they are at: what combat uses, with the tower's rule counted in. */
+/** The last tipped stats worked out, kept while the same two answers of `heroStats` and the same share stand. */
+let tipKept: { plain: HeroStats; weighed: HeroStats; tip: number; stats: HeroStats } | null = null;
+
+/** Stats tipped by only `tip` of the Weighing: each number that far from the plain one to the weighed one. */
+function tipped(plain: HeroStats, weighed: HeroStats, tip: number): HeroStats {
+  if (tipKept && tipKept.plain === plain && tipKept.weighed === weighed && tipKept.tip === tip) return tipKept.stats;
+  const mix = (a: number, b: number) => a + (b - a) * tip;
+  const stats: HeroStats = { ...plain, maxHp: Math.round(mix(plain.maxHp, weighed.maxHp)), armor: mix(plain.armor, weighed.armor), power: mix(plain.power, weighed.power), speed: mix(plain.speed, weighed.speed), tempo: mix(plain.tempo, weighed.tempo) };
+  tipKept = { plain, weighed, tip, stats };
+  return stats;
+}
+
+/** The climber's stats where they are: what combat uses, with the tower's rule (or the final boss's phase) counted in. */
 export function statsAt(g: Game): HeroStats {
-  return heroStats(hero(g), ruleHere(g));
+  const c = hero(g);
+  const rule = ruleHere(g);
+  const e = g.run?.enemy;
+  // The final boss's Weighing is its own tipping, so the Hunt's perks blunt it (a tower's Weighing is the tower's).
+  if (rule === 'weighing' && e?.final) {
+    const tip = perkVs(c, e).tip;
+    if (tip < 1) return tip <= 0 ? heroStats(c) : tipped(heroStats(c), heroStats(c, rule), tip);
+  }
+  return heroStats(c, rule);
 }
 
+/** The rule a run is under now: its tower's, or against the final boss the rule its phase turns on the climber. */
 export function ruleOf(run: Run): TowerRule | undefined {
+  const e = run.enemy;
+  if (e?.final) return FINAL_PHASES[(e.phase ?? 1) - 1]?.rule;
   return TOWERS[run.towerId]?.rule;
+}
+
+/** Whether a run is an attempt on the final boss. */
+export function isAttempt(run: Run | null): boolean {
+  return !!run && run.towerId === SUMMIT.id;
+}
+
+/** Whether the final boss shows itself: this climber has cleared the Needle. */
+export function finalOpen(g: Game): boolean {
+  return towerOpen(g, SUMMIT.id);
 }
 
 /** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
 export function hitHere(g: Game): number {
+  if (isAttempt(g.run)) return hitSize(FINAL_DEPTH);
   return hitSize(floorDepth(currentTower(g), (g.run?.floor ?? 0) + 1));
 }
 
@@ -144,9 +186,13 @@ export function runDepth(g: Game): number {
 /** A tower with no tuning entry: nothing scaled. */
 const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
 
-/** Build an enemy for a depth (difficulty counted across towers). */
-function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean): Enemy {
-  const def = ENEMIES[type];
+/**
+ * Build an enemy for a depth (difficulty counted across towers). A tainted
+ * one is built `TAINT_DEPTH` deeper by its caller; `as` is the final boss's
+ * own numbers, worn over the type whose figure it borrows.
+ */
+function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: boolean, tainted = false, as: EnemyDef | null = null): Enemy {
+  const def = as ?? ENEMIES[type];
   const boss = !!def.boss;
   const hpBase = FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps);
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
@@ -156,9 +202,14 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * tune.xp;
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * tune.gold;
+  // The final boss pays nothing (F5): the grind is in the towers' tainted.
+  const pays = as ? 0 : 1;
+  const named = elite ? `Elite ${def.name}` : def.name;
   return {
+    ...(tainted ? { tainted } : {}),
+    ...(as ? { final: true, phase: 1 } : {}),
     type,
-    name: elite ? `Elite ${def.name}` : def.name,
+    name: tainted && !as ? `Tainted ${named.replace(/^The /, '')}` : named,
     elite,
     boss,
     hp: maxHp,
@@ -177,8 +228,8 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
     open: 0,
     frozen: 0,
     burn: null,
-    xp: Math.max(1, Math.round(xp)),
-    gold: Math.max(1, Math.round(gold)),
+    xp: Math.max(pays, Math.round(xp * pays)),
+    gold: Math.max(pays, Math.round(gold * pays)),
   };
 }
 
@@ -188,7 +239,17 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const depth = floorDepth(tower, run.floor + 1);
   const pool = floorEnemyPool(tower, run.floor + 1);
   const steps = enemySteps(tower, run.floor + 1);
-  const normal = () => spawnEnemy(g, depth, steps, pick(g, pool), false);
+  // The summit holds the final boss alone, at its own depth.
+  if (tower.id === SUMMIT.id) return room.type === 'boss' ? [spawnEnemy(g, FINAL_DEPTH, depthSteps(FINAL_DEPTH), FINAL_WEARS, false, true, FINAL_BOSS)] : [];
+  // On a hunt in a tower already cleared, a monster may come up tainted (perks.md, P6): one that fights
+  // and pays as one `TAINT_DEPTH` deeper. Any other climb draws no luck for it and plays as it always did.
+  const spawn = (type: string, elite: boolean) => {
+    const tainted = !!run.hunt && rollTaint(hero(g), type, taintChance(run.floor, elite, !!ENEMIES[type].boss), rand(g));
+    if (!tainted) return spawnEnemy(g, depth, steps, type, elite);
+    const deeper = depth + TAINT_DEPTH;
+    return spawnEnemy(g, deeper, steps + depthSteps(deeper) - depthSteps(depth), type, elite, true);
+  };
+  const normal = () => spawn(pick(g, pool), false);
   switch (room.type) {
     case 'gate':
     case 'bridge':
@@ -200,9 +261,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     case 'treasure':
       return [normal(), normal()];
     case 'elite':
-      return [normal(), spawnEnemy(g, depth, steps, pick(g, pool), true)];
+      return [normal(), spawn(pick(g, pool), true)];
     case 'boss':
-      return [spawnEnemy(g, depth, steps, tower.boss, false)];
+      return [spawn(tower.boss, false)];
   }
 }
 
@@ -234,6 +295,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
     gold: 0,
     xp: 0,
     mats: {},
+    trophies: {},
     log: [],
     fx: [],
     acts: [],
@@ -255,8 +317,43 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 export function enterTower(g: Game, towerId = g.save.towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   retreat(g);
+  // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
+  if (towerId === SUMMIT.id) {
+    g.run = freshRun(g, towerId, null);
+    g.run.backTo = TOWERS[g.save.towerId] && g.save.towerId !== SUMMIT.id ? g.save.towerId : TOWER_ORDER[0];
+    return true;
+  }
   g.save.towerId = towerId;
   g.run = freshRun(g, towerId, null);
+  return true;
+}
+
+/** Why a tower cannot be hunted in, or null when it can: the thing beneath only leaks up through a tower already cleared. */
+export function huntProblem(g: Game, towerId: string): string | null {
+  const tower = TOWERS[towerId];
+  if (!tower || !TOWER_ORDER.includes(towerId)) return 'There is nothing to hunt here.';
+  return g.save.towers[towerId]?.cleared ? null : `Clear ${tower.name} first: the tainted only come up through a tower whose boss has fallen.`;
+}
+
+/** Whether the next climb of a tower is a hunt: the player chose it, and the tower is cleared. */
+export function hunting(g: Game, towerId: string): boolean {
+  return !!g.save.hunt?.[towerId] && !huntProblem(g, towerId);
+}
+
+/** Choose to hunt in a cleared tower, or stop. It counts from the next climb there. */
+export function setHunt(g: Game, towerId: string, on: boolean): boolean {
+  if (on && huntProblem(g, towerId)) return false;
+  const hunt = { ...g.save.hunt };
+  if (on) hunt[towerId] = true;
+  else delete hunt[towerId];
+  g.save.hunt = hunt;
+  return true;
+}
+
+/** Start an attempt on the final boss from the gate: one fight on the summit, free, as often as the player likes. Returns whether it began. */
+export function attemptFinal(g: Game): boolean {
+  if (!finalOpen(g) || !enterTower(g, SUMMIT.id)) return false;
+  beginClimb(g);
   return true;
 }
 
@@ -264,15 +361,18 @@ export function enterTower(g: Game, towerId = g.save.towerId): boolean {
 export function beginClimb(g: Game) {
   const run = g.run;
   if (!run || run.phase !== 'gate') return;
-  g.save.runCount++;
   const progress = g.save.towers[run.towerId];
+  // An attempt on the final boss is not a climb: it is counted on its own.
+  if (isAttempt(run)) progress.attempts = (progress.attempts ?? 0) + 1;
+  else g.save.runCount++;
   progress.best = Math.max(progress.best, 1);
+  run.hunt = hunting(g, run.towerId) || undefined;
   run.hp = statsAt(g).maxHp;
   run.result = null;
   run.beatenBefore = floorsBeaten(g, run.towerId);
   run.luck = g.save.seed;
   setPhase(run, 'intro', T_INTRO);
-  pushLog(run, `${hero(g).name} steps through the gate.`);
+  pushLog(run, isAttempt(run) ? `${hero(g).name} climbs out onto the summit.` : `${hero(g).name} steps through the gate.`);
 }
 
 /** Give the player more time at the gate (called when they are busy building). */
@@ -287,7 +387,8 @@ export function touchGate(g: Game) {
  */
 export function idleAtGate(g: Game): boolean {
   const run = g.run;
-  return !!run && run.phase === 'gate' && !(run.result && g.save.autoClimb);
+  // Auto-climb never starts an attempt on the final boss.
+  return !!run && run.phase === 'gate' && (isAttempt(run) || !(run.result && g.save.autoClimb));
 }
 
 /** Walk back to the gate by choice. The floor reward is still paid. */
@@ -303,10 +404,17 @@ export function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
   if (!run) return;
   const floor = run.floor + 1;
-  const reward = earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
+  const attempt = isAttempt(run);
+  // An attempt pays nothing (F5).
+  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
   g.save.gold += reward;
   const progress = g.save.towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
+  const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;
+  if (final) {
+    progress.share = Math.max(progress.share ?? 0, final.share);
+    progress.phase = Math.max(progress.phase ?? 0, final.phase);
+  }
   const result: RunResult = {
     outcome,
     runNumber: g.save.runCount,
@@ -320,9 +428,15 @@ export function finishRun(g: Game, outcome: Outcome) {
     gold: run.gold,
     reward,
     mats: run.mats,
+    trophies: run.trophies,
+    towerId: run.towerId,
+    ...(final ? { final } : {}),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
   };
-  g.run = freshRun(g, run.towerId, result);
+  // An attempt ends back at the tower the climber came from, with the attempt's result to show.
+  const next = run.backTo ?? run.towerId;
+  if (next !== run.towerId) g.run = null;
+  g.run = freshRun(g, next, result);
 }
 
 export function setPhase(run: Run, phase: Run['phase'], duration: number) {
@@ -345,6 +459,7 @@ export function enterRoom(g: Game, run: Run) {
   const enemies = spawnRoom(g, run);
   run.swing = 0;
   run.dying = null;
+  run.vigil = false;
   if (enemies.length === 0) {
     run.queue = [];
     run.roomTotal = 0;
@@ -364,7 +479,7 @@ export function enterRoom(g: Game, run: Run) {
   // The Ward Codex and Mirror Page put up a ward as the room begins.
   const roomWard = stats.fx.roomWard + (uses(hero(g), 'mirror') ? skillNumbers().mirrorWard : 0);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
-  pushLog(run, `Floor ${run.floor + 1} · ${room.name}.`);
+  pushLog(run, isAttempt(run) ? `${room.name}. ${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
 }
 
 export function roomCleared(g: Game, run: Run, heal: boolean) {
@@ -384,7 +499,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
     progress.cleared = true;
     progress.best = tower.floors.length;
     setPhase(run, 'victory', T_VICTORY);
-    pushLog(run, `${tower.name} is cleared!`, 'gold');
+    pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }
 }
 

@@ -70,6 +70,10 @@ export interface Character {
   mats: Record<string, number>;
   /** Kills of each monster since it last dropped its rare, for the guarantee. */
   dry: Record<string, number>;
+  /** The Hunt: the rank of each perk bought, by perk id (`PERKS`). Replaced, never changed in place. */
+  perks: Readonly<Record<string, number>>;
+  /** Trophies held, by the monster kind that drops them (`TROPHIES`). They pay for perks and nothing else. */
+  trophies: Record<string, number>;
   /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
   rift: Rift;
 }
@@ -105,6 +109,10 @@ export interface TowerProgress {
   best: number;
   cleared: boolean;
   lastDeath: { floor: number; room: number } | null;
+  /** The summit only: attempts made on the final boss, the largest share of its health an attempt took (0 to 1) and the furthest phase reached (from 1). */
+  attempts?: number;
+  share?: number;
+  phase?: number;
 }
 
 /**
@@ -138,7 +146,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 17;
+  version: 18;
   classId: ClassId | null;
   chars: Record<ClassId, Character>;
   gold: number;
@@ -150,6 +158,8 @@ export interface Save {
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
   autoClimb: boolean;
+  /** The cleared towers the player has chosen to hunt in (docs/specs/perks.md): the next climb there seeks out the tainted. */
+  hunt?: Record<string, boolean>;
   /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
   firsts?: string[];
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
@@ -196,6 +206,13 @@ export interface Enemy {
   burn: Dot | null;
   xp: number;
   gold: number;
+  /** Touched by the thing beneath (docs/specs/perks.md): stronger, drops its kind's trophy, and the Hunt's perks act against it. Missing on an ordinary monster. */
+  tainted?: boolean;
+  /** The final boss itself (docs/specs/final-boss.md), and the phase it is in, from 1. Missing on every other enemy. */
+  final?: boolean;
+  phase?: number;
+  /** The final boss's echoed blow still to land (phase 5): when, in run seconds. */
+  echoAt?: number;
 }
 
 /** Damage that keeps landing once a second for a few seconds. */
@@ -276,6 +293,12 @@ export interface RunResult {
   reward: number;
   /** Materials gathered on the climb, by material id. */
   mats: Record<string, number>;
+  /** Trophies taken from the tainted on the climb, by monster kind. */
+  trophies: Record<string, number>;
+  /** Where the climb was: a tower, or the summit for an attempt on the final boss. */
+  towerId: string;
+  /** For an attempt on the final boss: the share of its health taken (0 to 1) and the phase reached (from 1). */
+  final?: { share: number; phase: number };
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
 }
@@ -336,6 +359,21 @@ export interface Run {
   xp: number;
   /** Materials gathered on this climb, by material id. */
   mats: Record<string, number>;
+  /** Trophies taken from the tainted on this climb, by monster kind. */
+  trophies: Record<string, number>;
+  /** This climb is a hunt: the tainted come up, and ordinary kills drop no common materials. Set as the climb begins. */
+  hunt?: boolean;
+  /** An attempt on the final boss: the tower to go back to when it ends. Missing on a climb. */
+  backTo?: string;
+  /** Seconds the climber is still stunned (the final boss's Toll): no swings and no skills meanwhile. */
+  stunned?: number;
+  /** Last Vigil has saved the climber already in this room. */
+  vigil?: boolean;
+  /** Seconds no blow can land on the climber (Last Vigil's ward). */
+  safe?: number;
+  /** The furthest phase of the final boss this attempt reached, from 1, and the largest share of its health taken. */
+  finalPhase?: number;
+  finalShare?: number;
   log: LogLine[];
   fx: Fx[];
   /** Recent moves by the climber, oldest first. */

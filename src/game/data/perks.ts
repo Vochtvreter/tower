@@ -1,0 +1,105 @@
+/**
+ * The Hunt (docs/specs/perks.md): the tainted monsters' chances and strength,
+ * the trophy each kind drops (`TROPHIES`), the tree of perks bought with
+ * them (`PERKS`) and what a rank costs. The rules that use them are in
+ * `perks.ts` one level up; nothing here is settled, every number is a first guess.
+ */
+
+import type { ScalarDial } from './dials';
+import type { EnemyType } from './enemies';
+
+/**
+ * Chance that a monster met on a hunt comes up tainted: this much on the
+ * tower's first floor, and `TAINT_GROWTH` more on each floor above, so they
+ * gather near the top. An elite is tainted twice as often. GUESS (P29 sizes them).
+ */
+export let TAINT_CHANCE = 0.08;
+export let TAINT_GROWTH = 0.02;
+/** Share of a hunt's boss fights in which the warden is tainted. GUESS. */
+export let TAINT_BOSS = 0.5;
+/** A tainted monster fights, and pays, as one this many depths deeper. GUESS. */
+export let TAINT_DEPTH = 8;
+/** The guarantee: after this many of a kind met on hunts with none tainted, the next one is. GUESS. */
+export let TAINT_EVERY = 15;
+
+/** Rank 1 of a perk takes this many of each trophy it names, and each rank after `PERK_GROWTH` times the last (rounded up). GUESS. */
+export let PERK_COUNT = 4;
+export let PERK_GROWTH = 1.35;
+/** Gold for rank 1 of a perk; it grows like the trophies. GUESS: sized by the economy pass (endgame.md, step 7). */
+export let PERK_GOLD = 5000;
+/** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
+export let PERK_SEALS = 5;
+export let PERK_KEY_COUNT = 30;
+
+/** The name of each monster kind's trophy; a warden's is the seal shard of its tower's point. Keyed by `EnemyType`, so a new monster without one does not compile. */
+export const TROPHIES: Record<EnemyType, string> = {
+  slime: 'Gloom Heart', bat: 'Black Wing', bones: 'Graven Skull', wraith: 'Guttered Flame', warden: 'Bell Seal',
+  spider: 'Venom Sac', serpent: 'Shed Coil', gargoyle: 'Weeping Stone', matriarch: 'Brood Seal',
+  crab: 'Black Claw', jelly: 'Stormglass', drowned: 'Rotted Compass', keeper: 'Tide Seal',
+  scarab: 'Gilt Carapace', mummy: 'Broken Chain', priest: 'Ashen Mask', king: 'Sun Seal',
+  glass: 'Black Splinter', eye: 'Lidless Eye', herald: "Herald's Tongue", eclipse: 'Star Seal',
+};
+
+export type PerkBranch = 'root' | 'strike' | 'endure' | 'rite';
+/** A keystone answers one of the final boss's phases; a capstone tops a branch and needs every perk it names. Both have one rank. */
+export type PerkKind = 'rank' | 'keystone' | 'capstone';
+
+export interface PerkDef {
+  name: string;
+  branch: PerkBranch;
+  kind: PerkKind;
+  /** Its top rank. */
+  max: number;
+  /** What one rank is worth, in the unit its words use (a share, or seconds). A dial: `perk.<id>`. */
+  step: number;
+  /** The two trophies a rank takes, by the monster that drops them. A keystone's first is its seal shard. */
+  takes: [EnemyType, EnemyType];
+  /** The perks it stands on: one of them with a rank opens it (a capstone needs them all). */
+  needs: PerkId[];
+  /** For a keystone: the final boss's phase it answers, from 1. */
+  phase?: number;
+}
+
+const PERK_DEFS = {
+  eye: { name: "Hunter's Eye", branch: 'root', kind: 'rank', max: 1, step: 0.02, takes: ['bones', 'bat'], needs: [] },
+
+  bane: { name: 'Bane', branch: 'strike', kind: 'rank', max: 10, step: 0.01, takes: ['bat', 'spider'], needs: ['eye'] },
+  sundering: { name: 'Sundering', branch: 'strike', kind: 'rank', max: 5, step: 0.03, takes: ['crab', 'scarab'], needs: ['bane'] },
+  hexbreaker: { name: 'Hexbreaker', branch: 'strike', kind: 'rank', max: 3, step: 0.03, takes: ['priest', 'herald'], needs: ['bane'] },
+  rending: { name: 'Rending Light', branch: 'strike', kind: 'keystone', max: 1, step: 2, takes: ['keeper', 'jelly'], needs: ['sundering'], phase: 3 },
+  killing: { name: 'Killing Blow', branch: 'strike', kind: 'capstone', max: 1, step: 3, takes: ['eye', 'wraith'], needs: ['rending', 'hexbreaker'] },
+
+  warding: { name: 'Warding', branch: 'endure', kind: 'rank', max: 10, step: 0.01, takes: ['bones', 'gargoyle'], needs: ['eye'] },
+  unshaken: { name: 'Unshaken', branch: 'endure', kind: 'keystone', max: 1, step: 1, takes: ['warden', 'bones'], needs: ['warding'], phase: 1 },
+  thick: { name: 'Thick Blood', branch: 'endure', kind: 'rank', max: 5, step: 0.06, takes: ['spider', 'serpent'], needs: ['warding'] },
+  clean: { name: 'Clean Blood', branch: 'endure', kind: 'keystone', max: 1, step: 0.5, takes: ['matriarch', 'serpent'], needs: ['thick'], phase: 2 },
+  vigil: { name: 'Last Vigil', branch: 'endure', kind: 'capstone', max: 1, step: 2, takes: ['drowned', 'mummy'], needs: ['unshaken', 'clean'] },
+
+  patience: { name: 'Patience', branch: 'rite', kind: 'rank', max: 5, step: 0.04, takes: ['slime', 'mummy'], needs: ['eye'] },
+  steady: { name: 'Steady Heart', branch: 'rite', kind: 'rank', max: 3, step: 0.15, takes: ['scarab', 'priest'], needs: ['patience'] },
+  breath: { name: 'Iron Breath', branch: 'rite', kind: 'rank', max: 5, step: 0.05, takes: ['drowned', 'glass'], needs: ['patience'] },
+  unweighed: { name: 'Unweighed', branch: 'rite', kind: 'keystone', max: 1, step: 1, takes: ['king', 'priest'], needs: ['steady'], phase: 4 },
+  stillness: { name: 'Stillness', branch: 'rite', kind: 'keystone', max: 1, step: 0.5, takes: ['eclipse', 'glass'], needs: ['breath'], phase: 5 },
+} satisfies Record<string, Omit<PerkDef, 'needs'> & { needs: string[] }>;
+
+/** Every perk's id. Tables that need an entry for every perk are keyed by it. */
+export type PerkId = keyof typeof PERK_DEFS;
+/** The tree: every perk, root first, each branch from its foot to its top. */
+export const PERKS: Record<PerkId, PerkDef> = PERK_DEFS as Record<PerkId, PerkDef>;
+export const PERK_IDS = Object.keys(PERKS) as PerkId[];
+/** The branches in the order the page lists them, with their names. */
+export const PERK_BRANCHES: Record<PerkBranch, string> = { root: 'The Hunt', strike: 'Strike', endure: 'Endure', rite: 'Rite' };
+
+/** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
+export const PERK_DIALS: Record<string, ScalarDial> = {
+  TAINT_CHANCE: { family: 'perk', get: () => TAINT_CHANCE, set: (v) => (TAINT_CHANCE = v) },
+  TAINT_GROWTH: { family: 'perk', get: () => TAINT_GROWTH, set: (v) => (TAINT_GROWTH = v) },
+  TAINT_BOSS: { family: 'perk', get: () => TAINT_BOSS, set: (v) => (TAINT_BOSS = v) },
+  TAINT_DEPTH: { family: 'perk', get: () => TAINT_DEPTH, set: (v) => (TAINT_DEPTH = v) },
+  TAINT_EVERY: { family: 'perk', get: () => TAINT_EVERY, set: (v) => (TAINT_EVERY = v) },
+  PERK_COUNT: { family: 'perk', get: () => PERK_COUNT, set: (v) => (PERK_COUNT = v) },
+  PERK_GROWTH: { family: 'perk', get: () => PERK_GROWTH, set: (v) => (PERK_GROWTH = v) },
+  PERK_GOLD: { family: 'perk', get: () => PERK_GOLD, set: (v) => (PERK_GOLD = v) },
+  PERK_SEALS: { family: 'perk', get: () => PERK_SEALS, set: (v) => (PERK_SEALS = v) },
+  PERK_KEY_COUNT: { family: 'perk', get: () => PERK_KEY_COUNT, set: (v) => (PERK_KEY_COUNT = v) },
+};

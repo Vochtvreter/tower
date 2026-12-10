@@ -1,0 +1,313 @@
+import { describe, expect, it } from 'vitest';
+import { FINAL_BOSS, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOWER_ORDER } from './data';
+import { simulate, summarize } from './forecast';
+import { attemptFinal, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
+import type { ClassId, Enemy, Game } from './types';
+
+/** A climber at the Needle's gate with every tower cleared. */
+function after(classId: ClassId = 'knight', seed = 5): Game {
+  const g = newGame(seed);
+  chooseClass(g, classId);
+  for (const id of TOWER_ORDER) g.save.towers[id].cleared = true;
+  const c = hero(g);
+  c.level = 80;
+  c.points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
+  enterTower(g, 'needle');
+  return g;
+}
+
+function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 600) {
+  for (let t = 0; t < maxSeconds && !done(g); t += 0.05) step(g, 0.05);
+}
+
+/** Into the fight, with the boss and the climber both made too tough to fall, and the boss put in a phase (from 1). */
+function standoff(g: Game, phase = 1): Enemy {
+  expect(attemptFinal(g)).toBe(true);
+  runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
+  const e = g.run!.enemy!;
+  e.maxHp = 1e9;
+  e.hp = 1e9 * (1 - (phase - 1) / FINAL_PHASES.length) - 1e6;
+  g.run!.hp = 1e9;
+  return e;
+}
+
+const full = () => Object.fromEntries(PERK_IDS.map((id) => [id, PERKS[id].max]));
+
+describe('reaching the final boss', () => {
+  it('is hidden until the Needle is cleared', () => {
+    const g = newGame(5);
+    chooseClass(g, 'knight');
+    enterTower(g);
+    expect(finalOpen(g)).toBe(false);
+    expect(attemptFinal(g)).toBe(false);
+    for (const id of TOWER_ORDER.slice(0, -1)) g.save.towers[id].cleared = true;
+    expect(finalOpen(g)).toBe(false);
+    g.save.towers.needle.cleared = true;
+    expect(finalOpen(g)).toBe(true);
+  });
+
+  it('is one fight on the summit, counted as an attempt and not as a climb', () => {
+    const g = after();
+    const climbs = g.save.runCount;
+    expect(attemptFinal(g)).toBe(true);
+    expect(isAttempt(g.run)).toBe(true);
+    expect(g.save.towerId).toBe('needle');
+    expect(g.save.runCount).toBe(climbs);
+    expect(g.save.towers[SUMMIT.id].attempts).toBe(1);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
+    const e = g.run!.enemy!;
+    expect(e.name).toBe(FINAL_BOSS.name);
+    expect(e.final && e.tainted && e.boss).toBe(true);
+    expect(g.run!.queue).toHaveLength(0);
+    expect(e.xp + e.gold).toBe(0);
+  });
+
+  it('a fall ends back at the tower the climber came from, with the attempt to show, and nothing is paid', () => {
+    const g = after();
+    const gold = g.save.gold;
+    const xp = hero(g).xp;
+    attemptFinal(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
+    g.run!.enemy!.power = 1e9;
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    const run = g.run!;
+    expect(run.towerId).toBe('needle');
+    expect(isAttempt(run)).toBe(false);
+    expect(run.result?.towerId).toBe(SUMMIT.id);
+    expect(run.result?.outcome).toBe('fell');
+    expect(run.result?.final?.phase).toBe(1);
+    expect(run.result?.final?.share).toBeLessThan(1);
+    expect(g.save.gold).toBe(gold);
+    expect(hero(g).xp).toBe(xp);
+    expect(g.save.towers[SUMMIT.id].cleared).toBe(false);
+    expect(g.save.towers[SUMMIT.id].share).toBe(run.result?.final?.share);
+    // Back at a tower, auto-climb goes on as before.
+    expect(idleAtGate(g)).toBe(false);
+  });
+
+  it('auto-climb never starts an attempt', () => {
+    const g = after();
+    enterTower(g, SUMMIT.id);
+    g.run!.result = null;
+    expect(idleAtGate(g)).toBe(true);
+    const at = g.run!.timer;
+    step(g, 5);
+    expect(g.run!.phase).toBe('gate');
+    expect(g.run!.timer).toBe(at);
+  });
+
+  it('a win is recorded, pays nothing and can be tried again', () => {
+    const g = after();
+    const gold = g.save.gold;
+    attemptFinal(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
+    g.run!.enemy!.hp = 1;
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(g.save.towers[SUMMIT.id].cleared).toBe(true);
+    expect(g.run!.result?.outcome).toBe('cleared');
+    expect(g.run!.result?.final).toEqual({ share: 1, phase: expect.any(Number) });
+    expect(g.save.gold).toBe(gold);
+    expect(hero(g).mats).toEqual({});
+    expect(hero(g).trophies).toEqual({});
+    expect(attemptFinal(g)).toBe(true);
+    expect(g.save.towers[SUMMIT.id].attempts).toBe(2);
+  });
+});
+
+describe('the five phases', () => {
+  it('change at even shares of its health, and a phase once reached is not left', () => {
+    const g = after();
+    const e = standoff(g);
+    expect(e.phase).toBe(1);
+    for (let phase = 2; phase <= FINAL_PHASES.length; phase++) {
+      e.hp = e.maxHp * (1 - (phase - 1) / FINAL_PHASES.length) + 1;
+      // Held off its mending, so one hit crosses the line.
+      e.sear = 999;
+      runUntil(g, () => e.phase === phase, 30);
+      expect(e.phase).toBe(phase);
+      expect(g.run!.finalPhase).toBe(phase);
+    }
+    e.hp = e.maxHp;
+    runUntil(g, () => false, 5);
+    expect(e.phase).toBe(FINAL_PHASES.length);
+  });
+
+  it('the Toll stuns the climber, unless they are Unshaken', () => {
+    const stunned = (perks: Record<string, number>) => {
+      const g = after();
+      hero(g).perks = perks;
+      const e = standoff(g, 1);
+      e.timer = 0.01;
+      runUntil(g, (x) => x.run!.heroHurtSeq > 0, 20);
+      return g.run!.stunned ?? 0;
+    };
+    expect(stunned({})).toBeGreaterThan(0);
+    expect(stunned({ unshaken: 1 })).toBe(0);
+  });
+
+  it('a stunned climber neither swings nor casts', () => {
+    const g = after();
+    standoff(g, 1);
+    g.run!.stunned = 3;
+    const hits = g.run!.hits;
+    const acts = g.run!.actSeq;
+    runUntil(g, () => false, 2);
+    expect(g.run!.hits).toBe(hits);
+    expect(g.run!.actSeq).toBe(acts);
+  });
+
+  it('Venom stacks poison with every blow, half as strong with Clean Blood', () => {
+    const poison = (perks: Record<string, number>) => {
+      const g = after();
+      hero(g).perks = perks;
+      const e = standoff(g, 2);
+      runUntil(g, () => e.phase === 2, 30);
+      expect(ruleHere(g)).toBe('stacking');
+      e.interval = 0.4;
+      runUntil(g, (x) => (x.run!.poison?.stacks?.length ?? 0) >= 2, 30);
+      return g.run!.poison!.stacks![0].dps;
+    };
+    const plain = poison({});
+    expect(plain).toBeGreaterThan(0);
+    expect(poison({ clean: 1 }) / plain).toBeCloseTo(PERKS.clean.step, 1);
+  });
+
+  it('the Tide mends it, and Rending Light holds the mending off', () => {
+    const mended = (classId: ClassId, perks: Record<string, number>) => {
+      const g = after(classId);
+      const c = hero(g);
+      c.perks = perks;
+      // No skills that press it on their own.
+      c.skills = [];
+      const e = standoff(g, 3);
+      runUntil(g, () => e.phase === 3, 30);
+      const stats = statsAt(g);
+      // Hits too small to matter, so only the mending moves its health.
+      (stats as { power: number }).power = 1;
+      const at = e.hp;
+      runUntil(g, () => false, 5);
+      return e.hp - at;
+    };
+    expect(mended('knight', {})).toBeGreaterThan(0);
+    expect(mended('knight', { rending: 1 })).toBeLessThan(0);
+  });
+
+  it('the Weighing tips the climber’s stats; Steady Heart blunts it and Unweighed ends it', () => {
+    const power = (perks: Record<string, number>) => {
+      const g = after();
+      const c = hero(g);
+      c.perks = perks;
+      c.points = { health: 10, armor: 10, power: 50, speed: 9, wisdom: 0, luck: 0 };
+      const e = standoff(g, 4);
+      runUntil(g, () => e.phase === 4, 30);
+      return { now: statsAt(g).power, plain: heroStats(c).power, weighed: heroStats(c, 'weighing').power };
+    };
+    const none = power({});
+    expect(none.now).toBe(none.weighed);
+    expect(none.weighed).not.toBe(none.plain);
+    const steady = power({ steady: 2 });
+    expect(steady.now).toBeCloseTo(steady.plain + (steady.weighed - steady.plain) * (1 - 2 * PERKS.steady.step));
+    const un = power({ unweighed: 1 });
+    expect(un.now).toBe(un.plain);
+  });
+
+  it('the Echo lands every blow twice, softer with Stillness', () => {
+    const blows = (perks: Record<string, number>) => {
+      const g = after();
+      hero(g).perks = perks;
+      hero(g).skills = [];
+      const e = standoff(g, 5);
+      runUntil(g, () => e.phase === 5, 30);
+      const hurts: number[] = [];
+      let seen = g.run!.heroHurtSeq;
+      for (let t = 0; t < 12; t += 0.05) {
+        step(g, 0.05);
+        if (g.run!.heroHurtSeq !== seen) {
+          seen = g.run!.heroHurtSeq;
+          hurts.push(g.run!.lastHit!.damage);
+        }
+      }
+      return { attacks: g.run!.enemyAttackSeq, hurts };
+    };
+    const plain = blows({});
+    // Swings come in pairs: a blow, and its smaller echo.
+    expect(plain.hurts.length).toBeGreaterThanOrEqual(4);
+    const still = blows({ stillness: 1 });
+    const echoes = (xs: number[]) => {
+      const sorted = [...xs].sort((a, b) => a - b);
+      const half = Math.floor(sorted.length / 2);
+      const mean = (ys: number[]) => ys.reduce((a, b) => a + b, 0) / ys.length;
+      return mean(sorted.slice(0, half)) / mean(sorted.slice(-half));
+    };
+    expect(echoes(still.hurts)).toBeLessThan(echoes(plain.hurts) * 0.75);
+  });
+
+  it('keeps its own enrage clock, which Patience holds off', () => {
+    const rages = (perks: Record<string, number>, age: number) => {
+      const g = after();
+      hero(g).perks = perks;
+      const e = standoff(g, 1);
+      e.age = age;
+      e.timer = 0.01;
+      runUntil(g, (x) => x.run!.enemyAttackSeq > 0, 20);
+      return e.rage ?? 0;
+    };
+    expect(rages({}, FINAL_ENRAGE - 5)).toBe(0);
+    expect(rages({}, FINAL_ENRAGE + 1)).toBe(1);
+    expect(rages({ patience: 5 }, FINAL_ENRAGE + 1)).toBe(0);
+  });
+
+  it('Last Vigil saves the climber once a room', () => {
+    const g = after();
+    hero(g).perks = { vigil: 1 };
+    hero(g).skills = [];
+    const e = standoff(g, 2);
+    g.run!.hp = 5;
+    g.run!.lastStand = true;
+    e.timer = 0.01;
+    runUntil(g, (x) => x.run!.enemyAttackSeq > 0, 20);
+    expect(g.run!.phase).toBe('fight');
+    expect(g.run!.vigil).toBe(true);
+    expect(g.run!.safe).toBeGreaterThan(0);
+    // The second time it does not.
+    g.run!.safe = 0;
+    g.run!.hp = 1;
+    g.run!.poison = null;
+    e.timer = 0.01;
+    runUntil(g, (x) => x.run!.phase !== 'fight', 20);
+    expect(g.run!.phase).toBe('dead');
+  });
+});
+
+describe('forecasting an attempt', () => {
+  it('plays it like a climb: depth is the room of the fight plus the share of its health taken', () => {
+    const g = after();
+    const tally = simulate(g.save, { towerId: SUMMIT.id, climbs: 4 });
+    const f = summarize(tally);
+    expect(f.totalRooms).toBe(2);
+    expect(f.depth).toBeGreaterThanOrEqual(1);
+    expect(f.depth).toBeLessThanOrEqual(3);
+    // The real save is not touched, and the same dice give the same attempts.
+    expect(g.save.towers[SUMMIT.id].attempts).toBeUndefined();
+    expect(simulate(g.save, { towerId: SUMMIT.id, climbs: 4 }).each).toEqual(tally.each);
+    // A real attempt on the same dice ends where the forecast's did.
+    const real: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
+    real.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
+    real.save.autoClimb = false;
+    enterTower(real, SUMMIT.id);
+    beginClimb(real);
+    runUntil(real, (x) => x.run!.phase === 'dead' || x.run!.phase === 'victory', 1800);
+    const share = real.run!.phase === 'victory' ? 1 : 1 - Math.max(0, real.run!.enemy!.hp) / real.run!.enemy!.maxHp;
+    if (real.run!.phase === 'dead') expect(tally.each![0][1]).toBeCloseTo(1 + Math.min(0.99, share), 5);
+    else expect(tally.each![0][1]).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a full tree takes more of its health than none', () => {
+    const none = after();
+    const all = after();
+    hero(all).perks = full();
+    const a = summarize(simulate(none.save, { towerId: SUMMIT.id, climbs: 6 }));
+    const b = summarize(simulate(all.save, { towerId: SUMMIT.id, climbs: 6 }));
+    expect(b.depth).toBeGreaterThan(a.depth);
+  });
+});

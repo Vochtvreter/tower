@@ -15,6 +15,8 @@ import {
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
+  STAGES,
+  SUMMIT,
   TOWER_MATS,
   TOWER_ORDER,
   alterationsOf,
@@ -121,7 +123,10 @@ describe('every skill', () => {
 
 describe('every tower', () => {
   it('is in the order, opened by the tower before it', () => {
-    expect([...TOWER_ORDER].sort()).toEqual(Object.keys(TOWERS).sort());
+    // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
+    expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());
+    expect(STAGES).toEqual([...TOWER_ORDER, SUMMIT.id]);
+    expect(SUMMIT.requires).toBe(TOWER_ORDER[TOWER_ORDER.length - 1]);
     TOWER_ORDER.forEach((id, i) => {
       expect(TOWERS[id].id).toBe(id);
       expect(TOWERS[id].requires, id).toBe(i === 0 ? undefined : TOWER_ORDER[i - 1]);

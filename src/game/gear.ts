@@ -469,7 +469,9 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   const floors = TOWERS[run.towerId].floors.length;
   // Luck makes commons and rares come more often (not the boss's drop, nor the rare's pity).
   const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck'));
-  if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
+  // A hunt brings trophies in place of common materials (perks.md, P11); rares and boss drops still drop.
+  if (run.hunt) void 0;
+  else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
   else if (rand(g) < w / DROP_COMMON) add(common, 1);
   if (rare) {
     c.dry[type] = (c.dry[type] ?? 0) + 1;

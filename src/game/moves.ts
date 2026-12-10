@@ -9,6 +9,7 @@ import type { CooldownSkillId } from './data';
 import type { ActKind, Character, Enemy, Game, HeroStats, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
+import { perkVs } from './perks';
 import { skillCooldown } from './stats';
 import { healHero, pushAct, pushFx, pushLog } from './run';
 import { addBurn, chill, echoLater, heroDeals, stunFor } from './combat';
@@ -171,11 +172,13 @@ export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   // Quickened Ink: for a while after a star falls, the other spells come back sooner.
   const quick = (run.quick ?? 0) > 0;
   if (quick) run.quick = Math.max(0, run.quick! - dt);
+  // Hexbreaker (the Hunt): against the tainted, skills come back sooner.
+  const edge = perkVs(c, run.enemy).quick;
   for (const id of c.skills) {
     const skill = SKILLS[id];
     if (skill.kind !== 'cooldown') continue;
     const full = skillCooldown(stats, id);
-    const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt * (quick && id !== 'meteor' ? 1 + n.quicken : 1));
+    const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt * (quick && id !== 'meteor' ? 1 + n.quicken : 1) * edge);
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
     // A save can name a timed skill this code does not know: it counts down and never fires.

@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, GEAR_LINES, LEVEL_CAP, MAT_NAME, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -23,8 +23,9 @@ import { maxRank } from './gear';
  * 15: the rift (speed is earned with warps; `RIFT_SINCE`).
  * 16: the rift craves only what is spare and rests after a craving (`SPARE_SINCE`).
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
+ * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
 export const RIFT_SINCE = 15;
 /** The version from which the rift craves only what the gear can spare, and its places rest. */
@@ -71,7 +72,7 @@ export function newSave(seed = 12345): Save {
     autoClimb: true,
     climbs: [],
   };
-  for (const id of TOWER_ORDER) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
+  for (const id of STAGES) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
   for (const id of CLASS_IDS) {
     save.chars[id] = newCharacter(id);
     save.chars[id].rift.seed = riftSeed(save.seed, id);
@@ -111,6 +112,10 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
   c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
   c.dry = counts(c.dry, () => true);
+  // The Hunt: trophies of kinds this game knows, and each perk's rank within its top.
+  c.trophies = counts(c.trophies, (id) => id in TROPHIES);
+  const perks = (isObject(c.perks) ? c.perks : {}) as Record<string, unknown>;
+  c.perks = Object.fromEntries(PERK_IDS.map((id) => [id, Math.min(PERKS[id].max, count(perks[id], 0))]).filter(([, r]) => (r as number) > 0));
   // Skill ranks: only the class's five, from 2 up to the highest (rank 1 is not written down).
   const skillRanks = (isObject(c.skillRanks) ? c.skillRanks : {}) as Record<string, unknown>;
   c.skillRanks = Object.fromEntries(CLASS_SKILLS[classId].map((id) => [id, Math.min(SKILL_MAX_RANK, count(skillRanks[id], 1))]).filter(([, r]) => (r as number) > 1));
@@ -188,11 +193,21 @@ export function migrateSave(raw: unknown): Save | null {
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
-  for (const id of TOWER_ORDER) {
+  for (const id of STAGES) {
     const t = save.towers[id] as Partial<TowerProgress> | undefined;
     save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };
+    // The summit keeps the attempts on the final boss and the best of them.
+    if (id === SUMMIT.id && isObject(t) && count(t.attempts, 0) > 0) {
+      const share = typeof t.share === 'number' && Number.isFinite(t.share) ? Math.min(1, Math.max(0, t.share)) : 0;
+      Object.assign(save.towers[id], { attempts: count(t.attempts, 0), share, phase: Math.min(FINAL_PHASES.length, count(t.phase, 1)) });
+    }
   }
-  if (!TOWERS[save.towerId]) save.towerId = TOWER_ORDER[0];
+  // The hunt is chosen tower by tower, and only in towers that are cleared.
+  const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(save.hunt) && save.hunt[id] === true && save.towers[id].cleared).map((id) => [id, true]));
+  if (Object.keys(hunt).length) save.hunt = hunt;
+  else delete save.hunt;
+  // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
+  if (!TOWER_ORDER.includes(save.towerId)) save.towerId = TOWER_ORDER[0];
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
   const c = save.classId ? save.chars[save.classId] : null;

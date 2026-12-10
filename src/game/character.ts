@@ -79,6 +79,8 @@ export function newCharacter(classId: ClassId): Character {
     tiers: { weapon: 0, offhand: 0, armor: 0 },
     mats: {},
     dry: {},
+    perks: {},
+    trophies: {},
     rift: newRift(riftSeed(0, classId)),
   };
 }
