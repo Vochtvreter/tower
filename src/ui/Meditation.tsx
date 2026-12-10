@@ -968,7 +968,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                     {r.bought ? (
                       <span />
                     ) : r.wait === null ? (
-                      <span class="med-wait never">needs {r.need}</span>
+                      <span class="med-wait never">{r.need}</span>
                     ) : r.wait <= 0 ? (
                       <span class="med-wait now">
                         <i class="clock" />

@@ -36,7 +36,8 @@ export function SpeedControl() {
   const running = r.running !== null;
   return (
     <div class={`speed ${running ? 'warped' : ''}`}>
-      <div class="seg" role="group" aria-label="Game speed">
+      {/* The speeds show only while a warp runs: the rest of the time there is one speed and nothing to pick (docs/ui-audit.md, N5). */}
+      {running && <div class="seg" role="group" aria-label="Game speed">
         {SPEEDS.map((n) => {
           const problem = speedProblem(c, n);
           return (
@@ -54,7 +55,7 @@ export function SpeedControl() {
             </button>
           );
         })}
-      </div>
+      </div>}
       {running ? (
         <WarpLeft />
       ) : r.warps > 0 ? (

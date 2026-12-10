@@ -33,8 +33,7 @@ function Hud() {
         <span>TOWER</span>
       </div>
       <div class="hud-title">
-        Tower {tower.numeral} · {tower.name}
-        <span class="hud-run">{game.save.runCount > 0 ? `Run ${game.save.runCount}` : 'First climb'}</span>
+        {tower.numeral ? `Tower ${tower.numeral} · ${tower.name}` : tower.name}
       </div>
       <div class="hud-right">
         <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
@@ -119,7 +118,7 @@ export function MainScreen() {
           </div>
           <nav class="camera" aria-label="Camera">
             <button type="button" class={cam === 'tower' ? 'on' : ''} aria-pressed={cam === 'tower'} onClick={() => setCamera('tower')}>
-              Tower
+              Map
             </button>
             <button type="button" class={cam === 'room' ? 'on' : ''} aria-pressed={cam === 'room'} onClick={() => setCamera('room')}>
               Room

@@ -4,12 +4,12 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
+import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
-import { act, game, tipProps, ui, viewUpgrades } from '../store';
+import { act, game, go, tipProps, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, fmt } from './common';
 import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
@@ -43,6 +43,11 @@ function droppedBy(mat: string): string[] {
   return Object.entries(DROPS)
     .filter(([, drops]) => drops.includes(mat))
     .map(([type]) => ENEMIES[type]?.name ?? type);
+}
+
+/** The tower a material drops in, by name. */
+function towerOf(mat: string): string {
+  return TOWERS[matInfo(mat)?.towerId ?? '']?.name ?? 'a tower';
 }
 
 /** A piece's name and its word in a sentence. */
@@ -107,7 +112,7 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const can = canPay(c, next.band, line.role);
   const rareCan = canPay(c, next.band, 'rare');
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' three for one.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' ${UP_PAY} for one. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
       <MatIcon mat={next.mat} size={24} />
       <span class={can < next.n ? 'short' : ''}>
         {fmt(can)}/{fmt(next.n)}
@@ -226,7 +231,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">
-          <span class="fs20">
+          <span class="fs20" {...tipProps('Tiers', `A tier is a look, in the room too. Its lines stop at the tier's top rank: the boss drops of the tower whose band comes next raise the ${def.short} and open more. Pick a tier to see it.`)}>
             <span class="dim">Tier</span> {name(prog.tier)}
           </span>
           <div class="upg-looks">
@@ -253,9 +258,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
             <span class="dim fs15 nowrap">{prog.text}</span>
           </div>
-          <span class="dim fs15">
-            A tier is a look, in the room too. Its lines stop at the tier's top rank: the boss drops of the tower whose band comes next raise the {def.short} and open more. Pick a tier to see it.
-          </span>
         </div>
       </section>
       <div class="upg-col upg-gap10 upg-min0">
@@ -264,15 +266,23 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           {mats.map((m) => {
             const info = matInfo(m);
             return (
-              <span key={m} class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}>
+              // Where it drops is the next question after a cost that is short: the tower is named, and a click goes to the Towers screen (docs/ui-audit.md, A3).
+              <button
+                type="button"
+                key={m}
+                class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
+                data-track="mat-source"
+                onClick={() => info?.towerId !== here && go('towers')}
+                {...tipProps(MAT_NAME[m] ?? m, `Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
+              >
                 <MatIcon mat={m} size={30} />
                 <span class="upg-col upg-min0">
                   <span class="fs19">
                     {fmt(c.mats[m] ?? 0)} <span class="dim fs16">{MAT_NAME[m]}</span>
                   </span>
-                  <span class="dim fs14 clip">{droppedBy(m).join(', ')}</span>
+                  <span class="dim fs14 clip">{info?.towerId === here ? 'drops here' : towerOf(m)}</span>
                 </span>
-              </span>
+              </button>
             );
           })}
           <span class="row upg-gap6 fs19 ml-auto">
