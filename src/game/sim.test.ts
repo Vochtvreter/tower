@@ -66,6 +66,8 @@ import {
   totalRooms,
   allocate,
   bandOf,
+  bandOwned,
+  bandRanks,
   bandTop,
   bandsOpen,
   buyRank,
@@ -374,6 +376,20 @@ describe('gear', () => {
     expect(grow(true)).toBeLessThan(grow(false));
   });
 
+  it('says how much of a band a climber owns, over every line', () => {
+    const g = newGame(1);
+    chooseClass(g, 'knight');
+    const c = hero(g);
+    expect(bandOwned(c, 1)).toBe(0);
+    const lines = GEAR_LINES.knight;
+    c.ranks = { [lines[0].id]: bandTop(1) + 1 };
+    expect(bandOwned(c, 1)).toBeCloseTo(1 / lines.length);
+    expect(bandOwned(c, 2)).toBeCloseTo(1 / (lines.length * bandRanks(2)));
+    c.ranks = Object.fromEntries(lines.map((l) => [l.id, bandTop(2)]));
+    expect(bandOwned(c, 2)).toBe(1);
+    expect(bandOwned(c, 3)).toBe(0);
+  });
+
   it('gives something that shows with every rank of every line', () => {
     for (const classId of CLASS_IDS) {
       const c = hero(atGate(classId));
@@ -614,7 +630,7 @@ describe('gear', () => {
     const facing = lineOf('knight', 'facing')!;
     const before = { edge: lineAt(c, edge, 4).stats.power!, facing: lineAt(c, facing, 4).stats.armor! };
     expect(tierMult(c, 'weapon')).toBe(1);
-    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_BOSS} Bell Glyph`));
+    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_BOSS === 1 ? 'a' : TIER_BOSS} Bell Glyph`));
     expect(tierUp(g, 'weapon')).toBe(false);
     c.mats.glyph = TIER_BOSS - 1;
     expect(tierUp(g, 'weapon')).toBe(false);

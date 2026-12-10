@@ -151,11 +151,11 @@ you shop.
   from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
   climber wears it. A piece's lines stop at the top of its tier's band (a
   plain piece's at rank 5, the Spire's band). To go on, raise the piece to
-  its next tier with two of the boss drops of the tower whose band it has
-  finished (two Bell Glyphs for Tempered, which opens ranks 6 to 10, and so
+  its next tier with the boss drop of the tower whose band it has
+  finished (a Bell Glyph for Tempered, which opens ranks 6 to 10, and so
   on; the last tier opens the ranks past every band). One boss drop comes
-  with each clear, so a tower's boss is farmed a few times before all three
-  pieces move on. Each tier also makes everything the piece's lines give 10%
+  with each clear, so the first clear raises one piece and the boss is
+  beaten twice more before all three move on. Each tier also makes everything the piece's lines give 10%
   bigger.
 - **Materials.** Every monster drops its own: commons on about one kill in
   four (elites drop three), more often the higher the floor. One monster in
@@ -341,8 +341,8 @@ two floors of every tower grow more gently still, so the top of a tower is a
 slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in three, the Beacon in five, the
-Ziggurat in ten and the Needle in fifteen and a half, some thirty-five hours
+about an hour and three quarters, the Fangs in three, the Beacon in five, the
+Ziggurat in nine and a half and the Needle in fifteen and a half, some thirty-five hours
 of climbing in all, about the same for both classes. Past the second tower
 enemies and rewards both grow more gently per floor (`LATE_KNEE` in
 `src/game/data/enemies.ts`), so gear bands and levels can keep up, and each

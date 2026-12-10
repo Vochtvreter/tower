@@ -667,3 +667,24 @@ with S2, not after it.
   (`ISSUES.md`). Knight 116, 209, 306, 591, 962 minutes (36.4 h),
   Spellwright 124, 178, 316, 592, 858 (34.5 h). The first ten minutes
   (R1) are about where they were.
+- 2026-12-10: boss farms shortened (the owner's call: one fight repeated
+  for up to two hours is not fun, with the condition that a tier must not
+  let the next band be bought at once). A tier costs one boss drop, not two
+  (`TIER_BOSS`): the clear raises a piece and two more kills the other
+  two. Farms are 11, 15, 34 and 43 minutes for the Knight in towers I to IV
+  (21, 28, 86 and 101 before) and 17, 18, 22 and 42 for the Spellwright
+  (30, 40, 69 and 95). Climbers reach the next tower weaker without the
+  farm's experience and gold, so the Beacon's and the Needle's first
+  floors are lower (`open` 3 and 1.5), the Needle pays a little more
+  experience (0.37), the Beacon's bands cost less gold, and three bands
+  are re-pinned. `npm run balance`, 12 seeds: **no rule fails** (one did,
+  the Knight's Beacon wall: its biggest floor is 30% now), 14 warnings;
+  Knight 106, 194, 288, 547, 937 minutes (34.5 h), Spellwright 112, 163,
+  302, 594, 866 (34.0 h); on 48 seeds 35.3 and 34.2 hours; levels a tower
+  5, 6, 5, 7, 5 and 5, 6, 5, 9, 5. On leaving a tower the bot owns 0% to
+  4% of the next band, 17% of the Beacon's, and every band is bought out
+  at about its tower's clear; `RULES.aheadShare` (25%) and
+  `RULES.farmMinutes` (60) hold both (`ISSUES.md`, "Boss farms: what is
+  left"). The numbers were first found in this spec's own session (commit
+  da80c77, never merged) and hold on the day's `main`. The calendar was
+  not run again.
