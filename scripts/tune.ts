@@ -1,82 +1,45 @@
-// The tuning suite's measuring side (docs/tuning-suite.md): plays the Upgrades
-// rework with a tuning set laid over the game's dials and the design's, from
-// the start or from a saved starting point, and reduces each journey to the
-// figures the sweeps and the outlier finder read. Run by scripts/tune.cjs.
-import { DIALS, matchDials } from '../src/game/tuning';
-import { overrideBotPicks } from '../src/game/bot';
-import type { StatId } from '../src/game/types';
+// The tuning suite's measuring side (docs/tuning-suite.md): the game's own
+// balance bot plays a journey with a tuning set laid over the game's dials,
+// from the start or from a saved starting point, and each journey is reduced
+// to the figures the sweeps and the outlier finder read. Run by scripts/tune.cjs.
+import { DIALS, applyTuning, matchDials, resetTuning } from '../src/game/tuning';
+import { overrideBotOrder, overrideBotSkills } from '../src/game/bot';
+import { journeyFrom } from '../src/game/progression';
+import { TOWER_ORDER } from '../src/game/data';
+import { chooseClass, enterTower, newGame } from '../src/game/sim';
 import type { SkillId } from '../src/game/data';
-import type { Tuning, TuningValue } from '../src/game/tuning';
-import { DEFAULT, journey, watchSteps } from './rework-sim';
-import type { Design } from './rework-sim';
-import type { ClassId, Enemy, Game } from '../src/game/types';
+import type { Tuning } from '../src/game/tuning';
+import type { ClassId, Enemy, Game, Save, StatId } from '../src/game/types';
 
-/** A tuning set as the scripts take it: game dial ids (or patterns) and `rework.<field path>` ids for the design. */
-export type TuneSet = Record<string, TuningValue>;
+/** A tuning set as the scripts take it: game dial ids or patterns, each a number, `{x}` or `{add}`. */
+export type TuneSet = Tuning;
 
-/** How the climber plays while measuring (not a dial; never shipped): rework `mode`, `meditate` and the like. */
-export type Lens = Partial<Pick<Design, 'mode' | 'stuck' | 'farmFor' | 'farmCap' | 'meditate' | 'meditateEvery' | 'meditateScale'>> & {
+/** How the bot plays while measuring (not a dial; never shipped). */
+export interface Lens {
   /** The bot's point order per class and tower, laid over `ORDER` in bot.ts: {"knight":{"ziggurat":["power","health"]}}. */
   order?: Partial<Record<ClassId, Record<string, StatId[]>>>;
-  /** The bot's skill picks per class and tower (or "*" for every tower), laid over `BOT_PICKS`: {"spellwright":{"*":["ward","frost"]}}. */
-  picks?: Partial<Record<ClassId, Record<string, SkillId[]>>>;
-};
-
-/** The design's numeric fields, as dial ids with their defaults (`rework.KbClass.knight.3`). */
-export function reworkDials(): { id: string; family: string; def: number }[] {
-  const out: { id: string; family: string; def: number }[] = [];
-  const walk = (v: unknown, path: string) => {
-    if (typeof v === 'number') out.push({ id: `rework.${path}`, family: 'rework', def: v });
-    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
-  };
-  walk(DEFAULT, '');
-  return out;
+  /** The order the bot buys skill ranks and alterations in, per class, in place of `BOT_SKILLS`: {"spellwright":["ward","frost"]}. */
+  skills?: Partial<Record<ClassId, SkillId[]>>;
 }
 
-/** Every dial, the game's and the design's. */
+/** Every dial, or those matching a pattern. */
 export function listDials(pattern?: string): { id: string; family: string; def: number }[] {
-  const game = (pattern ? matchDials(pattern) : DIALS).map((d) => ({ id: d.id, family: d.family, def: d.def }));
-  const rework = reworkDials();
-  if (!pattern) return [...game, ...rework];
-  const re = new RegExp(`^${pattern.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-  return [...game, ...rework.filter((d) => re.test(d.id))];
-}
-
-function setPath(obj: Record<string, unknown>, path: string[], v: TuningValue, id: string) {
-  let o = obj;
-  for (const k of path.slice(0, -1)) {
-    if (o[k] === undefined || typeof o[k] !== 'object') o[k] = {};
-    o = o[k] as Record<string, unknown>;
-  }
-  const last = path[path.length - 1];
-  const was = o[last];
-  if (typeof v === 'number') o[last] = v;
-  else if (typeof was !== 'number') throw new Error(`"${id}" has no default to scale; give a number`);
-  else o[last] = 'x' in v ? was * v.x : was + v.add;
-}
-
-/** Split a tuning set into the game's dials and the design (a copy of `DEFAULT` with the `rework.` ids set). */
-export function splitSet(set: TuneSet): { tuning: Tuning; design: Design } {
-  const tuning: Tuning = {};
-  const design = JSON.parse(JSON.stringify(DEFAULT)) as Design;
-  for (const [id, v] of Object.entries(set)) {
-    if (id.startsWith('rework.')) setPath(design as unknown as Record<string, unknown>, id.slice(7).split('.'), v, id);
-    else tuning[id] = v;
-  }
-  return { tuning, design };
+  return (pattern ? matchDials(pattern) : DIALS).map((d) => ({ id: d.id, family: d.family, def: d.def }));
 }
 
 export interface LegFigures {
   towerId: string;
   cleared: boolean;
+  /** Game minutes in the tower, the boss farm after the clear included, and the farm's alone. */
   minutes: number;
+  farm: number;
   levelStart: number;
   level: number;
   xp: number;
   runs: number;
   quiet: number;
   dry: number;
-  /** Minutes spent on each floor (the floor's share of the climb times its minutes). */
+  /** Minutes spent on each floor up to the clear (the boss farm is no floor's). */
   floors: number[];
   /** Falls by "floor:enemy". */
   deaths: Record<string, number>;
@@ -171,34 +134,67 @@ export interface PlayJob {
   lens?: Lens;
   /** Start from this save and play only these towers. */
   from?: { save: string; towers: string[] };
+  /** Play only these towers from the start (default: all of them). */
+  towers?: string[];
+  /** Keep the save at the door of every tower after the first (`JourneyFigures.saves`). */
   keepSaves?: boolean;
   /** Watch every fight and tally it by tower and monster (`JourneyFigures.fights`). */
   probe?: boolean;
 }
 
-/** Play one journey and keep the figures the suite reads. */
+/** Tallies each tower's experience and falls from the climbs' results, one step at a time. */
+function climbWatch() {
+  const xp: Record<string, number> = {};
+  const deaths: Record<string, Record<string, number>> = {};
+  let last: unknown = null;
+  const watch = (g: Game) => {
+    const result = g.run?.result;
+    if (!result || result === last) return;
+    last = result;
+    const towerId = g.run!.towerId;
+    xp[towerId] = (xp[towerId] ?? 0) + result.xp;
+    if (result.outcome !== 'fell') return;
+    const key = `${result.floor}:${result.lastHit?.enemy ?? '?'}`;
+    const d = (deaths[towerId] ??= {});
+    d[key] = (d[key] ?? 0) + 1;
+  };
+  return { xp, deaths, watch };
+}
+
+/** Play one journey and keep the figures the suite reads. The dials and the bot are put back after. */
 export function play(job: PlayJob): JourneyFigures {
-  const { tuning, design } = splitSet(job.set ?? {});
   const probe = job.probe ? fightProbe() : null;
-  watchSteps(probe ? probe.watch : null);
-  const { order, picks, ...lens } = job.lens ?? {};
-  // A lens's orders go over the design's own (REWORK_ORDER), which go over the game bot's.
-  if (order) for (const [c, towers] of Object.entries(order)) design.order = { ...design.order, [c]: { ...design.order?.[c as ClassId], ...towers } };
-  overrideBotPicks(picks ?? null);
-  const r = journey(job.classId, job.seed, { ...design, ...lens, tuning, knockout: false, farm: false, keepSaves: job.keepSaves, from: job.from }) as {
-    legs: { towerId: string; cleared: boolean; minutes: number; levelStart: number; level: number; xp: number; runs: number; quiet: number; dry: number; steps: number[]; deaths: Record<string, number>; stats: Record<string, number> }[];
-    saves?: string[];
-  };
-  return {
-    classId: job.classId,
-    seed: job.seed,
-    legs: r.legs.map((l) => ({
-      towerId: l.towerId, cleared: l.cleared, minutes: l.minutes, levelStart: l.levelStart, level: l.level, xp: l.xp, runs: l.runs, quiet: l.quiet, dry: l.dry,
-      floors: l.steps.map((s) => s * l.minutes), deaths: l.deaths, stats: l.stats,
-    })),
-    saves: r.saves,
-    fights: probe?.tally,
-  };
+  const climbs = climbWatch();
+  applyTuning(job.set ?? {});
+  overrideBotOrder(job.lens?.order ?? null);
+  overrideBotSkills(job.lens?.skills ?? null);
+  try {
+    let g: Game;
+    if (job.from) g = { save: JSON.parse(job.from.save) as Save, run: null };
+    else {
+      g = newGame(job.seed);
+      chooseClass(g, job.classId);
+      enterTower(g);
+    }
+    const j = journeyFrom(g, job.classId, job.seed, job.from?.towers ?? job.towers ?? TOWER_ORDER, (at) => {
+      climbs.watch(at);
+      probe?.watch(at);
+    });
+    return {
+      classId: job.classId,
+      seed: job.seed,
+      legs: j.legs.map((l) => ({
+        towerId: l.towerId, cleared: l.cleared, minutes: l.minutes, farm: l.farm, levelStart: l.levelStart, level: l.level, xp: climbs.xp[l.towerId] ?? 0, runs: l.runs, quiet: l.quiet, dry: l.dry,
+        floors: l.steps.map((s) => s * (l.minutes - l.farm)), deaths: climbs.deaths[l.towerId] ?? {}, stats: l.stats,
+      })),
+      saves: job.keepSaves ? j.entries.slice(1).map((e) => e.save) : undefined,
+      fights: probe?.tally,
+    };
+  } finally {
+    resetTuning();
+    overrideBotOrder(null);
+    overrideBotSkills(null);
+  }
 }
 
 export { CLASS_IDS, TOWER_ORDER } from '../src/game/data';
