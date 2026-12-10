@@ -708,3 +708,12 @@ progress logs list what was guessed. What is open:
   top of the Needle; no face-off, no Blood Moon hand-off.
 - Meditation does not weigh perks or know the boss as a goal, and the
   dials page does not list the perk tree or the phases as figures.
+
+## A wide monster stands over its own name plate as it arrives (UI audit, A8)
+
+Seen 2026-12-10 on a new game's first fight: the Gloom Slime's figure covers
+the left half of its plate ("OM SLIME 89") until its first flinch. The plate
+is DOM inside the scene and the figure is painted on the canvas above it, so
+the plate cannot simply be raised over the figure. Either give wide monsters
+a higher plate in their look (`plate` in `render/looks.ts`), or check the
+slime's entrance clip, which stretches it taller than its box.

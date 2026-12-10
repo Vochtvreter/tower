@@ -238,6 +238,8 @@ export const ui = {
     view: 'list' | 'path' | 'tree';
     /** The step picked on the tree, said in full. */
     pick: number | null;
+    /** The list also shows the rows with no significant impact (folded into one line otherwise). */
+    flat?: boolean;
   } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,

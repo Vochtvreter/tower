@@ -96,7 +96,7 @@ async function scenario(browser, name, camera, opts = {}) {
   if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: camera === 'tower' ? 'Tower' : 'Room', exact: true }).click();
+  await page.getByRole('button', { name: camera === 'tower' ? 'Map' : 'Room', exact: true }).click();
   // The Upgrades window open over a running climb.
   if (camera === 'upgrades') {
     await page.getByRole('button', { name: /^Upgrades\s*\d*$/ }).click();

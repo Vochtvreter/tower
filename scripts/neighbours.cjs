@@ -86,7 +86,7 @@ async function openGame(browser, state) {
   if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: state.startsWith('tower') ? 'Tower' : 'Room', exact: true }).click();
+  await page.getByRole('button', { name: state.startsWith('tower') ? 'Map' : 'Room', exact: true }).click();
   if (state === 'upgrades') {
     await page.getByRole('button', { name: /^Upgrades\s*\d*$/ }).click();
     await page.getByRole('dialog', { name: 'Upgrades' }).waitFor();

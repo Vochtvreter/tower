@@ -682,6 +682,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climb's number), since both copy the save often. Depth is in rooms, as
   forecasts count it (`runDepth`), so the chart can set the forecast beside
   past climbs.
+- Words on screen (the owner's rule, `docs/ui-audit.md`, second pass): as
+  little standing text as will do. A sentence read once (what a setting or a
+  rule does, how a page works) goes in a tip on the thing it explains, and a
+  sentence that repeats what a picture shows goes. Before adding a caption,
+  ask whether an icon, a bar or a tip says it. The Hunt's perks and the final
+  boss's phases share their icons (`src/ui/huntArt.ts`), and the boss's
+  health is drawn the same way wherever it shows (`.boss-bar`: the fight's
+  plate, the result card, the Towers screen's card).
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
