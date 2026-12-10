@@ -1,4 +1,5 @@
 /** Tests for wisdom and luck (docs/wisdom-luck.md): the curve, what they add in a climb, and the save. */
+import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
 import { LUCK_MAX, WISDOM_MAX } from './data';
 import { forecast } from './forecast';
@@ -59,8 +60,7 @@ describe('wisdom and luck', () => {
 
   it('a save from before them gets none', () => {
     const g = atGate(4);
-    const raw = JSON.parse(JSON.stringify(g.save));
-    raw.version = 12;
+    const raw = sharedSave(g.save, 12);
     raw.chars.knight.points = { health: 1, armor: 0, power: 2, speed: 0 };
     const read = migrateSave(raw)!;
     expect(read.version).toBe(SAVE_VERSION);

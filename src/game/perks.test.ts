@@ -1,3 +1,4 @@
+import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TAINT_EVERY, TOWERS, TOWER_ORDER, TROPHIES } from './data';
 import type { EnemyType, PerkId } from './data';
@@ -33,7 +34,7 @@ import type { ClassId, Enemy, Game } from './types';
 function cleared(towerId = 'crooked', classId: ClassId = 'knight', seed = 7): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) g.save.towers[id].cleared = true;
+  for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
   const c = hero(g);
   c.level = 60;
   c.points = { health: 20, armor: 10, power: 19, speed: 10, wisdom: 0, luck: 0 };
@@ -169,13 +170,13 @@ describe('the tree', () => {
     for (const [type, n] of price.trophies) c.trophies[type] = n + 1;
     c.trophies.slime = 9;
     expect(perkProblem(g, 'eye')).toMatch(/gold/);
-    g.save.gold = price.gold + 5;
+    hero(g).gold = price.gold + 5;
     expect(perkProblem(g, 'eye')).toBeNull();
     const before = c.perks;
     expect(buyPerk(g, 'eye')).toBe(true);
     expect(c.perks).not.toBe(before);
     expect(c.perks.eye).toBe(1);
-    expect(g.save.gold).toBe(5);
+    expect(hero(g).gold).toBe(5);
     for (const [type] of price.trophies) expect(c.trophies[type]).toBe(1);
     expect(c.trophies.slime).toBe(9);
     expect(perkProblem(g, 'eye')).toMatch(/as high as it goes/);
@@ -252,8 +253,7 @@ describe('saves', () => {
   it('a save from before the Hunt gains empty perks, trophies and the summit', () => {
     const g = newGame(3);
     chooseClass(g, 'knight');
-    const old = JSON.parse(JSON.stringify(g.save)) as Record<string, unknown> & { chars: Record<string, Record<string, unknown>>; towers: Record<string, unknown> };
-    old.version = SAVE_VERSION - 1;
+    const old = sharedSave(g.save, 17) as Record<string, unknown> & { chars: Record<string, Record<string, unknown>>; towers: Record<string, unknown> };
     delete old.towers[SUMMIT.id];
     for (const c of Object.values(old.chars)) {
       delete c.perks;
@@ -263,7 +263,7 @@ describe('saves', () => {
     expect(read.version).toBe(SAVE_VERSION);
     expect(read.chars.knight.perks).toEqual({});
     expect(read.chars.knight.trophies).toEqual({});
-    expect(read.towers[SUMMIT.id]).toEqual({ best: 0, cleared: false, lastDeath: null });
+    expect(read.chars.knight.towers[SUMMIT.id]).toEqual({ best: 0, cleared: false, lastDeath: null });
     // A second read changes nothing.
     expect(migrateSave(JSON.parse(JSON.stringify(read)))).toEqual(read);
   });
@@ -273,12 +273,12 @@ describe('saves', () => {
     const c = hero(g);
     c.perks = { bane: 99, nope: 3, eye: -2 };
     c.trophies = { bat: 4.7, dragon: 9 };
-    g.save.hunt = { crooked: true, summit: true, nope: true };
-    g.save.towerId = SUMMIT.id;
+    hero(g).hunt = { crooked: true, summit: true, nope: true };
+    hero(g).towerId = SUMMIT.id;
     const read = migrateSave(JSON.parse(JSON.stringify(g.save)))!;
     expect(read.chars.knight.perks).toEqual({ bane: PERKS.bane.max });
     expect(read.chars.knight.trophies).toEqual({ bat: 4 });
-    expect(read.hunt).toEqual({ crooked: true });
-    expect(read.towerId).toBe(TOWER_ORDER[0]);
+    expect(read.chars.knight.hunt).toEqual({ crooked: true });
+    expect(read.chars.knight.towerId).toBe(TOWER_ORDER[0]);
   });
 });

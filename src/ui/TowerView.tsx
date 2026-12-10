@@ -209,7 +209,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   // Beaten by an earlier climb but not yet passed on this one.
   const beaten = !lit && fi < run.beatenBefore;
   const ladder = ladderAt(tower, fi, a, b);
-  const death = game.save.towers[tower.id].lastDeath;
+  const death = hero(game).towers[tower.id].lastDeath;
   const grave = !lit && death !== null && death.floor === fi && death.room === ri;
 
   const style = gridPlace(tower, fi, a, b);
@@ -455,7 +455,7 @@ function ResultBody({ r }: { r: RunResult }) {
   return (
     <>
       <span class="pix12 muted">
-        {r.final ? `Attempt ${game.save.towers[r.towerId]?.attempts ?? 1}` : `Climb ${r.runNumber}`} · {clock(r.time)}
+        {r.final ? `Attempt ${hero(game).towers[r.towerId]?.attempts ?? 1}` : `Climb ${r.runNumber}`} · {clock(r.time)}
       </span>
       <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>{title}</span>
       {r.newBest && r.outcome !== 'cleared' && (
@@ -544,7 +544,7 @@ function GateCard() {
   const c = hero(game);
   // After a clear, point at the tower that just opened (if the climber has not been there yet).
   const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
-  const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
+  const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && hero(game).towers[after].best === 0 ? after : null;
   return (
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
@@ -579,7 +579,7 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                {tower.baseDepth > 0 && game.save.towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
+                {tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
                 {tower.rule && (
                   <span class="fs14 rule-line">
                     <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
@@ -609,7 +609,7 @@ export function TowerView() {
   // The key explains the map on the first few climbs, then waits behind its button.
   const legendOpen = ui.legendOpen ?? game.save.runCount < KEY_CLIMBS;
   const tower = TOWERS[run.towerId];
-  const progress = game.save.towers[tower.id];
+  const progress = hero(game).towers[tower.id];
   const count = tower.floors.length;
   const room = currentRoom(run);
   const focus = focusText(run);
@@ -637,7 +637,7 @@ export function TowerView() {
               <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
             ))}
           </div>
-          <div class="soft">{bestText(tower, game.save.towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
+          <div class="soft">{bestText(tower, hero(game).towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
         </div>
 
         <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>

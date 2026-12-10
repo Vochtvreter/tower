@@ -103,7 +103,7 @@ export function perkProblem(g: Game, id: PerkId): string | null {
     const held = c.trophies?.[type] ?? 0;
     if (held < n) return `Needs ${n} ${TROPHIES[type]} (you hold ${held}): from ${trophySource(type)}, once that tower is cleared.`;
   }
-  if (g.save.gold < price.gold) return `Needs ${price.gold.toLocaleString('en-US')} gold.`;
+  if (hero(g).gold < price.gold) return `Needs ${price.gold.toLocaleString('en-US')} gold.`;
   return null;
 }
 
@@ -117,7 +117,7 @@ export function buyPerk(g: Game, id: PerkId): boolean {
     c.trophies[type] -= n;
     if (c.trophies[type] <= 0) delete c.trophies[type];
   }
-  g.save.gold -= price.gold;
+  hero(g).gold -= price.gold;
   c.perks = { ...c.perks, [id]: rank };
   return true;
 }

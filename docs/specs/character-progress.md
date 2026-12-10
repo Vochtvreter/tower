@@ -1,6 +1,6 @@
 # Progress belongs to each character
 
-**Status: Draft** (the owner's direction, 2026-12-07)
+**Status: Built, waiting for the owner's answers** (the owner's direction, 2026-12-07; built 2026-12-10)
 
 ## Why
 
@@ -127,6 +127,29 @@ reaching for `g.save` and guessing.
 
 ## Progress log
 
+- 2026-12-10: built on save version 19 (the spec was written against 14;
+  pacing, the Hunt and the final boss came first). What it became:
+  - C1 to C3: `gold`, `towers` and `towerId` are on `Character`; every
+    reader goes through `hero(g)` or `charOf(save)`, or takes the climber
+    (`bandsOpen(c)`, the rift's `gaugeWorth(c, mat)`).
+  - Not in the spec, moved for the same reason: the hunt switch (`c.hunt`,
+    a hunt needs the climber's own clear) and the away window (it counts
+    the climber's own clears, so one climber's towers do not lengthen
+    another's time away).
+  - C4: every milestone there is today celebrates a climber's deed, so all
+    of `firsts` moved to the climber. No account-wide milestone exists yet;
+    the first Blood Moon will be one when it is built.
+  - C7: `migrateSave` (`OWN_SINCE`). A climber counts as played with a level
+    above 1, experience, materials or a climb in the history, or when it is
+    the one the save plays.
+  - C8: `save.cleared`, `clearedBy`, `noteCleared` in `save.ts`, keyed by
+    stage id (`STAGES`: the towers and `summit` for the final boss).
+    Reading a save puts back any clear a climber holds, and drops none.
+  - C9: the class screen shows each climber's furthest tower, gold and the
+    final boss once beaten (`ownProgress`).
+  - C10: `npm run balance` on main and on this branch give the same
+    journeys (see the pull request).
+  - Tests: `src/game/own.test.ts`.
 - 2026-12-07: written. Nothing built. This comes before the endgame's
   parts ([endgame.md](endgame.md)), since perks and the final boss are per
   character.

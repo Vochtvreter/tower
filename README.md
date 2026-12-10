@@ -38,6 +38,7 @@ you shop.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
+  Each climber earns their own way up: gold, towers and gear are never shared.
   Each moves in their own way. The Knight stands planted, marches, chops and
   cuts with his sword and charges shield-first; the Spellwright hovers, glides,
   blinks into rooms and throws spells from a book that floats beside her. Every
@@ -165,8 +166,14 @@ you shop.
   so somewhere every tower runs short of gold, a material or a rare, and the
   rest is farmed. A tower's boss
   always drops its own, which raises a piece's tier (a later tower's boss
-  drop will do for an earlier tier). Chests hold gold. Each
-  climber keeps their own materials; gold is shared.
+  drop will do for an earlier tier). Chests hold gold.
+- **Each climber's progress is their own.** Level, gear, materials, gold, the
+  towers cleared, the hunts chosen and the place they stand all belong to one
+  climber. A tower opens for the climber who cleared the one before it, and
+  nothing moves from one climber to another. Switching climber puts you where
+  that one was left; the class screen shows how far each has come. The game
+  keeps one record across them: which climbers have cleared each tower and
+  the final boss.
 - **Forecast.** The build bar under your stats shows what the build you have
   right now is likely to do on its next climb: where it ends and the gold and
   XP it earns per minute. It is an average of climbs played ahead of

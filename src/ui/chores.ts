@@ -36,7 +36,7 @@ export function chores(): Chore[] {
   if (points > 0) out.push({ id: 'points', page: 'char', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points') });
   const skill = skillPoints(c);
   if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, 'skill point', 'skill points')} to spend`, short: plural(skill, 'skill point', 'skill points') });
-  else if (!trainProblem(c, game.save.gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'Training you can pay for: a skill point', short: 'training' });
+  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'Training you can pay for: a skill point', short: 'training' });
   const ready = upgradesReady(game);
   if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades') });
   const perks = perksReady(game);

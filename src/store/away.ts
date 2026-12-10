@@ -47,7 +47,7 @@ let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 function holding(): Holding {
   const c = hero(game);
-  return { xp: c.xp, gold: game.save.gold, mats: { ...c.mats }, runs: game.save.runCount };
+  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, runs: game.save.runCount };
 }
 
 /** What changed between what was held on leaving and now, for the notice; null when nothing came of the time away. */

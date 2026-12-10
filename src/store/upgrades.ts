@@ -40,11 +40,11 @@ export function openUpgrades(page?: UpgradesPage) {
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
-      startKey: buildKey(c, game.run?.towerId ?? game.save.towerId),
+      startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId),
       startForecast: null,
       lastBuy: null,
     };
-    topUpCravings(game.save, c);
+    topUpCravings(c);
     ui.tip = null;
   });
 }
@@ -63,7 +63,7 @@ export function showRift() {
   act(() => {
     if (!ui.upgrades || !game.save.classId) return;
     ui.upgrades.page = 'rift';
-    topUpCravings(game.save, hero(game));
+    topUpCravings(hero(game));
   });
 }
 

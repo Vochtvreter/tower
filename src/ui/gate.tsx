@@ -92,7 +92,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
   if (huntProblem(game, id)) return null;
   return (
     <label class="auto-row" {...tipProps('Hunt the tainted', 'When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials.')}>
-      <input type="checkbox" checked={!!game.save.hunt?.[id]} onChange={toggleHunt} data-track="hunt" />
+      <input type="checkbox" checked={!!hero(game).hunt?.[id]} onChange={toggleHunt} data-track="hunt" />
       <span>{short ? 'Hunt' : 'Hunt the tainted here'}</span>
     </label>
   );
@@ -104,7 +104,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
  */
 export function BossButton() {
   if (!finalOpen(game)) return null;
-  const won = !!game.save.towers.summit?.cleared;
+  const won = !!hero(game).towers.summit?.cleared;
   return (
     <button
       type="button"

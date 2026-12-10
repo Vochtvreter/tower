@@ -95,7 +95,7 @@ function advance() {
       }
     }
     // The rift's places rest in climbing time, warp or not; one that wakes may crave something.
-    if (!idle && restRift(game.save, hero(game), dt)) notifySoon();
+    if (!idle && restRift(hero(game), dt)) notifySoon();
     const after = game.run.phase;
     if (after !== before) {
       // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.

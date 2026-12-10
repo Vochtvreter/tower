@@ -121,7 +121,7 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
         </>
       )}
       <CoinGlyph />
-      <span class={game.save.gold < next.gold ? 'short' : ''}>{fmt(next.gold)}</span>
+      <span class={hero(game).gold < next.gold ? 'short' : ''}>{fmt(next.gold)}</span>
     </span>
   );
 }
@@ -206,7 +206,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const costOf = (i: number) => tierCost(i);
   const showing = shown === prog.tier ? `Wearing ${name(shown)}` : shown < prog.tier ? `Earlier tier · ${name(shown)}` : `Preview · ${name(shown)} for ${costOf(shown).n} ${MAT_NAME[costOf(shown).mat]}`;
   const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
-  const here = game.run?.towerId ?? game.save.towerId;
+  const here = game.run?.towerId ?? hero(game).towerId;
   // The materials this piece's next ranks take, and the gold.
   const mats = [...new Set(lines.map((l) => nextRank(c, l.id)?.mat).filter((m): m is string => !!m))];
   const next = prog.tier + 1;
@@ -277,7 +277,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           })}
           <span class="row upg-gap6 fs19 ml-auto">
             <CoinGlyph />
-            {fmt(game.save.gold)}
+            {fmt(hero(game).gold)}
           </span>
         </div>
         <section class={`upg-card upg-tier ${prog.full && !raiseWhy ? 'ready' : ''}`}>
@@ -374,7 +374,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
     const towerId = info.towerId;
     const rarity = rarityOf(info.kind);
     const held = c.mats[id] ?? 0;
-    const reached = (game.save.towers[towerId]?.best ?? 0) > 0 || game.save.towers[towerId]?.cleared === true;
+    const reached = (hero(game).towers[towerId]?.best ?? 0) > 0 || hero(game).towers[towerId]?.cleared === true;
     // Rares pay for each band's last ranks and boss drops for tiers; a common pays for the lines of its role.
     const used = rarity !== 'common' || (Object.keys(TOWER_MATS[towerId]) as MatKind[]).some((k) => TOWER_MATS[towerId][k] === id && roles.has(k as never));
     return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: droppedBy(id).join(', ') };

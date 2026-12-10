@@ -131,7 +131,7 @@ function spendXp(g: Game) {
     const level = c.level >= LEVEL_CAP ? Infinity : xpToNext(c.level);
     const next = trainCost(c.trained);
     // A training the gold cannot pay for does not hold the levels up.
-    const training = c.trained < skillPointsInAll(c.classId) && g.save.gold >= next.gold ? next.xp : Infinity;
+    const training = c.trained < skillPointsInAll(c.classId) && hero(g).gold >= next.gold ? next.xp : Infinity;
     if (level === Infinity && training === Infinity) return;
     if (training <= level * TRAIN_BIAS ? train(g) : levelUp(g)) return;
   }
@@ -223,7 +223,7 @@ export function newRiftTally(): RiftTally {
  */
 export function feedRift(g: Game, tally: RiftTally = newRiftTally()): RiftTally {
   const c = hero(g);
-  topUpCravings(g.save, c);
+  topUpCravings(c);
   while (c.rift.cravings.length) {
     const id = c.rift.cravings[0].id;
     const given = feedCraving(c, 0);
@@ -243,7 +243,7 @@ export function manage(g: Game) {
   const total = pointsOwned(c);
   const wisdom = Math.floor(boonShares.wisdom * total);
   const luck = Math.floor(boonShares.luck * total);
-  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total - wisdom - luck), wisdom, luck };
+  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? hero(g).towerId), total - wisdom - luck), wisdom, luck };
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
@@ -289,7 +289,7 @@ function tiered(c: Character, index: number): boolean {
 export function autoplay(
   g: Game,
   maxSeconds: number,
-  towerId = g.save.towerId,
+  towerId = hero(g).towerId,
   onReach?: (floor: number, g: Game) => void,
   onGate?: (g: Game, seconds: number, moment: 'arrive' | 'leave') => void,
 ): BotResult {
@@ -297,7 +297,7 @@ export function autoplay(
   let t = 0;
   const startRuns = g.save.runCount;
   if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
-  const progress = g.save.towers[towerId];
+  const progress = hero(g).towers[towerId];
   const reached: BotResult['reached'] = {};
   const index = TOWER_ORDER.indexOf(towerId);
   const farm = index < TOWER_ORDER.length - 1;
@@ -321,7 +321,7 @@ export function autoplay(
     // Speed changes no outcome: the climb is the same, only the real time it takes is shorter.
     real += dt / g.save.speed;
     spendWarp(g.save, hero(g), dt);
-    restRift(g.save, hero(g), dt);
+    restRift(hero(g), dt);
     if (progress.cleared && clearedAt === Infinity) clearedAt = t;
     if (reached[progress.best] === undefined) {
       reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };

@@ -37,7 +37,7 @@ import {
   UP_PAY,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
-import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run, Save } from './types';
+import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
 import { boonOf, hero } from './character';
@@ -292,11 +292,11 @@ export function gearNeeds(c: Character): Record<string, number> {
   return out;
 }
 
-/** How many towers are open: a band's ranks can only be bought once its tower is. */
-export function bandsOpen(save: Save): number {
+/** How many towers are open to a climber: a band's ranks can only be bought once its tower is. */
+export function bandsOpen(c: Character): number {
   return TOWER_ORDER.filter((id) => {
     const need = TOWERS[id].requires;
-    return !need || !!save.towers[need]?.cleared;
+    return !need || !!c.towers[need]?.cleared;
   }).length;
 }
 
@@ -346,14 +346,14 @@ export function rankProblem(g: Game, lineId: string): string | null {
   if (!line) return 'That is not one of your lines.';
   const next = nextRank(c, lineId);
   if (!next) return `${line.name} is as high as it goes.`;
-  if (next.band > bandsOpen(g.save)) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
+  if (next.band > bandsOpen(hero(g))) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
   if (next.rank > pieceCap(c, line.piece)) {
     const tier = tierOf(c, line.piece) + 1;
     const cost = tierCost(tier);
     return `${line.name} is at the top of its tier: raise the ${CLASSES[c.classId].pieces[line.piece].short} to ${lookName(c.classId, line.piece, tier)} first (${cost.n} ${MAT_NAME[cost.mat]}).`;
   }
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
-  if (g.save.gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
+  if (hero(g).gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
   if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
     return `Needs ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}: rank ${next.rank} is the last of ${line.name}'s band.`;
   return null;
@@ -367,7 +367,7 @@ export function buyRank(g: Game, lineId: string): boolean {
   const next = nextRank(c, lineId)!;
   if (next.rares > 0) payMats(c, next.band, 'rare', next.rares);
   payMats(c, next.band, line.role, next.n);
-  g.save.gold -= next.gold;
+  hero(g).gold -= next.gold;
   c.ranks[lineId] = next.rank;
   return true;
 }

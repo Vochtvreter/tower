@@ -45,7 +45,7 @@ export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'set
 function progress(): Record<string, string | number> {
   if (!game.save.classId) return { runs: game.save.runCount };
   const c = hero(game);
-  return { cls: c.classId, level: c.level, tower: game.run?.towerId ?? game.save.towerId, runs: game.save.runCount };
+  return { cls: c.classId, level: c.level, tower: game.run?.towerId ?? hero(game).towerId, runs: game.save.runCount };
 }
 
 /**
@@ -174,14 +174,14 @@ export function provideForecast(peek: () => Forecast | undefined) {
 
 /** What to note as a climb sets off, for `ui.climbStart`: the forecast is the one known now, never one asked for. */
 export function climbSetOff(): ClimbSetOff {
-  const towerId = game.run?.towerId ?? game.save.towerId;
-  return { at: Date.now(), hunt: !!game.save.hunt?.[towerId], forecast: forecastNow?.() ?? null };
+  const towerId = game.run?.towerId ?? hero(game).towerId;
+  return { at: Date.now(), hunt: !!hero(game).hunt?.[towerId], forecast: forecastNow?.() ?? null };
 }
 
 /** What the climber holds and how the game is being played, sent with a climb's end. */
 function standing(c: Character): UsageData {
   return {
-    gold_held: Math.round(game.save.gold),
+    gold_held: Math.round(hero(game).gold),
     xp_held: Math.round(c.xp),
     levels_ready: levelsReady(c),
     speed: game.save.speed,
@@ -230,7 +230,7 @@ export function noteFinal(result: RunResult, c: Character) {
     share: round(result.final?.share ?? 0, 3),
     phase: result.final?.phase ?? 0,
     seconds: Math.round(result.time),
-    attempts: game.save.towers[result.towerId]?.attempts ?? 0,
+    attempts: hero(game).towers[result.towerId]?.attempts ?? 0,
     foe: result.lastHit?.enemyType ?? '',
     ...progress(),
     ...standing(c),
@@ -294,7 +294,7 @@ export function noteBuys() {
   const now = boughtNow(c);
   bought = now;
   if (!was || was.save !== now.save || was.classId !== now.classId) return;
-  const held = { gold_held: Math.round(game.save.gold), xp_held: Math.round(c.xp), phase: game.run?.phase ?? 'none' };
+  const held = { gold_held: Math.round(hero(game).gold), xp_held: Math.round(c.xp), phase: game.run?.phase ?? 'none' };
   for (const buy of buysBetween(was, now)) noteUsage('buy', { ...buy, ...progress(), ...held });
 }
 

@@ -39,7 +39,7 @@ const DT = 0.05;
 /** Climb `towerId` for up to `maxSeconds` of climbing (gate time not counted), or until its first clear. */
 function play(g: Game, towerId: string, maxSeconds: number, untilClear: boolean): Stretch {
   if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
-  const progress = g.save.towers[towerId];
+  const progress = hero(g).towers[towerId];
   const climbs = g.save.runCount;
   const levelStart = hero(g).level;
   const kills: Record<string, Kills> = {};

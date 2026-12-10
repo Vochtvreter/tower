@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FINAL_BOSS, TOWERS } from '../game/data';
-import { climbing, finalOpen, isAttempt } from '../game/sim';
+import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
@@ -25,7 +25,7 @@ function Hud() {
   const tower = TOWERS[run.towerId];
   const out = climbing(run);
   // The final boss is reached from the Towers screen: its button says so until the boss has fallen.
-  const bossWaits = finalOpen(game) && !game.save.towers.summit?.cleared && !isAttempt(run);
+  const bossWaits = finalOpen(game) && !hero(game).towers.summit?.cleared && !isAttempt(run);
   return (
     <header class="hud">
       <div class="hud-logo">
@@ -39,8 +39,8 @@ function Hud() {
       <div class="hud-right">
         <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
           <Coin size={18} />
-          <span key={game.save.gold} class="gold-pop">
-            {fmt(game.save.gold)}
+          <span key={hero(game).gold} class="gold-pop">
+            {fmt(hero(game).gold)}
           </span>
         </div>
         {out && run.phase !== 'dead' && run.phase !== 'victory' && (
@@ -102,7 +102,7 @@ export function MainScreen() {
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
-      <Keep deps={[game.save.gold, game.save.speed, game.save.classId, game.save.classId && game.save.chars[game.save.classId].rift.warps, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
+      <Keep deps={[hero(game).gold, game.save.speed, game.save.classId, game.save.classId && game.save.chars[game.save.classId].rift.warps, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
         <Hud />
       </Keep>
       <div class="main-body">

@@ -57,6 +57,7 @@ import { boonOf, hero } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
+import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
   run.log.push(minor ? { id: run.seq++, text, tone, minor } : { id: run.seq++, text, tone });
@@ -92,7 +93,7 @@ export function atGate(g: Game): boolean {
 
 /** The tower the climber is at. */
 export function currentTower(g: Game): TowerDef {
-  return TOWERS[g.run?.towerId ?? g.save.towerId] ?? TOWERS[TOWER_ORDER[0]];
+  return TOWERS[g.run?.towerId ?? hero(g).towerId] ?? TOWERS[TOWER_ORDER[0]];
 }
 
 /** The rule that holds where the climber is: the tower's, or the one the final boss's phase turns on them. */
@@ -152,12 +153,12 @@ export function hitHere(g: Game): number {
 export function towerOpen(g: Game, towerId: string): boolean {
   const tower = TOWERS[towerId];
   if (!tower) return false;
-  return !tower.requires || !!g.save.towers[tower.requires]?.cleared;
+  return !tower.requires || !!hero(g).towers[tower.requires]?.cleared;
 }
 
 /** How many floors of a tower have been beaten: climbed past, or the top one cleared. */
 export function floorsBeaten(g: Game, towerId: string): number {
-  const progress = g.save.towers[towerId];
+  const progress = hero(g).towers[towerId];
   return progress.cleared ? TOWERS[towerId].floors.length : Math.max(0, progress.best - 1);
 }
 
@@ -314,16 +315,16 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
  * Stand at the gate of a tower, ready to climb. Defaults to the tower the
  * climber was last at. A climb in progress ends as a retreat first.
  */
-export function enterTower(g: Game, towerId = g.save.towerId): boolean {
+export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   retreat(g);
   // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
   if (towerId === SUMMIT.id) {
     g.run = freshRun(g, towerId, null);
-    g.run.backTo = TOWERS[g.save.towerId] && g.save.towerId !== SUMMIT.id ? g.save.towerId : TOWER_ORDER[0];
+    g.run.backTo = TOWERS[hero(g).towerId] && hero(g).towerId !== SUMMIT.id ? hero(g).towerId : TOWER_ORDER[0];
     return true;
   }
-  g.save.towerId = towerId;
+  hero(g).towerId = towerId;
   g.run = freshRun(g, towerId, null);
   return true;
 }
@@ -332,21 +333,21 @@ export function enterTower(g: Game, towerId = g.save.towerId): boolean {
 export function huntProblem(g: Game, towerId: string): string | null {
   const tower = TOWERS[towerId];
   if (!tower || !TOWER_ORDER.includes(towerId)) return 'There is nothing to hunt here.';
-  return g.save.towers[towerId]?.cleared ? null : `Clear ${tower.name} first: the tainted only come up through a tower whose boss has fallen.`;
+  return hero(g).towers[towerId]?.cleared ? null : `Clear ${tower.name} first: the tainted only come up through a tower whose boss has fallen.`;
 }
 
 /** Whether the next climb of a tower is a hunt: the player chose it, and the tower is cleared. */
 export function hunting(g: Game, towerId: string): boolean {
-  return !!g.save.hunt?.[towerId] && !huntProblem(g, towerId);
+  return !!hero(g).hunt?.[towerId] && !huntProblem(g, towerId);
 }
 
 /** Choose to hunt in a cleared tower, or stop. It counts from the next climb there. */
 export function setHunt(g: Game, towerId: string, on: boolean): boolean {
   if (on && huntProblem(g, towerId)) return false;
-  const hunt = { ...g.save.hunt };
+  const hunt = { ...hero(g).hunt };
   if (on) hunt[towerId] = true;
   else delete hunt[towerId];
-  g.save.hunt = hunt;
+  hero(g).hunt = hunt;
   return true;
 }
 
@@ -361,7 +362,7 @@ export function attemptFinal(g: Game): boolean {
 export function beginClimb(g: Game) {
   const run = g.run;
   if (!run || run.phase !== 'gate') return;
-  const progress = g.save.towers[run.towerId];
+  const progress = hero(g).towers[run.towerId];
   // An attempt on the final boss is not a climb: it is counted on its own.
   if (isAttempt(run)) progress.attempts = (progress.attempts ?? 0) + 1;
   else g.save.runCount++;
@@ -407,8 +408,8 @@ export function finishRun(g: Game, outcome: Outcome) {
   const attempt = isAttempt(run);
   // An attempt pays nothing (F5).
   const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
-  g.save.gold += reward;
-  const progress = g.save.towers[run.towerId];
+  hero(g).gold += reward;
+  const progress = hero(g).towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;
   if (final) {
@@ -495,9 +496,11 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
-    const progress = g.save.towers[run.towerId];
+    const progress = hero(g).towers[run.towerId];
     progress.cleared = true;
     progress.best = tower.floors.length;
+    // The account record: this class's climber has cleared the stage.
+    noteCleared(g.save, run.towerId, hero(g).classId);
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }

@@ -1,3 +1,4 @@
+import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
 import { CRAVINGS, GEAR_LINES, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
 import {
@@ -29,10 +30,10 @@ import type { Character, Save } from './types';
 function stocked(mats: Record<string, number>, entered = 1, seed = 7): { save: Save; c: Character } {
   const save = newSave(seed);
   save.classId = 'knight';
-  Object.keys(save.towers).forEach((t, i) => {
-    if (i < entered) save.towers[t].best = 3;
-  });
   const c = save.chars.knight;
+  Object.keys(c.towers).forEach((t, i) => {
+    if (i < entered) c.towers[t].best = 3;
+  });
   c.mats = { ...mats };
   return { save, c };
 }
@@ -56,7 +57,7 @@ describe('the rift', () => {
     const k = g.save.chars.knight;
     const line = GEAR_LINES.knight[0];
     k.mats = { ...gearNeeds(k) };
-    g.save.gold = 1e9;
+    k.gold = 1e9;
     const mat = Object.keys(k.mats).find((m) => bandCost('knight', m) > 0 && gearNeeds({ ...k, ranks: { [line.id]: 1 } })[m] !== gearNeeds(k)[m])!;
     k.mats[mat] += 5;
     expect(buyRank(g, line.id)).toBe(true);
@@ -65,46 +66,46 @@ describe('the rift', () => {
 
   it('measures a dump by its band, and an old tower\u2019s things for less', () => {
     const one = stocked({}, 1);
-    expect(gaugeWorth(one.save, one.c, 'iron')).toBeCloseTo((bandCost('knight', 'iron') * 100) / WARP_BAND_FILL);
+    expect(gaugeWorth(one.c, 'iron')).toBeCloseTo((bandCost('knight', 'iron') * 100) / WARP_BAND_FILL);
     const three = stocked({}, 3);
-    expect(gaugeWorth(three.save, three.c, 'iron')).toBeCloseTo(gaugeWorth(one.save, one.c, 'iron') * WARP_WORTH ** 2);
-    expect(gaugeWorth(three.save, three.c, 'pearl')).toBeCloseTo((bandCost('knight', 'pearl') * 100) / WARP_BAND_FILL);
+    expect(gaugeWorth(three.c, 'iron')).toBeCloseTo(gaugeWorth(one.c, 'iron') * WARP_WORTH ** 2);
+    expect(gaugeWorth(three.c, 'pearl')).toBeCloseTo((bandCost('knight', 'pearl') * 100) / WARP_BAND_FILL);
   });
 
   it('asks for the same things from the same seed', () => {
     const a = stocked(PLENTY);
     const b = stocked(PLENTY);
-    topUpCravings(a.save, a.c);
-    topUpCravings(b.save, b.c);
+    topUpCravings(a.c);
+    topUpCravings(b.c);
     expect(a.c.rift.cravings).toEqual(b.c.rift.cravings);
     expect(a.c.rift.cravings.length).toBe(CRAVINGS);
     expect(new Set(a.c.rift.cravings.map((k) => k.id)).size).toBe(CRAVINGS);
   });
 
   it('craves only what is spare, sized by how far it fills the gauge', () => {
-    const { save, c } = stocked(PLENTY);
+    const { c } = stocked(PLENTY);
     const needs = gearNeeds(c);
     for (let i = 0; i < 300; i++) {
       c.rift.cravings = [];
-      const k = newCraving(save, c)!;
+      const k = newCraving(c)!;
       expect(k.want).toBeLessThanOrEqual(spareOf(c, k.id, needs));
       expect(k.fill).toBeGreaterThanOrEqual(1);
       expect(k.fill).toBeLessThanOrEqual(WARP_FILL_TOP);
-      expect(k.want).toBe(Math.ceil((k.fill * gaugeWorth(save, c, k.id)) / 100));
+      expect(k.want).toBe(Math.ceil((k.fill * gaugeWorth(c, k.id)) / 100));
     }
     // Nothing spare, nothing craved: what the gear still takes is never asked for.
     c.mats = { ...needs };
     c.rift.cravings = [];
-    expect(newCraving(save, c)).toBeNull();
-    expect(topUpCravings(save, c)).toBe(false);
+    expect(newCraving(c)).toBeNull();
+    expect(topUpCravings(c)).toBe(false);
     // A little spare makes a small craving.
-    c.mats.iron = needs.iron + Math.ceil(gaugeWorth(save, c, 'iron') * 0.02);
-    expect(newCraving(save, c)).toMatchObject({ id: 'iron', fill: 2 });
+    c.mats.iron = needs.iron + Math.ceil(gaugeWorth(c, 'iron') * 0.02);
+    expect(newCraving(c)).toMatchObject({ id: 'iron', fill: 2 });
   });
 
   it('fills the gauge when fed, and the place rests before the rift craves there again', () => {
-    const { save, c } = stocked(PLENTY);
-    topUpCravings(save, c);
+    const { c } = stocked(PLENTY);
+    topUpCravings(c);
     const k = c.rift.cravings[0];
     const held = c.mats[k.id];
     const gauge = c.rift.gauge;
@@ -115,28 +116,28 @@ describe('the rift', () => {
     expect(c.rift.cravings.length).toBe(CRAVINGS - 1);
     expect(c.rift.resting).toEqual([k.fill * WARP_REST]);
     // Nothing new is craved while the place rests, however much is spare.
-    expect(topUpCravings(save, c)).toBe(false);
-    expect(restRift(save, c, k.fill * WARP_REST - 1)).toBe(false);
+    expect(topUpCravings(c)).toBe(false);
+    expect(restRift(c, k.fill * WARP_REST - 1)).toBe(false);
     expect(c.rift.cravings.length).toBe(CRAVINGS - 1);
-    expect(restRift(save, c, 2)).toBe(true);
+    expect(restRift(c, 2)).toBe(true);
     expect(c.rift.resting).toEqual([]);
     expect(c.rift.cravings.length).toBe(CRAVINGS);
   });
 
   it('never fills faster than its rests allow, however much is fed', () => {
-    const { save, c } = stocked(PLENTY);
+    const { c } = stocked(PLENTY);
     c.rift.warps = 0;
     let filled = 0;
     const hours = 50;
     for (let t = 0; t < hours * 3600; t += 60) {
-      topUpCravings(save, c);
+      topUpCravings(c);
       while (c.rift.cravings.length) {
         filled += c.rift.cravings[0].fill;
         feedCraving(c, 0);
         if (c.rift.warps >= WARP_MAX) c.rift.warps = 0;
       }
       c.mats = { ...PLENTY };
-      restRift(save, c, 60);
+      restRift(c, 60);
     }
     // Three places, each filling a percent for every `WARP_REST` seconds of climbing, and what was ready at the start.
     expect(filled).toBeLessThanOrEqual((hours * 3600 * CRAVINGS) / WARP_REST + CRAVINGS * WARP_FILL_TOP);
@@ -144,13 +145,13 @@ describe('the rift', () => {
   });
 
   it('drops a craving the gear has since taken the material of', () => {
-    const { save, c } = stocked(PLENTY);
-    topUpCravings(save, c);
+    const { c } = stocked(PLENTY);
+    topUpCravings(c);
     const k = c.rift.cravings[0];
     c.mats[k.id] = gearNeeds(c)[k.id] + k.want - 1;
     expect(cravingProblem(c, 0)).toMatch(/spare/);
     expect(feedCraving(c, 0)).toBe(0);
-    topUpCravings(save, c);
+    topUpCravings(c);
     expect(c.rift.cravings.some((x) => x.id === k.id && x.want === k.want)).toBe(false);
   });
 
@@ -167,8 +168,8 @@ describe('the rift', () => {
   });
 
   it('cannot be fed while every warp is ready', () => {
-    const { save, c } = stocked(PLENTY);
-    topUpCravings(save, c);
+    const { c } = stocked(PLENTY);
+    topUpCravings(c);
     c.rift.warps = WARP_MAX;
     c.rift.gauge = 100;
     expect(cravingProblem(c, 0)).toMatch(/Every warp/);
@@ -210,8 +211,7 @@ describe('the rift in saves', () => {
     save.classId = 'knight';
     save.speed = 4;
     save.chars.knight.level = 12;
-    const old = JSON.parse(JSON.stringify(save));
-    old.version = 14;
+    const old = sharedSave(save, 14);
     for (const c of Object.values(old.chars) as Record<string, unknown>[]) {
       delete c.rift;
     }
@@ -244,8 +244,7 @@ describe('the rift in saves', () => {
   it('forgets what the rift craved before it craved only what is spare', () => {
     const save = newSave(4);
     save.classId = 'knight';
-    const old = JSON.parse(JSON.stringify(save));
-    old.version = 15;
+    const old = sharedSave(save, 15);
     old.chars.knight.rift.cravings = [{ id: 'iron', kind: 'hunger', want: 40, fed: 3, fill: 30 }, { id: 'gold', kind: 'gold', want: 900, fed: 0, fill: 12 }];
     delete old.chars.knight.rift.resting;
     const back = migrateSave(old)!;

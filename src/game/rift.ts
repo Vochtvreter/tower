@@ -36,11 +36,11 @@ export function spareOf(c: Character, mat: string, needs: Record<string, number>
   return Math.max(0, Math.floor(c.mats[mat] ?? 0) - (needs[mat] ?? 0));
 }
 
-/** The place of the newest tower the save has entered: what the rift measures every material against. */
-function newestTower(save: Save): number {
+/** The place of the newest tower the climber has entered: what the rift measures every material against. */
+function newestTower(c: Character): number {
   let at = 0;
   TOWER_ORDER.forEach((t, i) => {
-    if ((save.towers[t]?.best ?? 0) > 0) at = i;
+    if ((c.towers[t]?.best ?? 0) > 0) at = i;
   });
   return at;
 }
@@ -50,10 +50,10 @@ function newestTower(save: Save): number {
  * `WARP_BAND_FILL` percent, and a material of a tower behind the newest
  * entered counts `WARP_WORTH` times less for each tower back.
  */
-export function gaugeWorth(save: Save, c: Character, mat: string): number {
+export function gaugeWorth(c: Character, mat: string): number {
   const info = matInfo(mat);
   if (!info) return Infinity;
-  const back = Math.max(0, newestTower(save) - TOWER_ORDER.indexOf(info.towerId));
+  const back = Math.max(0, newestTower(c) - TOWER_ORDER.indexOf(info.towerId));
   return (bandCost(c.classId, mat) * 100 * WARP_WORTH ** back) / WARP_BAND_FILL;
 }
 
@@ -80,16 +80,16 @@ function pickWeighted(r: Rift, list: string[], weight: (id: string) => number): 
  * fills the gauge (`gaugeWorth`). Never something already craved. Null
  * when nothing spare is worth a percent.
  */
-export function newCraving(save: Save, c: Character, needs: Record<string, number> = gearNeeds(c)): Craving | null {
+export function newCraving(c: Character, needs: Record<string, number> = gearNeeds(c)): Craving | null {
   const r = c.rift;
   const taken = new Set(r.cravings.map((k) => k.id));
   // The percent of the gauge each material's spare stock is worth.
-  const worth = (m: string) => Math.floor((spareOf(c, m, needs) * 100) / gaugeWorth(save, c, m));
+  const worth = (m: string) => Math.floor((spareOf(c, m, needs) * 100) / gaugeWorth(c, m));
   const pool = riftMats().filter((m) => !taken.has(m) && worth(m) >= 1);
   const m = pickWeighted(r, pool, (x) => worth(x) ** WARP_LEAN);
   if (!m) return null;
   const fill = Math.max(1, Math.min(worth(m), Math.round(WARP_FILL + (WARP_FILL_TOP - WARP_FILL) * randOf(r))));
-  return { id: m, want: Math.max(1, Math.ceil((fill * gaugeWorth(save, c, m)) / 100)), fill };
+  return { id: m, want: Math.max(1, Math.ceil((fill * gaugeWorth(c, m)) / 100)), fill };
 }
 
 /** How many places the rift has for a craving now: `CRAVINGS`, less those resting. */
@@ -104,14 +104,14 @@ function placesOpen(r: Rift): number {
  * changes what the climber carries or what the gear needs, and whenever the
  * Timewarp page opens.
  */
-export function topUpCravings(save: Save, c: Character): boolean {
+export function topUpCravings(c: Character): boolean {
   const r = c.rift;
   const needs = gearNeeds(c);
   const before = r.cravings.length;
   r.cravings = r.cravings.filter((k) => spareOf(c, k.id, needs) >= k.want);
   let changed = r.cravings.length !== before;
   while (r.cravings.length < placesOpen(r)) {
-    const next = newCraving(save, c, needs);
+    const next = newCraving(c, needs);
     if (!next) break;
     r.cravings.push(next);
     changed = true;
@@ -166,14 +166,14 @@ export function fillGauge(r: Rift, percent: number) {
  * rest is over craves again at once, if anything is spare. Returns whether
  * a place woke. The game loop calls it as the climb moves.
  */
-export function restRift(save: Save, c: Character, gameSeconds: number): boolean {
+export function restRift(c: Character, gameSeconds: number): boolean {
   const r = c.rift;
   if (!r.resting.length) return false;
   const before = r.resting.length;
   for (let i = 0; i < r.resting.length; i++) r.resting[i] -= gameSeconds;
   if (!r.resting.some((s) => s <= 0)) return false;
   r.resting = r.resting.filter((s) => s > 0);
-  topUpCravings(save, c);
+  topUpCravings(c);
   return r.resting.length !== before;
 }
 

@@ -24,8 +24,16 @@ import { maxRank } from './gear';
  * 16: the rift craves only what is spare and rests after a craving (`SPARE_SINCE`).
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
+ * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
  */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
+/**
+ * The version from which gold, towers and the rest of the progress are each
+ * climber's own (docs/specs/character-progress.md). An older save held them
+ * once for all its climbers and does not say who earned what, so every
+ * climber that has been played gets them, and one never played starts fresh.
+ */
+export const OWN_SINCE = 19;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
 export const RIFT_SINCE = 15;
 /** The version from which the rift craves only what the gear can spare, and its places rest. */
@@ -63,16 +71,13 @@ export function newSave(seed = 12345): Save {
     version: SAVE_VERSION,
     classId: null,
     chars: {} as Record<ClassId, Character>,
-    gold: 0,
+    cleared: {},
     runCount: 0,
-    towerId: TOWER_ORDER[0],
-    towers: {},
     speed: 1,
     seed: seed >>> 0,
     autoClimb: true,
     climbs: [],
   };
-  for (const id of STAGES) save.towers[id] = { best: 0, cleared: false, lastDeath: null };
   for (const id of CLASS_IDS) {
     save.chars[id] = newCharacter(id);
     save.chars[id].rift.seed = riftSeed(save.seed, id);
@@ -149,16 +154,83 @@ function repairRift(raw: unknown, classId: ClassId): Character['rift'] {
   return { gauge, warps: Math.min(WARP_MAX, count(r.warps, 0)), seed: typeof r.seed === 'number' && Number.isFinite(r.seed) ? r.seed >>> 0 : riftSeed(0, classId), cravings, resting, running };
 }
 
+/** A climber's progress in every stage as saved, put right: whole floors, and the summit's attempts on the final boss and the best of them. */
+function repairTowers(raw: unknown): Record<string, TowerProgress> {
+  const towers = (isObject(raw) ? raw : {}) as Record<string, Partial<TowerProgress> | undefined>;
+  const out: Record<string, TowerProgress> = {};
+  for (const id of STAGES) {
+    const t = towers[id];
+    out[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? { ...t.lastDeath } : null } : { best: 0, cleared: false, lastDeath: null };
+    if (id === SUMMIT.id && isObject(t) && count(t.attempts, 0) > 0) {
+      const share = typeof t.share === 'number' && Number.isFinite(t.share) ? Math.min(1, Math.max(0, t.share)) : 0;
+      Object.assign(out[id], { attempts: count(t.attempts, 0), share, phase: Math.min(FINAL_PHASES.length, count(t.phase, 1)) });
+    }
+  }
+  return out;
+}
+
+/** Put right what a climber holds of its own progress: its gold, its towers, where it stands, its hunts and its firsts. */
+function repairProgress(c: Character) {
+  c.gold = typeof c.gold === 'number' && Number.isFinite(c.gold) && c.gold > 0 ? c.gold : 0;
+  c.towers = repairTowers(c.towers);
+  // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
+  if (!TOWER_ORDER.includes(c.towerId)) c.towerId = TOWER_ORDER[0];
+  // The hunt is chosen tower by tower, and only in towers the climber has cleared.
+  const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(c.hunt) && c.hunt[id] === true && c.towers[id].cleared).map((id) => [id, true]));
+  if (Object.keys(hunt).length) c.hunt = hunt;
+  else delete c.hunt;
+  const firsts = Array.isArray(c.firsts) ? [...new Set(c.firsts.filter((f) => typeof f === 'string'))] : [];
+  if (firsts.length) c.firsts = firsts;
+  else delete c.firsts;
+}
+
+/* ------------------------------------------------------------------ */
+/* The account record                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The classes whose climber has cleared a stage (a tower, or the summit for
+ * the final boss): the one thing the game counts across climbers. Unlocks
+ * that need several climbers ask here, so the rule has one owner.
+ */
+export function clearedBy(save: Save, stage: string): readonly ClassId[] {
+  return save.cleared[stage] ?? [];
+}
+
+/** Note that a class's climber has cleared a stage. Nothing is ever taken out of the record. */
+export function noteCleared(save: Save, stage: string, classId: ClassId) {
+  const by = save.cleared[stage] ?? [];
+  if (!by.includes(classId)) save.cleared = { ...save.cleared, [stage]: [...by, classId] };
+}
+
+/** The record as saved, put right, with every clear the climbers themselves hold. */
+function repairCleared(raw: unknown, chars: Record<ClassId, Character>): Save['cleared'] {
+  const old = (isObject(raw) ? raw : {}) as Record<string, unknown>;
+  const out: Save['cleared'] = {};
+  for (const stage of STAGES) {
+    const was = Array.isArray(old[stage]) ? (old[stage] as unknown[]) : [];
+    const by = CLASS_IDS.filter((id) => was.includes(id) || chars[id].towers[stage].cleared);
+    // In the order they were noted, then any the record had missed.
+    const kept = was.filter((id): id is ClassId => by.includes(id as ClassId));
+    const all = [...new Set([...kept, ...by])];
+    if (all.length) out[stage] = all;
+  }
+  return out;
+}
+
 /**
  * Read a save of this version, putting right what a broken one could hold.
  * Returns null if it cannot be used, and for a save from before
  * `OLDEST_SAVE` (`isRetired` says which), whose game is gone.
  */
 export function migrateSave(raw: unknown): Save | null {
-  const save = raw as Omit<Save, 'version'> & { version: number };
+  /** What a save from before `OWN_SINCE` held once for all its climbers. */
+  type Shared = { gold?: unknown; towerId?: unknown; towers?: unknown; hunt?: unknown; firsts?: unknown };
+  const save = raw as Omit<Save, 'version'> & { version: number } & Shared;
   if (!save || typeof save !== 'object') return null;
   if (typeof save.version !== 'number' || save.version < OLDEST_SAVE || save.version > SAVE_VERSION || !Number.isInteger(save.version)) return null;
-  if (!isObject(save.chars) || !isObject(save.towers)) return null;
+  const shared = save.version < OWN_SINCE;
+  if (!isObject(save.chars) || (shared && !isObject(save.towers))) return null;
   // Keep the climbers of the classes this code knows, each under its own class.
   const chars: Partial<Record<ClassId, Character>> = {};
   const beforeRift = save.version < RIFT_SINCE;
@@ -190,29 +262,30 @@ export function migrateSave(raw: unknown): Save | null {
     c.trained = Math.max(c.trained, skillPointsSpent(c));
   }
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
-  if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
-  for (const id of STAGES) {
-    const t = save.towers[id] as Partial<TowerProgress> | undefined;
-    save.towers[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? t.lastDeath : null } : { best: 0, cleared: false, lastDeath: null };
-    // The summit keeps the attempts on the final boss and the best of them.
-    if (id === SUMMIT.id && isObject(t) && count(t.attempts, 0) > 0) {
-      const share = typeof t.share === 'number' && Number.isFinite(t.share) ? Math.min(1, Math.max(0, t.share)) : 0;
-      Object.assign(save.towers[id], { attempts: count(t.attempts, 0), share, phase: Math.min(FINAL_PHASES.length, count(t.phase, 1)) });
+  save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
+  if (shared) {
+    // Progress becomes each climber's own. The old save does not say who earned what, so every climber that
+    // has been played keeps all of it (nothing the player could see is lost) and one never played starts fresh.
+    for (const id of CLASS_IDS) {
+      const c = save.chars[id];
+      const played = id === save.classId || c.level > 1 || c.xp > 0 || Object.keys(c.mats).length > 0 || save.climbs.some((r) => r.classId === id);
+      if (!played) continue;
+      c.gold = save.gold as number;
+      c.towers = repairTowers(save.towers);
+      c.towerId = save.towerId as string;
+      if (isObject(save.hunt)) c.hunt = { ...(save.hunt as Record<string, boolean>) };
+      if (Array.isArray(save.firsts)) c.firsts = [...save.firsts];
     }
+    for (const key of ['gold', 'towerId', 'towers', 'hunt', 'firsts'] as const) delete save[key];
   }
-  // The hunt is chosen tower by tower, and only in towers that are cleared.
-  const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(save.hunt) && save.hunt[id] === true && save.towers[id].cleared).map((id) => [id, true]));
-  if (Object.keys(hunt).length) save.hunt = hunt;
-  else delete save.hunt;
-  // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
-  if (!TOWER_ORDER.includes(save.towerId)) save.towerId = TOWER_ORDER[0];
+  for (const c of Object.values(save.chars)) repairProgress(c);
+  save.cleared = repairCleared(save.cleared, save.chars);
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
   const c = save.classId ? save.chars[save.classId] : null;
   if (![1, 2, 4].includes(save.speed) || beforeRift || !c || c.rift.running === null) save.speed = 1;
-  save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
   save.version = SAVE_VERSION;
   return save as Save;
 }

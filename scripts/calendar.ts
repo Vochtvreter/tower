@@ -124,7 +124,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let done = false;
   let closed = false;
 
-  const progress = () => g.save.towers[TOWER_ORDER[index]];
+  const progress = () => hero(g).towers[TOWER_ORDER[index]];
   const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > index);
 
   const leg = (): TowerLeg => {
@@ -211,7 +211,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
         towerSeconds += dt;
         if (present) active += real;
         spendWarp(g.save, hero(g), dt);
-        restRift(g.save, hero(g), dt);
+        restRift(hero(g), dt);
         const best = progress().best;
         if (floorAt[best] === undefined) floorAt[best] = towerSeconds;
         if (progress().cleared && clearedAt === Infinity) clearedAt = towerSeconds;

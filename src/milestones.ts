@@ -1,12 +1,12 @@
 /**
  * One-time firsts for the gate card, worked out from a climb's result and remembered
- * in `save.firsts`.
+ * on the climber (`c.firsts`): each climber is shown its own firsts once.
  */
 
 import { FINAL_BOSS, SUMMIT, TOWERS, TOWER_ORDER } from './game/data';
-import type { RunResult, Save } from './game/types';
+import type { Character, RunResult } from './game/types';
 
-/** A first worth a line on the gate card, shown once per save. */
+/** A first worth a line on the gate card, shown once to each climber. */
 export interface Milestone {
   id: string;
   title: string;
@@ -64,9 +64,9 @@ export function newMilestones(result: RunResult, towerId: string, levels: number
   return ALL.filter((m) => earned[m.id] && !seen.includes(m.id)).slice(0, PER_CLIMB);
 }
 
-/** Work out this climb's milestones and remember them on the save, so each shows once. */
-export function claimMilestones(save: Save, result: RunResult, towerId: string, levels: number): Milestone[] {
-  const fresh = newMilestones(result, towerId, levels, save.firsts ?? []);
-  if (fresh.length) save.firsts = [...(save.firsts ?? []), ...fresh.map((m) => m.id)];
+/** Work out this climb's milestones and remember them on the climber, so each shows once for each climber. */
+export function claimMilestones(c: Character, result: RunResult, towerId: string, levels: number): Milestone[] {
+  const fresh = newMilestones(result, towerId, levels, c.firsts ?? []);
+  if (fresh.length) c.firsts = [...(c.firsts ?? []), ...fresh.map((m) => m.id)];
   return fresh;
 }
