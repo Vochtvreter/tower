@@ -314,3 +314,4 @@ expect all of them. Instead:
   top bar's Towers button carries a mark until the boss has fallen, and the
   milestone for breaking the seal points at both. The boss is named the
   Unsealed (the owner left the name to pick; Q3 is settled).
+- 2026-12-10: meditation has the boss as a goal (`Goal` `'boss'`): the share of its health an attempt takes, weighed on the summit, with the Hunt's perks among the upgrades and every wait counted across a climb and a hunt in each tower (`waitAcross`). The list only: no path or tree yet. The dials page shows the phases with their keystones.

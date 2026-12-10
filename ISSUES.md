@@ -706,8 +706,16 @@ progress logs list what was guessed. What is open:
   rooms and tune; perks and trophies have no icons; the Hunt's menu entry
   borrows the gravestone; the boss's card on the Towers screen covers the
   top of the Needle; no face-off, no Blood Moon hand-off.
-- Meditation does not weigh perks or know the boss as a goal, and the
-  dials page does not list the perk tree or the phases as figures.
+- Meditation weighs perk ranks and has the boss as a goal (the list only):
+  its path and tree are not weighed for the boss, since a path waits at what
+  one climb brings and what the boss takes comes from hunts in several
+  towers (`planProblem` says so). A wait across towers (`waitAcross`) adds
+  up the time in each and does not count what the other hunts bring
+  meanwhile, so it is a little long.
+- A boss meditation on a climber fresh from the Needle starts from under
+  1% of its health, so every gain reads as a huge percentage (Unshaken
+  +440%) and small ones are luck. It settles once the first phase opens
+  softer (above).
 
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 

@@ -368,4 +368,4 @@ still pass.
   - Not built: the bot hunting and the endgame lines in `npm run balance`
     (P20 to P22), the meditation goal for trophies, perk and trophy icons
     (the page uses text tiles), the dials page rows, the README section.
-
+- 2026-12-10: P25's first half built: meditation weighs a perk rank as an `Upgrade` (`kind: 'perk'`: its trophies and gold in `costOf`, `imagine` and `buyImagined` held equal to `buyPerk` by a test, trophies a minute in forecasts and `Income`). It is weighed under the boss goal and also when a hunt is switched on, since a hunt meets the tainted (`WEIGH_HUNT`); P25 says the boss goal only, so say if that should be cut back. The trophies goal is not built. The dials page lists every perk rank with its price and the taint chances by floor.

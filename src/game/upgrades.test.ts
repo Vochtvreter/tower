@@ -1,9 +1,14 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
+  WEIGH_HUNT,
+  buyPerk,
+  outOfReachAcross,
+  perkPrice,
+  waitAcross,
   changedSince,
   boughtSince,
   buyImagined,
@@ -256,5 +261,81 @@ describe('since an answer', () => {
     expect(since.points).toBe(false);
     hero(g).points.power++;
     expect(changedSince(then, hero(g)).points).toBe(true);
+  });
+});
+
+describe('perks of the Hunt as upgrades', () => {
+  /** A climber with every tower cleared, who holds the root perk. */
+  function hunter(): Game {
+    const g = atGate(40);
+    for (const id of TOWER_ORDER) g.save.towers[id].cleared = true;
+    hero(g).perks = { eye: 1 };
+    return g;
+  }
+
+  it('are weighed only when asked for, and only those whose foot is held and that are not at their top', () => {
+    const g = hunter();
+    expect(upgradesOf(g.save).some((u) => u.kind === 'perk')).toBe(false);
+    const keys = upgradesOf(g.save, WEIGH_HUNT).map(upgradeKey);
+    // The root is at its top; the three perks standing on it are open; what stands on those is not.
+    expect(keys).not.toContain('perk:eye');
+    for (const id of ['bane', 'warding', 'patience']) expect(keys).toContain(`perk:${id}`);
+    expect(keys).not.toContain('perk:sundering');
+    expect(keys).not.toContain('perk:killing');
+  });
+
+  it('cost what the Hunt page asks, and imagining or paying one is buying it', () => {
+    const g = hunter();
+    const up: Upgrade = { kind: 'perk', perk: 'bane' };
+    const price = perkPrice('bane', 1);
+    const cost = costOf(up, hero(g));
+    expect(cost.gold).toBe(price.gold);
+    expect(cost.trophies).toEqual(price.trophies);
+    expect(upgradeName(up, hero(g)).name).toBe('Bane 1');
+
+    g.save.gold = price.gold + 7;
+    for (const [type, n] of price.trophies) hero(g).trophies[type] = n + 2;
+    const imagined = copy(g.save);
+    imagine(imagined, up);
+    const paid = copy(g.save);
+    buyImagined(paid, up);
+    const then = copy(g.save).chars.knight;
+    expect(buyPerk(g, 'bane')).toBe(true);
+    expect(imagined.chars.knight.perks).toEqual(hero(g).perks);
+    expect(paid.chars.knight.perks).toEqual(hero(g).perks);
+    expect(paid.chars.knight.trophies).toEqual(hero(g).trophies);
+    expect(paid.gold).toBe(g.save.gold);
+    expect(boughtSince(up, then, hero(g))).toBe(true);
+    expect(changedSince(then, hero(g)).bought).toContain('Bane 1');
+  });
+
+  it('wait for trophies at what a hunt brings, and say which one no climb here brings', () => {
+    const g = hunter();
+    const up: Upgrade = { kind: 'perk', perk: 'bane' };
+    const cost = costOf(up, hero(g));
+    const [[a, na], [b, nb]] = cost.trophies!;
+    g.save.gold = cost.gold;
+    const have = holdings(g.save);
+    expect(waitFor(cost, have, none)).toBeNull();
+    expect(outOfReach(cost, have, none)).toBe(`Needs ${na} ${TROPHIES[a]}`);
+    const spire: Income = { ...none, trophiesPerMinute: { [a]: na / 10 } };
+    const fangs: Income = { ...none, trophiesPerMinute: { [b]: nb / 4, [a]: na / 100 } };
+    // One hunt brings only one of the two: out of reach there, and it names the other.
+    expect(waitFor(cost, have, spire)).toBeNull();
+    expect(outOfReach(cost, have, spire)).toBe(`Needs ${nb} ${TROPHIES[b]}`);
+    // Across both, each trophy is gathered where it comes fastest, one hunt after the other.
+    expect(waitAcross(cost, have, [spire, fangs])).toBeCloseTo(14);
+    expect(outOfReachAcross(cost, have, [spire, fangs])).toBeNull();
+    expect(outOfReachAcross(cost, have, [spire])).toBe(`Needs ${nb} ${TROPHIES[b]}`);
+    expect(waitAcross(cost, have, [])).toBeNull();
+    // Held already: no wait at all, whatever the climbs bring.
+    hero(g).trophies = { [a]: na, [b]: nb };
+    expect(waitAcross(cost, holdings(g.save), [none])).toBe(0);
+  });
+
+  it('earns trophies in the minutes waited', () => {
+    const g = hunter();
+    earn(g.save, { ...none, trophiesPerMinute: { bat: 0.5 } }, 4);
+    expect(hero(g).trophies.bat).toBe(2);
   });
 });
