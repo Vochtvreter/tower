@@ -137,7 +137,7 @@ function Usage() {
       <div class="setting-text">
         <h2 id="setting-usage">Usage data</h2>
         <div class="muted">
-          Which screens and buttons are used, sent to the developer to make the game easier to find your way around. Anonymous: a random id for this browser, no save, no typed text, no names.
+          Which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. Anonymous: a random id for this browser, no typed text, no names.
         </div>
       </div>
       <div class="setting-actions">

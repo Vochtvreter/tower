@@ -12,6 +12,7 @@ import { AWAY_GRACE_MINUTES } from '../game/data';
 import { awayWindow, hero } from '../game/sim';
 import { notify } from './redraw';
 import { saveNow } from './saving';
+import { noteBack } from './usage';
 import { game, live, presence, stampAtLoad, ui } from './state';
 import type { AwayNotice } from './state';
 
@@ -98,7 +99,7 @@ export function settleClosed() {
   saveNow();
   if (from + gap < AWAY_GRACE_MINUTES * 60) return;
   const gains = awayGains(before, { ...holding(), runs: before.runs + pay.climbs });
-  if (gains) show(from + gap, gains);
+  if (gains) show(from + gap, gains, true);
 }
 
 /** The player is here: an input, or the tab shown or hidden. Back from a long absence, say what it brought. */
@@ -116,7 +117,8 @@ export function seen() {
   game.away = 0;
 }
 
-function show(seconds: number, gains: Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'>) {
+function show(seconds: number, gains: Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'>, closed = false) {
+  noteBack(seconds, closed, gains);
   const { full, cap } = awayWindow(game.save);
   ui.away = { id: ++noticeId, seconds, full, cap, ...gains };
   clearTimeout(noticeTimer);

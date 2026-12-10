@@ -8,6 +8,7 @@ import { touchGate } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import { notify } from './redraw';
+import { noteBuys } from './usage';
 import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
 
 export function saveNow() {
@@ -70,6 +71,7 @@ export function crash(error: unknown) {
 /** Run a player action, then persist and redraw. Being busy also holds the gate countdown. */
 export function act(fn: () => void) {
   fn();
+  noteBuys();
   touchGate(game);
   saveNow();
   notify();
