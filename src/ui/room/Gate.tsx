@@ -7,12 +7,13 @@
  */
 
 import { TOWERS, TOWER_RULES } from '../../game/data';
+import { finalOpen } from '../../game/sim';
 import { game, openUpgrades, ui } from '../../store';
 import { clock, fmt } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, ClimbButton, MeditateButton, resultLine, resultTitle } from '../gate';
+import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -67,12 +68,16 @@ export function GateNews() {
 
 /** The start button (with auto-climb's countdown), Meditate and auto-climb's switch. */
 export function GateBar() {
+  // With the boss's button in the row, the two switches say less so that all four fit.
+  const tight = finalOpen(game);
   return (
     <div class="action-bar gate-bar">
       <ClimbButton />
-      <div class="gate-bar-row">
+      <div class={`gate-bar-row ${tight ? 'tight' : ''}`}>
         <MeditateButton />
-        <AutoClimbRow />
+        <BossButton />
+        <AutoClimbRow short={tight} />
+        <HuntRow short={tight} />
       </div>
     </div>
   );

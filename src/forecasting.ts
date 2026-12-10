@@ -26,6 +26,8 @@ interface Known {
 interface Wanted {
   key: string;
   build: Build | null;
+  /** The place it is forecast for when that is not where the climber stands (the summit, for the final boss's card). */
+  tower: string | null;
   /** Climbs to refine up to. */
   climbs: number;
   /** When it was last asked for. Things no longer on screen are dropped. */
@@ -49,7 +51,9 @@ function towerId(): string {
 /** The key of the climber's own build, kept until the save or the tower changes. */
 let ownKey: { save: string; tower: string; key: string } | null = null;
 
-function keyFor(build: Build | null): string {
+function keyFor(build: Build | null, place: string | null = null): string {
+  // The Hunt's perks are not in `buildKey` (they change no climb that is not a hunt), and they decide this one.
+  if (place) return `${buildKey(hero(game), place, build)}|${JSON.stringify(hero(game).perks)}`;
   if (build) return buildKey(hero(game), towerId(), build);
   // Asked for on every frame; working it out means writing the whole build as text.
   const save = saveShown();
@@ -100,7 +104,7 @@ function startNext() {
   if (!w) return;
   const now = performance.now();
   // Keep only what is still wanted: on screen, not finished, and for the build as it is now.
-  waiting = waiting.filter((x) => now - x.asked < STALE_MS && climbsDone(x.key) < x.climbs && keyFor(x.build) === x.key);
+  waiting = waiting.filter((x) => now - x.asked < STALE_MS && climbsDone(x.key) < x.climbs && keyFor(x.build, x.tower) === x.key);
   // The one with the fewest climbs goes next, so something new gets its first look
   // before anything else is refined, and forecasts shown side by side keep pace.
   let next: Wanted | null = null;
@@ -109,7 +113,7 @@ function startNext() {
   waiting = waiting.filter((x) => x !== next);
   working = next.key;
   // The climb history plays no part in a climb, and copying it to the worker for every batch would cost.
-  const job: ForecastJob = { key: next.key, save: { ...game.save, climbs: [] }, towerId: towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
+  const job: ForecastJob = { key: next.key, save: { ...game.save, climbs: [] }, towerId: next.tower ?? towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
   w.postMessage(job);
 }
 
@@ -117,9 +121,9 @@ function startNext() {
  * The forecast for a build (null for the climber as they are), as far as it is
  * known, refining it up to `climbs` climbs in the background.
  */
-export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS): Forecast | undefined {
+export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS, tower: string | null = null): Forecast | undefined {
   if (!game.save.classId || !game.run) return undefined;
-  const key = keyFor(build);
+  const key = keyFor(build, tower);
   const hit = known.get(key);
   if (unavailable) return hit?.value;
   if (!hit || hit.tally.climbs < climbs) {
@@ -129,7 +133,7 @@ export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS): Fore
       queued.asked = asked;
       queued.climbs = Math.max(queued.climbs, climbs);
     } else if (working !== key) {
-      waiting.push({ key, build, climbs, asked });
+      waiting.push({ key, build, tower, climbs, asked });
       startNext();
     }
   }

@@ -6,7 +6,8 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
+import { LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
+import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
@@ -19,7 +20,7 @@ import { iconOf } from './sprites';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { AutoClimbRow, ClimbButton, MeditateButton, resultLine, resultTitle } from './gate';
+import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -454,7 +455,7 @@ function ResultBody({ r }: { r: RunResult }) {
   return (
     <>
       <span class="pix12 muted">
-        Climb {r.runNumber} · {clock(r.time)}
+        {r.final ? `Attempt ${game.save.towers[r.towerId]?.attempts ?? 1}` : `Climb ${r.runNumber}`} · {clock(r.time)}
       </span>
       <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>{title}</span>
       {r.newBest && r.outcome !== 'cleared' && (
@@ -475,7 +476,8 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       ))}
 
-      <div class="gains">
+      {r.final && <span class="muted fs14">An attempt pays nothing. What beats it is bought with trophies, on the Hunt page in Upgrades.</span>}
+      <div class={`gains ${r.final ? 'none' : ''}`}>
         <div class="gain">
           <Coin size={20} />
           <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold + r.reward)}</b>
@@ -489,6 +491,17 @@ function ResultBody({ r }: { r: RunResult }) {
         <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
+
+      {Object.keys(r.trophies ?? {}).length > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Trophies</span>
+          {Object.entries(r.trophies).map(([type, n]) => (
+            <span key={type} class="trophy-chip">
+              {n} {TROPHIES[type as EnemyType]}
+            </span>
+          ))}
+        </div>
+      )}
 
       {found.length > 0 && (
         <div class="gate-loot">
@@ -579,12 +592,14 @@ function GateCard() {
       </div>
       <ClimbButton big />
       <MeditateButton />
+      <BossButton />
       {nextTower && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open
         </button>
       )}
       <AutoClimbRow />
+      <HuntRow />
     </div>
   );
 }

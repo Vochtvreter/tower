@@ -1,9 +1,10 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, hero, towerOpen } from '../game/sim';
-import { game, go, tipProps, travel, ui } from '../store';
+import { climbing, finalOpen, hasKeystone, hero, towerOpen } from '../game/sim';
+import { forecastFor } from '../forecasting';
+import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { css } from './css';
@@ -147,6 +148,47 @@ function back() {
   go('main');
 }
 
+/**
+ * The final boss's card (docs/specs/final-boss.md, F2): shown only once the
+ * Needle is cleared. Its phases with the keystones held, the best attempt,
+ * the forecast of an attempt and the button that starts one.
+ */
+function FinalCard() {
+  const c = hero(game);
+  const progress = game.save.towers[SUMMIT.id];
+  const f = forecastFor(null, undefined, SUMMIT.id);
+  // An attempt's depth is the summit's one room plus the share of the boss's health taken.
+  const usual = f ? Math.min(1, Math.max(0, f.depth - 1)) : null;
+  const out = climbing(game.run);
+  return (
+    <div class={`final-card ${progress?.cleared ? 'won' : ''}`}>
+      <div class="eyebrow amber">Above the Needle{progress?.cleared ? ' · beaten' : ''}</div>
+      <div class="pix16b">{FINAL_BOSS.name}</div>
+      <div class="muted fs14">The seal is broken at every point, and it has risen to the summit. One fight, five phases, each a tower's power turned on you.</div>
+      <ol class="final-phases">
+        {FINAL_PHASES.map((p, i) => {
+          const held = hasKeystone(c, i + 1);
+          return (
+            <li key={p.id} class={held ? 'held' : ''} {...tipProps(p.name, `${p.text} Drawn through ${TOWERS[p.tower].name}. Answered by the Hunt's keystone ${PERKS[p.keystone].name}${held ? ', which you hold' : ''}.`)}>
+              <b>{p.name}</b>
+              <span>{held ? PERKS[p.keystone].name : 'unanswered'}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div class="soft fs14">
+        {progress?.attempts ? `Attempts: ${progress.attempts}. Best: ${Math.floor((progress.share ?? 0) * 100)}% of its health, phase ${progress.phase ?? 1}.` : 'No attempt yet. Attempts are free, and a fall costs nothing.'}
+      </div>
+      <div class="soft fs14" {...tipProps('Forecast', 'From many simulated attempts with the climber as it is now.')}>
+        {f && usual !== null ? `Forecast: a usual attempt takes ${Math.floor(usual * 100)}% of its health, and ${Math.round((f.clears / f.climbs) * 100)}% of attempts win.` : 'Forecast: …'}
+      </div>
+      <button type="button" class="btn primary" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+        {progress?.attempts ? 'Attempt again' : 'Attempt'}
+      </button>
+    </div>
+  );
+}
+
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
@@ -174,6 +216,8 @@ export function TowerSelect() {
               {c.name} the {CLASSES[c.classId].name}, level {c.level}. Clear a tower to open the next one.
             </div>
           </div>
+
+          {finalOpen(game) && <FinalCard />}
 
           <div class="t-row">
             {TOWER_ORDER.map((id) => {

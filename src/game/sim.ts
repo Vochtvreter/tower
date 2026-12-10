@@ -5,11 +5,12 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD } from './data';
+import { FINAL_ECHO, FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
+import { perkVs } from './perks';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
@@ -17,13 +18,14 @@ import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
 export * from './rift';
+export * from './perks';
 export * from './stats';
 export * from './skills';
 export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat, ruleOf, attemptFinal, finalOpen, isAttempt, huntProblem, hunting, setHunt } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
@@ -46,14 +48,18 @@ function stepFight(g: Game, run: Run, dt: number) {
   }
   const c = hero(g);
   const stats = statsAt(g);
+  if ((run.safe ?? 0) > 0) run.safe = Math.max(0, run.safe! - dt);
+  // Stunned (the final boss's Toll): no skills and no swings until it wears off.
+  const held = (run.stunned ?? 0) > 0;
+  if (held) run.stunned = Math.max(0, run.stunned! - dt);
 
-  fireSkills(g, run, stats, dt);
+  if (!held) fireSkills(g, run, stats, dt);
   landEchoes(g, run, stats);
   if (run.phase !== 'fight' || !run.enemy) return;
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
   const n = skillNumbers();
-  run.swing += dt * stats.speed;
+  if (!held) run.swing += dt * stats.speed;
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
@@ -92,9 +98,16 @@ function stepFight(g: Game, run: Run, dt: number) {
     if (e.stun <= 0) e.steady = STUN_GUARD;
     return;
   }
+  // The final boss's Echo: its last blow lands again, at part strength (less with Stillness).
+  if (e.echoAt !== undefined && run.time >= e.echoAt) {
+    e.echoAt = undefined;
+    enemyHits(g, run, stats, FINAL_ECHO * perkVs(c, e).echo);
+    if (run.phase !== 'fight' || run.enemy !== e) return;
+  }
   e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1);
   if (e.timer <= 0) {
-    e.timer += e.interval;
+    // The Toll's blows come slowly.
+    e.timer += e.interval * (e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'toll' ? TOLL_SLOW : 1);
     enemyHits(g, run, stats);
   }
 }

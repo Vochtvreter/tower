@@ -4,8 +4,8 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { TOWERS } from '../game/data';
-import { climbing } from '../game/sim';
+import { FINAL_BOSS, TOWERS } from '../game/data';
+import { climbing, finalOpen, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, Toast, Tooltip, fmt } from './common';
@@ -24,6 +24,8 @@ function Hud() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const out = climbing(run);
+  // The final boss is reached from the Towers screen: its button says so until the boss has fallen.
+  const bossWaits = finalOpen(game) && !game.save.towers.summit?.cleared && !isAttempt(run);
   return (
     <header class="hud">
       <div class="hud-logo">
@@ -47,8 +49,9 @@ function Hud() {
           </button>
         )}
         <SpeedControl />
-        <button type="button" class="btn small" onClick={() => go('towers')}>
+        <button type="button" class={`btn small ${bossWaits ? 'boss-waits' : ''}`} data-track="towers" onClick={() => go('towers')} {...(bossWaits ? tipProps('Towers', `${FINAL_BOSS.name} waits above the Needle. Face it from here.`) : {})}>
           Towers
+          {bossWaits && <span class="boss-dot" aria-label="the final boss waits" />}
         </button>
         <SettingsButton />
       </div>

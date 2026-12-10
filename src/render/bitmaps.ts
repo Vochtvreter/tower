@@ -22,7 +22,7 @@ import { spriteArt } from '../ui/sprites';
  */
 /** A painted sprite. The image has one empty cell all round, for the outline refined sprites draw just outside their grid. */
 export type Bitmap = HTMLCanvasElement;
-export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | string;
+export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | 'taint' | string;
 /** Cells of margin round every bitmap. */
 export const PAD = 1;
 
@@ -62,6 +62,9 @@ const VENOM = [hueRotate(100), saturate(1.3)];
 const GHOST = [brightness(0.9), sepia(), saturate(3)];
 /** `.w-tomb .seal`: sepia(1) hue-rotate(160deg) saturate(3). */
 const ICESEAL = [sepia(), hueRotate(160), saturate(3)];
+
+/** The tainted (docs/specs/perks.md, P10): darkened, half drained of colour and turned toward violet. GUESS at the look. */
+const TAINT = [saturate(0.55), brightness(0.6), hueRotate(-55), saturate(1.5)];
 
 const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
 
@@ -117,6 +120,7 @@ function tonedNow(fill: string, tone: Tone): string {
   if (tone === 'ghost') return through(fill, GHOST);
   if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);
+  if (tone === 'taint') return through(fill, TAINT);
   if (tone === 'gray') return through(fill, [GRAY]);
   if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
   return tone;

@@ -12,8 +12,8 @@ export { OUT_OF_SIGHT, changeCount, notify, notifySoon, saveShown, useFrame, use
 export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText } from './store/saving';
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';
-export { closeUpgrades, feedRift, openUpgrades, showRift, shownStat, viewUpgrades } from './store/upgrades';
-export { closeSettings, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleLegend, travel } from './store/actions';
+export { buyPerkRank, closeUpgrades, feedRift, openUpgrades, showRift, shownStat, viewUpgrades } from './store/upgrades';
+export { closeSettings, attemptBoss, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, toggleLegend, travel } from './store/actions';
 export { startLoop } from './store/loop';
 export { closeAway } from './store/away';
 export { usageLogText } from './store/usage';

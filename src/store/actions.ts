@@ -5,7 +5,7 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { activateWarp, beginClimb, chooseClass, enterTower, hero, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, beginClimb, chooseClass, climbing, enterTower, hero, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -90,6 +90,26 @@ export function travel(towerId: string) {
   });
 }
 
+/** Start an attempt on the final boss from wherever the climber is: a climb in progress ends as a retreat first. */
+export function attemptBoss() {
+  if (climbing(game.run)) doRetreat();
+  markClimbStart();
+  act(() => {
+    if (!attemptFinal(game)) return;
+    jumpCamera('tower');
+    ui.screen = 'main';
+    ui.tip = null;
+  });
+}
+
+/** Hunt the tainted in the tower the climber is at, or stop: it counts from the next climb. */
+export function toggleHunt() {
+  act(() => {
+    const id = game.run?.towerId ?? game.save.towerId;
+    setHunt(game, id, !game.save.hunt?.[id]);
+  });
+}
+
 export function startClimb() {
   markClimbStart();
   act(() => beginClimb(game));
@@ -107,12 +127,17 @@ export function doRetreat() {
 export function backAtGate() {
   const result = game.run?.result;
   if (!game.run || !result || !game.save.classId) return;
-  ui.milestones = claimMilestones(game.save, result, game.run.towerId, levelsReady(hero(game)));
+  ui.milestones = claimMilestones(game.save, result, result.towerId, levelsReady(hero(game)));
   const c = hero(game);
+  // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
+  if (result.final) {
+    topUpCravings(game.save, c);
+    return;
+  }
   recordClimb(game.save, {
     n: result.runNumber,
     classId: c.classId,
-    towerId: game.run.towerId,
+    towerId: result.towerId,
     // The level the climb set off at (a level can be bought on the way up).
     level: ui.climbStart?.level ?? c.level,
     outcome: result.outcome,

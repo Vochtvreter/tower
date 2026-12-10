@@ -108,6 +108,8 @@ export interface FoeLook {
   stunned: boolean;
   /** Elites have a red outline (`.foe.elite`). */
   elite: boolean;
+  /** The tainted are drawn dark and violet, with a violet outline. Missing on any other. */
+  tainted?: boolean;
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
   /** What is being done to it, for the effects drawn on it (ice, flames, stars...). */
@@ -233,6 +235,8 @@ export function drawBits(g: CanvasRenderingContext2D, bits: Bits, pose: Pose, si
 /** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes. */
 const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
+/** The tainted's outline, in place of an elite's red. */
+const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
 export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
@@ -302,8 +306,9 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), rig.hurtPivot, size, tint);
 
-  if (l.elite) {
-    const edge = l.chilled ? chilled(ELITE_EDGE) : ELITE_EDGE;
+  if (l.elite || l.tainted) {
+    const own = l.tainted ? TAINT_EDGE : ELITE_EDGE;
+    const edge = l.chilled ? chilled(own) : own;
     for (const [dx, dy] of EDGE_OFFSETS) {
       g.save();
       g.translate(dx, dy);
@@ -311,7 +316,7 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
       g.restore();
     }
   }
-  drawBody(g, l, now, px, still, l.chilled ? 'chill' : 'plain', tint, false);
+  drawBody(g, l, now, px, still, l.chilled ? 'chill' : l.tainted ? 'taint' : 'plain', tint, false);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;

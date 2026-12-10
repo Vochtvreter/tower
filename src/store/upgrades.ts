@@ -6,11 +6,14 @@
 
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { feedCraving, hero, topUpCravings } from '../game/sim';
+import { PERKS } from '../game/data';
+import type { PerkId } from '../game/data';
+import { buyPerk, feedCraving, hero, topUpCravings } from '../game/sim';
 import type { HeroStats, StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
+import { toast } from './tips';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
@@ -19,7 +22,7 @@ export function shownStat(stats: HeroStats, stat: StatId): number {
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
-let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null } = { page: 'char', gear: 'weapon', skill: null };
+let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye' };
 
 /** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
 export function openUpgrades(page?: UpgradesPage) {
@@ -32,6 +35,7 @@ export function openUpgrades(page?: UpgradesPage) {
       page: page ?? lastPage.page,
       gear: lastPage.gear,
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
+      perk: lastPage.perk,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
@@ -47,7 +51,7 @@ export function openUpgrades(page?: UpgradesPage) {
 export function closeUpgrades() {
   act(() => {
     const u = ui.upgrades;
-    if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill };
+    if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk };
     ui.upgrades = null;
     ui.tip = null;
   });
@@ -66,6 +70,15 @@ export function showRift() {
 export function feedRift(index: number) {
   act(() => {
     if (game.save.classId) feedCraving(hero(game), index);
+  });
+}
+
+/** Buy the next rank of a perk of the Hunt with trophies and gold. */
+export function buyPerkRank(id: PerkId) {
+  act(() => {
+    if (!game.save.classId || !buyPerk(game, id)) return;
+    const rank = hero(game).perks[id];
+    toast(PERKS[id].max > 1 ? `${PERKS[id].name}, rank ${rank}` : `${PERKS[id].name} learned`);
   });
 }
 

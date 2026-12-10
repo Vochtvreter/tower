@@ -97,6 +97,12 @@ move its lasting rules into this file and `README.md`.
   through it and counts where its climbs end, by room and by what struck
   last (`--class`, `--seeds`, `--set`). `npm run balance` says that a floor
   is a wall; this says which room and which monster.
+- `node scripts/final.cjs` plays each class through the towers with the bot
+  and forecasts the final boss (`docs/specs/final-boss.md`, F16): as the
+  Needle falls, with every gear rank, with the Hunt's whole tree, with the
+  keystones alone and with each one left out (`--class`, `--seeds`,
+  `--attempts`, `--set`). Rerun it after changing the boss's dials
+  (`FINAL_*`, `TOLL_*`, `final.boss.*`), the perks or the gear's top.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its

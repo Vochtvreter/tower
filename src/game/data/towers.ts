@@ -238,10 +238,35 @@ export const STARLESS_NEEDLE: TowerDef = {
   ],
 };
 
+/**
+ * The Needle's summit, where the final boss is fought (docs/specs/final-boss.md).
+ * It is not a sixth tower: it has no place in `TOWER_ORDER`, no gear band,
+ * no materials and no pools. It is a place of one room, so a run, the room
+ * view and a forecast can stand on it like on any tower (`TOWERS` knows it).
+ * GUESS: it wears the Needle's theme until its own arena is painted (F25).
+ */
+export const SUMMIT: TowerDef = {
+  id: 'summit',
+  numeral: '',
+  name: 'The Summit',
+  blurb: 'The tip of the Needle, under a pale moon. Something is rising through the glass.',
+  theme: 'needle',
+  columns: 9,
+  // Unused: the final boss sets its own depth (`FINAL_DEPTH` in data/final.ts).
+  baseDepth: 0,
+  boss: 'eclipse',
+  requires: 'needle',
+  pools: [{ from: 1, types: [] }],
+  floors: [{ rooms: [{ name: 'The Broken Cage', type: 'gate', cols: [1, 3] }, { name: 'The Summit', type: 'boss', cols: [4, 6] }] }],
+};
+
 /** Every tower, in the order they are climbed. A new tower goes in here once; `TOWERS` and `TOWER_ORDER` follow. */
 const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGING_ZIGGURAT, STARLESS_NEEDLE];
-export const TOWERS: Record<string, TowerDef> = Object.fromEntries(TOWER_LIST.map((t) => [t.id, t]));
+/** Every place a run can stand on, by id: the towers, and the summit (which `TOWER_ORDER` leaves out). */
+export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, SUMMIT].map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
+/** Everything that keeps progress in `save.towers`: the towers, then the summit. */
+export const STAGES: string[] = [...TOWER_ORDER, SUMMIT.id];
 
 /** A tower's place in the order, from 1: its band of ranks. */
 export function towerTier(tower: TowerDef): number {

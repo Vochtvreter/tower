@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beginClimb, chooseClass, enterTower, newGame, step } from './game/sim';
-import { TOWERS } from './game/data';
+import { TOWERS, TOWER_ORDER } from './game/data';
 import { STEPS, TUNES, chordTones, frequency, midi, musicGain, pitchClass, stepSeconds, tuneFor, tuneSteps } from './tunes';
 
 describe('notes', () => {
@@ -104,13 +104,14 @@ describe('the tune for the moment', () => {
     expect(tuneFor('main', other.run)).toBe('fangs');
     // So does every tower after it.
     const themes = new Set<string>();
-    for (const id of Object.keys(TOWERS)) {
+    // (The summit wears the Needle's theme until it has a tune of its own.)
+    for (const id of TOWER_ORDER) {
       other.run!.towerId = id;
       const tune = tuneFor('main', other.run)!;
       expect(TUNES[tune], id).toBeDefined();
       themes.add(tune);
     }
-    expect(themes.size).toBe(Object.keys(TOWERS).length);
+    expect(themes.size).toBe(TOWER_ORDER.length);
   });
 
   it('is the meditation tune while the climber meditates', () => {

@@ -17,7 +17,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
@@ -81,6 +81,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   }
   look.stunned = stunned;
   look.elite = words.includes('elite');
+  look.tainted = words.includes('tainted');
   look.chilled = words.includes('slowed');
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;

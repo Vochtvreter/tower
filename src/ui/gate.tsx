@@ -5,24 +5,34 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, TOWERS } from '../game/data';
-import { hero } from '../game/sim';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, TOWERS } from '../game/data';
+import { finalOpen, hero, huntProblem } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { game, startClimb, tipProps, toggleAuto, useFrame } from '../store';
+import { attemptBoss, game, startClimb, tipProps, toggleAuto, toggleHunt, useFrame } from '../store';
 import { openMeditation } from '../meditating';
 import { css } from './css';
 
 /** The result's headline: how far the climb got. */
 export function resultTitle(r: RunResult): string {
+  if (r.final) return r.outcome === 'cleared' ? `${FINAL_BOSS.name} has fallen` : `${Math.floor(r.final.share * 100)}% of its health taken`;
   return r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
 }
 
 /** How the climb ended, in a sentence. A fall is the normal end of a climb, so it is said plainly. */
 export function resultLine(r: RunResult): string {
-  const tower = TOWERS[game.run!.towerId];
+  const tower = TOWERS[r.towerId] ?? TOWERS[game.run!.towerId];
+  if (r.final) {
+    const phase = FINAL_PHASES[r.final.phase - 1];
+    if (r.outcome === 'cleared') return 'Its power pours up into the moon. The Blood Moon has begun.';
+    return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}.`;
+  }
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
   if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
   return 'You walked back to the gate.';
+}
+
+function ordinal(n: number): string {
+  return ['first', 'second', 'third', 'fourth', 'fifth'][n - 1] ?? `${n}th`;
 }
 
 /**
@@ -67,11 +77,43 @@ export function MeditateButton() {
 }
 
 /** Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4), wherever the gate is shown. */
-export function AutoClimbRow() {
+export function AutoClimbRow({ short }: { short?: boolean } = {}) {
   return (
     <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. Anything you do at the gate holds the wait.')}>
       <input type="checkbox" checked={game.save.autoClimb} onChange={toggleAuto} />
-      <span>Climb again automatically</span>
+      <span>{short ? 'Auto-climb' : 'Climb again automatically'}</span>
     </label>
+  );
+}
+
+/** The hunt's switch, shown at the gate of a tower that is cleared (docs/specs/perks.md, P11). */
+export function HuntRow({ short }: { short?: boolean } = {}) {
+  const id = game.run!.towerId;
+  if (huntProblem(game, id)) return null;
+  return (
+    <label class="auto-row" {...tipProps('Hunt the tainted', 'When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials.')}>
+      <input type="checkbox" checked={!!game.save.hunt?.[id]} onChange={toggleHunt} data-track="hunt" />
+      <span>{short ? 'Hunt' : 'Hunt the tainted here'}</span>
+    </label>
+  );
+}
+
+/**
+ * The way to the final boss from any gate, once the Needle is cleared (docs/specs/final-boss.md, F2): it starts an
+ * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast.
+ */
+export function BossButton() {
+  if (!finalOpen(game)) return null;
+  const won = !!game.save.towers.summit?.cleared;
+  return (
+    <button
+      type="button"
+      class="btn boss-btn"
+      data-track="attempt-final-gate"
+      onClick={attemptBoss}
+      {...tipProps(`Face ${FINAL_BOSS.name}`, `Climb to the Needle's summit and fight ${FINAL_BOSS.name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
+    >
+      {won ? `Face ${FINAL_BOSS.name} again` : `Face ${FINAL_BOSS.name}`}
+    </button>
   );
 }
