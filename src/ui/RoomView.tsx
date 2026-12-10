@@ -7,7 +7,7 @@
 
 import { useRef } from 'preact/hooks';
 import { TOWERS } from '../game/data';
-import { currentRoom } from '../game/sim';
+import { currentRoom, isAttempt } from '../game/sim';
 import { changeCount, game, saveShown, ui } from '../store';
 import { Keep } from './Hold';
 import { ROOM_H, ROOM_W } from './stage';
@@ -16,7 +16,7 @@ import { CROWD } from '../render/flags';
 import { SceneLayer } from './SceneLayer';
 import { FxLayer } from './FxLayer';
 import { RoomScenery } from './room/Scenery';
-import { RoomPlate } from './room/RoomPlate';
+import { BossPlate, RoomPlate } from './room/RoomPlate';
 import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
@@ -52,13 +52,19 @@ export function RoomView() {
   const defeated = run.roomTotal - ((e ? 1 : 0) + run.queue.length);
   const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;
+  const attempt = isAttempt(run);
 
   return (
     <div class={`room-view type-${room.type} theme-${tower.theme}`} style={css({ '--gs': String(game.save.speed) })}>
       <div class="room-board" style={css({ width: ROOM_W * zoom })}>
-        <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, e ? e.type : '', run.queue.map((q) => q.type).join(), changeCount()]}>
-          <RoomPlate run={run} />
-        </Keep>
+        {/* An attempt on the final boss has no floors, rooms or enemy count to show: its plate is the boss's health in five phases. */}
+        {attempt ? (
+          <BossPlate />
+        ) : (
+          <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, e ? e.type : '', run.queue.map((q) => q.type).join(), changeCount()]}>
+            <RoomPlate run={run} />
+          </Keep>
+        )}
 
         <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
           <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
@@ -109,9 +115,11 @@ export function RoomView() {
               <ActionBar />
             </>
           )}
-          <Keep deps={[run.floor, run.room, run.beatenBefore, run.towerId, changeCount()]}>
-            <Minimap run={run} />
-          </Keep>
+          {!attempt && (
+            <Keep deps={[run.floor, run.room, run.beatenBefore, run.towerId, changeCount()]}>
+              <Minimap run={run} />
+            </Keep>
+          )}
         </div>
       </div>
     </div>

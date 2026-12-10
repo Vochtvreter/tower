@@ -6,10 +6,10 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { LEVEL_CAP, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
+import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hero, isPrize, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
@@ -17,6 +17,7 @@ import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
+import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
@@ -435,9 +436,9 @@ function focusText(run: Run): { head: string; line: string } {
 const KEY_CLIMBS = 3;
 
 function bestText(tower: TowerDef, reached: number, beaten: number): string {
-  if (beaten >= tower.floors.length) return 'Personal best: tower cleared';
-  if (beaten > 0) return `Personal best: ${beaten} of ${tower.floors.length} floors beaten`;
-  return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
+  // One count everywhere: the floor reached, as the result card and the last climbs say it (docs/ui-audit.md, W1).
+  if (beaten >= tower.floors.length) return 'Tower cleared';
+  return reached > 0 ? `Best: floor ${Math.min(beaten + 1, tower.floors.length)}` : 'Not climbed yet';
 }
 
 /**
@@ -461,7 +462,7 @@ function ResultBody({ r }: { r: RunResult }) {
       {r.newBest && r.outcome !== 'cleared' && (
         <span class="new-best">
           <Sprite name="pennant" size={16} />
-          New best: floor {r.floor - 1} beaten
+          New best
         </span>
       )}
       <span class="soft">{line}</span>
@@ -476,7 +477,31 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       ))}
 
-      {r.final && <span class="muted fs14">An attempt pays nothing. What beats it is bought with trophies, on the Hunt page in Upgrades.</span>}
+      {/* How far the attempt got, as the bar over the fight showed it: five phases, the ones answered marked. */}
+      {r.final && (
+        <div class="boss-bar result">
+          {FINAL_PHASES.map((p, i) => {
+            const held = hasKeystone(c, i + 1);
+            const left = Math.min(1, Math.max(0, 1 - (r.final!.share * FINAL_PHASES.length - i)));
+            return (
+              <span key={p.id} class={`boss-seg ${i + 1 === r.final!.phase && r.outcome !== 'cleared' ? 'now' : ''} ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
+                <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
+                <b>
+                  <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
+                </b>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {r.final && r.outcome !== 'cleared' && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
+      {r.final && r.outcome !== 'cleared' && huntOpen(c) && (
+        <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Upgrades: each keystone answers one of its phases.')}>
+          <Sprite name="grave" size={20} />
+          <span>Its answers are in the Hunt</span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
       <div class={`gains ${r.final ? 'none' : ''}`}>
         <div class="gain">
           <Coin size={20} />
@@ -558,9 +583,6 @@ function GateCard() {
           <>
             <span class="pix12 amber">At the gate</span>
             <span class="gate-title">{tower.name}</span>
-            <span class="soft">
-              {tower.floors.length} floors, with a boss at the top.
-            </span>
             {/* How the game goes, once, before the first climb; after that the gate card has the last climb to show. */}
             {game.save.runCount === 0 ? (
               <ul class="how">
@@ -580,9 +602,10 @@ function GateCard() {
             ) : (
               <>
                 {tower.baseDepth > 0 && game.save.towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
+                {/* The rule in full on the first visit; after that its name, with the words in its tip (docs/ui-audit.md, B1). */}
                 {tower.rule && (
-                  <span class="fs14 rule-line">
-                    <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
+                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, TOWER_RULES[tower.rule].text)}>
+                    <b>Rule: {TOWER_RULES[tower.rule].name}{game.save.towers[tower.id].best === 0 ? '.' : ''}</b> {game.save.towers[tower.id].best === 0 ? TOWER_RULES[tower.rule].text : ''}
                   </span>
                 )}
               </>
@@ -598,8 +621,8 @@ function GateCard() {
           {TOWERS[nextTower].name} is open
         </button>
       )}
-      <AutoClimbRow />
       <HuntRow />
+      <AutoClimbRow />
     </div>
   );
 }
@@ -691,7 +714,7 @@ export function TowerView() {
       </button>}
 
       <div class="legend-wrap">
-        {tower.rule && (
+        {tower.rule && run.phase !== 'gate' && (
           <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text)}>
             Tower rule: {TOWER_RULES[tower.rule].name}
           </div>

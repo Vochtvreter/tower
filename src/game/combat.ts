@@ -124,7 +124,7 @@ function notePhase(g: Game, run: Run, e: Enemy) {
   // Venom is the Fangs' rule turned on the climber: its blows are venomous while the phase lasts.
   e.venom = now.rule === 'stacking';
   pushFx(run, 'enemy', 'status', now.name);
-  pushLog(run, `${e.name} turns to ${now.name.replace(/^The /, 'the ')}. ${now.text}`, 'bad');
+  pushLog(run, `Phase ${phase}: ${now.name}. ${now.text}`, 'bad');
   // The Weighing tips health too: what is over the new most is lost.
   run.hp = Math.min(run.hp, statsAt(g).maxHp);
 }
@@ -265,7 +265,8 @@ function enemyDies(g: Game, run: Run) {
     if (n) {
       c.trophies[e.type] = (c.trophies[e.type] ?? 0) + n;
       run.trophies[e.type] = (run.trophies[e.type] ?? 0) + n;
-      pushLog(run, `${e.name} leaves ${n > 1 ? `${n} trophies` : 'a trophy'}: ${trophy}.`, 'good');
+      // The trophy first: the feed shows one line and cuts what does not fit.
+      pushLog(run, `Trophy: ${n > 1 ? `${n} ` : ''}${trophy}, from a ${e.name}.`, 'good');
     }
   }
 

@@ -5,7 +5,6 @@
  */
 
 import { LANTERN, MONSTER_PARTS, lanternLook } from './lantern';
-import { PERK_ART } from './perkArt';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
 
@@ -43,8 +42,6 @@ export const FOE_PARTS: Record<string, string[]> = MONSTER_PARTS;
 export const ART: Record<string, Art> = {
   /* ---- climbers and monsters: Lantern-lit figures, drawn as they are (see lantern.ts) ---- */
   ...Object.fromEntries(Object.entries(LANTERN).map(([name, art]) => [name, { ...art, plain: true }])),
-  /* ---- the Hunt's perk icons (perkArt.ts) ---- */
-  ...PERK_ART,
   // The seven material shapes; each material is one of them in its own tint (MAT_ART in ui/matArt.ts).
   mat_iron: { size: 12, plain: true, layers: [['#1b1832', 'M4 2h6v1h-6zM3 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM8 7h1v1h-1zM2 8h6v1h-6z'], ['#cfcbee', 'M4 3h4v1h-4zM3 4h4v1h-4zM2 5h4v1h-4z'], ['#7b77aa', 'M8 3h1v1h-1zM7 4h1v1h-1zM6 5h1v1h-1zM2 6h4v1h-4z'], ['#4b4778', 'M9 3h1v1h-1zM8 4h2v1h-2zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h6v1h-6z']] },
   mat_sinew: { size: 12, plain: true, layers: [['#1b1832', 'M3 1h4v1h-4zM2 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM4 5h2v1h-2zM8 5h1v1h-1zM10 5h1v1h-1zM3 6h1v1h-1zM7 6h2v1h-2zM10 6h1v1h-1zM4 7h3v1h-3zM10 7h1v1h-1zM7 8h3v1h-3z'], ['#d8434a', 'M3 2h1v1h-1zM2 4h1v1h-1zM9 5h1v1h-1zM5 6h1v1h-1zM8 7h1v1h-1z'], ['#ff9a7a', 'M4 2h2v1h-2zM4 6h1v1h-1z'], ['#8a2432', 'M6 2h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM8 4h1v1h-1zM3 5h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1z']] },

@@ -11,6 +11,7 @@ import type { RunResult } from '../game/types';
 import { attemptBoss, game, startClimb, tipProps, toggleAuto, toggleHunt, useFrame } from '../store';
 import { openMeditation } from '../meditating';
 import { css } from './css';
+import { Sprite } from './Sprite';
 
 /** The result's headline: how far the climb got. */
 export function resultTitle(r: RunResult): string {
@@ -89,15 +90,26 @@ export function AutoClimbRow({ short }: { short?: boolean } = {}) {
   );
 }
 
-/** The hunt's switch, shown at the gate of a tower that is cleared (docs/specs/perks.md, P11). */
+/**
+ * The hunt's switch, shown at the gate of a tower that is cleared (docs/specs/perks.md, P11): a button, since
+ * it picks what the next climbs are for and is no setting (docs/ui-audit.md, C4). Lit while the hunt is on.
+ */
 export function HuntRow({ short }: { short?: boolean } = {}) {
   const id = game.run!.towerId;
   if (huntProblem(game, id)) return null;
+  const on = !!game.save.hunt?.[id];
   return (
-    <label class="auto-row" {...tipProps('Hunt the tainted', 'When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials.')}>
-      <input type="checkbox" checked={!!game.save.hunt?.[id]} onChange={toggleHunt} data-track="hunt" />
-      <span>{short ? 'Hunt' : 'Hunt the tainted here'}</span>
-    </label>
+    <button
+      type="button"
+      class={`btn hunt-btn ${on ? 'on' : ''} ${short ? 'small' : ''}`}
+      aria-pressed={on}
+      data-track="hunt"
+      onClick={toggleHunt}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', 'When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials.')}
+    >
+      <Sprite name="grave" size={short ? 14 : 18} />
+      {on ? 'Hunting' : 'Hunt'}
+    </button>
   );
 }
 

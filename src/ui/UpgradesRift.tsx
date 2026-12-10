@@ -74,7 +74,7 @@ function Rift({ c }: { c: Character }) {
   const problem = warpProblem(c);
   return (
     <div class={`tw-glass tw-rift ${running ? 'on' : ''}`}>
-      <div class="row-between" {...tipProps('The gauge', 'Every craving fed fills it by its share. A full gauge readies a warp.')}>
+      <div class="row-between" {...tipProps('The gauge', `Every craving fed fills it by its share. A full gauge readies a warp. The hourglasses are the warps you hold: ${r.warps} of ${WARP_MAX}.`)}>
         <span class="upg-lbl tw-teal">Gauge</span>
         <span class="row upg-gap4" aria-label={`${r.warps} of ${WARP_MAX} warps ready`}>
           {Array.from({ length: WARP_MAX }, (_, i) => (

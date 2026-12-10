@@ -385,7 +385,3 @@ still pass.
   minutes at the median, under 25 to 40 nine times in ten, and up to an
   hour and a half in the last stretch (`ISSUES.md`). Bane and Warding are
   five ranks of 2%; keystones cost more the later their phase.
-- 2026-12-10: every perk has an icon (`src/ui/perkArt.ts`, keyed by
-  `PerkId`, drawn as `perk_<id>`), shown on the tree's tiles and the chosen
-  perk's card; the Hunt's menu entry wears the Hunter's Eye; trophy lines
-  show the monster they come from.

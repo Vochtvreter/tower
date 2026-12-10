@@ -23,6 +23,15 @@ export function fmt(n: number): string {
   return WHOLE.format(Math.round(n));
 }
 
+/** A large number to three figures: 20,349 as 20.3k. */
+export function compact(n: number): string {
+  const a = Math.abs(Math.round(n));
+  if (a < 10000) return fmt(a);
+  if (a < 99950) return `${(a / 1000).toFixed(1)}k`;
+  if (a < 999500) return `${Math.round(a / 1000)}k`;
+  return `${(a / 1e6).toFixed(1)}M`;
+}
+
 export function clock(seconds: number): string {
   const s = Math.floor(seconds);
   const m = Math.floor(s / 60);

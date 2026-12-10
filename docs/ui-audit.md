@@ -167,3 +167,69 @@ the camera, `Space` to start the climb at the gate.
 
 Before 3 and 4, let the usage data run for a while, so the change can be
 judged against it.
+
+## Second pass, 10 December 2026
+
+A second walk, on the build with the pacing, the Hunt and the final boss, on
+a fresh start, a level 13 Knight at the Twin Fangs and a level 28 Knight with
+every tower cleared and trophies in hand. The owner's rules for it: no
+keyboard navigation; everything as intuitive as it can be with little text on
+the screen. Ids: **A** misleads or breaks, **B** less text, **C** the Hunt
+and the boss, **D** polish. All built in one change unless marked open.
+
+**A1. A boss attempt's result was never seen.** Auto-climb started the next
+climb after the usual wait. The gate now waits five times as long on an
+attempt's result (`ATTEMPT_GATE` in `run.ts`), and the result card shows the
+five phases as the fight's bar did.
+**A2. The forecast compared unlike things.** After travel the build bar said
+"worse" against the tower before. A change is shown only while the tower is
+the same (`forecastForBuild`); an attempt reads "Takes 34% of its health".
+**A3. A cost did not say where its material drops.** The Gear page's Uses
+strip names the tower, and a click goes to the Towers screen.
+**A4. Two forecasts of one climber disagreed** (10% and 8%): two roundings.
+Both use `clearShare` now.
+**A5. The boss's health was eight bare digits on a slime's plate.** See C6;
+enemy health over 10,000 is written short everywhere (`compact`).
+**A6. The feed cut its news.** Its lines lead with the news ("Trophy: Black
+Wing, from a Tainted Belfry Bat").
+**A7. "needs Needs 2 Beacon Lens"** in meditation's list. Fixed.
+**A8. The first slime stands over its own name plate.** *Open:* the plate is
+DOM under the canvas the figure is painted on (`ISSUES.md`).
+
+**B1, B2. The gate card** names the tower's rule and keeps its words in a
+tip (in full on the first visit); "12 floors, with a boss at the top" went.
+**B3. The Gear page's note on tiers** is the tier's tip.
+**B4. The Upgrades window's captions** are tips; a stat's change shows only
+when there is one; the header's strip shows only while a climb runs.
+**B5. Settings** is a label and a control a row, the words in tips, and fits
+1420x800 without scrolling.
+**B6. The progress chart.** *Open* (the owner's call: a strip in the panel
+with the chart a click away). Done: no key under an empty chart, and the
+chart stays on the climber's tower during an attempt.
+**B7. The panel** says what the next level costs ("Level 2 at 60 XP").
+**B8. The top bar** drops the run number, and shows the speeds only while a
+warp runs (this is N5).
+**B9. Map and Room**, not Tower and Room, beside the Towers button.
+**B10. A point row** says nothing about a next point before there is one.
+**B11. The material bag** is one scrolling list; towers not climbed yet wait
+until asked for (this is I5).
+**B12. Floors are counted one way**: the floor reached (this is W1; the
+chart's Best tile still counts floors beaten).
+**B13. Meditation's list** folds its "no significant impact" rows into one.
+
+**C1 to C3. The Hunt page is a tree**: an icon a perk (`src/ui/huntArt.ts`),
+lines for what stands on what, pips for ranks, a glow on what can be paid
+for, a lock on what cannot be reached yet; a keystone is a diamond wearing
+its phase's mark, the same mark the boss's bar wears. Trophies are chips by
+tower, the chosen perk's two outlined.
+**C4, C5. The hunt is a button** at the gate, lit while on, and a hunt climb
+says so in its tallies and counts its trophies.
+**C6. The boss fight has its own plate** (`BossPlate`): one bar in five
+phases, the answered ones marked; no floor, pips, minimap or tallies.
+**C7. The boss's card** on the Towers screen is the same bar, emptied as far
+as a usual attempt gets, with its story in a tip. *Open:* its own place in
+the skyline waits for its art.
+**C8. The Hunt's menu entry** lines up with the others.
+
+**D.** "This climb" went from the tallies; the forecast's title fits; a
+cleared tower says "Tower cleared"; the Towers screen's cards are one height.

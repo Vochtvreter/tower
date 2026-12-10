@@ -5,14 +5,13 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { FINAL_PHASES } from '../../game/data';
 import type { Enemy, Run } from '../../game/types';
 import { ruleOf, seaMends } from '../../game/sim';
 import { CROWD } from '../../render/flags';
 import { foeLook } from '../../render/looks';
 import { game, useFrame } from '../../store';
 import { WINDUP, enemySizeOf } from '../climbView';
-import { Bar } from '../common';
+import { Bar, compact } from '../common';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
 import { FOE_PARTS } from '../sprites';
@@ -54,16 +53,21 @@ export function FoeSpot() {
   if (!e) return null;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
-  const status = [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : '', e.final ? `Phase ${e.phase ?? 1}: ${FINAL_PHASES[(e.phase ?? 1) - 1].name}` : ''].filter(Boolean);
+  const status = [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
   const moves = foeMoves(run, e);
   return (
     <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} style={liftStyle(e.type)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
-        <div class="row-between plate-text shadowed">
-          <span>{e.name}</span>
-          <span>{Math.max(0, Math.ceil(e.hp))}</span>
-        </div>
-        <Bar value={e.hp} max={e.maxHp} color={e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+        {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
+        {!e.final && (
+          <>
+            <div class="row-between plate-text shadowed">
+              <span>{e.name}</span>
+              <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+            </div>
+            <Bar value={e.hp} max={e.maxHp} color={e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+          </>
+        )}
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
       </div>
       <div class="shadow" style={css({ width: size * 0.8, ...shadowStyle(e.type) })} />

@@ -4,9 +4,14 @@
  * and each kill, not from frame to frame.
  */
 
-import { TOWERS } from '../../game/data';
+import { useRef } from 'preact/hooks';
+import { FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../../game/data';
 import type { Run } from '../../game/types';
-import { currentRoom } from '../../game/sim';
+import { currentRoom, hasKeystone, hero } from '../../game/sim';
+import { game, tipProps, useFrame } from '../../store';
+import { compact } from '../common';
+import { phaseIcon } from '../huntArt';
+import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { iconOf } from '../sprites';
 
@@ -58,6 +63,47 @@ export function RoomPlate({ run }: { run: Run }) {
             );
           })}
         <span class="soft">{statusOf(run, defeated)}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The plate over the room during an attempt on the final boss, in place of the floor's: the boss's health as one
+ * wide bar in five stretches, a phase each, emptying from the left as the fight goes. A phase whose keystone is
+ * held is marked, so the bar says at a glance which of the five the climber has an answer to (docs/ui-audit.md,
+ * A5 and C6). Redrawn every frame the fight moves.
+ */
+export function BossPlate() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const run = game.run!;
+  const c = hero(game);
+  const e = run.enemy?.final ? run.enemy : null;
+  const count = FINAL_PHASES.length;
+  // Before it rises the bar is full; once it has fallen, or the climber has, it shows how far the attempt got.
+  const taken = e ? 1 - Math.max(0, e.hp) / e.maxHp : run.phase === 'victory' ? 1 : (run.finalShare ?? 0);
+  const at = e ? (e.phase ?? 1) : run.phase === 'victory' ? count + 1 : (run.finalPhase ?? 1);
+  return (
+    <div ref={box} class="room-plate boss-plate">
+      <div class="room-title">
+        <span class="pix16b shadowed">{FINAL_BOSS.name}</span>
+        <span class="boss-hp">{e ? compact(Math.max(0, Math.ceil(e.hp))) : ''}</span>
+      </div>
+      <div class="boss-bar">
+        {FINAL_PHASES.map((p, i) => {
+          const held = hasKeystone(c, i + 1);
+          const left = Math.min(1, Math.max(0, 1 - (taken * count - i)));
+          return (
+            <span key={p.id} class={`boss-seg ${i + 1 === at ? 'now' : ''} ${i + 1 < at ? 'past' : ''} ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
+              <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
+              <b>
+                <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
+                {p.name}
+              </b>
+            </span>
+          );
+        })}
       </div>
     </div>
   );

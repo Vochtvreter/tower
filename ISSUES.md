@@ -718,3 +718,12 @@ progress logs hold the figures. What is open:
 - **Keystones are not felt outside the boss fight**, and the balance report
   has no lines for the Hunt or the boss (`scripts/hunt.cjs` and
   `scripts/final.cjs --ladder` report them instead).
+
+## A wide monster stands over its own name plate as it arrives (UI audit, A8)
+
+Seen 2026-12-10 on a new game's first fight: the Gloom Slime's figure covers
+the left half of its plate ("OM SLIME 89") until its first flinch. The plate
+is DOM inside the scene and the figure is painted on the canvas above it, so
+the plate cannot simply be raised over the figure. Either give wide monsters
+a higher plate in their look (`plate` in `render/looks.ts`), or check the
+slime's entrance clip, which stretches it taller than its box.

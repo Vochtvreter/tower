@@ -7,6 +7,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey, placeAt } from '../game/forecast';
+import { clearShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -67,7 +68,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 /** "F4 · 16%": where a forecast's climbs end on average, short. */
 function reachShort(f: Forecast): string {
   if (f.clears === f.climbs) return 'Clears';
-  if (f.clears > 0) return `Clears ${Math.round((f.clears / f.climbs) * 100)}%`;
+  // The same rounding as the build bar's, so the two never disagree (docs/ui-audit.md, A4).
+  if (f.clears > 0) return `Clears ${clearShare(f)}%`;
   const at = placeAt(f.towerId, f.depth);
   return `F${at.floor} · ${Math.round(at.done * 100)}%`;
 }
@@ -122,26 +124,22 @@ function LiveStrip() {
   const run = game.run;
   if (!run) return null;
   const max = heroStatsNow().maxHp;
-  const head = run.phase === 'gate' ? 'At the gate' : run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
+  const head = run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
+  // At the gate there is no climb to follow, so the strip has nothing to say.
+  if (run.phase === 'gate') return <div ref={box} />;
   return (
-    <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}${run.phase === 'gate' ? '' : `, floor ${run.floor + 1}`}`}>
+    <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
       <span class="upg-lbl">{head}</span>
-      {run.phase === 'gate' ? (
-        <span class="dim">Waiting to climb.</span>
-      ) : (
+      <span class="upg-live-room">
+        Floor {run.floor + 1} · {currentRoom(run).name}
+      </span>
+      <span class="dim">{c.name}</span>
+      <Bar value={run.hp} max={max} color="#e5484d" class="upg-live-bar" />
+      {run.enemy && (
         <>
-          <span class="upg-live-room">
-            Floor {run.floor + 1} · {currentRoom(run).name}
-          </span>
-          <span class="dim">{c.name}</span>
-          <Bar value={run.hp} max={max} color="#e5484d" class="upg-live-bar" />
-          {run.enemy && (
-            <>
-              <span class="dim upg-live-foe">{run.enemy.name}</span>
-              <Bar value={run.enemy.hp} max={run.enemy.maxHp} color="#e5484d" class="upg-live-bar" />
-            </>
-          )}
+          <span class="dim upg-live-foe">{run.enemy.name}</span>
+          <Bar value={run.enemy.hp} max={run.enemy.maxHp} color="#e5484d" class="upg-live-bar" />
         </>
       )}
     </div>
@@ -187,19 +185,18 @@ function Body({ u }: { u: UpgradesView }) {
         {huntOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
-              <Sprite name="perk_eye" size={30} />
+              <Sprite name="grave" size={30} />
               {perksReady(game) > 0 && <i class="upg-dot" aria-hidden="true" />}
             </span>
             <b class="upg-navname">The Hunt</b>
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
-        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. The average of many simulated climbs.')}>
+        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. It moves with every upgrade you buy here. The average of many simulated climbs.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <span class="fs18">
             {start ? reachShort(start) : '…'} <span class="dim">→</span> <span class="green">{now ? reachShort(now) : '…'}</span>
           </span>
-          <span class="dim fs15">Moves with every upgrade you buy here.</span>
         </div>
       </nav>
       <main class="upg-main">
@@ -311,9 +308,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <span class="fs26" style={{ color: info.color }}>
                   {statText(s, value)}
                 </span>
-                <span class="fs16">
-                  <span class="dim">next point</span> <span class="hi">+{statText(s, gain)}</span>
-                </span>
+                {/* Nothing to say about a next point before the first level has given one (docs/ui-audit.md, B10). */}
+                {owned > 0 && (
+                  <span class="fs16">
+                    <span class="dim">next point</span> <span class="hi">+{statText(s, gain)}</span>
+                  </span>
+                )}
               </span>
               <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
                 −
@@ -347,7 +347,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <span class="fs26" style={{ color: info.color }}>
                   +{pct(now)}
                 </span>
-                <span class="fs16">{gain > 0.0005 ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : <span class="dim">a point more adds nothing</span>}</span>
+                <span class="fs16">{gain > 0.0005 ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : owned === 0 ? null : <span class="dim">{knee === 0 ? `counts from ${Math.ceil(1 / boonCurve(s).knee)} points owned` : 'a point more adds nothing'}</span>}</span>
               </span>
               <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
                 −
@@ -368,7 +368,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           <i class="upg-halo" />
           <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
         </div>
-        <div class="upg-statrow">
+        <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {
             const info = STAT_INFO[s];
             const v = shownStat(stats, s);
@@ -380,12 +380,11 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <span class="fs26" style={{ color: info.color }}>
                   {statText(s, v)}
                 </span>
-                <span class={`fs16 ${changed ? (d > 0 ? 'green' : 'red') : 'faint'}`}>{changed ? `${d > 0 ? '+' : '−'}${statText(s, Math.abs(d))}` : 'no change'}</span>
+                <span class={`fs16 ${changed ? (d > 0 ? 'green' : 'red') : 'faint'}`}>{changed ? `${d > 0 ? '+' : '−'}${statText(s, Math.abs(d))}` : '\u00a0'}</span>
               </div>
             );
           })}
         </div>
-        <span class="dim fs15 upg-note">Under each stat: what this visit to Upgrades has changed so far.</span>
       </section>
     </div>
   );
@@ -425,7 +424,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
             </span>
           </div>
           <span class="dim fs16">
-            +1 {word} point · {done} done · XP spent here does not go to levels
+            +1 {word} point · {done} done
           </span>
           <div class="row-between">
             <span class="upg-cost">

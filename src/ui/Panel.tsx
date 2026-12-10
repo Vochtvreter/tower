@@ -3,7 +3,7 @@
  * chart (Progress.tsx).
  */
 
-import { CLASSES, LEVEL_CAP, POINTS_PER_LEVEL, STAT_INFO, blockShare, pointsText, statText, xpToNext } from '../game/data';
+import { CLASSES, LEVEL_CAP, STAT_INFO, blockShare, statText, xpToNext } from '../game/data';
 import { hero, hitHere, lookOf } from '../game/sim';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats } from '../game/types';
@@ -49,7 +49,7 @@ function HeroId() {
       ? 'Highest level'
       : ready
         ? `Level ${nextLevel} ready · ${fmt(need)} XP`
-        : `Level ${nextLevel}: growth and ${pointsText(POINTS_PER_LEVEL)}`;
+        : `Level ${nextLevel} at ${fmt(need)} XP`;
   const big = ready;
   return (
     <div class="hero-row">
@@ -68,7 +68,7 @@ function HeroId() {
           <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, in Upgrades.')}>
             <span class="text">{fmt(c.xp)} XP</span> banked
           </span>
-          <span class={big ? 'next-up big' : 'next-up'}>{nextUp}</span>
+          <span class={big ? 'next-up big' : 'next-up'} {...tipProps(`Level ${nextLevel}`, 'A level gives growth in every stat and a stat point. It is bought with banked experience, in Upgrades.')}>{nextUp}</span>
         </div>
       </div>
     </div>
