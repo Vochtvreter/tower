@@ -32,6 +32,8 @@ import {
   unspentPoints,
   upgradesReady,
   weighedStats,
+  huntOpen,
+  perksReady,
 } from '../game/sim';
 import type { PointId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -42,6 +44,7 @@ import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
+import { HuntPage } from './UpgradesHunt';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
@@ -180,6 +183,17 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
+        {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23). */}
+        {huntOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
+            <span class="upg-ico hunt-ico">
+              <Sprite name="grave" size={30} />
+              {perksReady(game) > 0 && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">The Hunt</b>
+            {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
+          </button>
+        )}
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. The average of many simulated climbs.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <span class="fs18">
@@ -193,6 +207,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
+        {u.page === 'hunt' && <HuntPage u={u} />}
       </main>
     </>
   );

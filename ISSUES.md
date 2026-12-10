@@ -649,3 +649,32 @@ speed dump wins nowhere (same forecasts, journeys played under it); it
 moves every tower's pace for both classes, so it wants the pacing retuned
 with it. An echo's stun at half length did not do it (speed won the
 Needle's floor 8 by more).
+
+## The Hunt and the final boss are a first version
+
+Built 2026-12-10 from `docs/specs/perks.md` and `final-boss.md`; their
+progress logs list what was guessed. What is open:
+
+- **A keystone does not matter yet.** `node scripts/final.cjs --seeds 1
+  --attempts 12`: with every gear rank and the whole tree the Knight wins
+  100% and the Spellwright 75%, and leaving any one keystone out moves
+  neither by more than luck; the five keystones alone never win. The fight
+  is a race against `FINAL_ENRAGE`, and the ranked perks (Bane, Patience)
+  and Killing Blow decide it. The fully geared Knight is barely touched:
+  Bulwark, Shield Bash's stun and armor stop nearly every blow, so the
+  Toll's stun and the Echo seldom land on him. F16 wants each phase to
+  cost a climber without its answer.
+- **A climber fresh from the Needle falls in three seconds**, in the
+  Toll. Free, but it teaches nothing; the first phase could open softer.
+- **The classes are apart**: without perks the Knight takes 46% of its
+  health and the Spellwright 11%.
+- **Nothing is priced against the calendar.** The bot does not hunt, so
+  trophies an hour, the tree's cost in earning hours (pacing L4: about 25)
+  and `npm run balance`'s endgame lines are not there. With `TAINT_DEPTH`
+  8 the Needle's own conqueror reaches about floor 5 of a Needle hunt.
+- **Placeholders**: the boss wears the Lidless Eclipse and the Needle's
+  rooms and tune; perks and trophies have no icons; the Hunt's menu entry
+  borrows the gravestone; the boss's card on the Towers screen covers the
+  top of the Needle; no face-off, no Blood Moon hand-off.
+- Meditation does not weigh perks or know the boss as a goal, and the
+  dials page does not list the perk tree or the phases as figures.

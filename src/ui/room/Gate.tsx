@@ -12,7 +12,7 @@ import { clock, fmt } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, ClimbButton, MeditateButton, resultLine, resultTitle } from '../gate';
+import { AutoClimbRow, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -73,6 +73,7 @@ export function GateBar() {
       <div class="gate-bar-row">
         <MeditateButton />
         <AutoClimbRow />
+        <HuntRow />
       </div>
     </div>
   );

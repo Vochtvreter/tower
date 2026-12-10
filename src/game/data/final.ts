@@ -11,10 +11,12 @@ import type { PerkId } from './perks';
 import type { TowerRule } from './rules';
 
 /**
- * The boss itself. GUESS: its name is the owner's to give (Q3).
+ * The boss itself. GUESS: its name is the owner's to give (Q3). Its health makes the fight a race against
+ * `FINAL_ENRAGE` that a fully geared climber without perks loses at about half its health, and its blows are
+ * quick and light, since a slow heavy one is what Bulwark and a ward stop whole (`scripts/final.cjs`).
  * It is kept out of `ENEMIES`: it has no trophy, no drops and, for now, no art of its own.
  */
-export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Thing Beneath', hp: 9, power: 1.25, interval: 2.0, armor: [80, 0], xp: 0, boss: true };
+export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Thing Beneath', hp: 68, power: 1.1, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
 /** GUESS: until its own art is drawn (F24) it wears this boss's figure, rig, effects and sounds, tainted. */
 export const FINAL_WEARS = 'eclipse';
 
@@ -30,11 +32,11 @@ export let TOLL_SLOW = 1.5;
 export let TOLL_POWER = 1.6;
 export let TOLL_STUN = 1.2;
 /** Phase 2, Venom: every blow adds a stack of poison (the Fangs' rule), each this share of a tower venom's. */
-export let FINAL_VENOM = 1.5;
+export let FINAL_VENOM = 2.5;
 /** Phase 3, the Tide: share of its health it mends a second unless pressed (the Beacon's rule). */
-export let FINAL_MEND = 0.012;
+export let FINAL_MEND = 0.025;
 /** Phase 5, the Echo: each blow lands again a moment later at this share of its strength. */
-export let FINAL_ECHO = 0.7;
+export let FINAL_ECHO = 1;
 
 /** One phase: its name, the tower whose power it turns, and the keystone that answers it. */
 export interface FinalPhase {

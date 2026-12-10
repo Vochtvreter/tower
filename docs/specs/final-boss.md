@@ -1,8 +1,6 @@
 # The final boss
 
-**Status: Draft, for the owner's review** (the owner's direction,
-2026-12-07; rewritten 2026-12-08 around the seal and the owner's Blood Moon
-design. See [endgame.md](endgame.md) and [perks.md](perks.md))
+**Status: Building** (first version 2026-12-10; the design itself is still the owner's to review, and the log at the foot lists the guesses).
 
 The mockups in `docs/designs/final-boss/` (also at
 https://claude.ai/artifact/LAzvmby1y2yvaPAwPdXiqb) show the earlier
@@ -283,3 +281,30 @@ expect all of them. Instead:
   summit, its phases draw through the five broken points, keystones take the
   wardens' seal shards, and the win plays the Blood Moon cutscene. For
   review; nothing built.
+- 2026-12-10: **first version built** (branch `claude/project-thread-4msd4k`).
+  The boss and its five phases fight in the simulation (`data/final.ts`,
+  `run.ts`: `attemptFinal`, `finalOpen`, `isAttempt`; `combat.ts`:
+  `notePhase`), an attempt starts from a card on the Towers screen with a
+  forecast of it, pays nothing, is counted on its own
+  (`save.towers.summit`), and the first win is kept and gets a milestone.
+  `node scripts/final.cjs` measures F16. **Guesses to settle:**
+  - The summit is a stage of its own (`SUMMIT`, in `TOWERS` and `STAGES`
+    but not `TOWER_ORDER`); it wears the Needle's rooms and tune, and the
+    boss wears the Lidless Eclipse's figure, tainted (`FINAL_WEARS`), until
+    F24's art exists. Its name is a placeholder (Q3).
+  - Phases never turn back when it mends. Phases 2 to 4 are the towers'
+    own rules turned on (`ruleOf`).
+  - **Sizing (1 seed a class, 12 attempts, so rough):** health 68, power
+    1.1, a blow every 1.2 s, `FINAL_DEPTH` 52, enrage at 180 s. A slow
+    heavy blow was stopped whole by Bulwark and wards, so the fight is a
+    race against the enrage with quick light blows. As the Needle falls:
+    0% won. Every gear rank, no perks: 0% (Knight takes 46% of its health,
+    Spellwright 11%). The whole tree: Knight 100%, Spellwright 75%.
+  - **F16's middle does not hold yet:** leaving any one keystone out
+    changes nothing (the ranked perks and Killing Blow carry the race),
+    and the five keystones alone never win. The phases need to cost a
+    climber without the answer more (see `ISSUES.md`).
+  - Not built: the face-off (F3), the boss's own art, rig, sounds, arena
+    and tune (F23 to F26), the meditation goal (F19), the bot and the
+    balance report (F20), the Blood Moon hand-off (F8), the dials page.
+

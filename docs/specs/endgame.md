@@ -1,7 +1,6 @@
 # The endgame: from the last tower to the Blood Moon
 
-**Status: Draft** (the owner's direction, 2026-12-07, and 2026-12-08 for
-the seal, the Hunt and the face-off; details in the specs named below)
+**Status: Building** (first version of the Hunt and the boss, 2026-12-10).
 
 The shape of the game's first cycle ("prestige 0"), from the first climb to
 the first Blood Moon. This page says what comes in which order and why. Each
@@ -198,3 +197,9 @@ towers I–V  ──►  the grind: gear to the top, the Hunt  ──►  final 
   towers are a seal, the tainted leak through cleared towers and drop
   trophies, the Hunt is bought with them, the thing beneath is fought on the
   Needle's summit, and its win plays the Blood Moon cutscene.
+- 2026-12-10: first version of the Hunt and the final boss built on the
+  pacing branch (see the logs in [perks.md](perks.md) and
+  [final-boss.md](final-boss.md)). The tainted come up only on a hunt the
+  player switches on at a cleared tower's gate, so pacing is untouched.
+  Prices and the boss are rough: the grind is not yet measured against L4.
+

@@ -1,9 +1,6 @@
 # Perks: the Hunt
 
-**Status: Draft, for the owner's review** (first written 2026-12-07;
-rewritten 2026-12-08 around the seal, the tainted and their trophies. See
-[endgame.md](endgame.md) for the story and [final-boss.md](final-boss.md)
-for the fight)
+**Status: Building** (first version 2026-12-10; the design itself is still the owner's to review, and the log at the foot lists the guesses).
 
 The mockups in `docs/designs/final-boss/` show the earlier "Bloodline and
 souls" version. They are redrawn once this text is agreed.
@@ -350,3 +347,25 @@ still pass.
 - 2026-12-08: rewritten around the seal: the tainted appear in cleared
   towers, each kind drops its own trophy, each perk names the trophies it
   takes, keystones take the wardens' seal shards. For review; nothing built.
+- 2026-12-10: **first version built** (branch `claude/project-thread-4msd4k`,
+  on top of the pacing branch). In the game: the dials and tables
+  (`data/perks.ts`), the rules (`perks.ts`: taint, trophies, the tree,
+  `perkProblem`, `buyPerk`, `perkVs`), combat reading `perkVs`, the Hunt
+  page in the Upgrades window, the trophy feed and milestone, a violet
+  look for the tainted, save version 18. **Guesses to settle:**
+  - **The tainted only come up on a hunt** (P11 made the only way): a
+    switch at a cleared tower's gate (`save.hunt`, `setHunt`); a hunt
+    drops no common materials. With the tainted always present in cleared
+    towers (P5) the bot's boss farms ran out of time (`balance.test.ts`)
+    and the pacing moved, so ordinary climbs are untouched.
+  - Perks and trophies are on the Character, but progress is still
+    save-wide until [character-progress.md](character-progress.md) is built.
+  - Last Vigil works once a room. A capstone takes `PERK_KEY_COUNT` of
+    both its trophies; keystones and capstones cost the gold of a tenth rank.
+  - **Prices are not sized.** `PERK_COUNT`, `PERK_GROWTH`, `PERK_GOLD` and
+    the taint chances are first guesses; pacing L4 (about 25 earning hours
+    for the grind) needs the bot to hunt, which it does not yet.
+  - Not built: the bot hunting and the endgame lines in `npm run balance`
+    (P20 to P22), the meditation goal for trophies, perk and trophy icons
+    (the page uses text tiles), the dials page rows, the README section.
+

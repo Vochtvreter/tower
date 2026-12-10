@@ -3,7 +3,7 @@
  * gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
  */
 
-import { hero, levelsReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
+import { hero, levelsReady, perksReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
 import type { UpgradesPage } from '../store';
 
@@ -13,7 +13,7 @@ import type { UpgradesPage } from '../store';
  * bar's Upgrades button counts them.
  */
 export interface Chore {
-  id: 'level' | 'points' | 'skills' | 'train' | 'upgrades';
+  id: 'level' | 'points' | 'skills' | 'train' | 'upgrades' | 'perks';
   /** The Upgrades page it is done on. */
   page: UpgradesPage;
   icon: string;
@@ -39,5 +39,7 @@ export function chores(): Chore[] {
   else if (!trainProblem(c, game.save.gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'Training you can pay for: a skill point', short: 'training' });
   const ready = upgradesReady(game);
   if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades') });
+  const perks = perksReady(game);
+  if (perks > 0) out.push({ id: 'perks', page: 'hunt', icon: 'grave', text: `${plural(perks, 'perk', 'perks')} of the Hunt you can pay for`, short: plural(perks, 'perk', 'perks') });
   return out;
 }
