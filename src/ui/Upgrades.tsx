@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey, placeAt } from '../game/forecast';
 import { clearShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -67,6 +67,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 
 /** "F4 · 16%": where a forecast's climbs end on average, short. */
 function reachShort(f: Forecast): string {
+  // An attempt on the final boss has no floors: the share of its health taken, as the build bar says it.
+  if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}%` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}%`;
   if (f.clears === f.climbs) return 'Clears';
   // The same rounding as the build bar's, so the two never disagree (docs/ui-audit.md, A4).
   if (f.clears > 0) return `Clears ${clearShare(f)}%`;
@@ -195,7 +197,8 @@ function Body({ u }: { u: UpgradesView }) {
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. It moves with every upgrade you buy here. The average of many simulated climbs.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <span class="fs18">
-            {start ? reachShort(start) : '…'} <span class="dim">→</span> <span class="green">{now ? reachShort(now) : '…'}</span>
+            {/* One figure until something bought here moves it. */}
+            {start && now && reachShort(start) === reachShort(now) ? reachShort(now) : <>{start ? reachShort(start) : '…'} <span class="dim">→</span> <span class="green">{now ? reachShort(now) : '…'}</span></>}
           </span>
         </div>
       </nav>
@@ -301,7 +304,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   )}
                 </span>
                 <span class="dim fs16">
-                  {pts} {pts === 1 ? 'point' : 'points'} · +{Math.round(pts * POINT_SHARE * 100)}%
+                  {pts === 0 ? '\u00a0' : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * POINT_SHARE * 100)}%`}
                 </span>
               </span>
               <span class="upg-col upg-statval">
@@ -423,9 +426,6 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <span class="hi fs26">{points}</span> <span class="dim">{word} points</span>
             </span>
           </div>
-          <span class="dim fs16">
-            +1 {word} point · {done} done
-          </span>
           <div class="row-between">
             <span class="upg-cost">
               <XpGlyph />

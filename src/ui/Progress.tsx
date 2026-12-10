@@ -118,9 +118,9 @@ function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], 
     },
     {
       metric: 'floor',
-      value: `${beaten}/${tower.floors.length}`,
+      value: `${beaten >= tower.floors.length ? beaten : game.save.towers[towerId]?.best ?? 0}/${tower.floors.length}`,
       label: 'Best',
-      tip: ['Personal best', `Floors beaten by your best climb in ${tower.name}: the dashed line on the chart, and the "Best" line on the tower.`],
+      tip: ['Personal best', `The highest floor reached in ${tower.name}, as the Towers screen counts it. The dashed line on the chart is the floors beaten.`],
     },
     {
       metric: 'gold',

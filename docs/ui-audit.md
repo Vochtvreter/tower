@@ -233,3 +233,44 @@ the skyline waits for its art.
 
 **D.** "This climb" went from the tallies; the forecast's title fits; a
 cleared tower says "Tower cleared"; the Towers screen's cards are one height.
+
+## Third pass, 10 December 2026
+
+A third walk on main after the face-off, the boss's own look and the win
+hand-off landed: a fresh start, a level 13 and a level 17 Knight, and a
+level 28 Knight with trophies, at 1420x800 and 1280x720. Ids: **E**. All
+built in one change unless marked open.
+
+**E1. The climb's gold tally wore a milestone's box.** Its class name was
+one the gate card's milestones style (`.first`); it is `.lead` now.
+**E2. The Upgrades window forecast a boss attempt as a floor** ("F1 · 20%").
+It says "Takes 19%", as the build bar does.
+**E3. A forecast that had not moved was shown twice** ("F2 · 19% → F2 ·
+19%"). One figure until something bought moves it.
+**E4. The chart's Best tile and the Towers screen counted differently**
+(1/12 and 2/12 for one climber). Both count the floor reached (this closes
+B12 and W1).
+**E5. A perk's gold line read "74,469 / 74,469"** with three million held.
+It shows the price, green when it can be paid.
+**E6. A perk said what it stands on three times** (a line, the problem
+under the button, the tip). The line went.
+**E7. A new phase's news was cut off in the feed.** The line is the phase's
+name; what it does is the tip on its part of the bar.
+**E8. Zeroes that say nothing**: "0 points · +0%" on a stat row, "· 0 done"
+under Training. Gone.
+**E9. Locked towers** say what to clear only on the next one; the lock says
+the rest. The boss's card says "Free to try".
+**E10. The Timewarp's empty altar** keeps its explanation in a tip.
+
+*Open, for the owner:*
+**E11. "F2 · Low Passage 19%"** in the build bar: the percentage (how much
+of that room gets beaten) reads as a chance. A small bar under the room's
+name would say it without a number.
+**E12. The forecast's marker for a tower that is cleared** sits on the
+chart's top edge like a stray square.
+**E13. The Hunt's middle branch has no name over it** (Strike and Rite do);
+the root's line runs where it would stand.
+**E14. The class screen** has two standing sentences (under the title and
+at the foot) that tips on the cards could carry.
+**E15. "Still climbing"** in the Upgrades window's header also shows at the
+gate's countdown and during a boss attempt ("Floor 1 · The Summit").

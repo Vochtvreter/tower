@@ -829,7 +829,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .climb-feed { flex: 1; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; font-size: 18px; }
 .feed-tally { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 2px solid #262248; }
 .feed-tally .pix12 { margin-right: auto; }
-.feed-tally span.first { margin-left: auto; }
+.feed-tally span.lead { margin-left: auto; }
 .feed-tally .hunt-tag { color: #d9b3ff; }
 .climb-feed.hunting { box-shadow: inset 0 0 0 2px #6a3fb0; }
 .feed-tally span:not(.pix12) { display: inline-flex; align-items: center; gap: 6px; }

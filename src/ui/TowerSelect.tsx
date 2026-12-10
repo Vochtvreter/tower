@@ -162,7 +162,7 @@ function FinalCard() {
   const usual = f ? Math.min(1, Math.max(0, f.depth - 1)) : null;
   const out = climbing(game.run);
   const count = FINAL_PHASES.length;
-  const best = progress?.attempts ? `Attempt ${progress.attempts} · best ${Math.floor((progress.share ?? 0) * 100)}%` : 'Free to try. A fall costs nothing.';
+  const best = progress?.attempts ? `Attempt ${progress.attempts} · best ${Math.floor((progress.share ?? 0) * 100)}%` : 'Free to try';
   return (
     <div class={`final-card ${progress?.cleared ? 'won' : ''}`}>
       <div class="row-between">
@@ -278,7 +278,7 @@ export function TowerSelect() {
                       )}
                     </>
                   ) : (
-                    <div class="muted fs15">Clear {TOWERS[tower.requires!].name} first</div>
+                    towerOpen(game, tower.requires!) ? <div class="muted fs15">Clear {TOWERS[tower.requires!].name} first</div> : null
                   )}
                 </div>
               );

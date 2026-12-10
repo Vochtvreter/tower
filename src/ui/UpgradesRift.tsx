@@ -150,7 +150,7 @@ function Cravings({ c }: { c: Character }) {
         .map((_, i) => (
           <RestRow key={`rest-${i}`} c={c} i={i} />
         ))}
-      {empty > 0 && <span class="dim fs16">{r.cravings.length ? 'Nothing more to spare yet.' : 'Nothing to spare yet. The rift takes only what your gear no longer needs: finish a line\u2019s ranks in a tower, and what is left of its material is the rift\u2019s.'}</span>}
+      {empty > 0 && <span class="dim fs16" tabIndex={0} {...tipProps('Nothing to spare', 'The rift takes only what your gear no longer needs: finish a line\u2019s ranks in a tower, and what is left of its material is the rift\u2019s.')}>{r.cravings.length ? 'Nothing more to spare yet.' : 'Nothing to spare yet.'}</span>}
     </div>
   );
 }
