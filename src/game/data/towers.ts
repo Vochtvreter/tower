@@ -414,13 +414,19 @@ export interface TowerTune {
  * (it was 1.7). `open` keeps the first two floors, where a new player's
  * first minutes are spent, easier than the rest: without it the first gear
  * rank came later.
+ *
+ * The Beacon's `open` is 3 and the Needle has one too, with a little more
+ * experience, since a tier costs one boss drop: the boss farm before a
+ * tower is short now, so climbers arrive weaker than these towers were
+ * sized for. The Needle's enemies keep their health: with less of it, every
+ * point in health beat an even split for the Knight.
  */
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   crooked: { hp: 1.75, power: 1.55, rise: -0.2, open: 3 },
   fangs: { hp: 0.85 },
-  beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 2 },
+  beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 3 },
   ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },
-  needle: { hp: 1.61, power: 0.7, xp: 0.345, elite: 0.72, rise: 0.03 },
+  needle: { hp: 1.61, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),

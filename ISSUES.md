@@ -116,30 +116,54 @@ that leaves open:
   game with found items and levels past 100. Their figures need taking
   again before any of them is acted on.
 
-## Boss farms are long
+## Boss farms: what is left
 
-A piece's lines stop at the top of its tier's band, and two of a tower's
-boss drops raise it a tier (`TIER_BOSS`). The bot farms each tower's boss
-after the clear until every piece has its tier (`FARM_SECONDS` at most).
-`npm run balance`, 12 seeds a class, 2026-12-09 (after the longer bands):
+2026-12-10: a tier costs one boss drop, not two (`TIER_BOSS`; the owner's
+call). The clear itself raises a piece, and the boss is beaten twice more
+for the other two. The farm was five more kills of one fight: 21, 28, 86
+and 101 minutes for the Knight in towers I to IV and 30, 40, 69 and 95 for
+the Spellwright (12 seeds, medians, on the day's `main`). It is 11, 15, 34
+and 43 minutes now, and 17, 18, 22 and 42 (`npm run balance`, 12 seeds).
+What is left:
 
-- The farm takes (medians) the Knight 18, 23, 90 and 122 minutes in towers
-  I to IV and the Spellwright 29, 35, 65 and 82: a sixth to a quarter of
-  the tower, spent on one fight over and over. The first clear often comes
-  on a lucky climb, so the five kills after it can take twenty climbs.
-  Since an earlier tower's materials pay a later band at ten to one
-  (`UP_PAY`), little is bought in the farm but the band's last ranks and
-  the three tiers: the longest stretch with nothing new, the farm counted,
-  is about 40 minutes in the Knight's Beacon and Ziggurat against 30 on the
-  way up. Fewer drops needed (`TIER_BOSS` 1), or a drop from the tower's
-  elites as well, would shorten it; the tower's length would then have to
-  come from somewhere else.
+- **A tier must not hand over the next band** (the owner's condition). It
+  does not: at the gate where a tier is bought the bot buys 0 to 3 ranks of
+  the next band (7 at most, of 35 to 70), and on leaving a tower it owns 0%
+  to 4% of the next band, but for the Beacon's, where it owns 17% (29% on
+  the worst of 24 seeds): about one rank a line, paid with Fangs and Spire
+  commons at ten to one (`UP_PAY`), since the Beacon's band is the cheapest
+  in materials. Every band is half bought at about half of its tower and
+  bought out at 90% to 113% of the climb. Two things hold it: the next
+  band is paid in the next tower's own materials, and its gold is what the
+  next tower pays (the Fangs' band costs four times what the whole Spire
+  pays, the Beacon's about what the whole Fangs pays, the Ziggurat's three
+  times the Beacon, the Needle's twice the Ziggurat), so a stock of old
+  materials cannot buy it either. `RULES.aheadShare` fails the report when
+  a typical seed leaves a tower owning more than 25% of the next band, and
+  `RULES.farmMinutes` warns when a farm is over an hour. If the Beacon's
+  17% is to go, a dearer `UP_PAY` into that band is the dial.
+- **Climbers reach each tower a little weaker**, since the farm's
+  experience and gold are gone, and the next tower's climb is longer for
+  it. The set is about as long as it was (34.5 and 34.0 hours on 12 seeds,
+  35.3 and 34.2 on 48). The Beacon's and the Needle's first floors are
+  lower for it (`open` 3 and 1.5), the Needle pays a little more
+  experience (`xp` 0.37 for 0.345), and the Beacon's bands cost less gold
+  (580k and 760k for 650k and 900k). The Needle's enemies were not made
+  lighter: at `hp` 1.5 for 1.61 every point in health beat an even split
+  for the Knight at four of seven checkpoints, and the report failed.
+- **The Spire is a little under its two hours**: 106 and 112 minutes for
+  116 and 124 (1.76 and 1.87 hours on 48 seeds), inside its line of 1.5.
+  Nothing was changed for it.
+- **The late farms are still half an hour to three quarters** for two
+  kills (34 and 43 minutes for the Knight in the Beacon and the Ziggurat,
+  up to 115 and 159 on the worst of 24 seeds): a clear there often comes on
+  a lucky climb ("The Knight's best floor waits on a lucky climb"), and a
+  tier cannot cost less than one drop. A second drop from the first clear
+  would end the farm at one more kill.
 - A player who pushes on without farming plays a different curve; nothing
   measures that yet.
 - The ranks past the last band need Ascended, which costs the Needle's own
-  boss drop, so they are bought after the Needle is cleared. The Needle's
-  own band (10 ranks a line) now lasts to about its clear: 60 to 64 ranks
-  are bought on the way up.
+  boss drop, so they are bought after the Needle is cleared.
 - `balance.test.ts` counts the farm apart, and lets a boss farm run out
   with a piece short of its tier (it did for the Knight's Ziggurat in about
   one seed in ten before the retune; not measured since).
@@ -175,12 +199,17 @@ for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
 The bands had been sized from what a climb pays, and the gold of the boss
 farm before each tower was carried in on top: the bot's next rank never
 once waited on gold in either tower, and the Knight ended the Needle with
-3.9 million and the Spellwright with 4.7. Gold spent of what each tower
-paid now (12 seeds, medians): Knight 58%, 98%, 86%, 100%, 99%; Spellwright
-55%, 101%, 94%, 94%, 99%. Held at each tower's end: Knight 32k, 42k, 169k,
-276k, 287k; Spellwright 41k, 25k, 91k, 506k, 346k. How much of a tower's
-time the bot's next rank waits on gold (alone, or with its material; 24
-seeds): Knight 8%, 9%, 41%, 19%, 12%; Spellwright 7%, 18%, 60%, 32%, 12%.
+3.9 million and the Spellwright with 4.7. The figures here are from after
+the boss farms were shortened the same day ("Boss farms: what is left"),
+which also made the Beacon's bands cheaper. Gold spent of what each tower
+paid (12 seeds, medians): Knight 70%, 103%, 88%, 103%, 99%; Spellwright
+61%, 101%, 92%, 97%, 99%. Held at each tower's end: Knight 21k, 19k,
+135k, 163k, 293k; Spellwright 33k, 10k, 76k, 294k, 315k. How much of a
+tower's time the bot's next rank waits on gold (alone, or with its
+material; 24 seeds, taken before the Spire was made flat): Knight 9%, 13%,
+21%, 16%, 11%; Spellwright 7%, 31%, 51%, 26%, 10%. In the Ziggurat the
+next rank waits on its band's rare about 40% of the time for both: the
+last rank of each line is what is left, and Sun Discs come slowly.
 Three things to know:
 
 - **Training gives way to gear when gold is short.** The bot buys ranks at
@@ -189,15 +218,13 @@ Three things to know:
   (the Knight trains once less in the Needle). That is the likely reason
   the Ziggurat came out about 40 minutes shorter for both (592 and 584
   minutes for 636 and 623) with the same levels gained (7 and 9). The
-  Spellwright's Needle band is a little bigger (3.87 for 3.6) to keep her
+  Spellwright's Needle band is a little bigger (3.78 for 3.6) to keep her
   Needle its length with less gold carried in.
 - **The Beacon is where gold is shortest**, above all for the Spellwright
-  (her next rank waits on gold 60% of the tower's time). It was so before
-  this change and its band was left alone.
-- **The Spire spends 55% to 58%** of what it pays, and the rest is spent
-  in the Fangs. Half of what is held comes from the boss farm after the
-  clear. Its band was left alone: a dearer one puts the first rank later
-  in the first minutes.
+  (her next rank waits on gold half of the tower's time).
+- **The Spire spends 68% to 72%** of what it pays, and the rest is spent
+  in the Fangs. Its band was left alone: a dearer one puts the first rank
+  later in the first minutes.
 
 After the Needle only the ranks past the last band take gold (they are
 priced from the Needle's band, so they are dearer now too). When the next

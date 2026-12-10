@@ -9,7 +9,7 @@ import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
-import { chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
+import { bandOwned, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
 import type { BoonId, Build, Character, ClassId, Game, Save, StatId } from './types';
 import { BOON_IDS, STAT_IDS } from './types';
 
@@ -103,6 +103,14 @@ export const RULES = {
     [8, 12.5],
     [12, 19],
   ] as [number, number][],
+  /**
+   * A tier opens the next band, and that must not be a spree: when the bot leaves a tower with
+   * its tiers bought, it may own at most this share of the next tower's band on a typical seed
+   * (the owner's rule when a tier came down to one boss drop). The band is for its own tower.
+   */
+  aheadShare: 0.25,
+  /** The boss farm after a clear is one fight repeated: on a typical seed it may last this many game minutes. */
+  farmMinutes: 60,
   /** Gold should have a use: over a whole journey, at least this share of the gold earned gets spent. */
   goldUse: 0.25,
   /**
@@ -152,6 +160,8 @@ export interface TowerLeg {
   dry: number;
   /** Gold held when the leg began and ended, and what was earned and spent along the way. */
   gold: { start: number; earned: number; spent: number; end: number };
+  /** The share of the next tower's band owned when the leg ended, bought with what was carried (`bandOwned`); 0 in the last tower. Missing in older reports. */
+  ahead?: number;
   /** Real minutes the leg took: game minutes, less what the warps sped up (every warp run at 4x as soon as it is ready). Missing in older reports. */
   real?: number;
   /** What the rift took and gave (only fed when the journey feeds it). */
@@ -288,6 +298,7 @@ export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: str
       quiet: longestGap([...news, ...floorsAt], minutes),
       dry: longestGap(floorsAt, climbing),
       gold,
+      ahead: TOWER_ORDER.indexOf(towerId) + 2 <= TOWER_ORDER.length ? bandOwned(hero(g), TOWER_ORDER.indexOf(towerId) + 2) : 0,
       real: r.realSeconds / 60,
       rift: r.rift,
     });
@@ -638,6 +649,8 @@ export interface LegSummary {
   dry: { median: number; worst: number };
   /** Gold earned and spent in the tower, and held at its end: medians. */
   gold: { earned: number; spent: number; held: number };
+  /** Share of the next tower's band owned on leaving: median and worst seed. */
+  ahead: { median: number; worst: number };
   /** Real minutes, median (game minutes in an older report that has none). */
   real: number;
   /** What the rift readied and took: medians of warps started and materials fed (all kinds together). */
@@ -672,6 +685,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         quiet: { median: median(done.map((l) => l.leg.quiet)), worst: Math.max(...done.map((l) => l.leg.quiet)) },
         dry: { median: median(done.map((l) => l.leg.dry)), worst: Math.max(...done.map((l) => l.leg.dry)) },
         gold: { earned: median(done.map((l) => l.leg.gold.earned)), spent: median(done.map((l) => l.leg.gold.spent)), held: median(done.map((l) => l.leg.gold.end)) },
+        ahead: { median: median(done.map((l) => l.leg.ahead ?? 0)), worst: Math.max(...done.map((l) => l.leg.ahead ?? 0)) },
         real: median(done.map((l) => l.leg.real ?? l.leg.minutes)),
         rift: {
           warps: median(done.map((l) => l.leg.rift?.warps ?? 0)),
@@ -801,6 +815,10 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ ...base, level: 'warn', topic: 'pace', text: `${who}: on a typical seed nothing new happens for ${leg.quiet.median.toFixed(0)} game minutes at a stretch (worst ${leg.quiet.worst.toFixed(0)}; line ${RULES.quietMinutes}): no floor, level or gear change.` });
     if (leg.dry.median > RULES.dryMinutes)
       add({ ...base, level: 'warn', topic: 'pace', text: `${who}: on a typical seed the longest wait for a new floor is ${leg.dry.median.toFixed(0)} game minutes (worst ${leg.dry.worst.toFixed(0)}; line ${RULES.dryMinutes}).` });
+    if (leg.ahead.median > RULES.aheadShare)
+      add({ ...base, level: 'fail', topic: 'pace', text: `${who}: on leaving, a typical seed already owns ${pct(leg.ahead.median)} of the next tower's band (worst ${pct(leg.ahead.worst)}; line ${pct(RULES.aheadShare)}). A tier should open the next band, not hand it over.` });
+    if (leg.farm > RULES.farmMinutes)
+      add({ ...base, level: 'warn', topic: 'pace', text: `${who}: the boss farm after the clear takes ${leg.farm.toFixed(0)} game minutes on a typical seed (line ${RULES.farmMinutes}): one fight, over and over.` });
   }
   for (const classId of classIds) {
     const mine = TOWER_ORDER.map((t) => legs.find((l) => l.classId === classId && l.towerId === t)).filter((l): l is LegSummary => !!l && l.cleared > 0);
@@ -989,12 +1007,13 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     `Medians over seeds, in game minutes; real time in brackets (1x, but for the bot's first warp, which it runs at 4x: speed is earned from the rift now). Minutes include the boss farm after the clear (the bot climbs the tower again until its boss's drops have raised every piece a tier), also shown on its own. "Nothing new" is the longest stretch without a new floor, level or gear change.`,
     '',
     table(
-      ['Tower', 'Class', 'Minutes', 'Boss farm', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
+      ['Tower', 'Class', 'Minutes', 'Boss farm', 'Next band owned on leaving (median, worst)', 'Levels gained', 'Nothing new (median, worst)', 'No new floor (median, worst)', 'Gold earned', 'Gold spent', 'Gold held at the end'],
       legs.map((l) => [
         TOWERS[l.towerId].numeral,
         className(l.classId),
         `${fmt(l.minutes.median)} (${fmt(l.real)})`,
         fmt(l.farm),
+        `${pct(l.ahead.median)}, ${pct(l.ahead.worst)}`,
         fmt(l.levelsGained),
         `${fmt(l.quiet.median)}, ${fmt(l.quiet.worst)}`,
         `${fmt(l.dry.median)}, ${fmt(l.dry.worst)}`,

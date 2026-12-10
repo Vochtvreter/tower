@@ -296,6 +296,15 @@ describe('pacing and gold checks', () => {
     expect(found(dry, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('wait for a new floor')]);
   });
 
+  it('fail when a tower is left with much of the next band already bought, and warn at a long boss farm', () => {
+    const ahead = fine();
+    for (const j of ahead.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].ahead = RULES.aheadShare + 0.1;
+    expect(found(ahead, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['fail', CLASS_IDS[0], TOWER_ORDER[1]]]);
+    const farm = fine();
+    for (const j of farm.filter((j) => j.classId === CLASS_IDS[0])) j.legs[2].farm = RULES.farmMinutes + 5;
+    expect(found(farm, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('boss farm')]);
+  });
+
   it('warn when a later tower does not take clearly longer than the one before', () => {
     const js = fine();
     for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].minutes = j.legs[0].minutes;

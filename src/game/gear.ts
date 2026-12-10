@@ -80,6 +80,17 @@ export function maxRank(): number {
   return bandTop(BANDS) + ASCEND_RANKS;
 }
 
+/**
+ * The share of band `k`'s ranks (from 1) a climber owns, over every line. The
+ * balance report reads it for the band after a tower as the bot leaves it:
+ * a tier must not let the next band be bought before its tower is climbed.
+ */
+export function bandOwned(c: Pick<Character, 'classId' | 'ranks'>, k: number): number {
+  const lines = GEAR_LINES[c.classId];
+  const have = lines.reduce((n, l) => n + Math.max(0, Math.min(bandRanks(k), (c.ranks[l.id] ?? 0) - bandTop(k - 1))), 0);
+  return have / (lines.length * bandRanks(k));
+}
+
 /** The band a rank belongs to, from 1: the tower whose materials pay for it. Ranks past the last band belong to the last. */
 export function bandOf(rank: number): number {
   for (let k = 1; k < BANDS; k++) if (rank <= bandTop(k)) return k;
@@ -384,7 +395,7 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   if (tier > BANDS) return `It is ${lookName(c.classId, piece, tier - 1)}: as high as it goes.`;
   const cost = tierCost(tier);
   const tower = TOWERS[TOWER_ORDER[tier - 1]];
-  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
+  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? 'a' : cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
   return null;
 }
 
