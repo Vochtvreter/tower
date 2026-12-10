@@ -16,6 +16,7 @@ import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
 import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
+import { PERK_ICON } from './huntArt';
 import { POINT_IDS, STAT_IDS } from '../game/types';
 import {
   SHOW_SECONDS,
@@ -179,7 +180,7 @@ function upIcon(up: Upgrade, c: Character): string {
     case 'alter':
       return up.skill;
     case 'perk':
-      return 'grave';
+      return PERK_ICON[up.perk];
   }
 }
 

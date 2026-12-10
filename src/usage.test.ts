@@ -184,6 +184,7 @@ describe('where the player is', () => {
     expect(placeOf(base)).toBe('main/tower');
     expect(placeOf({ ...base, camera: 'room' })).toBe('main/room');
     expect(placeOf({ ...base, screen: 'towers' })).toBe('towers');
+    expect(placeOf({ ...base, faceoff: { vs: false, at: 0 } })).toBe('faceoff');
     expect(placeOf({ ...base, screen: 'class', settingsOpen: true })).toBe('settings');
     const upgrades = { page: 'gear', gear: 'bag' } as unknown as typeof base.upgrades;
     expect(placeOf({ ...base, upgrades })).toBe('upgrades/gear/bag');

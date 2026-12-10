@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_BOSS, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOWER_ORDER } from './data';
+import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
 import { attemptFinal, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
@@ -212,35 +212,57 @@ describe('the five phases', () => {
     expect(un.now).toBe(un.plain);
   });
 
-  it('the Echo lands every blow twice, softer with Stillness', () => {
-    const blows = (perks: Record<string, number>) => {
+  /** Into a phase with blows that do no harm of their own, so that what hurts is the phase: every loss of health over 12 seconds, as shares of the climber's health. */
+  const pressure = (phase: number, perks: Record<string, number>, seconds = 12) => {
+    const g = after();
+    hero(g).perks = perks;
+    hero(g).skills = [];
+    const e = standoff(g, phase);
+    runUntil(g, () => e.phase === phase, 30);
+    e.power = 0;
+    const maxHp = statsAt(g).maxHp;
+    const hurts: number[] = [];
+    for (let t = 0; t < seconds; t += 0.05) {
+      const before = g.run!.hp;
+      step(g, 0.05);
+      // A harmless blow takes 1; anything more in a step is the phase's own.
+      const lost = before - g.run!.hp;
+      if (lost > 2) hurts.push(lost / maxHp);
+    }
+    return hurts;
+  };
+
+  it('the Toll shakes the climber harder with every blow, shield or not, and Unshaken stops it', () => {
+    const tolls = pressure(1, {});
+    expect(tolls.length).toBeGreaterThanOrEqual(3);
+    expect(tolls[0]).toBeCloseTo(TOLL_SHOCK * 1, 2);
+    for (let i = 1; i < tolls.length; i++) expect(tolls[i]).toBeGreaterThan(tolls[i - 1]);
+    expect(pressure(1, { unshaken: 1 })).toEqual([]);
+  });
+
+  it('the Echo sounds every blow again, louder each time, and Stillness holds it to a murmur', () => {
+    const plain = pressure(5, {});
+    expect(plain.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < plain.length; i++) expect(plain[i]).toBeGreaterThan(plain[i - 1]);
+    const still = pressure(5, { stillness: 1 });
+    expect(still.length).toBeGreaterThanOrEqual(3);
+    for (const x of still) expect(x).toBeCloseTo(FINAL_ECHO * PERKS.stillness.step, 2);
+  });
+
+  it('a later phase without its keystone lets only part of the climber’s damage bite', () => {
+    const dealt = (perks: Record<string, number>) => {
       const g = after();
       hero(g).perks = perks;
-      hero(g).skills = [];
       const e = standoff(g, 5);
       runUntil(g, () => e.phase === 5, 30);
-      const hurts: number[] = [];
-      let seen = g.run!.heroHurtSeq;
-      for (let t = 0; t < 12; t += 0.05) {
-        step(g, 0.05);
-        if (g.run!.heroHurtSeq !== seen) {
-          seen = g.run!.heroHurtSeq;
-          hurts.push(g.run!.lastHit!.damage);
-        }
-      }
-      return { attacks: g.run!.enemyAttackSeq, hurts };
+      const at = e.hp;
+      runUntil(g, () => false, 6);
+      return at - e.hp;
     };
-    const plain = blows({});
-    // Swings come in pairs: a blow, and its smaller echo.
-    expect(plain.hurts.length).toBeGreaterThanOrEqual(4);
-    const still = blows({ stillness: 1 });
-    const echoes = (xs: number[]) => {
-      const sorted = [...xs].sort((a, b) => a - b);
-      const half = Math.floor(sorted.length / 2);
-      const mean = (ys: number[]) => ys.reduce((a, b) => a + b, 0) / ys.length;
-      return mean(sorted.slice(0, half)) / mean(sorted.slice(-half));
-    };
-    expect(echoes(still.hurts)).toBeLessThan(echoes(plain.hurts) * 0.75);
+    const echo = FINAL_PHASES[4];
+    expect(echo.guard).toBeLessThan(1);
+    expect(FINAL_PHASES[0].guard).toBe(1);
+    expect(dealt({}) / dealt({ stillness: 1 })).toBeCloseTo(echo.guard, 1);
   });
 
   it('keeps its own enrage clock, which Patience holds off', () => {

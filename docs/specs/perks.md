@@ -11,9 +11,10 @@ The owner wants three things from perks:
 
 1. **A reason to farm specific things.** "Which perk next?" should send the
    player to a particular monster in a particular tower.
-2. **Inherent to the character.** Not stats, skills or gear: permanent,
-   kept through the Blood Moon's reset ("demons take 1%, 2%, … more
-   damage"), and no real help in climbing the current towers.
+2. **Inherent to the character.** Not stats, skills or gear: permanent
+   ("demons take 1%, 2%, … more damage"), carried into the Blood Moon with
+   everything else the character has (nothing is reset there, owner
+   2026-12-10), and no real help in climbing the current towers.
 3. **What beats the final boss.** The tree unlocks the answers to its
    phases.
 
@@ -40,15 +41,15 @@ builds on that:
   Blood Moon makes of every monster.
 - **Every tainted kill teaches the climber something about the thing and
   its brood.** That is the Hunt: what the climber has learned, kept as
-  perks. Knowledge survives the Blood Moon's reset, which is why perks do
-  and levels and gear do not.
+  perks. It is knowledge of the thing itself, which is why it goes on
+  counting under the Blood Moon, where every monster is touched by it.
 - **When the Needle's point breaks, the thing rises** through the Needle,
   and the final boss is fought on its summit
   ([final-boss.md](final-boss.md)).
 
 ## Words used here
 
-- **Tainted**: anything the thing beneath has touched. In prestige 0 that
+- **Tainted**: anything the thing beneath has touched. In the first set that
   is the tainted monsters and the final boss itself. In the Blood Moon,
   whose red comes from the same power, every moon-touched monster counts
   too (P5). Perks act against the tainted and nothing else.
@@ -74,21 +75,23 @@ builds on that:
   never be sold back.
 - **P2 (Must)** Perks change nothing outside a fight with the tainted. No
   perk touches `heroStats`, levels, experience, gold, drops, the rift or
-  time away. Tainted monsters only appear in towers the character has
-  cleared (P6), so the climb through a tower not yet cleared plays the same
+  time away. Tainted monsters only appear on a hunt in a tower the
+  character has cleared (P6, P11), so every other climb plays the same
   with every perk as with none. A test holds this.
 - **P3 (Must)** Perks belong to one character and are paid with that
   character's own trophies and gold. Nothing is shared between characters.
-- **P4 (Must)** Perks are kept through the Blood Moon's reset (the owner,
-  2026-12-08). Its spec may add perks to the tree, never take ranks away.
+- **P4 (Must)** Perks are kept for good, like everything a character has:
+  the Blood Moon resets nothing (the owner, 2026-12-10;
+  [endgame.md](endgame.md), "Nothing is reset"). A later set may add perks
+  to the tree, never take ranks away.
 - **P5 (Must)** In the Blood Moon, moon-touched monsters count as tainted,
   so the whole tree works there. The Blood Moon's numbers are set with that
   in mind (Q6).
 
 ### The tainted
 
-- **P6 (Must)** In a tower the character has cleared, each monster that
-  appears may be tainted instead: `TAINT_CHANCE` on the tower's first
+- **P6 (Must)** On a hunt (P11) in a tower the character has cleared, each
+  monster that appears may be tainted instead: `TAINT_CHANCE` on the tower's first
   floor, rising by `TAINT_GROWTH` a floor, so a tower's top floors are where
   they gather; an elite twice that. A cleared tower's warden is tainted in
   `TAINT_BOSS` of its fights. Never in a tower not yet cleared. Luck comes
@@ -108,13 +111,15 @@ builds on that:
   `bitmaps.ts` beside frost, gray and venom (dark veins, the glowing parts
   turned), a mark on the name plate, a line in the feed the first time a
   kind is met. No new art per monster.
-- **P11 (Should)** **Hunting.** At a cleared tower's gate the player can
-  choose to hunt: tainted come `TAINT_HUNT` times as often, and the climb
-  drops no common gear materials (rares and boss drops still drop). So a
-  night's farming is a real choice between gear and perks. Q3.
-- **P12 (Must)** Wisdom and luck do not raise taint chances or trophies,
-  and no perk does (P2). A perk that paid out more of what it is bought with
-  would feed on itself. Q4.
+- **P11 (Must)** **Hunting.** The tainted come up only on a hunt (the
+  owner, 2026-12-10): a switch at a cleared tower's gate (`save.hunt`,
+  `setHunt`), counted from the next climb. A hunt drops no common gear
+  materials (rares and boss drops still drop), so a sitting's farming is a
+  real choice between gear and perks, and no ordinary climb or boss farm
+  ever meets the tainted.
+- **P12 (Must)** Wisdom and luck do not raise taint chances or trophies
+  (the owner, 2026-12-10), and no perk does (P2). A perk that paid out
+  more of what it is bought with would feed on itself.
 
 ### Trophies
 
@@ -148,23 +153,24 @@ builds on that:
   | Perk | Branch | Ranks | Each rank, against the tainted | Takes | Needs |
   | --- | --- | --- | --- | --- | --- |
   | Hunter's Eye | root | 1 | they take 2% more damage from you | Graven Skull, Black Wing | — |
-  | Bane | Strike | 10 | they take 1% more damage | Black Wing, Venom Sac | the root |
+  | Bane | Strike | 5 | they take 2% more damage | Black Wing, Venom Sac | the root |
   | Sundering | Strike | 5 | your hits ignore 3% of their armor | Black Claw, Gilt Carapace | Bane |
   | Hexbreaker | Strike | 3 | your skills come back 3% sooner | Ashen Mask, Herald's Tongue | Bane |
   | Rending Light | Strike, keystone | 1 | each hit stops their mending for 2 s (phase 3, the Tide) | Tide Seal, Stormglass | Sundering |
   | Killing Blow | Strike, capstone | 1 | your crits on them deal triple, not double | Lidless Eye, Guttered Flame | Rending Light and Hexbreaker |
-  | Warding | Endure | 10 | they hit you 1% softer | Graven Skull, Weeping Stone | the root |
-  | Unshaken | Endure, keystone | 1 | their blows no longer stun you (phase 1, the Toll) | Bell Seal, Graven Skull | Warding |
+  | Warding | Endure | 5 | they hit you 2% softer | Graven Skull, Weeping Stone | the root |
+  | Unshaken | Endure, keystone | 1 | their tolling no longer stuns you or shakes your health loose (phase 1, the Toll) | Bell Seal, Graven Skull | Warding |
   | Thick Blood | Endure | 5 | their poison stacks 6% lower | Venom Sac, Shed Coil | Warding |
-  | Clean Blood | Endure, keystone | 1 | their poison stacks half as high (phase 2, Venom) | Brood Seal, Shed Coil | Thick Blood |
+  | Clean Blood | Endure, keystone | 1 | their poison is 75% weaker and no longer grows with every blow (phase 2, Venom) | Brood Seal, Shed Coil | Thick Blood |
   | Last Vigil | Endure, capstone | 1 | once a fight, a blow that would fell you leaves 1 health and a 2 s ward | Rotted Compass, Broken Chain | Unshaken and Clean Blood |
   | Patience | Rite | 5 | they enrage 4% later | Gloom Heart, Broken Chain | the root |
-  | Steady Heart | Rite | 3 | their tipping moves your stats 15% less | Gilt Carapace, Ashen Mask | Patience |
+  | Steady Heart | Rite | 3 | their tipping moves your stats, and blunts your blows, 15% less | Gilt Carapace, Ashen Mask | Patience |
   | Iron Breath | Rite | 5 | fury builds 5% slower against them | Rotted Compass, Black Splinter | Patience |
-  | Unweighed | Rite, keystone | 1 | they can no longer tip your stats (phase 4, the Weighing) | Sun Seal, Ashen Mask | Steady Heart |
-  | Stillness | Rite, keystone | 1 | their echoed blows land at half strength (phase 5, the Echo) | Star Seal, Black Splinter | Iron Breath |
+  | Unweighed | Rite, keystone | 1 | they can no longer tip your stats or blunt your blows (phase 4, the Weighing) | Sun Seal, Ashen Mask | Steady Heart |
+  | Stillness | Rite, keystone | 1 | their echoes stay a murmur and grow no louder (phase 5, the Echo) | Star Seal, Black Splinter | Iron Breath |
 
-  54 ranks, every trophy wanted somewhere, most by two perks, so no trophy
+  44 ranks (Bane and Warding were ten ranks of 1%: rows of +1% blur
+  together, so they are five bigger ones), every trophy wanted somewhere, most by two perks, so no trophy
   is a dead end and some are contested. Each keystone takes the seal shard
   of the warden whose point its phase echoes: the seal's own piece is what
   answers that power. Each perk raises one thing, so the stats' roles stay
@@ -181,16 +187,21 @@ builds on that:
 - **P18 (Must)** Rank `r` of a perk takes `PERK_COUNT × PERK_GROWTH^(r-1)`
   of each trophy it names (rounded up), and `PERK_GOLD × PERK_GROWTH^(r-1)`
   gold. A keystone takes `PERK_SEALS` seal shards and `PERK_KEY_COUNT` of
-  its other trophy. Proposed defaults: `PERK_COUNT` 4, `PERK_GROWTH` 1.35,
-  `PERK_SEALS` 5, `PERK_KEY_COUNT` 30. So Bane's first rank is 4 Black Wings
-  and 4 Venom Sacs, its tenth 60 of each, and the whole of Bane about 220 of each.
-  These show the shape; P29 sets the size.
+  its other trophy, and each later keystone (by the phase it answers)
+  `PERK_KEY_RISE` of that more, so the ladder's rungs get further apart.
+  As sized with the bot (2026-12-10): `PERK_COUNT` 4, `PERK_GROWTH` 1.35,
+  `PERK_SEALS` 8, `PERK_KEY_COUNT` 50, `PERK_KEY_RISE` 0.35. So Unshaken is
+  8 Bell Seals and 50 Graven Skulls, and Stillness 20 Star Seals and 120
+  Black Splinters.
 - **P19 (Must)** Only the named trophies pay; nothing stands in for them,
   so the farm target stays clear.
-- **P20 (Must)** It is a lot, sized in real nights: the first ranks land
-  during the climb, the tree fills in the endgame's target
-  ([endgame.md](endgame.md), Q1), and the boss's first win needs most of
-  the tree, not all of it.
+- **P20 (Must)** It is sized by **the grind rule** ([endgame.md](endgame.md)):
+  from the Needle to the boss's fall is about 25 earning hours, with
+  something to buy or reach about every 20 minutes and a keystone, and
+  with it a new phase of the boss, about every 5 hours. Where the bot
+  cannot hit that, the grind is shortened, not thinned.
+  `node scripts/hunt.cjs` measures it. The boss's first win needs the five
+  keystones and most of the ranks between them, not the whole tree.
 - **P21 (Must)** Every number is a dial: `TAINT_*` and `PERK_*` scalars in a
   new `src/game/data/perks.ts` with its own `PERK_DIALS`, gathered into
   `SCALAR_DIALS` (family `'perk'`), and each perk's step as a `perk.<id>`
@@ -310,6 +321,11 @@ still pass.
 - 2026-12-08: perks are inherent, permanent, carry into the Blood Moon and
   do not significantly help the current towers; the tree unlocks what beats
   the final boss.
+- 2026-12-10: the Blood Moon resets nothing, so perks are kept like
+  everything else. The tainted appear only on a hunt switched on at a
+  cleared tower's gate. Luck does not raise taint chances. Perk ranks are
+  not refunded. The grind may take about 25 earning hours if there is
+  something to do all the way.
 - 2026-12-08: perks must give a reason to farm specific things; a single
   new currency ("souls") does not.
 
@@ -323,18 +339,10 @@ still pass.
 - **Q2. Names: the Hunt, tainted, trophies, seal shards, the 21 trophy
   names.** All proposals. ("Moon-touched" and "soul power" are kept for the
   Blood Moon, which already uses them.)
-- **Q3. Hunting as a choice at the gate (P11)?** *Recommendation:* yes. It
-  makes a night's farming a trade between gear and perks. Without it, the
-  tainted are only a low, steady chance in every cleared tower.
-- **Q4. Should luck raise taint chances?** It would make luck the farming
-  stat of the endgame. *Recommendation:* no, to keep perks from touching
-  anything the climb uses; revisit after the economy pass.
-- **Q5. Can ranks be refunded?** *Recommendation:* no, as skills.
-- **Q6. The whole tree works on every moon-touched monster (P5), and it is
-  kept through the reset.** A full tree could make the start of the Blood
-  Moon easy. *Recommendation:* keep it (it is the carry-over the owner
-  asked for) and let the Blood Moon spec size its monsters against a full
-  tree, or count moon-touched monsters at a share of a perk's effect.
+- **Q6. The whole tree works on every moon-touched monster (P5).** With
+  no reset, a character arrives in set two with the tree it has. The Blood
+  Moon's spec sizes its monsters against that, or counts moon-touched
+  monsters at a share of a perk's effect.
 
 ## Progress log
 
@@ -368,4 +376,13 @@ still pass.
   - Not built: the bot hunting and the endgame lines in `npm run balance`
     (P20 to P22), the meditation goal for trophies, perk and trophy icons
     (the page uses text tiles), the dials page rows, the README section.
+- 2026-12-10: rewritten for the owner's decisions of the day (no reset,
+  hunts only, no luck, no refunds; Q3 to Q5 settled). **Sized with the
+  bot**, which now hunts (`autohunt` in `bot.ts`, `node scripts/hunt.cjs`):
+  on three seeds a class the boss falls after 20 to 24 game hours, the
+  keystones come at about 2, 4, 8, 13 and 22 hours and each brings its
+  phase with it; the wait between things to buy or reach is 11 to 13
+  minutes at the median, under 25 to 40 nine times in ten, and up to an
+  hour and a half in the last stretch (`ISSUES.md`). Bane and Warding are
+  five ranks of 2%; keystones cost more the later their phase.
 - 2026-12-10: P25's first half built: meditation weighs a perk rank as an `Upgrade` (`kind: 'perk'`: its trophies and gold in `costOf`, `imagine` and `buyImagined` held equal to `buyPerk` by a test, trophies a minute in forecasts and `Income`). It is weighed under the boss goal and also when a hunt is switched on, since a hunt meets the tainted (`WEIGH_HUNT`); P25 says the boss goal only, so say if that should be cut back. The trophies goal is not built. The dials page lists every perk rank with its price and the taint chances by floor.
