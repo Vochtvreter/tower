@@ -10,6 +10,7 @@ import type { Run } from '../../game/types';
 import { currentRoom, hasKeystone, hero } from '../../game/sim';
 import { game, tipProps, useFrame } from '../../store';
 import { compact } from '../common';
+import { phaseIcon } from '../huntArt';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { iconOf } from '../sprites';
@@ -97,7 +98,7 @@ export function BossPlate() {
             <span key={p.id} class={`boss-seg ${i + 1 === at ? 'now' : ''} ${i + 1 < at ? 'past' : ''} ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
               <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
               <b>
-                {held && <em aria-label="answered">◆</em>}
+                <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
                 {p.name}
               </b>
             </span>

@@ -7,6 +7,7 @@ import { forecastFor } from '../forecasting';
 import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
+import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { THEME_LOOKS } from './themes';
 import type { JSX } from 'preact';
@@ -160,31 +161,40 @@ function FinalCard() {
   // An attempt's depth is the summit's one room plus the share of the boss's health taken.
   const usual = f ? Math.min(1, Math.max(0, f.depth - 1)) : null;
   const out = climbing(game.run);
+  const count = FINAL_PHASES.length;
+  const best = progress?.attempts ? `Attempt ${progress.attempts} · best ${Math.floor((progress.share ?? 0) * 100)}%` : 'Free to try. A fall costs nothing.';
   return (
     <div class={`final-card ${progress?.cleared ? 'won' : ''}`}>
-      <div class="eyebrow amber">Above the Needle{progress?.cleared ? ' · beaten' : ''}</div>
-      <div class="pix16b">{FINAL_BOSS.name}</div>
-      <div class="muted fs14">The seal is broken at every point, and it has risen to the summit. One fight, five phases, each a tower's power turned on you.</div>
-      <ol class="final-phases">
+      <div class="row-between">
+        <span class="pix16b" tabIndex={0} {...tipProps(FINAL_BOSS.name, "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.")}>
+          {FINAL_BOSS.name}
+        </span>
+        <span class="soft fs14">{progress?.cleared ? 'Beaten' : best}</span>
+      </div>
+      {/* The five phases as the fight's own bar draws them, emptied as far as a usual attempt gets; a phase answered is marked. */}
+      <div class="boss-bar">
         {FINAL_PHASES.map((p, i) => {
           const held = hasKeystone(c, i + 1);
+          const left = usual === null ? 1 : Math.min(1, Math.max(0, 1 - (usual * count - i)));
           return (
-            <li key={p.id} class={held ? 'held' : ''} {...tipProps(p.name, `${p.text} Drawn through ${TOWERS[p.tower].name}. Answered by the Hunt's keystone ${PERKS[p.keystone].name}${held ? ', which you hold' : ''}.`)}>
-              <b>{p.name}</b>
-              <span>{held ? PERKS[p.keystone].name : 'unanswered'}</span>
-            </li>
+            <span key={p.id} class={`boss-seg ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} Drawn through ${TOWERS[p.tower].name}. ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
+              <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
+              <b>
+                <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
+                {p.name.replace(/^The /, '')}
+              </b>
+            </span>
           );
         })}
-      </ol>
-      <div class="soft fs14">
-        {progress?.attempts ? `Attempts: ${progress.attempts}. Best: ${Math.floor((progress.share ?? 0) * 100)}% of its health, phase ${progress.phase ?? 1}.` : 'No attempt yet. Attempts are free, and a fall costs nothing.'}
       </div>
-      <div class="soft fs14" {...tipProps('Forecast', 'From many simulated attempts with the climber as it is now.')}>
-        {f && usual !== null ? `Forecast: a usual attempt takes ${Math.floor(usual * 100)}% of its health, and ${Math.round((f.clears / f.climbs) * 100)}% of attempts win.` : 'Forecast: …'}
+      <div class="row-between">
+        <span class="soft fs14" tabIndex={0} {...tipProps('Forecast', 'From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.')}>
+          {f && usual !== null ? `A usual attempt takes ${Math.floor(usual * 100)}% · ${Math.round((f.clears / f.climbs) * 100)}% win` : 'Working out your chances…'}
+        </span>
+        <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+          {progress?.attempts ? 'Attempt again' : 'Attempt'}
+        </button>
       </div>
-      <button type="button" class="btn primary" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
-        {progress?.attempts ? 'Attempt again' : 'Attempt'}
-      </button>
     </div>
   );
 }
@@ -213,7 +223,7 @@ export function TowerSelect() {
           <div class="title-block left">
             <h1>Towers</h1>
             <div>
-              {c.name} the {CLASSES[c.classId].name}, level {c.level}. Clear a tower to open the next one.
+              {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
           </div>
 
@@ -239,7 +249,7 @@ export function TowerSelect() {
                 <div class={`t-plate ${here ? 'open' : ''}`} key={id}>
                   <div class={`eyebrow ${here ? 'amber' : ''}`}>
                     Tower {tower.numeral}
-                    {here ? ' · you are here' : ''}
+                    {here ? ' · here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
                   <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text) : {})}>
@@ -252,8 +262,8 @@ export function TowerSelect() {
                         <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
                       </div>
                       {here ? (
-                        <button type="button" class="btn primary" onClick={() => go('main')}>
-                          Back to this tower
+                        <button type="button" class="btn" onClick={() => go('main')}>
+                          Back
                         </button>
                       ) : (
                         <button type="button" class="btn primary" onClick={() => travel(id)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
@@ -262,7 +272,7 @@ export function TowerSelect() {
                       )}
                     </>
                   ) : (
-                    <div class="muted fs15">Locked. Clear {TOWERS[tower.requires!].name} to open it.</div>
+                    <div class="muted fs15">Clear {TOWERS[tower.requires!].name} first</div>
                   )}
                 </div>
               );

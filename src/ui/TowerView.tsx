@@ -17,6 +17,7 @@ import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
+import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
@@ -435,9 +436,9 @@ function focusText(run: Run): { head: string; line: string } {
 const KEY_CLIMBS = 3;
 
 function bestText(tower: TowerDef, reached: number, beaten: number): string {
-  if (beaten >= tower.floors.length) return 'Personal best: tower cleared';
-  if (beaten > 0) return `Personal best: ${beaten} of ${tower.floors.length} floors beaten`;
-  return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
+  // One count everywhere: the floor reached, as the result card and the last climbs say it (docs/ui-audit.md, W1).
+  if (beaten >= tower.floors.length) return 'Tower cleared';
+  return reached > 0 ? `Best: floor ${Math.min(beaten + 1, tower.floors.length)}` : 'Not climbed yet';
 }
 
 /**
@@ -461,7 +462,7 @@ function ResultBody({ r }: { r: RunResult }) {
       {r.newBest && r.outcome !== 'cleared' && (
         <span class="new-best">
           <Sprite name="pennant" size={16} />
-          New best: floor {r.floor - 1} beaten
+          New best
         </span>
       )}
       <span class="soft">{line}</span>
@@ -485,7 +486,9 @@ function ResultBody({ r }: { r: RunResult }) {
             return (
               <span key={p.id} class={`boss-seg ${i + 1 === r.final!.phase && r.outcome !== 'cleared' ? 'now' : ''} ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
                 <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
-                <b>{held ? '◆' : i + 1}</b>
+                <b>
+                  <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
+                </b>
               </span>
             );
           })}

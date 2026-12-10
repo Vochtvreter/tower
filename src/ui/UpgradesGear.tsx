@@ -374,7 +374,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
 
 const RARITY: Record<'common' | 'rare' | 'boss', [name: string, color: string]> = { common: ['Common', '#b9b3d9'], rare: ['Rare', '#c9a7ff'], boss: ['Boss', '#ffb84a'] };
 const rarityOf = (kind: MatKind): 'common' | 'rare' | 'boss' => (kind === 'rare' || kind === 'boss' ? kind : 'common');
-const PER_PAGE = 11;
 
 function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   const b = u.bag;
@@ -393,9 +392,10 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   let list = all.filter((m) => (!q || m.name.toLowerCase().includes(q) || m.by.toLowerCase().includes(q)) && (b.tower === 'all' || m.towerId === b.tower) && (b.kind === 'all' || m.rarity === b.kind) && (!b.used || m.used) && (!b.held || m.held > 0));
   const byName = (x: { name: string }, y: { name: string }) => x.name.localeCompare(y.name);
   list = [...list].sort(b.sort === 'name' ? byName : b.sort === 'held' ? (x, y) => y.held - x.held || byName(x, y) : (x, y) => TOWER_ORDER.indexOf(x.towerId) - TOWER_ORDER.indexOf(y.towerId));
-  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-  const page = Math.min(b.page, pages - 1);
-  const rows = list.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+  // One scrolling list (docs/ui-audit.md, I5). The materials of towers not climbed yet wait until one is asked for: by its tower, or by name.
+  const asked = !!q || b.tower !== 'all';
+  const rows = asked ? list : list.filter((m) => m.found);
+  const hidden = list.length - rows.length;
   const set = (change: Partial<UpgradesView['bag']>) => viewUpgrades((v) => Object.assign(v.bag, change, { page: 0 }));
   return (
     <div class="upg-bag">
@@ -445,7 +445,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
         <div class="row upg-gap10">
           <h2 class="upg-h">Material bag</h2>
           <span class="dim fs16">
-            {list.length} of {all.length} materials
+            {rows.length} of {all.length} materials
           </span>
           <span class="row ml-auto" role="group" aria-label="Sort by">
             <span class="dim fs15 upg-mr8">Sort</span>
@@ -496,15 +496,11 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
           ))}
         </div>
         {list.length === 0 && <span class="dim fs17 upg-empty">No material matches these filters.</span>}
-        <div class="row upg-gap10 upg-pager">
-          <span class="dim fs16">{list.length ? `${page * PER_PAGE + 1}–${Math.min(list.length, page * PER_PAGE + PER_PAGE)} of ${list.length}` : '0 of 0'}</span>
-          <button type="button" class={`upg-btn ${page > 0 ? '' : 'off'}`} disabled={page <= 0} onClick={() => viewUpgrades((v) => (v.bag.page = Math.max(0, page - 1)))}>
-            Previous
-          </button>
-          <button type="button" class={`upg-btn ${page < pages - 1 ? '' : 'off'}`} disabled={page >= pages - 1} onClick={() => viewUpgrades((v) => (v.bag.page = Math.min(pages - 1, page + 1)))}>
-            Next
-          </button>
-        </div>
+        {hidden > 0 && (
+          <span class="dim fs15 upg-pager">
+            {hidden} more in towers you have not climbed yet. Pick a tower on the left to see them.
+          </span>
+        )}
       </section>
     </div>
   );

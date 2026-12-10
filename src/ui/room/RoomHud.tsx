@@ -23,7 +23,7 @@ export function Feed({ run }: { run: Run }) {
   const trophies = Object.values(run.trophies ?? {}).reduce((a, b) => a + b, 0);
   return (
     <div class={`climb-feed ${run.hunt ? 'hunting' : ''}`} aria-live="off">
-      {/* What the climb has brought. An attempt on the final boss pays nothing, so it has no tallies; a hunt says that it is one and counts its trophies. */}
+      {/* What the climb has brought. An attempt on the final boss pays nothing, so it has no tallies; a hunt says that it is one and counts its trophies in place of its kills (four tallies do not fit). */}
       {isAttempt(run) ? (
         <div class="feed-tally">
           <span class="pix12 muted">Attempt {game.save.towers[run.towerId]?.attempts ?? 1}</span>
@@ -43,10 +43,12 @@ export function Feed({ run }: { run: Run }) {
             <Sprite name="star" size={16} />
             <b style={css({ color: '#c9f7a8' })}>+{compact(run.xp)}</b>
           </span>
-          <span {...tipProps('Kills', 'Enemies defeated this climb.')}>
-            <Sprite name="skull" size={16} />
-            <b>{run.kills}</b>
-          </span>
+          {!run.hunt && (
+            <span {...tipProps('Kills', 'Enemies defeated this climb.')}>
+              <Sprite name="skull" size={16} />
+              <b>{run.kills}</b>
+            </span>
+          )}
           {run.hunt && (
             <span {...tipProps('Trophies', 'Trophies this hunt has taken from the tainted.')}>
               <Sprite name="grave" size={16} />
