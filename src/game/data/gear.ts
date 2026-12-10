@@ -149,17 +149,21 @@ export let BAND_SIZE_SOFT = 1.4;
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
   knight: [2.73, 2.9, 2.15, 2.33, 2.9],
-  spellwright: [2.5, 2.3, 3.7, 2.6, 3.6],
+  spellwright: [2.5, 2.3, 3.7, 2.6, 3.87],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
  * what each class earns in the tower (they earn at very different rates), so
  * that gold runs short somewhere in every tower and the player weighs gear
- * against training.
+ * against training. A band takes what the tower pays, less its trainings:
+ * the gold of the boss farm before it is carried in, so a band sized from
+ * the climb alone leaves a pile that grows tower by tower (the Ziggurat's
+ * and the Needle's were half this, and the next rank never once waited on
+ * gold there).
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  knight: [40e3, 322e3, 650e3, 1.5e6, 5.6e6],
-  spellwright: [46e3, 295e3, 900e3, 3.2e6, 7.8e6],
+  knight: [40e3, 322e3, 650e3, 3.0e6, 8.2e6],
+  spellwright: [46e3, 295e3, 900e3, 4.6e6, 11.0e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower

@@ -633,3 +633,21 @@ with S2, not after it.
   The Spire is a quarter of its time on floors 1 to 8 and 29% to 32% on
   floor 11, its second elite room; lighter elites only move the wait to
   the boss.
+- 2026-12-10: gold no longer piles up in the last two towers. `BAND_GOLD`
+  for the Ziggurat and the Needle is about twice what it was (Knight 3.0
+  and 8.2 million, Spellwright 4.6 and 11.0), and the Spellwright's Needle
+  band is a little bigger (3.87). The old prices were sized from a climb's
+  gold alone, and the boss farm's came on top: the next rank never waited
+  on gold in either tower and 3.9 to 4.7 million was left at the Needle's
+  end. Now 94% to 100% of what the two towers pay is spent, under 510k is
+  held at any tower's end, and the bot's next rank waits on gold for 12%
+  to 32% of their time. `npm run balance`, 12 seeds: **no rule fails**;
+  Knight 98, 206, 307, 592, 906 minutes (35.2 h), Spellwright 102, 178,
+  325, 584, 950 (35.7 h); levels a tower as before (5, 7, 4, 7, 4 and 6,
+  6, 5, 9, 4). The Ziggurat is about 40 minutes shorter for both: with
+  gold short a training waits and the experience goes to levels first.
+  Calendar (rift fed), days to clear the set: marathon 1.5 to 1.6 (29
+  hours at the game), engaged 2.0 (4 hours at the game), casual 3.8, one
+  sitting an evening 6.5 to 7, one short sitting a day 6 to 6.5. The
+  Spire's and the Beacon's bands were left alone (`ISSUES.md`, "Where each
+  resource runs short, and where it still piles up").

@@ -231,7 +231,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
-  band is `BAND_GOLD`, per class. Every resource is meant to run short
+  band is `BAND_GOLD`, per class: what its tower pays and what the boss
+  farm before it carries in, less the tower's trainings (sized from the
+  climb alone, the last two towers left millions unspent). Every resource is meant to run short
   somewhere (gold, each tower's commons, its rare, its boss drop), so that
   spending is a choice and farming has a target: size costs and rates from
   what the bot gathers and spends (the economy figures in `ISSUES.md`), not
