@@ -272,5 +272,5 @@ chart's top edge like a stray square.
 the root's line runs where it would stand.
 **E14. The class screen** has two standing sentences (under the title and
 at the foot) that tips on the cards could carry.
-**E15. "Still climbing"** in the Upgrades window's header also shows at the
-gate's countdown and during a boss attempt ("Floor 1 · The Summit").
+**E15. The Upgrades window's header** calls a boss attempt "Floor 1 · The
+Summit"; it could show the boss's bar there.
