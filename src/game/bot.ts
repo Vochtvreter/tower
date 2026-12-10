@@ -1,34 +1,41 @@
 /**
  * The balance bot: plays a climber by its own rules of thumb (points by `ORDER`,
  * skills by `BOT_SKILLS`, gear by `shop`, the rift by `feedRift`) for the balance and
- * progression checks.
+ * progression checks, and after the last tower hunts the tainted, buys the Hunt's perks by
+ * `BOT_PERKS` and tries the final boss (`autohunt`).
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, SKILLS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { SkillId } from './data';
+import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import type { PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
+  attemptFinal,
   beginClimb,
+  buyPerk,
   buyRank,
   enterTower,
   feedCraving,
   hero,
   learn,
   levelUp,
+  perkPrice,
+  perkRank,
   pointsOwned,
   rankUp,
   skillPoints,
   skillPointsInAll,
   skillRankProblem,
   restRift,
+  setHunt,
   spendWarp,
   step,
   tierOf,
   tierUp,
   topUpCravings,
   train,
+  trophyHome,
   unspentPoints,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
@@ -330,4 +337,163 @@ export function autoplay(
   }
   const farmSeconds = progress.cleared ? t - Math.min(t, clearedAt) : 0;
   return { cleared: progress.cleared, seconds: t, farmSeconds, realSeconds: real, rift, runs: g.save.runCount - startRuns, level: hero(g).level, best: progress.best, reached };
+}
+
+/**
+ * The order the bot buys the Hunt's perks in: the nth mention of a perk is its rank n. Each keystone in the order of
+ * the phase it answers, with the ranks it stands on and a little of everything between; past the list, whatever it
+ * can pay for. A rule of thumb, like `ORDER`: check it before blaming the prices.
+ */
+export const BOT_PERKS: PerkId[] = [
+  'eye', 'warding', 'bane', 'unshaken',
+  'bane', 'thick', 'patience', 'thick', 'clean',
+  'warding', 'sundering', 'bane', 'sundering', 'rending',
+  'patience', 'steady', 'hexbreaker', 'steady', 'unweighed',
+  'breath', 'warding', 'breath', 'bane', 'stillness',
+];
+
+/** What the bot wants next from the Hunt, in order: every listed rank not yet held, then every rank left of every perk. */
+function perkWants(c: Character): PerkId[] {
+  const wants: PerkId[] = [];
+  const seen: Partial<Record<PerkId, number>> = {};
+  for (const id of BOT_PERKS) {
+    seen[id] = (seen[id] ?? 0) + 1;
+    if (perkRank(c, id) < seen[id]! && !wants.includes(id)) wants.push(id);
+  }
+  for (const id of PERK_IDS) if (perkRank(c, id) < PERKS[id].max && !wants.includes(id)) wants.push(id);
+  return wants;
+}
+
+/** One thing that happened on a hunt: something bought or something reached, and when. */
+export interface HuntEvent {
+  /** Seconds of climbing since the hunt began. */
+  t: number;
+  kind: 'level' | 'training' | 'gear' | 'perk' | 'phase' | 'cleared' | 'won';
+  what: string;
+}
+
+export interface HuntResult {
+  won: boolean;
+  /** Seconds of climbing, attempts included. */
+  seconds: number;
+  events: HuntEvent[];
+  /** The furthest phase of the final boss reached (0 before any attempt). */
+  phase: number;
+  attempts: number;
+  /** Trophies gathered, by monster kind. */
+  trophies: Record<string, number>;
+  /** Hunt climbs by tower. */
+  climbs: Record<string, number>;
+}
+
+/** Seconds of climbing between the bot's attempts on the final boss when nothing new was bought for it. */
+const ATTEMPT_EVERY = 3600;
+/** Every this many climbs the bot climbs the last tower without hunting, for the materials its last gear ranks take. */
+const PLAIN_EVERY = 3;
+
+/**
+ * Play the endgame from a save with every tower cleared, as a player after the final boss would: hunt the tainted
+ * in the tower that holds the trophies the next perk takes, buy perks by `BOT_PERKS` and everything else as
+ * `manage` does, climb the last tower plainly now and then for its materials, and try the boss after every perk
+ * bought for it (and at least every `ATTEMPT_EVERY`; never with `tries` off, to measure a climber at a given hour).
+ * Ends with the boss's fall or the budget.
+ */
+export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult {
+  const dt = 0.05;
+  const c = hero(g);
+  const last = TOWER_ORDER[TOWER_ORDER.length - 1];
+  const events: HuntEvent[] = [];
+  const trophies: Record<string, number> = {};
+  const climbs: Record<string, number> = {};
+  const huntsCleared = new Set<string>();
+  let t = 0;
+  let phase = 0;
+  let attempts = 0;
+  let lastAttempt = -Infinity;
+  let fresh = true;
+  let n = 0;
+  let won = !!hero(g).towers[SUMMIT.id]?.cleared;
+  const note = (kind: HuntEvent['kind'], what: string) => events.push({ t, kind, what });
+  const gearRanks = () => GEAR_LINES[c.classId].reduce((sum, line) => sum + (c.ranks[line.id] ?? 0), 0) + PIECES.reduce((sum, p) => sum + tierOf(c, p), 0);
+  /** Play until the climber stands at a gate again. */
+  const playOut = () => {
+    while (g.run!.phase !== 'gate' && t < maxSeconds) {
+      step(g, dt);
+      t += dt;
+      restRift(c, dt);
+    }
+  };
+  if (!g.run || g.run.phase !== 'gate') enterTower(g, last);
+  while (t < maxSeconds && !won) {
+    // What the last climb brought.
+    const r = g.run!.result;
+    if (r && !r.final) {
+      for (const [type, count] of Object.entries(r.trophies ?? {})) trophies[type] = (trophies[type] ?? 0) + count;
+      if (r.outcome === 'cleared' && hero(g).hunt?.[r.towerId] && !huntsCleared.has(r.towerId)) {
+        huntsCleared.add(r.towerId);
+        note('cleared', `a hunt through ${TOWERS[r.towerId].name}`);
+      }
+    }
+    // Buy what there is to buy, and note each thing.
+    const before = { level: c.level, trained: c.trained, gear: gearRanks() };
+    manage(g);
+    for (let i = before.level; i < c.level; i++) note('level', `level ${i + 1}`);
+    for (let i = before.trained; i < c.trained; i++) note('training', 'a skill point');
+    for (let i = before.gear; i < gearRanks(); i++) note('gear', 'a gear rank');
+    for (let again = true; again; ) {
+      again = false;
+      for (const id of perkWants(c)) {
+        if (!buyPerk(g, id)) continue;
+        note('perk', `${PERKS[id].name} ${perkRank(c, id)}${PERKS[id].kind === 'rank' ? '' : ` (${PERKS[id].kind})`}`);
+        fresh = true;
+        again = true;
+        break;
+      }
+    }
+    // Try the boss when something new was bought for it, or it has been a while.
+    if (tries && (fresh || t - lastAttempt >= ATTEMPT_EVERY)) {
+      fresh = false;
+      lastAttempt = t;
+      if (attemptFinal(g)) {
+        attempts++;
+        playOut();
+        const record = hero(g).towers[SUMMIT.id];
+        const reached = record?.cleared ? FINAL_PHASES.length + 1 : (record?.phase ?? 1);
+        for (let p = Math.max(phase, 1) + 1; p <= Math.min(reached, FINAL_PHASES.length); p++) note('phase', `phase ${p}, ${FINAL_PHASES[p - 1].name}`);
+        phase = Math.max(phase, Math.min(reached, FINAL_PHASES.length));
+        if (record?.cleared) {
+          won = true;
+          note('won', 'the final boss');
+          break;
+        }
+        continue;
+      }
+    }
+    // Where to climb next: the last tower plainly now and then, otherwise where the next perk's trophies are.
+    n++;
+    let towerId = last;
+    let hunt = true;
+    if (n % PLAIN_EVERY === 0) hunt = false;
+    else {
+      // The tower holding what the next perk is shortest of. (Working on two perks at once, every other hunt, was
+      // tried: the keystones then came out of order and one seed stood still, so the bot keeps to one.)
+      const want = perkWants(c)[0];
+      const short =
+        want &&
+        perkPrice(want, perkRank(c, want) + 1)
+          .trophies.map(([type, need]) => ({ type, short: (need - (c.trophies?.[type] ?? 0)) / need }))
+          .filter((x) => x.short > 0)
+          .sort((x, y) => y.short - x.short)[0];
+      if (short) towerId = trophyHome(short.type)?.towerId ?? last;
+      else if (g.run!.towerId !== SUMMIT.id) towerId = g.run!.towerId;
+    }
+    if (g.run!.towerId !== towerId) enterTower(g, towerId);
+    setHunt(g, towerId, hunt);
+    if (hunt) climbs[towerId] = (climbs[towerId] ?? 0) + 1;
+    manage(g);
+    beginClimb(g);
+    playOut();
+  }
+  for (const id of TOWER_ORDER) setHunt(g, id, false);
+  return { won, seconds: t, events, phase, attempts, trophies, climbs };
 }

@@ -10,7 +10,7 @@ not. They are redrawn once this text is agreed.
 
 ## Why
 
-Prestige 0 has two goals: beat all five towers, then beat the final boss.
+The first set has two goals: beat all five towers, then beat the final boss.
 The boss is what the endgame grind is for. It shows itself once a character
 has cleared the Needle, can be attempted whenever the player likes, and
 cannot be beaten without a fully upgraded climber **and** the Hunt's
@@ -142,15 +142,23 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
 
 ### How hard
 
-- **F16 (Must)** Measured with the bot on 12 seeds per class, by forecast:
-  - **No perks**: a character with every gear rank and tier, at the bot's
-    level after the Needle, never wins.
-  - **Fully upgraded** (every gear rank, all five keystones, the Hunt's
-    other perks well along): wins 80% of attempts or more.
-  - **In between** is where the choosing lives: no single keystone is
-    required, and any four with a good build win some attempts, so the order
-    the tree is bought in matters (`npm run balance` reports the win chance
-    with each keystone left out).
+- **F16 (Must)** **The fight is a ladder** (the owner, 2026-12-10): each
+  keystone carries a climber about one phase further, so a loss names the
+  phase that ended it and the keystone that answers it. Measured with the
+  bot (`node scripts/final.cjs --ladder 0.1,3,10,20`: a climber that many
+  hours into the hunt, given the first k keystones):
+  - **No keystone**: never wins, at any point of the grind, and a climber
+    fresh from the Needle takes a few percent to a fifth of its health.
+  - **The first k keystones**: most attempts end in phase k + 1.
+  - **All five**: wins nearly always from a few hours into the hunt on;
+    fresh from the Needle, seldom (the enrage clock is the last check).
+  - A phase's pressure is sized in shares of the climber's health or the
+    boss's, grows with every blow it strikes there, and is met by no
+    shield, ward or healing, only by its keystone; a later phase without
+    its keystone lets a small share of the climber's damage bite
+    (`guard`). A climber far stronger than the grind makes can still force
+    a phase: that is allowed, and rare.
+  - Both classes within about ten points of each other at each rung.
 - **F17 (Must)** Every number of the boss and its phases is a dial (family
   `'final'`), and the dials page shows them.
 
@@ -314,3 +322,33 @@ expect all of them. Instead:
   top bar's Towers button carries a mark until the boss has fallen, and the
   milestone for breaking the seal points at both. The boss is named the
   Unsealed (the owner left the name to pick; Q3 is settled).
+- 2026-12-10: **the boss is a ladder** (F16 rewritten; the owner asked for
+  keystones that carry a climber past phases). Each phase's pressure is
+  health-relative and grows with every blow: the Toll stuns and shakes
+  (`TOLL_SHOCK`), Venom's stacks strengthen (`FINAL_VENOM`), the Tide mends
+  faster unless seared (`FINAL_MEND`), the Weighing blunts the climber's
+  blows (`FINAL_WEIGH`), the Echo sounds louder (`FINAL_ECHO`); phases 2 to
+  5 let 8 to 15% of damage bite without their keystone
+  (`final.phase.<id>.guard`). Health 24, power 0.6. On two seeds a class:
+  with the first k keystones a Knight ten hours into the hunt takes 31, 31,
+  40, 67 and 88% of its health and wins with all five; a Spellwright 39,
+  41, 58, 66, 83%, then wins. A climber fresh from the Needle takes 5%
+  (Knight) or 18% (Spellwright) with none. The gate card's line after a
+  loss names the phase and its keystone.
+- 2026-12-10: the face-off (F6 to F10, level B, the owner's pick) is built:
+  `src/render/faceoff.ts` paints the summit, the walk in, the cracks, the
+  rise under a reddening moon and the split frame on one 355x200 canvas,
+  twelve steps a second and only when the frame changes; `src/ui/FaceOff.tsx`
+  lays the story's line, the climber's card, the name and Begin / Turn back
+  over it. The game waits under it and nothing is given up until Begin
+  (`attemptBoss`, `beginAttempt`, `ui.faceoff`). Settings have "Final boss
+  face-off" (always, first time, never). Off the spec: the backdrop is
+  painted in code once, not by a Python script, and the climber is its
+  whole figure in its looks, stepped, not its rig.
+- 2026-12-10: the boss has a figure of its own (`FINAL_WEARS = 'unsealed'`,
+  `src/ui/towers/summit.ts`, `src/render/towers/summit.ts`): the Eclipse's
+  shapes in blood and cinder with one cold eye and the five towers' seals
+  turning about it, no taint tone, and its own sounds (a toll, then a
+  beam). It is still the Eclipse's silhouette, rig and attack effects, and
+  it fights in the Needle's rooms to the Needle's boss tune: a figure drawn
+  from nothing, an arena and a tune are F24's rest.

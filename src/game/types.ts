@@ -223,6 +223,8 @@ export interface Enemy {
   phase?: number;
   /** The final boss's echoed blow still to land (phase 5): when, in run seconds. */
   echoAt?: number;
+  /** The final boss: blows it has struck in its phase so far. A phase's own pressure grows with each, for a climber without its keystone. */
+  press?: number;
 }
 
 /** Damage that keeps landing once a second for a few seconds. */

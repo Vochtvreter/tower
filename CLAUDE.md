@@ -101,8 +101,19 @@ move its lasting rules into this file and `README.md`.
   and forecasts the final boss (`docs/specs/final-boss.md`, F16): as the
   Needle falls, with every gear rank, with the Hunt's whole tree, with the
   keystones alone and with each one left out (`--class`, `--seeds`,
-  `--attempts`, `--set`). Rerun it after changing the boss's dials
-  (`FINAL_*`, `TOLL_*`, `final.boss.*`), the perks or the gear's top.
+  `--attempts`, `--set`). `--ladder 0.1,3,10,20` adds the share of its
+  health taken with the first k keystones at those hours of hunting: each
+  keystone should carry a climber about a phase and none should be
+  skippable. Rerun it after changing the boss's dials
+  (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
+  gear's top.
+- `node scripts/hunt.cjs` plays the grind from the Needle's fall to the
+  boss's with the hunting bot (`autohunt`, `BOT_PERKS` in `bot.ts`): when
+  each perk, phase and the win come and the waits between things to buy or
+  reach (`--class`, `--seeds`, `--hours`, `--list`, `--set`). The owner's
+  rule is something about every 20 minutes and a phase about every 5 hours
+  (`docs/specs/perks.md`, P20); rerun it after changing perk prices, taint
+  rates or the boss.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its

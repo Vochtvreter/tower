@@ -5,15 +5,14 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_ECHO, FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD } from './data';
+import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
-import { perkVs } from './perks';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
+import { echoBlow, enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -101,7 +100,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   // The final boss's Echo: its last blow lands again, at part strength (less with Stillness).
   if (e.echoAt !== undefined && run.time >= e.echoAt) {
     e.echoAt = undefined;
-    enemyHits(g, run, stats, FINAL_ECHO * perkVs(c, e).echo);
+    echoBlow(g, run, stats);
     if (run.phase !== 'fight' || run.enemy !== e) return;
   }
   e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1);

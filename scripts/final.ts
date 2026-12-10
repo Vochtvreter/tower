@@ -6,7 +6,7 @@ import { applyTuning, type Tuning } from '../src/game/tuning';
 import { GEAR_LINES, PERKS, PERK_IDS, SUMMIT, TOWER_ORDER } from '../src/game/data';
 import { simulate } from '../src/game/forecast';
 import { chooseClass, hero, maxRank, newGame, tiersOf } from '../src/game/sim';
-import { autoplay } from '../src/game/bot';
+import { autohunt, autoplay } from '../src/game/bot';
 import type { ClassId, Save } from '../src/game/types';
 import { PIECES } from '../src/game/types';
 
@@ -60,5 +60,37 @@ export function finalReport(set: Tuning, classId: ClassId, seeds: number, attemp
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const lines = [`${classId}: ${seeds} seeds, ${attempts} attempts each, level ${Math.round(level)} as the Needle falls`, '| Case | Attempts won | Usual share of its health |', '| --- | --- | --- |'];
   for (const [name, xs] of Object.entries(cases)) lines.push(`| ${name} | ${(100 * mean(xs.map((x) => x.win))).toFixed(0)}% | ${(100 * mean(xs.map((x) => x.share))).toFixed(0)}% |`);
+  return lines.join('\n');
+}
+
+/**
+ * The ladder (F16): a climber who has hunted for `hours` after the Needle, with the perks the bot bought by then but
+ * only the first k keystones, for k from none to all five. A rung holds when k keystones end most attempts in phase
+ * k + 1 (a share of its health near k fifths and up to a fifth more) and all five win.
+ */
+export function ladderReport(set: Tuning, classId: ClassId, seeds: number, attempts: number, hours: number): string {
+  applyTuning(set);
+  const keys = PERK_IDS.filter((id) => PERKS[id].kind === 'keystone').sort((a, b) => PERKS[a].phase! - PERKS[b].phase!);
+  const rows: { win: number; share: number }[][] = keys.map(() => []);
+  rows.push([]);
+  for (let s = 1; s <= seeds; s++) {
+    const g = newGame(s * SEED_STEP);
+    chooseClass(g, classId);
+    for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
+    autohunt(g, hours * 3600, false);
+    for (let k = 0; k <= keys.length; k++) {
+      const save = copy(g.save);
+      const perks: Record<string, number> = { ...save.chars[classId].perks };
+      keys.forEach((id, i) => {
+        if (i < k) perks[id] = 1;
+        else delete perks[id];
+      });
+      save.chars[classId].perks = perks;
+      rows[k].push(attempt(save, attempts));
+    }
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const lines = [`${classId} after ${hours} h of hunting: ${seeds} seeds, ${attempts} attempts each`, '| Keystones held | Attempts won | Usual share of its health | Wanted |', '| --- | --- | --- | --- |'];
+  rows.forEach((xs, k) => lines.push(`| ${k === 0 ? 'none' : `the first ${k}`} | ${(100 * mean(xs.map((x) => x.win))).toFixed(0)}% | ${(100 * mean(xs.map((x) => x.share))).toFixed(0)}% | ${k === keys.length ? 'wins' : `${k * 20} to ${k * 20 + 20}%`} |`));
   return lines.join('\n');
 }

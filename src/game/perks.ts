@@ -5,7 +5,7 @@
  * combat only and never touch `heroStats`.
  */
 
-import { ENEMIES, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
+import { ENEMIES, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
 import type { EnemyType, PerkId } from './data';
 import type { Character, Enemy, Game } from './types';
 import { hero } from './character';
@@ -55,7 +55,9 @@ export function perkPrice(id: PerkId, rank: number): PerkPrice {
   const [a, b] = def.takes;
   const each = Math.ceil(PERK_COUNT * grown);
   // A capstone is priced like a keystone's heap of both: it is one rank at the top of a branch.
-  const trophies: [EnemyType, number][] = def.kind === 'keystone' ? [[a, PERK_SEALS], [b, PERK_KEY_COUNT]] : def.kind === 'capstone' ? [[a, PERK_KEY_COUNT], [b, PERK_KEY_COUNT]] : [[a, each], [b, each]];
+  // A keystone answers a phase of the final boss, and the later the phase the more it takes (`PERK_KEY_RISE`).
+  const rung = 1 + PERK_KEY_RISE * ((def.phase ?? 1) - 1);
+  const trophies: [EnemyType, number][] = def.kind === 'keystone' ? [[a, Math.ceil(PERK_SEALS * rung)], [b, Math.ceil(PERK_KEY_COUNT * rung)]] : def.kind === 'capstone' ? [[a, PERK_KEY_COUNT], [b, PERK_KEY_COUNT]] : [[a, each], [b, each]];
   const gold = Math.round(PERK_GOLD * (def.kind === 'rank' ? grown : Math.pow(PERK_GROWTH, 9)));
   return { trophies, gold };
 }
@@ -219,22 +221,22 @@ export function perkText(id: PerkId, rank: number): string {
     case 'warding':
       return `The tainted hit you ${pct(x)} softer.`;
     case 'unshaken':
-      return 'The blows of the tainted no longer stun you.';
+      return 'The tolling of the tainted no longer stuns you or shakes your health loose.';
     case 'thick':
       return `The poison of the tainted is ${pct(x)} weaker.`;
     case 'clean':
-      return `The poison of the tainted is ${def.step === 0.5 ? 'half as strong' : `${pct(1 - def.step)} weaker`}.`;
+      return `The poison of the tainted is ${pct(1 - def.step)} weaker, and no longer grows stronger with every blow.`;
     case 'vigil':
       return `Once a room, a blow from the tainted that would fell you leaves you at 1 health, and no blow lands for ${def.step} seconds.`;
     case 'patience':
       return `The tainted enrage ${pct(x)} later.`;
     case 'steady':
-      return `The tainted tip your stats ${pct(x)} less.`;
+      return `The tainted tip your stats and blunt your blows ${pct(x)} less.`;
     case 'breath':
       return `The fury of the tainted builds ${pct(x)} slower.`;
     case 'unweighed':
-      return 'The tainted can no longer tip your stats.';
+      return 'The tainted can no longer tip your stats or blunt your blows.';
     case 'stillness':
-      return `The echoed blows of the tainted land at ${def.step === 0.5 ? 'half' : pct(def.step)} strength.`;
+      return `The echoes of the tainted stay a murmur, ${pct(def.step)} of the first one's strength, and grow no louder.`;
   }
 }

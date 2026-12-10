@@ -254,6 +254,16 @@ export function SettingsWindow() {
             { value: 'light', label: 'Light' },
           ]}
         />
+        <Choice
+          id="faceoff"
+          title="Final boss face-off"
+          hint="The scene before an attempt on the final boss: in full every time, in full the first time and only its last frame after, or never."
+          options={[
+            { value: 'always', label: 'Always' },
+            { value: 'first', label: 'First time' },
+            { value: 'never', label: 'Never' },
+          ]}
+        />
         <Usage />
         <Progress />
         <Climber />
