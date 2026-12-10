@@ -356,13 +356,41 @@ What did not move it, each on 48 seeds: the elites' and the boss's mending
 shorter tower, the same 37%), softer hits (`power` 1.0: 38%), jellies only
 on the first two floors, six slopes.
 
-What is left is the class: at one level and one set of gear his climbs end
-anywhere from floor 3 to floor 9 (venom goes past his armor, and a room
-has two or three enemies by luck), so a best floor is set by a lucky climb
-and waits for the rest of him to catch up. On a seed where one floor takes
-half the tower he then passes the next three in one climb. Levers not
-tried: less luck in his fights (`ROOM_THREE_CHANCE`, the spreads in
-`data/classes.ts`, the Storm Jelly's venom against him).
+What is left is the class, measured 2026-12-10. On 96 seeds his Beacon
+is at 36% with 33 seeds at 40% or more (worst 90%); 12 seeds move the
+figure by about 4, 48 by about 3, so judge it on 96 (`npm run balance --
+--seeds 96 --class knight --sweep off --skills off --power off --rift off
+--boons off`).
+
+- His climbs do spread wider than hers at the Beacon's door (300 forecast
+  climbs on one save: 2.2 rooms against 1.3, and he stands three rooms
+  further up), and about the same from an hour in (2.7 against 2.4).
+- No one source of luck is it. Room size (`ROOM_THREE_CHANCE` 0), the
+  enemies' health and power spreads, his hits' spread and heavy blows,
+  each switched off alone, leave the spread within 0.5 of where it was;
+  all of them off leave 2.0 of 2.2, and with venom, crits and parries off
+  too it is 0.8. It is many small lucks added up.
+- They weigh more on him because he lives by healing: Second Wind gives
+  back about half of what he takes, so what a room costs him is the small
+  difference between two big numbers, and a small swing in damage is a
+  big swing in how far he gets.
+- **The one thing that moved the figure**: less healing and more health.
+  Second Wind at 15% of health (2% a rank) for 35% (5%), half as much
+  health again (`class.knight.base.health` 255, `growth.health` 135) and
+  a Beacon band of 3.2 to keep the tower's length: 31%, 14 seeds of 96 at
+  40% or more, worst 53%, with the Spire, Fangs and Beacon as long as
+  now. Half the dose (25%, a fifth more health) gave 34% and 28 seeds.
+  Not done: it is a change to what the Knight is, his last two towers
+  would need sizing again, and the point splits and the skill-point
+  tables would move. The owner's call.
+- Did nothing, each on 48 or 96 seeds: Second Wind firing sooner
+  (`secondwindBelow` 0.6: 37% on 96, though 33% on 48, which is how far
+  48 seeds can mislead), Second Wind coming back slower
+  (`secondwindRecharge` 0.5 with more health: 36%), shrugging off more
+  venom (`ironwillVenom` 0.85: 37%), no heavy blows, a smaller Fangs band
+  with a bigger Beacon band (34% to 39%, and the Fangs 27 minutes
+  longer). Armor losing no grip with depth (`HIT_GROWTH` 1) made it
+  worse, 45%: the boss became the wall.
 
 The other visitors were checked the same way (2026-12-10, 8 seeds a class
 in the Fangs, 6 in the Needle) and are left as they are:

@@ -616,3 +616,11 @@ with S2, not after it.
   from climb to climb, not the tower (`ISSUES.md`, "The Knight's best
   floor waits on a lucky climb"); R3's 30% is still not met for him. The
   calendar was not run again (the set's length moved by under 1%).
+- 2026-12-10: the other visitors and the Knight's luck, no game numbers
+  changed. The Fangs' and the Needle's wraiths end no more climbs than
+  their share and stay. For the Knight's Beacon (36% on 96 seeds) no one
+  source of luck is the cause and none of nine Knight-only dials moved
+  it, but for one trade: Second Wind healing 15% for 35% with half as
+  much health again brings it to 31% and the seeds at 40% or more from
+  33 of 96 to 14. It changes what the Knight is, so it waits for the
+  owner (`ISSUES.md`, "The Knight's best floor waits on a lucky climb").
