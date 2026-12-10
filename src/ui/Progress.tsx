@@ -279,7 +279,9 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     const fill = r.outcome === 'cleared' ? COLOR.clear : r.newBest ? COLOR.best : COLOR.climb;
     parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={fill} stroke={COLOR.edge} stroke-width={1} />);
   });
-  if (next !== null) {
+  // A tower that most simulated climbs clear has no floor to mark: its square sat on the chart's top edge (docs/ui-audit.md, E12).
+  const marked = next !== null && !(metric === 'floor' && forecast && forecast.clears * 2 >= forecast.climbs);
+  if (marked && next !== null) {
     const s = Math.max(dot, 8);
     parts.push(<rect key="next" x={Math.round(x(cols - 1) - s / 2)} y={Math.round(y(next) - s / 2)} width={s} height={s} fill={COLOR.row} stroke={COLOR.amber} stroke-width={2} />);
   }

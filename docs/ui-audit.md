@@ -262,15 +262,13 @@ under Training. Gone.
 the rest. The boss's card says "Free to try".
 **E10. The Timewarp's empty altar** keeps its explanation in a tip.
 
-*Open, for the owner:*
-**E11. "F2 · Low Passage 19%"** in the build bar: the percentage (how much
-of that room gets beaten) reads as a chance. A small bar under the room's
-name would say it without a number.
-**E12. The forecast's marker for a tower that is cleared** sits on the
-chart's top edge like a stray square.
-**E13. The Hunt's middle branch has no name over it** (Strike and Rite do);
-the root's line runs where it would stand.
-**E14. The class screen** has two standing sentences (under the title and
-at the foot) that tips on the cards could carry.
+**E11. "F2 · Low Passage 19%"** read as a chance. The build bar names the
+room and draws how much of it gets beaten as a small bar.
+**E12. The forecast's marker for a tower that mostly gets cleared** sat on
+the chart's top edge like a stray square. It is not drawn there.
+**E13. The Hunt's middle branch** has its name, on the root's line.
+**E14. The class screen's two standing sentences** are the title's tip.
+
+*Open (the owner: later):*
 **E15. The Upgrades window's header** calls a boss attempt "Floor 1 · The
 Summit"; it could show the boss's bar there.

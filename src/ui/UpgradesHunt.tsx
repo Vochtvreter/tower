@@ -186,7 +186,7 @@ export function HuntPage({ u }: { u: UpgradesView }) {
         </span>
         <div class="hunt-graph">
           <TreeLines c={c} />
-          {/* The branches' names, over the outer two (the middle one's stands under the root). */}
+          {/* The branches' names; the middle one stands on the root's line. */}
           <span class="hunt-heads">
             {(['strike', 'endure', 'rite'] as const).map((b) => (
               <span key={b} class="upg-lbl soft">
