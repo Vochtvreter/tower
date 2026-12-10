@@ -112,15 +112,15 @@ export function ClassSelect() {
     <div class="screen class-select wall">
       <div class="hall-floor" />
       <div class="title-block">
-        <h1>Choose your climber</h1>
-        <div>{countWord(CLASS_IDS.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop.</div>
+        <h1 tabIndex={0} {...tipProps('Your climber', `${countWord(CLASS_IDS.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop. You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.`)}>
+          Choose your climber
+        </h1>
       </div>
       <div class="class-row">
         {CLASS_IDS.map((id) => (
           <ClassCard classId={id} key={id} />
         ))}
       </div>
-      <div class="class-note">You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower

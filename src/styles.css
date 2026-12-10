@@ -223,6 +223,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .forecast-tag { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; }
 .bb-reach { display: flex; align-items: baseline; gap: 8px; min-width: 0; cursor: help; }
 .bb-reach b { font-family: var(--pix); font-size: 14px; min-width: 0; }
+.bb-room { flex: none; align-self: center; width: 44px; height: 6px; background: #0b0a14; box-shadow: 0 0 0 1px var(--line); }
+.bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
 .bb-reach .diff { flex: none; font-size: 11px; }
 .bb-rates { display: flex; gap: 14px; font-size: 17px; white-space: nowrap; }
 .bb-rate { display: flex; align-items: baseline; gap: 5px; cursor: help; }
@@ -1539,7 +1541,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
 .hunt-tree { min-height: 0; }
 .hunt-heads { position: absolute; left: 0; right: 0; top: 17%; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; pointer-events: none; }
-.hunt-heads span:nth-child(2) { visibility: hidden; }
+.hunt-heads span { justify-self: center; padding: 0 8px; }
+/* The middle name stands on the root's line, on the card's own colour. */
+.hunt-heads span:nth-child(2) { background: #171430; }
 .hunt-graph { position: relative; flex: 1; min-height: 420px; }
 .hunt-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hunt-lines line { stroke: #262248; stroke-width: 3; }

@@ -23,6 +23,8 @@ export interface Reading {
   diff?: string;
   /** Rounder spellings of the value and the change, for where room is short. */
   short?: string;
+  /** For a climb that ends in a room: the share of that room beaten. */
+  bar?: number;
   shortDiff?: string;
   tone: Tone;
   hint: string;
@@ -48,7 +50,13 @@ function reachText(f: Forecast): string {
   if (f.clears === f.climbs) return `Clears · ${Math.round((f.depth - f.totalRooms) * 100)}% health left`;
   if (f.clears > 0) return `Clears ${clearShare(f)}% of climbs`;
   const at = placeAt(f.towerId, f.depth);
-  return `F${at.floor} · ${at.roomName} ${Math.round(at.done * 100)}%`;
+  return `F${at.floor} · ${at.roomName}`;
+}
+
+/** How much of the room a climb ends in gets beaten, 0 to 1: drawn as a small bar, since a percentage there read as a chance (docs/ui-audit.md, E11). Nothing when the forecast is not a room. */
+function roomShare(f: Forecast): number | undefined {
+  if (f.towerId === SUMMIT.id || f.clears > 0) return undefined;
+  return placeAt(f.towerId, f.depth).done;
 }
 
 /** The diff shown when two forecasts are too close for the difference to mean anything. */
@@ -130,8 +138,9 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       id: 'reach',
       label: 'Reaches',
       value: reachText(f),
+      bar: roomShare(f),
       ...(than ? reachDiff(f, than) : { tone: '' as Tone }),
-      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the percentage is how much of it gets beaten.${sometimes}${close}`,
+      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${sometimes}${close}`,
     },
     {
       id: 'time',
@@ -183,6 +192,11 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
           <>
             <span class="bb-reach" tabIndex={0} {...tipProps('Forecast: reaches', read('reach').hint + compared)}>
               <b class="clip">{read('reach').value}</b>
+              {read('reach').bar !== undefined && (
+                <i class="bb-room">
+                  <i style={{ transform: `scaleX(${read('reach').bar})` }} />
+                </i>
+              )}
               <Diff r={read('reach')} />
             </span>
             <span class="bb-rates">
