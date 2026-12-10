@@ -111,10 +111,6 @@ files other sessions are working in wait until those land.
 
 ## For the owner to decide
 
-- **The rework's scripts.** `scripts/rework-sim.ts` (1000 lines),
-  `scripts/tune.ts` / `tune.cjs` and `npm run metrics:run` no longer run
-  (`ISSUES.md`). The unmerged branch `claude/hopeful-johnson-32de3u` retires
-  the rework sim and re-points the tuning suite; merging it, or not, is yours.
 - **Scalar dials.** Every single-number tuning constant is an `export let`
   with a getter and setter in `SCALAR_DIALS` (110 lines of boilerplate),
   because only its own module can reassign an export. Holding them in one

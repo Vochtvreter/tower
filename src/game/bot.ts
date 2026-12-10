@@ -291,7 +291,8 @@ function tiered(c: Character, index: number): boolean {
  * ranks open (at most `FARM_SECONDS`). `onReach` is
  * called the moment a floor is first reached, with the game as it stands;
  * `onGate` at every visit to the gate, on arrival (before the bot manages
- * anything) and on leaving, with the seconds played in this tower so far.
+ * anything) and on leaving, with the seconds played in this tower so far;
+ * `onStep` after every tick (the tuning suite's fight probe watches there).
  */
 export function autoplay(
   g: Game,
@@ -299,6 +300,7 @@ export function autoplay(
   towerId = g.save.towerId,
   onReach?: (floor: number, g: Game) => void,
   onGate?: (g: Game, seconds: number, moment: 'arrive' | 'leave') => void,
+  onStep?: (g: Game) => void,
 ): BotResult {
   const dt = 0.05;
   let t = 0;
@@ -324,6 +326,7 @@ export function autoplay(
       beginClimb(g);
     }
     step(g, dt);
+    onStep?.(g);
     t += dt;
     // Speed changes no outcome: the climb is the same, only the real time it takes is shorter.
     real += dt / g.save.speed;

@@ -166,6 +166,13 @@ async function main() {
     process.stderr.write('\n');
   }
   const extras = { power: [] };
+  if (o.sweep !== 'off' && o.seeds > 1) {
+    // The rule that no stat does every job counts a second seed's checkpoints too: one seed's seven are few.
+    const second = p.journeySeed(1);
+    const dumpJobs = journeys.filter((j) => j.seed === second).flatMap((j) => j.checkpoints.map((checkpoint) => ({ kind: 'sweep', checkpoint, climbs: o.climbs, mode: 'dumps' })));
+    extras.dumps = await runAll(dumpJobs, workers, progress('dump sweeps', dumpJobs.length));
+    process.stderr.write('\n');
+  }
   if (o.power !== 'off') {
     const powerJobs = p.powerJobs(journeys, o.powerSeeds).map(([entry, top]) => ({ kind: 'power', entry, top, climbs: o.climbs }));
     extras.power = await runAll(powerJobs, workers, progress('power checks', powerJobs.length));

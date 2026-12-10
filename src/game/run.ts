@@ -50,9 +50,9 @@ import {
   TAINT_DEPTH,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
-import type { ActKind, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
+import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
 import { pick, rand, spread } from './random';
-import { skillNumbers, uses } from './skills';
+import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
@@ -491,7 +491,7 @@ export function enterRoom(g: Game, run: Run) {
   run.timer = 0;
   const stats = statsAt(g);
   // The Ward Codex and Mirror Page put up a ward as the room begins.
-  const roomWard = stats.fx.roomWard + (uses(hero(g), 'mirror') ? skillNumbers().mirrorWard : 0);
+  const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, isAttempt(run) ? `${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
 }
@@ -517,6 +517,26 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   }
 }
 
+/** The ward a climber enters a room behind, as a share of their health: the gear's and Mirror Page's. */
+function doorWard(c: Character, stats: HeroStats): number {
+  return stats.fx.roomWard + (uses(c, 'mirror') ? skillNumbers().mirrorWard + wardGrowth(stats.ranks) : 0);
+}
+
+/** The most ward Lifebind's healing past full health builds, as a share of the climber's health. */
+function bindWard(c: Character, stats: HeroStats): number {
+  return uses(c, 'lifebind') ? skillNumbers().lifebind + wardGrowth(stats.ranks) : 0;
+}
+
+/**
+ * The biggest ward this climber can stand behind, in health: the largest of the
+ * door's ward, Ward Page's and Lifebind's (they never add up: each only tops up
+ * to its own size). The room's ward bar is drawn against it. 0 with no ward at all.
+ */
+export function wardTop(c: Character, stats: HeroStats): number {
+  const page = uses(c, 'ward') ? ranked(stats.ranks, 'ward') : 0;
+  return stats.maxHp * Math.max(doorWard(c, stats), page, bindWard(c, stats));
+}
+
 /** Experience is banked; the player spends it (`levelUp`). Wisdom adds to it. Returns what was gained. */
 export function gainXp(g: Game, run: Run, amount: number): number {
   const c = hero(g);
@@ -528,13 +548,13 @@ export function gainXp(g: Game, run: Run, amount: number): number {
 
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
 export function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
-  const bind = uses(hero(g), 'lifebind');
-  const n = skillNumbers();
-  if (bind) amount *= 1 + n.lifebindHeal;
+  const c = hero(g);
+  const bind = uses(c, 'lifebind');
+  if (bind) amount *= 1 + skillNumbers().lifebindHeal;
   const over = run.hp + amount - stats.maxHp;
   run.hp = Math.min(stats.maxHp, run.hp + amount);
   if (over > 0 && bind) {
-    const cap = stats.maxHp * n.lifebind;
+    const cap = stats.maxHp * bindWard(c, stats);
     if (run.ward < cap) run.ward = Math.min(cap, run.ward + over);
   }
 }

@@ -651,3 +651,19 @@ with S2, not after it.
   sitting an evening 6.5 to 7, one short sitting a day 6 to 6.5. The
   Spire's and the Beacon's bands were left alone (`ISSUES.md`, "Where each
   resource runs short, and where it still piles up").
+- 2026-12-10: the Spire made flat (R3), Ward Page's ranks (S6), the tuning
+  suite back. `TOWER_TUNE` crooked: `rise` -0.2, `hp` 1.75, `power` 1.55,
+  `open` 3. On 48 seeds a class its biggest floor is 30% and 31% of a
+  typical climb (34% and 36%), with 5 seeds of 48 at 40% or more for each
+  class (12 and 20), floor 11 is 24% and 19% (30% and 34%), and the tower
+  takes 116 and 124 minutes (100 and 99): its two hours. A rank in Ward
+  Page lifts every ward by 5% of health and forecasts half a room from the
+  Beacon on (0.2 at most before). `scripts/tune.cjs` plays the game's own
+  bot again (12 journeys a class in half a minute), which is what the 48
+  seeds were played with. `npm run balance`, 12 seeds: 9 warnings (17), and
+  **one rule fails: the Knight's Beacon**, 46% on a typical seed of those
+  12 (38% before); on 48 seeds it is 37% with the new Spire and 36% with
+  the old, and eight changes to the Beacon's dials did not move it
+  (`ISSUES.md`). Knight 116, 209, 306, 591, 962 minutes (36.4 h),
+  Spellwright 124, 178, 316, 592, 858 (34.5 h). The first ten minutes
+  (R1) are about where they were.

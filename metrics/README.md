@@ -28,29 +28,26 @@ line or light shading (the balance report keeps only the slow and fast tenth).
 npm run metrics:run -- <name>
 ```
 
-plays `scripts/rework-sim.cjs --farm` (about 20 minutes on four cores) and then
-`scripts/balance.cjs` (about 2), saves both outputs untouched into
-`metrics/runs/<name>.json` with the game's tower and class names, rules and
-the code version, and rebuilds the page. Options before a lone `--`:
-
-- `--only rework` or `--only balance`: play just one of the two
-- `--splits`: also try ten stat splits on every farm trip (fills the stat-split
-  charts in "Where to spend time"; slower)
-- `--no-farm`: leave out the farm trips
-- `--note "…"`: a line about the run, shown under the run picker
-
-Everything after `--` goes to the rework sim unchanged (or to the balance
-report with `--only balance`):
+plays `scripts/balance.cjs` (about five minutes on four cores), saves its
+output untouched into `metrics/runs/<name>.json` with the game's tower and
+class names, rules and the code version, and rebuilds the page.
+`--note "…"` before a lone `--` adds a line about the run, shown under the
+run picker; everything after the `--` goes to the balance report unchanged:
 
 ```sh
-npm run metrics:run -- quick --only rework -- --seeds 4 --knockout off
-npm run metrics:run -- bal --only balance -- --sweep off --skills off
+npm run metrics:run -- quick -- --sweep off --skills off
 ```
+
+The rework sim that runs used to play as well is retired: the rework is the
+game now, and the balance report plays it. Runs saved before that still hold
+the sim's journeys, and the page still draws them (materials, farm trips,
+"Where to spend time"); a run made now has the balance report's sections
+only.
 
 A sim's JSON that was written some other way can be brought in as a run:
 
 ```sh
-node scripts/metrics/metrics.cjs import <name> path/to/rework-or-balance.json --note "…"
+node scripts/metrics/metrics.cjs import <name> path/to/balance.json --note "…"
 ```
 
 It is dated by the file's time; its code version is the one at import, so
