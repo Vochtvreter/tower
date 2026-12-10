@@ -63,7 +63,7 @@ const SKILL_NUMBERS = {
   ember: 2.2,
   emberRank: 0.2,
   ward: 0.14,
-  wardRank: 0.02,
+  wardRank: 0.05,
   /** Share of poison Ward Page turns aside. */
   wardVenom: 0.5,
   frost: 1.5,
@@ -122,6 +122,17 @@ export function rankOf(ranks: Record<string, number> | undefined, skillId: strin
 export function ranked(ranks: Record<string, number> | undefined, name: RankedNumber, rank = rankOf(ranks, RANKED[name])): number {
   const n = SKILL_NUMBERS as Record<string, number>;
   return n[name] + n[`${name}Rank`] * (rank - 1);
+}
+
+/**
+ * What Ward Page's ranks past the first add to every ward the climber has, as
+ * a share of their health: its own, Mirror Page's at the door and the most
+ * Lifebind builds. On its own ward alone a rank was never worth a skill point:
+ * with either alteration a ward is nearly always up, and the page only casts
+ * with none.
+ */
+export function wardGrowth(ranks: Record<string, number> | undefined): number {
+  return ranked(ranks, 'ward') - SKILL_NUMBERS.ward;
 }
 
 /** Whether a climber uses a skill: one of its five, or an alteration it has learned. Takes a `SkillId`, so a misspelt skill does not compile. */

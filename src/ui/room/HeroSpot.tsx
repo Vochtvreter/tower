@@ -7,7 +7,7 @@
 
 import { useRef } from 'preact/hooks';
 import { CLASSES } from '../../game/data';
-import { hero } from '../../game/sim';
+import { hero, wardTop } from '../../game/sim';
 import { game, heroStatsNow, useFrame } from '../../store';
 import { heroView } from '../climbView';
 import { Bar } from '../common';
@@ -30,7 +30,7 @@ export function HeroSpot() {
           <span>{Math.ceil(run.hp)}</span>
         </div>
         <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
-        {run.ward > 0 && <Bar value={run.ward} max={stats.maxHp * 0.1} color="#3fe0c5" class="ward" />}
+        {run.ward > 0 && <Bar value={run.ward} max={Math.max(wardTop(c, stats), run.ward)} color="#3fe0c5" class="ward" />}
         {run.poison && <div class="plate-text shadowed poison-tag">Poisoned{stacks > 1 ? ` x${stacks}` : ''}</div>}
       </div>
       <div class="shadow" style={css({ width: 112 })} />

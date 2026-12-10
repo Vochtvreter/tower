@@ -31,6 +31,7 @@ import {
   ENEMY_POWER_SPREAD,
   enemySteps,
   FLOOR_HP_BASE,
+  FLOOR_HP_GROWTH,
   FLOOR_POWER_BASE,
   FLOOR_POWER_GROWTH,
   floorDepth,
@@ -107,6 +108,8 @@ import {
   floorsBeaten,
   hero,
   heroStats,
+  statsAt,
+  wardTop,
   migrateSave,
   newGame,
   retreat,
@@ -286,13 +289,16 @@ describe('luck', () => {
     expect(met.every((e) => e.type === 'slime')).toBe(true);
     const hp = met.map((e) => e.maxHp);
     const power = met.map((e) => e.power);
-    // A floor 1 slime is 24 health and 5 power before the roll.
-    expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(FLOOR_HP_BASE * (1 - ENEMY_HP_SPREAD)));
-    expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(FLOOR_HP_BASE * (1 + ENEMY_HP_SPREAD)));
-    expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(FLOOR_HP_BASE * ENEMY_HP_SPREAD);
-    expect(Math.min(...power)).toBeGreaterThanOrEqual(FLOOR_POWER_BASE * (1 - ENEMY_POWER_SPREAD));
-    expect(Math.max(...power)).toBeLessThanOrEqual(FLOOR_POWER_BASE * (1 + ENEMY_POWER_SPREAD));
-    expect(Math.max(...power) - Math.min(...power)).toBeGreaterThan(FLOOR_POWER_BASE * ENEMY_POWER_SPREAD);
+    // A floor 1 slime before the roll: the floor's base, at the Spire's own tuning and its way in.
+    const steps = enemySteps(CROOKED_SPIRE, 1);
+    const hpBase = FLOOR_HP_BASE * FLOOR_HP_GROWTH ** steps * ENEMIES.slime.hp * TOWER_TUNE.crooked.hp;
+    const powerBase = FLOOR_POWER_BASE * FLOOR_POWER_GROWTH ** steps * ENEMIES.slime.power * TOWER_TUNE.crooked.power;
+    expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(hpBase * (1 - ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(hpBase * (1 + ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(hpBase * ENEMY_HP_SPREAD);
+    expect(Math.min(...power)).toBeGreaterThanOrEqual(powerBase * (1 - ENEMY_POWER_SPREAD));
+    expect(Math.max(...power)).toBeLessThanOrEqual(powerBase * (1 + ENEMY_POWER_SPREAD));
+    expect(Math.max(...power) - Math.min(...power)).toBeGreaterThan(powerBase * ENEMY_POWER_SPREAD);
   });
 
   it('gives the same seed the same enemy', () => {
@@ -810,6 +816,35 @@ describe('what the gear\'s skill lines do', () => {
     expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * share));
     expect(g.run!.ward).toBeGreaterThan(0);
   });
+
+  it('knows the biggest ward a climber can stand behind, and no ward in a climb is bigger', () => {
+    const g = atGate('spellwright', 7);
+    strengthen(g);
+    const c = hero(g);
+    const n = skillNumbers();
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.ward);
+    c.skills.push('mirror');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.mirrorWard);
+    c.skills.push('lifebind');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.lifebind);
+    expect(wardTop(hero(atGate('knight')), heroStats(hero(atGate('knight'))))).toBe(0);
+    // A rank in Ward Page makes every ward that much bigger: its own, the door's and Lifebind's.
+    c.skillRanks = { ward: 3 };
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * (n.lifebind + 2 * n.wardRank));
+    c.skills = c.skills.filter((x) => x !== 'lifebind');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * (n.mirrorWard + 2 * n.wardRank));
+    c.skills = [...c.skills, 'lifebind'];
+    beginClimb(g);
+    let seen = 0;
+    runUntil(g, (x) => {
+      if (x.run) {
+        seen = Math.max(seen, x.run.ward);
+        expect(x.run.ward).toBeLessThanOrEqual(wardTop(c, statsAt(x)) + 0.5);
+      }
+      return !x.run || x.run.phase === 'dead' || x.run.phase === 'victory' || x.run.floor >= 2;
+    });
+    expect(seen).toBeGreaterThan(0);
+  });
 });
 
 describe('building a character', () => {
@@ -877,12 +912,13 @@ describe('towers', () => {
         expect(enemySteps(tower, n)).toBeCloseTo(depthSteps(floorDepth(tower, n)) + TOWER_TUNE[id].rise * (n - 1), 9);
         continue;
       }
-      expect(TOWER_TUNE[id].rise).toBe(0);
+      // A tower's own rise (the Spire's is under zero) comes on top, floor by floor.
+      const rise = TOWER_TUNE[id].rise;
       const plain = (f: number) => depthSteps(floorDepth(tower, f + 1)) - depthSteps(floorDepth(tower, f));
       const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
       // Below the top floors, enemies grow by depth as usual; over them, by TOP_EASE of that, but still up.
-      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
-      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1), 9);
+      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBeCloseTo(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)) + rise * (n - TOP_EASE_FLOORS - 1), 9);
+      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1) + rise, 9);
       expect(grow(n - 1)).toBeGreaterThan(0);
       // The next tower starts from its depth as if this one had not eased (less its own way in).
       const next = TOWERS[TOWER_ORDER[TOWER_ORDER.indexOf(id) + 1]];
@@ -923,7 +959,7 @@ describe('towers', () => {
     try {
       const plain = (f: number) => enemySteps(CROOKED_SPIRE, f);
       const before = [1, 2, 6].map(plain);
-      applyTuning({ 'tower.crooked.rise': 0.25 });
+      applyTuning({ 'tower.crooked.rise': { add: 0.25 } });
       expect(plain(1)).toBe(before[0]);
       expect(plain(2)).toBeCloseTo(before[1] + 0.25, 9);
       expect(plain(6)).toBeCloseTo(before[2] + 5 * 0.25, 9);

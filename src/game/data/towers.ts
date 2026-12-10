@@ -403,8 +403,20 @@ export interface TowerTune {
  * floor from the third up takes its share, and `open` lets the first climb
  * still reach the third floor (without it the Spellwright's ended on the
  * first, at the Brine Crabs).
+ *
+ * The Spire is flat too, with its top left about where it was (`rise` takes
+ * a fifth of each floor's step back; `hp` and `power` give most of it back
+ * at floor 12): its last four floors were three quarters of the climb and
+ * floor 11, the second elite, a third of it, with 40% or more of the climb
+ * on one floor on 12 and 20 seeds of 48 (Knight, Spellwright). Now the first
+ * eight floors take a third, floor 11 a fifth to a quarter, and 5 seeds of
+ * 48 have such a floor; the tower takes two game hours, which is its target
+ * (it was 1.7). `open` keeps the first two floors, where a new player's
+ * first minutes are spent, easier than the rest: without it the first gear
+ * rank came later.
  */
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
+  crooked: { hp: 1.75, power: 1.55, rise: -0.2, open: 3 },
   fangs: { hp: 0.85 },
   beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 2 },
   ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },

@@ -7,7 +7,7 @@ import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POI
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
-import { rankOf, ranked, skillNumbers, unhandled } from './skills';
+import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
 
 /**
@@ -186,7 +186,7 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
       break;
     case 'secondwind': parts.push(step('secondwind', pct, 'of your health healed')); break;
     case 'ember': parts.push(step('ember', pct, 'power')); break;
-    case 'ward': parts.push(step('ward', pct, 'of your health absorbed')); break;
+    case 'ward': parts.push(step('ward', pct, 'of your health absorbed'), `every other ward of yours ${pct(skillNumbers().wardRank)} of your health bigger`); break;
     case 'frost': parts.push(step('frost', pct, 'power')); break;
     case 'storm': parts.push(step('storm', pct, 'power')); break;
     case 'meteor': parts.push(step('meteor', pct, 'power')); break;
@@ -241,11 +241,11 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'wildfire':
       return `Embers catch: the enemy burns for another ${pct(n.wildfire)} of the hit over 3s. Burning ignores armor.`;
     case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(at('ward'))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds.`;
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(at('ward'))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds. Each rank makes every ward of yours that much bigger.`;
     case 'mirror':
-      return `Enter every room behind a ward worth ${pct(n.mirrorWard)} of your health. Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
+      return `Enter every room behind a ward worth ${pct(n.mirrorWard + wardGrowth(stats.ranks))} of your health (more with Ward Page's rank). Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
     case 'lifebind':
-      return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind)} of your health.`;
+      return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind + wardGrowth(stats.ranks))} of your health (more with Ward Page's rank).`;
     case 'frost':
       return `Every ${cd}: hit for ${pct(at('frost'))} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
     case 'tomb':
