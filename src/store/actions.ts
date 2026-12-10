@@ -98,7 +98,7 @@ export function travel(towerId: string) {
 export function attemptBoss() {
   if (!finalOpen(game)) return;
   if (settings.faceoff === 'never') return beginAttempt();
-  const full = settings.faceoff === 'always' || !(game.save.towers[SUMMIT.id]?.attempts ?? 0);
+  const full = settings.faceoff === 'always' || !(hero(game).towers[SUMMIT.id]?.attempts ?? 0);
   act(() => {
     ui.screen = 'main';
     ui.upgrades = null;
@@ -143,8 +143,8 @@ export function beginAttempt() {
 /** Hunt the tainted in the tower the climber is at, or stop: it counts from the next climb. */
 export function toggleHunt() {
   act(() => {
-    const id = game.run?.towerId ?? game.save.towerId;
-    setHunt(game, id, !game.save.hunt?.[id]);
+    const id = game.run?.towerId ?? hero(game).towerId;
+    setHunt(game, id, !hero(game).hunt?.[id]);
   });
 }
 
@@ -165,14 +165,14 @@ export function doRetreat() {
 export function backAtGate() {
   const result = game.run?.result;
   if (!game.run || !result || !game.save.classId) return;
-  ui.milestones = claimMilestones(game.save, result, result.towerId, levelsReady(hero(game)));
+  ui.milestones = claimMilestones(hero(game), result, result.towerId, levelsReady(hero(game)));
   const c = hero(game);
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
     noteFinal(result, c);
     // A first win plays the Blood Moon's rising (final-boss.md, F22), unless the face-off is switched off.
     if (ui.milestones.some((m) => m.id === 'final') && settings.faceoff !== 'never') ui.bloodMoon = { done: false, at: performance.now() };
-    topUpCravings(game.save, c);
+    topUpCravings(c);
     return;
   }
   recordClimb(game.save, {
@@ -195,7 +195,7 @@ export function backAtGate() {
   });
   noteClimb(result, c, ui.climbStart);
   // What the climber carries has changed: a rift that craved nothing may crave something now.
-  topUpCravings(game.save, c);
+  topUpCravings(c);
 }
 
 /** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */

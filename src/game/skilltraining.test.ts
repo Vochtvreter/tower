@@ -163,11 +163,11 @@ describe('training', () => {
     const c = hero(g);
     const cost = trainCost(0);
     c.xp = cost.xp + 7;
-    g.save.gold = cost.gold + 3;
-    expect(trainProblem(c, g.save.gold)).toBeNull();
+    hero(g).gold = cost.gold + 3;
+    expect(trainProblem(c, hero(g).gold)).toBeNull();
     expect(train(g)).toBeNull();
     expect(c.xp).toBe(7);
-    expect(g.save.gold).toBe(3);
+    expect(hero(g).gold).toBe(3);
     expect(c.trained).toBe(1);
     expect(skillPoints(c)).toBe(1);
     // The level is untouched: the same experience buys one or the other.
@@ -175,9 +175,9 @@ describe('training', () => {
     // The next one costs what the second training costs.
     const second = trainCost(1);
     c.xp = second.xp;
-    g.save.gold = second.gold;
+    hero(g).gold = second.gold;
     expect(train(g)).toBeNull();
-    expect([c.xp, g.save.gold, c.trained, skillPoints(c)]).toEqual([0, 0, 2, 2]);
+    expect([c.xp, hero(g).gold, c.trained, skillPoints(c)]).toEqual([0, 0, 2, 2]);
   });
 
   it('is refused, with nothing spent, when short of experience or of gold', () => {
@@ -185,26 +185,26 @@ describe('training', () => {
     const c = hero(g);
     const cost = trainCost(0);
     c.xp = cost.xp - 5;
-    g.save.gold = cost.gold;
+    hero(g).gold = cost.gold;
     expect(train(g)).toBe('5 more XP to train.');
-    expect([c.xp, g.save.gold, c.trained]).toEqual([cost.xp - 5, cost.gold, 0]);
+    expect([c.xp, hero(g).gold, c.trained]).toEqual([cost.xp - 5, cost.gold, 0]);
     c.xp = cost.xp;
-    g.save.gold = cost.gold - 4;
+    hero(g).gold = cost.gold - 4;
     expect(train(g)).toBe('4 more gold to train.');
-    expect([c.xp, g.save.gold, c.trained]).toEqual([cost.xp, cost.gold - 4, 0]);
+    expect([c.xp, hero(g).gold, c.trained]).toEqual([cost.xp, cost.gold - 4, 0]);
   });
 
   it('ends when there is nothing left to spend a point on', () => {
     const g = atGate();
     const c = hero(g);
     c.xp = 1e15;
-    g.save.gold = 1e15;
+    hero(g).gold = 1e15;
     c.trained = skillPointsInAll(c.classId) - 1;
     expect(train(g)).toBeNull();
     expect(c.trained).toBe(skillPointsInAll(c.classId));
-    const before = [c.xp, g.save.gold];
+    const before = [c.xp, hero(g).gold];
     expect(train(g)).toMatch(/nothing left/);
-    expect([c.xp, g.save.gold]).toEqual(before);
+    expect([c.xp, hero(g).gold]).toEqual(before);
     expect(c.trained).toBe(skillPointsInAll(c.classId));
   });
 
@@ -213,7 +213,7 @@ describe('training', () => {
     const run = inFight(g);
     const cost = trainCost(0);
     hero(g).xp = cost.xp;
-    g.save.gold = cost.gold;
+    hero(g).gold = cost.gold;
     expect(train(g)).toBeNull();
     expect(rankUp(g, 'cleave')).toBeNull();
     expect(run.phase).toBe('fight');
@@ -869,7 +869,7 @@ describe('the balance bot', () => {
     const g = atGate(classId);
     hero(g).trained = trained;
     hero(g).xp = 0;
-    g.save.gold = 0;
+    hero(g).gold = 0;
     manage(g);
     return hero(g);
   };
@@ -971,7 +971,7 @@ describe('the balance bot', () => {
     const c = hero(g);
     // Plenty of both: it levels and trains, and spends the points it trained for.
     c.xp = xpToNext(1) + xpToNext(2) + trainCost(0).xp + trainCost(1).xp;
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     manage(g);
     expect(c.level).toBeGreaterThan(1);
     expect(c.trained).toBeGreaterThan(0);
@@ -979,7 +979,7 @@ describe('the balance bot', () => {
     // No gold for training: the levels are still bought.
     const h = atGate();
     hero(h).xp = xpToNext(1) + xpToNext(2) + trainCost(0).xp;
-    h.save.gold = 0;
+    hero(h).gold = 0;
     manage(h);
     expect(hero(h).trained).toBe(0);
     expect(hero(h).level).toBeGreaterThanOrEqual(3);

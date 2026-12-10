@@ -65,12 +65,6 @@ the game starts over. The game is retuned for it and the climber wears its
 looks in the room and on the panel's portrait. Still to come: the docs. What
 that leaves open:
 
-- `scripts/rework-sim.ts` (and so `scripts/tune.ts` and `npm run metrics:run`,
-  which play its journeys) no longer runs: it worked by rewriting `ITEM_KINDS`,
-  which is gone, and it reads `POINT_VALUE`, which is gone too. The gear and
-  growth numbers are dials in `src/game/tuning.ts` now, so the suite needs
-  re-pointing at the game's own bot (`playJourney`), or retiring.
-  `npm run balance`, `node scripts/calendar.cjs` and the tests do run.
 - `node scripts/drops.cjs` runs but no longer plays the game: its climber
   never raises a piece's tier, so its gear stops at the first band, the
   Fangs take it 4.5 hours and it does not clear the Ziggurat (found
@@ -366,6 +360,17 @@ bot then buys them in bunches (her longest gap grows to 3.1 minutes), and
 the Knight's Spire leans harder on floor 11 (38% for 34%). Not kept. More
 drops low in a tower (`DROP_BOTTOM` 0.6) changed little.
 
+After the Spire was made flat (2026-12-10, same day, 24 seeds, the wait at
+each gate counted, which the table above does not): the Knight's first gear
+rank comes at 4.2 minutes (it was 4.8 by this count) and his longest gap is
+2.7 minutes (3.1); the Spellwright's are 3.5 (3.6) and 2.6 (2.4). Both make
+4 or 5 purchases, as before. The first two floors are easier than they were
+(`open` 3) and the third is harder, so a new climber's best floor after ten
+minutes is the third or fourth, where it was the fourth to sixth. The
+Knight is still short of R1, and the levers left are the same: what his
+first floors pay, or how fast he kills there (the owner keeps the Knight as
+he is).
+
 ## Luck does not speed the climb
 
 Measured 2026-12-07 with `npm run balance -- --bot-boons 0,0.3334` (the bot
@@ -443,6 +448,20 @@ figure by about 4, 48 by about 3, so judge it on 96 (`npm run balance --
   longer). Armor losing no grip with depth (`HIT_GROWTH` 1) made it
   worse, 45%: the boss became the wall.
 
+Measured again 2026-12-10 after the Spire was made flat, 48 seeds: 37% on
+a typical seed (22 of 48 at 40% or more; with the old Spire on the same
+seeds 36%, 15 of 48: inside what luck moves). On the balance report's own
+12 seeds it now reads 46% and **the report fails the wall rule there**
+(it warned before, at 38%, 5 of 12): those seeds' luck by the 48, but
+the Beacon was never far under the line. Tried from the Beacon's
+door on those 48 seeds with `scripts/tune.cjs`, none of which moved it
+(37% to 41%): flatter still (`rise` -0.16 with `hp` 2.7), less flat
+(`rise` -0.06 with `hp` 1.9), no way in or twice the way in (`open` 0, 4),
+softer elites (`elite` 0.6), less health with harder hits and more health
+with softer ones. His share of each floor is even on a typical seed (7% to
+16% on floors 6 to 11); the wall is a different floor on every seed, which
+is few climbs (about 30 to the clear) each waiting on luck.
+
 The other visitors were checked the same way (2026-12-10, 8 seeds a class
 in the Fangs, 6 in the Needle) and are left as they are:
 
@@ -460,10 +479,17 @@ in the Fangs, 6 in the Needle) and are left as they are:
   Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
   end on floors 5 to 7. Its biggest floor is 32% and 33%.
 
-Still to look at with `deaths.cjs`: the walls on some seeds of the
-Spellwright's Spire (5 of 12 past 40%, worst 49%).
-
 ## An even split of stat points is always close to the best one
+
+2026-12-10: the rule that no stat does every job (`RULES.dumpShare`: one
+stat's dump ahead of an even split at more than half a class's
+checkpoints) is counted on two seeds' checkpoints now (`Extras.dumps`, 14
+of them where it was 7). On one seed the same stats put the Knight's
+all-health ahead at 2 of 7 checkpoints with the old Spire and 4 of 7 with
+the new, and 1 and 2 on the next seed: the journeys differ, nothing about
+the stats does. Over both seeds it is 6 of 14 now, so health is the
+Knight's nearest thing to a stat that does every job, mostly in the Beacon
+(0.5 to 1.7 rooms ahead there on every seed and build).
 
 Found 2026-12-02, after the stats got their own jobs (armor against small
 hits, power through enemy armor, speed for skills, fury against long fights;
@@ -541,32 +567,41 @@ automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the
 Plan build button and the gate card call it out instead.
 
-## The Spire is its last four floors, and floor 11 most of all
+## The Spire's last four floors are still two thirds of it
 
-Measured 2026-12-10, 48 seeds a class (the entry before this one, from
-2026-12-02, had floor 9 as the Knight's lean; the numbers have moved
-since). Share of the time to the first clear, floor by floor:
+Measured 2026-12-10 on 48 seeds a class, before and after the Spire was
+made flat (`TOWER_TUNE` crooked: `rise` -0.2, `hp` 1.75, `power` 1.55,
+`open` 3; its top floor is about where it was). Share of the time to the
+first clear (medians), and the seeds where one floor takes 40% or more:
 
-| Class | 1 to 8 | 9 | 10 | 11 | 12 |
-| --- | --- | --- | --- | --- | --- |
-| Knight | 24% | 14% | 17% | 29% | 14% |
-| Spellwright | 23% | 14% | 13% | 32% | 17% |
+| | 1 to 8 | 9 | 10 | 11 | 12 | Biggest floor | 40% or more |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Knight, before | 25% | 14% | 18% | 30% | 12% | 34% | 12 of 48 |
+| Knight, now | 32% | 20% | 14% | 24% | 6% | 30% | 5 of 48 |
+| Spellwright, before | 24% | 14% | 10% | 34% | 15% | 36% | 20 of 48 |
+| Spellwright, now | 33% | 14% | 21% | 19% | 11% | 31% | 5 of 48 |
 
-So a new player is on floor 9 after about 17 minutes and spends the next
-hour on four floors. The biggest floor of a typical seed is 34% (Knight)
-and 37% (Spellwright), with 12 and 20 seeds of 48 at 40% or more. Floor
-11 is the second elite room (the Antechamber): 21% and 18% of all climbs
-end there (`node scripts/deaths.cjs crooked`).
+The tower takes 116 and 124 game minutes with the boss farm (it took 100
+and 99; its target is two hours), and the towers after it take what they
+did (48 whole journeys a class, old Spire and new: every later tower
+within 5%).
+`npm run balance` no longer warns about a wall in the Spire. The spec's
+line is 30% for the biggest floor (R3), so it is at the line, not under.
 
-Tried, none kept: lighter elites (`ELITE_HP` 1.8 or 1.6, the Spire's
-`elite` 0.8) move the wait from floor 11 to the boss (floor 12 at 25% to
-28%; biggest floor 32% at best) and shorten a tower that is already under
-its two hours; a flatter Spire (`rise` -0.1 with more health) leaves the
-shares where they were. A fast start that slows is what every tower is
-meant to have (README, "Pacing"), and the Spire's shape is that, steeply.
-What would spread it is something to buy or reach that carries a climber
-through floors 9 to 12 a floor at a time: it is the same question as the
-engines (the entry below), not a dial of the tower.
+Floor 11 is the second elite room (the Antechamber) and still the biggest
+floor on most seeds. Tried and not kept: lighter elites (`ELITE_HP` 1.8 or
+1.6, the Spire's `elite` 0.8) and more floors eased at the top
+(`TOP_EASE_FLOORS` 3 or 4) move the wait from floor 11 to the boss and
+shorten the tower; more experience in the Spire with more health leaves the
+shares where they were; a little flatter (`rise` -0.1) helps half as much
+and steeper flattening (`rise` -0.25) no more than this. One seed's
+biggest floor moves by ten points between two builds of the game that
+differ only in the first two floors: judge the Spire on 48 seeds
+(`node scripts/tune.cjs run --seeds 48`), not on the report's 12.
+
+What would spread it further is something to buy or reach that carries a
+climber through floors 9 to 12 a floor at a time: it is the same question
+as the engines (the entry below), not a dial of the tower.
 
 ## Levels carry most of the middle towers
 
@@ -627,16 +662,6 @@ it compounds with fury. It is a real lesson for the tower, but a player
 testing leans at the gate could read it as broken. The planner's forecast
 shows it before the climb.
 
-## The ward bar in the room is always full
-
-Found 2026-12-03. The room draws the climber's ward as a bar whose top is a
-tenth of their health (`RoomView.tsx`, `max={stats.maxHp * 0.1}`), but every
-ward is bigger than that: Ward Page gives 16% (`skillNumbers().ward`), Mirror
-Page 20% on entering a room (`mirrorWard`), Lifebind up to 30% (`lifebind`),
-and items add `roomWard` on top. `Bar` clamps, so the bar shows full until the
-ward is nearly gone and says little about how much is left. Its top should be
-the biggest ward the climber can have now, worked out from the same numbers.
-
 ## Fury never builds against the Knight
 
 Found 2026-12-09. Shield Bash calms the enemy it hits (`e.calmed = e.age`
@@ -650,16 +675,25 @@ fury (it made all-health win more, not less, while his hits were still a
 third of his health). With the last three towers hitting softer it could
 be tried again.
 
-## A rank in Ward Page is never worth a skill point
+## The Spellwright's damage ranks forecast no better than none late on
 
-`npm run balance`, 2026-12-09: a rank in Ward Page gains at most 0.2 rooms
-and 2% XP a minute at any of the ten checkpoints (its alterations, Mirror
-Page and Lifebind, are worth 0.6 to 2 rooms early). A rank in Ember Glyph,
-Frost Script or Storm Canto also forecasts a little worse than none at
-most checkpoints from the Ziggurat on (0.1 to 1.6 rooms, inside the
-forecast's error of 0.8). The spec (S6) wants a rank worth a third of an
-alteration; `wardRank` and the other `<name>Rank` numbers in
-`src/game/skills.ts` are the dials.
+`npm run balance`, 2026-12-09: a rank in Ember Glyph, Frost Script or Storm
+Canto forecasts a little worse than none at most checkpoints from the
+Ziggurat on (0.1 to 1.6 rooms, inside the forecast's error of 0.8). The
+spec (S6) wants a rank worth a third of an alteration; the `<name>Rank`
+numbers in `src/game/skills.ts` are the dials.
+
+Ward Page's ranks were the worst of them (at most 0.2 rooms anywhere) and
+are mended (2026-12-10): a rank adds 5% of health to every ward the climber
+has (`wardGrowth`: the page's own, Mirror Page's at the door, the most
+Lifebind builds), where it added 2% to the page's own. On its own ward a
+bigger rank was not enough (6% a rank: 0.1 to 0.5 rooms), because with
+either alteration a ward is nearly always up and the page only casts with
+none. Now a rank forecasts 0.1 to 0.2 rooms in the first two towers and 0.5
+to 0.65 from the Beacon on (4 seeds, 80 climbs a forecast); its best
+alteration, Mirror Page, is worth 1.6 at its best, so the third is met from
+the Beacon on. The bot does not buy Ward Page's ranks early (`BOT_SKILLS`),
+so the pacing did not move.
 
 ## Speed does defence's job for the Knight
 
@@ -718,6 +752,12 @@ progress logs hold the figures. What is open:
 - **Keystones are not felt outside the boss fight**, and the balance report
   has no lines for the Hunt or the boss (`scripts/hunt.cjs` and
   `scripts/final.cjs --ladder` report them instead).
+- Meditation weighs perk ranks and has the boss as a goal (the list only):
+  its path and tree are not weighed for the boss, since a path waits at what
+  one climb brings and what the boss takes comes from hunts in several
+  towers (`planProblem` says so). A wait across towers (`waitAcross`) adds
+  up the time in each and does not count what the other hunts bring
+  meanwhile, so it is a little long.
 
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 

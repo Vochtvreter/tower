@@ -26,7 +26,7 @@ export function Feed({ run }: { run: Run }) {
       {/* What the climb has brought. An attempt on the final boss pays nothing, so it has no tallies; a hunt says that it is one and counts its trophies in place of its kills (four tallies do not fit). */}
       {isAttempt(run) ? (
         <div class="feed-tally">
-          <span class="pix12 muted">Attempt {game.save.towers[run.towerId]?.attempts ?? 1}</span>
+          <span class="pix12 muted">Attempt {hero(game).towers[run.towerId]?.attempts ?? 1}</span>
         </div>
       ) : (
         <div class="feed-tally">

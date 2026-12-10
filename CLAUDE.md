@@ -120,29 +120,26 @@ move its lasting rules into this file and `README.md`.
   figures, the drop table, the formulas and how other games set upgrade
   costs: a reference for tuning drops and costs, not a rule. Rerun it after
   changing enemies, pools, towers or pacing, and update the doc's tables.
-- `scripts/rework-sim.cjs` played the gear rework next to the item game
-  before it was built (`docs/material-rework.md` holds its figures and the
-  design). The rework is the game now and the sim no longer runs: it rewrote
-  the item tables, which are gone. `scripts/tune.cjs` and
-  `npm run metrics:run` play its journeys, so they do not run either until
-  they are re-pointed at the game's own bot (see `ISSUES.md`).
 - `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
   every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
-  them, plus the rework design's fields as `rework.<field>`), and an
-  experiment is a tuning set (JSON) laid over them, never a patch to the
-  source. `dials [pattern]` lists them; `fixtures --out fx.json` records
-  baseline journeys with a save at every tower's door; `run --set ...`
-  plays a set (from scratch, or `--fixtures fx.json --from <tower>` for one
-  tower alone); `sens --dials a,b` moves each dial (or pattern) 15% each way
-  on the same seeds and shows what it moved, per class and tower, and the
-  class gap; `probe` tallies every fight by monster (seconds, swings,
-  blocks, XP a second); `leans --from <tower>` plays every point lean the
-  bot could take there (its `ORDER` is a rule of thumb: check it before
-  blaming the game's numbers); `outliers` flags the floors where one class is held back well
-  past its own pace (the fairness rule: outliers, not trends). With no set,
-  the game plays exactly as it does without the suite (tested).
-- `npm run metrics:run -- <name>` plays the rework sim (with farm trips) and
-  the balance report and saves both in `metrics/runs/<name>.json`;
+  them), and an experiment is a tuning set (JSON) laid over them, never a
+  patch to the source. The game's own balance bot plays (`journeyFrom` in
+  `progression.ts`, as `npm run balance` does, boss farm included), in
+  seconds where the report takes minutes. `dials [pattern]` lists them;
+  `fixtures --out fx.json` records baseline journeys with a save at every
+  tower's door; `run --set ...` plays a set (from scratch, or
+  `--fixtures fx.json --from <tower>` for one tower alone); `sens --dials a,b`
+  moves each dial (or pattern) 15% each way on the same seeds and shows what
+  it moved, per class and tower, and the class gap; `probe` tallies every
+  fight by monster (seconds, swings, blocks, XP a second);
+  `leans --from <tower>` plays every point lean the bot could take there (its
+  `ORDER` is a rule of thumb: check it before blaming the game's numbers);
+  `outliers` flags the floors where one class is held back well past its own
+  pace (the fairness rule: outliers, not trends). With no set, the game
+  plays exactly as it does without the suite (tested). One seed's floors
+  move a lot with luck: judge a change on 48 seeds, not 12.
+- `npm run metrics:run -- <name>` plays the balance report and saves it in
+  `metrics/runs/<name>.json` (arguments after a lone `--` go to the report);
   `npm run metrics` rebuilds the dashboard from every saved run, and
   `metrics/index.html` opens it from disk (sections, a class switch, a run
   picker and "compare with" for before and after a change). Not part of the
@@ -213,6 +210,28 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `data/`. A new single-number tuning constant is an `export let` with an
   entry in its own module's `*_DIALS` (only that module can set it);
   `data.ts` gathers them into `SCALAR_DIALS`.
+- Progress is each climber's own (`docs/specs/character-progress.md`, the
+  owner's call): gold (`c.gold`), the towers (`c.towers`: best floor,
+  cleared, last death, and the summit's attempts), the tower it stands at
+  (`c.towerId`), its hunts (`c.hunt`) and its firsts (`c.firsts`) are on the
+  `Character` with its level, gear and materials. Nothing of it is on the
+  save, and nothing moves from one climber to another: a tower opens for the
+  climber who cleared the one before it (`towerOpen`), and the away window
+  and the gear bands count that climber's clears. Read it through `hero(g)`
+  (or `charOf(save)` where there is only a save); a function that works on
+  a climber takes the climber. What is the player's stays on the save: the
+  seed, the speed, auto-climb, `runCount` and the climb history. The one
+  thing that counts across climbers is the account record, `save.cleared`
+  (for each stage in `STAGES`, the classes whose climber has cleared it):
+  `noteCleared` writes it where a clear is noticed (`roomCleared`), it is
+  never taken back, and an unlock that needs several climbers asks
+  `clearedBy(save, stage)` and nothing else. A save from before `OWN_SINCE`
+  held progress once for all climbers and does not say who earned what:
+  `shareOut` (`save.ts`) gives each climber the towers its own materials,
+  gear and climbs show it earned (`earned`), never more than the save held,
+  and what nobody accounts for, with the gold, to the climber being played
+  (the owner's call: each keeps what it earned itself). New progress goes on the `Character`, with its repair
+  in `repairProgress` (`save.ts`).
 - Gear: every class has one piece of each kind for good (`PIECES`: weapon,
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
@@ -335,8 +354,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
   keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
-  kind of earning must too. The window is the save's (`awayWindow(save)`)
-  and grows `AWAY_TOWER_HOURS` for each tower cleared. The simulation never reads the clock:
+  kind of earning must too. The window is the climber's (`awayWindow(save)`
+  reads the climber the save plays) and grows `AWAY_TOWER_HOURS` for each
+  tower that climber has cleared. The simulation never reads the clock:
   `g.away` (real seconds since the player was last seen, never saved) is set
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
@@ -360,7 +380,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Meditation (`src/game/optimize.ts`, `src/game/upgrades.ts`, `src/meditating.ts`,
   `src/ui/Meditation.tsx`) is the one place the game looks for what to aim
   for next for the player, for a goal the player picks (`Goal`: deeper,
-  experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
+  experience or gold a minute, or, once the final boss shows itself, the
+  share of its health an attempt takes; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the climb waits while `ui.meditation` is set; the main
   screen underneath is inert and held). The goal is the only choice (the
   owner's call): the climber is taken as they are and everything is weighed,
@@ -368,11 +389,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   The tower is part of the answer: `meditationTowers` (the newest for depth,
   every one unlocked for XP or gold, played first to pick the best a
   minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
-  a skill rank or alteration with the training it takes; `upgradesOf`) is
+  a skill rank or alteration with the training it takes, and a rank of a
+  perk of the Hunt when the climb meets the tainted: the boss goal, or a
+  hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
   paid (`costOf`, `waitFor` from what a climb brings) plus a climb
-  (`searchUpgrades`, `UpgradeRow`); and the stat points (`searchPoints`; the
+  (`searchUpgrades`, `UpgradeRow`; for the boss an attempt pays nothing, so
+  the climber is first played on a climb and a hunt in every tower and each
+  wait is counted across them, `waitAcross`, and a perk's row names the
+  trophies short and the tower to hunt in); and the stat points (`searchPoints`; the
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what
@@ -580,7 +606,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hard, under zero for a flat one), and `open`, steps taken off its first
   floor and half as many off its second. The Beacon is flat with a way in:
   starting far under the climber, it was eight floors walked in twenty
-  minutes and then one floor for 43% of the Knight's climb. A monster
+  minutes and then one floor for 43% of the Knight's climb. The Spire is
+  flat too, with its top about where it was and its first two floors eased:
+  its last four floors were three quarters of the climb. A monster
   from an earlier tower keeps its own damage rate (power over interval),
   so check it against the pool it joins: the Beacon's own monsters hit at
   half the rate of a Spire Serpent or a Lantern Wraith, which ended most
@@ -655,7 +683,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   What every skill does comes from `skillNumbers` in `src/game/skills.ts`,
   where a number that grows with rank has a `<name>Rank` twin and is read
   with `ranked(ranks, name)`; a timed skill's cooldown shortens by
-  `cooldownRank` a rank (`skillCooldown`). Combat, `skillText` and `rankGain`
+  `cooldownRank` a rank (`skillCooldown`). Ward Page's ranks lift every ward
+  the climber has by the same share of health (`wardGrowth`; `wardTop` in
+  `run.ts` is the biggest ward a climber can have, which the room's ward
+  bar is drawn against). Combat, `skillText` and `rankGain`
   (the words the UI shows) and the bot all read them there. An alteration
   that changes its skill's move (`move` on the `SkillDef`: Rend, War Cry,
   Glacial Tomb) reports the move under its own `ActKind`, so it has its own
@@ -710,7 +741,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
-  from the climb's result and remembered in `save.firsts`. On the gate
+  from the climb's result and remembered on the climber (`c.firsts`), so each
+  climber is shown its own firsts. On the gate
   card, everything above the buttons is in `.gate-body`, which scrolls if it
   outgrows the stage, so the buttons always stay in view. Put new rows there,
   and check the fullest case at 1420x800 so scrolling stays the exception.

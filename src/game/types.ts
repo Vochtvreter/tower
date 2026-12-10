@@ -76,6 +76,16 @@ export interface Character {
   trophies: Record<string, number>;
   /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
   rift: Rift;
+  /** The gold this climber holds. Like everything here it is the climber's own: nothing moves between climbers. */
+  gold: number;
+  /** The tower this climber stands at. */
+  towerId: string;
+  /** This climber's own progress in every stage (`STAGES`): a tower opens for the climber who cleared the one before it. */
+  towers: Record<string, TowerProgress>;
+  /** The cleared towers the player has chosen to hunt in with this climber (docs/specs/perks.md): the next climb there seeks out the tainted. */
+  hunt?: Record<string, boolean>;
+  /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts). */
+  firsts?: string[];
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -146,22 +156,22 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 18;
+  version: 19;
   classId: ClassId | null;
+  /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
-  gold: number;
+  /**
+   * The account record: for each stage (`STAGES`), the classes whose climber
+   * has cleared it. Written when a climber clears one (`noteCleared`), never
+   * taken back, and the only thing that counts across climbers; ask it with
+   * `clearedBy`.
+   */
+  cleared: Record<string, ClassId[]>;
   runCount: number;
-  /** The tower the climber is currently at. */
-  towerId: string;
-  towers: Record<string, TowerProgress>;
   speed: number;
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
   autoClimb: boolean;
-  /** The cleared towers the player has chosen to hunt in (docs/specs/perks.md): the next climb there seeks out the tainted. */
-  hunt?: Record<string, boolean>;
-  /** One-time milestones already celebrated at the gate (see src/milestones.ts). */
-  firsts?: string[];
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
 }

@@ -138,7 +138,7 @@ function spendXp(g: Game) {
     const level = c.level >= LEVEL_CAP ? Infinity : xpToNext(c.level);
     const next = trainCost(c.trained);
     // A training the gold cannot pay for does not hold the levels up.
-    const training = c.trained < skillPointsInAll(c.classId) && g.save.gold >= next.gold ? next.xp : Infinity;
+    const training = c.trained < skillPointsInAll(c.classId) && hero(g).gold >= next.gold ? next.xp : Infinity;
     if (level === Infinity && training === Infinity) return;
     if (training <= level * TRAIN_BIAS ? train(g) : levelUp(g)) return;
   }
@@ -230,7 +230,7 @@ export function newRiftTally(): RiftTally {
  */
 export function feedRift(g: Game, tally: RiftTally = newRiftTally()): RiftTally {
   const c = hero(g);
-  topUpCravings(g.save, c);
+  topUpCravings(c);
   while (c.rift.cravings.length) {
     const id = c.rift.cravings[0].id;
     const given = feedCraving(c, 0);
@@ -250,7 +250,7 @@ export function manage(g: Game) {
   const total = pointsOwned(c);
   const wisdom = Math.floor(boonShares.wisdom * total);
   const luck = Math.floor(boonShares.luck * total);
-  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? g.save.towerId), total - wisdom - luck), wisdom, luck };
+  const target = { ...spreadOf(orderFor(c.classId, g.run?.towerId ?? hero(g).towerId), total - wisdom - luck), wisdom, luck };
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
@@ -291,20 +291,22 @@ function tiered(c: Character, index: number): boolean {
  * ranks open (at most `FARM_SECONDS`). `onReach` is
  * called the moment a floor is first reached, with the game as it stands;
  * `onGate` at every visit to the gate, on arrival (before the bot manages
- * anything) and on leaving, with the seconds played in this tower so far.
+ * anything) and on leaving, with the seconds played in this tower so far;
+ * `onStep` after every tick (the tuning suite's fight probe watches there).
  */
 export function autoplay(
   g: Game,
   maxSeconds: number,
-  towerId = g.save.towerId,
+  towerId = hero(g).towerId,
   onReach?: (floor: number, g: Game) => void,
   onGate?: (g: Game, seconds: number, moment: 'arrive' | 'leave') => void,
+  onStep?: (g: Game) => void,
 ): BotResult {
   const dt = 0.05;
   let t = 0;
   const startRuns = g.save.runCount;
   if (!g.run || g.run.towerId !== towerId) enterTower(g, towerId);
-  const progress = g.save.towers[towerId];
+  const progress = hero(g).towers[towerId];
   const reached: BotResult['reached'] = {};
   const index = TOWER_ORDER.indexOf(towerId);
   const farm = index < TOWER_ORDER.length - 1;
@@ -324,11 +326,12 @@ export function autoplay(
       beginClimb(g);
     }
     step(g, dt);
+    onStep?.(g);
     t += dt;
     // Speed changes no outcome: the climb is the same, only the real time it takes is shorter.
     real += dt / g.save.speed;
     spendWarp(g.save, hero(g), dt);
-    restRift(g.save, hero(g), dt);
+    restRift(hero(g), dt);
     if (progress.cleared && clearedAt === Infinity) clearedAt = t;
     if (reached[progress.best] === undefined) {
       reached[progress.best] = { run: g.save.runCount - startRuns, minutes: t / 60, level: hero(g).level };
@@ -412,7 +415,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
   let lastAttempt = -Infinity;
   let fresh = true;
   let n = 0;
-  let won = !!g.save.towers[SUMMIT.id]?.cleared;
+  let won = !!hero(g).towers[SUMMIT.id]?.cleared;
   const note = (kind: HuntEvent['kind'], what: string) => events.push({ t, kind, what });
   const gearRanks = () => GEAR_LINES[c.classId].reduce((sum, line) => sum + (c.ranks[line.id] ?? 0), 0) + PIECES.reduce((sum, p) => sum + tierOf(c, p), 0);
   /** Play until the climber stands at a gate again. */
@@ -420,7 +423,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
     while (g.run!.phase !== 'gate' && t < maxSeconds) {
       step(g, dt);
       t += dt;
-      restRift(g.save, c, dt);
+      restRift(c, dt);
     }
   };
   if (!g.run || g.run.phase !== 'gate') enterTower(g, last);
@@ -429,7 +432,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
     const r = g.run!.result;
     if (r && !r.final) {
       for (const [type, count] of Object.entries(r.trophies ?? {})) trophies[type] = (trophies[type] ?? 0) + count;
-      if (r.outcome === 'cleared' && g.save.hunt?.[r.towerId] && !huntsCleared.has(r.towerId)) {
+      if (r.outcome === 'cleared' && hero(g).hunt?.[r.towerId] && !huntsCleared.has(r.towerId)) {
         huntsCleared.add(r.towerId);
         note('cleared', `a hunt through ${TOWERS[r.towerId].name}`);
       }
@@ -457,7 +460,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
       if (attemptFinal(g)) {
         attempts++;
         playOut();
-        const record = g.save.towers[SUMMIT.id];
+        const record = hero(g).towers[SUMMIT.id];
         const reached = record?.cleared ? FINAL_PHASES.length + 1 : (record?.phase ?? 1);
         for (let p = Math.max(phase, 1) + 1; p <= Math.min(reached, FINAL_PHASES.length); p++) note('phase', `phase ${p}, ${FINAL_PHASES[p - 1].name}`);
         phase = Math.max(phase, Math.min(reached, FINAL_PHASES.length));

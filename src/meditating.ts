@@ -11,10 +11,10 @@ import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { applyBuild, changedSince, costOf, hero, holdings, outOfReach, touchGate, upgradesOf, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Piece, Save } from './game/types';
-import { GEAR_LINES } from './game/data';
+import { GEAR_LINES, TOWER_ORDER } from './game/data';
 import { act, game, notifySoon, openUpgrades, ui } from './store';
 import type { MeditationSort } from './store';
 
@@ -33,7 +33,7 @@ import type { MeditationSort } from './store';
  */
 
 export interface MeditationConfig {
-  /** What for: the deepest climbs, or the most experience or gold a minute. */
+  /** What for: the deepest climbs, the most experience or gold a minute, or the most of the final boss's health. */
   goal: Goal;
 }
 
@@ -45,8 +45,10 @@ export interface Tried {
   up: Upgrade | null;
   /** Why it was first played. */
   why: Why;
-  /** Set for the climber as they are, played in a tower to see where the goal is met best. */
+  /** Set for the climber as they are, played in a tower to see where the goal is met best (for the final boss: what a climb or a hunt there brings). */
   where?: string;
+  /** With `where`: the climbs were hunts. */
+  hunt?: boolean;
   /** Its climbs on the search's own dice. */
   tally: Tally | null;
   /** Its climbs on fresh dice, once it is a finalist. */
@@ -92,6 +94,7 @@ export interface Logged {
   up: Upgrade | null;
   why: Why;
   where?: string;
+  hunt?: boolean;
   fresh: boolean;
   tally: Tally;
 }
@@ -111,6 +114,8 @@ export interface Meditation {
   /** The tower the upgrades are weighed in, once chosen. */
   towerId: string | null;
   towers: TowerFigure[];
+  /** For the final boss: what a climb and a hunt in each tower bring a minute, which every wait is worked out from (an attempt pays nothing). */
+  incomes: Income[] | null;
   /** 0 to 1. */
   progress: number;
   /** Climbs played so far. */
@@ -187,6 +192,8 @@ function poolSize(): number {
 export const SHOW_SECONDS = 20;
 /** Climbs of the climber as they are in each tower, to see where the goal is met best. */
 const WHERE_CLIMBS = 40;
+/** Climbs and hunts of the climber as they are in each tower, for the final boss: enough to say what each brings a minute. */
+const FARM_CLIMBS = 20;
 /** The share of the progress bar the "where" stage takes. */
 const WHERE_SHARE = 0.15;
 
@@ -194,7 +201,7 @@ const WHERE_SHARE = 0.15;
 export function addClimbs(builds: Map<string, Tried>, e: Logged): void {
   let t = builds.get(e.key);
   if (!t) {
-    t = { key: e.key, points: e.points, up: e.up ?? null, why: e.why, where: e.where, tally: null, fresh: null };
+    t = { key: e.key, points: e.points, up: e.up ?? null, why: e.why, where: e.where, hunt: e.hunt, tally: null, fresh: null };
     builds.set(e.key, t);
   }
   if (e.fresh) t.fresh = t.fresh ? merge(t.fresh, e.tally) : e.tally;
@@ -207,16 +214,19 @@ interface Want {
   upgrade?: Upgrade | null;
   why: Why;
   where?: string;
+  hunt?: boolean;
+  /** The save to play on, when it is not the meditation's own (a hunt switched on or off). */
+  save?: Save;
   fresh: boolean;
   from: number;
   climbs: number;
   towerId: string;
 }
 
-const keyOf = (w: Pick<Want, 'points' | 'upgrade' | 'where'>) => (w.where ? `where:${w.where}` : tryKey(w.points, w.upgrade ?? undefined));
+const keyOf = (w: Pick<Want, 'points' | 'upgrade' | 'where' | 'hunt'>) => (w.where ? `where:${w.where}${w.hunt ? ':hunt' : ''}` : tryKey(w.points, w.upgrade ?? undefined));
 
 function record(m: Meditation, w: Want, tally: Tally) {
-  const e: Logged = { key: keyOf(w), points: w.points, up: w.upgrade ?? null, why: w.why, where: w.where, fresh: w.fresh, tally };
+  const e: Logged = { key: keyOf(w), points: w.points, up: w.upgrade ?? null, why: w.why, where: w.where, hunt: w.hunt, fresh: w.fresh, tally };
   addClimbs(m.builds, e);
   m.climbs += tally.climbs;
   m.log.push(e);
@@ -243,10 +253,19 @@ export function bestSoFar(builds: Map<string, Tried>, goal: Goal = 'depth', poin
   return best;
 }
 
-/** Minutes until an upgrade can be paid, for this save, at a climb's income. */
-function waitsFor(save: Save) {
+/**
+ * Minutes until an upgrade can be paid, for this save, at a climb's income;
+ * with `incomes` (the final boss: an attempt pays nothing), at what climbs
+ * and hunts in the towers bring, each thing gathered where it comes fastest.
+ */
+function waitsFor(save: Save, incomes: Income[] | null = null) {
   const c = save.chars[save.classId!];
   const have = holdings(save);
+  if (incomes)
+    return {
+      waitOf: (up: Upgrade) => waitAcross(costOf(up, c), have, incomes),
+      needOf: (up: Upgrade) => outOfReachAcross(costOf(up, c), have, incomes),
+    };
   return {
     waitOf: (up: Upgrade, income: Income) => waitFor(costOf(up, c), have, income),
     needOf: (up: Upgrade, income: Income) => outOfReach(costOf(up, c), have, income),
@@ -336,7 +355,7 @@ function jobsOf(wants: Want[], save: Save): ForecastJob[] {
   wants.forEach((w, i) => {
     for (let from = w.from; from < w.from + w.climbs; from += FORECAST_BATCH) {
       const climbs = Math.min(FORECAST_BATCH, w.from + w.climbs - from);
-      jobs.push({ key: `${i}`, save, towerId: w.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
+      jobs.push({ key: `${i}`, save: w.save ?? save, towerId: w.towerId, build: { points: w.points }, upgrade: w.upgrade ?? null, from, climbs });
     }
   });
   return jobs;
@@ -361,9 +380,12 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   const save = JSON.parse(JSON.stringify({ ...game.save, climbs: [] })) as Save;
   const budget = searchBudget(game);
   const scale = MEDITATION_SCALE.deep;
-  const { waitOf, needOf } = waitsFor(save);
-  const ups = upgradesOf(save);
+  const boss = config.goal === 'boss';
+  // The Hunt's perks count only against the tainted: weighed for the boss, and when a hunt is switched on.
+  const ups = upgradesOf(save, boss || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL);
   const where = meditationTowers(game, config.goal);
+  // For the boss, the towers are looked at for what they bring: every one that can be hunted in.
+  const farms = boss ? TOWER_ORDER.filter((id) => !huntProblem(game, id)) : [];
   const m: Meditation = {
     config,
     start,
@@ -371,9 +393,10 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     save,
     budget,
     ups: ups.length,
-    where: where.length > 1 ? where : [],
-    towerId: where.length > 1 ? null : (where[0] ?? game.run!.towerId),
+    where: boss ? farms : where.length > 1 ? where : [],
+    towerId: boss || where.length <= 1 ? (where[0] ?? game.run!.towerId) : null,
     towers: [],
+    incomes: null,
     progress: 0,
     climbs: 0,
     startedAt: performance.now(),
@@ -425,6 +448,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   /** The search proper, in the chosen tower. */
   const search = () => {
     const towerId = m.towerId!;
+    const { waitOf, needOf } = waitsFor(save, m.incomes);
     const plan = ups.length ? searchUpgrades(budget, start.points, ups, { scale, goal: config.goal, points: budget > 0, waitOf, needOf }) : null;
     const gen = (plan ?? searchPoints(budget, start.points, { scale, goal: config.goal })) as Generator<SearchStep, PlanResult | SearchResult, Tally[]>;
     const span = (p: [number, number]): [number, number] => [searchFrom + (1 - searchFrom) * p[0], searchFrom + (1 - searchFrom) * p[1]];
@@ -440,7 +464,17 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     step(gen.next([]));
   };
 
-  if (m.where.length) {
+  if (boss && farms.length) {
+    // What a climb (the commons) and a hunt (the trophies) in each tower bring a minute, the climber as they are.
+    // The hunt switch is the climber's own: a copy of the save whose climber hunts in every tower farmed, and one whose climber hunts nowhere.
+    const withHunt = (on: boolean): Save => ({ ...save, chars: { ...save.chars, [c.classId]: { ...save.chars[c.classId], hunt: on ? Object.fromEntries(farms.map((id) => [id, true])) : {} } } });
+    const [hunts, climbs] = [withHunt(true), withHunt(false)];
+    const wants: Want[] = farms.flatMap((towerId) => [true, false].map((hunt): Want => ({ points: start.points, why: { kind: 'start' }, where: towerId, hunt, save: hunt ? hunts : climbs, fresh: false, from: 0, climbs: FARM_CLIMBS, towerId })));
+    play(wants, [0, WHERE_SHARE], (parts) => {
+      m.incomes = parts.map(incomeOf);
+      search();
+    });
+  } else if (m.where.length) {
     const wants: Want[] = m.where.map((towerId) => ({ points: start.points, why: { kind: 'start' }, where: towerId, fresh: false, from: 0, climbs: WHERE_CLIMBS, towerId }));
     play(wants, [0, WHERE_SHARE], () => {
       m.towers = towerFigures(m);
@@ -464,7 +498,7 @@ export function wakeEarly(): void {
     return;
   }
   const save = JSON.parse(JSON.stringify(game.save)) as Save;
-  const { waitOf } = waitsFor(save);
+  const { waitOf } = waitsFor(save, m.incomes);
   const tried = [...m.builds.values()].filter((t) => t.up && t.tally).map((t) => ({ up: t.up!, tally: t.tally! }));
   const rows = rowsSoFar(start.tally, tried, m.config.goal, waitOf);
   let points: SearchResult | null = null;
@@ -493,6 +527,7 @@ export function stopMeditation(): void {
 export function planProblem(): string | null {
   const k = keptHere();
   if (!k) return 'Meditate first.';
+  if (k.config.goal === 'boss') return 'A path is weighed from what one climb brings, and what the Unsealed takes comes from hunts in several towers: use the list.';
   if (!k.answer.income || !k.answer.rows.some((r) => r.better)) return 'Nothing here is surely worth buying, so there is no path to follow.';
   const since = sinceKept(k);
   if (since.bought.length || since.points) return 'The climber has changed since: meditate again.';
@@ -791,7 +826,12 @@ export function useMeditationPoints(): void {
 export function showUpgrade(up: Upgrade): void {
   riseFromMeditation();
   if (up.kind === 'level') openUpgrades('char');
-  else if (up.kind === 'skill' || up.kind === 'alter') {
+  else if (up.kind === 'perk') {
+    openUpgrades('hunt');
+    act(() => {
+      if (ui.upgrades) ui.upgrades.perk = up.perk;
+    });
+  } else if (up.kind === 'skill' || up.kind === 'alter') {
     openUpgrades('skills');
     act(() => {
       if (ui.upgrades) ui.upgrades.skill = up.skill;

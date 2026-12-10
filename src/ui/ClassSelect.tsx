@@ -1,12 +1,13 @@
-/** The class select screen: each class on a pedestal, showing off its moves. */
+/** The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far. */
 
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, SKILLS, STAT_INFO } from '../game/data';
-import type { ClassId } from '../game/types';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps } from '../store';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './Sprite';
+import { fmt } from './common';
 import { css } from './css';
 
 /** Step through a class's moves on a timer (not at all if the player asked for less motion). */
@@ -37,11 +38,21 @@ function countWord(n: number): string {
   return ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] ?? String(n);
 }
 
+/** How far a climber has come, in a line: its furthest tower, its gold, and the final boss once it has fallen to them. Null before the first climb. */
+export function ownProgress(c: Character): string | null {
+  const id = [...TOWER_ORDER].reverse().find((t) => c.towers[t].best > 0 || c.towers[t].cleared);
+  if (!id) return null;
+  const at = c.towers[id];
+  const where = at.cleared ? `${TOWERS[id].name} cleared` : `${TOWERS[id].name}, floor ${at.best}`;
+  return [where, `${fmt(c.gold)} gold`, ...(c.towers[SUMMIT.id].cleared ? [`${FINAL_BOSS.name} beaten`] : [])].join(' · ');
+}
+
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];
   const char = game.save.chars[classId];
   const five = CLASS_SKILLS[classId];
   const started = char.level > 1;
+  const own = ownProgress(char);
   const show = useShowcase(classId);
   return (
     <section class="class-card" style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
@@ -57,6 +68,7 @@ function ClassCard({ classId }: { classId: ClassId }) {
           <span class="style-tag">{cls.playStyle}</span>
         </div>
         <div class="class-tag">{cls.tagline}</div>
+        {own && <div class="class-own">{own}</div>}
       </div>
       <div class="class-cols">
         <div class="stack8">
@@ -108,7 +120,7 @@ export function ClassSelect() {
           <ClassCard classId={id} key={id} />
         ))}
       </div>
-      <div class="class-note">You can switch climber at any time. Each keeps their own level, gear and materials; gold is shared.</div>
+      <div class="class-note">You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower

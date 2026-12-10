@@ -24,7 +24,7 @@ export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, huntProblem, hunting, setHunt } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, huntProblem, hunting, setHunt, wardTop } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
@@ -157,7 +157,7 @@ export function step(g: Game, dt: number) {
         run.room = 0;
         // Last Stand is ready again on every floor.
         run.lastStand = false;
-        const progress = g.save.towers[run.towerId];
+        const progress = hero(g).towers[run.towerId];
         progress.best = Math.max(progress.best, run.floor + 1);
         if (run.floor === run.beatenBefore + 1) pushLog(run, `New best: floor ${run.floor + 1}.`, 'gold');
         enterRoom(g, run);
@@ -172,7 +172,7 @@ export function step(g: Game, dt: number) {
         const tower = TOWERS[run.towerId];
         const depth = floorDepth(tower, run.floor + 1);
         const bonus = earn(g, Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6));
-        g.save.gold += bonus;
+        hero(g).gold += bonus;
         run.gold += bonus;
         pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
         roomCleared(g, run, true);

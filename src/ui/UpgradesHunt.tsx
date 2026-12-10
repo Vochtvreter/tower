@@ -125,7 +125,7 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
               </div>
             );
           })}
-          <div class={`hunt-line ${game.save.gold >= price.gold ? 'ok' : 'short'}`}>
+          <div class={`hunt-line ${hero(game).gold >= price.gold ? 'ok' : 'short'}`}>
             <span>
               <CoinGlyph /> Gold
             </span>

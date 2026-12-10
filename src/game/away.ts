@@ -7,13 +7,14 @@
 import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
 import type { Game, Save } from './types';
 import { rand } from './random';
+import { charOf } from './character';
 
 /**
  * Seconds away with full earnings, and seconds away when they reach nothing.
- * Both grow by `AWAY_TOWER_HOURS` for each tower the save has cleared.
+ * Both grow by `AWAY_TOWER_HOURS` for each tower the save's climber has cleared.
  */
 export function awayWindow(save: Save): { full: number; cap: number } {
-  const more = AWAY_TOWER_HOURS * TOWER_ORDER.filter((t) => save.towers[t]?.cleared).length;
+  const more = AWAY_TOWER_HOURS * TOWER_ORDER.filter((t) => charOf(save).towers[t]?.cleared).length;
   const full = (AWAY_FULL_HOURS + more) * 3600;
   return { full, cap: Math.max(full, (AWAY_CAP_HOURS + more) * 3600) };
 }

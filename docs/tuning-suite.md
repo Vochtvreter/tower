@@ -1,5 +1,24 @@
 # Tuning suite: a plan
 
+**2026-12-10: the suite plays the game.** The Upgrades rework this plan was
+written against is the game now, and `scripts/rework-sim.ts` is retired (it
+rewrote item tables that are gone). `scripts/tune.cjs` has the game's own
+balance bot play (`journeyFrom` in `src/game/progression.ts`, the same
+journeys `npm run balance` plays, boss farm included), so:
+
+- a tuning set holds game dial ids only: the `rework.<field>` ids are gone,
+  since every gear and growth number is a dial in `src/game/tuning.ts`;
+- the lens is the bot's point `order` (per class and tower) and the `skills`
+  order it buys in (per class, in place of `BOT_SKILLS`); the rework sim's
+  `mode`, `meditate` and `picks` are gone;
+- a tower's minutes include the boss farm after its clear (`farm` in each
+  leg says how much), and a floor's minutes are up to the clear;
+- twelve whole journeys a class take about half a minute on four cores, one
+  tower from a fixture a few seconds.
+
+What follows is the plan as it was written; where it speaks of the rework
+sim, `DEFAULT`, `Design` or `REWORK_ORDER`, read the game and its bot.
+
 A plan for a set of tools that an AI session can use to find out which
 number in the game moves which result, and to find settings that meet the
 balance rules. Part of it is built (see "What is built so far"). It is written against the Upgrades

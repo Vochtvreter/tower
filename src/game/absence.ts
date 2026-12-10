@@ -37,9 +37,9 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   // A climber who has never set out, or who waits at the gate for the player (auto-climb off), does not climb alone.
   if (!g.save.classId || !(to > from) || !g.save.autoClimb || g.save.runCount === 0) return null;
   const c = hero(g);
-  const towerId = g.run?.towerId ?? g.save.towerId;
+  const towerId = g.run?.towerId ?? hero(g).towerId;
   if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;
-  restRift(g.save, c, to - from);
+  restRift(c, to - from);
   const earning = earningSeconds(g.save, from, to);
   const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
@@ -54,7 +54,7 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     if (whole > 0) pay.mats[m] = whole;
   }
   c.xp += pay.xp;
-  g.save.gold += pay.gold;
+  hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   return pay;
 }

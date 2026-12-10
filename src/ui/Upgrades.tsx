@@ -105,7 +105,7 @@ export function Upgrades() {
           </span>
           <span class="row" {...tipProps('Gold', 'For training and for raising your gear. Every climb earns more.')}>
             <CoinGlyph />
-            {fmt(game.save.gold)} <span class="dim">gold</span>
+            {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
         <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
@@ -151,7 +151,7 @@ function LiveStrip() {
 function Body({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const charReady = (levelProblem(c) ? 0 : 1) + (unspentPoints(c) > 0 ? 1 : 0);
-  const skillReady = (trainProblem(c, game.save.gold) ? 0 : 1) + (skillPoints(c) > 0 ? 1 : 0);
+  const skillReady = (trainProblem(c, hero(game).gold) ? 0 : 1) + (skillPoints(c) > 0 ? 1 : 0);
   const gearReady = upgradesReady(game);
   const nav: { id: UpgradesPage; name: string; icon: 'char' | 'skills' | 'gear'; ready: number }[] = [
     { id: 'char', name: 'Character', icon: 'char', ready: charReady },
@@ -160,7 +160,7 @@ function Body({ u }: { u: UpgradesView }) {
   ];
   // The forecast when the window opened, kept once it is known, against the forecast now.
   const now = forecastFor(null);
-  if (!u.startForecast && now && buildKey(c, game.run?.towerId ?? game.save.towerId) === u.startKey) u.startForecast = now;
+  if (!u.startForecast && now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
   return (
     <>
@@ -230,7 +230,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const need = capped ? 0 : xpToNext(c.level);
   const problem = levelProblem(c);
   const left = unspentPoints(c);
-  const rule = TOWERS[game.run?.towerId ?? game.save.towerId]?.rule;
+  const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
   const looks = looksOf((p) => lookOf(c, p));
@@ -407,7 +407,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const word = CLASSES[c.classId].skillWord;
   const done = c.trained ?? 0;
   const cost = trainCost(done);
-  const problem = trainProblem(c, game.save.gold);
+  const problem = trainProblem(c, hero(game).gold);
   const stats = heroStatsNow();
   const heft = hitHere(game);
   const five = CLASS_SKILLS[c.classId] as string[];
@@ -431,7 +431,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <XpGlyph />
               <span class={c.xp < cost.xp ? 'short' : ''}>{fmt(cost.xp)}</span>
               <CoinGlyph />
-              <span class={game.save.gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
+              <span class={hero(game).gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
             </span>
 <span class="row upg-gap8">
               <TrainMark />

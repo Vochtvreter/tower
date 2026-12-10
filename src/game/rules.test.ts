@@ -8,7 +8,7 @@ import type { Act, ClassId, Game } from './types';
 function at(towerId: string, classId: ClassId = 'knight', seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) if (id !== towerId) g.save.towers[id].cleared = true;
+  for (const id of TOWER_ORDER) if (id !== towerId) hero(g).towers[id].cleared = true;
   enterTower(g, towerId);
   return g;
 }

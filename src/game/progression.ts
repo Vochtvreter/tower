@@ -10,7 +10,7 @@ export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
 import { chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
-import type { BoonId, Build, Character, ClassId, Save, StatId } from './types';
+import type { BoonId, Build, Character, ClassId, Game, Save, StatId } from './types';
 import { BOON_IDS, STAT_IDS } from './types';
 
 /**
@@ -225,6 +225,15 @@ function journey(classId: ClassId, seed: number, towers: string[]): Journey {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
+  return journeyFrom(g, classId, seed, towers);
+}
+
+/**
+ * The bot plays these towers in order with the game as it stands (a fresh
+ * climber, or a save from an earlier journey's `entries`: the tuning suite
+ * starts at a tower's door that way). `onStep` sees the game after every tick.
+ */
+export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: string[], onStep?: (g: Game) => void): Journey {
   const journey: Journey = { classId, seed, legs: [], checkpoints: [], entries: [] };
   // What the player can see change: their level and their gear (a rank or a tier).
   const worn = () => gearOf(hero(g));
@@ -232,7 +241,7 @@ function journey(classId: ClassId, seed: number, towers: string[]): Journey {
     const marks = checkpointFloors(towerId);
     const news: number[] = [];
     const levelStart = hero(g).level;
-    const gold = { start: g.save.gold, earned: 0, spent: 0, end: 0 };
+    const gold = { start: hero(g).gold, earned: 0, spent: 0, end: 0 };
     let level = levelStart;
     let wearing = worn();
     let goldIn = 0;
@@ -247,22 +256,23 @@ function journey(classId: ClassId, seed: number, towers: string[]): Journey {
       (at, seconds, moment) => {
         const minute = seconds / 60;
         if (moment === 'arrive') {
-          goldIn = at.save.gold;
+          goldIn = hero(at).gold;
           if (hero(at).level > level) news.push(minute);
           level = hero(at).level;
         } else {
-          gold.spent += Math.max(0, goldIn - at.save.gold);
+          gold.spent += Math.max(0, goldIn - hero(at).gold);
           if (worn() !== wearing) news.push(minute);
           wearing = worn();
         }
       },
+      onStep,
     );
     const s = heroStats(hero(g));
     const minutes = r.seconds / 60;
     // Floors are reached by the clear; the boss farm after it is not a floor's.
     const climbing = (r.seconds - r.farmSeconds) / 60;
     const floorsAt = Object.entries(r.reached).filter(([f]) => +f > 1).map(([, m]) => m.minutes);
-    gold.end = g.save.gold;
+    gold.end = hero(g).gold;
     gold.earned = gold.end - gold.start + gold.spent;
     journey.legs.push({
       towerId,
@@ -715,6 +725,12 @@ export interface Extras {
   boons?: BoonSweep[];
   /** Journeys on the first seeds with the bot feeding the rift, set beside the plain ones (R17). */
   rift?: Journey[];
+  /**
+   * The even split and the four dumps at a second seed's checkpoints, for the
+   * rule that no stat does every job. On one seed's seven checkpoints the
+   * same game counted a dump ahead at 2 to 4 of them, either side of the line.
+   */
+  dumps?: Sweep[];
 }
 
 export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
@@ -854,7 +870,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
 
   // One stat doing every job: the same stat, with every point in it, beating an even split at most of a class's checkpoints.
   for (const classId of classIds) {
-    const mine = sweeps.filter((sw) => sw.classId === classId && STAT_IDS.reduce((n, st) => n + sw.bot.points[st], 0) >= RULES.splitMinPoints);
+    const mine = [...sweeps, ...(extras.dumps ?? [])].filter((sw) => sw.classId === classId && STAT_IDS.reduce((n, st) => n + sw.bot.points[st], 0) >= RULES.splitMinPoints);
     if (mine.length < 4) continue;
     STAT_IDS.forEach((stat, i) => {
       const name = splitName(dumpSplits()[i]);

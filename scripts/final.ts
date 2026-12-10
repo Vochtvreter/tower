@@ -31,7 +31,7 @@ export function finalReport(set: Tuning, classId: ClassId, seeds: number, attemp
     const g = newGame(s * SEED_STEP);
     chooseClass(g, classId);
     for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
-    if (!g.save.towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}: seed ${s} did not clear the towers`;
+    if (!hero(g).towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}: seed ${s} did not clear the towers`;
     level += hero(g).level / seeds;
     note('as the Needle falls, no perks', g.save);
     // Fully geared: every piece at its last tier and every line at its last rank.

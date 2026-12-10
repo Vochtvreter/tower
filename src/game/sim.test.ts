@@ -31,6 +31,7 @@ import {
   ENEMY_POWER_SPREAD,
   enemySteps,
   FLOOR_HP_BASE,
+  FLOOR_HP_GROWTH,
   FLOOR_POWER_BASE,
   FLOOR_POWER_GROWTH,
   floorDepth,
@@ -107,6 +108,8 @@ import {
   floorsBeaten,
   hero,
   heroStats,
+  statsAt,
+  wardTop,
   migrateSave,
   newGame,
   retreat,
@@ -195,7 +198,7 @@ describe('a climb', () => {
     runUntil(g, (x) => x.run!.phase === 'dead');
     expect(g.run!.hp).toBe(0);
     const c = hero(g);
-    const before = { level: c.level, xp: c.xp, gold: g.save.gold, floor: g.run!.floor + 1, mats: JSON.stringify(c.mats), ranks: JSON.stringify(c.ranks) };
+    const before = { level: c.level, xp: c.xp, gold: hero(g).gold, floor: g.run!.floor + 1, mats: JSON.stringify(c.mats), ranks: JSON.stringify(c.ranks) };
     expect(before.xp + before.level).toBeGreaterThan(1);
     expect(before.gold).toBeGreaterThan(0);
 
@@ -205,8 +208,8 @@ describe('a climb', () => {
     expect(result.floor).toBe(before.floor);
     expect(result.reward).toBe(climbReward(CROOKED_SPIRE, before.floor, 'fell'));
     expect(result.lastHit).not.toBeNull();
-    expect(g.save.gold).toBe(before.gold + result.reward);
-    expect(g.save.towers.crooked.lastDeath).not.toBeNull();
+    expect(hero(g).gold).toBe(before.gold + result.reward);
+    expect(hero(g).towers.crooked.lastDeath).not.toBeNull();
     expect(g.run!.floor).toBe(0);
     expect(g.run!.room).toBe(0);
     expect(g.run!.hp).toBe(heroStats(c).maxHp);
@@ -231,11 +234,11 @@ describe('a climb', () => {
     beginClimb(g);
     runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
     expect(g.run!.floor).toBe(1);
-    const gold = g.save.gold;
+    const gold = hero(g).gold;
     expect(retreat(g)).toBe(true);
     expect(g.run!.phase).toBe('gate');
     expect(g.run!.result!.outcome).toBe('retreated');
-    expect(g.save.gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
     expect(retreat(g)).toBe(false);
   });
 
@@ -268,7 +271,7 @@ describe('a climb', () => {
     runUntil(a, (x) => x.run!.phase === 'gate');
     runUntil(b, (x) => x.run!.phase === 'gate');
     expect(a.run!.result!.time).toBe(b.run!.result!.time);
-    expect(a.save.gold).toBe(b.save.gold);
+    expect(hero(a).gold).toBe(hero(b).gold);
   });
 });
 
@@ -286,13 +289,16 @@ describe('luck', () => {
     expect(met.every((e) => e.type === 'slime')).toBe(true);
     const hp = met.map((e) => e.maxHp);
     const power = met.map((e) => e.power);
-    // A floor 1 slime is 24 health and 5 power before the roll.
-    expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(FLOOR_HP_BASE * (1 - ENEMY_HP_SPREAD)));
-    expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(FLOOR_HP_BASE * (1 + ENEMY_HP_SPREAD)));
-    expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(FLOOR_HP_BASE * ENEMY_HP_SPREAD);
-    expect(Math.min(...power)).toBeGreaterThanOrEqual(FLOOR_POWER_BASE * (1 - ENEMY_POWER_SPREAD));
-    expect(Math.max(...power)).toBeLessThanOrEqual(FLOOR_POWER_BASE * (1 + ENEMY_POWER_SPREAD));
-    expect(Math.max(...power) - Math.min(...power)).toBeGreaterThan(FLOOR_POWER_BASE * ENEMY_POWER_SPREAD);
+    // A floor 1 slime before the roll: the floor's base, at the Spire's own tuning and its way in.
+    const steps = enemySteps(CROOKED_SPIRE, 1);
+    const hpBase = FLOOR_HP_BASE * FLOOR_HP_GROWTH ** steps * ENEMIES.slime.hp * TOWER_TUNE.crooked.hp;
+    const powerBase = FLOOR_POWER_BASE * FLOOR_POWER_GROWTH ** steps * ENEMIES.slime.power * TOWER_TUNE.crooked.power;
+    expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(hpBase * (1 - ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(hpBase * (1 + ENEMY_HP_SPREAD)));
+    expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(hpBase * ENEMY_HP_SPREAD);
+    expect(Math.min(...power)).toBeGreaterThanOrEqual(powerBase * (1 - ENEMY_POWER_SPREAD));
+    expect(Math.max(...power)).toBeLessThanOrEqual(powerBase * (1 + ENEMY_POWER_SPREAD));
+    expect(Math.max(...power) - Math.min(...power)).toBeGreaterThan(powerBase * ENEMY_POWER_SPREAD);
   });
 
   it('gives the same seed the same enemy', () => {
@@ -311,7 +317,7 @@ describe('gear', () => {
       }
       expect(c.ranks).toEqual({});
       expect(c.mats).toEqual({});
-      expect(g.save.gold).toBe(0);
+      expect(hero(g).gold).toBe(0);
       expect(Object.values(gearTotals(c).stats).every((v) => v === 0)).toBe(true);
       expect(upgradesReady(g)).toBe(0);
     }
@@ -413,14 +419,14 @@ describe('gear', () => {
     c.mats.iron = next.n + 2;
     expect(rankProblem(g, 'edge')).toMatch(/gold/);
     expect(buyRank(g, 'edge')).toBe(false);
-    g.save.gold = next.gold + 7;
+    hero(g).gold = next.gold + 7;
     expect(rankProblem(g, 'edge')).toBeNull();
     expect(upgradesReady(g)).toBeGreaterThanOrEqual(1);
     const power = heroStats(c).power;
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.ranks.edge).toBe(1);
     expect(c.mats.iron).toBe(2);
-    expect(g.save.gold).toBe(7);
+    expect(hero(g).gold).toBe(7);
     expect(heroStats(c).power).toBeGreaterThan(power);
     for (let rank = 2; rank <= bandTop(1); rank++) {
       expect(rankCost('knight', line, rank).gold).toBeGreaterThan(rankCost('knight', line, rank - 1).gold);
@@ -436,17 +442,17 @@ describe('gear', () => {
   it('opens a band\'s ranks with its tower', () => {
     const g = atGate();
     const c = hero(g);
-    expect(bandsOpen(g.save)).toBe(1);
+    expect(bandsOpen(c)).toBe(1);
     c.ranks.edge = bandTop(1);
     // A tempered sword (a later boss's drops can raise it early): only the tower holds the band back.
     c.tiers.weapon = 1;
     c.mats = { fang: 1e6, iron: 1e6 };
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     expect(nextRank(c, 'edge')).toMatchObject({ band: 2, mat: 'fang' });
     expect(rankProblem(g, 'edge')).toMatch(new RegExp(`open with ${TOWERS.fangs.name}`));
     expect(buyRank(g, 'edge')).toBe(false);
-    g.save.towers.crooked.cleared = true;
-    expect(bandsOpen(g.save)).toBe(2);
+    hero(g).towers.crooked.cleared = true;
+    expect(bandsOpen(c)).toBe(2);
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.ranks.edge).toBe(bandTop(1) + 1);
   });
@@ -462,7 +468,7 @@ describe('gear', () => {
 
     const g = atGate();
     const c = hero(g);
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     // A first-band rank bought with the second tower's material alone.
     const first = nextRank(c, 'edge')!;
     c.mats = { fang: first.n };
@@ -470,7 +476,7 @@ describe('gear', () => {
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats.fang).toBe(0);
     // A second-band rank: its own material goes first, and the first tower's fills in at `UP_PAY` to one.
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     c.ranks.edge = bandTop(1);
     c.tiers.weapon = 1;
     const second = nextRank(c, 'edge')!;
@@ -513,8 +519,8 @@ describe('gear', () => {
     expect(rankCap(tiersOf())).toBe(maxRank());
     const g = atGate();
     const c = hero(g);
-    g.save.gold = 1e9;
-    g.save.towers.crooked.cleared = true;
+    hero(g).gold = 1e9;
+    hero(g).towers.crooked.cleared = true;
     c.mats = { iron: 999, fang: 999, lantern: 9, heartstone: 9 };
     c.ranks = { edge: bandTop(1) };
     // The Twin Fangs are open, but a plain sword's lines stop at the first band's top.
@@ -548,7 +554,7 @@ describe('gear', () => {
 
     const g = atGate();
     const c = hero(g);
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     c.ranks = { edge: bandTop(1) - 1 };
     const next = nextRank(c, 'edge')!;
     expect(next.band).toBe(1);
@@ -560,11 +566,11 @@ describe('gear', () => {
     // With a rare, the rank costs the usual material and gold and exactly `CAP_RARES` rares.
     c.mats.lantern = CAP_RARES + 1;
     expect(rankProblem(g, 'edge')).toBeNull();
-    const gold = g.save.gold;
+    const gold = hero(g).gold;
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.ranks.edge).toBe(bandTop(1));
     expect(c.mats).toEqual({ iron: 3, lantern: 1 });
-    expect(g.save.gold).toBe(gold - next.gold);
+    expect(hero(g).gold).toBe(gold - next.gold);
     // A rank that is not a band's last takes no rare, with none held.
     c.mats = { hide: 1e6 };
     expect(rankProblem(g, 'facing')).toBeNull();
@@ -575,14 +581,14 @@ describe('gear', () => {
   it('lets a later tower\'s rare pay for an earlier band\'s last rank, and asks for the band\'s own rare by name', () => {
     const g = atGate();
     const c = hero(g);
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     c.ranks = { balance: bandTop(1) - 1 };
     const first = nextRank(c, 'balance')!;
     c.mats = { [first.mat]: first.n, heartstone: 1 };
     expect(buyRank(g, 'balance')).toBe(true);
     expect(c.mats.heartstone).toBe(0);
     // The second tower's band wants that tower's rare; the first tower's stands in only at `UP_PAY` to one.
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     c.ranks = { edge: bandTop(2) - 1 };
     c.tiers.weapon = 2;
     const late = nextRank(c, 'edge')!;
@@ -592,7 +598,7 @@ describe('gear', () => {
     c.mats[TOWER_MATS.fangs.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats).toMatchObject({ lantern: UP_PAY - 1, [TOWER_MATS.fangs.rare]: 0 });
-    g.save.towers.fangs.cleared = true;
+    hero(g).towers.fangs.cleared = true;
     c.ranks.edge = bandTop(3) - 1;
     const third = nextRank(c, 'edge')!;
     c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
@@ -635,7 +641,7 @@ describe('gear', () => {
     const g = atGate();
     const c = hero(g);
     expect(upgradesReady(g)).toBe(0);
-    g.save.gold = 1e9;
+    hero(g).gold = 1e9;
     c.mats = { iron: 1e6 };
     // Iron pays for the knight's offense lines: Edge and Point.
     expect(upgradesReady(g)).toBe(GEAR_LINES.knight.filter((l) => l.role === 'offense').length);
@@ -777,9 +783,9 @@ describe('drops', () => {
     beginClimb(g);
     runUntil(g, (x) => x.run!.phase === 'loot' || x.run!.phase === 'gate');
     expect(g.run!.phase).toBe('loot');
-    const before = { gold: g.save.gold, mats: JSON.stringify(c.mats), found: JSON.stringify(g.run!.mats) };
+    const before = { gold: hero(g).gold, mats: JSON.stringify(c.mats), found: JSON.stringify(g.run!.mats) };
     runUntil(g, (x) => x.run!.phase !== 'loot', 30);
-    expect(g.save.gold).toBeGreaterThan(before.gold);
+    expect(hero(g).gold).toBeGreaterThan(before.gold);
     expect(JSON.stringify(c.mats)).toBe(before.mats);
     expect(JSON.stringify(g.run!.mats)).toBe(before.found);
     expect(g.run!.log.some((l) => /^The chest holds \d+ gold\.$/.test(l.text))).toBe(true);
@@ -809,6 +815,35 @@ describe('what the gear\'s skill lines do', () => {
     runUntil(g, (x) => x.run!.phase === 'fight');
     expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * share));
     expect(g.run!.ward).toBeGreaterThan(0);
+  });
+
+  it('knows the biggest ward a climber can stand behind, and no ward in a climb is bigger', () => {
+    const g = atGate('spellwright', 7);
+    strengthen(g);
+    const c = hero(g);
+    const n = skillNumbers();
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.ward);
+    c.skills.push('mirror');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.mirrorWard);
+    c.skills.push('lifebind');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * n.lifebind);
+    expect(wardTop(hero(atGate('knight')), heroStats(hero(atGate('knight'))))).toBe(0);
+    // A rank in Ward Page makes every ward that much bigger: its own, the door's and Lifebind's.
+    c.skillRanks = { ward: 3 };
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * (n.lifebind + 2 * n.wardRank));
+    c.skills = c.skills.filter((x) => x !== 'lifebind');
+    expect(wardTop(c, heroStats(c))).toBeCloseTo(heroStats(c).maxHp * (n.mirrorWard + 2 * n.wardRank));
+    c.skills = [...c.skills, 'lifebind'];
+    beginClimb(g);
+    let seen = 0;
+    runUntil(g, (x) => {
+      if (x.run) {
+        seen = Math.max(seen, x.run.ward);
+        expect(x.run.ward).toBeLessThanOrEqual(wardTop(c, statsAt(x)) + 0.5);
+      }
+      return !x.run || x.run.phase === 'dead' || x.run.phase === 'victory' || x.run.floor >= 2;
+    });
+    expect(seen).toBeGreaterThan(0);
   });
 });
 
@@ -877,12 +912,13 @@ describe('towers', () => {
         expect(enemySteps(tower, n)).toBeCloseTo(depthSteps(floorDepth(tower, n)) + TOWER_TUNE[id].rise * (n - 1), 9);
         continue;
       }
-      expect(TOWER_TUNE[id].rise).toBe(0);
+      // A tower's own rise (the Spire's is under zero) comes on top, floor by floor.
+      const rise = TOWER_TUNE[id].rise;
       const plain = (f: number) => depthSteps(floorDepth(tower, f + 1)) - depthSteps(floorDepth(tower, f));
       const grow = (f: number) => enemySteps(tower, f + 1) - enemySteps(tower, f);
       // Below the top floors, enemies grow by depth as usual; over them, by TOP_EASE of that, but still up.
-      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBe(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)));
-      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1), 9);
+      expect(enemySteps(tower, n - TOP_EASE_FLOORS)).toBeCloseTo(depthSteps(floorDepth(tower, n - TOP_EASE_FLOORS)) + rise * (n - TOP_EASE_FLOORS - 1), 9);
+      expect(grow(n - 1)).toBeCloseTo(TOP_EASE * plain(n - 1) + rise, 9);
       expect(grow(n - 1)).toBeGreaterThan(0);
       // The next tower starts from its depth as if this one had not eased (less its own way in).
       const next = TOWERS[TOWER_ORDER[TOWER_ORDER.indexOf(id) + 1]];
@@ -923,7 +959,7 @@ describe('towers', () => {
     try {
       const plain = (f: number) => enemySteps(CROOKED_SPIRE, f);
       const before = [1, 2, 6].map(plain);
-      applyTuning({ 'tower.crooked.rise': 0.25 });
+      applyTuning({ 'tower.crooked.rise': { add: 0.25 } });
       expect(plain(1)).toBe(before[0]);
       expect(plain(2)).toBeCloseTo(before[1] + 0.25, 9);
       expect(plain(6)).toBeCloseTo(before[2] + 5 * 0.25, 9);
@@ -978,28 +1014,28 @@ describe('towers', () => {
     expect(enterTower(g, 'fangs')).toBe(false);
     expect(g.run!.towerId).toBe('crooked');
 
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     expect(enterTower(g, 'fangs')).toBe(true);
     expect(g.run!.towerId).toBe('fangs');
-    expect(g.save.towerId).toBe('fangs');
+    expect(hero(g).towerId).toBe('fangs');
     expect(g.run!.phase).toBe('gate');
   });
 
   it('end a climb in progress as a retreat when the climber moves to another tower', () => {
     const g = atGate();
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     strengthen(g);
     beginClimb(g);
     runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
-    const gold = g.save.gold;
+    const gold = hero(g).gold;
     expect(enterTower(g, 'fangs')).toBe(true);
-    expect(g.save.gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
     expect(g.run!.result).toBeNull();
   });
 
   it('have open bridges in the second tower that are crossed without a fight', () => {
     const g = atGate();
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 80;
@@ -1020,7 +1056,7 @@ describe('poison', () => {
   it('is left by venomous enemies, ignores armor and wears off', () => {
     expect(ENEMIES.spider.venom).toBe(true);
     const g = atGate();
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     enterTower(g, 'fangs');
     const c = hero(g);
     c.level = 16;
@@ -1047,7 +1083,7 @@ describe('poison', () => {
 
   it('can finish a climber, and is named as the cause', () => {
     const g = atGate();
-    g.save.towers.crooked.cleared = true;
+    hero(g).towers.crooked.cleared = true;
     enterTower(g, 'fangs');
     beginClimb(g);
     g.run!.phase = 'walk';
@@ -1195,14 +1231,14 @@ describe('stored saves', () => {
     const raw = JSON.parse(JSON.stringify(g.save));
     expect(raw.version).toBe(SAVE_VERSION);
     delete raw.autoClimb;
-    delete raw.towerId;
-    delete raw.towers.fangs;
+    delete raw.chars.knight.towerId;
+    delete raw.chars.knight.towers.fangs;
     raw.speed = 3;
     const save = migrateSave(raw)!;
     expect(save.version).toBe(SAVE_VERSION);
     expect(save.autoClimb).toBe(true);
-    expect(save.towerId).toBe('crooked');
-    expect(save.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
+    expect(save.chars.knight.towerId).toBe('crooked');
+    expect(save.chars.knight.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
     expect(save.speed).toBe(1);
     expect(migrateSave({ version: SAVE_VERSION + 1 })).toBeNull();
     expect(migrateSave({ version: 99 })).toBeNull();
@@ -1263,7 +1299,7 @@ describe('applying a whole build', () => {
     c.level = 3;
     c.ranks = { edge: 2 };
     c.tiers.weapon = 1;
-    g.save.gold = 10_000;
+    hero(g).gold = 10_000;
     return { g, build: { points: { health: 1, armor: 0, power: 1, speed: 0, wisdom: 0, luck: 0 } } };
   }
 
@@ -1278,7 +1314,7 @@ describe('applying a whole build', () => {
     expect(c.skills).toEqual(CLASS_SKILLS.knight);
     expect(c.ranks).toEqual({ edge: 2 });
     expect(c.tiers.weapon).toBe(1);
-    expect(g.save.gold).toBe(10_000);
+    expect(hero(g).gold).toBe(10_000);
     expect(g.run!.hp).toBe(heroStats(c).maxHp);
   });
 

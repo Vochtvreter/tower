@@ -15,14 +15,14 @@ function fresh(classId: ClassId = 'knight', seed = 11): Game {
 /** Auto-climb for `seconds` of game time; returns what was earned and how far it got. */
 function play(g: Game, seconds: number) {
   const c = hero(g);
-  const before = { xp: c.xp, gold: g.save.gold, mats: Object.values(c.mats).reduce((a, b) => a + b, 0), runs: g.save.runCount };
+  const before = { xp: c.xp, gold: hero(g).gold, mats: Object.values(c.mats).reduce((a, b) => a + b, 0), runs: g.save.runCount };
   for (let t = 0; t < seconds; t += 0.05) {
     if (g.run!.phase === 'gate') beginClimb(g);
     step(g, 0.05);
   }
   return {
     xp: c.xp - before.xp,
-    gold: g.save.gold - before.gold,
+    gold: hero(g).gold - before.gold,
     mats: Object.values(c.mats).reduce((a, b) => a + b, 0) - before.mats,
     runs: g.save.runCount - before.runs,
   };
@@ -97,8 +97,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('lengthens the window an hour for each tower cleared', () => {
     const save = fresh().save;
     const before = awayWindow(save);
-    save.towers[TOWER_ORDER[0]].cleared = true;
-    save.towers[TOWER_ORDER[1]].cleared = true;
+    save.chars[save.classId!].towers[TOWER_ORDER[0]].cleared = true;
+    save.chars[save.classId!].towers[TOWER_ORDER[1]].cleared = true;
     const after = awayWindow(save);
     expect(after.full - before.full).toBe(2 * AWAY_TOWER_HOURS * h);
     expect(after.cap - before.cap).toBe(2 * AWAY_TOWER_HOURS * h);
@@ -127,7 +127,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(hero(closed).xp).toBe(paid.xp);
     expect(Object.values(hero(closed).mats).reduce((a, b) => a + b, 0)).toBe(Object.values(paid.mats).reduce((a, b) => a + b, 0));
     // The climber is where it was: floors are for a game that is running.
-    expect(closed.save.towers[TOWER_ORDER[0]].best).toBe(fresh().save.towers[TOWER_ORDER[0]].best);
+    expect(hero(closed).towers[TOWER_ORDER[0]].best).toBe(hero(fresh()).towers[TOWER_ORDER[0]].best);
     expect(closed.save.runCount).toBe(1);
     // A day gone is worth the window and no more.
     const day = fresh();
