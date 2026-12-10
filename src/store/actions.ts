@@ -18,7 +18,7 @@ import { notify } from './redraw';
 import { act, saveNow } from './saving';
 import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
 import { toast } from './tips';
-import { followUsageSetting, noteClimb } from './usage';
+import { climbSetOff, followUsageSetting, noteClimb, noteFinal, noteRift } from './usage';
 import type { Screen } from './state';
 
 export function openSettings() {
@@ -131,6 +131,7 @@ export function backAtGate() {
   const c = hero(game);
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
+    noteFinal(result, c);
     topUpCravings(game.save, c);
     return;
   }
@@ -152,7 +153,7 @@ export function backAtGate() {
     newBest: result.newBest,
     build: buildPrint(c),
   });
-  noteClimb(result.outcome, result.floor, result.time);
+  noteClimb(result, c, ui.climbStart);
   // What the climber carries has changed: a rift that craved nothing may crave something now.
   topUpCravings(game.save, c);
 }
@@ -182,13 +183,16 @@ export function setSpeed(speed: number) {
 export function startWarp() {
   act(() => {
     if (!game.save.classId) return;
-    if (activateWarp(game.save, hero(game))) toast('Time warps: the game runs at 4x. Switch to 2x to make it last longer.', 'good', 5000);
+    if (!activateWarp(game.save, hero(game))) return;
+    noteRift('warp');
+    toast('Time warps: the game runs at 4x. Switch to 2x to make it last longer.', 'good', 5000);
   });
 }
 
 /** The running warp was just spent (the loop noticed): the game is back at 1x. */
 export function warpSpent() {
   const c = hero(game);
+  noteRift('spent');
   toast(c.rift.warps > 0 ? 'The warp is spent: back to 1x. Another warp is ready.' : 'The warp is spent: back to 1x. Feed the rift to ready another.', 'good', 6000);
   saveNow();
 }
@@ -197,7 +201,7 @@ export function warpSpent() {
 export function markClimbStart() {
   ui.milestones = [];
   if (!game.run || !game.save.classId) return;
-  ui.climbStart = { level: game.save.chars[game.save.classId].level };
+  ui.climbStart = { level: game.save.chars[game.save.classId].level, usage: climbSetOff() };
 }
 
 export function toggleAuto() {

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LOG_MAX, POSTHOG, TIP_READ_MS, USAGE_KEY, VISITOR_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog, visitorId } from './usage';
 import type { ClickNode, Collector, UsageStorage } from './usage';
-import { collectorFor, placeOf } from './store/usage';
+import { buildData, buysBetween, collectorFor, forecastData, placeOf } from './store/usage';
+import { CLASS_IDS, CLASS_SKILLS, GEAR_LINES } from './game/data';
+import type { Forecast } from './game/forecast';
+import { chooseClass, hero, newGame } from './game/sim';
+import { PIECES, POINT_IDS } from './game/types';
 
 function memory(): UsageStorage & { data: Record<string, string> } {
   const data: Record<string, string> = {};
@@ -190,5 +194,66 @@ describe('where the player is', () => {
     expect(placeOf({ ...base, meditation: { screen: 'kept', view: 'list' } as unknown as typeof base.meditation })).toBe('meditation/kept');
     expect(placeOf({ ...base, notice: { kind: 'elsewhere' }, settingsOpen: true })).toBe('notice/elsewhere');
     expect(placeOf(base, true)).toBe('away');
+  });
+});
+
+describe('how the game plays', () => {
+  it('names the build with every event it is sent with', () => {
+    const body = JSON.parse(batchBody(COLLECTOR, 'id', 'load', [{ at: 0, kind: 'buy', place: 'upgrades/gear/weapon', data: { what: 'gear', id: 'edge', to: 3 } }], 'abc1234'));
+    expect(body.batch[0].event).toBe('ui_buy');
+    expect(body.batch[0].properties).toMatchObject({ build: 'abc1234', what: 'gear', id: 'edge', to: 3 });
+  });
+
+  it('writes every class\'s build as plain figures: points, tiers, every gear line, every skill', () => {
+    for (const id of CLASS_IDS) {
+      const g = newGame();
+      chooseClass(g, id);
+      const c = hero(g);
+      const line = GEAR_LINES[id][0].id;
+      c.ranks[line] = 4;
+      const data = buildData(c);
+      for (const p of POINT_IDS) expect(data[`pt_${p}`]).toBe(c.points[p]);
+      for (const piece of PIECES) expect(data[`tier_${piece}`]).toBe(c.tiers[piece]);
+      for (const l of GEAR_LINES[id]) expect(data[`gear_${l.id}`]).toBe(c.ranks[l.id] ?? 0);
+      for (const skill of CLASS_SKILLS[id]) expect(data[`skill_${skill}`]).toBe(1);
+      expect(data.gear_ranks).toBe(4);
+      expect(data.skill_ranks).toBe(5);
+      expect(data.alters).toBe('');
+      // Only plain values: PostHog takes them as they are.
+      for (const v of Object.values(data)) expect(['string', 'number', 'boolean']).toContain(typeof v);
+    }
+  });
+
+  it('sets a climb beside its forecast: how many forecast climbs ended as soon or sooner', () => {
+    // Ten climbs of the first tower: two fell in the first room, three in the fourth, four in the sixth, one cleared.
+    const ends = new Array<number>(100).fill(0);
+    ends[0] = 2;
+    ends[3] = 3;
+    ends[5] = 4;
+    const f = { towerId: 'crooked', climbs: 10, clears: 1, depth: 5.5, totalRooms: 99, seconds: 120, ends } as Forecast;
+    ends[99] = 1;
+    const early = forecastData(f, 0.4, false);
+    expect(early).toMatchObject({ fc_climbs: 10, fc_clear: 0.1, fc_depth: 5.5, fc_worse: 0.2, fc_gap: -5.1 });
+    expect(forecastData(f, 3.9, false).fc_worse).toBe(0.5);
+    expect(forecastData(f, 50, false).fc_worse).toBe(0.9);
+    expect(forecastData(f, 99.5, true).fc_worse).toBe(1);
+    expect(early.fc_floor).toBeGreaterThanOrEqual(1);
+  });
+
+  it('reads what was bought from how the climber changed', () => {
+    const was = { classId: 'knight', level: 3, trained: 1, skillRanks: { bash: 2 }, skills: ['a', 'b'], ranks: { edge: 2 }, tiers: { weapon: 0, offhand: 0, armor: 0 }, perks: {} };
+    expect(buysBetween(was, was)).toEqual([]);
+    const now = { ...was, level: 4, trained: 2, skillRanks: { bash: 3, cry: 2 }, skills: ['a', 'b', 'rend'], ranks: { edge: 3, guard: 1 }, tiers: { weapon: 1, offhand: 0, armor: 0 }, perks: { eye: 1 } };
+    expect(buysBetween(was, now)).toEqual([
+      { what: 'level', id: 'level', to: 4 },
+      { what: 'train', id: 'train', to: 2 },
+      { what: 'skill', id: 'bash', to: 3 },
+      { what: 'skill', id: 'cry', to: 2 },
+      { what: 'alter', id: 'rend', to: 1 },
+      { what: 'gear', id: 'edge', to: 3 },
+      { what: 'gear', id: 'guard', to: 1 },
+      { what: 'tier', id: 'weapon', to: 1 },
+      { what: 'perk', id: 'eye', to: 1 },
+    ]);
   });
 });

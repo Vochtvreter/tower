@@ -1,7 +1,9 @@
 /**
  * Usage tracking: where the player goes in the UI (screens, windows, pages, the camera) and how long they
- * stay, what they click (and click on that does nothing), which tips they stop to read and how climbs end,
- * so the layout can be judged by how it is used (docs/usage-tracking.md). Kept in this browser (copied out
+ * stay, what they click (and click on that does nothing), which tips they stop to read, and how the game
+ * plays for them (every climb with its forecast and build, what they buy, attempts on the final boss, the
+ * rift and time away), so the layout and the tuning can be judged by how the game is played
+ * (docs/usage-tracking.md). Kept in this browser (copied out
  * from Settings) and sent in batches to the game's PostHog project (`POSTHOG`, from the live site only:
  * `collectorFor` in store/usage.ts). Anonymous: a random id for this browser (`visitorId`), no save, no
  * typed text, no names, and no person profiles in PostHog.
@@ -10,7 +12,9 @@
  * game draws (docs/graphics-performance.md).
  */
 
-export type UsageKind = 'start' | 'view' | 'click' | 'tip' | 'climb' | 'end';
+export type UsageKind = 'start' | 'view' | 'click' | 'tip' | 'climb' | 'final' | 'buy' | 'rift' | 'back' | 'end';
+/** The kinds that say how the game plays (store/usage.ts), which `noteUsage` takes beside a click. */
+export type PlayKind = 'climb' | 'final' | 'buy' | 'rift' | 'back';
 export type UsageData = Record<string, string | number | boolean>;
 
 export interface UsageEvent {
@@ -67,6 +71,8 @@ interface State {
   visitor: string;
   /** A random id for this page load, so one visit's events can be told from the next. */
   session: string;
+  /** The build of the game that is playing, sent with every event: tuning changes from build to build. */
+  build: string;
   place: string;
   placeSince: number;
   log: UsageEvent[];
@@ -87,6 +93,7 @@ const state: State = {
   on: false,
   visitor: '',
   session: '',
+  build: '',
   place: '',
   placeSince: 0,
   log: [],
@@ -170,12 +177,13 @@ function record(kind: UsageKind, data?: UsageData, place = state.place) {
  * Start recording (once, at load). `context` is what the session starts with
  * (window size, how far the player is), so events can be grouped by it.
  */
-export function startUsage(opts: { on: boolean; place: string; context: UsageData; storage: UsageStorage | null; collector: Collector | null; send?: Send; now?: () => number }) {
+export function startUsage(opts: { on: boolean; place: string; context: UsageData; storage: UsageStorage | null; collector: Collector | null; build?: string; send?: Send; now?: () => number }) {
   state.storage = opts.storage;
   state.collector = opts.collector;
   state.send = opts.send ?? sendBatch;
   state.now = opts.now ?? (() => Date.now());
   state.session = randomUuid();
+  state.build = opts.build ?? '';
   state.visitor = opts.on ? visitorId(opts.storage) : '';
   state.log = readLog(safeGet(opts.storage));
   state.pending = [];
@@ -229,8 +237,8 @@ export function currentPlace(): string {
   return state.place;
 }
 
-/** Record something that happened where the player is (a climb ending, say). */
-export function noteUsage(kind: 'climb' | 'click', data: UsageData) {
+/** Record something that happened where the player is (a click, a climb ending, something bought). */
+export function noteUsage(kind: PlayKind | 'click', data: UsageData) {
   record(kind, data);
 }
 
@@ -302,10 +310,10 @@ export function clickTarget(node: ClickNode | null): { kind: 'control' | 'tip' |
  * profile, tied to the browser's random id (`distinct_id`) and the page
  * load's (`session`).
  */
-export function batchBody(collector: Collector, visitor: string, session: string, events: UsageEvent[]): string {
+export function batchBody(collector: Collector, visitor: string, session: string, events: UsageEvent[], build = ''): string {
   const batch = events.map((e) => {
     const event = e.kind === 'view' ? '$screen' : `ui_${e.kind}`;
-    const properties: Record<string, unknown> = { distinct_id: visitor, $process_person_profile: false, session, place: e.place, ...e.data };
+    const properties: Record<string, unknown> = { distinct_id: visitor, $process_person_profile: false, session, place: e.place, ...(build ? { build } : {}), ...e.data };
     if (e.kind === 'view') properties.$screen_name = e.place;
     return { event, properties, timestamp: new Date(e.at).toISOString() };
   });
@@ -336,7 +344,7 @@ export function flushUsage(force = false) {
   const events = state.pending.splice(0, state.pending.length);
   state.sending = true;
   // Fire and forget: a batch that does not arrive is dropped, and a few failures stop the sending.
-  void state.send(collector, batchBody(collector, state.visitor, state.session, events)).then((ok) => {
+  void state.send(collector, batchBody(collector, state.visitor, state.session, events, state.build)).then((ok) => {
     state.sending = false;
     if (!ok) state.failures++;
   });

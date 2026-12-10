@@ -10,7 +10,7 @@ import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './g
 import type { Forecast, Tally } from './game/forecast';
 import { hero } from './game/sim';
 import type { Build, Save } from './game/types';
-import { game, notify, notifySoon, saveShown } from './store';
+import { game, notify, notifySoon, provideForecast, saveShown } from './store';
 
 /**
  * Forecasts for the UI. Components ask for one while rendering. A first batch
@@ -93,6 +93,9 @@ function getWorker(): Worker | null {
   }
   return worker;
 }
+
+// The usage data notes the forecast a climb sets off under (store/usage.ts): the one known, never one asked for.
+provideForecast(() => (game.save.classId && game.run ? known.get(keyFor(null))?.value : undefined));
 
 function climbsDone(key: string): number {
   return known.get(key)?.tally.climbs ?? 0;

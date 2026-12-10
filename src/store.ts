@@ -16,4 +16,4 @@ export { buyPerkRank, closeUpgrades, feedRift, openUpgrades, showRift, shownStat
 export { closeSettings, attemptBoss, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, toggleLegend, travel } from './store/actions';
 export { startLoop } from './store/loop';
 export { closeAway } from './store/away';
-export { usageLogText } from './store/usage';
+export { provideForecast, usageLogText } from './store/usage';
