@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
-import { attemptFinal, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
+import { attemptFinal, bloodMoon, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
 import type { ClassId, Enemy, Game } from './types';
 
 /** A climber at the Needle's gate with every tower cleared. */
@@ -81,6 +81,7 @@ describe('reaching the final boss', () => {
     expect(g.save.gold).toBe(gold);
     expect(hero(g).xp).toBe(xp);
     expect(g.save.towers[SUMMIT.id].cleared).toBe(false);
+    expect(bloodMoon(g)).toBe(false);
     expect(g.save.towers[SUMMIT.id].share).toBe(run.result?.final?.share);
     // Back at a tower, auto-climb goes on as before.
     expect(idleAtGate(g)).toBe(false);
@@ -105,6 +106,8 @@ describe('reaching the final boss', () => {
     g.run!.enemy!.hp = 1;
     runUntil(g, (x) => x.run!.phase === 'gate');
     expect(g.save.towers[SUMMIT.id].cleared).toBe(true);
+    // The Blood Moon begins with the win: the seam the next set attaches to.
+    expect(bloodMoon(g)).toBe(true);
     expect(g.run!.result?.outcome).toBe('cleared');
     expect(g.run!.result?.final).toEqual({ share: 1, phase: expect.any(Number) });
     expect(g.save.gold).toBe(gold);
