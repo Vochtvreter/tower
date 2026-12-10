@@ -380,9 +380,11 @@ figure by about 4, 48 by about 3, so judge it on 96 (`npm run balance --
   a Beacon band of 3.2 to keep the tower's length: 31%, 14 seeds of 96 at
   40% or more, worst 53%, with the Spire, Fangs and Beacon as long as
   now. Half the dose (25%, a fifth more health) gave 34% and 28 seeds.
-  Not done: it is a change to what the Knight is, his last two towers
-  would need sizing again, and the point splits and the skill-point
-  tables would move. The owner's call.
+  Not done, by the owner's call (2026-12-10: leave the Knight as he
+  is): it is a change to what the Knight is, his last two towers would
+  need sizing again, and the point splits and the skill-point tables
+  would move. So 36% stands for his Beacon, under the report's 40% line
+  and over the spec's 30%.
 - Did nothing, each on 48 or 96 seeds: Second Wind firing sooner
   (`secondwindBelow` 0.6: 37% on 96, though 33% on 48, which is how far
   48 seeds can mislead), Second Wind coming back slower

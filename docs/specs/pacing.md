@@ -622,5 +622,7 @@ with S2, not after it.
   source of luck is the cause and none of nine Knight-only dials moved
   it, but for one trade: Second Wind healing 15% for 35% with half as
   much health again brings it to 31% and the seeds at 40% or more from
-  33 of 96 to 14. It changes what the Knight is, so it waits for the
-  owner (`ISSUES.md`, "The Knight's best floor waits on a lucky climb").
+  33 of 96 to 14. It changes what the Knight is, and the owner chose to
+  leave him as he is (`ISSUES.md`, "The Knight's best floor waits on a
+  lucky climb"). Step 3 ends here: R3's 30% is met by neither class's
+  Spire (35% to 38%) nor the Knight's Beacon (36%).
