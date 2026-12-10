@@ -332,9 +332,9 @@ describe('meditating on the final boss', () => {
     // A rank of Bane, imagined: the tainted take more damage, so more of its health goes on the very same dice.
     hero(g).perks = { eye: 1 };
     const from = simulate(g.save, { towerId: SUMMIT.id, climbs: 6 });
-    hero(g).perks = { eye: 1, bane: 9 };
-    const with10 = simulate(g.save, { towerId: SUMMIT.id, climbs: 6, upgrade: { kind: 'perk', perk: 'bane' } });
-    const gain = gainOver(with10, from, 'boss');
+    hero(g).perks = { eye: 1, bane: 3 };
+    const withIt = simulate(g.save, { towerId: SUMMIT.id, climbs: 6, upgrade: { kind: 'perk', perk: 'bane' } });
+    const gain = gainOver(withIt, from, 'boss');
     expect(gain.climbs).toBe(6);
     expect(gain.gain).toBeGreaterThan(0);
   });
