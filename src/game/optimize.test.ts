@@ -169,7 +169,7 @@ describe('upgrade search', () => {
   const start: Points = { health: 2, armor: 0, power: 2, speed: 0, wisdom: 0, luck: 0 };
   /** A made-up tower: the climber as they are reaches room 5; each upgrade adds what `gains` says, and a point in power a tenth of a room. */
   const gains: Record<string, number> = { level: 1, 'rank:edge': 2, 'skill:cleave': 0.5, 'tier:weapon': -0.2 };
-  const key = (up?: Upgrade | null) => (!up ? '' : up.kind === 'level' ? 'level' : up.kind === 'rank' ? `rank:${up.line}` : up.kind === 'tier' ? `tier:${up.piece}` : `${up.kind}:${up.skill}`);
+  const key = (up?: Upgrade | null) => (!up ? '' : up.kind === 'level' ? 'level' : up.kind === 'rank' ? `rank:${up.line}` : up.kind === 'tier' ? `tier:${up.piece}` : up.kind === 'perk' ? `perk:${up.perk}` : `${up.kind}:${up.skill}`);
   const run = (candidates: Upgrade[], waits: Record<string, number | null>, points = false) => {
     const search = searchUpgrades(4, start, candidates, { points, waitOf: (up) => (key(up) in waits ? waits[key(up)] : 0), needOf: () => 'Needs a Lens' });
     const seen: { up: string; fresh: boolean; from: number }[] = [];

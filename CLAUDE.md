@@ -360,7 +360,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Meditation (`src/game/optimize.ts`, `src/game/upgrades.ts`, `src/meditating.ts`,
   `src/ui/Meditation.tsx`) is the one place the game looks for what to aim
   for next for the player, for a goal the player picks (`Goal`: deeper,
-  experience or gold a minute; `goalScore` / `goalFigure`), for free, at the
+  experience or gold a minute, or, once the final boss shows itself, the
+  share of its health an attempt takes; `goalScore` / `goalFigure`), for free, at the
   gate between climbs (the climb waits while `ui.meditation` is set; the main
   screen underneath is inert and held). The goal is the only choice (the
   owner's call): the climber is taken as they are and everything is weighed,
@@ -368,11 +369,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   The tower is part of the answer: `meditationTowers` (the newest for depth,
   every one unlocked for XP or gold, played first to pick the best a
   minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
-  a skill rank or alteration with the training it takes; `upgradesOf`) is
+  a skill rank or alteration with the training it takes, and a rank of a
+  perk of the Hunt when the climb meets the tainted: the boss goal, or a
+  hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
   paid (`costOf`, `waitFor` from what a climb brings) plus a climb
-  (`searchUpgrades`, `UpgradeRow`); and the stat points (`searchPoints`; the
+  (`searchUpgrades`, `UpgradeRow`; for the boss an attempt pays nothing, so
+  the climber is first played on a climb and a hunt in every tower and each
+  wait is counted across them, `waitAcross`, and a perk's row names the
+  trophies short and the tower to hunt in); and the stat points (`searchPoints`; the
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what

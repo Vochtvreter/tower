@@ -718,6 +718,12 @@ progress logs hold the figures. What is open:
 - **Keystones are not felt outside the boss fight**, and the balance report
   has no lines for the Hunt or the boss (`scripts/hunt.cjs` and
   `scripts/final.cjs --ladder` report them instead).
+- Meditation weighs perk ranks and has the boss as a goal (the list only):
+  its path and tree are not weighed for the boss, since a path waits at what
+  one climb brings and what the boss takes comes from hunts in several
+  towers (`planProblem` says so). A wait across towers (`waitAcross`) adds
+  up the time in each and does not count what the other hunts bring
+  meanwhile, so it is a little long.
 
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 

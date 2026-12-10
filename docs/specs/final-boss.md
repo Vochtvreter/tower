@@ -352,6 +352,7 @@ expect all of them. Instead:
   beam). It is still the Eclipse's silhouette, rig and attack effects, and
   it fights in the Needle's rooms to the Needle's boss tune: a figure drawn
   from nothing, an arena and a tune are F24's rest.
+- 2026-12-10: meditation has the boss as a goal (`Goal` `'boss'`): the share of its health an attempt takes, weighed on the summit, with the Hunt's perks among the upgrades and every wait counted across a climb and a hunt in each tower (`waitAcross`). The list only: no path or tree yet. The dials page shows the phases with their keystones.
 - 2026-12-10: the win hand-off (F21 to F23). `bloodMoon(g)` in `run.ts`
   is the one place that says the Blood Moon has begun (the summit is
   cleared); a first win plays its rising (`paintMoonrise`,
