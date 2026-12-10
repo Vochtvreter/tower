@@ -89,7 +89,6 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
   const full = rank >= def.max;
   const problem = perkProblem(game, id);
   const price = full ? null : perkPrice(id, rank + 1);
-  const needs = def.needs.map((n) => PERKS[n].name);
   return (
     <div class="upg-card hunt-detail">
       <span class="upg-lbl">
@@ -113,12 +112,6 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
         </div>
       )}
       {answers(id) && <span class="fs16 amber">{answers(id)}</span>}
-      {needs.length > 0 && rank === 0 && (
-        <span class="fs15 dim">
-          Stands on {needs.join(def.kind === 'capstone' ? ' and ' : ' or ')}
-          {def.kind === 'capstone' ? ' (both).' : '.'}
-        </span>
-      )}
       {price && (
         <div class="hunt-price">
           {price.trophies.map(([type, n]) => {
@@ -137,7 +130,7 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
               <CoinGlyph /> Gold
             </span>
             <b>
-              {fmt(Math.min(hero(game).gold, price.gold))} / {fmt(price.gold)}
+              {fmt(price.gold)}
             </b>
           </div>
         </div>

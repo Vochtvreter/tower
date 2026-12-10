@@ -35,7 +35,7 @@ export function Feed({ run }: { run: Run }) {
               Hunt
             </span>
           )}
-          <span class={run.hunt ? '' : 'first'} {...tipProps('Gold', 'Gold this climb has earned so far.')}>
+          <span class={run.hunt ? '' : 'lead'} {...tipProps('Gold', 'Gold this climb has earned so far.')}>
             <Sprite name="coin" size={16} />
             <b style={css({ color: '#ffe9a8' })}>+{compact(run.gold)}</b>
           </span>

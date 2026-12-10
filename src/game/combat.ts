@@ -124,7 +124,7 @@ function notePhase(g: Game, run: Run, e: Enemy) {
   // Venom is the Fangs' rule turned on the climber: its blows are venomous while the phase lasts.
   e.venom = now.rule === 'stacking';
   pushFx(run, 'enemy', 'status', now.name);
-  pushLog(run, `Phase ${phase}: ${now.name}. ${now.text}`, 'bad');
+  pushLog(run, `Phase ${phase}: ${now.name}.`, 'bad');
   // The Weighing tips health too: what is over the new most is lost.
   run.hp = Math.min(run.hp, statsAt(g).maxHp);
 }
