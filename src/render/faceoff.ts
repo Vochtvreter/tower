@@ -1,0 +1,250 @@
+/**
+ * The face-off before an attempt on the final boss (docs/specs/final-boss.md,
+ * F6 to F10, level B): the Needle's summit under the pale moon, the climber
+ * walking in as it looks now, the glass cracking, the Unsealed rising, and the
+ * split frame with both close up. Painted on one small canvas in whole art
+ * pixels, a frame only when what it shows has changed.
+ */
+
+import { bitmap } from './bitmaps';
+
+/** The art's own size, as the meditation terrace and the Timewarp: four design pixels to an art pixel at 1420x800. */
+export const FACE_W = 355;
+export const FACE_H = 200;
+
+/** When each beat starts, in seconds: the story line, the walk in, the climber's card, the cracks and the rise, the name, the split frame. */
+export const FACE_BEATS = { line: 0, walk: 2.4, card: 3.6, rise: 5, name: 7.2, vs: 9 } as const;
+export type FaceBeat = keyof typeof FACE_BEATS;
+const ORDER = Object.keys(FACE_BEATS) as FaceBeat[];
+
+/** The beat that plays at `seconds` into the face-off. */
+export function beatAt(seconds: number): FaceBeat {
+  let beat: FaceBeat = 'line';
+  for (const b of ORDER) if (seconds >= FACE_BEATS[b]) beat = b;
+  return beat;
+}
+
+/** The scene moves this many times a second: pixel art, stepped. */
+const STEP = 12;
+/** The summit's floor: the row the figures stand on, and where the glass starts. */
+const FLOOR = 158;
+/** Where the climber stops and where the boss rises, by the middle of each figure. */
+const HERO_X = 96;
+const BOSS_X = 250;
+const MOON = { x: 250, y: 62, r: 36 };
+
+/** A small repeatable dice for the stars and streaks, so the summit is the same every time. */
+function dice(seed: number): () => number {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+function disk(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, fill: string) {
+  g.fillStyle = fill;
+  for (let y = -r; y <= r; y++) {
+    const half = Math.floor(Math.sqrt(r * r - y * y));
+    g.fillRect(cx - half, cy + y, half * 2 + 1, 1);
+  }
+}
+
+let backdrop: HTMLCanvasElement | null = null;
+
+/** The summit at night, painted once: the sky in bands, far stars, the pale moon, the four other towers far below, the floor of black glass. */
+function summit(): HTMLCanvasElement {
+  if (backdrop) return backdrop;
+  const c = document.createElement('canvas');
+  c.width = FACE_W;
+  c.height = FACE_H;
+  const g = c.getContext('2d')!;
+  const rnd = dice(26);
+  const sky = ['#06040e', '#0a0716', '#0f0b1d', '#151027', '#1c1533', '#241b42'];
+  sky.forEach((fill, i) => {
+    g.fillStyle = fill;
+    g.fillRect(0, Math.round((i * FLOOR) / sky.length), FACE_W, Math.ceil(FLOOR / sky.length) + 1);
+  });
+  // Bands meet in a broken line, so the sky does not read as stripes.
+  sky.slice(1).forEach((fill, i) => {
+    g.fillStyle = fill;
+    const y = Math.round(((i + 1) * FLOOR) / sky.length);
+    for (let x = 0; x < FACE_W; x += 2) if (rnd() < 0.5) g.fillRect(x, y - 1, 2, 1);
+  });
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = rnd() < 0.2 ? '#f6f0ff' : rnd() < 0.5 ? '#8a76d0' : '#45377a';
+    g.fillRect(Math.floor(rnd() * FACE_W), Math.floor(rnd() * (FLOOR - 30)), 1, 1);
+  }
+  disk(g, MOON.x, MOON.y, MOON.r + 6, '#1c1533');
+  disk(g, MOON.x, MOON.y, MOON.r + 3, '#2c2250');
+  disk(g, MOON.x, MOON.y, MOON.r, '#cfcbee');
+  disk(g, MOON.x - 3, MOON.y - 3, MOON.r - 5, '#e8e4ff');
+  for (const [x, y, r] of [[-14, -10, 6], [10, 6, 8], [-6, 16, 4], [16, -16, 3], [-22, 8, 3]]) disk(g, MOON.x + x, MOON.y + y, r, '#b3add8');
+  // The towers already climbed, far below and far off.
+  g.fillStyle = '#0a0716';
+  for (const [x, w, h] of [[22, 9, 26], [58, 7, 18], [150, 8, 22], [318, 10, 30]]) {
+    g.fillRect(x, FLOOR - h, w, h);
+    g.fillRect(x + 2, FLOOR - h - 3, w - 4, 3);
+  }
+  g.fillRect(0, FLOOR - 6, FACE_W, 6);
+  // The summit: black glass, a pale edge, the moon lying in it.
+  g.fillStyle = '#0f0b1d';
+  g.fillRect(0, FLOOR, FACE_W, FACE_H - FLOOR);
+  g.fillStyle = '#6352a8';
+  g.fillRect(0, FLOOR, FACE_W, 1);
+  g.fillStyle = '#2c2250';
+  g.fillRect(0, FLOOR + 1, FACE_W, 1);
+  for (let i = 0; i < 46; i++) {
+    const y = FLOOR + 3 + Math.floor(rnd() * (FACE_H - FLOOR - 4));
+    const near = Math.abs(i % 2 ? rnd() * FACE_W - MOON.x : (rnd() - 0.5) * 50);
+    g.fillStyle = near < 30 ? '#8a76d0' : '#2c2250';
+    g.fillRect(Math.floor(i % 2 ? rnd() * FACE_W : MOON.x - 25 + rnd() * 50), y, 3 + Math.floor(rnd() * 9), 1);
+  }
+  backdrop = c;
+  return c;
+}
+
+/** The cracks, from where the boss rises outward: each a run of short strokes, drawn as far as `share` (0 to 1) has spread. */
+const CRACKS: [number, number][][] = [
+  [[0, 0], [-9, 3], [-15, 2], [-26, 7], [-38, 6], [-52, 12]],
+  [[0, 0], [8, 4], [19, 3], [27, 9], [44, 8], [58, 15]],
+  [[0, 0], [-3, 8], [-10, 14], [-8, 24], [-16, 34]],
+  [[0, 0], [5, 9], [3, 18], [11, 27], [9, 38]],
+  [[0, 0], [-18, 1], [-33, -1], [-47, 2]],
+  [[0, 0], [16, 1], [30, -1], [49, 1]],
+];
+
+function cracks(g: CanvasRenderingContext2D, share: number, glow: boolean) {
+  for (const line of CRACKS) {
+    const upto = share * (line.length - 1);
+    for (let i = 0; i < line.length - 1 && i < upto; i++) {
+      const [x0, y0] = line[i];
+      const [x1, y1] = line[i + 1];
+      const part = Math.min(1, upto - i);
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let s = 0; s <= steps * part; s++) {
+        const x = Math.round(BOSS_X + x0 + ((x1 - x0) * s) / steps);
+        const y = Math.round(FLOOR + 2 + Math.max(0, y0 + ((y1 - y0) * s) / steps));
+        if (y >= FACE_H) continue;
+        g.fillStyle = glow ? (i === 0 ? '#ffd0b0' : '#d8343f') : '#06040e';
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+}
+
+/** What the canvas shows, so a frame is drawn only when it changes. */
+export interface FaceCanvasState {
+  shown: string;
+}
+
+/** Who stands in the scene: the climber's whole-figure art (`climberLook`) and the boss's. */
+export interface FaceCast {
+  climber: string;
+  boss: string;
+}
+
+function playing(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
+  g.drawImage(summit(), 0, 0);
+  const B = FACE_BEATS;
+  // The moon reddens as the thing comes up under it.
+  const red = Math.max(0, Math.min(1, (t - B.rise) / (B.name - B.rise)));
+  if (red > 0) {
+    g.globalAlpha = Math.round(red * 6) / 10;
+    disk(g, MOON.x, MOON.y, MOON.r, '#d8343f');
+    g.globalAlpha = 1;
+  }
+  const spread = Math.max(0, Math.min(1, (t - B.rise) / 1));
+  if (spread > 0) cracks(g, spread, t > B.rise + 0.6);
+
+  // The boss comes up through the glass: nothing of it shows under the floor's line.
+  const up = Math.max(0, Math.min(1, (t - B.rise - 0.9) / 1.2));
+  if (up > 0) {
+    const im = bitmap(cast.boss, 1);
+    const hover = up === 1 ? Math.round(Math.sin(t * 2) * 1.5) : 0;
+    const top = FLOOR - 4 - im.height * up + hover;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, FACE_W, FLOOR);
+    g.clip();
+    g.drawImage(im, BOSS_X - im.width / 2, Math.round(top));
+    g.restore();
+  }
+
+  // The climber walks in from the left and stops, a step's bob while it moves.
+  if (t >= B.walk) {
+    const im = bitmap(cast.climber, 1);
+    const walked = Math.min(1, (t - B.walk) / (B.card - B.walk));
+    const x = Math.round(-im.width + (HERO_X - im.width / 2 + im.width) * walked);
+    const bob = walked < 1 && Math.floor(t * 6) % 2 ? 1 : 0;
+    // It starts back as the glass breaks.
+    const back = t > B.rise && t < B.rise + 0.5 ? -2 : t >= B.rise + 0.5 ? -4 : 0;
+    g.drawImage(im, x + back, FLOOR - im.height - bob);
+  }
+
+  // The flash as it breaks free.
+  const flash = t - (B.name - 0.25);
+  if (flash > 0 && flash < 0.5) {
+    g.globalAlpha = flash < 0.15 ? 1 : Math.round((1 - (flash - 0.15) / 0.35) * 5) / 5;
+    g.fillStyle = '#fff0e0';
+    g.fillRect(0, 0, FACE_W, FACE_H);
+    g.globalAlpha = 1;
+  }
+
+  // Letterbox.
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, FACE_W, 16);
+  g.fillRect(0, FACE_H - 16, FACE_W, 16);
+}
+
+/** The split frame: the climber and the boss close up, each on its own side of a slash. */
+function versus(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
+  const lean = 26;
+  const mid = FACE_W / 2;
+  g.fillStyle = '#10163a';
+  g.fillRect(0, 0, FACE_W, FACE_H);
+  g.fillStyle = '#2a0a14';
+  g.beginPath();
+  g.moveTo(mid + lean, 0);
+  g.lineTo(FACE_W, 0);
+  g.lineTo(FACE_W, FACE_H);
+  g.lineTo(mid - lean, FACE_H);
+  g.closePath();
+  g.fill();
+  // Streaks behind each, running the way they face.
+  const rnd = dice(7);
+  for (let i = 0; i < 40; i++) {
+    const y = Math.floor(rnd() * FACE_H);
+    const left = i % 2 === 0;
+    const edge = mid + lean - (y / FACE_H) * lean * 2;
+    const len = 12 + Math.floor(rnd() * 40);
+    const x = left ? Math.floor(rnd() * (edge - len - 6)) : Math.floor(edge + 6 + rnd() * (FACE_W - edge - len - 6));
+    g.fillStyle = left ? '#1c2a66' : '#5a1020';
+    g.fillRect(x, y, len, 1);
+  }
+  // The slash between them.
+  for (let y = 0; y < FACE_H; y++) {
+    const x = Math.round(mid + lean - (y / FACE_H) * lean * 2);
+    g.fillStyle = '#06040e';
+    g.fillRect(x - 3, y, 7, 1);
+    g.fillStyle = '#fff0e0';
+    g.fillRect(x - 1, y, 3, 1);
+  }
+  const breath = Math.round(Math.sin(t * 2));
+  const hero = bitmap(cast.climber, 3);
+  g.drawImage(hero, Math.round(mid / 2 - hero.width / 2 - 8), Math.round(FACE_H / 2 - hero.height / 2 + 6 - breath));
+  const boss = bitmap(cast.boss, 3);
+  g.drawImage(boss, Math.round(mid + mid / 2 - boss.width / 2 + 8), Math.round(FACE_H / 2 - boss.height / 2 + 4 + breath));
+}
+
+/**
+ * Paint the face-off `seconds` in: the scene while it plays, the split frame
+ * once `vs` is set (reached, or skipped to). Does nothing when the frame it
+ * would show is the one already there.
+ */
+export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, vs: boolean, drawn: FaceCanvasState): void {
+  const key = `${vs ? 'vs' : 'play'}:${cast.climber}:${Math.floor(seconds * STEP)}`;
+  if (drawn.shown === key) return;
+  drawn.shown = key;
+  ctx.imageSmoothingEnabled = false;
+  const t = Math.floor(seconds * STEP) / STEP;
+  if (vs) versus(ctx, cast, t);
+  else playing(ctx, cast, t);
+}

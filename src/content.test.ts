@@ -10,6 +10,7 @@ import {
   MAT_YIELD,
   RARE_EVERY,
   CLASS_SKILLS,
+  FINAL_WEARS,
   SKILLS,
   TIER_NAME,
   TIER_SCALE,
@@ -111,6 +112,11 @@ describe('every skill', () => {
 
   it('has an icon', () => {
     for (const id of Object.keys(SKILLS)) expect(ART[id], id).toBeDefined();
+  });
+
+  it('and the final boss has a figure of its own', () => {
+    expect(ART[FINAL_WEARS], FINAL_WEARS).toBeDefined();
+    expect(JSON.stringify(ART[FINAL_WEARS].layers)).not.toBe(JSON.stringify(ART.eclipse.layers));
   });
 
   it('that fires on a cooldown or every so many hits says how often', () => {

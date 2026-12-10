@@ -8,6 +8,7 @@ import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Toast } from './common';
 import { css } from './css';
+import { FaceOff } from './FaceOff';
 import { MainScreen } from './MainScreen';
 import { MeditationScreen } from './Meditation';
 import { Hold } from './Hold';
@@ -42,13 +43,14 @@ export function App() {
           {screen === 'towers' && <TowerSelect />}
           {screen === 'main' && (
             // While meditating, the game underneath is out of reach and out of sight, and not redrawn.
-            <div class={`main-wrap ${ui.meditation ? 'behind' : ''}`} inert={!!ui.meditation}>
-              <Hold hold={!!ui.meditation}>
+            <div class={`main-wrap ${ui.meditation || ui.faceoff ? 'behind' : ''}`} inert={!!ui.meditation || !!ui.faceoff}>
+              <Hold hold={!!ui.meditation || !!ui.faceoff}>
                 <MainScreen />
               </Hold>
             </div>
           )}
           {screen === 'main' && ui.meditation && <MeditationScreen />}
+          {screen === 'main' && ui.faceoff && <FaceOff />}
           {screen !== 'main' && <SettingsButton label />}
           {screen !== 'main' && <Toast />}
           <SettingsWindow />

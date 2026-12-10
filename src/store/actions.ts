@@ -5,7 +5,8 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { activateWarp, attemptFinal, beginClimb, chooseClass, climbing, enterTower, hero, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { SUMMIT } from '../game/data';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, enterTower, hero, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -90,8 +91,37 @@ export function travel(towerId: string) {
   });
 }
 
-/** Start an attempt on the final boss from wherever the climber is: a climb in progress ends as a retreat first. */
+/**
+ * Face the final boss: the face-off opens over the game, which waits under it (nothing is given up
+ * yet), in full on a first attempt and at its last frame after, as Settings say; with "never" the attempt starts at once.
+ */
 export function attemptBoss() {
+  if (!finalOpen(game)) return;
+  if (settings.faceoff === 'never') return beginAttempt();
+  const full = settings.faceoff === 'always' || !(game.save.towers[SUMMIT.id]?.attempts ?? 0);
+  act(() => {
+    ui.screen = 'main';
+    ui.upgrades = null;
+    ui.tip = null;
+    ui.faceoff = { vs: !full, at: performance.now() };
+  });
+}
+
+/** A tap on the face-off: on to its last frame. */
+export function skipFaceoff() {
+  act(() => {
+    if (ui.faceoff) ui.faceoff.vs = true;
+  });
+}
+
+/** Turn back from the face-off: the game goes on as it was. */
+export function leaveFaceoff() {
+  act(() => (ui.faceoff = null));
+}
+
+/** Start an attempt on the final boss from wherever the climber is: a climb in progress ends as a retreat first. */
+export function beginAttempt() {
+  if (ui.faceoff) act(() => (ui.faceoff = null));
   if (climbing(game.run)) doRetreat();
   markClimbStart();
   act(() => {

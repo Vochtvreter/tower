@@ -31,6 +31,7 @@ import {
   PERKS,
   PERK_IDS,
   FINAL_BOSS,
+  FINAL_PHASES,
   retuned,
 } from './data';
 import { skillNumbers } from './skills';
@@ -102,6 +103,7 @@ function build(): Dial[] {
   for (const id of PERK_IDS) out.push(field(`perk.${id}`, 'perk', PERKS[id], 'step'));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.boss.${k}`, 'final', FINAL_BOSS, k));
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
+  for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
   return out;

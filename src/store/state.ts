@@ -224,6 +224,11 @@ export const ui = {
   /** The settings window is open. */
   settingsOpen: false,
   /**
+   * The face-off before an attempt on the final boss, while it plays (src/ui/FaceOff.tsx): whether the
+   * split frame is reached (or skipped to) and when it opened, in `performance.now()` time. The game waits under it.
+   */
+  faceoff: null as { vs: boolean; at: number } | null,
+  /**
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.
    */
