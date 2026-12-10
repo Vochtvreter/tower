@@ -28,8 +28,10 @@ export let PERK_GROWTH = 1.35;
 /** Gold for rank 1 of a perk; it grows like the trophies. GUESS: sized by the economy pass (endgame.md, step 7). */
 export let PERK_GOLD = 5000;
 /** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
-export let PERK_SEALS = 5;
-export let PERK_KEY_COUNT = 30;
+export let PERK_SEALS = 8;
+export let PERK_KEY_COUNT = 50;
+/** Each later keystone (by the phase it answers) costs this much more of both its trophies than the first, as a share of the first's: the ladder's rungs get further apart. */
+export let PERK_KEY_RISE = 0.35;
 
 /** The name of each monster kind's trophy; a warden's is the seal shard of its tower's point. Keyed by `EnemyType`, so a new monster without one does not compile. */
 export const TROPHIES: Record<EnemyType, string> = {
@@ -63,23 +65,23 @@ export interface PerkDef {
 const PERK_DEFS = {
   eye: { name: "Hunter's Eye", branch: 'root', kind: 'rank', max: 1, step: 0.02, takes: ['bones', 'bat'], needs: [] },
 
-  bane: { name: 'Bane', branch: 'strike', kind: 'rank', max: 10, step: 0.01, takes: ['bat', 'spider'], needs: ['eye'] },
+  bane: { name: 'Bane', branch: 'strike', kind: 'rank', max: 5, step: 0.02, takes: ['bat', 'spider'], needs: ['eye'] },
   sundering: { name: 'Sundering', branch: 'strike', kind: 'rank', max: 5, step: 0.03, takes: ['crab', 'scarab'], needs: ['bane'] },
   hexbreaker: { name: 'Hexbreaker', branch: 'strike', kind: 'rank', max: 3, step: 0.03, takes: ['priest', 'herald'], needs: ['bane'] },
   rending: { name: 'Rending Light', branch: 'strike', kind: 'keystone', max: 1, step: 2, takes: ['keeper', 'jelly'], needs: ['sundering'], phase: 3 },
   killing: { name: 'Killing Blow', branch: 'strike', kind: 'capstone', max: 1, step: 3, takes: ['eye', 'wraith'], needs: ['rending', 'hexbreaker'] },
 
-  warding: { name: 'Warding', branch: 'endure', kind: 'rank', max: 10, step: 0.01, takes: ['bones', 'gargoyle'], needs: ['eye'] },
+  warding: { name: 'Warding', branch: 'endure', kind: 'rank', max: 5, step: 0.02, takes: ['bones', 'gargoyle'], needs: ['eye'] },
   unshaken: { name: 'Unshaken', branch: 'endure', kind: 'keystone', max: 1, step: 1, takes: ['warden', 'bones'], needs: ['warding'], phase: 1 },
   thick: { name: 'Thick Blood', branch: 'endure', kind: 'rank', max: 5, step: 0.06, takes: ['spider', 'serpent'], needs: ['warding'] },
-  clean: { name: 'Clean Blood', branch: 'endure', kind: 'keystone', max: 1, step: 0.5, takes: ['matriarch', 'serpent'], needs: ['thick'], phase: 2 },
+  clean: { name: 'Clean Blood', branch: 'endure', kind: 'keystone', max: 1, step: 0.25, takes: ['matriarch', 'serpent'], needs: ['thick'], phase: 2 },
   vigil: { name: 'Last Vigil', branch: 'endure', kind: 'capstone', max: 1, step: 2, takes: ['drowned', 'mummy'], needs: ['unshaken', 'clean'] },
 
   patience: { name: 'Patience', branch: 'rite', kind: 'rank', max: 5, step: 0.04, takes: ['slime', 'mummy'], needs: ['eye'] },
   steady: { name: 'Steady Heart', branch: 'rite', kind: 'rank', max: 3, step: 0.15, takes: ['scarab', 'priest'], needs: ['patience'] },
   breath: { name: 'Iron Breath', branch: 'rite', kind: 'rank', max: 5, step: 0.05, takes: ['drowned', 'glass'], needs: ['patience'] },
   unweighed: { name: 'Unweighed', branch: 'rite', kind: 'keystone', max: 1, step: 1, takes: ['king', 'priest'], needs: ['steady'], phase: 4 },
-  stillness: { name: 'Stillness', branch: 'rite', kind: 'keystone', max: 1, step: 0.5, takes: ['eclipse', 'glass'], needs: ['breath'], phase: 5 },
+  stillness: { name: 'Stillness', branch: 'rite', kind: 'keystone', max: 1, step: 0.2, takes: ['eclipse', 'glass'], needs: ['breath'], phase: 5 },
 } satisfies Record<string, Omit<PerkDef, 'needs'> & { needs: string[] }>;
 
 /** Every perk's id. Tables that need an entry for every perk are keyed by it. */
@@ -101,5 +103,6 @@ export const PERK_DIALS: Record<string, ScalarDial> = {
   PERK_GROWTH: { family: 'perk', get: () => PERK_GROWTH, set: (v) => (PERK_GROWTH = v) },
   PERK_GOLD: { family: 'perk', get: () => PERK_GOLD, set: (v) => (PERK_GOLD = v) },
   PERK_SEALS: { family: 'perk', get: () => PERK_SEALS, set: (v) => (PERK_SEALS = v) },
+  PERK_KEY_RISE: { family: 'perk', get: () => PERK_KEY_RISE, set: (v) => (PERK_KEY_RISE = v) },
   PERK_KEY_COUNT: { family: 'perk', get: () => PERK_KEY_COUNT, set: (v) => (PERK_KEY_COUNT = v) },
 };

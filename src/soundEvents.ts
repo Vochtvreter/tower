@@ -84,6 +84,8 @@ const BOSS_ATTACK: Record<BossType, [Sfx, Sfx]> = {
   eclipse: ['beam', 'slam'],
 };
 
+const FINAL_ATTACK: [Sfx, Sfx] = ['toll', 'beam'];
+
 /** What the sound side remembers of the run between two looks at it. */
 export interface SoundSnap {
   run: Run | null;
@@ -154,7 +156,8 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   if (run.enemy && foe !== prev.foe && run.enemy.boss) out.push('boss');
   if (run.enemy && run.enemyAttackSeq > (sameFoe ? prev.foeAttacks : 0)) {
     // An enemy type from outside this code (an old save, say) thumps.
-    const alt = (BOSS_ATTACK as Partial<Record<string, [Sfx, Sfx]>>)[run.enemy.type];
+    // The final boss tolls, then lances; it is no tower's boss, so it has no line in the table.
+    const alt = run.enemy.final ? FINAL_ATTACK : (BOSS_ATTACK as Partial<Record<string, [Sfx, Sfx]>>)[run.enemy.type];
     if (alt) out.push(alt[run.enemyAttackSeq % 2 ? 0 : 1]);
     else out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.enemy.type] ?? 'thump');
   }
