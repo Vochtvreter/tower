@@ -626,3 +626,10 @@ with S2, not after it.
   leave him as he is (`ISSUES.md`, "The Knight's best floor waits on a
   lucky climb"). Step 3 ends here: R3's 30% is met by neither class's
   Spire (35% to 38%) nor the Knight's Beacon (36%).
+- 2026-12-10: the first ten minutes and the Spire's shape measured, no
+  game numbers changed (`ISSUES.md`). R1: the Knight's first rank comes at
+  4.1 minutes and his longest gap is 3.0; a cheaper first rank helps the
+  first three minutes and costs the Spire's evenness, so it was not kept.
+  The Spire is a quarter of its time on floors 1 to 8 and 29% to 32% on
+  floor 11, its second elite room; lighter elites only move the wait to
+  the boss.

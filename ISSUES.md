@@ -317,6 +317,25 @@ floor 1 or 2 with about 100 experience and 100 gold a minute. His first
 floors' rewards, or how fast he kills there, are the levers left. The
 Spire now takes about 1.7 game hours (it was 2).
 
+Measured again 2026-12-10 on 24 seeds, the bot buying at every gate:
+
+| First ten minutes | Knight | Spellwright |
+| --- | --- | --- |
+| Gates with a purchase | 5 (least 4) | 6 (least 4) |
+| First gear rank | 4.1 min (worst 5.1) | 2.7 min (worst 4.6) |
+| Longest gap between purchases | 3.0 min (worst 4.3) | 2.5 min (worst 4.0) |
+| Gear ranks bought | 3 | 5 |
+
+There are ten things to buy in that time (two levels, a training, seven
+first ranks) and a gate every 80 to 130 seconds from the third minute, so
+a purchase every 90 seconds is out of the bot's reach whatever the prices:
+it buys only at the gate. A player can buy during a climb. A cheaper first
+rank (`FIRST_RANK_PRICE` 0.15, 125 gold for 208) brings the first rank to
+3.0 and 2.0 minutes and the Knight's ranks in ten minutes to 6, but the
+bot then buys them in bunches (her longest gap grows to 3.1 minutes), and
+the Knight's Spire leans harder on floor 11 (38% for 34%). Not kept. More
+drops low in a tower (`DROP_BOTTOM` 0.6) changed little.
+
 ## Luck does not speed the climb
 
 Measured 2026-12-07 with `npm run balance -- --bot-boons 0,0.3334` (the bot
@@ -492,13 +511,32 @@ automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the
 Plan build button and the gate card call it out instead.
 
-## The Knight's Spire leans on floor 9
+## The Spire is its last four floors, and floor 11 most of all
 
-Found 2026-12-02, after the top-of-tower ease made the Spire's last two floors
-gentler. On 60 seeds floor 9 takes a median 26% of the Knight's Spire (23%
-before) and 5 seeds spend 40% or more there (2 before); the Spellwright's
-floor 9 takes 21%. Floor 9 is where the pool turns to Bone Guards and Lantern
-Wraiths only.
+Measured 2026-12-10, 48 seeds a class (the entry before this one, from
+2026-12-02, had floor 9 as the Knight's lean; the numbers have moved
+since). Share of the time to the first clear, floor by floor:
+
+| Class | 1 to 8 | 9 | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- |
+| Knight | 24% | 14% | 17% | 29% | 14% |
+| Spellwright | 23% | 14% | 13% | 32% | 17% |
+
+So a new player is on floor 9 after about 17 minutes and spends the next
+hour on four floors. The biggest floor of a typical seed is 34% (Knight)
+and 37% (Spellwright), with 12 and 20 seeds of 48 at 40% or more. Floor
+11 is the second elite room (the Antechamber): 21% and 18% of all climbs
+end there (`node scripts/deaths.cjs crooked`).
+
+Tried, none kept: lighter elites (`ELITE_HP` 1.8 or 1.6, the Spire's
+`elite` 0.8) move the wait from floor 11 to the boss (floor 12 at 25% to
+28%; biggest floor 32% at best) and shorten a tower that is already under
+its two hours; a flatter Spire (`rise` -0.1 with more health) leaves the
+shares where they were. A fast start that slows is what every tower is
+meant to have (README, "Pacing"), and the Spire's shape is that, steeply.
+What would spread it is something to buy or reach that carries a climber
+through floors 9 to 12 a floor at a time: it is the same question as the
+engines (the entry below), not a dial of the tower.
 
 ## Levels carry most of the middle towers
 

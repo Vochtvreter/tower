@@ -334,7 +334,7 @@ you shop.
   starts by itself after a short wait unless "Climb again automatically" at
   the gate is switched off.
 
-**Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
+**Pacing.** The first climbs end on floor 2. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, and the last
 two floors of every tower grow more gently still, so the top of a tower is a
