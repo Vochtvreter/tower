@@ -335,3 +335,20 @@ expect all of them. Instead:
   41, 58, 66, 83%, then wins. A climber fresh from the Needle takes 5%
   (Knight) or 18% (Spellwright) with none. The gate card's line after a
   loss names the phase and its keystone.
+- 2026-12-10: the face-off (F6 to F10, level B, the owner's pick) is built:
+  `src/render/faceoff.ts` paints the summit, the walk in, the cracks, the
+  rise under a reddening moon and the split frame on one 355x200 canvas,
+  twelve steps a second and only when the frame changes; `src/ui/FaceOff.tsx`
+  lays the story's line, the climber's card, the name and Begin / Turn back
+  over it. The game waits under it and nothing is given up until Begin
+  (`attemptBoss`, `beginAttempt`, `ui.faceoff`). Settings have "Final boss
+  face-off" (always, first time, never). Off the spec: the backdrop is
+  painted in code once, not by a Python script, and the climber is its
+  whole figure in its looks, stepped, not its rig.
+- 2026-12-10: the boss has a figure of its own (`FINAL_WEARS = 'unsealed'`,
+  `src/ui/towers/summit.ts`, `src/render/towers/summit.ts`): the Eclipse's
+  shapes in blood and cinder with one cold eye and the five towers' seals
+  turning about it, no taint tone, and its own sounds (a toll, then a
+  beam). It is still the Eclipse's silhouette, rig and attack effects, and
+  it fights in the Needle's rooms to the Needle's boss tune: a figure drawn
+  from nothing, an arena and a tune are F24's rest.

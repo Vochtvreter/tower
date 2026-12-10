@@ -11,6 +11,8 @@ import type { Character } from '../game/types';
 import { buyPerkRank, game, tipProps, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { CoinGlyph, fmt } from './common';
+import { Sprite } from './Sprite';
+import { iconOf } from './sprites';
 
 const BRANCHES: PerkBranch[] = ['root', 'strike', 'endure', 'rite'];
 const KIND_WORD = { rank: '', keystone: 'Keystone', capstone: 'Capstone' } as const;
@@ -28,10 +30,13 @@ function PerkTile({ c, id, on }: { c: Character; id: PerkId; on: boolean }) {
   const state = rank >= def.max ? 'full' : !perkOpen(c, id) ? 'shut' : perkProblem(game, id) ? 'open' : 'ready';
   return (
     <button type="button" class={`hunt-perk ${state} ${def.kind} ${on ? 'on' : ''}`} aria-pressed={on} data-track={`perk-${id}`} onClick={() => viewUpgrades((v) => (v.perk = id))}>
-      <b>{def.name}</b>
-      <span>
-        {rank} / {def.max}
-        {KIND_WORD[def.kind] && <i> · {KIND_WORD[def.kind]}</i>}
+      <Sprite name={`perk_${id}`} size={36} />
+      <span class="hunt-perk-words">
+        <b>{def.name}</b>
+        <span>
+          {rank} / {def.max}
+          {KIND_WORD[def.kind] && <i> · {KIND_WORD[def.kind]}</i>}
+        </span>
       </span>
     </button>
   );
@@ -50,7 +55,10 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
         {PERK_BRANCHES[def.branch]}
         {KIND_WORD[def.kind] ? ` · ${KIND_WORD[def.kind]}` : ''}
       </span>
-      <span class="pix16b">{def.name}</span>
+      <span class="pix16b hunt-name">
+        <Sprite name={`perk_${id}`} size={48} />
+        {def.name}
+      </span>
       <span class="soft fs16">
         Rank {rank} of {def.max}. Only against the tainted, and never taken back.
       </span>
@@ -79,7 +87,9 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
             const held = c.trophies[type] ?? 0;
             return (
               <div key={type} class={`hunt-line ${held >= n ? 'ok' : 'short'}`} {...tipProps(TROPHIES[type], `From ${trophySource(type)}, on a hunt.`)}>
-                <span>{TROPHIES[type]}</span>
+                <span>
+                  <Sprite name={iconOf(type)} size={24} /> {TROPHIES[type]}
+                </span>
                 <b>
                   {fmt(held)} / {fmt(n)}
                 </b>
@@ -118,7 +128,7 @@ function Trophies({ c }: { c: Character }) {
         return (
           <div key={type} class="hunt-line ok" {...tipProps(TROPHIES[type], `From ${trophySource(type)} (${where}). Wanted by ${wanted.join(' and ')}.`)}>
             <span>
-              {TROPHIES[type]} <i class="dim">· {where}</i>
+              <Sprite name={iconOf(type)} size={24} /> {TROPHIES[type]} <i class="dim">· {where}</i>
             </span>
             <b>{fmt(c.trophies[type])}</b>
           </div>

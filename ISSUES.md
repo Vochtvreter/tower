@@ -709,3 +709,12 @@ progress logs hold the figures. What is open:
 - **The bot keeps to one perk at a time** (`BOT_PERKS`), and climbs the
   Needle plainly every third climb for its last gear ranks. A player who
   mixes targets may find the pace different.
+- **What is still placeholder.** The Unsealed is the Eclipse's silhouette,
+  rig and attack effects in its own colours with the five seals; it fights
+  in the Needle's rooms to the Needle's boss tune. The face-off's backdrop
+  is painted in code and its climber is stepped as a whole figure. Trophies
+  have no icons of their own (their lines show the monster). The tainted's
+  look is still a tone.
+- **Keystones are not felt outside the boss fight**, and the balance report
+  has no lines for the Hunt or the boss (`scripts/hunt.cjs` and
+  `scripts/final.cjs --ladder` report them instead).

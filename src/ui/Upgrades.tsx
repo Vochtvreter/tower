@@ -187,7 +187,7 @@ function Body({ u }: { u: UpgradesView }) {
         {huntOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
-              <Sprite name="grave" size={30} />
+              <Sprite name="perk_eye" size={30} />
               {perksReady(game) > 0 && <i class="upg-dot" aria-hidden="true" />}
             </span>
             <b class="upg-navname">The Hunt</b>

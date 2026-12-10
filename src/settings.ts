@@ -29,11 +29,16 @@ export interface Settings {
    * to 30 for a few hours and was saved with every other setting, so it is not read.
    */
   motion: Motion;
+  /** When the face-off before the final boss plays in full: every attempt, a climber's first, or never (then an attempt starts at once). */
+  faceoff: FaceoffPlays;
   /** Record how the UI is used (src/usage.ts): kept in this browser, and sent if the build names a collector. */
   usage: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, usage: true };
+/** How much of the face-off plays before an attempt on the final boss. */
+export type FaceoffPlays = 'always' | 'first' | 'never';
+
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, faceoff: 'first', usage: true };
 
 /**
  * Read stored settings, falling back to the default for anything missing or odd.
@@ -48,6 +53,7 @@ export function readSettings(raw: unknown, optOut = false): Settings {
     musicVolume: typeof got.musicVolume === 'number' && Number.isFinite(got.musicVolume) ? Math.round(Math.max(0, Math.min(100, got.musicVolume))) : DEFAULT_SETTINGS.musicVolume,
     defaultView: got.defaultView === 'tower' || got.defaultView === 'room' ? got.defaultView : DEFAULT_SETTINGS.defaultView,
     motion: typeof got.motion === 'string' && got.motion in MOTION_FPS ? (got.motion as Motion) : DEFAULT_SETTINGS.motion,
+    faceoff: got.faceoff === 'always' || got.faceoff === 'first' || got.faceoff === 'never' ? got.faceoff : DEFAULT_SETTINGS.faceoff,
     usage: typeof got.usage === 'boolean' ? got.usage : DEFAULT_SETTINGS.usage && !optOut,
   };
 }

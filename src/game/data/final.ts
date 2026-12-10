@@ -14,11 +14,11 @@ import type { TowerRule } from './rules';
  * The boss itself: the thing beneath the towers, named the Unsealed (the owner left the name to pick, 2026-12-10). Its health makes the fight a race against
  * `FINAL_ENRAGE` that a fully geared climber without perks loses at about half its health, and its blows are
  * quick and light, since a slow heavy one is what Bulwark and a ward stop whole (`scripts/final.cjs`).
- * It is kept out of `ENEMIES`: it has no trophy, no drops and, for now, no art of its own.
+ * It is kept out of `ENEMIES`: it has no trophy and no drops.
  */
 export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Unsealed', hp: 24, power: 0.6, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
-/** GUESS: until its own art is drawn (F24) it wears this boss's figure, rig, effects and sounds, tainted. */
-export const FINAL_WEARS = 'eclipse';
+/** The figure, rig and attack effects it wears (`src/ui/towers/summit.ts`, `src/render/towers/summit.ts`): the Eclipse's shapes in its own colours with the five seals, until it has a figure drawn from nothing (F24). */
+export const FINAL_WEARS = 'unsealed';
 
 /** The depth it fights at, counted like a tower floor's (the Needle's top is 49). GUESS. */
 export let FINAL_DEPTH = 52;

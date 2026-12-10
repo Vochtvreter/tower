@@ -10,6 +10,8 @@ import {
   MAT_YIELD,
   RARE_EVERY,
   CLASS_SKILLS,
+  PERK_IDS,
+  FINAL_WEARS,
   SKILLS,
   TIER_NAME,
   TIER_SCALE,
@@ -111,6 +113,14 @@ describe('every skill', () => {
 
   it('has an icon', () => {
     for (const id of Object.keys(SKILLS)) expect(ART[id], id).toBeDefined();
+  });
+
+  it('and so does every perk of the Hunt, each its own, and the final boss has a figure of its own', () => {
+    const drawn = PERK_IDS.map((id) => JSON.stringify(ART[`perk_${id}`]?.layers));
+    for (const id of PERK_IDS) expect(ART[`perk_${id}`], id).toBeDefined();
+    expect(new Set(drawn).size).toBe(PERK_IDS.length);
+    expect(ART[FINAL_WEARS], FINAL_WEARS).toBeDefined();
+    expect(JSON.stringify(ART[FINAL_WEARS].layers)).not.toBe(JSON.stringify(ART.eclipse.layers));
   });
 
   it('that fires on a cooldown or every so many hits says how often', () => {

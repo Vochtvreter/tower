@@ -40,7 +40,7 @@ function foeMoves(run: Run, e: Enemy) {
   const attacks = run.enemyAttackSeq;
   const windup = run.phase === 'fight' && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
-  const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted ? 'tainted' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
+  const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
   const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
   return { state, act, actId: attacks, hurtId: run.enemyHurtSeq };
 }
