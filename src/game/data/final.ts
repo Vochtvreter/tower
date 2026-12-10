@@ -11,12 +11,12 @@ import type { PerkId } from './perks';
 import type { TowerRule } from './rules';
 
 /**
- * The boss itself. GUESS: its name is the owner's to give (Q3). Its health makes the fight a race against
+ * The boss itself: the thing beneath the towers, named the Unsealed (the owner left the name to pick, 2026-12-10). Its health makes the fight a race against
  * `FINAL_ENRAGE` that a fully geared climber without perks loses at about half its health, and its blows are
  * quick and light, since a slow heavy one is what Bulwark and a ward stop whole (`scripts/final.cjs`).
  * It is kept out of `ENEMIES`: it has no trophy, no drops and, for now, no art of its own.
  */
-export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Thing Beneath', hp: 68, power: 1.1, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
+export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Unsealed', hp: 68, power: 1.1, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
 /** GUESS: until its own art is drawn (F24) it wears this boss's figure, rig, effects and sounds, tainted. */
 export const FINAL_WEARS = 'eclipse';
 

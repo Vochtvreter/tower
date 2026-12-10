@@ -20,7 +20,7 @@ import { iconOf } from './sprites';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { AutoClimbRow, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -592,6 +592,7 @@ function GateCard() {
       </div>
       <ClimbButton big />
       <MeditateButton />
+      <BossButton />
       {nextTower && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open

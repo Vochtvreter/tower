@@ -1525,3 +1525,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .final-phases b { width: 130px; font-weight: normal; color: #e8e4ff; }
 .final-phases span { color: #ff9a8a; }
 .final-phases li.held span { color: #c9f7a8; }
+.boss-btn { flex: none; background: #8a2a5c; border-color: #ff8fc0; color: #fff; }
+.boss-btn:hover { background: #a2336d; }
+.gate-bar-row.tight { gap: 8px; }
+.gate-bar-row.tight .btn { padding: 0 8px; font-size: 10px; }
+.gate-bar-row.tight .auto-row { font-size: 14px; gap: 5px; white-space: nowrap; }
+.btn.boss-waits { position: relative; border-color: #b0447e; }
+.boss-dot { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ff5f9a; box-shadow: 0 0 0 2px #1a1426; }

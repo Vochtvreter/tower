@@ -308,3 +308,9 @@ expect all of them. Instead:
     and tune (F23 to F26), the meditation goal (F19), the bot and the
     balance report (F20), the Blood Moon hand-off (F8), the dials page.
 
+- 2026-12-10: the owner asked that the way to the fight be clear. Once the
+  Needle is cleared, every gate (the tower map's card and the room's bar)
+  has a "Face the Unsealed" button that starts an attempt on the spot, the
+  top bar's Towers button carries a mark until the boss has fallen, and the
+  milestone for breaking the seal points at both. The boss is named the
+  Unsealed (the owner left the name to pick; Q3 is settled).

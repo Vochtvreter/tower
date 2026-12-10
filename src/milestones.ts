@@ -16,7 +16,7 @@ export interface Milestone {
 /** Every milestone, most notable first. */
 const ALL: Milestone[] = [
   { id: 'final', title: `${FINAL_BOSS.name} has fallen`, text: 'Its power pours up into the moon and stains it red. The Blood Moon has begun.' },
-  { id: 'beneath', title: 'The seal is broken', text: 'With the last warden down, something is rising through the Needle. Face it from the Towers screen, as often as you like.' },
+  { id: 'beneath', title: 'The seal is broken', text: 'With the last warden down, something is rising through the Needle. Face it with the new button here at the gate, or from the Towers screen, as often as you like.' },
   { id: 'trophy', title: 'First trophy', text: 'The tainted leave trophies of their kind. They buy the perks of the Hunt, a new page in Upgrades.' },
   { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours. Left alone, your climber now earns an hour longer before it tires, and so for every tower cleared.' },
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
