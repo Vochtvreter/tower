@@ -561,13 +561,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   hard, under zero for a flat one), and `open`, steps taken off its first
   floor and half as many off its second. The Beacon is flat with a way in:
   starting far under the climber, it was eight floors walked in twenty
-  minutes and then one floor for 43% of the Knight's climb. A tower's
-  pools hold its own monsters: one from an earlier tower hits at that
-  tower's rate, well over a later tower's own, and is then the hardest
-  thing on its floors (the Beacon's serpents and wraiths ended most of the
-  Knight's climbs, low in the tower, and are gone). When a floor is a
-  wall, look at where climbs end (`scripts/deaths.cjs`) before turning the
-  tower's dials.
+  minutes and then one floor for 43% of the Knight's climb. A monster
+  from an earlier tower keeps its own damage rate (power over interval),
+  so check it against the pool it joins: the Beacon's own monsters hit at
+  half the rate of a Spire Serpent or a Lantern Wraith, which ended most
+  of the Knight's climbs there, low in the tower, and are gone from it.
+  The Fangs' and the Needle's wraiths stay: their own monsters hit about
+  as hard, and the wraith ends no more climbs than its share. When a floor
+  is a wall, look at where climbs end (`scripts/deaths.cjs`) before
+  turning the tower's dials.
   They set its length (about 2, 3, 5, 10 and 15 game hours:
   `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
   past the second tower enemy power outgrows a climber's health, and when a

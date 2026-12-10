@@ -364,9 +364,25 @@ half the tower he then passes the next three in one climb. Levers not
 tried: less luck in his fights (`ROOM_THREE_CHANCE`, the spreads in
 `data/classes.ts`, the Storm Jelly's venom against him).
 
-Still to look at with `deaths.cjs`: the Fangs' wraiths on floors 8 and 9
-and the Needle's on floors 1 and 2 (visitors too), and the walls on some
-seeds of the Spellwright's Spire (5 of 12 past 40%, worst 49%).
+The other visitors were checked the same way (2026-12-10, 8 seeds a class
+in the Fangs, 6 in the Needle) and are left as they are:
+
+- **The Fangs' wraiths, floors 8 and 9.** They end 41% of the climbs that
+  end on those floors, for both classes, from a third of the pool: 1.2
+  times their share, against twice for the Beacon's serpents. The Fangs'
+  own monsters hit nearly as hard (a serpent at three quarters of a
+  wraith's rate, a Beacon crab at half). Where climbs end is spread from
+  floor 7 to 11, and the tower's biggest floor is 25% and 32% of a
+  typical climb. Its hardest room is its first elite room, The Pinch on
+  floor 7, where 21% and 23% of climbs end.
+- **The Needle's wraiths, floors 1 and 2.** They are nearly all that ends
+  a climb there (92 of 100 falls), but only 6% to 7% of climbs end on
+  those floors at all. The Needle's step is floor 5, where the Star
+  Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
+  end on floors 5 to 7. Its biggest floor is 32% and 33%.
+
+Still to look at with `deaths.cjs`: the walls on some seeds of the
+Spellwright's Spire (5 of 12 past 40%, worst 49%).
 
 ## An even split of stat points is always close to the best one
 
