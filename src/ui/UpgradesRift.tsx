@@ -1,30 +1,20 @@
 /**
  * The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the
  * rift's scene (the black hole and the hourglass on its altar) covers the
- * page, and over its dark corner float the gauge and the warps, and the three
- * cravings to feed or soothe. The game's rules say what can be done
+ * page, and over its dark corner float the gauge and the warps, and the
+ * cravings to feed and the places that rest. The game's rules say what can be done
  * (`cravingProblem` and the rest in game/rift.ts); this only shows them.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { MAT_NAME, TOWERS, WARP_GAIN, WARP_MAX } from '../game/data';
-import {
-  cravingProblem,
-  feedCraving,
-  heldFor,
-  hero,
-  matInfo,
-  soothe,
-  sootheCost,
-  sootheProblem,
-  warpProblem,
-} from '../game/sim';
+import { CRAVINGS, MAT_NAME, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
+import { cravingProblem, gearNeeds, hero, matInfo, spareOf, warpProblem } from '../game/sim';
 import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
 import type { RiftScene } from '../render/timewarp';
-import { act, game, setSpeed, startWarp, tipProps, useFrame } from '../store';
-import { CoinGlyph, fmt } from './common';
+import { feedRift, game, setSpeed, startWarp, tipProps, useFrame } from '../store';
+import { fmt } from './common';
 import { css } from './css';
 import { Glass, clockText } from './SpeedControl';
 import { MatIcon } from './UpgradesGear';
@@ -84,7 +74,7 @@ function Rift({ c }: { c: Character }) {
   const problem = warpProblem(c);
   return (
     <div class={`tw-glass tw-rift ${running ? 'on' : ''}`}>
-      <div class="row-between" {...tipProps('The gauge', 'Every craving fed in full fills it by its share. A full gauge readies a warp.')}>
+      <div class="row-between" {...tipProps('The gauge', 'Every craving fed fills it by its share. A full gauge readies a warp.')}>
         <span class="upg-lbl tw-teal">Gauge</span>
         <span class="row upg-gap4" aria-label={`${r.warps} of ${WARP_MAX} warps ready`}>
           {Array.from({ length: WARP_MAX }, (_, i) => (
@@ -142,73 +132,73 @@ function WarpRunning({ c }: { c: Character }) {
   );
 }
 
-const KIND_TAG: Record<Craving['kind'], string> = { easy: 'Easy', hunger: 'Hunger', gold: 'Gold' };
-
 function Cravings({ c }: { c: Character }) {
-  const save = game.save;
-  const cost = sootheCost(save);
-  const sootheNo = sootheProblem(save, c);
+  const r = c.rift;
+  const needs = gearNeeds(c);
+  const empty = CRAVINGS - r.cravings.length - r.resting.length;
   return (
     <div class="tw-glass tw-cravings">
-      <div class="row upg-gap8">
+      <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what your gear can spare: what you hold beyond what the ranks and tiers of its own tower still cost. A craving fed fills the gauge, and its place then rests a while as you climb.')}>
         <span class="upg-lbl tw-teal">The rift craves</span>
-        <button
-          type="button"
-          class={`upg-btn small ml-auto ${sootheNo ? 'off' : ''}`}
-          disabled={!!sootheNo}
-          onClick={() => act(() => void soothe(save, c))}
-          {...tipProps('Soothe', sootheNo ?? `Pay ${fmt(cost)} gold to replace the top craving with a new one. What was fed to it is gone.`)}
-        >
-          Soothe · {fmt(cost)}
-        </button>
+        <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>
-      {c.rift.cravings.length === 0 && <span class="dim fs16">Nothing yet. Climb, and bring something back.</span>}
-      {c.rift.cravings.map((k, i) => (
-        <CravingRow key={`${k.id}-${i}`} c={c} k={k} i={i} />
+      {r.cravings.map((k, i) => (
+        <CravingRow key={k.id} c={c} k={k} i={i} spare={spareOf(c, k.id, needs)} />
       ))}
+      {[...r.resting]
+        .sort((a, b) => a - b)
+        .map((_, i) => (
+          <RestRow key={`rest-${i}`} c={c} i={i} />
+        ))}
+      {empty > 0 && <span class="dim fs16">{r.cravings.length ? 'Nothing more to spare yet.' : 'Nothing to spare yet. The rift takes only what your gear no longer needs: finish a line\u2019s ranks in a tower, and what is left of its material is the rift\u2019s.'}</span>}
     </div>
   );
 }
 
-function CravingRow({ c, k, i }: { c: Character; k: Craving; i: number }) {
-  const save = game.save;
-  const gold = k.id === 'gold';
-  const held = heldFor(save, c, k.id);
-  const left = k.want - k.fed;
-  const problem = cravingProblem(save, c, i);
-  const full = held >= left;
-  const info = gold ? null : matInfo(k.id);
-  const name = gold ? 'Gold' : MAT_NAME[k.id];
-  const where = gold ? 'Earned on every climb.' : `From ${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' (its rare)' : info!.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(held)}.`;
+function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; spare: number }) {
+  const problem = cravingProblem(c, i);
+  const info = matInfo(k.id)!;
+  const name = MAT_NAME[k.id];
+  const where = `From ${TOWERS[info.towerId].name}${info.kind === 'rare' ? ' (its rare)' : info.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(c.mats[k.id] ?? 0)}, and your gear can spare ${fmt(spare)}.`;
   return (
-    <div class={`tw-crave ${k.kind}`}>
+    <div class="tw-crave">
       <span class="tw-crave-ico" {...tipProps(name, where)}>
-        {gold ? <CoinGlyph /> : <MatIcon mat={k.id} size={26} />}
+        <MatIcon mat={k.id} size={26} />
       </span>
       <span class="upg-col upg-min0 upg-gap3">
-        <span class="row upg-gap6">
-          <span class="fs18 tw-ellip">{name}</span>
-          <span class={`tw-tag ${k.kind}`}>{KIND_TAG[k.kind]}</span>
+        <span class="fs18 tw-ellip">
+          {fmt(k.want)} {name}
         </span>
-        <span class="tw-crave-bar" aria-hidden="true">
-          <span style={css({ transform: `scaleX(${k.fed / k.want})` })} />
-        </span>
-        <span class="fs15 dim">
-          {fmt(k.fed)} / {fmt(k.want)} · <span class={full ? 'green' : ''}>{fmt(held)} held</span>
-        </span>
+        <span class="fs15 dim">{fmt(spare)} to spare</span>
       </span>
-      <span class="upg-pix12 tw-teal" {...tipProps('Gauge', `Fed in full, it fills the gauge ${k.fill}%.`)}>
+      <span class="upg-pix12 tw-teal" {...tipProps('Gauge', `Fed, it fills the gauge ${k.fill}%.`)}>
         +{k.fill}%
       </span>
       <button
         type="button"
-        class={`upg-btn small ${problem ? 'off' : full ? 'amber' : ''}`}
+        class={`upg-btn small ${problem ? 'off' : 'amber'}`}
         disabled={!!problem}
-        onClick={() => act(() => void feedCraving(save, c, i))}
-        {...tipProps(full ? 'Feed' : 'Feed what you hold', problem ?? (full ? `Give ${fmt(left)}: the gauge fills ${k.fill}%.` : `Give the ${fmt(held)} you hold. ${fmt(left - held)} more fills it.`))}
+        data-track="rift-feed"
+        onClick={() => feedRift(i)}
+        {...tipProps('Feed', problem ?? `Give ${fmt(k.want)}: the gauge fills ${k.fill}%. This place then rests for ${clockText(k.fill * WARP_REST)} of climbing.`)}
       >
-        {problem || full ? 'Feed' : `Feed ${fmt(held)}`}
+        Feed
       </button>
+    </div>
+  );
+}
+
+/** A place that rests after its craving was fed: how much climbing is left before the rift craves there again, drawn as the climb moves. */
+function RestRow({ c, i }: { c: Character; i: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const left = [...c.rift.resting].sort((a, b) => a - b)[i] ?? 0;
+  return (
+    <div ref={box} class="tw-crave rest" {...tipProps('Sated', 'The rift was fed here. It craves again after this much climbing: the more a craving filled, the longer the rest.')}>
+      <span class="tw-crave-ico" aria-hidden="true">
+        <Glass glass="#3c3470" sand="#262248" size={22} />
+      </span>
+      <span class="fs16 dim">Sated. Craves again after {clockText(left)} of climbing.</span>
     </div>
   );
 }

@@ -8,12 +8,13 @@ import { touchGate } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import { notify } from './redraw';
-import { game, live, setTab, storage, ui } from './state';
+import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
 
 export function saveNow() {
   if (!live()) return;
   try {
     storage()?.setItem(SAVE_KEY, JSON.stringify(game.save));
+    storage()?.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
   } catch {
     /* storage unavailable: the game still runs, it just will not persist */
   }

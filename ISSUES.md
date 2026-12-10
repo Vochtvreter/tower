@@ -70,27 +70,27 @@ that leaves open:
   which is gone, and it reads `POINT_VALUE`, which is gone too. The gear and
   growth numbers are dials in `src/game/tuning.ts` now, so the suite needs
   re-pointing at the game's own bot (`playJourney`), or retiring.
-  `npm run balance`, `node scripts/drops.cjs` and the tests do run.
+  `npm run balance`, `node scripts/calendar.cjs` and the tests do run.
+- `node scripts/drops.cjs` runs but no longer plays the game: its climber
+  never raises a piece's tier, so its gear stops at the first band, the
+  Fangs take it 4.5 hours and it does not clear the Ziggurat (found
+  2026-12-09; it was so before the pacing retune too). `docs/drop-economy.md`
+  was measured on 2026-12-05, before materials were in the game, and its
+  tables are from that game. Point the script at `autoplay` with the boss
+  farm, as `scripts/calendar.ts` does, then take the tables again.
 - The Upgrades window's art (`src/ui/upgrades/`) was painted by Python
   scripts that are not in the repository yet.
-- Retuned on the real game (2026-12-07), then the economy (see "Where each
-  resource runs short"). Every test passes. `npm run balance`, 12 seeds a
-  class: every seed clears every tower, about 23 game hours for the Knight
-  and 21 for the Spellwright (medians by tower: Knight 82, 161, 277, 431, 434
-  minutes; Spellwright 84, 146, 233, 373, 412). Levels at each tower's top:
-  5 to 6, 11 to 12, 17 to 19, 22 (Knight) or 25 (Spellwright), and 31 to 33.
-  It fails two rules, both walls for the Knight at a tower's top: one floor
-  takes 45% of his Ziggurat (floors 11 and 12) and 51% of his Needle (line
-  40%). His boss fights are long, and since enemies enrage at 40 seconds
-  (it was 60; at 60 every point in health or armor beat an even split for
-  him) a slow kill is costly. It warns that:
-  - the Knight's Needle takes under 1.1 times his Ziggurat (434 against 431);
-  - from the Beacon on, the longest wait for a new floor is 1 to 4 game
-    hours on a typical seed, and nothing at all happens (no floor, level or
-    gear change) for 20 to 75 game minutes;
-  - the Spire takes 1.4 game hours (target 1.5 to 3);
-  - levels carry most of some towers (Knight Beacon 94%, Spellwright
-    Ziggurat 95%) and gear little (9% to 27%).
+- Retuned for pacing on 2026-12-09 (`docs/specs/pacing.md`, its progress
+  log has the before and after). Every test passes. `npm run balance`, 12
+  seeds a class: every seed clears every tower, no rule fails, 34.7 game
+  hours for the Knight and 35.2 for the Spellwright (medians by tower:
+  Knight 103, 195, 317, 597, 871 minutes; Spellwright 101, 167, 325, 638,
+  878). Levels at each tower's top: 6 or 7, 13, 17 or 18, 25 (Knight) or 27
+  (Spellwright), and 28 or 30. The Spellwright's Needle is 1.38 times her
+  Ziggurat (line 1.4); luck alone moves a Needle's median by 30 minutes. What it still warns about has its own
+  entries below: quiet stretches in the last three towers, levels carrying
+  the middle towers, lumps on some seeds, an even split close to the best,
+  and Ward Page's ranks.
 - A stat point is worth little. At 2% of a stat, where the points go moves a
   forecast by about a room in most places (dump sweeps on one journey a
   class: every split within 1.5 rooms of even outside the Ziggurat, where the
@@ -118,120 +118,110 @@ that leaves open:
   up, so the spell does nothing there. The old codex did the same, but it was
   a choice then.
 - `balance.test.ts`'s bounds are wide.
-- Every entry below was measured on the game with found items and levels past
-  100. The figures need taking again before any of them is acted on.
+- Entries below without a 2026-12-07 or later date were measured on the
+  game with found items and levels past 100. Their figures need taking
+  again before any of them is acted on.
 
-## Boss floors weigh more since tiers
+## Boss farms are long
 
-Found 2026-12-07, when reforges became tiers: a piece's lines stop at the top
-of its tier's band, and two of a tower's boss drops raise it a tier
-(`TIER_BOSS`, each tier +10%: `TIER_BONUS`). The bot farms each tower's boss
-after the clear until every piece has its tier (`FARM_SECONDS` at most). The
-balance report (12 seeds a class, `--sweep off --skills off`), before and
-after:
+A piece's lines stop at the top of its tier's band, and two of a tower's
+boss drops raise it a tier (`TIER_BOSS`). The bot farms each tower's boss
+after the clear until every piece has its tier (`FARM_SECONDS` at most).
+`npm run balance`, 12 seeds a class, 2026-12-09 (after the longer bands):
 
-- Whole journey: Knight 23.0 to 26.2 h, Spellwright 20.8 to 21.6 h. The boss
-  farm takes (medians) Knight 20, 34, 79, 124 minutes in towers I to IV,
-  Spellwright 30, 32, 83, 62. Tower minutes with the farm: Knight 82 to 102,
-  161 to 167, 277 to 329, 431 to 540, 434 to 433; Spellwright 84 to 116, 146
-  to 176, 233 to 331, 373 to 339, 412 to 334.
-- Better: first climbs in a new tower reach F4 to F8 (were F2 to F4; the
-  Spellwright's Beacon warning is gone), the Spire is no longer too quick,
-  and gold is spent (the Knight held 590k at the Ziggurat's end, now 47k).
-- Worse: the top floors weigh more. While it farms tower k the bot has the
-  next band open and pays for much of it with tower k's materials (`UP_PAY`
-  3 to 1), so it takes tower k+1's low floors fast, its gear reaches the
-  band's top early, and the boss is fought on levels alone (Knight, seed 3,
-  Ziggurat: F12 reached at 94 minutes, was 334; the boss then takes about
-  290). New fails: one floor takes 57% of the Knight's Beacon and 44% of the
-  Spellwright's (line 40%); the Knight's Ziggurat wall went from 45% to 67%
-  (worst seed 91%), his Needle's from 51% to 55%; the Knight takes 1.59x as
-  long as the Spellwright in the Ziggurat (line 1.5x). Gear carries less of
-  each tower (Knight Beacon 3%, Needle 4%; Spellwright Ziggurat 1%), since
-  it was bought before. Counting its farm the Knight's Ziggurat outlasts his
-  Needle (540 against 433); the Spellwright's Needle takes 5.6 game hours
-  (target 6 to 14).
-- `balance.test.ts` counts the farm apart and its floor-share ceilings were
-  raised to fit (a typical tower II from 0.40 to 0.42, the worst late floor
-  from 0.75 to 0.80); lower them again once this is fixed.
-
-The bot gives up a boss farm at `FARM_SECONDS` (4 hours). The Knight's
-Ziggurat boss runs it out with a piece short of its tier in about one seed in
-ten (seeds 17 to 48: 2 of 32 before per-room luck, 3 of 32 after; 77 to 236
-minutes otherwise), so the pacing test lets one seed of three run out there.
-
-Knobs to try with the bot: `UP_PAY` (old materials buying the next band),
-the per-band prices, `TIER_BOSS` and `TIER_BONUS`, and the Knight's bosses
-(already a wall before this). A player who pushes on without farming plays a
-different curve; nothing measures that yet.
-
-Gear stops growing partway up the Needle. At Drowned (tier 4) a piece's
-lines stop at rank 25, the top of the Needle's band, and the ranks past it
-(26 to 40) need Ascended, which costs Corona Embers, the Needle's own boss
-drop: so nothing opens them before the Needle is cleared. Before tiers those
-ranks could be bought in the Needle. Bot, 6 seeds a class: the Knight has
-every line at 25 by 233 to 344 minutes of a 379 to 490 minute climb (one
-line is there on arrival) and ends it holding 1.6 to 2.4 million gold; the
-Spellwright has six of seven at 25 by 175 to 240 minutes of 322 to 401 (the
-seventh stops at 22 to 24) and holds 0.5 to 1.3 million. This is most of why
-gear carries 4% of the Knight's Needle (was 9%).
+- The farm takes (medians) the Knight 18, 23, 90 and 122 minutes in towers
+  I to IV and the Spellwright 29, 35, 65 and 82: a sixth to a quarter of
+  the tower, spent on one fight over and over. The first clear often comes
+  on a lucky climb, so the five kills after it can take twenty climbs.
+  Since an earlier tower's materials pay a later band at ten to one
+  (`UP_PAY`), little is bought in the farm but the band's last ranks and
+  the three tiers: the longest stretch with nothing new, the farm counted,
+  is about 40 minutes in the Knight's Beacon and Ziggurat against 30 on the
+  way up. Fewer drops needed (`TIER_BOSS` 1), or a drop from the tower's
+  elites as well, would shorten it; the tower's length would then have to
+  come from somewhere else.
+- A player who pushes on without farming plays a different curve; nothing
+  measures that yet.
+- The ranks past the last band need Ascended, which costs the Needle's own
+  boss drop, so they are bought after the Needle is cleared. The Needle's
+  own band (10 ranks a line) now lasts to about its clear: 60 to 64 ranks
+  are bought on the way up.
+- `balance.test.ts` counts the farm apart, and lets a boss farm run out
+  with a piece short of its tier (it did for the Knight's Ziggurat in about
+  one seed in ten before the retune; not measured since).
 
 The last tier (Ascended, the Needle's, which opens the ranks past every
 band) wears the piece's last look: it has no art of its own.
 
-## The bot's point orders are wrong for the rework, and the class gaps follow from them
+## The bot's point orders are rules of thumb, and forecasts disagree with some
 
-Found 2026-12-06 with the tuning suite (the rework's design, the bot, 6 seeds
-per class from each tower's door in `fixtures`). The bot spends points by a
-fixed order per tower (`ORDER` in `src/game/bot.ts`), chosen before the
-rework. Under the rework it is wrong in at least two towers, and that, not
-the game's numbers, is most of the class gap the balance runs show:
+The bot spends points by a fixed order per tower (`ORDER` in
+`src/game/bot.ts`). `npm run balance`, 2026-12-09, says where a forecast of
+one seed rates another split higher (splits are health/armor/power/speed in
+quarters):
 
-- **Knight, Ziggurat.** His order leans on armor and gives up power, so the
-  Weighing also cuts his gear's power by 25%: his power falls from about 500
-  in the Beacon to about 270. The fight probe (`tune.cjs probe`) shows him
-  taking 40 s to kill a Chained Mummy (her: 3.7 s), 24.5 s a Scarab (2.1 s),
-  16.5 s a Sun Priest (1.4 s, and priests have no armor). His XP a minute
-  stays at 16k from the Beacon (hers goes 22k to 97k); he reaches the Needle
-  at level 65 against her 108. Leaning on power and giving up armor instead:
-  6/6 cleared, 3.06 h instead of 4.42 h, XP a minute 51k instead of 15.6k,
-  level 79 instead of 65. Even spread 7.6 h; giving up speed never clears.
-- **Both classes, Needle.** Neither has a Needle order, so both fall back to
-  their first tower's. The Knight on power and speed (health, no armor
-  heavy) clears in 2.61 h instead of 4.67. The Spellwright's XP a minute is
-  flat from the Ziggurat (96.8k both); leaning on speed more than doubles it
-  (218k) but takes 9.1 h to clear instead of 5.0: fast levels and a fast
-  clear pull apart for her there, so XP a minute alone misjudges her.
+- Knight, Beacon F12: 1.2 rooms behind 2002. Ziggurat F8 and F12: 1.8 and
+  3.2 rooms behind 2101 (the bot gives up armor there; the forecast would
+  give up power). Needle F8 and F12: 2.3 behind 0022 and 2.0 behind 2002.
+- Spellwright, Beacon F12: 2.1 rooms behind 0031. Needle F12: 1.1 behind
+  2020.
 
-The cliff the Knight's Ziggurat sat on (Bash and Bulwark cooldowns a few
-percent shorter halved his time, longer did nothing; his base speed lower
-made him faster) belongs to the armor lean: his fights lasted 40 s, he
-survived them only by Bulwark (it blocked 65% of a Mummy's swings: it lifts
-after a block, so it blocks every second or third swing depending on
-cooldown against swing time), so a step in that ratio moved the whole
-tower. With power, fights are short and Bulwark blocks most of the few
-swings there are.
-
-Every tower, both classes (`leans`, hours to clear from the tower's door,
-the bot's lean against the best one): Spire Knight 2.43 against 2.27,
-Spellwright 2.16 against 2.05; Fangs 2.88 against 2.49 (even), 2.78 against
-2.33 (power, no armor); Beacon 2.95 against 1.96 (speed, no health), 3.01
-against 2.28 (speed, no armor); Ziggurat 4.42 against 0.71 (speed, no armor;
-see the entry below), 4.40 against 3.64 (power, no armor); Needle 4.67
-against 1.54 (speed, no power), 4.99 against 3.41 (even).
-
-The Bulwark lockout (a speed Knight blocking 95-98% of swings) is gone:
-speed now shortens cooldowns by the fourth root (`TEMPO_POWER` 0.25) and
-armor strengthens Bulwark and Shield Bash instead (`bulwarkArmor`,
-`bashArmor`). The leans above were measured before that.
-
-To do: `node scripts/tune.cjs leans --fixtures fx.json --from <tower>` for
-every tower, set `ORDER` from it, record new fixtures, then rerun the
-balance report and the outliers before tuning any game number. The
-meditating player (`meditate` lens) chooses its own points and should be
-judged the same way.
+Forecast depth is not the whole story (see "An even split of stat points is
+always close to the best one": offence also levels faster), so settle each
+with journeys, the bot playing the lean from the tower's door, before
+changing `ORDER`. The Knight's Ziggurat was settled that way on 2026-12-09
+(health up, armor given up). `scripts/tune.cjs leans` did this once and no
+longer runs (see the first entry).
 
 ## Where each resource runs short, and where it still piles up
+
+2026-12-10: gold no longer piles up in the last two towers. `BAND_GOLD`
+for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
+8.2 million for 1.5 and 5.6; Spellwright 4.6 and 11.0 for 3.2 and 7.8).
+The bands had been sized from what a climb pays, and the gold of the boss
+farm before each tower was carried in on top: the bot's next rank never
+once waited on gold in either tower, and the Knight ended the Needle with
+3.9 million and the Spellwright with 4.7. Gold spent of what each tower
+paid now (12 seeds, medians): Knight 58%, 98%, 86%, 100%, 99%; Spellwright
+55%, 101%, 94%, 94%, 99%. Held at each tower's end: Knight 32k, 42k, 169k,
+276k, 287k; Spellwright 41k, 25k, 91k, 506k, 346k. How much of a tower's
+time the bot's next rank waits on gold (alone, or with its material; 24
+seeds): Knight 8%, 9%, 41%, 19%, 12%; Spellwright 7%, 18%, 60%, 32%, 12%.
+Three things to know:
+
+- **Training gives way to gear when gold is short.** The bot buys ranks at
+  every gate and a training only when the gold for it is there, so with
+  gold short a training waits and the experience goes to levels first
+  (the Knight trains once less in the Needle). That is the likely reason
+  the Ziggurat came out about 40 minutes shorter for both (592 and 584
+  minutes for 636 and 623) with the same levels gained (7 and 9). The
+  Spellwright's Needle band is a little bigger (3.87 for 3.6) to keep her
+  Needle its length with less gold carried in.
+- **The Beacon is where gold is shortest**, above all for the Spellwright
+  (her next rank waits on gold 60% of the tower's time). It was so before
+  this change and its band was left alone.
+- **The Spire spends 55% to 58%** of what it pays, and the rest is spent
+  in the Fangs. Half of what is held comes from the boss farm after the
+  clear. Its band was left alone: a dearer one puts the first rank later
+  in the first minutes.
+
+After the Needle only the ranks past the last band take gold (they are
+priced from the Needle's band, so they are dearer now too). When the next
+set of towers comes, size its first band with the gold carried out of the
+Needle's farm counted in.
+
+2026-12-09: the pacing retune sized `MAT_YIELD` and `BAND_GOLD` for towers
+III to V again, from what the bot gathers at each tower's new length; the
+longer bands and `UP_PAY` at ten to one came after, with the band prices
+left as they were, but for the Beacon's: its commons' `MAT_YIELD` is about
+0.6 of what it was, since its enemies have twice the health now and fewer
+of them are killed on the way up (at the old prices its band was not
+bought out by the clear). Each band is bought out at 91% to 102% of the
+way to its tower's clear, so the materials are about right. What an
+earlier tower leaves over no longer buys much of a later band; the rift
+takes it (the bot feeds it 350 to 450 materials over the five towers when
+asked, for two warps). The tallies below (what stops each purchase, rares,
+boss drops) were not taken again: rerun them before acting on any.
 
 Measured 2026-12-07, after capstone rares (`CAP_RARES`), each rare monster's
 own rate (`RARE_EVERY`) and gold per class (`BAND_GOLD`): the bot plays all
@@ -255,13 +245,13 @@ waiting for a rank that will take it. What is left:
   She kills more of each rare monster than the Knight (Lockets 7 to 9 to his
   6 to 8, Sun Discs 11 to his 7), and her lines wait on materials, so a rare
   stops her at under 3% of gates after the Fangs. They are spent later (an
-  earlier tower's rare pays a later band at `UP_PAY` to one, and the ranks
+  earlier tower's rare pays a later band at `UP_PAY` to one, ten now, and the ranks
   past the last band take 21 Fallen Stars a class), but in the Beacon and
   the Ziggurat she has no reason to farm one. Rares are per monster, not per
   class; a per-class `CAP_RARES` would fix it.
 - **Wraith Lanterns pile up for the Spellwright in the Needle**: wraiths
-  hold its first two floors, about 13 Lanterns a climb-through, worth 4
-  Fallen Stars at 3 to 1.
+  hold its first two floors, about 13 Lanterns a climb-through, worth one
+  Fallen Star at ten to one: they are for the rift.
 - **Fallen Stars wait while gold holds the Knight back**: 11 dropped by the
   end of the farm, 8 spent; the next ones are for ranks 30, 35 and 40.
 - **The Knight's defense commons are not all spent** (Star Iron 54%, Grave
@@ -284,17 +274,97 @@ waiting for a rank that will take it. What is left:
 The bot moves on the moment it clears a tower and never farms on purpose;
 a player who farms will be ahead of all of this.
 
-## At 4x, all five towers fit in one night
+## The first set is over in a week of real play
 
-Found 2026-12-07, while sizing the endgame (`docs/specs/endgame.md`, Q1).
-The balance bot climbs the five towers in about 82 + 161 + 277 + 431 + 434
-minutes at 1x (the Knight's figures above), about 23 hours, so about 6
-hours at 4x. A tab left open keeps climbing in the background, so one
-night of idling at 4x (about 32 hours of 1x play) covers the whole climb.
-The bot never farms on purpose and a player is slower, but prestige 0's
-first goal may be shorter than intended for an idle player. Not a bug.
-`docs/specs/time-magic.md` makes 2x and 4x something bought, which changes
-this; check the towers' real time again once that is built.
+Measured 2026-12-09 with `scripts/calendar.cjs` (2 seeds a class, the rift
+fed), after the pacing retune made the towers about 35 game hours (they
+were 21 to 26). Days from the first session to the Needle's clear: at the
+game all day, 1.5 to 1.6 days (27 to 31 hours at the game); five check-ins
+a day with the tab open, 1.5 to 1.8 days; twice a day, 4 to 5 days; one
+sitting a day, 6 to 7 days, with the tab left open after or the game
+closed. Before the retune: 1.0 to 1.1, 1.4 to 1.5, 3 to 3.5 and 5 days.
+`docs/specs/pacing.md` (L2) asked for about 3 days for the engaged player
+and 10 to 14 for one sitting a day; the owner has said these five towers
+are the first of five sets, so the rest is to come from the set's final
+boss and what is farmed for it, not from longer towers.
+
+Also found with it:
+
+- **Things to buy in the Needle.** The Knight has about 22 in 11 to 14
+  game hours (2 or 3 levels, 2 trainings, 17 to 19 gear ranks) and the
+  Spellwright about 34 in 15 (4 levels, 2 or 3 trainings, 25 to 27 ranks),
+  against about 48 in the Spire's two hours. That is more than one an
+  hour (R2), but they bunch: see the next entry.
+- **The longest wait for one floor** is 0.5, 0.8, 1.5, 1.9 and 4.0 game
+  hours in the Knight's five towers and 0.4, 0.8, 1.6, 2.1 and 5.7 in the
+  Spellwright's (27% to 42% of the climb to the clear), under the spec's
+  six hours but only just in the Needle.
+- **The rift readies 2 to 4 warps in the whole set** (the starting one
+  counted): one in about a day for the engaged player, one in two days for
+  the casual one. For the player at the game the rest between feeds
+  (`WARP_REST`) is what holds it there, as meant; for the others it is what
+  is spare. Doubling or tripling `WARP_BAND_FILL` added no warp for anyone,
+  so the rift's numbers were left as they are.
+
+## The Needle still has gaps of three quarters of an hour
+
+`npm run balance`, 12 seeds a class, 2026-12-09: the longest stretch with
+no new floor, level or gear change is, on a typical seed, 44, 54 and 50
+game minutes in the Knight's last three towers (worst seeds 62, 76, 108)
+and 26, 33 and 44 in the Spellwright's (42, 63, 58). It was 86, 102 and 111
+for the Knight and up to 82 for her before the bands got longer and
+`UP_PAY` dearer; the line is 60 (`RULES.quietMinutes`) and no tower's
+typical seed is over it. The longest wait for a new floor is 2.4 to 5 game
+hours on a typical seed of the Ziggurat and the Needle (line 6).
+
+What is left follows from the count. The Needle has about 85 things to buy
+or reach in 15 hours (62 ranks, 12 floors, 4 levels, 3 trainings), one
+every 10 minutes, and with luck in when they land the longest gap is about
+that times the log of the count: 45 minutes. More ranks did not help (9
+and 12 a line in the last two bands, 16 seeds), nor cheaper first ranks
+(`BAND_RISE` 3.5: the dry spot moved from the tower's bottom to its top),
+nor flatter drops (`DROP_BOTTOM` 0.7 or 0.8). Two things would: purchases
+that land evenly rather than by luck, and the first third of the Needle,
+where one material's monster (the Star Herald, Star Iron, three of the
+Knight's seven lines) only appears from floor 5 and a rank comes every
+half hour. The owner does not want more levels (2026-12-09), so levels
+are not the lever.
+
+## The Knight's first ten minutes still have three-minute gaps
+
+2026-12-09: a line's first rank costs a quarter of its price
+(`FIRST_RANK_PRICE`, the rest of the first band pays for it), the first
+level 60 experience (`FIRST_LEVEL_XP`) and levels 2 to 4 two to four fifths
+of the curve (`XP_EASE_LEVELS`). A new climber at 1x, the bot buying at
+every gate, 4 seeds a class, before and after: purchases in the first ten
+minutes 2 or 3, now 5 (Knight) and 4 to 8 (Spellwright); the first gear
+rank at minute 8 to 14, now 3 to 5 (Knight) and 2.5 to 3 (Spellwright);
+the longest gap 4 to 7 minutes, now about 3 (Knight) and 2 to 3.5
+(Spellwright). The spec (R1) asks for a purchase every 90 seconds and no
+gap of 3 minutes. The Knight is short of it because his first climbs are
+slow: 8 or 9 climbs in ten minutes against her 9 to 12, each ending on
+floor 1 or 2 with about 100 experience and 100 gold a minute. His first
+floors' rewards, or how fast he kills there, are the levers left. The
+Spire now takes about 1.7 game hours (it was 2).
+
+Measured again 2026-12-10 on 24 seeds, the bot buying at every gate:
+
+| First ten minutes | Knight | Spellwright |
+| --- | --- | --- |
+| Gates with a purchase | 5 (least 4) | 6 (least 4) |
+| First gear rank | 4.1 min (worst 5.1) | 2.7 min (worst 4.6) |
+| Longest gap between purchases | 3.0 min (worst 4.3) | 2.5 min (worst 4.0) |
+| Gear ranks bought | 3 | 5 |
+
+There are ten things to buy in that time (two levels, a training, seven
+first ranks) and a gate every 80 to 130 seconds from the third minute, so
+a purchase every 90 seconds is out of the bot's reach whatever the prices:
+it buys only at the gate. A player can buy during a climb. A cheaper first
+rank (`FIRST_RANK_PRICE` 0.15, 125 gold for 208) brings the first rank to
+3.0 and 2.0 minutes and the Knight's ranks in ten minutes to 6, but the
+bot then buys them in bunches (her longest gap grows to 3.1 minutes), and
+the Knight's Spire leans harder on floor 11 (38% for 34%). Not kept. More
+drops low in a tower (`DROP_BOTTOM` 0.6) changed little.
 
 ## Luck does not speed the climb
 
@@ -308,54 +378,90 @@ fighting points. Wisdom, by contrast, takes 1 to 10% off. Figures in
 `docs/wisdom-luck.md`. Not a bug: luck pays as gold a minute. But a player
 told luck means "more gold and drops" may expect it to help them climb.
 
-## The Knight's Ziggurat leans on floors 8, 10 and 11
+## The Knight's best floor waits on a lucky climb
 
-Found 2026-12-06, when speed began shortening cooldowns less (`TEMPO_POWER`
-0.5 to 0.25), stat points began strengthening skills, the Needle's enemies
-began hitting 15% softer and the Knight's bot got even splits for the Beacon
-and the Needle. `npm run balance`, 12 seeds: on a typical seed one Ziggurat
-floor takes 42% of his climb (fail, line 40%; before the change 37%, with 5
-of 12 seeds past 40%); F10 is the worst (65% on one seed). His Ziggurat
-(216 min) is also barely longer than his Beacon (202). The Knight's bot
-splits for the Ziggurat (armor heavy, no power) predate the change.
+His Beacon stood at one floor for 43% of a typical climb (48 seeds; 29 of
+them at 40% or more, worst 81%; the line is 40%, `RULES.wallShare`). It is
+at 37% now (15 of 48, and 38% on the balance report's 12 seeds, worst
+45%), with no rule failing. The Spellwright's is 28%. The spec's line is
+30% (R3).
 
-Other effects (median minutes, before → after): Knight Spire 107 → 109,
-Fangs 156 → 150, Beacon 157 → 202, Ziggurat 262 → 216, Needle 292 → 426;
-Spellwright 113 → 107, 177 → 177, 200 → 251, 288 → 278, 355 → 378. The
-Needle clears on every seed for both. In the Needle the bot's even split
-leaves the Knight 6.6 rooms behind 1201 in forecasts (F12); played from the
-door on 4 seeds before the softening, armor-heavy splits were not faster.
+What it was, found with `node scripts/deaths.cjs` (where climbs end, by
+room and by what struck last), fixed 2026-12-09:
 
-## The Spellwright's Needle is a wall
+- **Visiting monsters.** A Lantern Wraith or a Spire Serpent hits at its
+  own tower's rate, half as much again a second as anything of the
+  Beacon's own, more with the Beacon's tuning on top. Wraiths on floors 8
+  and 9 ended 30% of his climbs; with them gone and the fights longer,
+  serpents on floors 3 and 4 ended 45%, and 70% of all his climbs fell on
+  those two floors, up to the clear. The Beacon has neither now.
+- **A tower that started far under him.** Its first floor is below the
+  Fangs' top, so he walked eight floors in twenty minutes and the tower
+  was its last four. It is flat now (`rise` under zero, twice the health),
+  with a way in (`open`).
 
-Since 2026-12-06 (speed shortens cooldowns less, the Needle's enemies hit
-15% softer) this is a warning, not a fail: a typical seed's worst floor is
-under 40%, but 5 of 12 seeds still spend 40%+ on floor 11 or 12, the worst
-92% on F12. Her Needle runs 229 to 421 minutes (p10 to p90).
+What did not move it, each on 48 seeds: the elites' and the boss's mending
+(his Rend stops it), a bigger band (`band.knight.size.2` 2.7 or 3.2: a
+shorter tower, the same 37%), softer hits (`power` 1.0: 38%), jellies only
+on the first two floors, six slopes.
 
-Found 2026-12-03, after tempering went. On a typical seed one floor of the
-Needle (10, 11 or 12) takes 42% of her climb (`npm run balance`, 12 seeds:
-fail, line 40%), and her Needle runs from 265 to 541 minutes (p10 to p90).
-On seed 1 (7919) it takes 644 minutes, 270 of them stuck at The Last Hall
-(F11, an elite room whose pool from F10 is only Star Heralds and Glass
-Shards), so `balance.test.ts` now allows the Needle 700 minutes instead of
-600. Moving the Needle's start does not fix it (at `baseDepth` 36 another
-seed takes 120 minutes, under the 150 floor), nor do Void Eyes in the F10+
-pool (seed 1: 720) or a Star Herald at power 1.0 (648). Put the ceiling
-back to 600 once the wall is gone.
+What is left is the class, measured 2026-12-10. On 96 seeds his Beacon
+is at 36% with 33 seeds at 40% or more (worst 90%); 12 seeds move the
+figure by about 4, 48 by about 3, so judge it on 96 (`npm run balance --
+--seeds 96 --class knight --sweep off --skills off --power off --rift off
+--boons off`).
 
-What was done on the way (same branch): stuns no longer hold an enemy still
-for good (`STUN_GUARD`; the Knight's all-speed split was out-climbing every
-spread build in the Needle by stun-locking with Shield Bash, and the
-Spellwright's speed-heavy Ziggurat leaned on Glacial Tomb the same way), and
-the Beacon and the Ziggurat start a depth lower (18, 27) so a new tower
-opens fast again. That leaves the Knight's Beacon (2.6 h) and Ziggurat
-(4.4 h) a little under their target hours, and the Knight's Beacon barely
-longer than his Fangs (157 against 156 min).
+- His climbs do spread wider than hers at the Beacon's door (300 forecast
+  climbs on one save: 2.2 rooms against 1.3, and he stands three rooms
+  further up), and about the same from an hour in (2.7 against 2.4).
+- No one source of luck is it. Room size (`ROOM_THREE_CHANCE` 0), the
+  enemies' health and power spreads, his hits' spread and heavy blows,
+  each switched off alone, leave the spread within 0.5 of where it was;
+  all of them off leave 2.0 of 2.2, and with venom, crits and parries off
+  too it is 0.8. It is many small lucks added up.
+- They weigh more on him because he lives by healing: Second Wind gives
+  back about half of what he takes, so what a room costs him is the small
+  difference between two big numbers, and a small swing in damage is a
+  big swing in how far he gets.
+- **The one thing that moved the figure**: less healing and more health.
+  Second Wind at 15% of health (2% a rank) for 35% (5%), half as much
+  health again (`class.knight.base.health` 255, `growth.health` 135) and
+  a Beacon band of 3.2 to keep the tower's length: 31%, 14 seeds of 96 at
+  40% or more, worst 53%, with the Spire, Fangs and Beacon as long as
+  now. Half the dose (25%, a fifth more health) gave 34% and 28 seeds.
+  Not done, by the owner's call (2026-12-10: leave the Knight as he
+  is): it is a change to what the Knight is, his last two towers would
+  need sizing again, and the point splits and the skill-point tables
+  would move. So 36% stands for his Beacon, under the report's 40% line
+  and over the spec's 30%.
+- Did nothing, each on 48 or 96 seeds: Second Wind firing sooner
+  (`secondwindBelow` 0.6: 37% on 96, though 33% on 48, which is how far
+  48 seeds can mislead), Second Wind coming back slower
+  (`secondwindRecharge` 0.5 with more health: 36%), shrugging off more
+  venom (`ironwillVenom` 0.85: 37%), no heavy blows, a smaller Fangs band
+  with a bigger Beacon band (34% to 39%, and the Fangs 27 minutes
+  longer). Armor losing no grip with depth (`HIT_GROWTH` 1) made it
+  worse, 45%: the boss became the wall.
 
-The bot's Spellwright Ziggurat spread (speed first, armor given up) is 8 to
-14 rooms behind 2:0:1:1 in forecasts, but a bot playing 2:0:1:1 climbed the
-Ziggurat slower (387 to 710 min against 149 to 305), so it was left as is.
+The other visitors were checked the same way (2026-12-10, 8 seeds a class
+in the Fangs, 6 in the Needle) and are left as they are:
+
+- **The Fangs' wraiths, floors 8 and 9.** They end 41% of the climbs that
+  end on those floors, for both classes, from a third of the pool: 1.2
+  times their share, against twice for the Beacon's serpents. The Fangs'
+  own monsters hit nearly as hard (a serpent at three quarters of a
+  wraith's rate, a Beacon crab at half). Where climbs end is spread from
+  floor 7 to 11, and the tower's biggest floor is 25% and 32% of a
+  typical climb. Its hardest room is its first elite room, The Pinch on
+  floor 7, where 21% and 23% of climbs end.
+- **The Needle's wraiths, floors 1 and 2.** They are nearly all that ends
+  a climb there (92 of 100 falls), but only 6% to 7% of climbs end on
+  those floors at all. The Needle's step is floor 5, where the Star
+  Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
+  end on floors 5 to 7. Its biggest floor is 32% and 33%.
+
+Still to look at with `deaths.cjs`: the walls on some seeds of the
+Spellwright's Spire (5 of 12 past 40%, worst 49%).
 
 ## An even split of stat points is always close to the best one
 
@@ -435,98 +541,59 @@ automatic spend. The same goes for a row of the skill tree with nothing chosen
 in it: a new row is not filled by itself, and the level bar, the log, the
 Plan build button and the gate card call it out instead.
 
-## The Knight's Spire leans on floor 9
+## The Spire is its last four floors, and floor 11 most of all
 
-Found 2026-12-02, after the top-of-tower ease made the Spire's last two floors
-gentler. On 60 seeds floor 9 takes a median 26% of the Knight's Spire (23%
-before) and 5 seeds spend 40% or more there (2 before); the Spellwright's
-floor 9 takes 21%. Floor 9 is where the pool turns to Bone Guards and Lantern
-Wraiths only.
+Measured 2026-12-10, 48 seeds a class (the entry before this one, from
+2026-12-02, had floor 9 as the Knight's lean; the numbers have moved
+since). Share of the time to the first clear, floor by floor:
 
-## Levels carry most of every tower
+| Class | 1 to 8 | 9 | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- |
+| Knight | 24% | 14% | 17% | 29% | 14% |
+| Spellwright | 23% | 14% | 13% | 32% | 17% |
 
-Found 2026-12-02 with the power check in `npm run balance` (forecast depth at
-each tower's top floor, then with the levels or the gear gained in that tower
-put back as they were on entry; first three seeds). Levels carry 64% of the
-Spire's progress for both classes and 74 to 76% of the Fangs'; gear 19 to
-31%. The line is 65%. The owner's aim is that stat points never make the other
-systems pointless, and that gear matters through its tier, not through lucky
-rarity: a climber keeping nothing above rare clears both towers on every seed,
-5 to 16% slower, which is as it should be.
+So a new player is on floor 9 after about 17 minutes and spends the next
+hour on four floors. The biggest floor of a typical seed is 34% (Knight)
+and 37% (Spellwright), with 12 and 20 seeds of 48 at 40% or more. Floor
+11 is the second elite room (the Antechamber): 21% and 18% of all climbs
+end there (`node scripts/deaths.cjs crooked`).
 
-Tempering (gold improving owned items a step at a time, up to epic) has
-since been removed; the figures below were measured with it.
+Tried, none kept: lighter elites (`ELITE_HP` 1.8 or 1.6, the Spire's
+`elite` 0.8) move the wait from floor 11 to the boss (floor 12 at 25% to
+28%; biggest floor 32% at best) and shorten a tower that is already under
+its two hours; a flatter Spire (`rise` -0.1 with more health) leaves the
+shares where they were. A fast start that slows is what every tower is
+meant to have (README, "Pacing"), and the Spire's shape is that, steeply.
+What would spread it is something to buy or reach that carries a climber
+through floors 9 to 12 a floor at a time: it is the same question as the
+engines (the entry below), not a dial of the tower.
 
-Tempering (gold improves an owned item a quality or rarity step at a time,
-up to epic) gave gold a use (57 to 91% of it spent in every tower, against 1
-to 22%) and shortened the waits for a new floor a little, but did not move
-these shares: levels 66 to 76%,
-gear 12 to 23% (30 seeds, power on 8). Climbers now enter the Fangs on
-tempered tier I gear, so the Fangs add less gear on top.
+## Levels carry most of the middle towers
 
-A retune on top of tempering reaches the shares (items 1.6x bigger, with
-TIER_SCALE [1.6, 3.52, 7.74, 17.03], a unique multiplier of 3.4 to keep the
-tier rule, points 0.6x for health, armor and power and 0.27 for speed;
-tempering 10/45/120): levels 45 to 61%, gear 31 to 53%, rare-only at most
-1.3x slower. It was not applied, for what it costs (30 seeds):
-- the waits for a new floor grow (Fangs median 54 to 67 minutes, against 35
-  to 43), because gear comes in finds and tempering steps rather than every
-  level;
-- the Spellwright's Fang Root (floor 11) stalls on 7 of 30 seeds, and a
-  typical seed of the pacing test's spends 42 to 46% of her Fangs on one
-  floor, which the test pins under 40%;
-- the early Spire goes 2 to 3 climbs quicker (floor 6 on climb 7 or 8,
-  against 10), under the pacing test's floor of 8;
-- with points smaller, putting every point in speed sits right at the line
-  of beating an even split for the Spellwright at Fangs F8 (speed points at
-  0.3 cross it; 0.27 stays 0.5 rooms under).
-Harder easing at the top of the towers (0.3 instead of 0.5) made the
-Spellwright's Fang Root worse, not better (11 of 30 seeds).
+The power check in `npm run balance` (forecast depth at each tower's top
+floor, then with the levels or the gear gained in that tower put back as
+they were on entry; first three seeds), 2026-12-09, levels and gear share
+by tower:
 
-Retuning all five towers toward the shares (2026-12-02, after towers III to
-V; about 30 settings, 6 to 12 seeds each, none applied). Baseline: levels carry
-62 to 94% of each tower. The levers move the shares as expected in the first
-towers: items 1.5x with a 2.0x tier step (unique multiplier 3.1 for the tier
-rule), health and armor points 0.6x, power 0.85x, speed 0.3, the Ziggurat and
-Needle one depth deeper: levels 53 to 72% in towers I to III, tower order kept
-(both classes 3.7 / 5.7 / 8.9 / 9.4 / 10.3 hours). What blocks it is the late
-towers' class balance, which rests on each tower's rule:
-- the Spellwright's Needle runs 1.5 to 2 hours longer than on main's numbers
-  and, keeping nothing above rare, 3 of 12 seeds do not clear it in 12 hours.
-  Her Needle build is speed and power from points, so smaller points cost her
-  there more than bigger gear gives; how fast she clears the Ziggurat (the
-  Weighing pays her lean) decides how many levels she brings, so the two move
-  together;
-- the Knight's Needle gets shorter (2.1 to 3.4 hours) as his armor-heavy gear
-  grows; making the usual hit grow faster against armor (`HIT_GROWTH` 1.09 to
-  1.10) lengthens his Ziggurat to 8 to 10 hours long before it touches his
-  Needle; less Glass Shard armor speeds his Needle up more than hers;
-- a per-class lever (the Spellwright's item kinds growing 5 to 15% faster per
-  tier) evens her Needle but speeds her Spire and Ziggurat.
-So the retune needs the late towers' class balance reworked with it (how
-each rule meets each class, and the Spellwright's late gear), not only the
-shared numbers. Echoes with no heal echo is not it: without Second Wind's
-echo the Knight's Needle got quicker, not slower.
+| Class | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| Knight | 45%, 25% | 70%, 20% | 75%, 22% | 66%, 40% | 37%, 52% |
+| Spellwright | 54%, 20% | 82%, 17% | 69%, 30% | 85%, 20% | 48%, 65% |
 
-## The classes take the later towers at different speeds
-
-Found 2026-12-02, with towers III to V and their rules. Bot-played, seeds 1
-to 4 (× 7919), median minutes to clear (Knight / Spellwright): Spire 114 /
-126, Fangs 156 / 206, Beacon 184 / 218, Ziggurat 271 / 190, Needle 268 /
-368. Both classes together take longer tower by tower (that is what the
-pacing test checks), but each class has a flat spot: the Knight takes about
-as long in the Needle as in the Ziggurat, and the Spellwright clears the
-Ziggurat faster than the Beacon, because her best lean under the Weighing
-(speed up, armor down) pays her more than his (armor up, power down) pays
-him. The Spellwright is also slower than the Knight everywhere but the
-Ziggurat; before the usual hit counted for more against armor past the
-second tower (`hitSize`), the gap was about 2x. In the Beacon the Brine
-Crab's armor and the Storm Jelly's poison cost her most (a measurement from
-before the rules: at crab armor [20, 2] her median dropped from about 245 to
-200 minutes). Luck between seeds is large in the late towers (one Needle
-climb took 48 minutes, another 549), so look at four or more seeds.
+The warning line is 65% for levels; the spec's aim (S1) is levels at most
+half and gear at least 30%, which only the Needle and the Spellwright's
+Beacon meet. Before the pacing retune gear carried 2% to 12% of the
+Knight's last three towers (bought during the boss farm before). Skills are
+not measured yet. Levers: `BAND_SIZE` up with enemies to match, and the
+growth a level gives down (not more levels: the owner wants them as often
+as they come now).
 
 ## The Needle's echoes lift every build more than they reshape it
+
+2026-12-09: echoes are at full strength now (`ECHO_SHARE` 1, was 0.5) and
+the Needle's enemies have 1.68 times the health and hit at 0.7 times the
+power, so its fights are long and skills decide them. The comparison below
+was not taken again.
 
 Found 2026-12-02, with the tower rules. Forecasts on bot-played saves (60
 climbs, depth in rooms, rule on / off): Spellwright Ward Page / Siphon Verse
@@ -560,50 +627,6 @@ it compounds with fury. It is a real lesson for the tower, but a player
 testing leans at the gate could read it as broken. The planner's forecast
 shows it before the climb.
 
-## Levels run past 100 by the last tower
-
-Found 2026-12-02, with towers III to V. Levels give only points, so they are
-one of the two engines that carry a climber up (gear tiers are the other, and
-can only step about 1.85x a tower). With experience growing more gently past
-the second tower (`REWARD_SOFTEN`), the bot is around level 50 to 65 at the
-Beacon's top, 65 to 125 at the Ziggurat's and 90 to 145 at the Needle's (it
-was 300 before that; a long tower brings more levels into the next one, which
-then goes faster). That is 20 to 35 levels a tower where the first two take about a dozen,
-and with flat points (225 health each) a late point means less. The skill
-tree is full by level 14, so nothing new arrives with those levels. If later
-levels should feel like events again, the lever is fewer, bigger points late
-(points that grow with level or tower), retuned with the pacing test.
-
-## Late towers can still go in lumps
-
-Found 2026-12-02. Over seeds 1 to 4, the biggest wait between first reaching
-one floor and the next is usually 25 to 45% of a later tower's climb, but one
-lucky climb can reach a floor early and make the next step look like a wall:
-the Spellwright on seeds 1 and 2 first reached the Needle's top floor at about
-40% of her climb, then took the rest to clear it, dying mostly on floors 6 to
-11, not to the Eclipse (2 of 79 climbs). The pacing test holds the median step
-under 45% and every step under 75% (with the tower rules one Needle climb
-came to 67%).
-
-`npm run balance`'s wall rule (a typical seed's biggest floor under 40%) fails
-for the late towers on main's own tuning. 24 seeds per class, seeds with 40%+
-of a tower on one floor (main's tuning / with this branch's changes, which
-leave towers III to V as tuned apart from tempering): Knight Ziggurat 9 / 11,
-Needle 16 / 14; Spellwright Ziggurat 11 / 13, Needle 11 / 20 (a typical seed
-40% / 54%). The Spellwright's Needle shifts with nothing that touches it: with
-tempering off as well it is 19 of 24, so her path through towers I and II
-moves which climbs of the Needle get lucky. Her floors 11 and 12 take about
-29% each either way. The progression test checks the first two towers only
-until this is settled.
-
-2026-12-07, with each room's luck drawn from the climb's seed (`roomSeed` in
-`run.ts`, for meditation): 16 seeds a class, towers III to V (96 climbs), the
-median biggest floor was 46.0% of a climb before and 45.5% after (Knight 57%
-and 56%, Spellwright 40% and 37%). The pacing test's 45% ceiling had been met
-only by its three seeds; it is 50% until this is fixed. Its tower II check
-takes five seeds now and holds the middle one under 42% (16 seeds, Knight:
-four at 40 to 41% before, two at 46 to 50% after, the rest under 37%).
-
 ## The ward bar in the room is always full
 
 Found 2026-12-03. The room draws the climber's ward as a bar whose top is a
@@ -613,3 +636,46 @@ Page 20% on entering a room (`mirrorWard`), Lifebind up to 30% (`lifebind`),
 and items add `roomWard` on top. `Bar` clamps, so the bar shows full until the
 ward is nearly gone and says little about how much is left. Its top should be
 the biggest ward the climber can have now, worked out from the same numbers.
+
+## Fury never builds against the Knight
+
+Found 2026-12-09. Shield Bash calms the enemy it hits (`e.calmed = e.age`
+in `moves.ts`), and the Knight bashes every few seconds, so `furyOf` stays
+near nothing for him however long the fight runs: `FURY_MAX` at 3 changed
+none of his tower times. Only the enrage at 40 seconds times him out. Fury
+is meant to be what makes a long fight costly and gives power and speed
+their worth to a climber built to last, and it does that for the
+Spellwright only. Tried and put back: a bash that calms only part of the
+fury (it made all-health win more, not less, while his hits were still a
+third of his health). With the last three towers hitting softer it could
+be tried again.
+
+## A rank in Ward Page is never worth a skill point
+
+`npm run balance`, 2026-12-09: a rank in Ward Page gains at most 0.2 rooms
+and 2% XP a minute at any of the ten checkpoints (its alterations, Mirror
+Page and Lifebind, are worth 0.6 to 2 rooms early). A rank in Ember Glyph,
+Frost Script or Storm Canto also forecasts a little worse than none at
+most checkpoints from the Ziggurat on (0.1 to 1.6 rooms, inside the
+forecast's error of 0.8). The spec (S6) wants a rank worth a third of an
+alteration; `wardRank` and the other `<name>Rank` numbers in
+`src/game/skills.ts` are the dials.
+
+## Speed does defence's job for the Knight
+
+Found 2026-12-09 (forecasts of an even split and each single-stat dump at
+the ten checkpoints, 30 climbs each, the bot's journey on the first seed).
+Putting every point in speed beats an even split for the Knight by 1.7 and
+1.4 rooms at the Needle's two checkpoints and sits within 0.3 rooms of it
+in the Fangs and at the Beacon's floor 8; every point in power is 2 to 5
+rooms behind every point in speed in the Needle. Speed shortens cooldowns
+(`tempo`, `TEMPO_POWER` 0.25), and the Knight's timed skills are his
+defence (Shield Bash's stun, Second Wind, Bulwark), so for him speed is
+hits and defence at once, and in the Needle echoes double it. The rule
+(no stat wins as a dump at more than half a class's checkpoints) holds at
+2 or 3 of 7, but at 15 climbs a split, as `splits.test.ts` played it,
+luck made it 4; the test plays 30 now. With `TEMPO_POWER` at 0.2 the
+speed dump wins nowhere (same forecasts, journeys played under it); it
+moves every tower's pace for both classes, so it wants the pacing retuned
+with it. An echo's stun at half length did not do it (speed won the
+Needle's floor 8 by more).

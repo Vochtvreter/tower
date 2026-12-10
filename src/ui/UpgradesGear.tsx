@@ -4,9 +4,9 @@
  * (every material, where it drops, what is held).
  */
 
-import { BAND_RANKS, CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
+import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tiersOf } from '../game/sim';
+import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, game, tipProps, ui, viewUpgrades } from '../store';
@@ -317,7 +317,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           const then = next ? lineFigure(c, line, next.rank) : null;
           const capped = rank >= prog.cap;
           // The band of ranks the next one falls in (the last one's, at the top of the tier).
-          const from = Math.floor(Math.max(0, capped ? rank - 1 : rank) / BAND_RANKS) * BAND_RANKS;
+          const { from, to } = stretchOf(capped ? rank : rank + 1);
           return (
             <section class="upg-card upg-gap8" key={line.id}>
               <div class="row upg-gap10">
@@ -344,11 +344,11 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 <span class="ml-auto">{capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}</span>
               </div>
               <div class="row upg-gap3">
-                {Array.from({ length: BAND_RANKS }, (_, i) => (
+                {Array.from({ length: to - from }, (_, i) => (
                   <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
                 <span class="dim fs15 upg-pipwhat">
-                  rank {from}–{from + BAND_RANKS}
+                  rank {from}–{to}
                   {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
               </div>

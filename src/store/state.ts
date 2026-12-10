@@ -145,6 +145,29 @@ const loaded = load();
 export const game: Game = { save: loaded.save ?? freshSave(), run: null };
 if (game.save.classId) enterTower(game);
 
+/**
+ * When the player was last seen and when the game last saved, by the wall
+ * clock. Kept beside the save (not in it: it changes with every save, and
+ * the save is copied and compared often), so a game that was closed knows
+ * how long it was gone and how long the climber had been alone already.
+ */
+export const STAMP_KEY = 'tower-seen-v1';
+export const presence = { seenAt: Date.now() };
+
+/** The stamp the last session left, or null (a first visit, a cleared browser, a reset). */
+function readStamp(): { savedAt: number; seenAt: number } | null {
+  try {
+    const o = JSON.parse(storage()?.getItem(STAMP_KEY) ?? 'null') as { savedAt?: unknown; seenAt?: unknown } | null;
+    if (!o || typeof o.savedAt !== 'number' || typeof o.seenAt !== 'number' || !Number.isFinite(o.savedAt) || !Number.isFinite(o.seenAt)) return null;
+    return { savedAt: o.savedAt, seenAt: Math.min(o.seenAt, o.savedAt) };
+  } catch {
+    return null;
+  }
+}
+
+/** The stamp as it was when this page loaded, if a save was loaded with it: how long the game was closed (store/away.ts pays for it once). */
+export const stampAtLoad = loaded.save ? readStamp() : null;
+
 /** The old save was retired at load (see `load`), which the player is told once. */
 export const retiredAtLoad = !!loaded.retired;
 /** The save was from before the rift (`RIFT_SINCE`): speed is earned now, which the player is told once. */

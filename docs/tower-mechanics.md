@@ -116,13 +116,13 @@ Alternatives:
 ## V. The Starless Needle: skills. Echoes
 
 The black glass echoes. Every skill on a timer fires a second time, a moment
-later, at half strength: half the damage, half the stun or slow, half the
-ward or heal. Passive skills, which never fire, do not echo, and neither do
+later, at full strength: the same damage, stun or slow, ward or heal
+again. Passive skills, which never fire, do not echo, and neither do
 skills that come with hits (Cleave, Storm Canto): echoing Cleave on top of
 the Knight's cooldown skills made the Needle a stroll for him.
 
 What it does to a build:
-- Skills are worth half as much again, so whatever brings them back sooner
+- Skills are worth twice as much, so whatever brings them back sooner
   is too: speed (through `tempo`), War Horn, Focus Orb, Quickened Ink, and
   the Ember Grimoire's spell power.
 - Most skill rows have one timed and one passive skill, so the Needle was
@@ -169,7 +169,7 @@ the balance bot all see them. The Spire has none.
   weighed down a lone lightest stat, which let "one stat up, the rest even"
   dodge the cost.
 - **Echoes (Needle).** Every skill on a cooldown echoes `ECHO_DELAY` (0.6 s)
-  later at `ECHO_SHARE` (half) strength; Bulwark's block echoes as a glass
+  later at `ECHO_SHARE` (full) strength; Bulwark's block echoes as a glass
   shield that halves the next hit. Cleave was meant to echo too, but on top
   of the Knight's many cooldown skills it made him clear the Needle in half
   the Spellwright's time, so skills that come with hits (Cleave, Storm Canto)

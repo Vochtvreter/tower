@@ -85,7 +85,7 @@ export function newCharacter(classId: ClassId): Character {
 
 /** A climber's rift as it starts: an empty gauge, `WARP_START` warps ready and no cravings yet (`topUpCravings` in rift.ts names them). */
 export function newRift(seed: number): Rift {
-  return { gauge: 0, warps: WARP_START, seed: seed >>> 0, cravings: [], running: null };
+  return { gauge: 0, warps: WARP_START, seed: seed >>> 0, cravings: [], resting: [], running: null };
 }
 
 /** A climber's rift seed, from the save's seed and the class, so each climber's cravings are its own. */

@@ -4,31 +4,47 @@
  * rule, and every earning (experience, gold, drops) goes through it.
  */
 
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS } from './data';
-import type { Character, Game } from './types';
-import { hero } from './character';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
+import type { Game, Save } from './types';
 import { rand } from './random';
 
 /**
  * Seconds away with full earnings, and seconds away when they reach nothing.
- * The climber's, so upgrades can lengthen it later.
+ * Both grow by `AWAY_TOWER_HOURS` for each tower the save has cleared.
  */
-export function awayWindow(_c: Character): { full: number; cap: number } {
-  const full = AWAY_FULL_HOURS * 3600;
-  return { full, cap: Math.max(full, AWAY_CAP_HOURS * 3600) };
+export function awayWindow(save: Save): { full: number; cap: number } {
+  const more = AWAY_TOWER_HOURS * TOWER_ORDER.filter((t) => save.towers[t]?.cleared).length;
+  const full = (AWAY_FULL_HOURS + more) * 3600;
+  return { full, cap: Math.max(full, (AWAY_CAP_HOURS + more) * 3600) };
 }
 
 /** The share of its earnings a climber keeps after `away` seconds alone: 1 up to the window's full, falling evenly to 0 at its cap. */
-export function rateAfter(c: Character, away: number): number {
-  const { full, cap } = awayWindow(c);
+export function rateAfter(save: Save, away: number): number {
+  const { full, cap } = awayWindow(save);
   if (away <= full) return 1;
   if (away >= cap) return 0;
   return 1 - (away - full) / (cap - full);
 }
 
+/**
+ * How many seconds of full earnings the stretch from `from` to `to` seconds
+ * away is worth: the rate summed over it. What an absence the game did not
+ * play through is paid by (`payAbsence` in absence.ts).
+ */
+export function earningSeconds(save: Save, from: number, to: number): number {
+  const { full, cap } = awayWindow(save);
+  // Seconds of full earnings in everything up to `t` seconds away.
+  const upTo = (t: number) => {
+    if (t <= full) return Math.max(0, t);
+    const into = Math.min(t, cap) - full;
+    return cap > full ? full + into - (into * into) / (2 * (cap - full)) : full;
+  };
+  return Math.max(0, upTo(to) - upTo(from));
+}
+
 /** The share of its earnings the climber keeps now. 1 while the player is there (`g.away` unset), as in forecasts and the bot. */
 export function earnRate(g: Game): number {
-  return g.away ? rateAfter(hero(g), g.away) : 1;
+  return g.away ? rateAfter(g.save, g.away) : 1;
 }
 
 /** Experience or gold earned, at the rate. */

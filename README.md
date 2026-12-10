@@ -138,13 +138,15 @@ you shop.
   with what the monsters drop. Each piece has two or three **lines**, one stat
   each (the Knight's blade has Edge for power, Balance for speed and Point for
   crit), and a line goes up a **rank** at a time for a material and some
-  gold. Ranks come in bands of five, one band per tower: the Spire's
-  materials pay for ranks 1 to 5, the Fangs' for 6 to 10, and so on, with
-  fifteen smaller ranks past the last band. A band opens with its tower. A
-  later tower's material pays for an earlier band one for one, and three of an
-  earlier tower's stand in for one of a later. Each line's last rank in a
-  band (5, 10, 15 and so on, up to 40) also takes one of that tower's rare
-  materials.
+  gold. Ranks come in bands, one band per tower: the Spire's materials pay
+  for ranks 1 to 5, the Fangs' for 6 to 10, and the longer towers have
+  longer bands of smaller ranks (six in the Beacon, eight in the Ziggurat,
+  ten in the Needle, so ranks 11 to 16, 17 to 24 and 25 to 34), with fifteen
+  smaller ranks past the last band. A band opens with its tower. A later
+  tower's material pays for an earlier band one for one; ten of an earlier
+  tower's stand in for one of a later, so what a tower leaves over is mostly
+  for the rift. Each line's last rank in a band (5, 10, 16, 24, 34, then
+  every fifth) also takes one of that tower's rare materials.
 - **Tiers.** Each piece has a **tier**, which is its look: the sword goes
   from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
   climber wears it. A piece's lines stop at the top of its tier's band (a
@@ -183,21 +185,30 @@ you shop.
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.
 - **Speed and the rift.** The game runs at 1x for free. 2x and 4x are
-  earned: on the Timewarp page a black hole craves a share of what you
-  carry, three things at a time. Mostly it asks for a dump of a big stack;
-  now and then it hungers for something you are short of (a target to farm),
-  or for gold. Each craving fed in full fills the gauge, and a full gauge
-  readies a **warp** in the hourglass (three can wait). Start one from the
-  top bar or the page: the game runs at 4x for 30 minutes, or switch to 2x
-  to make it last 90; 1x pauses it, and it burns only while the climb moves.
-  **Soothe** swaps the top craving for a share of your gold. Speed changes no outcome,
-  only how soon it comes: forecasts and meditation count in game time.
+  earned: on the Timewarp page a black hole craves what your gear can
+  spare, up to three things at a time. Spare is what you hold of a material
+  beyond what the ranks and tiers of its own tower still cost, so feeding
+  the rift never takes a rank away. Each craving fed fills the gauge by how
+  much of a band it was worth (an older tower's things count for less), and
+  its place then rests for a few hours of climbing, so the gauge fills at
+  most once in about twelve. A full gauge readies a **warp** in the
+  hourglass (three can wait). Start one from the top bar or the page: the
+  game runs at 4x for 30 minutes, or switch to 2x to make it last 90; 1x
+  pauses it, and it burns only while the climb moves. A warp is an
+  occasional treat, not the game's speed. Speed changes no outcome, only
+  how soon it comes: forecasts and meditation count in game time.
 - **Time away.** The climb goes on in a tab left open, but a climber left
   alone tires: for the first 2 hours away it earns in full, then less and
   less, and from 4 hours on it keeps climbing and earns nothing (experience,
-  gold and drops alike; new floors still count). Any input, or coming back
-  to the tab, sets the clock back. Back after 10 minutes or more, a notice
-  shows what the time away brought, and goes by itself after 10 seconds.
+  gold and drops alike; new floors still count). Both grow an hour for
+  every tower cleared, so with four towers down it is 6 hours and 8. Any
+  input, or coming back to the tab, sets the clock back. Back after 10
+  minutes or more, a notice shows what the time away brought, and goes by
+  itself after 10 seconds. **With the game closed** (or frozen by the
+  browser, or the computer asleep) the climber earns by the same rule: on
+  coming back it is paid what its climbs here bring for the time gone, as
+  if the tab had been open, but it reaches no new floor while the game is
+  not running, and a climber with auto-climb off earns nothing alone.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or
@@ -273,8 +284,8 @@ you shop.
     it is. The Character page marks what the scales do. Which lean works differs
     by class, and the wrong one is ruinous.
   - **Starless Needle, echoes.** Every skill on a cooldown fires again a
-    moment later at half strength (half the damage, stun, slow, ward or
-    heal), replayed in violet glass; Bulwark's block echoes as a glass shield
+    moment later at full strength (the same damage, stun, slow, ward or
+    heal again), replayed in violet glass; Bulwark's block echoes as a glass shield
     that halves the next hit.
 
   Rules are part of the simulation, so forecasts count them: the forecast in
@@ -323,24 +334,32 @@ you shop.
   starts by itself after a short wait unless "Climb again automatically" at
   the gate is switched off.
 
-**Pacing.** The first climbs end on floor 1. Levels and gear upgrades carry the
+**Pacing.** The first climbs end on floor 2. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
 fixed factor per floor up to a knee and more gently after it, and the last
 two floors of every tower grow more gently still, so the top of a tower is a
 slope and not a wall; elites deeper than depth 12 get a little lighter per
 floor too. Each tower takes longer than the one before:
 the balance bot (a sensible player, not a perfect one) clears the Spire in
-about two hours, the Fangs in three and a half, the Beacon in four, the
-Ziggurat in six and the Needle in seven, some twenty-two hours of climbing
-in all (these are the figures before the retune that follows the rework;
-see `ISSUES.md`). Past the second tower enemies and
-rewards both grow more gently per floor (`LATE_KNEE` in `src/game/data/enemies.ts`), so gear
-bands and levels can keep up. A new tower starts fast (it overlaps the
-top of the last one, so the first climb gets several floors in) before it
-slows again. The aim is the first tower within a few hours and all five over
-a few days of play that is not all active (`towerHours` in
-`src/game/progression.ts`; `npm run balance` warns when a tower falls outside
-it).
+about two hours, the Fangs in three, the Beacon in five, the
+Ziggurat in ten and the Needle in fifteen and a half, some thirty-five hours
+of climbing in all, about the same for both classes. Past the second tower
+enemies and rewards both grow more gently per floor (`LATE_KNEE` in
+`src/game/data/enemies.ts`), so gear bands and levels can keep up, and each
+tower has its own tuning on top (`TOWER_TUNE` in `src/game/data/towers.ts`):
+the last three hit softer than the plain curve would have them, and the
+Ziggurat's and the Needle's enemies have more health, so their fights are
+long enough for every stat to count. A new
+tower starts fast (the Fangs overlap the top of the tower before, and the
+Beacon's first two floors are eased, so the first climb gets a few floors
+in) before it slows again. The Beacon is flat from there: its enemies have
+twice the health and grow little from floor to floor, so every floor takes
+its share of the tower.
+The aim is the first tower in one sitting and all five over a week or so of
+play that is not all active (`towerHours` in `src/game/progression.ts`;
+`npm run balance` warns when a tower falls outside it, and
+`node scripts/calendar.cjs` counts the days).
+
 `src/game/balance.test.ts` pins all of this down.
 
 Progress is saved in the browser (`localStorage`); older saves are upgraded
@@ -348,10 +367,11 @@ when loaded. A save the game cannot read is never written over: it is kept as
 a backup and the game says so, and a save from a newer version is left alone
 until the page is reloaded. Only one tab plays at a time; another tab offers
 to take over. Settings has **Copy save** and **Load a save** for keeping
-progress safe or moving it to another browser. There is no offline progress
-yet: a tab in the background keeps climbing, and up to ten minutes away (a
-sleeping laptop) are made up for on return, quickly but without freezing the
-page.
+progress safe or moving it to another browser. A tab in the background keeps climbing, and up to ten minutes the page
+missed are made up for on return by playing them, quickly but without
+freezing the page. A longer gap (the game closed, a frozen tab, a sleeping
+laptop) is paid for as time away ("Time away" above); a small stamp beside
+the save says when the game last saved and last saw the player.
 
 ## Code map
 
@@ -367,4 +387,4 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Things left out on purpose: offline progress, a phone layout.
+Things left out on purpose: a phone layout.

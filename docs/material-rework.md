@@ -207,6 +207,10 @@ Each class has seven lines over three pieces:
 - **Five bands of five ranks.** Band *k* opens when tower *k* does and is paid
   in tower *k*'s material for the line's role, plus gold. Five bigger ranks
   rather than ten small ones keep the count of upgrades near today's.
+  (Since the pacing retune the long towers have longer bands, 6, 8 and 10
+  ranks in the last three: at five, a 10 or 15 hour tower had a rank every
+  half hour and then none. A rank there still comes far less often than in
+  the Spire. `BAND_RANKS`.)
 - **Sized per class.** Each class has its own band sizes and prices. A band
   costs about 90% of what that class gathers of its material on the way up
   through its tower (the classes kill at very different rates: the
@@ -217,7 +221,8 @@ Each class has seven lines over three pieces:
   the Needle's materials at rising prices: something to gather for after
   the climb is done.
 - **Materials cross bands:** a later tower's material pays earlier bands one
-  for one, and an earlier one pays later (open) bands three for one.
+  for one, and an earlier one pays later (open) bands at `UP_PAY` to one
+  (three at first; ten since the pacing retune, see `docs/specs/pacing.md`).
 
 ### Forms, rares and reforges
 

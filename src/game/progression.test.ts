@@ -43,8 +43,8 @@ const smooth = Array(12).fill(1 / 12);
 /** Journeys for every class, every tower, on a few seeds, that pass every rule unless changed. */
 function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
   return CLASS_IDS.flatMap((classId) =>
-    // Tower n takes 1.5 times as long as the one before, inside the pacing targets.
-    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.5 ** i * (1 + n / 50), smooth)) })),
+    // Tower n takes 1.7 times as long as the one before, inside the pacing targets.
+    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.7 ** i * (1 + n / 50), smooth)) })),
   );
 }
 
@@ -164,7 +164,7 @@ describe('progression', () => {
   // The full picture (more seeds, every split) is `npm run balance`; this keeps the rules held on a few seeds.
   // Fewer than five makes "a typical seed" one or two lucky climbs.
   // The first two towers, which these rules were set on. Towers III to V break the wall rule on main's own
-  // tuning (ISSUES.md, "Late towers can still go in lumps"); balance.test.ts pins them with wider limits.
+  // tuning (ISSUES.md, "The Knight's Beacon spends 41% of its climb on one floor"); balance.test.ts pins them with wider limits.
   it('every class climbs the first two towers on several seeds with no rule broken', () => {
     const towers = TOWER_ORDER.slice(0, 2);
     const journeys = CLASS_IDS.flatMap((classId) => [0, 1, 2, 3, 4].map((n) => playJourney(classId, journeySeed(n), towers)));
