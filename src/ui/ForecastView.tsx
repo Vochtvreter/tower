@@ -4,12 +4,13 @@
  */
 
 import { useRef } from 'preact/hooks';
+import { SUMMIT } from '../game/data';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { changeCount, game, openUpgrades, saveShown, tipProps, ui } from '../store';
 import { chores } from './chores';
-import { fmt } from './common';
+import { compact, fmt } from './common';
 import { Hold } from './Hold';
 
 type Tone = 'up' | 'down' | '';
@@ -27,15 +28,6 @@ export interface Reading {
   hint: string;
 }
 
-/** A large number to three figures: 20,349 as 20.3k. */
-function compact(n: number): string {
-  const a = Math.abs(Math.round(n));
-  if (a < 10000) return fmt(a);
-  if (a < 99950) return `${(a / 1000).toFixed(1)}k`;
-  if (a < 999500) return `${Math.round(a / 1000)}k`;
-  return `${(a / 1e6).toFixed(1)}M`;
-}
-
 function minutes(seconds: number): string {
   const s = Math.round(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -46,12 +38,14 @@ function signed(n: number, text: string): string {
 }
 
 /** Share of climbs that clear the tower, to the nearest 5%, never shown as 0 or 100 while it is neither. */
-function clearShare(f: Forecast): number {
+export function clearShare(f: Forecast): number {
   return Math.min(95, Math.max(5, Math.round((f.clears / f.climbs) * 20) * 5));
 }
 
 function reachText(f: Forecast): string {
-  if (f.clears === f.climbs) return `Clears with ${Math.round((f.depth - f.totalRooms) * 100)}% health`;
+  // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
+  if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
+  if (f.clears === f.climbs) return `Clears · ${Math.round((f.depth - f.totalRooms) * 100)}% health left`;
   if (f.clears > 0) return `Clears ${clearShare(f)}% of climbs`;
   const at = placeAt(f.towerId, f.depth);
   return `F${at.floor} · ${at.roomName} ${Math.round(at.done * 100)}%`;

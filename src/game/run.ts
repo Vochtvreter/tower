@@ -400,6 +400,9 @@ export function retreat(g: Game): boolean {
   return true;
 }
 
+/** How many times the usual wait at the gate an attempt's result is shown for, before auto-climb starts the next climb. */
+const ATTEMPT_GATE = 5;
+
 /** End the climb, pay the floor reward and return to the gate. */
 export function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
@@ -438,6 +441,9 @@ export function finishRun(g: Game, outcome: Outcome) {
   const next = run.backTo ?? run.towerId;
   if (next !== run.towerId) g.run = null;
   g.run = freshRun(g, next, result);
+  // The attempt's result is what the player came for: the gate waits longer on it before auto-climb goes on
+  // (it went on after the usual wait, and the result was gone before it was read: docs/ui-audit.md, A1).
+  if (final) setPhase(g.run, 'gate', T_GATE * ATTEMPT_GATE);
 }
 
 export function setPhase(run: Run, phase: Run['phase'], duration: number) {
@@ -480,7 +486,7 @@ export function enterRoom(g: Game, run: Run) {
   // The Ward Codex and Mirror Page put up a ward as the room begins.
   const roomWard = stats.fx.roomWard + (uses(hero(g), 'mirror') ? skillNumbers().mirrorWard : 0);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
-  pushLog(run, isAttempt(run) ? `${room.name}. ${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
+  pushLog(run, isAttempt(run) ? `${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
 }
 
 export function roomCleared(g: Game, run: Run, heal: boolean) {

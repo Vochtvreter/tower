@@ -249,7 +249,7 @@ describe('a climb', () => {
     // Floors passed on this climb count right away, but the climb is still measured against the old record.
     expect(floorsBeaten(g, 'crooked')).toBe(2);
     expect(g.run!.beatenBefore).toBe(0);
-    expect(g.run!.log.some((l) => l.text === 'New personal best: floor 1 beaten.')).toBe(true);
+    expect(g.run!.log.some((l) => l.text === 'New best: floor 2.')).toBe(true);
     retreat(g);
     expect(g.run!.result!.newBest).toBe(true);
     expect(g.run!.beatenBefore).toBe(2);

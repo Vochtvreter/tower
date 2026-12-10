@@ -7,9 +7,9 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../../game/data';
 import type { Run } from '../../game/types';
-import { hero } from '../../game/sim';
-import { game, setCamera, useFrame } from '../../store';
-import { Bar, SkillTile, fmt } from '../common';
+import { hero, isAttempt } from '../../game/sim';
+import { game, setCamera, tipProps, useFrame } from '../../store';
+import { Bar, SkillTile, compact } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 
@@ -20,23 +20,43 @@ export function highlightsOf(run: Run) {
 
 export function Feed({ run }: { run: Run }) {
   const highlights = highlightsOf(run);
+  const trophies = Object.values(run.trophies ?? {}).reduce((a, b) => a + b, 0);
   return (
-    <div class="climb-feed" aria-live="off">
-      <div class="feed-tally">
-        <span class="pix12 muted">This climb</span>
-        <span>
-          <Sprite name="coin" size={16} />
-          <b style={css({ color: '#ffe9a8' })}>+{fmt(run.gold)}</b>
-        </span>
-        <span>
-          <Sprite name="star" size={16} />
-          <b style={css({ color: '#c9f7a8' })}>+{fmt(run.xp)}</b>
-        </span>
-        <span>
-          <Sprite name="skull" size={16} />
-          <b>{run.kills}</b>
-        </span>
-      </div>
+    <div class={`climb-feed ${run.hunt ? 'hunting' : ''}`} aria-live="off">
+      {/* What the climb has brought. An attempt on the final boss pays nothing, so it has no tallies; a hunt says that it is one and counts its trophies in place of its kills (four tallies do not fit). */}
+      {isAttempt(run) ? (
+        <div class="feed-tally">
+          <span class="pix12 muted">Attempt {hero(game).towers[run.towerId]?.attempts ?? 1}</span>
+        </div>
+      ) : (
+        <div class="feed-tally">
+          {run.hunt && (
+            <span class="pix12 hunt-tag" {...tipProps('A hunt', 'This climb seeks out the tainted. Each leaves a trophy for the perks of the Hunt; ordinary kills drop no common materials.')}>
+              Hunt
+            </span>
+          )}
+          <span class={run.hunt ? '' : 'first'} {...tipProps('Gold', 'Gold this climb has earned so far.')}>
+            <Sprite name="coin" size={16} />
+            <b style={css({ color: '#ffe9a8' })}>+{compact(run.gold)}</b>
+          </span>
+          <span {...tipProps('Experience', 'Experience this climb has earned so far.')}>
+            <Sprite name="star" size={16} />
+            <b style={css({ color: '#c9f7a8' })}>+{compact(run.xp)}</b>
+          </span>
+          {!run.hunt && (
+            <span {...tipProps('Kills', 'Enemies defeated this climb.')}>
+              <Sprite name="skull" size={16} />
+              <b>{run.kills}</b>
+            </span>
+          )}
+          {run.hunt && (
+            <span {...tipProps('Trophies', 'Trophies this hunt has taken from the tainted.')}>
+              <Sprite name="grave" size={16} />
+              <b style={css({ color: '#d9b3ff' })}>{trophies}</b>
+            </span>
+          )}
+        </div>
+      )}
       {highlights.length > 0 ? (
         highlights.map((line) => (
           <div key={line.id} class={`feed-line log-${line.tone}`}>

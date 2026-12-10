@@ -4,12 +4,12 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, statText } from '../game/data';
+import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
-import { act, game, tipProps, ui, viewUpgrades } from '../store';
+import { act, game, go, tipProps, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, fmt } from './common';
 import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
@@ -43,6 +43,11 @@ function droppedBy(mat: string): string[] {
   return Object.entries(DROPS)
     .filter(([, drops]) => drops.includes(mat))
     .map(([type]) => ENEMIES[type]?.name ?? type);
+}
+
+/** The tower a material drops in, by name. */
+function towerOf(mat: string): string {
+  return TOWERS[matInfo(mat)?.towerId ?? '']?.name ?? 'a tower';
 }
 
 /** A piece's name and its word in a sentence. */
@@ -107,7 +112,7 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const can = canPay(c, next.band, line.role);
   const rareCan = canPay(c, next.band, 'rare');
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' three for one.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' ${UP_PAY} for one. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
       <MatIcon mat={next.mat} size={24} />
       <span class={can < next.n ? 'short' : ''}>
         {fmt(can)}/{fmt(next.n)}
@@ -226,7 +231,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">
-          <span class="fs20">
+          <span class="fs20" {...tipProps('Tiers', `A tier is a look, in the room too. Its lines stop at the tier's top rank: the boss drops of the tower whose band comes next raise the ${def.short} and open more. Pick a tier to see it.`)}>
             <span class="dim">Tier</span> {name(prog.tier)}
           </span>
           <div class="upg-looks">
@@ -253,9 +258,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
             <span class="dim fs15 nowrap">{prog.text}</span>
           </div>
-          <span class="dim fs15">
-            A tier is a look, in the room too. Its lines stop at the tier's top rank: the boss drops of the tower whose band comes next raise the {def.short} and open more. Pick a tier to see it.
-          </span>
         </div>
       </section>
       <div class="upg-col upg-gap10 upg-min0">
@@ -264,15 +266,23 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           {mats.map((m) => {
             const info = matInfo(m);
             return (
-              <span key={m} class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}>
+              // Where it drops is the next question after a cost that is short: the tower is named, and a click goes to the Towers screen (docs/ui-audit.md, A3).
+              <button
+                type="button"
+                key={m}
+                class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
+                data-track="mat-source"
+                onClick={() => info?.towerId !== here && go('towers')}
+                {...tipProps(MAT_NAME[m] ?? m, `Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
+              >
                 <MatIcon mat={m} size={30} />
                 <span class="upg-col upg-min0">
                   <span class="fs19">
                     {fmt(c.mats[m] ?? 0)} <span class="dim fs16">{MAT_NAME[m]}</span>
                   </span>
-                  <span class="dim fs14 clip">{droppedBy(m).join(', ')}</span>
+                  <span class="dim fs14 clip">{info?.towerId === here ? 'drops here' : towerOf(m)}</span>
                 </span>
-              </span>
+              </button>
             );
           })}
           <span class="row upg-gap6 fs19 ml-auto">
@@ -364,7 +374,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
 
 const RARITY: Record<'common' | 'rare' | 'boss', [name: string, color: string]> = { common: ['Common', '#b9b3d9'], rare: ['Rare', '#c9a7ff'], boss: ['Boss', '#ffb84a'] };
 const rarityOf = (kind: MatKind): 'common' | 'rare' | 'boss' => (kind === 'rare' || kind === 'boss' ? kind : 'common');
-const PER_PAGE = 11;
 
 function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   const b = u.bag;
@@ -383,9 +392,10 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   let list = all.filter((m) => (!q || m.name.toLowerCase().includes(q) || m.by.toLowerCase().includes(q)) && (b.tower === 'all' || m.towerId === b.tower) && (b.kind === 'all' || m.rarity === b.kind) && (!b.used || m.used) && (!b.held || m.held > 0));
   const byName = (x: { name: string }, y: { name: string }) => x.name.localeCompare(y.name);
   list = [...list].sort(b.sort === 'name' ? byName : b.sort === 'held' ? (x, y) => y.held - x.held || byName(x, y) : (x, y) => TOWER_ORDER.indexOf(x.towerId) - TOWER_ORDER.indexOf(y.towerId));
-  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-  const page = Math.min(b.page, pages - 1);
-  const rows = list.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+  // One scrolling list (docs/ui-audit.md, I5). The materials of towers not climbed yet wait until one is asked for: by its tower, or by name.
+  const asked = !!q || b.tower !== 'all';
+  const rows = asked ? list : list.filter((m) => m.found);
+  const hidden = list.length - rows.length;
   const set = (change: Partial<UpgradesView['bag']>) => viewUpgrades((v) => Object.assign(v.bag, change, { page: 0 }));
   return (
     <div class="upg-bag">
@@ -435,7 +445,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
         <div class="row upg-gap10">
           <h2 class="upg-h">Material bag</h2>
           <span class="dim fs16">
-            {list.length} of {all.length} materials
+            {rows.length} of {all.length} materials
           </span>
           <span class="row ml-auto" role="group" aria-label="Sort by">
             <span class="dim fs15 upg-mr8">Sort</span>
@@ -486,15 +496,11 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
           ))}
         </div>
         {list.length === 0 && <span class="dim fs17 upg-empty">No material matches these filters.</span>}
-        <div class="row upg-gap10 upg-pager">
-          <span class="dim fs16">{list.length ? `${page * PER_PAGE + 1}–${Math.min(list.length, page * PER_PAGE + PER_PAGE)} of ${list.length}` : '0 of 0'}</span>
-          <button type="button" class={`upg-btn ${page > 0 ? '' : 'off'}`} disabled={page <= 0} onClick={() => viewUpgrades((v) => (v.bag.page = Math.max(0, page - 1)))}>
-            Previous
-          </button>
-          <button type="button" class={`upg-btn ${page < pages - 1 ? '' : 'off'}`} disabled={page >= pages - 1} onClick={() => viewUpgrades((v) => (v.bag.page = Math.min(pages - 1, page + 1)))}>
-            Next
-          </button>
-        </div>
+        {hidden > 0 && (
+          <span class="dim fs15 upg-pager">
+            {hidden} more in towers you have not climbed yet. Pick a tower on the left to see them.
+          </span>
+        )}
       </section>
     </div>
   );

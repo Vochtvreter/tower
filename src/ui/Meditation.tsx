@@ -46,7 +46,7 @@ import {
 import type { Answer, Kept, Logged, Meditation, OnPath, PlanKind, Planning, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
 import { addPainter } from '../render/loop';
-import { game, tipProps, ui } from '../store';
+import { act, game, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
 import { css } from './css';
 import knGhost from './meditation/kn-ghost.png';
@@ -847,7 +847,11 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const counts = new Map<WeighKind, number>();
   for (const r of rows) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
   const show = u.show !== 'all' && counts.has(u.show) ? u.show : 'all';
-  const sorted = sortRows(show === 'all' ? rows : rows.filter((r) => r.kind === show), u.sort);
+  const ordered = sortRows(show === 'all' ? rows : rows.filter((r) => r.kind === show), u.sort);
+  // The rows surely too small to matter fold into one line under the rest: the answer is the rows above them (docs/ui-audit.md, B13).
+  const flatRow = (r: (typeof ordered)[number]) => !r.bought && r.wait !== null && !r.better && !r.unsure && r.gain >= -2 * r.error;
+  const folded = u.flat ? 0 : ordered.filter(flatRow).length;
+  const sorted = folded > 1 ? ordered.filter((r) => !flatRow(r)) : ordered;
   const live = rows.filter((r) => !r.bought && r.wait !== null);
   const maxGain = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.gain));
   const bestWorth = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.worth));
@@ -968,7 +972,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                     {r.bought ? (
                       <span />
                     ) : r.wait === null ? (
-                      <span class="med-wait never">needs {r.need}</span>
+                      <span class="med-wait never">{r.need}</span>
                     ) : r.wait <= 0 ? (
                       <span class="med-wait now">
                         <i class="clock" />
@@ -985,6 +989,19 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   </button>
                 );
               })}
+              {folded > 1 && (
+                <button type="button" class="med-lrow med-fold" data-track="med-unfold" onClick={() => act(() => { if (ui.meditation) ui.meditation.flat = true; })}>
+                  <span class="n" />
+                  <span />
+                  <span class="what med-dim">{folded} more</span>
+                  <span class="med-imp">
+                    <b class="med-luck">no significant impact</b>
+                  </span>
+                  <span />
+                  <span />
+                  <span class="med-act">Show</span>
+                </button>
+              )}
             </div>
             <div class="med-foot">
               <span class="med-dim">

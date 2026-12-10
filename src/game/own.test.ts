@@ -1,9 +1,9 @@
 /** Progress is each climber's own (docs/specs/character-progress.md): gold, towers, hunts and where it stands; the account record; and old saves that held them once for all. */
 
 import { describe, expect, it } from 'vitest';
-import { SUMMIT, TOWERS, TOWER_ORDER, trainCost } from './data';
-import { OWN_SINCE, SAVE_VERSION, awayWindow, bandsOpen, beginClimb, chooseClass, clearedBy, enterTower, hero, huntProblem, migrateSave, newGame, newSave, noteCleared, setHunt, step, towerOpen, train } from './sim';
-import type { Game } from './types';
+import { GEAR_LINES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, trainCost } from './data';
+import { OWN_SINCE, SAVE_VERSION, awayWindow, bandTop, bandsOpen, beginClimb, chooseClass, clearedBy, enterTower, hero, huntProblem, migrateSave, newGame, newSave, noteCleared, setHunt, step, towerOpen, train } from './sim';
+import type { Character, ClassId, ClimbRecord, Game } from './types';
 import { sharedSave } from '../testSaves';
 
 const [FIRST, SECOND] = TOWER_ORDER;
@@ -100,7 +100,11 @@ describe('the account record', () => {
   });
 });
 
-describe('a save from before progress was each climber\'s own', () => {
+/** A climb as the history keeps it. */
+const climbed = (classId: ClassId, towerId: string, floor: number, outcome: ClimbRecord['outcome'] = 'fell'): ClimbRecord => ({ n: 1, classId, towerId, level: 2, outcome, depth: floor * 2, floor, roomName: 'Hall', foe: null, time: 60, gold: 5, xp: 5, kills: 3, newBest: false, build: '' });
+const FIRST_TOP = TOWERS[FIRST].floors.length;
+
+describe('sharing out an old save', () => {
   /** An old save: the knight played to the second tower, with gold, a hunt and firsts held once for the save. */
   function old(played: (save: ReturnType<typeof newSave>) => void = () => {}) {
     const save = newSave(11);
@@ -113,12 +117,14 @@ describe('a save from before progress was each climber\'s own', () => {
     k.towers[SECOND] = { best: 3, cleared: false, lastDeath: null };
     k.hunt = { [FIRST]: true };
     k.firsts = ['cleared', 'elite'];
+    save.climbs.push(climbed('knight', FIRST, FIRST_TOP, 'cleared'), climbed('knight', SECOND, 3));
     played(save);
     return sharedSave(save, OWN_SINCE - 1);
   }
 
-  it('gives the climber that was played all of it and leaves one never played fresh', () => {
-    const raw = old();
+  it('gives the only climber that was played all of it and leaves one never played fresh', () => {
+    // Even with nothing of its own to show for the clear: nobody else can account for it.
+    const raw = old((save) => (save.climbs = []));
     expect(raw.gold).toBe(4321);
     expect(raw.chars.knight.gold).toBeUndefined();
     const read = migrateSave(raw)!;
@@ -142,18 +148,71 @@ describe('a save from before progress was each climber\'s own', () => {
     expect(migrateSave(JSON.parse(JSON.stringify(read)))).toEqual(read);
   });
 
-  it('gives every climber that was played its own copy', () => {
-    const read = migrateSave(old((save) => (save.chars.spellwright.level = 4)))!;
+  it('a second climber keeps only what its own climbs show, and none of the gold', () => {
+    const read = migrateSave(old((save) => {
+      save.chars.spellwright.level = 4;
+      save.climbs.push(climbed('spellwright', FIRST, 4), climbed('spellwright', FIRST, 6));
+    }))!;
     const { knight, spellwright } = read.chars;
-    expect(spellwright.gold).toBe(4321);
-    expect(spellwright.towers).toEqual(knight.towers);
-    expect(spellwright.towers).not.toBe(knight.towers);
-    expect(spellwright.towers[FIRST]).not.toBe(knight.towers[FIRST]);
-    expect(read.cleared).toEqual({ [FIRST]: ['knight', 'spellwright'] });
-    // From here on they part ways.
-    spellwright.gold -= 1000;
-    spellwright.towers[SECOND].best = 5;
+    expect(spellwright.gold).toBe(0);
+    expect(spellwright.towers[FIRST]).toEqual({ best: 6, cleared: false, lastDeath: null });
+    expect(spellwright.towers[SECOND].best).toBe(0);
+    expect(spellwright.towerId).toBe(FIRST);
     expect(knight.gold).toBe(4321);
+    expect(knight.towers[FIRST].cleared).toBe(true);
     expect(knight.towers[SECOND].best).toBe(3);
+    expect(read.cleared).toEqual({ [FIRST]: ['knight'] });
+    expect(migrateSave(JSON.parse(JSON.stringify(read)))).toEqual(read);
+  });
+
+  it('reads a clear from a climb, a boss drop, a raised piece, or anything of the tower after', () => {
+    const proofs: ((c: Character, save: ReturnType<typeof newSave>) => void)[] = [
+      (_, save) => save.climbs.push(climbed('spellwright', FIRST, TOWERS[FIRST].floors.length, 'cleared')),
+      (c) => (c.mats[TOWER_MATS[FIRST].boss] = 1),
+      (c) => (c.tiers.weapon = 1),
+      (c) => (c.mats[TOWER_MATS[SECOND].offense] = 2),
+      (c) => (c.ranks[GEAR_LINES.spellwright[0].id] = bandTop(1) + 1),
+      (_, save) => save.climbs.push(climbed('spellwright', SECOND, 2)),
+    ];
+    for (const [i, proof] of proofs.entries()) {
+      const read = migrateSave(old((save) => proof(save.chars.spellwright, save)))!;
+      const { knight, spellwright } = read.chars;
+      expect(spellwright.towers[FIRST], `proof ${i}`).toEqual({ best: TOWERS[FIRST].floors.length, cleared: true, lastDeath: null });
+      expect(spellwright.gold).toBe(0);
+      // The knight, being played, keeps what the save held: both cleared it.
+      expect(knight.towers[FIRST].cleared).toBe(true);
+      expect(knight.towers[SECOND].best).toBe(3);
+      expect(read.cleared).toEqual({ [FIRST]: ['knight', 'spellwright'] });
+      // Each has its own copy.
+      expect(spellwright.towers[FIRST]).not.toBe(knight.towers[FIRST]);
+    }
+  });
+
+  it('never gives a climber more than the save held', () => {
+    const read = migrateSave(old((save) => (save.chars.spellwright.mats[TOWER_MATS[TOWER_ORDER[3]].boss] = 1)))!;
+    const { spellwright } = read.chars;
+    expect(spellwright.towers[FIRST].cleared).toBe(true);
+    expect(spellwright.towers[SECOND]).toEqual({ best: 3, cleared: false, lastDeath: null });
+    expect(spellwright.towers[TOWER_ORDER[2]].best).toBe(0);
+    expect(read.cleared[SECOND]).toBeUndefined();
+  });
+
+  it('while another climber is played, the one who earned it keeps its towers and the played one the rest', () => {
+    const read = migrateSave(old((save) => {
+      save.classId = 'spellwright';
+      // `old` builds the shared part from the climber being played: hand the spellwright what the save held.
+      Object.assign(save.chars.spellwright, { gold: 4321, towerId: SECOND, towers: JSON.parse(JSON.stringify(save.chars.knight.towers)) });
+      save.chars.knight.mats[TOWER_MATS[FIRST].boss] = 3;
+    }))!;
+    const { knight, spellwright } = read.chars;
+    expect(knight.towers[FIRST].cleared).toBe(true);
+    expect(knight.towers[SECOND].best).toBe(3);
+    expect(knight.towerId).toBe(SECOND);
+    expect(knight.gold).toBe(0);
+    // Nothing shows the spellwright entered a tower: it keeps the gold and only what nobody accounts for (nothing here).
+    expect(spellwright.gold).toBe(4321);
+    expect(spellwright.towers[FIRST].cleared).toBe(false);
+    expect(spellwright.towerId).toBe(FIRST);
+    expect(read.cleared).toEqual({ [FIRST]: ['knight'] });
   });
 });

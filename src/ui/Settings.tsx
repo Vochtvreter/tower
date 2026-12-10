@@ -25,9 +25,9 @@ interface ChoiceProps<K extends keyof Settings> {
 function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoiceProps<K>) {
   return (
     <div class="setting">
-      <div class="setting-text">
+      {/* What it does is in the tip: seven switches fit one screen without their paragraphs (docs/ui-audit.md, B5). */}
+      <div class="setting-text" tabIndex={0} {...tipProps(title, hint)}>
         <h2 id={`setting-${id}`}>{title}</h2>
-        <div class="muted">{hint}</div>
       </div>
       <div class="seg" role="group" aria-labelledby={`setting-${id}`}>
         {options.map((option) => (
@@ -45,9 +45,9 @@ function Slider({ id, title, hint, off }: { id: 'musicVolume'; title: string; hi
   const value = settings[id];
   return (
     <div class={`setting ${off ? 'off' : ''}`}>
-      <div class="setting-text">
+      {/* What it does is in the tip: seven switches fit one screen without their paragraphs (docs/ui-audit.md, B5). */}
+      <div class="setting-text" tabIndex={0} {...tipProps(title, hint)}>
         <h2 id={`setting-${id}`}>{title}</h2>
-        <div class="muted">{hint}</div>
       </div>
       <div class="slider">
         <input
@@ -88,8 +88,7 @@ function Progress() {
   return (
     <div class="setting progress">
       <div class="setting-text">
-        <h2 id="setting-progress">Your progress</h2>
-        <div class="muted">Copy it to keep it safe or to move it to another browser.</div>
+        <h2 id="setting-progress" tabIndex={0} {...tipProps('Your progress', 'Copy it to keep it safe or to move it to another browser.')}>Your progress</h2>
       </div>
       <div class="setting-actions" role="group" aria-labelledby="setting-progress">
         <CopyButton
@@ -136,8 +135,8 @@ function Usage() {
     <div class="setting progress">
       <div class="setting-text">
         <h2 id="setting-usage">Usage data</h2>
-        <div class="muted">
-          Which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. Anonymous: a random id for this browser, no typed text, no names.
+        <div class="muted" tabIndex={0} {...tipProps('Usage data', "Which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. Anonymous: a random id for this browser, no typed text, no names. Copy usage log copies what this browser has kept.")}>
+          Anonymous: what is used and how climbs go.
         </div>
       </div>
       <div class="setting-actions">
@@ -148,7 +147,7 @@ function Usage() {
             </button>
           ))}
         </div>
-        <CopyButton label="Copy log" text={usageLogText} />
+        <CopyButton label="Copy usage log" text={usageLogText} />
       </div>
     </div>
   );
@@ -161,7 +160,7 @@ function Climber() {
     <div class="setting">
       <div class="setting-text">
         <h2 id="setting-climber">Climber</h2>
-        <div class="muted">{ui.confirmReset ? 'Erase every climber, their gear and every tower cleared? This cannot be undone.' : 'Climb with the other class (each keeps its own levels and build), or erase all progress and start again.'}</div>
+        {ui.confirmReset && <div class="muted">Erase every climber, their gear and every tower cleared? This cannot be undone.</div>}
       </div>
       <div class="setting-actions" role="group" aria-labelledby="setting-climber">
         {ui.confirmReset ? (
@@ -175,7 +174,7 @@ function Climber() {
           </>
         ) : (
           <>
-            <button type="button" class="btn small" onClick={() => go('class')}>
+            <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with the other class. Each keeps its own levels and build.')}>
               Change class
             </button>
             <button type="button" class="btn small" onClick={() => act(() => { ui.confirmReset = true; })}>
@@ -240,9 +239,9 @@ export function SettingsWindow() {
         <Choice
           id="defaultView"
           title="Default view"
-          hint="The view a climb opens on until you pick one with the Tower and Room buttons. After that the camera stays where you put it, at the gate too."
+          hint="The view a climb opens on until you pick one with the Map and Room buttons. After that the camera stays where you put it, at the gate too."
           options={[
-            { value: 'tower', label: 'Tower' },
+            { value: 'tower', label: 'Map' },
             { value: 'room', label: 'Room' },
           ]}
         />

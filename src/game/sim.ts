@@ -160,7 +160,7 @@ export function step(g: Game, dt: number) {
         run.lastStand = false;
         const progress = hero(g).towers[run.towerId];
         progress.best = Math.max(progress.best, run.floor + 1);
-        if (run.floor === run.beatenBefore + 1) pushLog(run, `New personal best: floor ${run.floor} beaten.`, 'gold');
+        if (run.floor === run.beatenBefore + 1) pushLog(run, `New best: floor ${run.floor + 1}.`, 'gold');
         enterRoom(g, run);
       }
       break;

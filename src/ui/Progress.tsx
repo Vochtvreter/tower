@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { T_GATE, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Forecast } from '../game/forecast';
-import { climbsOf, floorsBeaten, hero } from '../game/sim';
+import { climbsOf, floorsBeaten, hero, isAttempt } from '../game/sim';
 import type { ClimbRecord } from '../game/types';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { act, changeCount, game, saveShown, tipProps, ui } from '../store';
@@ -80,7 +80,8 @@ function climbText(r: ClimbRecord): string {
 
 /** The tower whose climbs are shown: the one picked, else where the climber stands. */
 function shownTower(): string {
-  const here = game.run?.towerId ?? hero(game).towerId;
+  // An attempt on the final boss is not a climb and has no floors to chart: the tower the climber came from stays shown.
+  const here = (isAttempt(game.run) ? game.run?.backTo : undefined) ?? game.run?.towerId ?? hero(game).towerId;
   return ui.progressTower && TOWERS[ui.progressTower] ? ui.progressTower : here;
 }
 
@@ -377,8 +378,9 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
           </button>
         ))}
       </div>
-      <ChartBox towerId={towerId} metric={metric} all={all} count={count} forecast={towerId === here ? forecast : null} empty={all.length === 0} />
-      <div class="pc-legend" aria-hidden="true">
+      <ChartBox towerId={towerId} metric={metric} all={all} count={count} forecast={forecast && forecast.towerId === towerId ? forecast : null} empty={all.length === 0} />
+      {/* The key waits for something to explain: an empty chart needs none (docs/ui-audit.md, B6). */}
+      {all.length > 0 && <div class="pc-legend" aria-hidden="true">
         <span><i class="climb" />A climb</span>
         <span><i class="best" />New best</span>
         <span><i class="avg" />Average of {AVERAGE_OF}</span>
@@ -386,7 +388,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
         <span><i class="next" />Forecast</span>
         <span><i class="lv" />Level up</span>
         <span><i class="build" />New build</span>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -15,7 +15,7 @@ import type {
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, newRift, riftSeed, unspentPoints } from './character';
-import { maxRank } from './gear';
+import { bandTop, maxRank } from './gear';
 
 /**
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
@@ -30,8 +30,8 @@ export const SAVE_VERSION = 19;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
- * once for all its climbers and does not say who earned what, so every
- * climber that has been played gets them, and one never played starts fresh.
+ * once for all its climbers: `shareOut` gives each what its own things show
+ * it earned, and the rest to the climber being played.
  */
 export const OWN_SINCE = 19;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
@@ -174,7 +174,9 @@ function repairProgress(c: Character) {
   c.gold = typeof c.gold === 'number' && Number.isFinite(c.gold) && c.gold > 0 ? c.gold : 0;
   c.towers = repairTowers(c.towers);
   // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
-  if (!TOWER_ORDER.includes(c.towerId)) c.towerId = TOWER_ORDER[0];
+  // Nor at a tower that is not open to it.
+  const at = TOWER_ORDER.indexOf(c.towerId);
+  if (at < 0 || (at > 0 && !c.towers[TOWER_ORDER[at - 1]].cleared)) c.towerId = TOWER_ORDER[0];
   // The hunt is chosen tower by tower, and only in towers the climber has cleared.
   const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(c.hunt) && c.hunt[id] === true && c.towers[id].cleared).map((id) => [id, true]));
   if (Object.keys(hunt).length) c.hunt = hunt;
@@ -182,6 +184,67 @@ function repairProgress(c: Character) {
   const firsts = Array.isArray(c.firsts) ? [...new Set(c.firsts.filter((f) => typeof f === 'string'))] : [];
   if (firsts.length) c.firsts = firsts;
   else delete c.firsts;
+}
+
+/** How far a climber's own things show it came, as places in `TOWER_ORDER` (-1 for none): the last tower it cleared and the last it entered. */
+function earned(c: Character, mine: ClimbRecord[]): { top: number; far: number } {
+  let top = -1;
+  let far = -1;
+  TOWER_ORDER.forEach((t, i) => {
+    const mats = TOWER_MATS[t];
+    // Entered: it carries something that drops there, climbed there, or bought a rank of the tower's band (which opens with the tower).
+    if (Object.values(mats).some((m) => (c.mats[m] ?? 0) > 0) || mine.some((r) => r.towerId === t) || Object.values(c.ranks).some((r) => r > bandTop(i))) far = i;
+    // Cleared: it carries the boss's drop, a climb of its own cleared it, or a piece wears the tier that drop buys.
+    if ((c.mats[mats.boss] ?? 0) > 0 || mine.some((r) => r.towerId === t && r.outcome === 'cleared') || PIECES.some((p) => c.tiers[p] > i)) top = i;
+  });
+  // A tower is entered only once the one before it is cleared.
+  return { top: Math.max(top, far - 1), far: Math.max(far, top) };
+}
+
+/**
+ * Share out what a save from before `OWN_SINCE` held once for all its
+ * climbers (the owner's call, 2026-12-10: each keeps what it earned itself).
+ * The old save does not say who cleared what, but a climber's own things
+ * nearly do (`earned`): its materials, gear and climbs. Each climber gets
+ * the towers those show, never more than the save held. What nobody's things
+ * account for goes to the climber being played, with the gold, the summit's
+ * record, the hunts and the firsts, so nothing the player could see is lost.
+ */
+function shareOut(chars: Record<ClassId, Character>, climbs: ClimbRecord[], playing: ClassId | null, old: { gold?: unknown; towerId?: unknown; towers?: unknown; hunt?: unknown; firsts?: unknown }) {
+  const held = repairTowers(old.towers);
+  // With no class chosen, the climber furthest along stands in for the one being played.
+  const main = playing && chars[playing] ? chars[playing] : CLASS_IDS.map((id) => chars[id]).reduce((a, b) => (b.level > a.level ? b : a));
+  for (const id of CLASS_IDS) {
+    const c = chars[id];
+    const mine = climbs.filter((r) => r.classId === id);
+    const { top, far } = earned(c, mine);
+    c.gold = 0;
+    c.towers = repairTowers(null);
+    TOWER_ORDER.forEach((t, i) => {
+      if (i > far || held[t].best === 0) return;
+      const cleared = i <= top && held[t].cleared;
+      const reached = Math.max(1, ...mine.filter((r) => r.towerId === t).map((r) => count(r.floor, 1)));
+      // A tower it went on past, it knew as well as the save did; the one it stopped in, as far as its own climbs show.
+      c.towers[t] = { best: cleared || i < far ? held[t].best : Math.min(held[t].best, reached), cleared, lastDeath: null };
+    });
+    // It stands at the tower of its last climb, if that tower is still open to it.
+    const last = mine.length ? TOWER_ORDER.indexOf(mine[mine.length - 1].towerId) : 0;
+    c.towerId = TOWER_ORDER[last > 0 && c.towers[TOWER_ORDER[last - 1]].cleared ? last : 0];
+    delete c.hunt;
+    delete c.firsts;
+  }
+  for (const t of STAGES) {
+    const mine = main.towers[t];
+    const others = CLASS_IDS.map((id) => chars[id]).filter((c) => c !== main);
+    if (held[t].cleared && !others.some((c) => c.towers[t].cleared)) mine.cleared = true;
+    if (mine.cleared || !others.some((c) => c.towers[t].best >= held[t].best)) mine.best = Math.max(mine.best, held[t].best);
+    mine.lastDeath = held[t].lastDeath;
+  }
+  main.towers[SUMMIT.id] = held[SUMMIT.id];
+  main.gold = old.gold as number;
+  main.towerId = old.towerId as string;
+  if (isObject(old.hunt)) main.hunt = { ...(old.hunt as Record<string, boolean>) };
+  if (Array.isArray(old.firsts)) main.firsts = [...old.firsts];
 }
 
 /* ------------------------------------------------------------------ */
@@ -266,18 +329,7 @@ export function migrateSave(raw: unknown): Save | null {
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
   if (shared) {
-    // Progress becomes each climber's own. The old save does not say who earned what, so every climber that
-    // has been played keeps all of it (nothing the player could see is lost) and one never played starts fresh.
-    for (const id of CLASS_IDS) {
-      const c = save.chars[id];
-      const played = id === save.classId || c.level > 1 || c.xp > 0 || Object.keys(c.mats).length > 0 || save.climbs.some((r) => r.classId === id);
-      if (!played) continue;
-      c.gold = save.gold as number;
-      c.towers = repairTowers(save.towers);
-      c.towerId = save.towerId as string;
-      if (isObject(save.hunt)) c.hunt = { ...(save.hunt as Record<string, boolean>) };
-      if (Array.isArray(save.firsts)) c.firsts = [...save.firsts];
-    }
+    shareOut(save.chars, save.climbs, save.classId, save);
     for (const key of ['gold', 'towerId', 'towers', 'hunt', 'firsts'] as const) delete save[key];
   }
   for (const c of Object.values(save.chars)) repairProgress(c);
