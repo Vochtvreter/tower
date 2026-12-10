@@ -148,8 +148,8 @@ export let BAND_SIZE_SOFT = 1.4;
  * as it ranks up (a test checks).
  */
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.9, 2.15, 2.33, 2.9],
-  spellwright: [2.5, 2.3, 3.7, 2.6, 3.87],
+  knight: [2.73, 2.9, 2.15, 2.33, 2.95],
+  spellwright: [2.5, 2.3, 3.85, 2.6, 3.78],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -162,8 +162,8 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * gold there).
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  knight: [40e3, 322e3, 650e3, 3.0e6, 8.2e6],
-  spellwright: [46e3, 295e3, 900e3, 4.6e6, 11.0e6],
+  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6],
+  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
@@ -203,10 +203,11 @@ export let CAP_RARES = 1;
  * A piece's lines stop at the top of its tier's band: a plain piece's at the
  * first tower's, and each tier (one a tower, bought with that tower's boss
  * drops) opens the next band, the last the ranks past every band. A tier
- * costs this many boss drops, so a tower's boss is farmed a few times before
- * all three pieces move on.
+ * costs this many boss drops: one, so the clear itself raises a piece and
+ * the boss is beaten twice more before all three move on. At two the farm
+ * was five more kills of one fight, up to two hours of it in the Ziggurat.
  */
-export let TIER_BOSS = 2;
+export let TIER_BOSS = 1;
 /** Each tier makes the piece's lines this much bigger. */
 export let TIER_BONUS = 0.1;
 /** A monster drops its common on 1 kill in this many. */

@@ -122,30 +122,35 @@ that leaves open:
   game with found items and levels past 100. Their figures need taking
   again before any of them is acted on.
 
-## Boss farms are long
+## Boss farms: what is left
 
-A piece's lines stop at the top of its tier's band, and two of a tower's
-boss drops raise it a tier (`TIER_BOSS`). The bot farms each tower's boss
-after the clear until every piece has its tier (`FARM_SECONDS` at most).
-`npm run balance`, 12 seeds a class, 2026-12-09 (after the longer bands):
+2026-12-10: a tier costs one boss drop, not two (`TIER_BOSS`). The clear
+itself raises a piece, and the boss is beaten twice more for the other
+two. The farm was five more kills of one fight: 18, 23, 90 and 129 minutes
+for the Knight in towers I to IV and 29, 35, 62 and 110 for the
+Spellwright. It is 8, 13, 33 and 30 minutes now, and 10, 14, 22 and 44
+(`npm run balance`, 12 seeds, medians). What is left:
 
-- The farm takes (medians) the Knight 18, 23, 90 and 122 minutes in towers
-  I to IV and the Spellwright 29, 35, 65 and 82: a sixth to a quarter of
-  the tower, spent on one fight over and over. The first clear often comes
-  on a lucky climb, so the five kills after it can take twenty climbs.
-  Since an earlier tower's materials pay a later band at ten to one
-  (`UP_PAY`), little is bought in the farm but the band's last ranks and
-  the three tiers: the longest stretch with nothing new, the farm counted,
-  is about 40 minutes in the Knight's Beacon and Ziggurat against 30 on the
-  way up. Fewer drops needed (`TIER_BOSS` 1), or a drop from the tower's
-  elites as well, would shorten it; the tower's length would then have to
-  come from somewhere else.
+- **Climbers reach each tower a little weaker**, since the farm's
+  experience and gold are gone, and the next tower's climb is longer for
+  it. The set is as long as it was (35.3 and 34.2 hours). The Beacon's and
+  the Needle's first floors are lower for it (`open` 3 and 1.5), the
+  Needle pays a little more experience (`xp` 0.37 for 0.345), and the
+  Beacon's bands cost less gold (580k and 760k for 650k and 900k). The
+  Needle's enemies were not made lighter: at `hp` 1.5 for 1.61 every
+  point in health beat an even split for the Knight at four of seven
+  checkpoints, and the report failed.
+- **The Spire is under its length**: 88 and 85 minutes for 98 and 102, and
+  the report warns (its line is 1.5 hours). Nothing was changed for it:
+  every dial that lengthens the Spire touches its first minutes or its
+  top, where its time already goes ("The Spire is its last four floors").
+- **The Knight's farms are still the slowest for their two kills** (33
+  minutes in the Beacon): his clear there often comes on a lucky climb
+  ("The Knight's best floor waits on a lucky climb").
 - A player who pushes on without farming plays a different curve; nothing
   measures that yet.
 - The ranks past the last band need Ascended, which costs the Needle's own
-  boss drop, so they are bought after the Needle is cleared. The Needle's
-  own band (10 ranks a line) now lasts to about its clear: 60 to 64 ranks
-  are bought on the way up.
+  boss drop, so they are bought after the Needle is cleared.
 - `balance.test.ts` counts the farm apart, and lets a boss farm run out
   with a piece short of its tier (it did for the Knight's Ziggurat in about
   one seed in ten before the retune; not measured since).
@@ -181,12 +186,17 @@ for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
 The bands had been sized from what a climb pays, and the gold of the boss
 farm before each tower was carried in on top: the bot's next rank never
 once waited on gold in either tower, and the Knight ended the Needle with
-3.9 million and the Spellwright with 4.7. Gold spent of what each tower
-paid now (12 seeds, medians): Knight 58%, 98%, 86%, 100%, 99%; Spellwright
-55%, 101%, 94%, 94%, 99%. Held at each tower's end: Knight 32k, 42k, 169k,
-276k, 287k; Spellwright 41k, 25k, 91k, 506k, 346k. How much of a tower's
-time the bot's next rank waits on gold (alone, or with its material; 24
-seeds): Knight 8%, 9%, 41%, 19%, 12%; Spellwright 7%, 18%, 60%, 32%, 12%.
+3.9 million and the Spellwright with 4.7. The figures here are from after
+the boss farms were shortened the same day ("Boss farms: what is left"),
+which also made the Beacon's bands cheaper. Gold spent of what each tower
+paid (12 seeds, medians): Knight 68%, 100%, 80%, 98%, 98%; Spellwright
+72%, 102%, 94%, 100%, 96%. Held at each tower's end: Knight 19k, 14k,
+183k, 161k, 337k; Spellwright 22k, 25k, 44k, 188k, 415k. How much of a
+tower's time the bot's next rank waits on gold (alone, or with its
+material; 24 seeds): Knight 9%, 13%, 21%, 16%, 11%; Spellwright 7%, 31%,
+51%, 26%, 10%. In the Ziggurat the next rank waits on its band's rare
+about 40% of the time for both: the last rank of each line is what is
+left, and Sun Discs come slowly.
 Three things to know:
 
 - **Training gives way to gear when gold is short.** The bot buys ranks at
@@ -195,15 +205,13 @@ Three things to know:
   (the Knight trains once less in the Needle). That is the likely reason
   the Ziggurat came out about 40 minutes shorter for both (592 and 584
   minutes for 636 and 623) with the same levels gained (7 and 9). The
-  Spellwright's Needle band is a little bigger (3.87 for 3.6) to keep her
+  Spellwright's Needle band is a little bigger (3.78 for 3.6) to keep her
   Needle its length with less gold carried in.
 - **The Beacon is where gold is shortest**, above all for the Spellwright
-  (her next rank waits on gold 60% of the tower's time). It was so before
-  this change and its band was left alone.
-- **The Spire spends 55% to 58%** of what it pays, and the rest is spent
-  in the Fangs. Half of what is held comes from the boss farm after the
-  clear. Its band was left alone: a dearer one puts the first rank later
-  in the first minutes.
+  (her next rank waits on gold half of the tower's time).
+- **The Spire spends 68% to 72%** of what it pays, and the rest is spent
+  in the Fangs. Its band was left alone: a dearer one puts the first rank
+  later in the first minutes.
 
 After the Needle only the ranks past the last band take gold (they are
 priced from the Needle's band, so they are dearer now too). When the next

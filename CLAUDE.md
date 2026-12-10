@@ -217,8 +217,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `pieceCap`; checked in `rankProblem`), and `tierUp` raises it with
   `TIER_BOSS` of the boss drop of the tower whose band it finished
   (`tierCost`, `tierProblem`), which also makes its lines `TIER_BONUS`
-  bigger. So a tower's boss is farmed before every piece moves on; the bot
-  does that in `autoplay` and reports the minutes apart (`farmSeconds`). A
+  bigger. `TIER_BOSS` is one: the clear raises a piece and the boss is
+  beaten twice more before every piece moves on (at two, the farm was five
+  more kills of one fight and ran to two hours; the owner had it
+  shortened). The bot farms in `autoplay` and reports the minutes apart
+  (`farmSeconds`). A shorter farm sends climbers to the next tower weaker:
+  give that back in the next tower's first floors (`open`) or its
+  experience, not by making its enemies lighter, which turns every point
+  to health. A
   line's last rank in each band (and every `ASCEND_BAND`th past the last
   band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A

@@ -608,7 +608,7 @@ describe('gear', () => {
     const facing = lineOf('knight', 'facing')!;
     const before = { edge: lineAt(c, edge, 4).stats.power!, facing: lineAt(c, facing, 4).stats.armor! };
     expect(tierMult(c, 'weapon')).toBe(1);
-    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_BOSS} Bell Glyph`));
+    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_BOSS === 1 ? 'a' : TIER_BOSS} Bell Glyph`));
     expect(tierUp(g, 'weapon')).toBe(false);
     c.mats.glyph = TIER_BOSS - 1;
     expect(tierUp(g, 'weapon')).toBe(false);

@@ -651,3 +651,21 @@ with S2, not after it.
   sitting an evening 6.5 to 7, one short sitting a day 6 to 6.5. The
   Spire's and the Beacon's bands were left alone (`ISSUES.md`, "Where each
   resource runs short, and where it still piles up").
+- 2026-12-10: boss farms shortened (the owner's call: one fight repeated
+  for up to two hours is not fun). A tier costs one boss drop, not two
+  (`TIER_BOSS`): the clear raises a piece and two more kills the other
+  two. Farms are 8, 13, 33 and 30 minutes for the Knight in towers I to IV
+  (18, 23, 90 and 129 before) and 10, 14, 22 and 44 for the Spellwright
+  (29, 35, 62 and 110). Climbers reach the next tower weaker without the
+  farm's experience and gold, so the Beacon's and the Needle's first
+  floors are lower (`open` 3 and 1.5), the Needle pays a little more
+  experience (0.37), and the Beacon's bands cost less gold. `npm run
+  balance`, 12 seeds: **no rule fails**, 13 warnings for 17; Knight 88,
+  201, 306, 544, 979 minutes (35.3 h), Spellwright 85, 176, 300, 571, 918
+  (34.2 h); levels a tower 5, 6, 5, 7, 5 and 5, 6, 5, 9, 5; the Knight's
+  Beacon is no longer flagged as a wall (biggest floor 34%, worst 40%).
+  The Spire is 85 to 88 minutes and under L1's two hours: left alone
+  (`ISSUES.md`, "Boss farms: what is left"). Calendar (rift fed), days to
+  clear the set: marathon 1.4 to 1.5 (27 to 28 hours at the game), engaged
+  1.8 to 2.1, casual 3.8 to 4.0, one sitting an evening 6.5 to 7.5, one
+  short sitting a day 6.5 to 8.5.

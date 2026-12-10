@@ -384,7 +384,7 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   if (tier > BANDS) return `It is ${lookName(c.classId, piece, tier - 1)}: as high as it goes.`;
   const cost = tierCost(tier);
   const tower = TOWERS[TOWER_ORDER[tier - 1]];
-  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
+  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? 'a' : cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
   return null;
 }
 
