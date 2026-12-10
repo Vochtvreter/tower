@@ -680,31 +680,32 @@ moves every tower's pace for both classes, so it wants the pacing retuned
 with it. An echo's stun at half length did not do it (speed won the
 Needle's floor 8 by more).
 
-## The Hunt and the final boss are a first version
+## The Hunt and the final boss: what is still open
 
 Built 2026-12-10 from `docs/specs/perks.md` and `final-boss.md`; their
-progress logs list what was guessed. What is open:
+progress logs hold the figures. What is open:
 
-- **A keystone does not matter yet.** `node scripts/final.cjs --seeds 1
-  --attempts 12`: with every gear rank and the whole tree the Knight wins
-  100% and the Spellwright 75%, and leaving any one keystone out moves
-  neither by more than luck; the five keystones alone never win. The fight
-  is a race against `FINAL_ENRAGE`, and the ranked perks (Bane, Patience)
-  and Killing Blow decide it. The fully geared Knight is barely touched:
-  Bulwark, Shield Bash's stun and armor stop nearly every blow, so the
-  Toll's stun and the Echo seldom land on him. F16 wants each phase to
-  cost a climber without its answer.
-- **A climber fresh from the Needle falls in three seconds**, in the
-  Toll. Free, but it teaches nothing; the first phase could open softer.
-- **The classes are apart**: without perks the Knight takes 46% of its
-  health and the Spellwright 11%.
-- **Nothing is priced against the calendar.** The bot does not hunt, so
-  trophies an hour, the tree's cost in earning hours (pacing L4: about 25)
-  and `npm run balance`'s endgame lines are not there. With `TAINT_DEPTH`
-  8 the Needle's own conqueror reaches about floor 5 of a Needle hunt.
-- **Placeholders**: the boss wears the Lidless Eclipse and the Needle's
-  rooms and tune; perks and trophies have no icons; the Hunt's menu entry
-  borrows the gravestone; the boss's card on the Towers screen covers the
-  top of the Needle; no face-off, no Blood Moon hand-off.
-- Meditation does not weigh perks or know the boss as a goal, and the
-  dials page does not list the perk tree or the phases as figures.
+- **The last stretch of the grind is thin.** `node scripts/hunt.cjs
+  --seeds 3`: the boss falls after 20 to 24 game hours, and the wait
+  between things to buy or reach is 11 to 13 minutes at the median, but a
+  fifth to a quarter of the waits are over 20 minutes and the longest are
+  85 to 117. They fall between hours 14 and 23, when the tree's ranks are
+  mostly bought and the bot hunts the Needle's warden for the 20 Star
+  Seals Stillness takes. Flat keystone prices and a bot working on two
+  perks at once were tried: the keystones then came out of order and the
+  Knight forced the last phase without Stillness. What would fill it:
+  more to buy late (the Blood Moon's first purchases, or ranks past the
+  tree's top), or a shorter last rung.
+- **A strong Spellwright forces the early phases.** Twenty hours into the
+  hunt with no keystone she takes 56% of the boss's health (the Knight
+  27%): her wards soak the poison, and her freezes hold the blows that
+  make a phase's pressure grow. With the keystones in order the classes
+  are within ten points.
+- **A climber fresh from the Needle** lasts into the Toll for 5% (Knight)
+  or 18% (Spellwright) of its health. The aim was 10 to 15% for both.
+- **One seed, few attempts.** The ladder and the grind were sized on one
+  to three seeds a class with 12 attempts a case. `npm run balance` has no
+  endgame lines yet.
+- **The bot keeps to one perk at a time** (`BOT_PERKS`), and climbs the
+  Needle plainly every third climb for its last gear ranks. A player who
+  mixes targets may find the pace different.
