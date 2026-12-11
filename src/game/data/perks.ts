@@ -46,6 +46,24 @@ export const TROPHIES: Record<EnemyType, string> = {
   glass: 'Black Splinter', eye: 'Lidless Eye', herald: "Herald's Tongue", eclipse: 'Star Seal',
 };
 
+/**
+ * How many times the plain count a perk takes of each trophy (`perkPrice`), so that each tower's share of the tree
+ * takes a more even share of the hunting for a climber fresh from the Needle. At one for every monster the first
+ * towers' shares took 25 to 150 minutes and the Ziggurat's up to 11 hours (playtest round 4, T5: 1,541 Graven
+ * Skulls in a night against a cost of 4). Sized with `scripts/hunt.cjs` against the grind rule (perks.md P20: about
+ * 25 hours, a phase about every 5): at the first guess (the Spire's 3 to 3.5, the Fangs' 2 to 3) the phases came
+ * 4 to 6 hours apart but the first, and the grind took 25 hours on one seed and up to 30 on others; at these,
+ * 22 to 25 hours on three seeds a class, the first phase at 3.3 to 4.2.
+ * Keyed by `EnemyType`, so a new monster without one does not compile. Dials `trophy.<monster>`.
+ */
+export const TROPHY_WEIGHT: Record<EnemyType, number> = {
+  slime: 1.1, bat: 2.25, bones: 2, wraith: 2, warden: 1.75,
+  spider: 1.1, serpent: 1.5, gargoyle: 2, matriarch: 1.5,
+  crab: 1.5, jelly: 1, drowned: 1.15, keeper: 1,
+  scarab: 1, mummy: 0.5, priest: 0.3, king: 1,
+  glass: 1, eye: 1, herald: 1, eclipse: 1,
+};
+
 export type PerkBranch = 'root' | 'strike' | 'endure' | 'rite';
 /** A keystone answers one of the final boss's phases; a capstone tops a branch and needs every perk it names. Both have one rank. */
 export type PerkKind = 'rank' | 'keystone' | 'capstone';

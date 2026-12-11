@@ -194,8 +194,13 @@ builds on that:
   15,000 since playtest round 3 (it was 5,000, and the tree's 0.87M never
   bound against the 14M to 34M a climber held after the Needle; the
   whole tree now takes 2.6M, and the gold the Hunt has yet to take is kept
-  from the rift, `huntGold`). So Unshaken is
-  8 Bell Seals and 50 Graven Skulls, and Stillness 20 Star Seals and 120
+  from the rift, `huntGold`). Each count is then multiplied by its
+  monster's `TROPHY_WEIGHT` (dials `trophy.<monster>`, rounded up), so a
+  tower hunted fast asks more of its trophies and the Ziggurat less
+  (playtest round 4, T5: 1,541 Graven Skulls in a night against a cost of
+  4): the Spire's 1.1 to 2.25, the Fangs' 1.1 to 2, the Beacon's 1 to 1.5,
+  the Ziggurat's mummy 0.5 and priest 0.3, the Needle's 1. So Unshaken is
+  14 Bell Seals and 100 Graven Skulls, and Stillness 20 Star Seals and 120
   Black Splinters.
 - **P19 (Must)** Only the named trophies pay; nothing stands in for them,
   so the farm target stays clear. The other way round is allowed: the

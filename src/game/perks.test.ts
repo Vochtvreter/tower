@@ -166,7 +166,7 @@ describe('the tree', () => {
   it('takes exactly its price, in its own trophies and gold, and stops at its top', () => {
     const g = cleared();
     const c = hero(g);
-    expect(perkProblem(g, 'eye')).toMatch(/Needs 4 Graven Skull.*tainted Bone Guards in The Crooked Spire/);
+    expect(perkProblem(g, 'eye')).toMatch(new RegExp(`Needs ${perkPrice('eye', 1).trophies[0][1]} Graven Skull.*tainted Bone Guards in The Crooked Spire`));
     const price = perkPrice('eye', 1);
     for (const [type, n] of price.trophies) c.trophies[type] = n + 1;
     c.trophies.slime = 9;

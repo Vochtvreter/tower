@@ -26,6 +26,7 @@ import {
   TIER_SCALE,
   TIER_SCALE_SOFT,
   FIRST_RANKS,
+  TROPHY_WEIGHT,
   TOWERS,
   TOWER_ORDER,
   TOWER_TUNE,
@@ -104,6 +105,7 @@ function build(): Dial[] {
   for (const type of Object.keys(RARE_EVERY)) out.push(field(`rare.${type}`, 'gear', RARE_EVERY, type as keyof typeof RARE_EVERY));
   BAND_RANKS.forEach((_, i) => out.push(field(`band.ranks.${i}`, 'gear', BAND_RANKS, i)));
   for (const id of PERK_IDS) out.push(field(`perk.${id}`, 'perk', PERKS[id], 'step'));
+  for (const type of Object.keys(TROPHY_WEIGHT)) out.push(field(`trophy.${type}`, 'perk', TROPHY_WEIGHT, type as keyof typeof TROPHY_WEIGHT));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.boss.${k}`, 'final', FINAL_BOSS, k));
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
   for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));

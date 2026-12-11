@@ -5,7 +5,7 @@
  * combat only and never touch `heroStats`.
  */
 
-import { ENEMIES, pluralName, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
+import { ENEMIES, pluralName, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES, TROPHY_WEIGHT } from './data';
 import type { EnemyType, PerkId } from './data';
 import type { Character, Enemy, Game } from './types';
 import { hero } from './character';
@@ -53,11 +53,14 @@ export function perkPrice(id: PerkId, rank: number): PerkPrice {
   const def = PERKS[id];
   const grown = Math.pow(PERK_GROWTH, Math.max(0, rank - 1));
   const [a, b] = def.takes;
-  const each = Math.ceil(PERK_COUNT * grown);
+  // Each trophy counts by how fast its monster is hunted (`TROPHY_WEIGHT`).
+  const of = (type: EnemyType, n: number): [EnemyType, number] => [type, Math.ceil(n * (TROPHY_WEIGHT[type] ?? 1))];
+  const each = PERK_COUNT * grown;
   // A capstone is priced like a keystone's heap of both: it is one rank at the top of a branch.
   // A keystone answers a phase of the final boss, and the later the phase the more it takes (`PERK_KEY_RISE`).
   const rung = 1 + PERK_KEY_RISE * ((def.phase ?? 1) - 1);
-  const trophies: [EnemyType, number][] = def.kind === 'keystone' ? [[a, Math.ceil(PERK_SEALS * rung)], [b, Math.ceil(PERK_KEY_COUNT * rung)]] : def.kind === 'capstone' ? [[a, PERK_KEY_COUNT], [b, PERK_KEY_COUNT]] : [[a, each], [b, each]];
+  const trophies: [EnemyType, number][] =
+    def.kind === 'keystone' ? [of(a, Math.ceil(PERK_SEALS * rung)), of(b, Math.ceil(PERK_KEY_COUNT * rung))] : def.kind === 'capstone' ? [of(a, PERK_KEY_COUNT), of(b, PERK_KEY_COUNT)] : [of(a, Math.ceil(each)), of(b, Math.ceil(each))];
   const gold = Math.round(PERK_GOLD * (def.kind === 'rank' ? grown : Math.pow(PERK_GROWTH, 9)));
   return { trophies, gold };
 }
