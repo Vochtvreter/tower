@@ -293,7 +293,8 @@ export function TowerSelect() {
                         // One way back is enough: the corner's (ux T14c).
                         <div class="t-here">You are here</div>
                       ) : out && ui.confirmTravel === id && !ui.confirmFrom ? (
-                        <LeaveAsk towerId={id} track="travel" />
+                        // The button filled the row: the question takes its place, the answers above it.
+                        <LeaveAsk towerId={id} track="travel" askBelow />
                       ) : (
                         // Named for the way it goes, and only the newest open tower is the bright one (playtest
                         // round 3: two alike "Travel here" buttons sent a climber back to Tower I).

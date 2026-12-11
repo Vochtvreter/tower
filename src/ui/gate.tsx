@@ -232,7 +232,8 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
         </span>
       )}
       {asking ? (
-        <LeaveAsk towerId={next} track="held-travel" stay="Not yet" />
+        // "Travel there" stood on the right: "Not yet" takes its place.
+        <LeaveAsk towerId={next} track="held-travel" stay="Not yet" safeRight />
       ) : (
         <span class="row8">
           {stay}
@@ -249,31 +250,47 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
 
 /**
  * The one way travelling asks (playtest round 3: "Leave" took the place of the button just pressed, and a second
- * click of a mash left the climb). It asks in words; the safe answer stands first, where the pressed button was, and
- * the way out to its right. Mid-climb it says the climb ends; at the gate it says where, and that old towers pay less.
- * `track` names the asking control: its answers are `<track>-confirm` and `<track>-cancel`; `from` is `travel`'s.
+ * click of a mash left the climb). It asks in words, and nothing that leaves stands where the pressed button stood:
+ * the safe answer goes there (`safeRight` when that button was on the right), or, where it filled the row, the
+ * question does (`askBelow`). Mid-climb it says the climb ends; at the gate it says where, and that old towers pay
+ * less. `track` names the asking control: its answers are `<track>-confirm` and `<track>-cancel`; `from` is `travel`'s.
  */
-export function LeaveAsk({ towerId, track, from, stay = 'Stay', upg = false, row = false, after }: { towerId: string; track: string; from?: string; stay?: string; upg?: boolean; row?: boolean; after?: () => void }) {
+export function LeaveAsk(props: { towerId: string; track: string; from?: string; stay?: string; upg?: boolean; row?: boolean; safeRight?: boolean; askBelow?: boolean; after?: () => void }) {
+  const { towerId, track, from, stay = 'Stay', upg = false, row = false, safeRight = false, askBelow = false, after } = props;
   const mid = climbing(game.run);
   const name = TOWERS[towerId].name;
   const here = game.run?.towerId ?? hero(game).towerId;
   const behind = TOWER_ORDER.indexOf(towerId) < TOWER_ORDER.indexOf(here);
   const ask = mid ? 'Leave this climb? It ends here.' : `Go to ${name}?${behind ? ' Old towers pay less.' : ''}`;
   const btn = upg ? 'upg-btn small' : 'btn small';
+  const safe = (
+    <button type="button" class={btn} data-track={`${track}-cancel`} onClick={cancelTravel}>
+      {stay}
+    </button>
+  );
+  const leave = (
+    <button
+      type="button"
+      class={`${btn} leave-go`}
+      data-track={`${track}-confirm`}
+      onClick={() => {
+        travel(towerId, { from });
+        after?.();
+      }}
+      {...tipProps(mid ? 'Leave this climb' : `Go to ${name}`, mid ? `It ends where it stands, as a retreat (the floor reward is paid), and you go to ${name}.` : `You stand at ${name}'s gate.`)}
+    >
+      {mid ? 'Leave' : 'Go'}
+    </button>
+  );
+  const question = <span class="leave-ask-q">{ask}</span>;
   return (
     <div class={`leave-ask ${row ? 'row' : ''}`} role="group" aria-label={ask}>
-      <span class="leave-ask-q">{ask}</span>
+      {!askBelow && question}
       <span class="row8">
-        <button type="button" class={btn} data-track={`${track}-cancel`} onClick={cancelTravel}>
-          {stay}
-        </button>
-        <button type="button" class={`${btn} leave-go`} data-track={`${track}-confirm`} onClick={() => {
-            travel(towerId, { from });
-            after?.();
-          }} {...tipProps(mid ? 'Leave this climb' : `Go to ${name}`, mid ? `It ends where it stands, as a retreat (the floor reward is paid), and you go to ${name}.` : `You stand at ${name}'s gate.`)}>
-          {mid ? 'Leave' : 'Go'}
-        </button>
+        {safeRight ? leave : safe}
+        {safeRight ? safe : leave}
       </span>
+      {askBelow && question}
     </div>
   );
 }
