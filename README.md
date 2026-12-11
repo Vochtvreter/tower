@@ -338,7 +338,7 @@ you shop.
   are both generated in the browser, so there is nothing to download, and
   they only start after the first click, as browsers require. Music pauses
   while the tab is in the background. **Default view**, Tower or Room: the
-  view a climb opens on until the player picks one with the Tower and Room
+  view the game opens on and a climb opens on until the player picks one with the Tower and Room
   buttons; after that the camera stays where they put it, at the gate too.
   **Usage data**, on or off: which screens and buttons are used,
   to improve the layout, sent to the developer (anonymous: a random id for
