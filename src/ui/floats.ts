@@ -10,17 +10,18 @@ import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { clip } from '../render/anim';
 import { foeLook } from '../render/looks';
-import { ENEMY_MID, enemySizeOf, HERO_X } from './climbView';
+import { ENEMY_MID, enemySizeOf, HERO_X, PLATE_WORDS } from './climbView';
 import { ROOM_H } from './stage';
 
 /**
  * Where a float belongs: the enemy's numbers (in a band over its name plate),
- * words about the enemy (on its upper body), the climber's numbers (over its
- * plate) and words about the climber (beside it, ending clear of its plate).
- * Each group stacks on its own.
+ * words about the enemy (on its upper body), the gold a kill pays (with a
+ * coin, low on the fallen enemy, so it never reads as a heal in the hit
+ * column), the climber's numbers (over its plate) and words about the
+ * climber (beside it, ending clear of its plate). Each group stacks on its own.
  */
-type Group = 'foe' | 'foeWord' | 'hero' | 'heroWord';
-const GROUPS: readonly Group[] = ['foe', 'foeWord', 'hero', 'heroWord'];
+type Group = 'foe' | 'foeWord' | 'loot' | 'hero' | 'heroWord';
+const GROUPS: readonly Group[] = ['foe', 'foeWord', 'loot', 'hero', 'heroWord'];
 
 /** A floating number or word, where it stands and how far the newer ones have pushed it up. */
 export interface Float extends FxRun {
@@ -54,15 +55,19 @@ export function newFloats(): Floats {
  * At most this many numbers float over an enemy at once; when another comes,
  * the oldest fades out in FLOAT_FADE seconds. The other groups keep fewer.
  */
-export const FOE_FLOATS = 4;
-const MOST: Record<Group, number> = { foe: FOE_FLOATS, foeWord: 2, hero: 3, heroWord: 3 };
+export const FOE_FLOATS = 3;
+const MOST: Record<Group, number> = { foe: FOE_FLOATS, foeWord: 2, loot: 2, hero: 3, heroWord: 3 };
 const FLOAT_FADE = 0.15;
 /**
  * Real seconds in which hits on one target add up into one rising number at
  * 2x and 4x (and hits in the same frame at any speed): at 4x a fast climber
- * lands several a second, and each its own number made a heap no one could read.
+ * lands several a second, and each its own number made a heap no one could
+ * read. At 4x the window is longer (MERGE_FAST_S), so the column stays short.
  */
 const MERGE_S = 0.3;
+const MERGE_FAST_S = 0.6;
+/** Words of one blow about the climber share a line up to this many; the next starts a line of its own, so none runs into the door. */
+const WORDS_A_LINE = 2;
 /** Design pixels between the middles of two floats in a stack: half of each one's height, grown a little for the pop, and a gap. */
 const gapOf = (a: string, b: string) => ((floatSize(a) + floatSize(b)) / 2) * 1.15 + 7;
 /** Seconds a pushed float takes to slide most of the way to its place. */
@@ -81,13 +86,34 @@ const HERO_WORDS_END = HERO_MID - 68;
 const NUMBER = /^([+-]?)(\d+)(!?)$/;
 
 function groupOf(f: Fx, text: string): Group {
-  const number = NUMBER.test(text) && f.kind !== 'gold';
+  if (f.kind === 'gold') return 'loot';
+  const number = NUMBER.test(text);
   if (f.target === 'hero') return number ? 'hero' : 'heroWord';
   return number ? 'foe' : 'foeWord';
 }
 
+/** A group that floats over the enemy. */
+const overFoe = (g: Group) => g === 'foe' || g === 'foeWord' || g === 'loot';
+
 function familyOf(kind: string): string {
   return kind === 'dmg' || kind === 'big' || kind === 'crit' ? 'hit' : kind;
+}
+
+/**
+ * The span of the room, top to bottom, that an enemy's name plate and the
+ * column of its numbers over it take up (FOE_FLOATS of the usual size): what
+ * a bolt striking it passes behind (`gap` in MoveFxParams). Only the plate
+ * when its numbers stand beside it.
+ */
+export function plateBand(e: Enemy | Dying): [number, number] {
+  const size = enemySizeOf(e);
+  const look = foeLook(e.type);
+  const feet = ROOM_H - 60 - (look.lift ?? 0);
+  const [share, gap] = look.plate ?? [1, 10];
+  const bottom = feet - size * share - gap;
+  const top = bottom - PLATE_H - 30;
+  if (top - TITLE_BOTTOM < BAND_ROOM) return [bottom - PLATE_H - 4, bottom + 4];
+  return [Math.max(TITLE_BOTTOM, top - (FOE_FLOATS - 1) * gapOf('dmg', 'dmg') - 8), bottom + 4];
 }
 
 /** Where a group's floats start in the room: left (with the text's alignment there) and top. */
@@ -101,6 +127,8 @@ function anchor(group: Group, e: Enemy | Dying | null): [number, number, number]
   // .enemy-wrap stands 60px off the room's bottom, more for a flyer
   const feet = ROOM_H - 60 - (look.lift ?? 0);
   if (group === 'foeWord') return [ENEMY_MID, feet - size * 0.62, 0.5];
+  // from its coin, a little left of the enemy's middle, low on its body
+  if (group === 'loot') return [ENEMY_MID - 6, feet - Math.min(size * 0.35, 60), 0];
   const [share, gap] = look.plate ?? [1, 10];
   const top = feet - size * share - gap - PLATE_H - 30;
   // too little room over the plate (a boss, a tall elite): beside the enemy, at its chest
@@ -139,22 +167,30 @@ function merge(f: Float, kind: string, text: string, now: number) {
 
 /**
  * Start the run's new floats. Words that come in one blow join on one line
- * ("Glass · Blocked 2159"); a word still floating is said again by starting it
- * over, never by a second copy; a hit that lands while the last one is still
- * popping adds to it at 2x and 4x.
+ * ("Glass · Blocked 2159", at most WORDS_A_LINE); a word still floating is
+ * said again by starting it over, never by a second copy; a word the
+ * enemy's plate shows (Wounded, Cowed...) is not floated at all; a hit that
+ * lands while the last one is still popping adds to it at 2x and 4x. With no
+ * enemy to stand over, or once the climber is `leaving` the room, what
+ * would float over the enemy fades at once: nothing hangs over an empty spot.
  */
-export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: number, speed: number) {
+export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: number, speed: number, leaving = false) {
   // the words of one blow, on one line
   const items: { f: Fx; text: string; group: Group }[] = [];
   const blows = new Map<string, { text: string }>();
   for (const f of fresh) {
     const text = f.kind === 'hurt' ? `-${f.text}` : f.text;
     const group = groupOf(f, text);
+    if (group === 'foeWord' && PLATE_WORDS.has(text)) continue;
     if (group === 'heroWord' || group === 'foeWord') {
       const blow = blows.get(`${group}|${f.at}`);
       if (blow) {
-        if (!blow.text.split(' · ').includes(text)) blow.text += ` · ${text}`;
-        continue;
+        const words = blow.text.split(' · ');
+        if (words.includes(text)) continue;
+        if (words.length < WORDS_A_LINE) {
+          blow.text += ` · ${text}`;
+          continue;
+        }
       }
       const item = { f, text, group };
       blows.set(`${group}|${f.at}`, item);
@@ -177,7 +213,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     } else {
       const last = newest(s, group);
       const family = familyOf(f.kind);
-      if (last && last.family === family && (now - last.born) / 1000 < MERGE_S && (speed > 1 || last.born === now)) {
+      if (last && last.family === family && (now - last.born) / 1000 < (speed >= 4 ? MERGE_FAST_S : MERGE_S) && (speed > 1 || last.born === now)) {
         merge(last, f.kind, text, now);
         continue;
       }
@@ -186,7 +222,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     s.list.push({
       ...startFx(floatFx(f.kind, text, left, top, align), now, 1),
       group,
-      family: group === 'foe' || group === 'hero' ? familyOf(f.kind) : null,
+      family: group === 'foe' || group === 'hero' || group === 'loot' ? familyOf(f.kind) : null,
       kind: f.kind,
       text,
       left,
@@ -196,6 +232,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
       lift: 0,
       liftTo: 0,
     });
+    if (overFoe(group) && (!e || leaving)) fadeOut(s.list[s.list.length - 1], now);
   }
   // the oldest give way
   for (const g of GROUPS) {
@@ -213,9 +250,9 @@ export function fadeFloats(s: Floats, now: number) {
   for (const f of s.list) fadeOut(f, now);
 }
 
-const prevY: Record<Group, number> = { foe: 0, foeWord: 0, hero: 0, heroWord: 0 };
-const prevKind: Record<Group, string> = { foe: '', foeWord: '', hero: '', heroWord: '' };
-const seen: Record<Group, boolean> = { foe: false, foeWord: false, hero: false, heroWord: false };
+const prevY: Record<Group, number> = { foe: 0, foeWord: 0, loot: 0, hero: 0, heroWord: 0 };
+const prevKind: Record<Group, string> = { foe: '', foeWord: '', loot: '', hero: '', heroWord: '' };
+const seen: Record<Group, boolean> = { foe: false, foeWord: false, loot: false, hero: false, heroWord: false };
 
 /**
  * Stack the live floats of each group, newest at the bottom: one that the
@@ -240,7 +277,7 @@ export function settleFloats(s: Floats, now: number) {
     prevY[f.group] = y;
     prevKind[f.group] = f.kind;
     f.lift += (f.liftTo - f.lift) * k;
-    if (!f.fading && f.top + rise - f.lift < (f.group === 'foe' || f.group === 'foeWord' ? TITLE_BOTTOM - 10 : 0)) fadeOut(f, now);
+    if (!f.fading && f.top + rise - f.lift < (overFoe(f.group) ? TITLE_BOTTOM - 10 : 0)) fadeOut(f, now);
   }
 }
 

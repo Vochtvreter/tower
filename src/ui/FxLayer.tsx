@@ -9,7 +9,7 @@ import type { Run } from '../game/types';
 import { OUT_OF_SIGHT, game, heroStatsNow, ui } from '../store';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
-import { addFloats, drawFloats, fadeFloats, newFloats } from './floats';
+import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
 import type { Floats } from './floats';
 import type { FxNode, FxRun } from '../render/fx';
 import { drawHero, HERO_RIGS, heroPlace, newHeroLook } from '../render/hero';
@@ -57,6 +57,8 @@ interface FxState {
   lastFloat: number;
   foeKey: string;
   aim: number;
+  /** The target's plate and newest number, about its middle (authored): the bolt passes behind them. */
+  gap?: [number, number];
   wardAt: number | null;
   bulwarkAt: number | null;
   moves: FxRun[];
@@ -128,7 +130,13 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
 
   // effects aim at the middle of the enemy, and stay there while it dies
   const target = run.enemy ?? run.dying;
-  if (target) s.aim = aimAt(target);
+  if (target) {
+    s.aim = aimAt(target);
+    // the plate's span, from the room into the authored space, about the enemy's middle
+    const mid = AUTHORED_TOP + ((744 - s.aim) * 2) / 3;
+    const [top, bottom] = plateBand(target);
+    s.gap = [(top - mid) * AUTHORED, (bottom - mid) * AUTHORED];
+  }
   const newActs = run.acts.filter((a) => a.id > s.lastAct);
   const fresh = run.fx.filter((f) => f.id > s.lastFloat);
   if (newActs.length) s.lastAct = newActs[newActs.length - 1].id;
@@ -146,7 +154,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
-    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still });
+    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still, gap: s.gap });
     // An echo (the Needle's rule) replays the effect in violet glass, fainter, so the pair does not bury the enemy.
     if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.55 } } : node, now, speed));
   }
@@ -155,7 +163,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     const node = foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   }
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed);
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen');
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };

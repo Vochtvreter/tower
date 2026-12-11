@@ -131,6 +131,10 @@ function glyphsOf(paint: TextPaint, scale: number, tone: Tone): Map<string, Glyp
   return set;
 }
 
+/** Design pixels of ink round every glyph, and the eight ways it is stamped. */
+const INK = 1;
+const INK_AROUND: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
 /** A character in a style (from glyphsOf), painted the first time it is asked for. */
 function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number, scale: number, tone: Tone): Glyph {
   let gl = set.get(ch);
@@ -140,12 +144,16 @@ function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number,
     const w = measurer.measureText(ch).width;
     const [sx, sy] = paint.shadow ? [paint.shadow[0], paint.shadow[1]] : [0, 0];
     const img = document.createElement('canvas');
-    img.width = Math.max(1, Math.ceil((w + sx + 2) * scale));
-    img.height = Math.ceil((h + sy + 4) * scale);
+    img.width = Math.max(1, Math.ceil((w + sx + 2 + 2 * INK) * scale));
+    img.height = Math.ceil((h + sy + 4 + 2 * INK) * scale);
     const c = img.getContext('2d')!;
     c.scale(scale, scale);
+    c.translate(INK, INK);
     c.font = paint.font;
     c.textBaseline = 'top';
+    // an ink line all round, under the drop shadow, so a number reads on any wall, torch or frieze
+    c.fillStyle = toned(paint.shadow?.[2] ?? '#0b0a14', tone);
+    for (const [dx, dy] of INK_AROUND) c.fillText(ch, dx * INK, dy * INK);
     if (paint.shadow) {
       c.fillStyle = toned(paint.shadow[2], tone);
       c.fillText(ch, sx, sy);
@@ -234,7 +242,7 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
     const set = glyphsOf(paint, scale, tone);
     for (const ch of paint.text) {
       const gl = glyph(set, ch, paint, h, scale, tone);
-      g.drawImage(gl.img, x, 0, gl.img.width / scale, gl.img.height / scale);
+      g.drawImage(gl.img, x - INK, -INK, gl.img.width / scale, gl.img.height / scale);
       x += gl.w;
     }
   }

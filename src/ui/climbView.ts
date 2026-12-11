@@ -6,7 +6,7 @@
 import type { Character, Enemy, HeroStats, Run } from '../game/types';
 import type { Move } from '../render/hero';
 import { foeLook } from '../render/looks';
-import { skillNumbers, uses } from '../game/sim';
+import { ruleOf, seaMends, skillNumbers, uses } from '../game/sim';
 
 /**
  * How the climb looks at this moment, worked out from the run alone: where
@@ -100,3 +100,13 @@ export function foePlace(e: Enemy | null): { left: number; feet: number } {
 export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): number {
   return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (foeLook(e.type).lift ?? 0) * AUTHORED;
 }
+
+/**
+ * The words on an enemy's plate under its health: what is being done to it.
+ * A word the plate can show is never floated over the enemy as well
+ * (`PLATE_WORDS`, read by floats.ts).
+ */
+export function foeStatusWords(run: Run, e: Enemy): string[] {
+  return [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+}
+export const PLATE_WORDS: ReadonlySet<string> = new Set(['Frozen', 'Stunned', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);

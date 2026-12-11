@@ -27,7 +27,7 @@ describe('floating numbers', () => {
         const room = (floatSize(older.kind) + floatSize(newer.kind)) / 2;
         expect(yOf(newer, now) - yOf(older, now), `frame ${frame}`).toBeGreaterThanOrEqual(room);
       }
-      expect(live(s, 'foe').length).toBeLessThanOrEqual(4);
+      expect(live(s, 'foe').length).toBeLessThanOrEqual(3);
     }
   });
 
@@ -38,7 +38,7 @@ describe('floating numbers', () => {
     expect(fast.list.map((f) => f.text)).toEqual(['420!']);
     expect(fast.list[0].kind).toBe('crit');
     // past the window, a new number
-    addFloats(fast, [fx('enemy', 'dmg', '5')], SLIME, 1500, 4);
+    addFloats(fast, [fx('enemy', 'dmg', '5')], SLIME, 1700, 4);
     expect(fast.list.map((f) => f.text)).toEqual(['420!', '5']);
 
     const slow = newFloats();
@@ -55,13 +55,38 @@ describe('floating numbers', () => {
 
   it('say a word once: a word still floating starts over, and the words of one blow share a line', () => {
     const s = newFloats();
-    addFloats(s, [fx('enemy', 'status', 'Wounded')], SLIME, 1000, 4);
-    addFloats(s, [fx('enemy', 'status', 'Wounded')], SLIME, 1400, 4);
-    expect(live(s, 'foeWord').map((f) => [f.text, f.at])).toEqual([['Wounded', 1400]]);
+    addFloats(s, [fx('enemy', 'status', 'Enraged')], SLIME, 1000, 4);
+    addFloats(s, [fx('enemy', 'status', 'Enraged')], SLIME, 1400, 4);
+    expect(live(s, 'foeWord').map((f) => [f.text, f.at])).toEqual([['Enraged', 1400]]);
     addFloats(s, [fx('hero', 'block', 'Glass', 3), fx('hero', 'hurt', '50', 3), fx('hero', 'block', 'Blocked 2159', 3)], SLIME, 1500, 4);
     expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Glass · Blocked 2159']);
     // the climber's words end clear of its plate, growing to the left
     expect(live(s, 'heroWord')[0].align).toBe(1);
+  });
+
+  it('never float a word the enemy’s plate already shows', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'status', 'Wounded'), fx('enemy', 'status', 'Cowed'), fx('enemy', 'status', 'Burning')], SLIME, 1000, 1);
+    expect(s.list).toEqual([]);
+  });
+
+  it('put at most two words of a blow on one line', () => {
+    const s = newFloats();
+    addFloats(s, [fx('hero', 'block', 'Blocked 97', 5), fx('hero', 'status', 'Poisoned', 5), fx('hero', 'status', 'Bulwark', 5)], SLIME, 1000, 1);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 97 · Poisoned', 'Bulwark']);
+  });
+
+  it('float gold apart from the hits, and nothing over the enemy once there is none or the climber leaves', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'dmg', '9'), fx('enemy', 'gold', '+45')], SLIME, 1000, 1);
+    expect(live(s, 'loot').map((f) => f.text)).toEqual(['+45']);
+    expect(live(s, 'foe').map((f) => f.text)).toEqual(['9']);
+    const empty = newFloats();
+    addFloats(empty, [fx('enemy', 'gold', '+5'), fx('enemy', 'dmg', '111'), fx('hero', 'heal', '+3')], null, 1000, 1);
+    expect(empty.list.filter((f) => !f.fading).map((f) => f.text)).toEqual(['+3']);
+    const leaving = newFloats();
+    addFloats(leaving, [fx('enemy', 'gold', '+22')], SLIME, 1000, 1, true);
+    expect(leaving.list.every((f) => f.fading)).toBe(true);
   });
 
   it('fade every float when the room changes', () => {

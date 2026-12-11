@@ -602,15 +602,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   size or smaller, with small glows. Floating numbers and words are laid
   out in `src/ui/floats.ts`: an enemy's rise in a band above its name plate
   (beside it, at its chest, when a boss or tall elite leaves no room above),
-  at most `FOE_FLOATS` at once (older ones fade), and the climber's above its
-  own plate; words about the climber end left of its plate. Each group
+  at most `FOE_FLOATS` (3) at once (older ones fade), and the climber's above its
+  own plate; words about the climber end left of its plate; a kill's gold
+  rises with a coin low on the fallen enemy, apart from the hits. Each group
   stacks, the newest at the bottom pushing the others up, so none crosses
-  another; hits on one target within `MERGE_S` add up into one number at 2x
-  and 4x (and in one frame at any speed); a word still floating starts over
-  rather than showing twice, and the words of one blow share a line. Every
-  float fades when the climber leaves the room or falls, and when the room
-  changes. So neither hides a figure or a health bar. Text is stamped from cached glyph images, as
-  setting a canvas font and drawing text are slow. Trees drawn every frame
+  another; hits on one target within `MERGE_S` (`MERGE_FAST_S` at 4x) add up
+  into one number at 2x and 4x (and in one frame at any speed); a word still
+  floating starts over rather than showing twice, the words of one blow
+  share a line (two at most), and a word the enemy's plate shows
+  (`PLATE_WORDS` in `climbView.ts`: Wounded, Cowed...) is never floated too.
+  Every float fades when the climber leaves the room or falls, and when the
+  room changes, and one over the enemy that comes with no enemy there or as
+  the climber leaves fades at once. So neither hides a figure or a health
+  bar. Storm Canto's bolt passes behind the enemy's plate and its number
+  column (`plateBand` in `floats.ts`, `gap` in `MoveFxParams`). Text is
+  stamped from cached glyph images with an ink line all round, as setting a
+  canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how
   drawing scales; run the bench with it before and after a drawing change.

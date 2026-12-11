@@ -61,6 +61,12 @@ export interface MoveFxParams {
   drain: boolean;
   /** Less motion asked for: the storm's flash stays off. */
   still: boolean;
+  /**
+   * The enemy's name plate and the slot its newest number pops in, as the
+   * top and bottom of their span above and below its middle (authored, up is
+   * negative): the storm's bolt passes behind them, leaving them clear.
+   */
+  gap?: [number, number];
 }
 
 function knightSlash(p: MoveFxParams): FxNode {
@@ -250,11 +256,30 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
         box: [-68, -480, 120, 480],
         glow: ['#7fd4ff', 6],
         clip: fx(0.36, 'steps', [[0, { o: 1 }], [0.3, { o: 0.25 }], [0.45, { o: 1 }], [0.68, { o: 0.3 }], [0.82, { o: 0.9 }], [1, { o: 0 }]], 0.1),
-        kids: [0, 1, 2, 3].map((i) => ({ box: [0, i * 120, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
+        kids: boltTiles(p.gap).map((y) => ({ box: [0, y + 480, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
       },
       { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
     ]),
 };
+
+/** Height of one piece of the storm's bolt (the lightning sprite), authored pixels. */
+const BOLT_TILE = 120;
+/** How far above the enemy's middle the bolt starts: the ceiling. */
+const BOLT_TOP = -480;
+
+/**
+ * The tops of the lightning pieces of the storm's bolt, above the enemy's
+ * middle: a column from the ceiling down to it, or, with a `gap` for the
+ * plate and its number, the bolt from the ceiling down to the gap and the
+ * strike from under the gap into the enemy, so it passes behind them.
+ */
+function boltTiles(gap?: [number, number]): number[] {
+  if (!gap || gap[1] <= gap[0] || gap[1] >= 0 || gap[0] <= BOLT_TOP) return [0, 1, 2, 3].map((i) => BOLT_TOP + i * BOLT_TILE);
+  const out: number[] = [];
+  for (let y = gap[0] - BOLT_TILE; y + BOLT_TILE > BOLT_TOP; y -= BOLT_TILE) out.push(y);
+  for (let y = gap[1]; y < 0; y += BOLT_TILE) out.push(y);
+  return out;
+}
 
 /** Siphon Verse: red motes drawn out of the enemy and back to the caster (wDrain, wDrainArc). */
 function siphon(p: MoveFxParams): FxNode {
@@ -549,7 +574,10 @@ export const FLOAT_POP = 0.14 * 1.25;
 /** A floating number at `left`, `top` in the room; `align` 0.5 centres it on `left`, 1 ends it there. */
 export function floatFx(kind: string, text: string, left: number, top: number, align = 0): FxNode {
   const st = FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg;
-  return { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align } };
+  const node: FxNode = { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align } };
+  // gold comes with its coin, before it, so it is never read as a heal
+  if (kind === 'gold') node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: 'coin' } }];
+  return node;
 }
 
 /** The text size of a floating number of `kind`, design pixels. */

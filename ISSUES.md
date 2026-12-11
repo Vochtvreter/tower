@@ -866,9 +866,9 @@ number in a box of fixed width (`contain: layout`).
 After the floats were stacked (2026-12-11), a boss's numbers stand beside it
 at its chest, over whatever hangs on the wall there (the Spire's right-hand
 torch), and the last hits of a boss fight float on under "Tower cleared!"
-until the climber walks out. Both are readable; if players still find it
-busy, fade the floats when the victory banner shows, or give the banner a
-backing.
+until the climber walks out. Both are readable (every glyph has an ink line
+all round since round 2); if players still find it busy, fade the floats
+when the victory banner shows, or give the banner a backing.
 
 ## A climber who leaves a tower short of a tier can stand at the Needle's top for days
 

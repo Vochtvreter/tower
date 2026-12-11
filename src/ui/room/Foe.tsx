@@ -6,11 +6,10 @@
 
 import { useRef } from 'preact/hooks';
 import type { Enemy, Run } from '../../game/types';
-import { ruleOf, seaMends } from '../../game/sim';
 import { CROWD } from '../../render/flags';
 import { foeLook } from '../../render/looks';
 import { game, useFrame } from '../../store';
-import { WINDUP, enemySizeOf } from '../climbView';
+import { WINDUP, enemySizeOf, foeStatusWords } from '../climbView';
 import { Bar, compact } from '../common';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
@@ -58,7 +57,7 @@ export function FoeSpot() {
   if (!e) return null;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
-  const status = [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
     <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} style={liftStyle(e.type)}>
