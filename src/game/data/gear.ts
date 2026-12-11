@@ -95,7 +95,17 @@ export interface LineDef {
   /** What the line gives at the size of a first-tower band's top (times `scaleAt`). */
   stats?: Partial<Record<BonusStat, number>>;
   fx?: { id: EffectId; value: number };
+  /**
+   * Its share of a band's price beside the class's other lines (`rankCost`; 1 for the big stats): a band's gold and
+   * each material still cost what they did, split by these. The soft lines (speed, crit, the skill lines) grow
+   * 1.25x a band where the big stats grow about 2x, so at an even price a whole band of them was worth 3 to 30
+   * times less a gold (playtest round 4, T3: "+0.03 speed for 6,129 gold").
+   */
+  price: number;
 }
+
+/** The price weight of a soft line (`LineDef.price`). */
+const SOFT_PRICE = 0.4;
 
 /** Speed and the skill lines are worth this much more than their plain size, so the materials for them buy something that counts. */
 const SWIFT_WORTH = 1.75;
@@ -109,26 +119,29 @@ const SPEED_WORTH = 2.8;
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   // The knight's damage is in his blade (Edge) and his shield and mending are modest, for the same reason his
   // armor grows slowly (`CLASSES`): he should be worn down by a floor's fights, not only timed out by its boss.
+  // Point and Mending are priced lower still (`price`): a whole band of Point was worth a third of Edge's a gold,
+  // and Mending's a tenth of Padding's in the Needle, where a bigger Mending changed nothing either (round 4, T3).
   knight: [
-    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 } },
-    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SPEED_WORTH } },
-    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
-    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 } },
-    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
-    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
-    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 } },
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 }, price: 1 },
+    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 }, price: 0.3 },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 }, price: 1 },
+    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 }, price: 1 },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 }, price: 0.6 },
   ],
   // Wards makes every ward of hers bigger (`wardBoost`: Ward Page's, Mirror Page's, Lifebind's). It once put up a ward
   // of its own at the door, which only stood in for Ward Page's cast and was worth 0.04 to 0.2 rooms for the whole
-  // line; now 0.5 to 1.2, about Margins (playtest round 2).
+  // line; now 0.5 to 1.2, about Margins (playtest round 2). Twice that since round 4 (T3): a whole band of it was
+  // still worth a fifth of Seals' at the Needle's door.
   spellwright: [
-    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
-    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SPEED_WORTH } },
-    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
-    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'wardBoost', value: 0.025 * SWIFT_WORTH } },
-    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
-    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
-    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },
+    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 }, price: 1 },
+    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 }, price: SOFT_PRICE },
+    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'wardBoost', value: 0.05 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 }, price: 1 },
+    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 }, price: 1 },
   ],
 };
 

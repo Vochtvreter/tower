@@ -262,7 +262,6 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const k = bandOf(rank);
   const mat = TOWER_MATS[TOWER_ORDER[k - 1]][line.role];
   // Lines that are paid in the same material share what the class gathers of it.
-  const sharing = GEAR_LINES[classId].filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).length;
   // The band's prices rise evenly from its first rank to its last (`BAND_RISE`) and add up to the band's price.
   // The ranks past the last band are priced as a band of `ASCEND_BAND` that keeps rising.
   const past = rank > bandTop(BANDS);
@@ -271,8 +270,12 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const rise = Math.pow(BAND_RISE, 1 / Math.max(1, ranks - 1));
   const sum = rise === 1 ? ranks : (Math.pow(rise, ranks) - 1) / (rise - 1);
   const step = Math.pow(rise, into - 1) * (k > 1 || past ? 1 : firstBandShare(rise, ranks, into));
-  const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
-  const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
+  // Each line takes its price weight's share (`LineDef.price`) of the band's gold and of each material it is paid in.
+  const lines = GEAR_LINES[classId];
+  const weight = line.price;
+  const sharers = lines.filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).reduce((a, l) => a + l.price, 0);
+  const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0) * weight) / (sum * sharers);
+  const gold = (BAND_GOLD[classId][k - 1] * weight) / (lines.reduce((a, l) => a + l.price, 0) * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
   return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step), rare, rares: isCapstone(rank) ? CAP_RARES : 0 };
 }

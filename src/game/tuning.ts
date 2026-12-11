@@ -95,6 +95,7 @@ function build(): Dial[] {
     for (const line of GEAR_LINES[c]) {
       for (const stat of Object.keys(line.stats ?? {})) out.push(field(`line.${c}.${line.id}`, 'gear', line.stats!, stat as keyof NonNullable<typeof line.stats>));
       if (line.fx) out.push(field(`line.${c}.${line.id}`, 'gear', line.fx, 'value'));
+      out.push(field(`line.${c}.${line.id}.price`, 'gear', line, 'price'));
     }
     BAND_SIZE[c].forEach((_, i) => out.push(field(`band.${c}.size.${i}`, 'gear', BAND_SIZE[c], i)));
     for (const m of Object.keys(MAT_YIELD[c])) out.push(field(`yield.${c}.${m}`, 'gear', MAT_YIELD[c], m));

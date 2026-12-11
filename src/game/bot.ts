@@ -11,6 +11,8 @@ import type { PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
+  bandsOpen,
+  canPay,
   attemptFinal,
   beginClimb,
   buyPerk,
@@ -20,6 +22,7 @@ import {
   hero,
   learn,
   levelUp,
+  nextRank,
   perkPrice,
   perkRank,
   pieceCap,
@@ -178,7 +181,11 @@ function spendSkillPoints(g: Game) {
 /**
  * Spend materials and gold as a sensible player would: every tier the boss
  * drops pay for (it opens ranks), then the lowest line first, so the gear
- * rises evenly. Returns how many things were bought.
+ * rises evenly. A line that waits only on gold or on its material keeps
+ * them: the soft lines are cheaper (`LineDef.price`), and buying past it
+ * would let them run ahead of the big stats on what the big stats were
+ * waiting for (a cheap Point took every Black Glass Edge was saving for).
+ * Returns how many things were bought.
  */
 export function shop(g: Game): number {
   const c = hero(g);
@@ -188,16 +195,33 @@ export function shop(g: Game): number {
   }
   for (let again = true; again; ) {
     again = false;
-    const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0));
+    // The lowest first; at the same rank the dearer line (the big stats) first.
+    const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0) || b.price - a.price);
+    const kept = new Set<string>();
     for (const line of lines) {
+      const next = nextRank(c, line.id);
+      if (next && kept.has(next.mat)) continue;
       if (buyRank(g, line.id)) {
         bought++;
         again = true;
         break;
       }
+      const wait = waitsOn(c, line.id);
+      if (wait === 'gold') break;
+      if (wait) kept.add(wait);
     }
   }
   return bought;
+}
+
+/** What a line's next rank waits on when nothing else stands in its way: its gold, its material (by id), or null. */
+function waitsOn(c: Character, lineId: string): string | null {
+  const next = nextRank(c, lineId);
+  const line = GEAR_LINES[c.classId].find((l) => l.id === lineId);
+  if (!next || !line || next.band > bandsOpen(c) || next.rank > pieceCap(c, line.piece)) return null;
+  if (next.rares > 0 && canPay(c, next.band, 'rare', next.up) < next.rares) return null;
+  if (canPay(c, next.band, line.role, next.up) < next.n) return next.mat;
+  return c.gold < next.gold ? 'gold' : null;
 }
 
 /** What the rift has taken from the bot and given it, tallied as it plays (`feedRift`, `autoplay`). */

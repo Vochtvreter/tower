@@ -575,6 +575,16 @@ describe('gear', () => {
     }
   });
 
+  it('prices a soft line by what it gives, and the band still costs what it did', () => {
+    // A whole band of speed, crit or a skill line was worth 3 to 30 times less a gold than a big stat's at an even
+    // price (playtest round 4, T3); the class's lines split the band's gold and each material by `price`.
+    const edge = lineOf('knight', 'edge')!;
+    const balance = lineOf('knight', 'balance')!;
+    const rank = bandTop(1) + 1;
+    expect(rankCost('knight', balance, rank).gold).toBeCloseTo((rankCost('knight', edge, rank).gold * balance.price) / edge.price, -1);
+    expect(rankCost('knight', balance, rank).gold).toBeLessThan(rankCost('knight', edge, rank).gold);
+  });
+
   it('opens a band\'s ranks with its tower', () => {
     const g = atGate();
     const c = hero(g);
