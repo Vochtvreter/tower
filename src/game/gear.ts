@@ -468,16 +468,34 @@ export function tierUp(g: Game, piece: Piece): boolean {
   return true;
 }
 
-/** How many upgrades the climber can pay for right now: ranks and tiers. */
-export function upgradesReady(g: Game): number {
+/**
+ * How many upgrades can be paid for together right now: each line's next rank and each piece's next tier, tried
+ * one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so a
+ * shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys). A count,
+ * ordered by price only: it never weighs one upgrade against another.
+ */
+function readyTogether(g: Game, piece?: Piece): number {
   const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !tierProblem(g, p)).length;
+  const lines = GEAR_LINES[c.classId].filter((l) => (!piece || l.piece === piece) && !rankProblem(g, l.id));
+  const pieces = PIECES.filter((p) => (!piece || p === piece) && !tierProblem(g, p));
+  if (lines.length + pieces.length <= 1) return lines.length + pieces.length;
+  // Buying touches only the climber: a copy of it alone will do.
+  const id = g.save.classId ?? c.classId;
+  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
+  const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
+  let n = pieces.filter((p) => tierUp(copy, p)).length;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) n++;
+  return n;
 }
 
-/** How many upgrades one piece can pay for right now. */
+/** How many upgrades the climber can pay for together right now: ranks and tiers. */
+export function upgradesReady(g: Game): number {
+  return readyTogether(g);
+}
+
+/** How many upgrades of one piece can be paid for together right now. */
 export function pieceUpgradesReady(g: Game, piece: Piece): number {
-  const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !rankProblem(g, l.id)).length + (tierProblem(g, piece) ? 0 : 1);
+  return readyTogether(g, piece);
 }
 
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */

@@ -779,8 +779,15 @@ describe('gear', () => {
     c.mats = { iron: 1e6 };
     // Iron pays for the knight's offense lines: Edge and Point.
     expect(upgradesReady(g)).toBe(GEAR_LINES.knight.filter((l) => l.role === 'offense').length);
-    // Each piece can be raised with the drops one tier takes.
+    // Iron for one offense line's next rank: each line alone could take it, but it pays for one of them.
+    const offense = GEAR_LINES.knight.filter((l) => l.role === 'offense');
+    c.mats = { iron: Math.max(...offense.map((l) => nextRank(c, l.id)!.n)) };
+    expect(offense.filter((l) => !rankProblem(g, l.id)).length).toBe(offense.length);
+    expect(upgradesReady(g)).toBe(1);
+    // The drops one tier takes raise one piece: the others count only once it is paid for (R2 ux T6).
     c.mats = { glyph: TIER_BOSS };
+    expect(upgradesReady(g)).toBe(1);
+    c.mats = { glyph: TIER_BOSS * PIECES.length };
     expect(upgradesReady(g)).toBe(PIECES.length);
     c.mats = { glyph: TIER_BOSS - 1 };
     expect(upgradesReady(g)).toBe(0);

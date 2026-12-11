@@ -91,15 +91,17 @@ function rareFrom(c: Character, line: LineDef, here: string): string | null {
 /** A piece's name and its word in a sentence. */
 const pieceDef = (c: Character, piece: Piece) => CLASSES[c.classId].pieces[piece];
 
-/** Where a piece stands in its tier: how many of the ranks its tier opens have been bought across its lines. */
+/**
+ * Where a piece stands in its tier: the ranks its lines hold, from rank 0, against the most its tier lets them
+ * hold (R2 ux T10: counted only above the last tier's top, a piece raised with its lines at 16 read "0 of 16").
+ */
 function tierProgress(c: Character, piece: Piece) {
   const tier = tierOf(c, piece);
   const last = tier >= tiersOf();
   const cap = pieceCap(c, piece);
-  const from = rankCap(tier - 1);
   const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
-  const room = lines.length * (cap - from);
-  const done = lines.reduce((n, l) => n + Math.max(0, Math.min(cap, c.ranks[l.id] ?? 0) - from), 0);
+  const room = lines.length * cap;
+  const done = lines.reduce((n, l) => n + Math.min(cap, c.ranks[l.id] ?? 0), 0);
   const name = lookName(c.classId, piece, tier);
   return {
     tier,
@@ -108,7 +110,7 @@ function tierProgress(c: Character, piece: Piece) {
     full: done >= room,
     share: room > 0 ? done / room : 1,
     // Says what the count counts (ux T8e: "0/15" read as nothing).
-    text: last ? `${name} · every rank open · ${done} of ${room} bought` : `${name} · up to rank ${cap} · ${done} of ${room} ranks bought`,
+    text: last ? `${name} · every rank open · ${done} ranks bought` : `${name} · up to rank ${cap} a line · ${done} of ${room} ranks`,
   };
 }
 
@@ -271,7 +273,7 @@ export function GearPage({ u }: { u: UpgradesView }) {
             </span>
             <span>{t.name}</span>
             {t.id !== 'bag' && <PieceMark c={c} piece={t.id} />}
-            {t.ready > 0 && <span class="sr">{t.ready} upgrades ready</span>}
+            {t.ready > 0 && <span class="sr">{t.ready === 1 ? '1 upgrade ready' : `${t.ready} upgrades ready`}</span>}
           </button>
         ))}
       </div>
@@ -298,9 +300,9 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const mats = [...new Set(lines.map((l) => nextRank(c, l.id)?.mat).filter((m): m is string => !!m))];
   // What can be paid of each, as the lines' costs count it (other towers' materials stand in): the chip and the row agree (ux T3).
   const payable = (m: string) => {
-    const l = lines.find((x) => nextRank(c, x.id)?.mat === m);
-    const nr = l && nextRank(c, l.id);
-    return nr ? canPay(c, nr.band, l.role) : (c.mats[m] ?? 0);
+    // A material can serve two lines in two roles (a common for one, a rare for another): the most any of them can pay (R2 ux T10).
+    const pays = lines.map((l) => ({ l, nr: nextRank(c, l.id) })).filter(({ nr }) => nr?.mat === m || nr?.rare === m);
+    return pays.length ? Math.max(...pays.map(({ l, nr }) => canPay(c, nr!.band, nr!.mat === m ? l.role : 'rare'))) : (c.mats[m] ?? 0);
   };
   const next = prog.tier + 1;
   const cost = prog.last ? null : costOf(next);
@@ -351,37 +353,37 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
         </div>
       </section>
       <div class="upg-col upg-gap10 upg-min0">
+        {/* The materials this piece's next ranks take, each with its name in full (R2 ux T4: three in a row were cut to "The Starl…"); gold is in the window's header. */}
         <div class="upg-card upg-uses">
-          <h2 class="upg-h">Uses</h2>
-          {mats.map((m) => {
-            const info = matInfo(m);
-            const held = c.mats[m] ?? 0;
-            const more = Math.max(0, payable(m) - held);
-            return (
-              // Where it drops is the next question after a cost that is short: the tower is named, and a click goes to the Towers screen (docs/ui-audit.md, A3).
-              <button
-                type="button"
-                key={m}
-                class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
-                data-track="mat-source"
-                onClick={() => info?.towerId !== here && go('towers')}
-                {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held. Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
-              >
-                <MatIcon mat={m} size={30} />
-                <span class="upg-col upg-min0">
-                  <span class="fs19 clip">
-                    {fmt(held)}
-                    {more > 0 && <span class="upg-more"> +{compact(more)}</span>} <span class="dim fs16">{MAT_NAME[m]}</span>
+          <span class="upg-lbl soft">Its next ranks use</span>
+          <div class="row upg-gap8 upg-usesrow">
+            {mats.map((m) => {
+              const info = matInfo(m);
+              const held = c.mats[m] ?? 0;
+              const more = Math.max(0, payable(m) - held);
+              return (
+                // Where it drops is the next question after a cost that is short: the tower is named, and a click goes to the Towers screen (docs/ui-audit.md, A3).
+                <button
+                  type="button"
+                  key={m}
+                  class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
+                  data-track="mat-source"
+                  onClick={() => info?.towerId !== here && go('towers')}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held. Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` Up to ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
+                >
+                  <MatIcon mat={m} size={30} />
+                  <span class="upg-col upg-min0">
+                    <span class="fs19 clip">
+                      {fmt(held)}
+                      {more > 0 && <span class="upg-more"> +{compact(more)}</span>}
+                      {mats.length < 3 && <span class="dim fs15"> {info?.towerId === here ? 'drops here' : towerOf(m)}</span>}
+                    </span>
+                    <span class="dim fs15 clip">{MAT_NAME[m]}</span>
                   </span>
-                  <span class="dim fs14 clip">{info?.towerId === here ? 'drops here' : towerOf(m)}</span>
-                </span>
-              </button>
-            );
-          })}
-          <span class="row upg-gap6 fs19 ml-auto">
-            <CoinGlyph />
-            {fmt(hero(game).gold)}
-          </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         <section class={`upg-card upg-tier ${prog.full && !raiseWhy ? 'ready' : ''}`}>
           <span class="upg-col upg-gap2 grow">
@@ -452,7 +454,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
                 <span class="dim fs15 upg-pipwhat">
-                  rank {from}–{to}
+                  ranks {from + 1}–{to}
                   {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
               </div>

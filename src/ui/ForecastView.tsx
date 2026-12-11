@@ -295,7 +295,7 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades(todo.length && !todo.some((t) => t.page === lastUpgradesPage()) ? todo[0].page : undefined)} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
+        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades(todo.length && !todo.some((t) => t.page === lastUpgradesPage()) ? todo[0].page : undefined)} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now (the badge counts the kinds): ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
           Upgrades
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
