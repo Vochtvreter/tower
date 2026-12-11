@@ -507,33 +507,36 @@ export function tierUp(g: Game, piece: Piece): boolean {
 }
 
 /**
- * How many upgrades can be paid for together right now: each line's next rank and each piece's next tier, tried
- * one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so a
- * shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys). A count,
+ * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
+ * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
+ * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
+ * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A count,
  * ordered by price only: it never weighs one upgrade against another.
  */
-function readyTogether(g: Game, piece?: Piece): number {
+function readyTogether(g: Game): Record<Piece, number> {
   const c = hero(g);
-  const lines = GEAR_LINES[c.classId].filter((l) => (!piece || l.piece === piece) && !rankProblem(g, l.id));
-  const pieces = PIECES.filter((p) => (!piece || p === piece) && !tierProblem(g, p));
-  if (lines.length + pieces.length <= 1) return lines.length + pieces.length;
+  const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
+  const pieces = PIECES.filter((p) => !tierProblem(g, p));
+  if (lines.length + pieces.length === 0) return out;
   // Buying touches only the climber: a copy of it alone will do.
   const id = g.save.classId ?? c.classId;
   const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
   const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
-  let n = pieces.filter((p) => tierUp(copy, p)).length;
-  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) n++;
-  return n;
+  for (const p of pieces) if (tierUp(copy, p)) out[p]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
+  return out;
 }
 
 /** How many upgrades the climber can pay for together right now: ranks and tiers. */
 export function upgradesReady(g: Game): number {
-  return readyTogether(g);
+  const by = readyTogether(g);
+  return PIECES.reduce((n, p) => n + by[p], 0);
 }
 
-/** How many upgrades of one piece can be paid for together right now. */
+/** How many of the upgrades `upgradesReady` counts are this piece's: the tabs' counts add up to it. */
 export function pieceUpgradesReady(g: Game, piece: Piece): number {
-  return readyTogether(g, piece);
+  return readyTogether(g)[piece];
 }
 
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */

@@ -382,7 +382,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   )}
                 </span>
                 <span class="dim fs16">
-                  {pts === 0 ? (tips ? '' : '\u00a0') : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * pointShareOf(c.classId, s) * 1000) / 10}%`}
+                  {/* "0 points" holds the row's height and says where it stands (playtest round 3: a hole under Armor). */}
+                  {pts === 0 ? (tips ? '' : '0 points') : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * pointShareOf(c.classId, s) * 1000) / 10}%`}
                   {tips && (
                     <span class={`upg-tips ${tips.tone}`} {...tipProps(TOWER_RULES.weighing.name, `A point in ${info.name} ${tips.long}. ${TOWER_RULES.weighing.text}`)}>
                       {pts === 0 ? '' : ' · '}+1 ▸ {tips.text}

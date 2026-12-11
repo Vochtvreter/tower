@@ -257,6 +257,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .pc-tile b { font-family: var(--pix); font-size: 15px; }
 .pc-tile span { display: flex; gap: 6px; align-items: baseline; font-size: 15px; color: var(--muted); white-space: nowrap; }
 .pc-diff { font-style: normal; font-size: 14px; }
+.pc-charted { font-style: normal; color: var(--amber); }
 .pc-diff.up { color: #a5ec7c; } .pc-diff.down { color: #ff8087; }
 .pc-box { position: relative; flex: 1; min-height: 60px; overflow: hidden; }
 .pc-svg { position: absolute; inset: 0; display: block; }

@@ -129,6 +129,7 @@ import {
   unspentPoints,
   towerPay,
   upgradesReady,
+  pieceUpgradesReady,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClimbRecord, Game } from './types';
@@ -808,6 +809,8 @@ describe('gear', () => {
     // The drops one tier takes raise one piece: the others count only once it is paid for (R2 ux T6).
     c.mats = { glyph: TIER_BOSS };
     expect(upgradesReady(g)).toBe(1);
+    // ...and so do the tabs: a drop promised to one piece is not promised to another (playtest round 3).
+    expect(PIECES.reduce((n, p) => n + pieceUpgradesReady(g, p), 0)).toBe(1);
     c.mats = { glyph: TIER_BOSS * PIECES.length };
     expect(upgradesReady(g)).toBe(PIECES.length);
     c.mats = { glyph: TIER_BOSS - 1 };

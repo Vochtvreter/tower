@@ -10,7 +10,7 @@
 import { MAT_NAME, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType } from '../game/data';
 import { act, closeAway, game, tipProps, ui } from '../store';
-import { hero, matInfo } from '../game/sim';
+import { hero, isAttempt, matInfo } from '../game/sim';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { ClearNews, clearShown, nextTowerOf } from './gate';
@@ -34,7 +34,8 @@ function scarce(mat: string): number {
 
 export function AwayNotice() {
   const a = ui.away;
-  if (!a) return null;
+  // Out of the way of an attempt on the final boss; it is back at the gate (Leo, playtest round 3).
+  if (!a || isAttempt(game.run)) return null;
   const faded = a.seconds > a.full;
   // "the last 0 min brought nothing" said nothing: only a minute or more past the cap is worth saying (ux T8a).
   const stopped = a.seconds - a.cap >= 60;
