@@ -170,7 +170,7 @@ function FinalCard() {
           {FINAL_BOSS.name}
         </span>
         {progress?.cleared ? (
-          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. What rises under the Blood Moon is still to come. It can be fought again.')}>
+          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. It can be fought again, and the rift takes whatever you can spare.')}>
             Beaten · the Blood Moon has begun
           </span>
         ) : (
@@ -194,8 +194,16 @@ function FinalCard() {
         })}
       </div>
       <div class="row-between">
-        <span class="soft fs14" tabIndex={0} {...tipProps('Forecast', 'From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.')}>
-          {f && usual !== null ? `A usual attempt takes ${Math.floor(usual * 100)}% · ${Math.round((f.clears / f.climbs) * 100)}% win` : 'Working out your chances…'}
+        {/* The win share is in the tip, not on the card: "100% win" before an attempt took the fight's suspense (round 3, B7). */}
+        <span
+          class="soft fs14"
+          tabIndex={0}
+          {...tipProps(
+            'Forecast',
+            `From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.${f ? ` ${Math.round((f.clears / f.climbs) * 100)}% of them won.` : ''}`,
+          )}
+        >
+          {f && usual !== null ? (usual >= 1 ? 'A usual attempt ends it' : `A usual attempt takes ${Math.floor(usual * 100)}%`) : 'Working out your chances…'}
         </span>
         <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
           {progress?.attempts ? 'Attempt again' : 'Attempt'}
