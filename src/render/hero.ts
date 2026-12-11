@@ -7,7 +7,7 @@ import { clip, still } from './anim';
 import type { Clip, Ease, Key, Pivot } from './anim';
 import type { ClassId, Piece } from '../game/types';
 import { lookGlow, lookPart } from '../ui/lantern';
-import { apply, drawBits, drawPart, EDGE_OFFSETS, run, since } from './figure';
+import { apply, drawBits, drawEdge, drawPart, edgeBase, run, since } from './figure';
 import type { Bits, Slot, Tint } from './figure';
 
 /**
@@ -544,6 +544,7 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   const fallen = l.move === 'fallen';
   const tint: Tint = { ...rootTint };
   const stanceT = (now - l.stanceAt) / 1000;
+  const base = edgeBase(g);
   g.save();
   apply(g, run(l.act ? rig.acts[l.act] : undefined, since(l.actAt, now), speed), rig.pivot, size, tint);
   if (!fallen && !still) {
@@ -573,7 +574,7 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
       t.glow = part.glow.radius;
       t.glowColor = lookGlow(art) ?? part.glow.color;
     }
-    if (edge) drawPart(g, art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, edge, null);
+    if (edge) drawEdge(g, art, size, px, t.o, edge, 1, base);
     else drawPart(g, art, size, px, t, 'plain', null);
     g.restore();
   }
@@ -620,12 +621,7 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
     tint.glowColor = tint.glowColor ?? POISON;
   }
   if (l.ironwill) {
-    for (const [dx, dy] of EDGE_OFFSETS) {
-      g.save();
-      g.translate(dx, dy);
-      drawBody(g, l, now, px, still, tint, STEEL);
-      g.restore();
-    }
+    drawBody(g, l, now, px, still, tint, STEEL);
   }
   drawBody(g, l, now, px, still, tint, null);
   const hurtPose = rig.hurtBits ? run(rig.hurtBits.clip, since(l.hurtAt, now), speed) : null;

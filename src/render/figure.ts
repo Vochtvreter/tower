@@ -5,7 +5,7 @@
 
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
-import { bitmap, cellFor, chilled, glowBitmap, gridOf, PAD } from './bitmaps';
+import { artBox, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, trimmed } from './bitmaps';
 import type { Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
 
@@ -186,24 +186,30 @@ export function drawPart(g: CanvasRenderingContext2D, art: string, size: number,
   if (o <= 0) return;
   const glowColor = tint.glowColor ?? glow;
   const cell = cellFor(art, size * px);
-  const img = bitmap(art, cell, tone, ink);
-  // The image has a margin of PAD cells all round; the art's own grid fills `size`.
-  const m = (PAD * size) / gridOf(art);
-  const blit = (im: CanvasImageSource) => g.drawImage(im, -m, -m, size + 2 * m, size + 2 * m);
+  const img = trimmed(art, cell, tone, ink);
+  if (!img) return;
+  // Only the art's own box is painted (see trimmed): it lies at box.x, box.y on the grid, which fills `size`.
+  const k = size / gridOf(art);
+  const box = artBox(art);
+  const x = box.x * k;
+  const y = box.y * k;
+  const w = box.w * k;
+  const h = box.h * k;
+  const blit = (im: CanvasImageSource) => g.drawImage(im, x, y, w, h);
   g.globalAlpha = o;
   if (glowColor && tint.glow > 0.1) {
     // The glow is baked (see glowBitmap): a CSS drop-shadow of this radius in design pixels, measured
     // in the image's own pixels, so it scales with the sprite like the rest of it.
-    const perImagePx = size / (gridOf(art) * cell);
+    const perImagePx = k / cell;
     const sigma = Math.max(1, Math.round(tint.glow / perImagePx));
     const glowImg = glowBitmap(art, cell, tone, ink ?? '#ffffff', glowColor, sigma);
     const e = glowImg.margin * perImagePx;
-    g.drawImage(glowImg.img, -m - e, -m - e, size + 2 * (m + e), size + 2 * (m + e));
+    g.drawImage(glowImg.img, x - e, y - e, w + 2 * e, h + 2 * e);
   }
   blit(img);
   if (tint.gray > 0.01 && tone !== 'gray' && tone !== 'chill-gray' && !tone.startsWith('#') && !tone.startsWith('rgb')) {
     g.globalAlpha = o * Math.min(1, tint.gray);
-    blit(bitmap(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink));
+    blit(trimmed(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink)!);
   }
   let extra = tint.b - 1;
   if (extra > 0.01) {
@@ -216,9 +222,57 @@ export function drawPart(g: CanvasRenderingContext2D, art: string, size: number,
     g.globalCompositeOperation = 'source-over';
   } else if (extra < -0.01) {
     g.globalAlpha = o * Math.min(1, -extra);
-    blit(bitmap(art, cell, '#000000', ink));
+    blit(trimmed(art, cell, '#000000', ink)!);
   }
   g.globalAlpha = 1;
+}
+
+/**
+ * Draw a part's outline: its silhouette in `color` at every one of
+ * EDGE_OFFSETS (design pixels at the figure's own scale), each at `alpha`,
+ * baked into one image (edgeBitmap), so an outlined figure costs one more
+ * pass and not one an offset. `base` is the figure's own scale on the
+ * canvas (`edgeBase`, taken before any part's pose): a part its pose
+ * scales keeps an outline of the figure's width, as the offsets drawn under
+ * the whole figure gave. A part's turn turns its outline with it, which a
+ * few degrees of sway cannot show.
+ */
+export function drawEdge(g: CanvasRenderingContext2D, art: string, size: number, px: number, o: number, color: string, alpha: number, base: EdgeBase) {
+  o = Math.min(1, o);
+  if (o <= 0) return;
+  const cell = cellFor(art, size * px);
+  const t = g.getTransform();
+  const imagePx = (cell * gridOf(art)) / size;
+  const ix = (imagePx * base[0]) / (Math.hypot(t.a, t.b) || 1);
+  const iy = (imagePx * base[1]) / (Math.hypot(t.c, t.d) || 1);
+  const edge = edgeBitmap(art, cell, color, edgeOffsets(ix, iy), alpha);
+  if (!edge) return;
+  const k = size / gridOf(art);
+  g.globalAlpha = o;
+  g.drawImage(edge.img, edge.x * k, edge.y * k, (edge.img.width / cell) * k, (edge.img.height / cell) * k);
+  g.globalAlpha = 1;
+}
+
+/** The scale of `g` across and down, where a figure's outline is measured from (see drawEdge). */
+export type EdgeBase = [number, number];
+export function edgeBase(g: CanvasRenderingContext2D): EdgeBase {
+  const t = g.getTransform();
+  return [Math.hypot(t.a, t.b), Math.hypot(t.c, t.d)];
+}
+
+const offsetsAt = new Map<string, [number, number][]>();
+
+/** EDGE_OFFSETS in whole image pixels, at `ix` and `iy` image pixels a design pixel across and down. */
+function edgeOffsets(ix: number, iy: number): [number, number][] {
+  // rounded away from zero both ways, so left and right stay the same width
+  const whole = (v: number, k: number) => Math.sign(v) * Math.round(Math.abs(v * k));
+  const key = `${whole(EDGE_REACH, ix)},${whole(EDGE_REACH, iy)}`;
+  let o = offsetsAt.get(key);
+  if (!o) {
+    o = EDGE_OFFSETS.map(([dx, dy]) => [whole(dx, ix), whole(dy, iy)]);
+    offsetsAt.set(key, o);
+  }
+  return o;
 }
 
 /** Paint little squares (CSS box-shadow copies of one box) around a point, under one pose: the drops off a slime, sparks off steel. */
@@ -238,7 +292,7 @@ export function drawBits(g: CanvasRenderingContext2D, bits: Bits, pose: Pose, si
   g.restore();
 }
 
-/** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes. */
+/** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes baked into one image a part (drawEdge). */
 const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
 /** The tainted's outline, in place of an elite's red. */
@@ -246,6 +300,8 @@ const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
 /** Frozen: a rim of frost round the silhouette, over any other outline. */
 const ICE_EDGE = 'rgba(214, 242, 255, 1)';
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
+/** How far the outline reaches, design pixels: every offset is this, nothing or minus this. */
+const EDGE_REACH = 3;
 export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
   [-3, -3],
@@ -257,16 +313,18 @@ export const EDGE_OFFSETS: [number, number][] = [
 /**
  * Paint the figure's parts with every layer below the flinch applied: the
  * entrance or death, the attack or wind-up, the idle loop, and each part's
- * own moves. `tone` recolours the parts (see bitmaps.ts); a silhouette has
- * no glow and no light.
+ * own moves. `tone` recolours the parts (see bitmaps.ts); given an `edge`
+ * colour, each part's outline is drawn instead (drawEdge), with no glow and
+ * no light.
  */
-function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, silhouette: boolean) {
+function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, edge: string | null) {
   const { rig, size, speed } = l;
   const dying = l.dyingAt !== null;
   const tint: Tint = { ...rootTint };
   const idleAt = idleClock(l, now);
   const windup = l.windupAt !== null;
   const windupOf = (x: { windup?: Clip; windupB?: Clip }) => (l.alt && x.windupB ? x.windupB : x.windup);
+  const base = edgeBase(g);
   const attackOf = (x: { attack?: Clip; attackB?: Clip }) => (l.actB && x.attackB ? x.attackB : x.attack);
   g.save();
 
@@ -295,7 +353,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     apply(g, act, part.pivot, size, t);
     // a static glow shows when no move of the part's own animates it
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
-    if (silhouette) drawPart(g, part.art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, tone, null);
+    if (edge) drawEdge(g, part.art, size, px, t.o, edge, ELITE_ALPHA, base);
     else drawPart(g, part.art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
     g.restore();
   }
@@ -323,14 +381,9 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   if (l.elite || l.tainted || frozen) {
     const own = frozen ? ICE_EDGE : l.tainted ? TAINT_EDGE : ELITE_EDGE;
     const edge = chill && !frozen ? chilled(own) : own;
-    for (const [dx, dy] of EDGE_OFFSETS) {
-      g.save();
-      g.translate(dx, dy);
-      drawBody(g, l, now, px, held, edge, { ...tint, o: tint.o * ELITE_ALPHA }, true);
-      g.restore();
-    }
+    drawBody(g, l, now, px, held, 'plain', tint, edge);
   }
-  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : 'plain', tint, false);
+  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : 'plain', tint, null);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;

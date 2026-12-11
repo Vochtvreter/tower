@@ -853,8 +853,12 @@ saturated in both. A trace splits it: script per second is the same
 GPU mostly does not pay) and `Layout` is 50% higher but small (22 against
 14 ms/s, likely the poisoned climber's plate text changing with each tick).
 No Fangs-only cliff and nothing cheap to cut on the main thread; QA's
-GPU-path figures (swiftshader) were equal, 44 and 43. Still to do: measure
-it on a machine with a GPU, and if the plate's text is the layout, keep its
+GPU-path figures (swiftshader) were equal, 44 and 43. Since each part's
+image is only as big as its art (2026-12-11, round 2), the canvas draws a
+third of the pixels it did (Fangs 177k to 60k device pixels a frame, Spire
+92k to 31k) and the same throttled runs (1366x768) give 45-48 in the Fangs
+against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
+on a machine with a GPU, and if the plate's text is the layout, keep its
 number in a box of fixed width (`contain: layout`).
 
 ## Floating numbers still meet the room's scenery and the victory banner
