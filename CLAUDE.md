@@ -241,9 +241,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
   class, one stat or one thing skills do) are raised a rank at a time with
-  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's very first
-  rank costs `FIRST_RANK_PRICE` of its price and the rest of the first band
-  pays for it, so the gear is met in the first minutes). Ranks come in
+  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's first
+  three ranks cost `FIRST_RANKS` (a quarter, a half, three quarters) of
+  their price and the rest of the first band pays for them, so the gear is
+  met in the first minutes and no rank is five times the one before). Ranks come in
   bands, one band per tower, paid in that tower's material for the line's
   role (`TOWER_MATS`). A band has `BAND_RANKS` ranks a line, more in the
   long towers (`bandRanks`, `bandTop`, `bandOf`, `stretchOf` in `gear.ts`:

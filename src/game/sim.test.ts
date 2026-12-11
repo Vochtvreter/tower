@@ -9,6 +9,7 @@ import {
   BAND_SIZE,
   BAND_SIZE_SOFT,
   blockShare,
+  BAND_GOLD,
   CLASS_IDS,
   CLASS_SKILLS,
   CLASSES,
@@ -558,6 +559,20 @@ describe('gear', () => {
     c.ranks.edge = maxRank();
     expect(nextRank(c, 'edge')).toBeNull();
     expect(rankProblem(g, 'edge')).toMatch(/as high as it goes/);
+  });
+
+  it('eases a line into its first band in steps, and the band still costs what it did', () => {
+    // Rank 1 alone at a quarter made rank 2 five times its price for the same gain (playtest round 4, T6).
+    for (const classId of CLASS_IDS) {
+      for (const line of GEAR_LINES[classId]) {
+        for (let rank = 2; rank <= bandTop(1); rank++) expect(rankCost(classId, line, rank).gold).toBeLessThan(2.5 * rankCost(classId, line, rank - 1).gold);
+      }
+      for (let band = 1; band <= 2; band++) {
+        let gold = 0;
+        for (const line of GEAR_LINES[classId]) for (let rank = bandTop(band - 1) + 1; rank <= bandTop(band); rank++) gold += rankCost(classId, line, rank).gold;
+        expect(Math.abs(gold - BAND_GOLD[classId][band - 1])).toBeLessThan(GEAR_LINES[classId].length * bandTop(band));
+      }
+    }
   });
 
   it('opens a band\'s ranks with its tower', () => {

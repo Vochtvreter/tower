@@ -25,6 +25,7 @@ import {
   STAT_CURVE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
+  FIRST_RANKS,
   TOWERS,
   TOWER_ORDER,
   TOWER_TUNE,
@@ -107,6 +108,7 @@ function build(): Dial[] {
   for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
+  FIRST_RANKS.forEach((_, i) => out.push(field(`first.rank.${i + 1}`, 'gear', FIRST_RANKS, i)));
   return out;
 }
 

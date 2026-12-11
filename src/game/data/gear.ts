@@ -145,12 +145,14 @@ export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
 /**
- * A line's very first rank costs this share of its price (materials and
+ * A line's first ranks cost these shares of their price (materials and
  * gold), so a new climber meets the gear in the first minutes: at the full
- * price the first rank came after ten. The other ranks of the first band
- * pay for it (`rankCost`), so the band costs what it would without.
+ * price the first rank came after ten. The rest of the first band pays for
+ * them (`rankCost`), so the band costs what it would without. Rank 1 alone
+ * at a quarter made rank 2 five times its price for the same gain (208 then
+ * 1,087 gold: playtest round 4, T6); a ramp keeps each step near twice.
  */
-export let FIRST_RANK_PRICE = 0.25;
+export const FIRST_RANKS = [0.25, 0.5, 0.75];
 /** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
 export let BAND_SIZE_SOFT = 1.4;
 /**
@@ -260,7 +262,6 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
   ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
-  FIRST_RANK_PRICE: { family: 'gear', get: () => FIRST_RANK_PRICE, set: (v) => (FIRST_RANK_PRICE = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },

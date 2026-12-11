@@ -24,7 +24,7 @@ import {
   GEAR_LINES,
   MAT_NAME,
   MAT_YIELD,
-  FIRST_RANK_PRICE,
+  FIRST_RANKS,
   RARE_EVERY,
   TIER_BONUS,
   TIER_BOSS,
@@ -240,6 +240,23 @@ export function isCapstone(rank: number): boolean {
   return rank > 0 && rank === stretchOf(rank).to;
 }
 
+/**
+ * What share of its plain price a rank of the first band costs: its first ranks come cheap (`FIRST_RANKS`),
+ * and the rest of the band pays for them, so the band costs what it would without.
+ */
+function firstBandShare(rise: number, ranks: number, into: number): number {
+  const cheap = Math.min(FIRST_RANKS.length, ranks - 1);
+  if (into <= cheap) return FIRST_RANKS[into - 1];
+  let paid = 0;
+  let rest = 0;
+  for (let i = 1; i <= ranks; i++) {
+    const plain = Math.pow(rise, i - 1);
+    if (i <= cheap) paid += plain * (1 - FIRST_RANKS[i - 1]);
+    else rest += plain;
+  }
+  return 1 + paid / rest;
+}
+
 /** The material, rares and gold a line's rank costs (ranks count from 1). `rare` is the band's rare and `rares` how many the rank takes (none but at a capstone). */
 export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: string; n: number; gold: number; rare: string; rares: number } {
   const k = bandOf(rank);
@@ -253,9 +270,7 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const into = past ? ASCEND_BAND + rank - bandTop(BANDS) : rank - bandTop(k - 1);
   const rise = Math.pow(BAND_RISE, 1 / Math.max(1, ranks - 1));
   const sum = rise === 1 ? ranks : (Math.pow(rise, ranks) - 1) / (rise - 1);
-  // A line's first rank comes cheap, and the rest of its first band pays for that, so the band costs what it did.
-  const first = k > 1 ? 1 : rank === 1 ? FIRST_RANK_PRICE : (sum - FIRST_RANK_PRICE) / (sum - 1);
-  const step = Math.pow(rise, into - 1) * first;
+  const step = Math.pow(rise, into - 1) * (k > 1 || past ? 1 : firstBandShare(rise, ranks, into));
   const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
   const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
