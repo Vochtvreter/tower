@@ -711,7 +711,27 @@ with S2, not after it.
   | sitdown | spellwright | 0.0 / 1.5 / 2.5 / 4.5 / 6.5 | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 |
 
   The closed-game player (sitdown) finishes half a day sooner. The players
-  who leave the tab open lose up to half a day to the held gate: without
-  it (the calendar's hold switched off) engaged finishes in 1.6 to 2.2
-  days, casual in 4.0 and evening in 7.5 to 8.0. Two seeds move single
-  towers by half a day either way.
+  who leave the tab open lost up to half a day to the held gate; the next
+  entry takes the hold away. Two seeds move single towers by half a day
+  either way.
+- 2026-12-11: playtest round 1, UI stream: a first clear no longer holds
+  the gate (an open tab left alone lost its boss farm to it); the gate and
+  the welcome-back card show the clear until the player puts it away or
+  travels (`Character.newClear`). Days to clear I / II / III / IV / V, same
+  run as above (2 seeds a class, rift fed):
+
+  | Player | Class | Held gate | Shown, not held |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.9 / 1.5 / 2.4 | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 |
+  | engaged | spellwright | 0.2 / 0.5 / 0.5 / 1.3 / 1.9 | 0.2 / 0.5 / 0.5 / 1.4 / 1.6 |
+  | casual | knight | 0.5 / 1.5 / 2.5 / 4.0 / 4.5 | 0.5 / 1.5 / 1.5 / 3.0 / 4.0 |
+  | casual | spellwright | 0.5 / 1.3 / 2.0 / 3.3 / 4.0 | 0.5 / 1.3 / 1.8 / 3.0 / 4.0 |
+  | evening | knight | 1.0 / 2.0 / 3.5 / 5.5 / 8.5 | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 6.0 / 8.0 | 1.0 / 2.0 / 3.5 / 5.0 / 8.0 |
+  | sitdown | knight | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 |
+  | sitdown | spellwright | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 |
+
+  The open-tab players get their half day back (casual 4.0 days, evening
+  7.5 to 8.0, engaged 1.6 to 2.2); the others are unchanged.

@@ -9,6 +9,7 @@ import { MAT_NAME, TOWERS } from '../game/data';
 import { closeAway, tipProps, ui } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
+import { nextTowerOf } from './gate';
 
 /** Materials shown by name before the rest are counted. */
 const MATS_SHOWN = 5;
@@ -25,7 +26,8 @@ export function AwayNotice() {
   const a = ui.away;
   if (!a) return null;
   const faded = a.seconds > a.full;
-  const stopped = a.seconds >= a.cap;
+  // "the last 0 min brought nothing" said nothing: only a minute or more past the cap is worth saying (ux T8a).
+  const stopped = a.seconds - a.cap >= 60;
   const rest = a.mats.length - MATS_SHOWN;
   return (
     <div class="away-notice" key={a.id} role="status">
@@ -54,6 +56,7 @@ export function AwayNotice() {
           {a.cleared.map((id) => (
             <span key={id} class="away-cleared">
               Cleared {TOWERS[id].name}
+              {nextTowerOf(id) ? ` · ${TOWERS[nextTowerOf(id)!].name} is open` : ''}
             </span>
           ))}
           {a.best && <span>New best: floor {a.best.floor}</span>}

@@ -166,5 +166,7 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   reaches floors and clears, through `noteReached`; eight sample climbs, not
   four; rares by expected kills with the pity counter (`rareDraws`); the
   notice names a new best floor or a clear, and a clear made while away
-  holds the gate (`Run.held`). The notice shows only after a real absence
+  is shown at the gate until the player has seen it (`Character.newClear`;
+  it held the gate at first, which cost an open tab left alone its boss
+  farm, so it no longer does). The notice shows only after a real absence
   (A5, revised below). Calendar figures in [pacing.md](pacing.md).

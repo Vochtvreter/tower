@@ -8,12 +8,12 @@
 
 import { TOWERS, TOWER_RULES } from '../../game/data';
 import { finalOpen } from '../../game/sim';
-import { game, openUpgrades, ui } from '../../store';
-import { clock, fmt } from '../common';
+import { game, openUpgrades, tipProps, ui } from '../../store';
+import { clock, compact } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, BossButton, ClimbButton, HeldClear, HuntRow, MeditateButton, heldOpened, resultLine, resultTitle } from '../gate';
+import { AutoClimbRow, BossButton, ClearNews, ClimbButton, HuntRow, MeditateButton, clearShown, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -22,28 +22,31 @@ export function GateNews() {
   const r = run.result;
   const todo = chores();
   const first = todo[0];
+  const news = clearShown();
+  // A clear's own words come first; a milestone reached on the same climb follows, smaller (ux T4).
+  const milestone = ui.milestones[0];
+  const line = r ? (r.outcome === 'cleared' || !milestone ? resultLine(r) : milestone.title) : tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`;
   return (
     <div class="climb-feed gate-news">
       {r ? (
         <>
           <div class="feed-tally">
-            <span class="pix12 muted">
-              Climb {r.runNumber} · {clock(r.time)}
+            <span class="pix12 muted" {...tipProps(`Climb ${r.runNumber}`, `Took ${clock(r.time)}.`)}>
+              Climb {r.runNumber}
             </span>
             <span>
               <Sprite name="coin" size={16} />
-              <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold + r.reward)}</b>
+              <b style={css({ color: '#ffe9a8' })}>+{compact(r.gold + r.reward)}</b>
             </span>
             <span>
               <Sprite name="star" size={16} />
-              <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
+              <b style={css({ color: '#c9f7a8' })}>+{compact(r.xp)}</b>
             </span>
           </div>
           <div class={`gate-news-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>
             {resultTitle(r)}
             {r.newBest && r.outcome !== 'cleared' && <span> · new best</span>}
           </div>
-          <div class="feed-line">{run.held ? heldOpened() : ui.milestones.length > 0 ? ui.milestones[0].title : resultLine(r)}</div>
         </>
       ) : (
         <>
@@ -51,18 +54,25 @@ export function GateNews() {
             <span class="pix12 amber">At the gate</span>
           </div>
           <div class="gate-news-title">{tower.name}</div>
-          <div class="feed-line">{run.held ? `Cleared. ${heldOpened()}` : tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`}</div>
         </>
       )}
-      {run.held ? (
-        <HeldClear small />
-      ) : first && (
-        <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
-          <Sprite name={first.icon} size={16} />
-          <span>{first.text}</span>
-          {todo.length > 1 && <em>+{todo.length - 1}</em>}
-          <i aria-hidden="true">›</i>
-        </button>
+      {!news && (
+        <div class="feed-line" {...tipProps(r ? resultTitle(r) : tower.name, line)}>
+          {line}
+        </div>
+      )}
+      {!news && r?.outcome === 'cleared' && milestone && <div class="feed-line gate-news-more">{milestone.title}</div>}
+      {news ? (
+        <ClearNews small />
+      ) : (
+        first && (
+          <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
+            <Sprite name={first.icon} size={16} />
+            <span>{first.text}</span>
+            {todo.length > 1 && <em>+{todo.length - 1}</em>}
+            <i aria-hidden="true">›</i>
+          </button>
+        )
       )}
     </div>
   );

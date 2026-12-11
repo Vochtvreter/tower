@@ -111,7 +111,7 @@ import {
   floorsBeaten,
   hero,
   idleAtGate,
-  releaseGate,
+  seeClear,
   resumeClimb,
   underwayOf,
   heroStats,
@@ -202,23 +202,26 @@ describe('the gate', () => {
 });
 
 describe('a first clear', () => {
-  it('holds the gate until the player has seen it; a later clear does not', () => {
+  it('is shown until the player has seen it, and holds nothing up; a later clear is not', () => {
     const g = climbing();
     g.run!.phase = 'victory';
     expect(endClimb(g)).toBe(true);
     expect(g.run!.result!.outcome).toBe('cleared');
-    expect(g.run!.held).toBe(true);
-    expect(idleAtGate(g)).toBe(true);
-    runUntil(g, () => false, T_GATE * 3);
-    expect(g.run!.phase).toBe('gate');
-    releaseGate(g);
+    expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
+    // Auto-climb counts down as after any climb, and the news stays through the climbs that follow.
     expect(idleAtGate(g)).toBe(false);
-    // The tower is cleared now: its next clear goes on as any climb.
+    runUntil(g, () => g.run!.phase !== 'gate', T_GATE * 3);
+    expect(g.run!.phase).not.toBe('gate');
+    expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
+    seeClear(g);
+    expect(hero(g).newClear).toBeUndefined();
+    // The tower is cleared now: its next clear is news to no one.
     hero(g).towers[CROOKED_SPIRE.id].cleared = true;
-    beginClimb(g);
+    hero(g).towers[CROOKED_SPIRE.id].best = CROOKED_SPIRE.floors.length;
+    g.run!.beatenBefore = CROOKED_SPIRE.floors.length;
     g.run!.phase = 'victory';
     endClimb(g);
-    expect(g.run!.held).toBeUndefined();
+    expect(hero(g).newClear).toBeUndefined();
   });
 });
 

@@ -584,11 +584,12 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .chore:hover { background: var(--line); }
 .chore span { flex: 1; min-width: 0; }
 .chore i { font-style: normal; font-size: 22px; color: var(--green); }
-.held-clear { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--panel-2); box-shadow: inset 3px 0 0 var(--amber); font-size: 18px; line-height: 1.05; }
-.held-clear.small { margin-top: auto; padding: 0; background: none; box-shadow: none; }
-.held-clear.small .btn { height: 28px; padding: 0 10px; font-size: 11px; }
-.held-clear .held-clear-line { flex: 1; min-width: 0; }
-.held-clear b { color: var(--amber); }
+.clear-news { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--panel-2); box-shadow: inset 3px 0 0 var(--amber); font-size: 18px; line-height: 1.05; }
+.clear-news.small { margin-top: auto; gap: 4px; padding: 4px 8px; font-size: 16px; }
+.clear-news.small .clear-news-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clear-news.small .btn { height: 26px; padding: 0 10px; font-size: 11px; }
+.clear-news .clear-news-line { flex: 1; min-width: 0; }
+.clear-news b { color: var(--amber); }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
 .climb-btn { overflow: hidden; }
@@ -851,7 +852,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .swing { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 18px; }
 .skill-row { display: flex; gap: 5px; }
 .gate-news { gap: 6px; }
-.gate-news .feed-line { opacity: 1; }
+.gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: none; }
+.gate-news .feed-line.gate-news-more { -webkit-line-clamp: 1; font-size: 15px; color: #c9f7a8; }
+.gate-news .feed-tally .pix12 { white-space: nowrap; }
 .gate-news-title { font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gate-news-title span { font-weight: 400; font-size: 11px; }
 .gate-news-title.best { color: #c9f7a8; }

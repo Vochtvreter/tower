@@ -185,6 +185,7 @@ function repairProgress(c: Character) {
   const firsts = Array.isArray(c.firsts) ? [...new Set(c.firsts.filter((f) => typeof f === 'string'))] : [];
   if (firsts.length) c.firsts = firsts;
   else delete c.firsts;
+  if (typeof c.newClear !== 'string' || !c.towers[c.newClear]?.cleared) delete c.newClear;
 }
 
 /** How far a climber's own things show it came, as places in `TOWER_ORDER` (-1 for none): the last tower it cleared and the last it entered. */

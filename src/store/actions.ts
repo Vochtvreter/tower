@@ -6,7 +6,7 @@
  */
 
 import { SUMMIT } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, releaseGate, resumeClimb, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -111,6 +111,8 @@ export function travel(towerId: string) {
   act(() => {
     if (!towerOpen(game, towerId)) return;
     ui.confirmTravel = null;
+    // Travelling is answering the first clear's strip, wherever to.
+    seeClear(game);
     if (game.run?.towerId !== towerId) {
       leaveClimb();
       enterTower(game, towerId);
@@ -236,9 +238,9 @@ function buildPrint(c: Character): string {
   return (h >>> 0).toString(36);
 }
 
-/** The player has seen the clear the gate held on, and stays: auto-climb counts down again. */
-export function releaseHeldGate() {
-  act(() => releaseGate(game));
+/** The player has seen the first clear the gate shows, and stays: the strip goes. */
+export function dismissClear() {
+  act(() => seeClear(game));
 }
 
 /** The player thought better of travelling mid-climb. */

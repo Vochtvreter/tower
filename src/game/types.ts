@@ -86,6 +86,8 @@ export interface Character {
   hunt?: Record<string, boolean>;
   /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts). */
   firsts?: string[];
+  /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
+  newClear?: string;
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -433,8 +435,6 @@ export interface Run {
    * at each (floor, elite and luck counted; `dropMaterials`). What time away pays rares by (`payAbsence`).
    */
   odds?: Record<string, [kills: number, chance: number]>;
-  /** The gate waits for the player after the climber's first clear of this tower, however auto-climb is set, until they go on (`releaseGate`). */
-  held?: boolean;
   /** Counters the UI watches to replay attack / hurt animations. */
   heroHurtSeq: number;
   enemyAttackSeq: number;

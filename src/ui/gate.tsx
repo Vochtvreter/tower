@@ -8,7 +8,7 @@ import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER } from '../game/data';
 import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, game, releaseHeldGate, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
+import { attemptBoss, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
 import { openMeditation } from '../meditating';
 import { css } from './css';
 import { Sprite } from './Sprite';
@@ -134,31 +134,36 @@ export function BossButton() {
   );
 }
 
+/** The tower whose first clear the gate shows (`Character.newClear`), while the climber stands at its gate; else null. */
+export function clearShown(): string | null {
+  const run = game.run;
+  const id = hero(game).newClear;
+  return run && run.phase === 'gate' && id && id === run.towerId ? id : null;
+}
+
 /**
- * After a tower's first clear the gate waits for the player (`Run.held`), so the moment is not missed: what
- * opened, a way there, and Stay, which lets auto-climb go on farming here. Null while the gate is not held.
+ * After a tower's first clear the gate shows it until the player has seen it (`Character.newClear`), so the moment
+ * is not missed however many climbs auto-climb has made since: what opened, a way there, and OK, which puts it away.
+ * It holds nothing up. Null while there is nothing to show.
  */
-export function HeldClear({ small = false }: { small?: boolean }) {
-  const run = game.run!;
-  if (!run.held) return null;
-  const tower = TOWERS[run.towerId];
-  const next = nextTowerOf(tower.id);
+export function ClearNews({ small = false }: { small?: boolean }) {
+  const id = clearShown();
+  if (!id) return null;
+  const next = nextTowerOf(id);
   return (
-    <div class={`held-clear ${small ? 'small' : ''}`} role="status">
-      {/* The room's gate has the words in its feed line, and room for the buttons only. */}
-      {!small && (
-        <span class="held-clear-line">
-          <b>{tower.name} cleared.</b> {heldOpened()}
-        </span>
-      )}
+    <div class={`clear-news ${small ? 'small' : ''}`} role="status">
+      <span class="clear-news-line">
+        {/* The room's gate names the tower just above. */}
+        <b>{small ? 'Cleared.' : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
+      </span>
       <span class="row8">
         {next && (
           <button type="button" class="btn good small" data-track="held-travel" onClick={() => travel(next)}>
             Travel there
           </button>
         )}
-        <button type="button" class="btn small" data-track="held-stay" onClick={releaseHeldGate} {...tipProps('Stay here', 'The next climbs farm this tower: auto-climb goes on from here.')}>
-          Stay
+        <button type="button" class="btn small" data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.')}>
+          {next ? 'Stay' : 'OK'}
         </button>
       </span>
     </div>
@@ -166,12 +171,12 @@ export function HeldClear({ small = false }: { small?: boolean }) {
 }
 
 /** The tower a clear of `towerId` opens, if it is open to this climber. */
-function nextTowerOf(towerId: string): string | undefined {
+export function nextTowerOf(towerId: string): string | undefined {
   return TOWER_ORDER.find((id) => TOWERS[id].requires === towerId && towerOpen(game, id));
 }
 
-/** What the clear the gate holds on opened, in a few words. */
-export function heldOpened(): string {
-  const next = nextTowerOf(game.run!.towerId);
+/** What the first clear of `towerId` opened, in a few words. */
+export function clearOpened(towerId: string): string {
+  const next = nextTowerOf(towerId);
   return next ? `${TOWERS[next].name} is open.` : finalOpen(game) ? `${FINAL_BOSS.name} waits at the summit.` : 'Every floor is yours.';
 }

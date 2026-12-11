@@ -162,7 +162,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(hero(short).towers[TOWER_ORDER[0]].best).toBe(0);
   });
 
-  it('clears a tower its climbs clear, as a live clear does, and the gate waits on it', () => {
+  it('clears a tower its climbs clear, as a live clear does, and the gate shows it', () => {
     const g = fresh();
     g.save.runCount = 1;
     hero(g).level = 40;
@@ -170,7 +170,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(paid.cleared).toBe(true);
     expect(hero(g).towers[TOWER_ORDER[0]].cleared).toBe(true);
     expect(g.save.cleared[TOWER_ORDER[0]]).toContain('knight');
-    expect(g.run!.held).toBe(true);
+    expect(hero(g).newClear).toBe(TOWER_ORDER[0]);
     // Cleared already, nothing new to say.
     expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
   });

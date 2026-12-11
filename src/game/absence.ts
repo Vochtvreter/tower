@@ -67,8 +67,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
     if (news === 'cleared') {
       pay.cleared = true;
-      // The gate waits for the player to see it, as after a live first clear.
-      if (g.run?.phase === 'gate' && g.run.towerId === towerId) g.run.held = true;
+      // The gate shows it until the player has seen it, as after a live first clear.
+      hero(g).newClear = towerId;
     }
     if (news) pay.reached = hero(g).towers[towerId].best;
   }
