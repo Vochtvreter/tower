@@ -25,15 +25,18 @@ show in full (they fill part of the card). Left, each with why:
   (880x400) is width-bound, so a taller box only adds bands, and cropping
   cuts the climber or the enemy. It wants the loops re-cut taller, or the
   card's free height given to something else.
-- The progress chart in a tower with no climbs (I2): shrinking it moves the
-  empty space under Last climbs, which is empty there too. It wants the
-  panel laid out again for a new tower (the forecast's place on the floors,
-  the rule), not a smaller box.
+- The progress chart in a tower with no climbs (I2): round 4 has it say
+  where the next climb should end and how the tower before went, over the
+  empty plot; the plot itself is still empty. Drawing the forecast's place
+  on the floors (and the rule) wants the panel laid out again for a new
+  tower.
 - The gear page's figure box and Meditation's Path view: the free height is
   in the other column from the list that could use it.
-- The boss fight's panel still shows the chart of the tower the climber
-  goes back to (Leo); the welcome card now steps aside during an attempt.
-  A summit card there wants its own design.
+- During an attempt the panel shows the Towers screen's summit card
+  (round 4); the space under it is still empty. Attempts as bars (share
+  taken, phase reached) would fill it.
+- The gear page's right column for a piece with three lines or fewer, and
+  the Character page's figure (round 4, ux T8.3): not done.
 
 ## The game keeps the browser's compositor busy and makes other tabs stutter
 

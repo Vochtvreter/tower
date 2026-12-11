@@ -1677,6 +1677,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .final-card { position: absolute; right: 24px; top: 18px; z-index: 3; width: 520px; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; background: #120d20; border: 2px solid #6a2f4a; }
 .final-card .boss-seg b { font-size: 14px; }
 .final-card.won { border-color: #3f7a3a; }
+.final-card.in-panel { position: static; width: auto; }
 .final-phases { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 0 0 22px; font-size: 15px; color: var(--soft); }
 .final-phases li > * { display: inline-block; }
 .final-phases b { width: 130px; font-weight: normal; color: #e8e4ff; }

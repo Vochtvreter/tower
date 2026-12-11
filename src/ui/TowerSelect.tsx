@@ -155,7 +155,7 @@ function back() {
  * Needle is cleared. Its phases with the keystones held, the best attempt,
  * the forecast of an attempt and the button that starts one.
  */
-function FinalCard() {
+export function FinalCard({ inPanel = false }: { inPanel?: boolean } = {}) {
   const c = hero(game);
   const progress = hero(game).towers[SUMMIT.id];
   const f = forecastFor(null, undefined, SUMMIT.id);
@@ -165,7 +165,7 @@ function FinalCard() {
   const count = FINAL_PHASES.length;
   const best = progress?.attempts ? `Attempt ${progress.attempts} · best ${Math.floor((progress.share ?? 0) * 100)}%` : 'Free to try';
   return (
-    <div class={`final-card ${progress?.cleared ? 'won' : ''}`}>
+    <div class={`final-card ${progress?.cleared ? 'won' : ''} ${inPanel ? 'in-panel' : ''}`}>
       <div class="row-between">
         <span class="pix16b" tabIndex={0} {...tipProps(FINAL_BOSS.name, "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.")}>
           {FINAL_BOSS.name}
@@ -206,9 +206,12 @@ function FinalCard() {
         >
           {f && usual !== null ? (usual >= 1 ? 'A usual attempt ends it' : usual < 0.01 ? 'A usual attempt barely marks it' : `A usual attempt takes ${Math.floor(usual * 100)}%`) : 'Working out your chances…'}
         </span>
-        <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
-          {progress?.attempts ? 'Attempt again' : 'Attempt'}
-        </button>
+        {/* In the panel during an attempt there is nothing to start. */}
+        {!inPanel && (
+          <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+            {progress?.attempts ? 'Attempt again' : 'Attempt'}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { Keep } from './Hold';
 import { brokenPath, rollingAverages } from './averages';
 import { clock, fmt } from './common';
 import { reachText } from './ForecastView';
+import { FinalCard } from './TowerSelect';
 
 /*
  * The panel's account of how the climbs are going: the last climbs of this
@@ -479,8 +480,16 @@ export function ProgressView() {
   const available = forecastsAvailable();
   const forecast = available ? forecastForBuild().value ?? null : null;
   return (
-    <Keep deps={[changeCount(), saveShown(), forecast, ui.layout.extra, ui.layout.panel]}>
-      <ProgressBody forecast={forecast} />
+    <Keep deps={[changeCount(), saveShown(), forecast, ui.layout.extra, ui.layout.panel, isAttempt(game.run)]}>
+      {/* During an attempt the panel shows the summit, not the chart of the tower the climber goes back to (round 4 ux T8, Leo). */}
+      {isAttempt(game.run) ? (
+        <section class="block progress">
+          <h2>The summit</h2>
+          <FinalCard inPanel />
+        </section>
+      ) : (
+        <ProgressBody forecast={forecast} />
+      )}
       <LastClimbs />
     </Keep>
   );
