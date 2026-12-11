@@ -24,8 +24,11 @@ export interface Reading {
   diff?: string;
   /** Rounder spellings of the value and the change, for where room is short. */
   short?: string;
-  /** For a climb that ends in a room: the share of that room beaten. */
+  /** For a climb that ends in a room: the share of that room beaten; for a sure clear, the health it keeps (`health`). */
   bar?: number;
+  health?: boolean;
+  /** The headline is the forecast before the change, kept while the new one is still weighed. */
+  dim?: boolean;
   shortDiff?: string;
   tone: Tone;
   hint: string;
@@ -40,25 +43,48 @@ function signed(n: number, text: string): string {
   return `${n > 0 ? '+' : '−'}${text}`;
 }
 
-/** Share of climbs that clear the tower, to the nearest 5%, never shown as 0 or 100 while it is neither. */
+/**
+ * The least share of climbs that clear before the headline speaks in clears: under it the headline stays a place
+ * (round 4: "Clears 5%" was 1 climb in 50, and the next buy flipped it back to "F11 +79% of a room").
+ */
+export const CLEARS_SHOWN = 0.1;
+
+/** Whether a forecast's headline is the share of climbs that clear (`CLEARS_SHOWN`). */
+export function clearsShown(f: Forecast): boolean {
+  return f.clears / f.climbs >= CLEARS_SHOWN;
+}
+
+/** Share of climbs that clear the tower, to the nearest 5%, never shown as under 10 or as 100 while it is not. */
 export function clearShare(f: Forecast): number {
-  return Math.min(95, Math.max(5, Math.round((f.clears / f.climbs) * 20) * 5));
+  return Math.min(95, Math.max(10, Math.round((f.clears / f.climbs) * 20) * 5));
 }
 
 /** Where a forecast's climbs end, in words: a floor and its room, how often it clears, or the boss's health taken. */
 export function reachText(f: Forecast): string {
   // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
   if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
-  if (f.clears === f.climbs) return `Clears every climb · ends with ${Math.round((f.depth - f.totalRooms) * 100)}% health`;
-  if (f.clears > 0) return `Clears ${clearShare(f)}% of climbs`;
+  // The health a sure clear keeps is the thin bar under it (`roomShare`) and its tip: in words it ran under Upgrades (round 4).
+  if (f.clears === f.climbs) return 'Clears every climb';
+  if (clearsShown(f)) return `Clears ${clearShare(f)}% of climbs`;
   const at = placeAt(f.towerId, f.depth);
   return `F${at.floor} · ${at.roomName}`;
 }
 
-/** How much of the room a climb ends in gets beaten, 0 to 1: drawn as a small bar, since a percentage there read as a chance (docs/ui-audit.md, E11). Nothing when the forecast is not a room. */
-function roomShare(f: Forecast): number | undefined {
-  if (f.towerId === SUMMIT.id || f.clears > 0) return undefined;
+/**
+ * How much of the room a climb ends in gets beaten, 0 to 1: drawn as a small bar, since a percentage there read as
+ * a chance (docs/ui-audit.md, E11); for a sure clear, the health it ends with on average (a green bar). Nothing when
+ * the headline is a share of clears.
+ */
+export function roomShare(f: Forecast): number | undefined {
+  if (f.towerId === SUMMIT.id) return undefined;
+  if (f.clears === f.climbs) return Math.max(0, Math.min(1, f.depth - f.totalRooms));
+  if (clearsShown(f)) return undefined;
   return placeAt(f.towerId, f.depth).done;
+}
+
+/** The health a sure clear ends with, in words for a tip; '' otherwise. */
+export function healthLeft(f: Forecast): string {
+  return f.towerId !== SUMMIT.id && f.clears === f.climbs ? `Ends with ${Math.round(Math.max(0, f.depth - f.totalRooms) * 100)}% health on average.` : '';
 }
 
 /** The diff shown when two forecasts are too close for the difference to mean anything. */
@@ -89,8 +115,8 @@ export function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: To
   const points = (n: number, tone: Tone) => (Math.round(Math.abs(n) * 100) === 0 ? SAME : { diff: signed(n, `${Math.round(Math.abs(n) * 100)}%`), tone });
   // Both always clear: compare the health they finish with.
   if (c.clears.now === 1 && c.clears.before === 1) return changed(c.depth) ? points(d, d > 0 ? 'up' : 'down') : SAME;
-  if (c.clears.now > 0 || c.clears.before > 0) {
-    // At least one of them clears some of the time: how often is the headline, and a lower share is never shown as better.
+  if (c.clears.now >= CLEARS_SHOWN || c.clears.before >= CLEARS_SHOWN) {
+    // At least one of them clears often enough to be the headline: how often is the headline, and a lower share is never shown as better.
     const share = c.clears.gain;
     if (changed(c.clears)) return points(share, share > 0 ? 'up' : 'down');
     if (changed(c.depth) && share * d >= 0) return { diff: d > 0 ? 'better' : 'worse', tone: d > 0 ? 'up' : 'down' };
@@ -111,8 +137,8 @@ function reachDiffApart(f: Forecast, than: Forecast): { diff: string; tone: Tone
   const thanClears = than.clears / than.climbs;
   // Both always clear: compare the health they finish with.
   if (fClears === 1 && thanClears === 1) return points(d);
-  if (fClears > 0 || thanClears > 0) {
-    // At least one of them clears some of the time: compare how often, and never call a lower share better.
+  if (fClears >= CLEARS_SHOWN || thanClears >= CLEARS_SHOWN) {
+    // At least one of them clears often enough to be the headline: compare how often, and never call a lower share better.
     const share = fClears - thanClears;
     if (share * d > 0 && Math.abs(share) >= 0.01) return points(share);
     return share * d < 0 ? SAME : { diff: d > 0 ? 'better' : 'worse', tone };
@@ -181,14 +207,20 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
   };
   const sometimes = f.clears > 0 && f.clears < f.climbs ? ` ${f.clears} of the ${f.climbs} simulated climbs cleared the tower.` : '';
   const close = than ? ' The change is measured on the same simulated climbs before and after; ≈ means it is smaller than luck could make it, … that it is still being weighed.' : '';
+  // While the new forecast is still weighed its first few climbs are luck: the headline stays the one before, dimmed
+  // (round 4: "Clears 50%" fell to "25% · weighing" for a moment after a raise).
+  const head = c === 'weighing' && than ? than : f;
+  const few = f.clears > 0 && !clearsShown(f) ? ` ${f.clears} of the ${f.climbs} simulated climbs cleared the tower.` : '';
   return [
     {
       id: 'reach',
       label: 'Reaches',
-      value: reachText(f),
-      bar: roomShare(f),
+      value: reachText(head),
+      bar: roomShare(head),
+      health: head.clears === head.climbs,
+      dim: head !== f,
       ...(than ? reachDiff(f, than) : { tone: '' as Tone }),
-      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ' Every simulated climb cleared the tower; the share is the health left after the boss, on average.' : ''}${sometimes}${close}`,
+      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ` Every simulated climb cleared the tower; the green bar is the health left after the boss. ${healthLeft(f)}` : ''}${sometimes}${few}${close}`,
     },
     {
       id: 'time',
@@ -263,11 +295,11 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
           <>
             {/* The place in full, with the room's share as a thin bar under its name; the diff goes to a line of its own when it does not fit (ux T5). */}
             <span class="bb-reach" tabIndex={0} {...tipProps(`Forecast: ${read('reach').value}`, read('reach').hint + compared)}>
-              <b class="bb-name">
+              <b class={`bb-name ${read('reach').dim ? 'dim' : ''}`}>
                 {read('reach').value}
                 {/* Under a twentieth of the room it read as a stray mark (playtest round 3). */}
                 {(read('reach').bar ?? 0) >= 0.05 && (
-                  <i class="bb-room">
+                  <i class={`bb-room ${read('reach').health ? 'health' : ''}`}>
                     <i style={{ transform: `scaleX(${read('reach').bar})` }} />
                   </i>
                 )}

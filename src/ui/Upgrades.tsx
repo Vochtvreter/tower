@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { reachDiff, reachText } from './ForecastView';
+import { clearsShown, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -77,7 +77,7 @@ function focusOnce(el: HTMLButtonElement | null) {
 /** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
 function unitOf(now: Forecast, start: Forecast): string {
   if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
-  if (now.clears > 0 || start.clears > 0) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
+  if (clearsShown(now) || clearsShown(start)) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
   return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
 }
 
@@ -88,7 +88,15 @@ function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefi
   const shown = moved && d.diff === '…' ? start! : now;
   return (
     <>
-      <span class="fs18 upg-fc-at clip">{reachText(shown)}</span>
+      <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), healthLeft(shown) || 'Where the next climb is likely to end.')}>
+        {reachText(shown)}
+        {/* The health a sure clear keeps, or the room's share, as the build bar draws it (round 4: "ends wi…"). */}
+        {(roomShare(shown) ?? 0) >= 0.05 && (
+          <i class={`bb-room ${shown.clears === shown.climbs ? 'health' : ''}`}>
+            <i style={{ transform: `scaleX(${roomShare(shown)})` }} />
+          </i>
+        )}
+      </span>
       {moved && (
         <span class={`fs16 upg-fc-diff ${d.tone}`}>
           {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, start!) : ''}`}

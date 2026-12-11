@@ -8,7 +8,7 @@ import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
-import { hero } from './game/sim';
+import { hero, towerPay } from './game/sim';
 import type { Build, Save } from './game/types';
 import { game, notify, notifySoon, provideForecast, saveShown } from './store';
 
@@ -148,7 +148,7 @@ export function forecastsAvailable(): boolean {
   return !unavailable;
 }
 
-let shown: { save: Save; classId: string; tower: string; key: string; value: Forecast } | null = null;
+let shown: { save: Save; classId: string; tower: string; pay: string; key: string; value: Forecast } | null = null;
 let before: Forecast | null = null;
 
 export interface BuildForecast {
@@ -163,8 +163,10 @@ export interface BuildForecast {
 export function forecastForBuild(): BuildForecast {
   if (!game.save.classId || !game.run) return { updating: false };
   // A new save, another class or another tower starts over: nothing earlier is comparable
-  // (a climber who travels has not become worse: docs/ui-audit.md, A2).
-  if (shown && (shown.save !== game.save || shown.classId !== game.save.classId || shown.tower !== towerId())) {
+  // (a climber who travels has not become worse: docs/ui-audit.md, A2). So does the tower's pay changing: a first
+  // clear makes it a tower left behind, which pays less, and a buy then read as a gold cut (round 4, Carl and Nora).
+  const pay = JSON.stringify(towerPay(hero(game), towerId()));
+  if (shown && (shown.save !== game.save || shown.classId !== game.save.classId || shown.tower !== towerId() || shown.pay !== pay)) {
     shown = null;
     before = null;
   }
@@ -173,7 +175,7 @@ export function forecastForBuild(): BuildForecast {
   if (hit && shown && shown.key === key) shown.value = hit;
   else if (hit) {
     before = shown ? shown.value : null;
-    shown = { save: game.save, classId: game.save.classId, tower: towerId(), key, value: hit };
+    shown = { save: game.save, classId: game.save.classId, tower: towerId(), pay, key, value: hit };
   }
   return { value: shown?.value, before: before ?? undefined, updating: !hit && !unavailable };
 }

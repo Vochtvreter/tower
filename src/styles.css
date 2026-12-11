@@ -237,6 +237,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-name { display: inline-flex; flex-direction: column; gap: 2px; white-space: nowrap; }
 .bb-room { display: block; width: 100%; height: 3px; background: #0b0a14; box-shadow: 0 0 0 1px var(--line); }
 .bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
+.bb-room.health i { background: #6fdc5c; }
+.bb-name.dim { opacity: 0.6; }
 .bb-reach .diff { flex: none; font-size: 11px; }
 .bb-rates { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; font-size: 17px; white-space: nowrap; }
 .bb-rate { display: flex; align-items: baseline; gap: 5px; cursor: help; }
