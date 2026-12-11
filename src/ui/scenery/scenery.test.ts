@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOWERS, TOWER_ORDER } from '../../game/data';
 import { sceneryCss, sceneryPics } from './install';
 import { SCENERY } from './themes';
-import { CHAIN, LIGHT_PICS, ROOM_SETS } from './sets';
+import { CHAIN, LIGHT_PICS, ROOM_SETS, dressFor } from './sets';
 import css from '../../styles.css?raw';
 
 
@@ -28,7 +28,9 @@ describe('scenery', () => {
         expect(p, `${id}: ${name}`).toBeDefined();
         expect([p.w * 3, p.h * 3], `${id}: ${name} is ${p.w}x${p.h}`).toEqual([w, h]);
       };
-      for (const dress of [set.hall, set.boss, set.corridor]) {
+      // every way a room of the tower is dressed: each hall, and each room as its name picks it (mirrored, or with pieces of its own)
+      const rooms = TOWERS[id].floors.flatMap((f) => f.rooms).filter((r) => r.type !== 'bridge');
+      for (const dress of [set.hall, ...set.more, set.boss, set.corridor, ...rooms.map((r) => dressFor(theme, r.type, r.name))]) {
         for (const prop of dress.props) {
           if (prop.tile) fits(prop.pic, ...prop.tile);
           else fits(prop.pic, prop.w, prop.h);
@@ -38,6 +40,10 @@ describe('scenery', () => {
         }
         expect(dress.lights.length, `${id}: a room without light`).toBeGreaterThan(0);
       }
+      // the rooms of a tower are not all dressed alike, and a room is dressed the same on every visit
+      const halls = rooms.filter((r) => r.type !== 'boss' && r.type !== 'corridor');
+      expect(new Set(halls.map((r) => JSON.stringify(dressFor(theme, r.type, r.name)))).size, `${id}: every hall dressed alike`).toBeGreaterThanOrEqual(3);
+      for (const r of halls) expect(dressFor(theme, r.type, r.name)).toBe(dressFor(theme, r.type, r.name));
       const light = LIGHT_PICS[set.light];
       fits(light.pic, light.w, light.h);
       if (set.light === 'lantern') fits(CHAIN.pic, CHAIN.w, CHAIN.h);

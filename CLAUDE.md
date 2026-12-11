@@ -556,7 +556,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   checks every piece in `ROOM_SETS`), two on the map; ceiling depths and each
   tower's light on its walls are in the stylesheet's "Each tower's rooms"
   section. All luck is from seeded `rng()`, so a wall looks the same on every
-  visit. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
+  visit. A tower's halls are not all dressed alike: `dressFor` picks one of
+  its halls (`hall` and `more`), mirrored or not, by a hash of the room's
+  name, and a room may have pieces of its own (`named`: nets in the Net
+  Loft); corridors are mirrored by name, the boss's hall never changes. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
   (a test checks every `var(--sc-…)` and every piece is painted, and that no
   two towers share most of their pieces). These are static
   backgrounds: nothing in them may animate.

@@ -67,6 +67,10 @@ export interface TowerSet {
   sign: string;
   /** Combat, elite, treasure and gate rooms. */
   hall: RoomDress;
+  /** Other ways a hall is dressed, from the same pieces: a room picks one (or the first) by its name, mirrored or not (`dressFor`). */
+  more: RoomDress[];
+  /** Pieces a room of this name has over the first hall's (a net in the Net Loft, barrels in the Salt Store). */
+  named?: Record<string, Prop[]>;
   boss: RoomDress;
   corridor: RoomDress;
 }
@@ -82,6 +86,13 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       props: [p('window', 210, 84, 72, 138), p('window-moon', 558, 84, 72, 138), p('banner', 391, 64, 57, 120, { sign: 24 }), p('rod', 387, 58, 66, 9)],
       lights: [{ x: 340, y: 150 }, { x: 480, y: 150 }],
     },
+    more: [
+      {
+        // two banners on rods either side of a moonlit window
+        props: [p('banner', 236, 64, 57, 120, { sign: 24 }), p('rod', 232, 58, 66, 9), p('window-moon', 384, 84, 72, 138), p('banner', 547, 64, 57, 120), p('rod', 543, 58, 66, 9)],
+        lights: [{ x: 330, y: 150 }, { x: 486, y: 150 }],
+      },
+    ],
     boss: {
       props: [p('window', 210, 84, 72, 138), p('window', 558, 84, 72, 138)],
       lights: [{ x: 148, y: 150 }, { x: 668, y: 150 }],
@@ -108,6 +119,20 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       ],
       lights: [{ x: 340, y: 150 }, { x: 484, y: 156 }],
     },
+    more: [
+      {
+        // the wall broken open in the middle, slits either side
+        props: [
+          p('slit', 222, 96, 24, 90),
+          p('breach', 345, 70, 150, 132),
+          p('slit', 594, 96, 24, 90),
+          p('vine', 150, 18, 36, 138),
+          p('vine-short', 640, 18, 30, 102, { flip: true }),
+          p('rubble', 680, 356, 60, 24),
+        ],
+        lights: [{ x: 270, y: 150 }, { x: 548, y: 150 }],
+      },
+    ],
     boss: {
       props: [
         p('breach', 198, 70, 150, 132),
@@ -141,6 +166,28 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       ],
       lights: [{ x: 300, y: 104 }, { x: 510, y: 104 }],
     },
+    more: [
+      {
+        // a store: one porthole, nets drying overhead, crates stacked by the door
+        props: [
+          p('porthole-moon', 387, 110, 66, 66),
+          p('net', 160, 27, 120, 48),
+          p('net', 560, 27, 120, 48),
+          p('ring', 230, 140, 54, 54),
+          p('crate', 128, 338, 42, 42),
+          p('crate', 140, 296, 42, 42),
+          p('barrel', 680, 332, 36, 48),
+          p('coil', 636, 362, 42, 18),
+        ],
+        lights: [{ x: 300, y: 104 }, { x: 520, y: 104 }],
+      },
+    ],
+    named: {
+      'Net Loft': [p('net', 150, 27, 120, 48), p('net', 570, 27, 120, 48)],
+      'Salt Store': [p('barrel', 210, 332, 36, 48), p('crate', 630, 338, 42, 42)],
+      'Oil Room': [p('barrel', 210, 332, 36, 48), p('barrel', 636, 332, 36, 48)],
+      Boathouse: [p('coil', 620, 362, 42, 18), p('net', 570, 27, 120, 48)],
+    },
     boss: {
       props: [p('porthole', 222, 120, 66, 66), p('porthole', 552, 120, 66, 66), p('net', 360, 27, 120, 48), p('barrel', 128, 332, 36, 48), p('coil', 166, 362, 42, 18)],
       lights: [{ x: 150, y: 96 }, { x: 660, y: 96 }],
@@ -170,6 +217,23 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       ],
       lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
     },
+    more: [
+      {
+        // one great window of the setting sun, its beam on the floor, two discs and the gardens round them
+        props: [
+          p('frieze', 0, 30, 840, 30, { tile: [120, 30] }),
+          p('window-sun', 384, 90, 72, 120),
+          p('sunbeam', 390, 204, 102, 174),
+          p('sundisk', 200, 96, 78, 78),
+          p('sundisk', 562, 96, 78, 78),
+          p('garden', 300, 54, 42, 120),
+          p('garden', 498, 54, 42, 120, { flip: true }),
+          p('garden-short', 130, 54, 30, 84),
+          p('garden-short', 680, 54, 30, 84, { flip: true }),
+        ],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+      },
+    ],
     boss: {
       props: [
         p('frieze', 0, 30, 840, 30, { tile: [120, 30] }),
@@ -206,6 +270,25 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       ],
       lights: [{ x: 330, y: 140 }, { x: 486, y: 140 }],
     },
+    more: [
+      {
+        // the eye in the middle, the ring of runes off to one side
+        props: [
+          p('sigil', 200, 100, 72, 72, { sign: 20 }),
+          p('rift-eye', 396, 84, 48, 132),
+          p('rift', 600, 84, 42, 132, { flip: true }),
+          p('shard', 330, 90, 12, 21),
+          p('shard', 500, 130, 12, 21, { flip: true }),
+          p('shard', 690, 70, 12, 21),
+          p('shard', 150, 180, 12, 21, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 140 }, { x: 520, y: 140 }],
+      },
+    ],
+    named: {
+      'Prism Hall': [p('shard', 200, 200, 12, 21), p('shard', 620, 200, 12, 21, { flip: true }), p('shard', 420, 200, 12, 21)],
+      'Shard Isle': [p('shard', 200, 200, 12, 21), p('shard', 620, 200, 12, 21, { flip: true }), p('shard', 420, 200, 12, 21)],
+    },
     boss: {
       props: [p('rift', 225, 84, 42, 132), p('rift', 573, 84, 42, 132, { flip: true }), p('sigil', 384, 76, 72, 72, { sign: 20 }), p('shard', 300, 72, 12, 21), p('shard', 524, 60, 12, 21, { flip: true })],
       lights: [{ x: 148, y: 140 }, { x: 668, y: 140 }],
@@ -217,8 +300,50 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
   },
 };
 
-/** The dressing for a room of this type in this tower. */
-export function dressFor(theme: TowerDef['theme'], type: string): RoomDress {
+/** The room's width, for mirroring a dressing. */
+const ROOM_WIDTH = 840;
+
+/** A dressing seen in a mirror: every piece and light on the other side, the pieces turned (a sign keeps its way round). */
+function mirrored(d: RoomDress, light: LightKind): RoomDress {
+  const lw = LIGHT_PICS[light].w;
+  return {
+    ...d,
+    props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
+    lights: d.lights.map((l) => ({ ...l, x: ROOM_WIDTH - l.x - lw })),
+  };
+}
+
+/** A number from a room's name, the same on every visit (FNV-1a). */
+function nameHash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+const dressed = new Map<string, RoomDress>();
+
+/**
+ * The dressing for a room of this type and name in this tower. A hall is one
+ * of the tower's halls (`hall` and `more`), mirrored or not, picked by its
+ * name, so the rooms of a tower differ and each looks the same on every visit;
+ * a room with pieces of its own (`named`) has them over the first hall; a
+ * corridor is mirrored by its name; the boss's hall is always the same.
+ */
+export function dressFor(theme: TowerDef['theme'], type: string, name = ''): RoomDress {
   const set = ROOM_SETS[theme];
-  return type === 'boss' ? set.boss : type === 'corridor' ? set.corridor : set.hall;
+  if (type === 'boss') return set.boss;
+  const key = `${theme}|${type === 'corridor' ? 'corridor' : 'hall'}|${name}`;
+  const known = dressed.get(key);
+  if (known) return known;
+  const h = nameHash(`${theme}:${name}`);
+  let out: RoomDress;
+  if (type === 'corridor') out = h % 2 ? mirrored(set.corridor, set.light) : set.corridor;
+  else if (set.named?.[name]) out = { ...set.hall, props: [...set.hall.props, ...set.named[name]] };
+  else {
+    const halls = [set.hall, ...set.more];
+    const pick = halls[(h >>> 1) % halls.length];
+    out = h % 2 ? mirrored(pick, set.light) : pick;
+  }
+  dressed.set(key, out);
+  return out;
 }
