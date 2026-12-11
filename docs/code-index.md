@@ -267,7 +267,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **rules.ts** (86 lines): The tower rules, one per tower after the first (`TOWER_RULES`), and their numbers: venom stacks, the sea's mending, the Weighing and the echoes. What they do is in `combat.ts` and `stats.ts` (`docs/tower-mechanics.md`).
   - Exports: `TOWER_RULES`, `ruleText`, `ruleLead`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `WEIGH_GEAR`, `RULE_DIALS`
   - Types: `TowerRule`
-- **skills.ts** (143 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
+- **skills.ts** (146 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
   - Exports: `SKILLS`, `CLASS_SKILLS`, `alterationsOf`, `classSkills`, `classMoves`, `SKILL_MAX_RANK`, `TRAIN_XP_BASE`, `TRAIN_XP_POWER`, `TRAIN_GOLD_SHARE`, `TRAIN_EASE`, `trainCost`, `SKILL_DIALS`
   - Types: `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `AlteredMoveId`
 - **towers.ts** (465 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.

@@ -180,6 +180,13 @@ describe('training', () => {
     expect([c.xp, hero(g).gold, c.trained, skillPoints(c)]).toEqual([0, 0, 2, 2]);
   });
 
+  it('eases its first prices in even steps up to the curve', () => {
+    // Steps of 4.2 then 2.0 read as a cliff (playtest round 4, T10): each step is now about the same.
+    const steps = [1, 2, 3, 4, 5].map((n) => trainCost(n).xp / trainCost(n - 1).xp);
+    for (const step of steps.slice(0, 4)) expect(step).toBeLessThan(3.6);
+    expect(steps[4]).toBeLessThan(steps[0]);
+  });
+
   it('is refused, with nothing spent, when short of experience or of gold', () => {
     const g = atGate();
     const c = hero(g);

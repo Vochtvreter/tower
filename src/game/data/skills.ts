@@ -121,9 +121,12 @@ export let TRAIN_GOLD_SHARE = 0.15;
 /**
  * The first trainings, up to this many, rise in even steps from the first's price to the curve's at this
  * one: on the curve alone the second cost 8.6 times the first (360 to 3,087), then 3.5, 2.4 and 2.0 times
- * (playtest round 3, B10). Now 360, 1,508, 6,318, then the curve's 26,466. 0 turns it off.
+ * (playtest round 3, B10). At three they were 360, 1,508, 6,318, then the curve's 26,466: steps of 4.2 three
+ * times, then 2.0 (playtest round 4, T10). At four: 360, 1,253, 4,362, 15,185, then the curve's 52,858, each
+ * step 3.5 times the last. Five (steps of 3.0) played the same on 48 seeds, but one of the pacing test's
+ * seeds then took 464 minutes in the Beacon. 0 turns it off.
  */
-export let TRAIN_EASE = 3;
+export let TRAIN_EASE = 4;
 
 /** What the next training costs after `done` of them. */
 export function trainCost(done: number): { xp: number; gold: number } {
