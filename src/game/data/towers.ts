@@ -425,7 +425,9 @@ export interface TowerTune {
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   crooked: { hp: 1.75, power: 1.55, rise: -0.2, open: 3 },
   fangs: { hp: 0.93, open: 1 },
-  beacon: { hp: 2.32, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 3 },
+  // Round 4 (T8): the Beacon hits harder and has less health. The Knight's Beacon was 267 game minutes, under 1.4x
+  // his Fangs, and power moves his climb two to three times as much as hers; `open` keeps its first floors.
+  beacon: { hp: 2.1, power: 1.42, xp: 0.78, elite: 0.72, rise: -0.11, open: 3.5 },
   // Round 4 (T4): each tower's floor-5 common comes from floor 3, which made the Ziggurat quicker and the Needle's
   // floors 3 to 6 harder; their health follows.
   ziggurat: { hp: 1.25, power: 0.95, xp: 0.65 },
