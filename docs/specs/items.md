@@ -170,3 +170,7 @@ more.
   away notice, saves (version 20), forecasts' odds for time away, tests
   (`items.test.ts`), `scripts/items.cjs` and the figures above. Left: the
   owner's review of the numbers and the open questions.
+- 2026-12-11: mockups in `docs/designs/items/` (the Items page redrawn in
+  the Skills page's layout, item states, a find in the room, the gate and
+  the time warp), over screenshots of the current build, for the owner's
+  review. The page in the game still has the first layout.

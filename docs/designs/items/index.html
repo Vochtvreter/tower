@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Items (draft mockups)</title>
+<meta name="claude:search" content="Draft UI mockups for items in an idle pixel-art tower climber: an Items page in the game's Upgrades window with worn places, a bag list and a chosen item on a stage, item states and tips, an item dropping in a room, the gate card and feeding spare items to a time warp. Dark pixel-art game UI drawn over real screenshots, with numbered notes.">
+<!-- Mockups for docs/specs/items.md. Drawn with the game's own Upgrades rules (copied from src/styles.css), its fonts and its sprites (src/ui/sprites.ts), over screenshots of the current build. Nothing here runs the game. -->
+<style>
+@font-face { font-family: 'Silkscreen'; font-weight: 400; src: url(silkscreen-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; src: url(silkscreen-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Jersey 10'; src: url(jersey-10-latin-400-normal.woff2) format('woff2'); }
+:root { --ink:#0b0a14; --night:#12101f; --panel:#1d1a33; --panel-2:#2a2550; --well:#151329; --line:#3c3470; --stone:#7d76a6; --stone-dark:#5b5580; --text:#f4efe1; --soft:#dcd8f0; --muted:#b9b3d9; --amber:#ffb84a; --amber-hi:#ffe9a8; --amber-lo:#d98a2b; --red:#e5484d; --green:#8be05c; --teal:#3fe0c5; --pix:'Silkscreen', ui-monospace, monospace; --body:'Jersey 10', system-ui, sans-serif; --ease-out:cubic-bezier(.2,.8,.2,1); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #14121f; color: var(--soft); font-family: var(--body); font-size: 20px; line-height: 1; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+header.page { max-width: 1420px; margin: 0 auto; padding: 32px 24px 8px; }
+header.page h1 { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: var(--amber); margin: 0 0 12px; }
+header.page p, .note p { color: #9a94c4; line-height: 1.25; margin: 6px 0; max-width: 1100px; }
+section.design { max-width: 1460px; margin: 44px auto; padding: 0 20px; }
+h2 { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; color: var(--amber-hi); margin: 0 0 6px; }
+h2 small { color: #7d76a6; font-size: 12px; margin-left: 10px; letter-spacing: 1px; }
+.tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; padding: 3px 6px; color: var(--ink); background: var(--amber); }
+.tag.prop { background: #ff8a6a; }
+.frame { position: relative; overflow: hidden; background: var(--night); box-shadow: 0 0 0 2px #2a2640, 0 10px 30px rgba(0,0,0,.5); }
+.pixel { image-rendering: pixelated; display: block; }
+.px { display: block; flex: none; image-rendering: pixelated; }
+.mark { position: absolute; z-index: 60; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 13px; font-weight: 700; color: #1b1430; background: #ff8a5a; border-radius: 50%; box-shadow: 0 0 0 3px #1b1430, 0 0 12px #ff8a5aaa; }
+.notes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; max-width: 1420px; }
+.notes li { display: flex; gap: 10px; align-items: baseline; color: var(--soft); font-size: 20px; line-height: 1.1; }
+.mk { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 11px; font-weight: 700; color: #1b1430; background: #ff8a5a; border-radius: 50%; }
+.callout { position: absolute; z-index: 60 !important; font-family: var(--body); font-size: 18px; color: #fff3c8; background: rgba(255,110,64,.92); padding: 5px 9px; border-radius: 3px; line-height: 1.1; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 9; }
+.callout::before { content: attr(data-n); font-family: var(--pix); font-size: 11px; background: #1b1430; color: #ff9b6a; padding: 1px 5px; margin-right: 6px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.upg { position: absolute; inset: 0; z-index: 50; display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: 60px minmax(0, 1fr); background: var(--panel); color: var(--text); font-family: var(--body); font-size: 18px; line-height: 1.15; }
+.upg .row { display: flex; align-items: center; gap: 8px; }
+.upg .wrap { flex-wrap: wrap; }
+.upg .dim { color: var(--muted); }
+.upg .faint { color: #6f6a93; }
+.upg .green { color: var(--green); }
+.upg .red, .upg .short { color: #ff8a8a; }
+.upg .hi { color: var(--amber-hi); }
+.upg .ml-auto { margin-left: auto; }
+.upg .nowrap { white-space: nowrap; }
+.upg .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.upg .fs14 { font-size: 14px; } .upg .fs15 { font-size: 15px; } .upg .fs16 { font-size: 16px; } .upg .fs17 { font-size: 17px; } .upg .fs18 { font-size: 18px; }
+.upg .fs19 { font-size: 19px; } .upg .fs20 { font-size: 20px; } .upg .fs22 { font-size: 22px; } .upg .fs24 { font-size: 24px; } .upg .fs26 { font-size: 26px; }
+.upg-col { display: flex; flex-direction: column; }
+.upg-min0 { min-width: 0; }
+.upg-gap2 { gap: 2px; } .upg-gap3 { gap: 3px; } .upg-gap4 { gap: 4px; } .upg-gap6 { gap: 6px; } .upg-gap8 { gap: 8px; } .upg-gap10 { gap: 10px; } .upg-gap12 { gap: 12px; } .upg-gap14 { gap: 14px; }
+.upg .row.upg-gap2 { gap: 2px; } .upg .row.upg-gap8 { gap: 8px; } .upg .row.upg-gap3 { gap: 3px; } .upg .row.upg-gap6 { gap: 6px; } .upg .row.upg-gap10 { gap: 10px; } .upg .row.upg-gap12 { gap: 12px; } .upg .row.upg-gap14 { gap: 14px; }
+.upg-mt4 { margin-top: 4px; }
+.upg-mr8 { margin-right: 8px; }
+.upg-lbl { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; color: var(--amber); }
+.upg-lbl.soft { color: var(--muted); }
+.upg-h { margin: 0; font-family: var(--pix); font-size: 13px; font-weight: 700; letter-spacing: 3px; color: var(--text); }
+.upg-pix10, .upg-pix12, .upg-pix13, .upg-pix15 { font-family: var(--pix); font-weight: 700; letter-spacing: 1px; }
+.upg-pix10 { font-size: 10px; color: var(--amber-hi); }
+.upg-pix12 { font-size: 12px; }
+.upg-pix13 { font-size: 13px; }
+.upg-pix15 { font-size: 15px; letter-spacing: 2px; }
+.upg-xp { display: inline-block; flex: none; width: 11px; height: 11px; background: var(--green); transform: rotate(45deg) scale(.8); }
+.upg-coin { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--amber); box-shadow: inset -2px -2px 0 var(--amber-lo); }
+
+.upg-btn { flex: none; padding: 7px 12px; border: 2px solid var(--line); background: var(--panel-2); color: var(--soft); font-family: var(--pix); font-size: 11px; letter-spacing: 2px; white-space: nowrap; cursor: pointer; }
+.upg-btn:hover:not(:disabled) { border-color: var(--stone); }
+.upg-btn.amber { background: var(--amber); color: #1b1406; border-color: var(--amber-hi); box-shadow: 0 3px 0 var(--amber-lo); }
+.upg-btn.amber:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--amber-lo); }
+.upg-btn.off, .upg-btn:disabled { background: var(--night); color: #8f89b3; border-color: #262248; box-shadow: none; cursor: default; }
+.upg-btn.done { background: var(--night); color: var(--green); border-color: #2f5a2a; box-shadow: none; cursor: default; }
+.upg-btn.sq { width: 32px; height: 32px; padding: 0; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.upg-btn.small { padding: 4px 8px; font-size: 10px; letter-spacing: 1px; }
+.upg-card { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #171430; border: 2px solid var(--panel-2); }
+.upg-well { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; background: var(--night); border: 2px solid #262248; }
+.upg-cost { display: flex; align-items: center; gap: 4px; font-size: 17px; white-space: nowrap; }
+.upg-cost .upg-coin { margin-left: 6px; }
+.upg-cost .upg-coin:first-child { margin-left: 0; }
+.upg-ico { position: relative; display: inline-flex; flex: none; }
+.upg-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #171430, 0 0 6px #ffb84a99; pointer-events: none; }
+.upg-path { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; color: var(--night); background: var(--amber); box-shadow: 0 0 10px #ffb84a77; }
+.upg-path.small { height: 20px; padding: 0 5px; font-size: 12px; letter-spacing: 0; }
+.upg-pbar { flex: 1; height: 7px; background: var(--ink); border: 1px solid #262248; }
+.upg-pbar i { display: block; height: 100%; background: var(--amber); transform-origin: 0 50%; }
+.upg-bar10 { flex: none; height: 10px; border: 1px solid #262248; }
+
+/* The header: what is being bought with, and the climb going on behind the window. */
+.upg-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: var(--night); border-bottom: 3px solid var(--amber); }
+.upg-head h1 { flex: none; width: 200px; font-size: 20px; letter-spacing: 5px; color: var(--amber); }
+.upg-live { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--panel); border: 2px solid var(--panel-2); white-space: nowrap; }
+.upg-live.dead { border-color: var(--red); }
+.upg-live.victory { border-color: var(--green); }
+.upg-live-room { font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
+.upg-live .dim { font-size: 16px; }
+.upg-live-bar { flex: none; width: 70px; height: 7px; border: 1px solid #262248; }
+.upg-purse { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 22px; white-space: nowrap; }
+.upg-purse .row { gap: 6px; }
+.upg-purse .dim { font-size: 16px; }
+
+/* The systems down the left, and the forecast at the foot. */
+.upg-nav { min-height: 0; display: flex; flex-direction: column; padding: 12px 0; background: #171430; border-right: 2px solid var(--panel-2); }
+.upg-navbtn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: none; border: 0; border-left: 4px solid transparent; color: inherit; text-align: left; cursor: pointer; }
+.upg-navbtn:hover { background: var(--panel); }
+.upg-navbtn.on { background: var(--panel-2); border-left-color: var(--amber); }
+.upg-navbtn .upg-col { flex: 1; min-width: 0; gap: 2px; }
+.upg-navname { flex: 1; min-width: 0; font-family: var(--pix); font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.upg-fc { margin: auto 12px 0; }
+.upg-main { position: relative; min-width: 0; min-height: 0; padding: 18px 20px; }
+.upg-main > * { height: 100%; }
+
+/* The stage a figure or a skill's loop stands on. */
+.upg-stage { position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background: linear-gradient(#0e0c1c, #1b1736 78%, var(--night) 78%, var(--night)); }
+.upg-stage-tall { flex: 1; background: linear-gradient(#0e0c1c, #1b1736 92%, var(--night) 92%, var(--night)); }
+.upg-stagelbl { position: absolute; left: 16px; top: 14px; }
+.upg-halo { position: absolute; left: 50%; bottom: 22px; width: 300px; height: 36px; margin-left: -150px; border-radius: 50%; background: radial-gradient(closest-side, #00000088, #0000); }
+.upg-stage-tall .upg-halo { bottom: 14px; }
+/* The big climber steps through eight idle frames; every layer moves together. */
+.upg-idle { animation: upgHeroIdle 1.36s steps(8) infinite; }
+@keyframes upgHeroIdle { to { background-position-x: 114.2857%, 114.2857%, 114.2857%, 114.2857%, 114.2857%; } }
+.upg-figure-big { position: relative; }
+.upg-figwrap { position: relative; flex: none; }
+/* What an upgrade just bought flashes on the figure, and says what it gave. */
+.upg-idle.upg-flash { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; filter: brightness(2.6) saturate(.5); animation: upgHeroIdle 1.36s steps(8) infinite, upgFlash 1.1s ease-out; }
+@keyframes upgFlash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+.upg-pop, .upg-newlook { position: absolute; left: 50%; z-index: 1; padding: 3px 8px; white-space: nowrap; pointer-events: none; opacity: 0; background: #12101fe6; border: 1px solid var(--line); font-size: 15px; color: var(--amber-hi); animation: upgPop 1.8s ease-out forwards; }
+.upg-pop { top: -6px; }
+.upg-newlook { bottom: -22px; color: var(--night); background: var(--amber); border-color: var(--amber-hi); animation-duration: 3s; }
+@keyframes upgPop { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+
+/* Character */
+.upg-char { display: grid; grid-template-columns: 600px minmax(0, 1fr); gap: 16px; }
+.upg-char > .upg-card:first-child { gap: 9px; }
+.upg .row.upg-level { gap: 12px; align-items: baseline; }
+.upg-big { font-size: 40px; line-height: 1; }
+.upg-rule { padding-top: 10px; border-top: 1px solid #262248; }
+.upg-well.upg-stat { flex-direction: row; align-items: center; gap: 10px; padding: 8px 11px; }
+.upg-swatch { flex: none; width: 12px; height: 12px; }
+.upg-statname { width: 150px; flex: none; }
+.upg-statval { flex: 1; align-items: flex-end; }
+.upg-weighed { font-size: 16px; }
+.upg-weighed.up { color: var(--green); }
+.upg-weighed.down { color: #ff8a8a; }
+.upg-card.upg-figurecard { padding: 0; gap: 0; overflow: hidden; }
+.upg-statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--panel-2); }
+.upg-statrow > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-right: 1px solid #262248; }
+.upg-statrow > div:last-child { border-right: 0; }
+.upg-statrow .upg-lbl { letter-spacing: 1px; }
+.upg-note { padding: 6px 14px 10px; text-align: center; }
+
+/* Skills */
+.upg-skills { display: grid; grid-template-columns: 450px minmax(0, 1fr); gap: 16px; }
+.upg-skilllist { min-height: 0; }
+.upg-card.upg-train { padding: 10px 14px; gap: 7px; }
+.upg-skrow { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 0; background: #171430; border: 2px solid var(--panel-2); }
+.upg-skrow.on { background: var(--panel-2); border-color: var(--amber); }
+.upg-skpick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px 10px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.upg-stage.upg-loop { flex: none; align-items: stretch; aspect-ratio: 880 / 400; border: 2px solid #262248; }
+.upg-loop img { display: block; width: 100%; height: auto; }
+.upg-loopwhat { position: absolute; left: 12px; top: 10px; padding: 4px 8px; color: var(--soft); background: #12101fcc; }
+.upg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.upg-well.upg-next { border-color: #5a4a20; }
+.upg-alts { align-items: stretch; }
+.upg-alt { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: var(--night); border: 1px dashed var(--line); }
+.upg-alt.have { background: #121a1a; border: 1px solid #2f5a2a; }
+
+/* Timewarp (UpgradesRift.tsx): the rift's scene covers the whole page, and what can be done floats over its dark side, under the black hole. */
+.upg-tw-ico { width: 40px; height: 40px; align-items: center; justify-content: center; }
+.tw-teal { color: var(--teal); }
+.tw-pale { color: #b5fff0; }
+.upg-main > .tw { position: absolute; inset: 0; height: auto; overflow: hidden; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
+/* The art's own 355x200 canvas, scaled up without smoothing to fit the page whole. It sits in the bottom right corner, so
+   any room left over is on its dark side (left) or above its sky, where the backdrop carries on the art's own edge. */
+.tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 100% 100%; image-rendering: pixelated; }
+.tw-panels { position: absolute; left: 18px; bottom: 18px; width: 430px; max-height: calc(100% - 36px); display: flex; flex-direction: column; gap: 10px; }
+.tw-glass { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #0b0a14c7; border: 1px solid #1f6f67; }
+.tw-rift.on { border-color: var(--teal); }
+.tw-rift > .row-between { justify-content: flex-start; }
+.tw-rift > .row-between > .upg-pix15 { margin-left: auto; }
+.tw-gauge { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
+.tw-gauge span { height: 12px; background: #1d1a33; }
+.tw-gauge span.on { background: var(--teal); box-shadow: 0 0 6px #3fe0c566; }
+.upg-btn.tw-activate { padding: 10px; font-size: 12px; }
+.tw-running { display: flex; flex-direction: column; gap: 6px; }
+.tw-run-bar { height: 6px; background: var(--ink); border: 1px solid #1f6f67; overflow: hidden; }
+.tw-run-bar span { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: 0 50%; }
+.tw-run-bar span { will-change: transform; }
+.tw-cravings { min-height: 0; overflow-y: auto; }
+.tw-crave { display: grid; grid-template-columns: 40px minmax(0, 1fr) 42px 76px; align-items: center; gap: 10px; padding: 6px 8px; background: #12101fcc; border: 1px solid #262248; }
+.tw-crave-ico { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 1px solid #262248; }
+.tw-crave .upg-btn.small { width: 100%; }
+.tw-crave.rest { grid-template-columns: 40px minmax(0, 1fr); border-style: dashed; }
+.tw-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Gear */
+.upg-gear { display: flex; flex-direction: column; gap: 12px; }
+.upg .row.upg-tabs { gap: 0; border-bottom: 2px solid var(--panel-2); }
+.upg-tab { display: flex; align-items: center; gap: 8px; margin-bottom: -2px; padding: 8px 14px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--pix); font-size: 11px; letter-spacing: 2px; cursor: pointer; }
+.upg-tab:hover { color: var(--text); }
+.upg-tab.on { color: var(--amber-hi); background: var(--panel-2); border-bottom-color: var(--amber); }
+.upg-card.upg-flush { padding: 0; gap: 0; overflow: hidden; }
+.upg-one { flex: 1; min-height: 0; display: grid; grid-template-columns: 620px minmax(0, 1fr); gap: 16px; }
+.upg-one > .upg-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.upg-one > .upg-col > * { flex: none; }
+.upg-showing { position: absolute; right: 16px; top: 14px; }
+.upg-showing.peek { color: var(--amber-hi); }
+.upg .row.upg-onefigs { position: relative; align-items: flex-end; gap: 28px; margin-bottom: 30px; }
+.upg-looksbox { padding: 12px 16px; border-top: 2px solid var(--panel-2); }
+.upg-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.upg-look { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 3px; background: var(--night); border: 2px solid #262248; color: var(--muted); cursor: pointer; }
+.upg-look:hover { border-color: var(--line); }
+.upg-lk { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.upg-lknm { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upg-look em { font-style: normal; font-size: 12px; color: #6f6a93; }
+.upg-look.locked .upg-lknm { color: #6f6a93; }
+.upg-look.now { border-color: var(--amber); }
+.upg-look.now em { color: var(--amber); }
+.upg-look.on { background: #221d40; box-shadow: inset 0 0 0 2px var(--amber-hi); }
+.upg-card.upg-uses { flex-direction: row; align-items: center; gap: 8px; padding: 10px 14px; }
+.tip { position: absolute; z-index: 60; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #100e1d; border: 2px solid var(--stone); box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(0, 0, 0, .65); pointer-events: none; animation: tipIn .13s var(--ease-out); }
+.tip-title { font-family: var(--pix); font-weight: 700; font-size: 14px; }
+.tip-body { font-size: 19px; color: var(--soft); line-height: 1.05; }
+.feed-tally { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 2px solid #262248; }
+.feed-tally .pix12 { margin-right: auto; }
+.feed-tally span.lead { margin-left: auto; }
+.feed-tally .hunt-tag { color: #d9b3ff; }
+.climb-feed.hunting { box-shadow: inset 0 0 0 2px #6a3fb0; }
+.feed-tally span:not(.pix12) { display: inline-flex; align-items: center; gap: 6px; }
+.feed-tally b { font-family: var(--pix); font-weight: 400; font-size: 13px; color: var(--text); }
+.feed-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--soft); opacity: .72; }
+.feed-line:last-child { opacity: 1; }
+.feed-line.log-good { color: #c9f7a8; } .feed-line.log-bad { color: #ff8087; } .feed-line.log-gold { color: var(--amber-hi); }
+
+.upg.upgover { position: absolute; inset: 60px 0 0 236px; width: 1184px; height: 740px; display: block; background: var(--panel); }
+.upg-main { height: 100%; }
+.upg-items { display: grid; grid-template-columns: 450px minmax(0, 1fr); gap: 16px; height: 100%; }
+.ifr { display: inline-flex; flex: none; align-items: center; justify-content: center; background: var(--night); border: 2px solid #3a3566; }
+.glow { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -150px 0 0 -130px; pointer-events: none; }
+.drop-pop { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; }
+.tally-item { position: absolute; left: 46px; top: 638px; display: inline-flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 13px; z-index: 3; }
+.feed-cover { position: absolute; left: 34px; top: 668px; width: 288px; height: 92px; padding: 6px 10px; background: #12101f; display: flex; flex-direction: column; gap: 6px; font-size: 18px; }
+.feed-cover .feed-tally { justify-content: flex-end; }
+.feed-cover .feed-tally b { font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="page">
+<h1>ITEMS · DRAFT MOCKUPS</h1>
+<p>Drawn with the game's own Upgrades styles, fonts and sprites, over screenshots of the current build, so each screen sits where it will in the game. The Items page now follows the Skills page: the list on the left, the chosen item on a stage on the right, now and with it underneath. Numbers are the real item numbers on the level 6 Knight from the screenshots. <span class="tag">BUILT</span> is in the pull request today; <span class="tag prop">PROPOSAL</span> is not built yet.</p>
+</header>
+<section class="design">
+<h2>1 · THE ITEMS PAGE <small>Upgrades window · redesign of what is built</small></h2>
+<div class="frame" style="width:1420px;height:800px"><img class="pixel" src="base-items.png" width="1420" height="800" alt=""><div class="upg upgover"><div class="upg-main">
+<div class="upg-items">
+  <div class="upg-col upg-gap10 upg-min0">
+    <div class="upg-card" style="padding:12px 14px;gap:10px">
+      <div class="row"><span class="upg-h">WORN</span><span class="ml-auto fs16 dim">2 of 3 places</span></div>
+      <div class="upg-looks" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="upg-look" style="border-color:#8be05c"><span class="upg-lk"><svg class="px" width="40" height="40" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg></span><span class="upg-lknm" style="color:var(--text)">Ember Heart</span><em style="color:#8be05c">Uncommon · +5.3% health</em></div>
+        <div class="upg-look" style="border-color:#c2bedb"><span class="upg-lk"><svg class="px" width="40" height="40" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#9fb0c9" d="M1 6h10v3h-10z"/><path fill="#dbe4f0" d="M2 6h8v1h-8z"/><path fill="#6b6890" d="M1 9h10v1h-10z"/><path fill="#ffe9a8" d="M5 2h1v2h-1zM3 3h1v1h-1zM8 3h1v1h-1z"/></svg></span><span class="upg-lknm" style="color:var(--text)">Whetstone</span><em style="color:#c2bedb">Common · +3% power</em></div>
+        <div class="upg-look locked" style="border-style:dashed"><span class="upg-lk"><svg class="px" width="26" height="26" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#8f89b3" d="M3 2h6v1h-6zM3 3h1v2h-1zM8 3h1v2h-1zM2 5h8v6h-8z"/><path fill="#12101f" d="M5 7h2v2h-2z"/></svg></span><span class="upg-lknm">Shut</span><em>opens at 4 towers</em></div>
+      </div>
+    </div>
+    <div class="row upg-tabs"><button class="upg-tab on">ALL · 14</button><button class="upg-tab">DEEPER</button><button class="upg-tab">EARNING</button><button class="upg-tab">FINDING</button></div>
+    <div class="upg-col upg-gap6" style="overflow:hidden">
+      <div class="upg-skrow on"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#6c9bf0"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">EMBER HEART</span><span class="fs16" style="color:#6c9bf0">Rare</span></span><span class="fs15 dim">+8.3% health · rarer than the one worn</span></span></span><span class="upg-ico"><button class="upg-btn small amber">SWAP</button><span class="upg-dot"></span></span></div>
+      <div class="upg-skrow"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#8be05c"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">EMBER HEART</span><span class="fs16" style="color:#8be05c">Uncommon</span></span><span class="fs15 dim">+5.3% health</span></span></span><button class="upg-btn small done">WORN</button></div>
+      <div class="upg-skrow"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#c2bedb"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#9fb0c9" d="M1 6h10v3h-10z"/><path fill="#dbe4f0" d="M2 6h8v1h-8z"/><path fill="#6b6890" d="M1 9h10v1h-10z"/><path fill="#ffe9a8" d="M5 2h1v2h-1zM3 3h1v1h-1zM8 3h1v1h-1z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">WHETSTONE</span><span class="fs16" style="color:#c2bedb">Common</span></span><span class="fs15 dim">+3% power</span></span></span><button class="upg-btn small done">WORN</button></div>
+      <div class="upg-skrow"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#8be05c"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#8a5a3c" d="M4 1h4v1h-4zM5 2h2v2h-2zM3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z"/><path fill="#c08a5c" d="M3 5h2v1h-2z"/><path fill="#ffc94a" d="M4 3h4v1h-4zM5 6h2v3h-2z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">MISER'S PURSE</span><span class="fs16" style="color:#8be05c">Uncommon</span></span><span class="fs15 dim">+7% gold</span></span></span><button class="upg-btn small">WEAR</button></div>
+      <div class="upg-skrow"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#c2bedb"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#efe6ff" d="M8 0h3v1h-3zM7 1h4v1h-4zM6 2h4v1h-4zM5 3h4v1h-4zM5 4h3v1h-3zM4 5h3v1h-3z"/><path fill="#6a4cc0" d="M9 1h1v1h-1zM8 2h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1z"/><path fill="#3b6fd6" d="M1 9h2v1h-2zM0 10h4v1h-4z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">SCHOLAR'S QUILL</span><span class="fs16" style="color:#c2bedb">Common</span><span class="fs16 dim">×2</span></span><span class="fs15 dim">+4% experience</span></span></span><button class="upg-btn small">WEAR</button></div>
+      <div class="upg-skrow"><span class="upg-skpick"><span class="ifr" style="width:44px;height:44px;border-color:#c2bedb"><svg class="px" width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#c08a5c" d="M7 0h2v1h-2z"/><path fill="#9fb0c9" d="M7 1h2v1h-2zM8 2h1v5h-1zM7 7h2v1h-2zM6 8h2v1h-2zM3 9h4v1h-4zM2 7h1v2h-1zM2 5h2v1h-2zM3 6h1v1h-1z"/><path fill="#dbe4f0" d="M8 2h1v2h-1z"/></svg></span><span class="upg-col upg-gap3 upg-min0"><span class="row upg-gap8"><span class="upg-pix13">SCAVENGER'S HOOK</span><span class="fs16" style="color:#c2bedb">Common</span><span class="fs16 dim">×3</span></span><span class="fs15 dim">+8% material drops</span></span></span><button class="upg-btn small">WEAR</button></div>
+    </div>
+  </div>
+  <div class="upg-card upg-flush">
+    <div class="upg-stage" style="height:268px;flex:none;align-items:center">
+      <span class="upg-lbl soft upg-stagelbl">IN THE BAG · FOUND ON FLOOR 9</span>
+      <span class="upg-lbl upg-showing" style="color:#6c9bf0">DROPPED BY A LANTERN WRAITH</span>
+      <div class="row" style="gap:40px;align-items:flex-end;margin-top:24px">
+        <div class="upg-col upg-gap8" style="align-items:center;opacity:.6"><svg class="px" width="72" height="72" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg><span class="upg-lbl soft">WORN · UNCOMMON</span></div>
+        <span class="fs26 dim" style="margin-bottom:60px">→</span>
+        <div class="upg-col upg-gap8" style="align-items:center;position:relative"><span class="glow" style="background:radial-gradient(closest-side, #6c9bf055, #0000)"></span><svg class="px" width="132" height="132" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg><span class="upg-lbl" style="color:#6c9bf0">RARE EMBER HEART</span></div>
+      </div>
+      <span class="upg-halo" style="bottom:30px"></span>
+    </div>
+    <div class="upg-col upg-gap12" style="padding:14px 16px">
+      <div class="row upg-gap10"><svg class="px" width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg><span class="upg-pix15">EMBER HEART</span><span class="fs18" style="color:#6c9bf0">Rare</span><button class="upg-btn amber ml-auto">WEAR IN ITS PLACE</button></div>
+      <div class="upg-two">
+        <div class="upg-well"><span class="upg-lbl soft">NOW · UNCOMMON WORN</span><span class="fs20">+5.3% health · <span class="dim">1009 health</span></span></div>
+        <div class="upg-well upg-next"><span class="upg-lbl">WITH IT · RARE</span><span class="fs20"><span class="green">+8.3% health</span> · <span class="hi">1037 health</span></span></div>
+      </div>
+      <span class="upg-lbl soft">WHERE IT DROPS · RARE FROM MONSTER LEVEL 12</span>
+      <div class="row upg-alts upg-gap8">
+        <div class="upg-alt upg-col upg-gap3"><span class="fs17">Lantern Wraith</span><span class="fs15 dim">The Crooked Spire</span></div>
+        <div class="upg-alt upg-col upg-gap3"><span class="fs17">Stone Gargoyle</span><span class="fs15 dim">The Twin Fangs</span></div>
+        <div class="upg-alt upg-col upg-gap3"><span class="fs17">The Lamp Keeper</span><span class="fs15 dim">boss · 10× as likely</span></div>
+        <div class="upg-alt upg-col upg-gap3"><span class="fs17 dim">+4 more</span><span class="fs15 dim">Gloom Slime and later</span></div>
+      </div>
+      <span class="fs17 dim">“Still warm, long after the fire went out.”</span>
+      <div class="upg-col upg-gap6"><span class="upg-lbl soft">EMBER HEART BY RARITY</span><div class="upg-looks" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div class="upg-look" style="border-color:#262248;padding:5px 2px"><span class="upg-lknm" style="color:#c2bedb">Common</span><span class="fs16" style="color:var(--text)">+3%</span><em>Level 1</em></div><div class="upg-look" style="border-color:#262248;padding:5px 2px"><span class="upg-lknm" style="color:#8be05c">Uncommon</span><span class="fs16" style="color:var(--text)">+5.3%</span><em>worn</em></div><div class="upg-look on" style="border-color:#6c9bf0;padding:5px 2px"><span class="upg-lknm" style="color:#6c9bf0">Rare</span><span class="fs16" style="color:var(--text)">+8.3%</span><em style="color:#6c9bf0">this one</em></div><div class="upg-look" style="border-color:#262248;padding:5px 2px"><span class="upg-lknm" style="color:#b08cff">Epic</span><span class="fs16" style="color:var(--text)">+12%</span><em>level 24+</em></div><div class="upg-look" style="border-color:#262248;padding:5px 2px"><span class="upg-lknm" style="color:#ffb84a">Legendary</span><span class="fs16" style="color:var(--text)">+18%</span><em>level 40+</em></div></div></div>
+    </div>
+  </div>
+</div></div></div><span class="mark" style="left:268px;top:128px">1</span><span class="mark" style="left:268px;top:300px">2</span><span class="mark" style="left:706px;top:300px">3</span><span class="mark" style="left:1240px;top:170px">4</span><span class="mark" style="left:762px;top:418px">5</span><span class="mark" style="left:762px;top:488px">6</span><span class="mark" style="left:762px;top:620px">7</span></div>
+<ol class="notes"><li><span class="mk">1</span>Places as tiles, like the Gear page's looks. The third opens at 4 towers cleared.</li><li><span class="mk">2</span>The bag reads like the Skills list: one row per item, rarest first, filtered by goal.</li><li><span class="mk">3</span>A dot only for what is plainly better: here a rarer copy of an item worn.</li><li><span class="mk">4</span>The chosen item on the stage, beside the one it would replace.</li><li><span class="mk">5</span>Now and with it, as the Skills page shows a rank.</li><li><span class="mk">6</span>Where to farm it.</li><li><span class="mk">7</span>The whole ladder for this item, like the Gear page's tier strip.</li></ol>
+</section>
+<section class="design">
+<h2>2 · ITEM STATES <small>the same page, other cases</small></h2>
+<div class="grid3">
+<div class="upg" style="position:relative;display:block;background:var(--panel);padding:16px"><div class="upg-lbl soft" style="margin-bottom:10px">A WORN ITEM</div><div class="upg-card"><div class="row upg-gap10"><svg class="px" width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff7a3c" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/><path fill="#ffe9a8" d="M4 4h2v2h-2zM5 6h2v1h-2z"/><path fill="#ffc94a" d="M7 3h2v1h-2z"/></svg><span class="upg-pix15">EMBER HEART</span><span class="fs18" style="color:#8be05c">Uncommon</span><button class="upg-btn ml-auto">TAKE OFF</button></div><div class="upg-well"><span class="upg-lbl soft">WORN</span><span class="fs20 green">+5.3% health · <span class="hi">1009 health</span></span></div><span class="fs16 dim">Free to take off and put back at any time.</span></div></div>
+<div class="upg" style="position:relative;display:block;background:var(--panel);padding:16px"><div class="upg-lbl soft" style="margin-bottom:10px">EVERY PLACE TAKEN</div><div class="upg-card"><div class="row upg-gap10"><svg class="px" width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#8a5a3c" d="M4 1h4v1h-4zM5 2h2v2h-2zM3 4h6v1h-6zM2 5h8v5h-8zM3 10h6v1h-6z"/><path fill="#c08a5c" d="M3 5h2v1h-2z"/><path fill="#ffc94a" d="M4 3h4v1h-4zM5 6h2v3h-2z"/></svg><span class="upg-pix15">MISER'S PURSE</span><span class="fs18" style="color:#8be05c">Uncommon</span><button class="upg-btn off ml-auto" disabled>WEAR</button></div><div class="upg-well"><span class="upg-lbl soft">IF WORN</span><span class="fs20">+7% gold · <span class="dim">kills and floor rewards</span></span></div><span class="fs16 dim">Every place is taken (2 of 2): take one off first.</span></div></div>
+<div class="upg" style="position:relative;display:block;background:var(--panel);padding:16px"><div class="upg-lbl soft" style="margin-bottom:10px">TIP ON A BAG TILE</div><div style="position:relative;height:150px"><div class="tip" style="position:absolute;left:0;top:0;width:330px;animation:none"><span class="tip-title" style="color:#b08cff">Epic Hunter's Lure</span><span class="tip-body">+32% chance a monster on a hunt is tainted. Held 1, not worn.</span><span class="tip-body dim">Dropped by Fang Spider, Chained Mummy, Sun Priest and 4 more.</span></div></div></div>
+</div>
+</section>
+<section class="design">
+<h2>3 · FINDING ONE IN THE ROOM <small>the feed is built, the pop-up and tally are proposals</small></h2>
+<div class="frame" style="width:1420px;height:800px"><img class="pixel" src="room.png" width="1420" height="800" alt="">
+<div class="drop-pop" style="left:510px;top:418px"><span class="upg-lbl" style="color:#6c9bf0;background:#0b0a14e6;padding:3px 6px;border:1px solid #6c9bf0">RARE FIND</span><span class="ifr" style="width:58px;height:58px;border-color:#6c9bf0;box-shadow:0 0 14px #6c9bf088"><svg class="px" width="40" height="40" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5f8a3c" d="M4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v1h-8zM1 5h10v3h-10zM2 8h8v1h-8z"/><path fill="#a8c66a" d="M5 3h2v1h-2zM3 5h2v2h-2zM7 5h2v2h-2zM5 6h2v1h-2z"/><path fill="#c2b48f" d="M1 9h2v1h-2zM9 9h2v1h-2zM10 6h2v1h-2z"/></svg></span></div>
+<div class="feed-cover"><div class="feed-line">Bone Guard lands a heavy blow for 74.</div><div class="feed-line log-good">Bone Guard drops a Rare Tortoise Shell!</div></div><span class="tally-item" style="color:#6c9bf0"><svg class="px" width="20" height="20" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5f8a3c" d="M4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v1h-8zM1 5h10v3h-10zM2 8h8v1h-8z"/><path fill="#a8c66a" d="M5 3h2v1h-2zM3 5h2v2h-2zM7 5h2v2h-2zM5 6h2v1h-2z"/><path fill="#c2b48f" d="M1 9h2v1h-2zM9 9h2v1h-2zM10 6h2v1h-2z"/></svg><b>1</b></span>
+<span class="mark" style="left:616px;top:470px">1</span>
+<span class="mark" style="left:22px;top:726px">2</span>
+<span class="mark" style="left:60px;top:604px">3</span>
+</div>
+<ol class="notes"><li><span class="mk">1</span>Proposal: the item rises from the monster in its rarity frame for two seconds. Epic and Legendary add a chime.</li><li><span class="mk">2</span>Built: the find is one green line in the feed.</li><li><span class="mk">3</span>Proposal: the climb tally counts items found, in the rarest one's colour.</li></ol>
+</section>
+<section class="design">
+<h2>4 · BACK AT THE GATE <small>built</small></h2>
+<div class="frame" style="width:1420px;height:800px"><img class="pixel" src="gate.png" width="1420" height="800" alt=""><span class="mark" style="left:300px;top:724px">1</span><span class="mark" style="left:1380px;top:200px">2</span></div>
+<ol class="notes"><li><span class="mk">1</span>Built: when an item is plainly better, the result card gets a to-do line that opens the Items page.</li><li><span class="mk">2</span>Built: the Upgrades button counts it, and the Items tab carries the same dot.</li></ol>
+</section>
+<section class="design">
+<h2>5 · FEEDING THE TIME WARP <small>built · a real screenshot</small></h2>
+<div class="frame" style="width:1420px;height:800px"><img class="pixel" src="timewarp.png" width="1420" height="800" alt=""><span class="mark" style="left:240px;top:588px">1</span><span class="mark" style="left:690px;top:742px">2</span><span class="mark" style="left:690px;top:560px">3</span></div>
+<ol class="notes"><li><span class="mk">1</span>Built: an item craving sits with the material ones, its name in the rarity colour.</li><li><span class="mk">2</span>A Legendary fills 40% of the gauge, a Common 4%.</li><li><span class="mk">3</span>Only spares: never the only copy of a worn item. The rest after feeding still caps the gauge at about one fill in 12 hours.</li></ol>
+</section>
+</body>
+</html>
