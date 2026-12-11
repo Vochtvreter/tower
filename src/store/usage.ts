@@ -314,8 +314,9 @@ export function noteRift(what: 'fed' | 'warp' | 'spent', data: UsageData = {}) {
 }
 
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */
-export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; best?: { floor: number } | null; cleared?: string[] }) {
-  noteUsage('back', { seconds: Math.round(seconds), closed, xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, bestFloor: gains.best?.floor ?? 0, clears: gains.cleared?.length ?? 0, ...progress() });
+export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
+  const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);
+  noteUsage('back', { seconds: Math.round(seconds), closed, xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, trophies, bestFloor: gains.best?.floor ?? 0, clears: gains.cleared?.length ?? 0, ...progress() });
 }
 
 export { usageLogText };

@@ -5,7 +5,8 @@
  * with its button and goes by itself after a few seconds.
  */
 
-import { MAT_NAME, TOWERS } from '../game/data';
+import { MAT_NAME, TOWERS, TROPHIES } from '../game/data';
+import type { EnemyType } from '../game/data';
 import { closeAway, tipProps, ui } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
@@ -71,6 +72,15 @@ export function AwayNotice() {
             </span>
           ))}
           {rest > 0 && <span class="away-more">+{rest} more</span>}
+        </div>
+      )}
+      {a.trophies.length > 0 && (
+        <div class="away-trophies">
+          {a.trophies.map(([type, n]) => (
+            <span key={type} {...tipProps(TROPHIES[type as EnemyType], `${fmt(n)} ${TROPHIES[type as EnemyType]} from the hunt while you were away.`)}>
+              {fmt(n)} {TROPHIES[type as EnemyType]}
+            </span>
+          ))}
         </div>
       )}
       {faded && (

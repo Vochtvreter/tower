@@ -106,6 +106,8 @@ export interface AwayNotice {
   gold: number;
   /** Materials earned, most first. */
   mats: [string, number][];
+  /** Trophies of the Hunt brought home, most first. */
+  trophies: [string, number][];
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;

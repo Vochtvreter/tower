@@ -175,6 +175,32 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
   });
 
+  it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
+    const hunter = (hunt: boolean) => {
+      const g = fresh();
+      for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+      hero(g).level = 80;
+      hero(g).points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
+      enterTower(g, TOWER_ORDER[0]);
+      if (hunt) hero(g).hunt = { [TOWER_ORDER[0]]: true };
+      g.save.runCount = 1;
+      return g;
+    };
+    const g = hunter(true);
+    const paid = payAbsence(g, 0, h)!;
+    const total = Object.values(paid.trophies).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(hero(g).trophies).toEqual(paid.trophies);
+    // Against a hunt played with the tab open for the same hour: about as many.
+    const open = hunter(true);
+    open.away = 1;
+    play(open, h);
+    const live = Object.values(hero(open).trophies).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(live * 0.5);
+    expect(total).toBeLessThan(live * 2);
+    expect(payAbsence(hunter(false), 0, h)!.trophies).toEqual({});
+  });
+
   it('pays rares kill by kill with the pity counter running on (rareDraws)', () => {
     const g = fresh();
     const every = rareEvery('wraith');

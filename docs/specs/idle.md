@@ -170,3 +170,11 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   it held the gate at first, which cost an open tab left alone its boss
   farm, so it no longer does). The notice shows only after a real absence
   (A5, revised below). Calendar figures in [pacing.md](pacing.md).
+- 2026-12-11 (playtest round 2, R2-B4): time the game did not play
+  through pays a hunt's trophies too. `payAbsence` paid the sample's
+  experience, gold and drops but never read its trophies, so six hours
+  closed while hunting the Fangs paid none where its sample climbs took
+  93: the whole perk grind needed the tab open, against "closing the game
+  is never better or worse". Now they are paid by the same share as the
+  rest (`AbsencePay.trophies`), and the notice lists the trophies brought
+  home, from a closed game or an open one (`Holding.trophies`).

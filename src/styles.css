@@ -148,11 +148,12 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .away-time { color: #9fd68c; font-size: 16px; }
 .away-close { margin: -6px -8px -6px auto; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: #9fd68c; font-size: 22px; line-height: 1; cursor: pointer; }
 .away-close:hover { color: #f2ffe8; }
-.away-earned, .away-mats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
-.away-earned span, .away-mats span { display: inline-flex; align-items: center; gap: 5px; }
+.away-earned, .away-mats, .away-trophies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
+.away-earned span, .away-mats span, .away-trophies span { display: inline-flex; align-items: center; gap: 5px; }
 .away-climbs, .away-more { color: #9fd68c; }
 .away-progress { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: #c9f7a8; }
 .away-cleared { color: var(--amber); }
+.away-trophies { color: #f0c8ff; }
 .away-fade { margin-top: 8px; color: #e8d39a; font-size: 16px; line-height: 1.25; }
 @keyframes awayIn { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 

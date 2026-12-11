@@ -30,12 +30,13 @@ interface Holding {
   xp: number;
   gold: number;
   mats: Record<string, number>;
+  trophies: Record<string, number>;
   runs: number;
   /** How far the climber had got in each tower. */
   towers: Record<string, { best: number; cleared: boolean }>;
 }
 
-type Gains = Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs' | 'best' | 'cleared'>;
+type Gains = Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'trophies' | 'climbs' | 'best' | 'cleared'>;
 
 /** What the climber held when the absence began, or null while the player is here. */
 let held: Holding | null = null;
@@ -59,21 +60,24 @@ let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 function holding(): Holding {
   const c = hero(game);
   const towers = Object.fromEntries(Object.entries(c.towers).map(([id, t]) => [id, { best: t.best, cleared: t.cleared }]));
-  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, runs: game.save.runCount, towers };
+  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, trophies: { ...c.trophies }, runs: game.save.runCount, towers };
 }
 
 /** What changed between what was held on leaving and now, for the notice; null when nothing came of the time away. */
 export function awayGains(before: Holding, now: Holding): Gains | null {
-  const mats = Object.entries(now.mats)
-    .map(([m, n]): [string, number] => [m, n - (before.mats[m] ?? 0)])
-    .filter(([, n]) => n > 0)
-    .sort((a, b) => b[1] - a[1]);
+  const gained = (was: Record<string, number>, is: Record<string, number>) =>
+    Object.entries(is)
+      .map(([m, n]): [string, number] => [m, n - (was[m] ?? 0)])
+      .filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1]);
+  const mats = gained(before.mats, now.mats);
+  const trophies = gained(before.trophies, now.trophies);
   const order = Object.keys(now.towers).filter((id) => TOWER_ORDER.includes(id)).sort((a, b) => TOWER_ORDER.indexOf(a) - TOWER_ORDER.indexOf(b));
   const cleared = order.filter((id) => now.towers[id].cleared && !before.towers[id]?.cleared);
   const raised = order.filter((id) => !now.towers[id].cleared && now.towers[id].best > (before.towers[id]?.best ?? 0)).pop();
   const best = raised ? { towerId: raised, floor: now.towers[raised].best } : null;
-  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, climbs: Math.max(0, now.runs - before.runs), best, cleared };
-  return out.climbs || out.xp || out.gold || mats.length || best || cleared.length ? out : null;
+  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, trophies, climbs: Math.max(0, now.runs - before.runs), best, cleared };
+  return out.climbs || out.xp || out.gold || mats.length || trophies.length || best || cleared.length ? out : null;
 }
 
 /**

@@ -22,6 +22,8 @@ export interface AbsencePay {
   xp: number;
   gold: number;
   mats: Record<string, number>;
+  /** Trophies of the Hunt, when the climber was hunting: the sample's hunts paid by the same rule as the rest. */
+  trophies: Record<string, number>;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;
   /** The new best floor its climbs reached, if they beat the old one. */
@@ -45,7 +47,8 @@ function whole(g: Game, exact: number): number {
  * met. Progress counts as with the tab open: the deepest of the first climbs
  * the stretch holds (at most the sample) sets the best floor and may clear
  * the tower (`noteReached`); a tab left open plays all of them and keeps the
- * best, so this is never more. The rift's places rest through all of it.
+ * best, so this is never more. A climber out hunting brings its trophies home
+ * at the same rate as the rest. The rift's places rest through all of it.
  * Null when no climber was climbing (none chosen, one that never set out, or
  * auto-climb off).
  */
@@ -59,7 +62,7 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
-  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
+  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
   // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
   const reach = (sample.each ?? []).slice(0, Math.min(pay.climbs, SAMPLE_CLIMBS)).reduce((most, e) => Math.max(most, e[1]), -1);
   if (reach >= 0) {
@@ -82,9 +85,15 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     const k = whole(g, n * share);
     if (k > 0) pay.mats[m] = k;
   }
+  // A hunt's trophies, as a hunt left open would bring them (a live kill keeps its trophy at the away rate, `keep`).
+  for (const [type, n] of Object.entries(sample.trophies ?? {})) {
+    const k = whole(g, n * share);
+    if (k > 0) pay.trophies[type] = k;
+  }
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
+  for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
     const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0);
