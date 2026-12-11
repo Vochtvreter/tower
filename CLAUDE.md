@@ -759,7 +759,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `.blood-moon` from then on.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
-  same information; do not wire `onMouseEnter` by hand.
+  same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted
+  in `App`, over every screen. A tip opens on hover only once the pointer has
+  moved in its element (browsers send "enter" when the page changes under a
+  still pointer), on focus only for the keyboard, and `checkTip` closes it in
+  the game loop's frame once its element is gone or left.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
   from the climb's result and remembered on the climber (`c.firsts`), so each
   climber is shown its own firsts. On the gate
