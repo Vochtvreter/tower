@@ -111,6 +111,7 @@ import {
   floorsBeaten,
   hero,
   idleAtGate,
+  releaseGate,
   resumeClimb,
   underwayOf,
   heroStats,
@@ -197,6 +198,27 @@ describe('the gate', () => {
     const runs = g.save.runCount;
     runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
     expect(g.save.runCount).toBe(runs + 1);
+  });
+});
+
+describe('a first clear', () => {
+  it('holds the gate until the player has seen it; a later clear does not', () => {
+    const g = climbing();
+    g.run!.phase = 'victory';
+    expect(endClimb(g)).toBe(true);
+    expect(g.run!.result!.outcome).toBe('cleared');
+    expect(g.run!.held).toBe(true);
+    expect(idleAtGate(g)).toBe(true);
+    runUntil(g, () => false, T_GATE * 3);
+    expect(g.run!.phase).toBe('gate');
+    releaseGate(g);
+    expect(idleAtGate(g)).toBe(false);
+    // The tower is cleared now: its next clear goes on as any climb.
+    hero(g).towers[CROOKED_SPIRE.id].cleared = true;
+    beginClimb(g);
+    g.run!.phase = 'victory';
+    endClimb(g);
+    expect(g.run!.held).toBeUndefined();
   });
 });
 

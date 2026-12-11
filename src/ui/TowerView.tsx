@@ -21,7 +21,7 @@ import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { AutoClimbRow, BossButton, ClimbButton, HeldClear, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -616,7 +616,8 @@ function GateCard() {
       <ClimbButton big />
       <MeditateButton />
       <BossButton />
-      {nextTower && (
+      <HeldClear />
+      {nextTower && !run.held && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open
         </button>

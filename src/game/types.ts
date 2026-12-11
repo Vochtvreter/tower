@@ -428,6 +428,8 @@ export interface Run {
   lastHit: LastHit | null;
   /** The previous climb's summary while waiting at the gate. */
   result: RunResult | null;
+  /** The gate waits for the player after the climber's first clear of this tower, however auto-climb is set, until they go on (`releaseGate`). */
+  held?: boolean;
   /** Counters the UI watches to replay attack / hurt animations. */
   heroHurtSeq: number;
   enemyAttackSeq: number;

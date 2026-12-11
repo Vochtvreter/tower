@@ -5,10 +5,10 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../game/data';
-import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate } from '../game/sim';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER } from '../game/data';
+import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, game, startClimb, tipProps, toggleAuto, toggleHunt, useFrame } from '../store';
+import { attemptBoss, game, releaseHeldGate, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
 import { openMeditation } from '../meditating';
 import { css } from './css';
 import { Sprite } from './Sprite';
@@ -132,4 +132,46 @@ export function BossButton() {
       {won ? `Face ${FINAL_BOSS.name} again` : `Face ${FINAL_BOSS.name}`}
     </button>
   );
+}
+
+/**
+ * After a tower's first clear the gate waits for the player (`Run.held`), so the moment is not missed: what
+ * opened, a way there, and Stay, which lets auto-climb go on farming here. Null while the gate is not held.
+ */
+export function HeldClear({ small = false }: { small?: boolean }) {
+  const run = game.run!;
+  if (!run.held) return null;
+  const tower = TOWERS[run.towerId];
+  const next = nextTowerOf(tower.id);
+  return (
+    <div class={`held-clear ${small ? 'small' : ''}`} role="status">
+      {/* The room's gate has the words in its feed line, and room for the buttons only. */}
+      {!small && (
+        <span class="held-clear-line">
+          <b>{tower.name} cleared.</b> {heldOpened()}
+        </span>
+      )}
+      <span class="row8">
+        {next && (
+          <button type="button" class="btn good small" data-track="held-travel" onClick={() => travel(next)}>
+            Travel there
+          </button>
+        )}
+        <button type="button" class="btn small" data-track="held-stay" onClick={releaseHeldGate} {...tipProps('Stay here', 'The next climbs farm this tower: auto-climb goes on from here.')}>
+          Stay
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** The tower a clear of `towerId` opens, if it is open to this climber. */
+function nextTowerOf(towerId: string): string | undefined {
+  return TOWER_ORDER.find((id) => TOWERS[id].requires === towerId && towerOpen(game, id));
+}
+
+/** What the clear the gate holds on opened, in a few words. */
+export function heldOpened(): string {
+  const next = nextTowerOf(game.run!.towerId);
+  return next ? `${TOWERS[next].name} is open.` : finalOpen(game) ? `${FINAL_BOSS.name} waits at the summit.` : 'Every floor is yours.';
 }

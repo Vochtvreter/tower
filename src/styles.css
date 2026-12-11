@@ -582,6 +582,11 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .chore:hover { background: var(--line); }
 .chore span { flex: 1; min-width: 0; }
 .chore i { font-style: normal; font-size: 22px; color: var(--green); }
+.held-clear { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--panel-2); box-shadow: inset 3px 0 0 var(--amber); font-size: 18px; line-height: 1.05; }
+.held-clear.small { margin-top: auto; padding: 0; background: none; box-shadow: none; }
+.held-clear.small .btn { height: 28px; padding: 0 10px; font-size: 11px; }
+.held-clear .held-clear-line { flex: 1; min-width: 0; }
+.held-clear b { color: var(--amber); }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
 .climb-btn { overflow: hidden; }

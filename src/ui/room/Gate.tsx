@@ -13,7 +13,7 @@ import { clock, fmt } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from '../gate';
+import { AutoClimbRow, BossButton, ClimbButton, HeldClear, HuntRow, MeditateButton, heldOpened, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -43,7 +43,7 @@ export function GateNews() {
             {resultTitle(r)}
             {r.newBest && r.outcome !== 'cleared' && <span> · new best</span>}
           </div>
-          <div class="feed-line">{ui.milestones.length > 0 ? ui.milestones[0].title : resultLine(r)}</div>
+          <div class="feed-line">{run.held ? heldOpened() : ui.milestones.length > 0 ? ui.milestones[0].title : resultLine(r)}</div>
         </>
       ) : (
         <>
@@ -51,10 +51,12 @@ export function GateNews() {
             <span class="pix12 amber">At the gate</span>
           </div>
           <div class="gate-news-title">{tower.name}</div>
-          <div class="feed-line">{tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`}</div>
+          <div class="feed-line">{run.held ? `Cleared. ${heldOpened()}` : tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`}</div>
         </>
       )}
-      {first && (
+      {run.held ? (
+        <HeldClear small />
+      ) : first && (
         <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
           <Sprite name={first.icon} size={16} />
           <span>{first.text}</span>

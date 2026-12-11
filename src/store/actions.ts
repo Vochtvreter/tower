@@ -6,7 +6,7 @@
  */
 
 import { SUMMIT } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, releaseGate, resumeClimb, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -234,6 +234,11 @@ function buildPrint(c: Character): string {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
+}
+
+/** The player has seen the clear the gate held on, and stays: auto-climb counts down again. */
+export function releaseHeldGate() {
+  act(() => releaseGate(game));
 }
 
 /** The player thought better of travelling mid-climb. */
