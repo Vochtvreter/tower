@@ -8,7 +8,8 @@ import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
-import { boonOf, buyPerk, feedCraving, hero, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
@@ -57,6 +58,7 @@ export function openUpgrades(page?: UpgradesPage) {
       lastBuy: null,
       riftSlots: [],
       riftFed: [],
+      leveled: null,
     };
     topUpCravings(c);
     ui.upgrades.riftSlots = c.rift.cravings.map((k) => k.id);
@@ -81,6 +83,22 @@ export function showRift() {
     topUpCravings(hero(game));
     ui.upgrades.riftSlots = hero(game).rift.cravings.map((k) => k.id);
     ui.upgrades.riftFed = [];
+  });
+}
+
+/**
+ * Buy levels on the Character page, one or as many as the experience pays for: the figure marks it with a pop and
+ * the level-up sound plays (R2 ux T13: the biggest purchase in the window was silent, and the room's own "Level up!"
+ * is under the window).
+ */
+export function buyLevels(all: boolean) {
+  act(() => {
+    const from = hero(game).level;
+    while (!levelProblem(hero(game)) && !levelUp(game)) if (!all) break;
+    const to = hero(game).level;
+    if (to === from || !ui.upgrades) return;
+    ui.upgrades.leveled = { n: (ui.upgrades.leveled?.n ?? 0) + 1, to, count: to - from };
+    play('levelup');
   });
 }
 

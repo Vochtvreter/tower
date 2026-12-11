@@ -21,7 +21,6 @@ import {
   learn,
   learnProblem,
   levelProblem,
-  levelUp,
   lookOf,
   rankOf,
   rankUp,
@@ -40,7 +39,7 @@ import {
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
@@ -270,12 +269,6 @@ function growthWords(classId: Parameters<typeof growthNext>[0], level: number): 
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-/** Buy every level the experience held pays for, one after another (ux T7). */
-function levelAll() {
-  // levelUp answers with a problem, or null once bought.
-  while (!levelProblem(hero(game))) if (levelUp(game)) break;
-}
-
 /** A price's wait at the climber's pace, beside it (balance B11); nothing when it can be paid now. */
 function Wait({ xp, gold = 0 }: { xp: number; gold?: number }) {
   const w = paceWait(xp, gold);
@@ -341,13 +334,13 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   type="button"
                   class={`upg-btn ${problem ? 'off' : 'amber'}`}
                   disabled={!!problem}
-                  onClick={() => act(() => void levelUp(game))}
+                  onClick={() => buyLevels(false)}
                   {...tipProps(`Level ${c.level + 1}`, problem ?? `Costs ${fmt(need)} XP of the ${fmt(c.xp)} you hold. Experience is only spent when you choose to.`)}
                 >
                   Level up
                 </button>
                 {ready > 1 && (
-                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => act(() => void levelAll())} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.`)}>
+                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.`)}>
                     ×{ready}
                   </button>
                 )}
@@ -467,6 +460,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           </span>
           <i class="upg-halo" />
           <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
+          {/* A level bought here is marked on the figure, as a gear rank is on the Gear page (R2 ux T13). */}
+          {u.leveled && (
+            <span key={`lv${u.leveled.n}`} class="upg-levelpop" role="status">
+              Level {u.leveled.to}!{u.leveled.count > 1 ? ` · +${u.leveled.count} levels` : ''}
+            </span>
+          )}
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {
