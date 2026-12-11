@@ -798,3 +798,10 @@ with S2, not after it.
   The casual Spellwright's twelve days are gone. Spare gold changes the
   warps little (the rest caps them, as meant); the rest is the half day a
   changed craving's luck moves.
+  After the whole round (also the Spire's way in, the linear first band,
+  the Wards line and `RAGE_BREAKS`): casual knight 0.5 / 1.5 / 1.5 / 3.0 /
+  4.0 (3), casual spellwright 0.5 / 1.3 / 1.8 / 2.8 / 4.0 (4), evening
+  knight 1.0 / 2.0 / 4.0 / 6.0 / 8.0, evening spellwright 1.0 / 2.0 / 3.5 /
+  5.5 / 7.5, sitdown knight 1.0 / 2.0 / 3.0 / 5.5 / 7.5 (3), sitdown
+  spellwright 0.5 / 2.0 / 3.0 / 4.5 / 6.5; marathon and engaged within a
+  tenth of a day of before.

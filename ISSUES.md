@@ -883,11 +883,38 @@ until the climber walks out. Both are readable (every glyph has an ink line
 all round since round 2); if players still find it busy, fade the floats
 when the victory banner shows, or give the banner a backing.
 
-## The Knight's Ziggurat boss farm runs past its hour
+## After playtest round 2's balance stream: what moved and what is left
 
-2026-12-11, `npm run balance` after balance B3/B5: the Knight's boss farm
-after the Ziggurat's clear takes 61 game minutes on a typical seed (line
-60; it was 43). His Ziggurat band is bigger (`BAND_SIZE` 2.5, was 2.33)
-and the tower's enemies lighter (`hp` 1.08), so the clear comes earlier in
-his band and more of it is left to buy before every piece can tier.
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round: 0 failed rules, 14 to look at (13 before). Game minutes: Knight
+114, 190, 289, 602, 923 (was 109, 195, 288, 600, 867); Spellwright 116,
+170, 281, 497, 898 (was 106, 163, 312, 543, 903). Left open:
 
+- **The Knight's Beacon is a wall on 5 of 12 seeds** (40%+ of the climb on
+  one floor, floors 7 to 12, worst 55%; a new warn). Look at where the
+  climbs end (`scripts/deaths.cjs beacon --class knight`) before turning
+  the tower's dials.
+- **The Knight's Needle has one seed with 259 minutes of nothing new**
+  (median 50, was 53; the worst was 112). The Needle's tower total is 7%
+  longer, mostly from the enraged rule (`RAGE_BREAKS`: from the first
+  enraged swing it was 16.2 game hours on 24 seeds, at the fourth 14.7,
+  the same as without the rule).
+- **The Seals line is still weak**: the Wards line is now worth 0.5 to 1.2
+  rooms for the whole line (it was 0.04 to 0.2), Margins 0.8 to 1.2, Seals
+  0.16 to 0.65 (`spellPower`, 0.06 x `SWIFT_WORTH`). Not changed here.
+- **A fresh Spellwright with every keystone** took 81% of the final boss's
+  health and won 15% of attempts (`final.cjs --ladder`, 2 seeds; was 97%
+  and 28%), and her hunt to the boss's fall took 23.0 game hours, not 21.8,
+  with a longest wait of 117 minutes (was 76). The Knight's went from 15.9
+  to 15.5 hours. Two seeds, so it may be luck; rerun on more.
+- **Time away pays a hunt's trophies at the hunt's own rate**: 6 hours
+  hunting the Fangs at level 24 brought 2,632 trophies. That is what an
+  open tab earns, but a climber far past a tower farms it very fast; check
+  the trophy prices against hunting an easy tower.
+- **Not done, the owner's call**: dropping the capstone rare from the first
+  band only (R2-B3 option 5: the Spire's rare comes from floor 7, so the
+  Plain lines wait at rank 4), and a Meditation row that weighs all a
+  piece's affordable ranks as one (R2-B5 option 4).
+- **The bot never feeds gold to the rift** (it spends all it has), so the
+  balance report's "Gold fed" column is 0; `scripts/calendar.cjs` counts
+  warps with it and they barely moved (casual Spellwright 4 warps).
