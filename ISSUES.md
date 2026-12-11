@@ -809,3 +809,28 @@ that takes `.behind` off the main screen and changes what is under it in
 the same task (the face-off, the Blood Moon) could meet it too: the error
 boundary now shows a "Something broke: reload" page rather than nothing,
 but this trap would draw navy with no error at all.
+
+## The Twin Fangs' room costs a little more to draw than the Spire's
+
+Measured 2026-12-11 (playtest round 1, room-bugs T15) with
+`scripts/bench.cjs` at 1420x800, 4x throttle, 4x speed, on the same Knight
+standing in each tower (`--save`; cloud, no GPU): about 38-43 frames a
+second in the Fangs against about 50 in the Spire, with the main thread
+saturated in both. A trace splits it: script per second is the same
+(~350 ms/s of animation frames), `Commit` is about 25% higher (388 against
+311 ms/s: the canvas handed to the compositor on the software path, which a
+GPU mostly does not pay) and `Layout` is 50% higher but small (22 against
+14 ms/s, likely the poisoned climber's plate text changing with each tick).
+No Fangs-only cliff and nothing cheap to cut on the main thread; QA's
+GPU-path figures (swiftshader) were equal, 44 and 43. Still to do: measure
+it on a machine with a GPU, and if the plate's text is the layout, keep its
+number in a box of fixed width (`contain: layout`).
+
+## Floating numbers still meet the room's scenery and the victory banner
+
+After the floats were stacked (2026-12-11), a boss's numbers stand beside it
+at its chest, over whatever hangs on the wall there (the Spire's right-hand
+torch), and the last hits of a boss fight float on under "Tower cleared!"
+until the climber walks out. Both are readable; if players still find it
+busy, fade the floats when the victory banner shows, or give the banner a
+backing.
