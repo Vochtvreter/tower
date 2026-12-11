@@ -17,6 +17,8 @@ import {
   newGame,
   newSave,
   perkGoldLeft,
+  perkTrophiesLeft,
+  TROPHY,
   newCraving,
   restRift,
   riftMats,
@@ -101,6 +103,29 @@ describe('the rift', () => {
     c.perks = Object.fromEntries(PERK_IDS.map((id) => [id, PERKS[id].max]));
     expect(perkGoldLeft(c)).toBe(0);
     expect(spareOf(c, GOLD)).toBe(c.gold - goldNeeds(c));
+  });
+
+  it('craves the Hunt\u2019s trophies held beyond what the perks not yet bought take (round 3, B6)', () => {
+    const { save, c } = stocked({});
+    const left = perkTrophiesLeft(c).bones!;
+    expect(left).toBeGreaterThan(0);
+    c.trophies = { bones: left };
+    expect(spareOf(c, TROPHY + 'bones')).toBe(0);
+    c.trophies = { bones: left * 20 };
+    expect(spareOf(c, TROPHY + 'bones')).toBe(left * 19);
+    // The whole tree's share of a trophy fills `WARP_BAND_FILL`, as a band's material does.
+    expect(gaugeWorth(c, TROPHY + 'bones')).toBeCloseTo((left * 100) / WARP_BAND_FILL);
+    for (let i = 0; i < 30 && !c.rift.cravings.some((k) => k.id === TROPHY + 'bones'); i++) {
+      c.rift.cravings = [];
+      topUpCravings(c);
+    }
+    const at = c.rift.cravings.findIndex((k) => k.id === TROPHY + 'bones');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(migrateSave(JSON.parse(JSON.stringify(save)))!.chars.knight.rift.cravings).toEqual(c.rift.cravings);
+    const want = c.rift.cravings[at].want;
+    expect(feedCraving(c, at)).toBe(want);
+    expect(c.trophies.bones).toBe(left * 20 - want);
+    expect(c.trophies.bones).toBeGreaterThanOrEqual(left);
   });
 
   it('measures a dump by its band, and an old tower\u2019s things for less', () => {

@@ -6,14 +6,31 @@
  * any of this: speed changes no outcome, only how soon it comes.
  */
 
-import { BAND_GOLD, CRAVINGS, MAT_NAME, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
 import type { Character, Craving, Rift, Save } from './types';
+import type { EnemyType } from './data';
 import { randOf } from './random';
 import { bandCost, gearNeeds, goldNeeds, matInfo } from './gear';
-import { huntOpen, perkGoldLeft } from './perks';
+import { huntOpen, perkGoldLeft, perkTrophiesLeft } from './perks';
+
+/** What the whole tree takes of each trophy, from none held: a trophy's measure in the gauge. */
+const TREE_TROPHIES = () => perkTrophiesLeft({ perks: {} });
 
 /** The craving of spare gold: its id among the materials' (R2-B6). */
 export const GOLD = 'gold';
+/** A craving of spare trophies of the Hunt is this and the monster kind (round 3, B6): `trophy:bones`. */
+export const TROPHY = 'trophy:';
+
+/** The monster kind a trophy craving's id names, or null for a material or gold. */
+export function trophyOf(id: string): EnemyType | null {
+  return id.startsWith(TROPHY) && id.slice(TROPHY.length) in TROPHIES ? (id.slice(TROPHY.length) as EnemyType) : null;
+}
+
+/** A craving's thing in words: a material's name, "gold", or a trophy's name. */
+export function cravingName(id: string): string {
+  const t = trophyOf(id);
+  return id === GOLD ? 'gold' : t ? TROPHIES[t] : (MAT_NAME[id] ?? id);
+}
 
 /** The speeds the game runs at: 1x always, 2x and 4x while a warp runs. */
 export const SPEEDS = [1, 2, 4] as const;
@@ -41,7 +58,8 @@ export function riftMats(): string[] {
  * (round 3, B3).
  */
 export function riftNeeds(c: Character): Record<string, number> {
-  return { ...gearNeeds(c), [GOLD]: WARP_GOLD > 0 ? goldNeeds(c) + huntGold(c) : Infinity };
+  const trophies = Object.fromEntries(Object.entries(perkTrophiesLeft(c)).map(([t, n]) => [TROPHY + t, n]));
+  return { ...gearNeeds(c), ...trophies, [GOLD]: WARP_GOLD > 0 ? goldNeeds(c) + huntGold(c) : Infinity };
 }
 
 /** The gold the Hunt keeps from the rift: every perk rank's not yet held (`perkGoldLeft`), once the Hunt has shown itself or the last tower is cleared; else none. */
@@ -52,7 +70,8 @@ export function huntGold(c: Character): number {
 
 /** How much the climber holds of a craving's material, or of gold. */
 export function heldOf(c: Character, id: string): number {
-  return Math.floor(id === GOLD ? c.gold : (c.mats[id] ?? 0));
+  const t = trophyOf(id);
+  return Math.floor(id === GOLD ? c.gold : t ? (c.trophies?.[t] ?? 0) : (c.mats[id] ?? 0));
 }
 
 /**
@@ -81,6 +100,12 @@ function newestTower(c: Character): number {
 export function gaugeWorth(c: Character, mat: string): number {
   // Gold is measured against the newest tower's band of gold, so it is never worth more than what that tower pays.
   if (mat === GOLD) return WARP_GOLD > 0 ? (BAND_GOLD[c.classId][newestTower(c)] * 100) / (WARP_BAND_FILL * WARP_GOLD) : Infinity;
+  // A trophy is measured against what the whole tree takes of it, as a material against its band (round 3, B6).
+  const t = trophyOf(mat);
+  if (t) {
+    const tree = TREE_TROPHIES()[t] ?? 0;
+    return tree > 0 ? (tree * 100) / WARP_BAND_FILL : Infinity;
+  }
   const info = matInfo(mat);
   if (!info) return Infinity;
   const back = Math.max(0, newestTower(c) - TOWER_ORDER.indexOf(info.towerId));
@@ -115,7 +140,8 @@ export function newCraving(c: Character, needs: Record<string, number> = riftNee
   const taken = new Set(r.cravings.map((k) => k.id));
   // The percent of the gauge each material's spare stock is worth.
   const worth = (m: string) => Math.floor((spareOf(c, m, needs) * 100) / gaugeWorth(c, m));
-  const pool = [...riftMats(), GOLD].filter((m) => !taken.has(m) && worth(m) >= 1);
+  const trophies = Object.keys(c.trophies ?? {}).map((t) => TROPHY + t);
+  const pool = [...riftMats(), GOLD, ...trophies].filter((m) => !taken.has(m) && worth(m) >= 1);
   const m = pickWeighted(r, pool, (x) => worth(x) ** WARP_LEAN);
   if (!m) return null;
   const fill = Math.max(1, Math.min(worth(m), Math.round(WARP_FILL + (WARP_FILL_TOP - WARP_FILL) * randOf(r))));
@@ -160,7 +186,7 @@ export function cravingProblem(c: Character, index: number): string | null {
   if (!k) return 'The rift craves nothing there.';
   if (riftSated(c)) return `Every warp is ready (${WARP_MAX} of ${WARP_MAX}): start one, and the rift can be fed again.`;
   const spare = spareOf(c, k.id);
-  if (spare < k.want) return `Your gear wants the ${k.id === GOLD ? 'gold' : MAT_NAME[k.id]} now: only ${spare.toLocaleString('en-US')} is spare.`;
+  if (spare < k.want) return `${trophyOf(k.id) ? 'The Hunt' : 'Your gear'} wants the ${cravingName(k.id)} now: only ${spare.toLocaleString('en-US')} is spare.`;
   return null;
 }
 
@@ -173,8 +199,13 @@ export function feedCraving(c: Character, index: number): number {
   if (cravingProblem(c, index)) return 0;
   const r = c.rift;
   const k = r.cravings[index];
+  const t = trophyOf(k.id);
   if (k.id === GOLD) c.gold -= k.want;
-  else {
+  else if (t) {
+    const trophies = { ...c.trophies, [t]: (c.trophies[t] ?? 0) - k.want };
+    if (trophies[t]! <= 0) delete trophies[t];
+    c.trophies = trophies;
+  } else {
     c.mats[k.id] -= k.want;
     if (c.mats[k.id] <= 0) delete c.mats[k.id];
   }

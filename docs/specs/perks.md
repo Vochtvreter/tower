@@ -198,7 +198,12 @@ builds on that:
   8 Bell Seals and 50 Graven Skulls, and Stillness 20 Star Seals and 120
   Black Splinters.
 - **P19 (Must)** Only the named trophies pay; nothing stands in for them,
-  so the farm target stays clear.
+  so the farm target stays clear. The other way round is allowed: the
+  rift craves trophies held beyond what the perks not yet bought take
+  (playtest round 3, B6: a night's hunt brought hundreds against a need of
+  4 to 50 a rank, and the surplus had no use). A trophy is measured
+  against what the whole tree takes of it, as a material against its band,
+  under the same rest.
 - **P20 (Must)** It is sized by **the grind rule** ([endgame.md](endgame.md)):
   from the Needle to the boss's fall is about 25 earning hours, with
   something to buy or reach about every 20 minutes and a keystone, and

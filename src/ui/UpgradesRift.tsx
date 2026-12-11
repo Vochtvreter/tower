@@ -7,8 +7,10 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { CRAVINGS, MAT_NAME, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
-import { GOLD, cravingProblem, heldOf, hero, matInfo, riftNeeds, spareOf, warpProblem } from '../game/sim';
+import { CRAVINGS, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
+import { GOLD, cravingName, cravingProblem, heldOf, hero, matInfo, riftNeeds, spareOf, trophyOf, trophySource, warpProblem } from '../game/sim';
+import { iconOf } from './sprites';
+import { Sprite } from './Sprite';
 import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
@@ -142,7 +144,7 @@ function Cravings({ c }: { c: Character }) {
   const fed = Math.min(r.resting.length, slots.filter((id) => fedHere.includes(id) && !r.cravings.some((k) => k.id === id)).length);
   return (
     <div class="tw-glass tw-cravings">
-      <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost, and gold beyond what your open ranks and next training cost. A craving fed fills the gauge, and its place then rests a while as you play, time away included.')}>
+      <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost, gold beyond what the ranks your materials pay for, the next training and the Hunt\u2019s perks cost, and trophies beyond what the perks you have not bought take. A craving fed fills the gauge, and its place then rests a while as you play, time away included.')}>
         <span class="upg-lbl tw-teal">The rift craves</span>
         <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>
@@ -167,15 +169,18 @@ function Cravings({ c }: { c: Character }) {
 function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; spare: number }) {
   const problem = cravingProblem(c, i);
   const gold = k.id === GOLD;
+  const trophy = trophyOf(k.id);
   const info = matInfo(k.id);
-  const name = gold ? 'gold' : MAT_NAME[k.id];
+  const name = cravingName(k.id);
   const where = gold
-    ? `You hold ${fmt(heldOf(c, k.id))}. Your open ranks and next training take the rest; ${fmt(spare)} is spare.`
-    : `From ${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' (its rare)' : info!.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(heldOf(c, k.id))}, and your gear can spare ${fmt(spare)}.`;
+    ? `You hold ${fmt(heldOf(c, k.id))}. Your open ranks, next training and the Hunt's perks take the rest; ${fmt(spare)} is spare.`
+    : trophy
+      ? `A trophy of the Hunt, from ${trophySource(trophy)}. You hold ${fmt(heldOf(c, k.id))}, and the perks you have not bought take the rest: ${fmt(spare)} is spare.`
+      : `From ${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' (its rare)' : info!.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(heldOf(c, k.id))}, and your gear can spare ${fmt(spare)}.`;
   return (
     <div class="tw-crave">
       <span class="tw-crave-ico" {...tipProps(gold ? 'Gold' : name, where)}>
-        {gold ? <CoinGlyph /> : <MatIcon mat={k.id} size={26} />}
+        {gold ? <CoinGlyph /> : trophy ? <Sprite name={iconOf(trophy)} size={26} /> : <MatIcon mat={k.id} size={26} />}
       </span>
       <span class="upg-col upg-min0 upg-gap3">
         <span class="fs18 tw-ellip">

@@ -158,6 +158,13 @@ export function perkGoldLeft(c: Pick<Character, 'perks'>): number {
   return sum;
 }
 
+/** The trophies every perk rank not yet held still takes, by the monster kind that drops them (all of the tree's for a climber with none). */
+export function perkTrophiesLeft(c: Pick<Character, 'perks'>): Partial<Record<EnemyType, number>> {
+  const out: Partial<Record<EnemyType, number>> = {};
+  for (const id of PERK_IDS) for (let rank = perkRank(c, id) + 1; rank <= PERKS[id].max; rank++) for (const [type, n] of perkPrice(id, rank).trophies) out[type] = (out[type] ?? 0) + n;
+  return out;
+}
+
 /** How many perk ranks the climber can pay for right now. */
 export function perksReady(g: Game): number {
   return PERK_IDS.filter((id) => !perkProblem(g, id)).length;

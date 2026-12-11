@@ -17,7 +17,7 @@ import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, newRift, riftSeed, unspentPoints } from './character';
 import { bandTop, maxRank } from './gear';
-import { GOLD } from './rift';
+import { GOLD, trophyOf } from './rift';
 
 /**
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
@@ -137,7 +137,7 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
 function repairCraving(k: unknown): Craving | null {
   if (!isObject(k)) return null;
   const o = k as Partial<Craving>;
-  if (typeof o.id !== 'string' || (!MAT_NAME[o.id] && o.id !== GOLD)) return null;
+  if (typeof o.id !== 'string' || (!MAT_NAME[o.id] && o.id !== GOLD && !trophyOf(o.id))) return null;
   return { id: o.id, want: count(o.want, 1), fill: Math.min(100, count(o.fill, 1)) };
 }
 

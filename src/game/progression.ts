@@ -10,7 +10,7 @@ import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
-import { GOLD, bandOwned, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
+import { GOLD, bandOwned, trophyOf, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
 import type { BoonId, Build, Character, ClassId, Game, Save, StatId } from './types';
 import { BOON_IDS, STAT_IDS } from './types';
 
@@ -719,7 +719,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         real: median(done.map((l) => l.leg.real ?? l.leg.minutes)),
         rift: {
           warps: median(done.map((l) => l.leg.rift?.warps ?? 0)),
-          mats: median(done.map((l) => Object.entries(l.leg.rift?.mats ?? {}).reduce((a, [m, n]) => a + (m === GOLD ? 0 : n), 0))),
+          mats: median(done.map((l) => Object.entries(l.leg.rift?.mats ?? {}).reduce((a, [m, n]) => a + (m === GOLD || trophyOf(m) ? 0 : n), 0))),
           gold: median(done.map((l) => l.leg.rift?.mats[GOLD] ?? 0)),
         },
         firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),

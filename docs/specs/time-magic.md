@@ -84,6 +84,11 @@ for the record. What the game does now:
   held, and all gold after the last tower, left no gold spare at any bot
   door and 34M idle after the win, so it never craved gold; the gold tips
   now say what the open ranks and the perks will take and what is spare.
+- **R2d** Spare trophies of the Hunt are craved too (playtest round 3,
+  B6): those held beyond what the perks not yet bought take
+  (`perkTrophiesLeft`), by the id `trophy:<monster>` (`TROPHY`). As much of
+  a trophy as the whole tree takes of it fills `WARP_BAND_FILL`. The same
+  rest caps the gauge.
 - **R4b** A craving's size is how far it fills the gauge: as much of a
   material as its tower's whole band costs fills `WARP_BAND_FILL` (30%),
   and a material of a tower behind the newest entered counts `WARP_WORTH`
