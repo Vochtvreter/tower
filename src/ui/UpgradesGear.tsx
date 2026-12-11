@@ -9,13 +9,14 @@ import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, hero, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
-import { act, cancelTravel, closeUpgrades, game, go, tipProps, travel, ui, viewUpgrades } from '../store';
+import { act, closeUpgrades, game, go, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, compact, fmt } from './common';
 import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
+import { LeaveAsk } from './gate';
 
 /** What the lines' skill effects are called, and their colour. */
 const FX_LABEL: Partial<Record<EffectId, string>> = { haste: 'cooldowns', spellPower: 'timed skills', wardBoost: 'to every ward' };
@@ -52,31 +53,26 @@ function towerOf(mat: string): string {
 
 /**
  * The way back (R2-B3): a raise or a capstone waits on what only another tower gives (its boss's drop, its rare),
- * and the climber is elsewhere. "Go there" travels, asking first mid-climb as the Towers screen does, and closes
- * the window on arrival.
+ * and the climber is elsewhere. A quiet link beside the cost, never in the Upgrade button's place (playtest round 3:
+ * a mashed Upgrade landed on "Go there" and travelled), names what is wanted and where; it asks before it travels,
+ * at the gate too, and closes the window on arrival. `from` tells its question from another line's.
  */
-function GoThere({ towerId, why }: { towerId: string; why: string }) {
+function GoChip({ towerId, mat, from, why }: { towerId: string; mat: string; from: string; why: string }) {
   const name = TOWERS[towerId].name;
-  const go = () => {
-    travel(towerId);
-    if ((game.run?.towerId ?? hero(game).towerId) === towerId) closeUpgrades();
-  };
-  if (ui.confirmTravel === towerId)
-    return (
-      <span class="row upg-gap6" role="group" aria-label="Leave the climb?">
-        <button type="button" class="upg-btn amber" data-track="gear-travel-confirm" onClick={go} {...tipProps('Leave this climb?', `It ends where it stands, as a retreat, and you go to ${name}.`)}>
-          Leave
-        </button>
-        <button type="button" class="upg-btn" data-track="gear-travel-cancel" onClick={cancelTravel}>
-          Stay
-        </button>
-      </span>
-    );
   return (
-    <button type="button" class="upg-btn amber" data-track="gear-travel" onClick={go} {...tipProps(`Go to ${name}`, `${why} Old towers pay less gold and experience, but their bosses and rares drop as ever.`)}>
-      Go there
+    <button type="button" class="upg-go" data-track="gear-travel" onClick={() => travel(towerId, { ask: true, from })} {...tipProps(`Go to ${name}`, why)}>
+      ⤳ {MAT_NAME[mat]} · {name}
     </button>
   );
+}
+
+/** The question the way back asks, under the card that asked it, while it is that one's. */
+function GoAsk({ towerId, from }: { towerId: string; from: string }) {
+  if (ui.confirmTravel !== towerId || ui.confirmFrom !== from) return null;
+  const arrived = () => {
+    if ((game.run?.towerId ?? hero(game).towerId) === towerId) closeUpgrades();
+  };
+  return <LeaveAsk towerId={towerId} track="gear-travel" from={from} upg row after={arrived} />;
 }
 
 /** The earlier or later tower whose rare a line's capstone waits on, when the climber is elsewhere and nothing else holds the rank back. */
@@ -403,8 +399,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
           )}
           {cost && <PathMark up={{ kind: 'tier', piece }} />}
-          {cost && back && back !== here && raiseWhy && <GoThere towerId={back} why={raiseWhy} />}
-          {cost && !(back && back !== here && raiseWhy) && (
+          {cost && back && back !== here && raiseWhy && <GoChip towerId={back} mat={cost.mat} from={`raise:${piece}`} why={`Raising it takes ${MAT_NAME[cost.mat]}, which ${ENEMIES[TOWERS[back].boss]?.name ?? 'its boss'} drops in ${TOWERS[back].name}.`} />}
+          {cost && (
             <button
               type="button"
               class={`upg-btn ${raiseWhy ? 'off' : 'amber'}`}
@@ -416,12 +412,15 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </button>
           )}
         </section>
+        {cost && back && <GoAsk towerId={back} from={`raise:${piece}`} />}
         {lines.map((line) => {
           const rank = c.ranks[line.id] ?? 0;
           const now = lineFigure(c, line, rank);
           const next = nextRank(c, line.id);
           const then = next ? lineFigure(c, line, next.rank) : null;
           const capped = rank >= prog.cap;
+          // The tower whose rare this line's next rank waits on, when the climber stands elsewhere.
+          const rare = rareFrom(c, line, here);
           // The band of ranks the next one falls in (the last one's, at the top of the tier).
           const { from, to } = stretchOf(capped ? rank : rank + 1);
           return (
@@ -433,7 +432,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 </span>
                 <span class="ml-auto row upg-gap8">
                   <PathMark up={{ kind: 'rank', line: line.id }} />
-                  {rareFrom(c, line, here) ? <GoThere towerId={rareFrom(c, line, here)!} why={rankProblem(game, line.id) ?? ''} /> : <UpgradeButton c={c} line={line} />}
+                  <UpgradeButton c={c} line={line} />
                 </span>
               </div>
               <div class="row upg-gap14">
@@ -447,7 +446,10 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   )}{' '}
                   <span class="dim fs18">{now.label}</span>
                 </span>
-                <span class="ml-auto">{capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}</span>
+                <span class="ml-auto row upg-gap10">
+                  {rare && next && <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />}
+                  {capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}
+                </span>
               </div>
               <div class="row upg-gap3">
                 {Array.from({ length: to - from }, (_, i) => (
@@ -458,6 +460,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
               </div>
+              {rare && <GoAsk towerId={rare} from={line.id} />}
             </section>
           );
         })}

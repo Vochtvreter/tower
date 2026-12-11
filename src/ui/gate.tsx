@@ -6,7 +6,7 @@
 
 import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
-import { bossWaits, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
+import { bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
@@ -185,13 +185,15 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
   const stayTip = waits.waiting
     ? `Puts this away. Auto-climb goes on climbing this tower and beating ${boss}: each fall drops what raises one more piece.`
     : 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.';
+  // Stay and Travel weigh the same (playtest round 3: a bright Stay was clicked meaning to travel); while pieces wait,
+  // Stay says what staying is for.
   const stay = (
-    <button type="button" class={`btn small ${waits.waiting ? 'good' : ''}`} data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', stayTip)}>
-      {next ? 'Stay' : 'OK'}
+    <button type="button" class="btn small" data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', stayTip)}>
+      {!next ? 'OK' : waits.waiting ? 'Stay · farm' : 'Stay'}
     </button>
   );
   // Mid-climb, travelling asks first: the climb ends where it stands (`travel`).
-  const asking = next && ui.confirmTravel === next;
+  const asking = next && ui.confirmTravel === next && !ui.confirmFrom;
   return (
     <div class={`clear-news ${small ? 'small' : ''} ${panel ? 'in-panel' : ''}`} role="status">
       <span class="clear-news-line">
@@ -205,25 +207,48 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
         </span>
       )}
       {asking ? (
-        <span class="row8" role="group" aria-label="Leave the climb?">
-          <button type="button" class="btn small good" data-track="held-travel-confirm" onClick={() => travel(next)} {...tipProps('Leave this climb?', `It ends where it stands, as a retreat, and you go to ${TOWERS[next].name}.`)}>
-            Leave climb
-          </button>
-          <button type="button" class="btn small" data-track="held-travel-cancel" onClick={cancelTravel}>
-            Not yet
-          </button>
-        </span>
+        <LeaveAsk towerId={next} track="held-travel" stay="Not yet" />
       ) : (
         <span class="row8">
-          {waits.waiting > 0 && stay}
+          {stay}
           {next && (
-            <button type="button" class={`btn small ${waits.waiting ? '' : 'good'}`} data-track="held-travel" onClick={() => travel(next)}>
+            <button type="button" class="btn small" data-track="held-travel" onClick={() => travel(next)}>
               Travel there
             </button>
           )}
-          {!waits.waiting && stay}
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * The one way travelling asks (playtest round 3: "Leave" took the place of the button just pressed, and a second
+ * click of a mash left the climb). It asks in words; the safe answer stands first, where the pressed button was, and
+ * the way out to its right. Mid-climb it says the climb ends; at the gate it says where, and that old towers pay less.
+ * `track` names the asking control: its answers are `<track>-confirm` and `<track>-cancel`; `from` is `travel`'s.
+ */
+export function LeaveAsk({ towerId, track, from, stay = 'Stay', upg = false, row = false, after }: { towerId: string; track: string; from?: string; stay?: string; upg?: boolean; row?: boolean; after?: () => void }) {
+  const mid = climbing(game.run);
+  const name = TOWERS[towerId].name;
+  const here = game.run?.towerId ?? hero(game).towerId;
+  const behind = TOWER_ORDER.indexOf(towerId) < TOWER_ORDER.indexOf(here);
+  const ask = mid ? 'Leave this climb? It ends here.' : `Go to ${name}?${behind ? ' Old towers pay less.' : ''}`;
+  const btn = upg ? 'upg-btn small' : 'btn small';
+  return (
+    <div class={`leave-ask ${row ? 'row' : ''}`} role="group" aria-label={ask}>
+      <span class="leave-ask-q">{ask}</span>
+      <span class="row8">
+        <button type="button" class={btn} data-track={`${track}-cancel`} onClick={cancelTravel}>
+          {stay}
+        </button>
+        <button type="button" class={`${btn} leave-go`} data-track={`${track}-confirm`} onClick={() => {
+            travel(towerId, { from });
+            after?.();
+          }} {...tipProps(mid ? 'Leave this climb' : `Go to ${name}`, mid ? `It ends where it stands, as a retreat (the floor reward is paid), and you go to ${name}.` : `You stand at ${name}'s gate.`)}>
+          {mid ? 'Leave' : 'Go'}
+        </button>
+      </span>
     </div>
   );
 }

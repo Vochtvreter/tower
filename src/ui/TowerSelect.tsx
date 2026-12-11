@@ -4,11 +4,12 @@ import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { attemptBoss, cancelTravel, game, go, tipProps, travel, ui } from '../store';
+import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
+import { LeaveAsk } from './gate';
 import { THEME_LOOKS } from './themes';
 import type { JSX } from 'preact';
 import type { TowerTheme } from '../game/data';
@@ -224,6 +225,9 @@ function behindTip(id: string) {
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
+  const where = game.run?.towerId ?? hero(game).towerId;
+  // The newest tower open to the climber: the way on.
+  const newest = [...TOWER_ORDER].reverse().find((id) => towerOpen(game, id));
   // Escape goes back, as it closes the windows; the settings window, when it is open over this screen, closes first.
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && back();
@@ -288,21 +292,13 @@ export function TowerSelect() {
                       {here ? (
                         // One way back is enough: the corner's (ux T14c).
                         <div class="t-here">You are here</div>
-                      ) : out && ui.confirmTravel === id ? (
-                        <div class="t-confirm" role="group" aria-label="Leave the climb?">
-                          <div class="fs14 amber">Leave this climb? It ends where it stands.</div>
-                          <div class="row8">
-                            <button type="button" class="btn primary small" data-track="travel-confirm" onClick={() => travel(id)}>
-                              Leave
-                            </button>
-                            <button type="button" class="btn small" data-track="travel-cancel" onClick={cancelTravel}>
-                              Stay
-                            </button>
-                          </div>
-                        </div>
+                      ) : out && ui.confirmTravel === id && !ui.confirmFrom ? (
+                        <LeaveAsk towerId={id} track="travel" />
                       ) : (
-                        <button type="button" class="btn primary" onClick={() => travel(id)} {...(out ? tipProps('Travel here', 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.') : {})}>
-                          Travel here
+                        // Named for the way it goes, and only the newest open tower is the bright one (playtest
+                        // round 3: two alike "Travel here" buttons sent a climber back to Tower I).
+                        <button type="button" class={`btn ${id === newest ? 'primary' : ''}`} data-track="travel" onClick={() => travel(id)} {...tipProps(`${TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? 'Go back' : 'Go on'} to ${tower.name}`, out ? 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.' : `You stand at its gate${TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? '; a tower left behind pays less' : ''}.`)}>
+                          {TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? 'Go back' : 'Go on'} to {tower.numeral}
                         </button>
                       )}
                     </>

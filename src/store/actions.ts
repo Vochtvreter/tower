@@ -61,6 +61,7 @@ export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
     ui.confirmTravel = null;
+    ui.confirmFrom = null;
     ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
@@ -103,16 +104,24 @@ export function settleUnderway() {
   notify();
 }
 
-/** Go and stand at another tower's gate. Mid-climb the first call only asks (`ui.confirmTravel`); the second ends the climb as a retreat, and notes it. */
-export function travel(towerId: string) {
-  if (climbing(game.run) && ui.confirmTravel !== towerId) {
-    // Mid-climb, the player is asked first: the climb ends where it stands.
-    act(() => (ui.confirmTravel = towerId));
+/**
+ * Go and stand at another tower's gate. Mid-climb (or with `ask`, at the gate too) the first call only asks
+ * (`ui.confirmTravel`, and `ui.confirmFrom` names the control that asked); the second ends the climb as a retreat,
+ * and notes it. The Towers screen travels from the gate at once; the gear page's way back asks there as well
+ * (playtest round 3: a mashed Upgrade button landed on it and sent a climber back to Tower I).
+ */
+export function travel(towerId: string, opts: { ask?: boolean; from?: string } = {}) {
+  if ((opts.ask || climbing(game.run)) && (ui.confirmTravel !== towerId || ui.confirmFrom !== (opts.from ?? null))) {
+    act(() => {
+      ui.confirmTravel = towerId;
+      ui.confirmFrom = opts.from ?? null;
+    });
     return;
   }
   act(() => {
     if (!towerOpen(game, towerId)) return;
     ui.confirmTravel = null;
+    ui.confirmFrom = null;
     // Travelling is answering the first clear's strip, wherever to.
     seeClear(game);
     if (game.run?.towerId !== towerId) {
@@ -304,7 +313,10 @@ export function dismissClear() {
 
 /** The player thought better of travelling mid-climb. */
 export function cancelTravel() {
-  act(() => (ui.confirmTravel = null));
+  act(() => {
+    ui.confirmTravel = null;
+    ui.confirmFrom = null;
+  });
 }
 
 export function toggleLegend(open: boolean) {
