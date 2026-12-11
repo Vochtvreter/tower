@@ -13,7 +13,6 @@ import {
   BAND_SHARE,
   BAND_SIZE,
   BAND_SIZE_SOFT,
-  BAND_START,
   CAP_RARES,
   DROPS,
   DROP_BOTTOM,
@@ -115,9 +114,11 @@ export function stretchOf(rank: number): { from: number; to: number } {
 
 /**
  * How big a line is at a rank, as a multiple of its first-band size: nothing
- * at rank 0, the band's top at its last rank, growing evenly (by the same
- * factor each rank) in between, and `ASCEND_STEP` more for each rank past
- * the last band.
+ * at rank 0, the band's top at its last rank, and `ASCEND_STEP` more for each
+ * rank past the last band. The first band rises in even steps from nothing,
+ * each rank a fifth of its top (rank 1 was 43% of the top for a quarter of
+ * the price, and rank 2 read as a rip-off: playtest round 2); every later
+ * band grows by the same factor each rank from the top of the one before.
  */
 export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   if (rank <= 0) return 0;
@@ -126,9 +127,10 @@ export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   const tiers = soft ? TIER_SCALE_SOFT : TIER_SCALE;
   // Per-class band sizes apply to the big stats only: speed, crit and the skill lines keep one rising curve.
   const size = (k: number) => (soft ? BAND_SIZE_SOFT : BAND_SIZE[classId][k - 1]);
-  const end = (k: number) => (k === 0 ? BAND_START * size(1) : size(k) * tiers[k - 1]);
+  const end = (k: number) => size(k) * tiers[k - 1];
   const k = bandOf(rank);
   const into = (rank - bandTop(k - 1)) / bandRanks(k);
+  if (k === 1) return end(1) * into;
   return end(k - 1) * Math.pow(end(k) / end(k - 1), into);
 }
 

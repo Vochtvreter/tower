@@ -253,8 +253,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
   `ASCEND_BAND`). Every band ends at least `BAND_GROWTH_MIN` times the one
   before (a test checks): a flat band's ranks were a few points each and
-  levels carried its tower. The first rank starts from `BAND_START` of the
-  first band's top, low enough that rank 2 is not a let-down after it.
+  levels carried its tower. The first band rises in even steps from nothing
+  (each rank a fifth of its top), so rank 2 is worth what rank 1 was:
+  starting it from a third of the top made rank 1 17 to 25 times the worth
+  of rank 2 a gold, and players called rank 2 a rip-off.
   Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
   the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
   look): a piece's lines stop at the top of its tier's band (`rankCap`,

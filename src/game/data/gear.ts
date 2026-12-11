@@ -145,12 +145,6 @@ export let BAND_SHARE = 0.9;
  * pay for it (`rankCost`), so the band costs what it would without.
  */
 export let FIRST_RANK_PRICE = 0.25;
-/**
- * Gear before the first rank's band is done starts from this share of the first band's top. At 0.6 rank 1
- * was two thirds of the band's top and rank 2 added a tenth of that for five times the price, which read as
- * a scam (balance B3); at this rank 1 is about 43% of the top and each later rank adds a little more.
- */
-export let BAND_START = 0.35;
 /** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
 export let BAND_SIZE_SOFT = 1.4;
 /**
@@ -250,7 +244,6 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
   FIRST_RANK_PRICE: { family: 'gear', get: () => FIRST_RANK_PRICE, set: (v) => (FIRST_RANK_PRICE = v) },
-  BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
