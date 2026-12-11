@@ -112,7 +112,10 @@ function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) 
         {news.best && <span> · new best</span>}
       </div>
       <div class="feed-line">{news.line}</div>
-      {first && (
+      {/* A clear made while away still asks Stay or Travel here (round 4: Nora's Fangs clear had no way on). */}
+      {clearShown() ? (
+        <ClearNews small />
+      ) : first && (
         <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
           <Sprite name={first.icon} size={16} />
           <span>{first.text}</span>

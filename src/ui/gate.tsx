@@ -23,22 +23,28 @@ export function resultTitle(r: RunResult): string {
 /**
  * What the gate shows in place of the last climb after time away played climbs (playtest round 3: it showed the
  * climb the game closed on, "Climb 146 · Reached floor 2 · new best", beside "New best: floor 11"): how many,
- * what they brought, and the best they reached here. Null once a climb begun since has ended, or with no card.
+ * what they brought, and the best they reached here. Null once a climb begun since has ended, after an attempt on
+ * the final boss (attempts count on the summit, not in `runCount`: round 4, Leo lost three attempts' results to
+ * it), or with no card. The headline says a clear made meanwhile, else the deepest floor the climbs reached here
+ * (round 4: "the last reached floor 1" named one climb picked at random).
  */
 export function awayNews(r: RunResult | null | undefined): { climbs: number; gold: number; xp: number; title: string; best: boolean; line: string } | null {
   const a = ui.away;
   const run = game.run;
-  if (!a || !run || a.climbs <= 0 || (r && r.runNumber > a.runAt)) return null;
-  const best = a.best?.towerId === run.towerId ? a.best.floor : 0;
-  const last = [...game.save.climbs].reverse().find((x) => x.towerId === run.towerId && x.classId === hero(game).classId);
+  if (!a || !run || a.climbs <= 0 || r?.final || (r && r.runNumber > a.runAt)) return null;
   const many = `${a.climbs} climb${a.climbs === 1 ? '' : 's'} while away`;
+  if (a.cleared.includes(run.towerId)) return { climbs: a.climbs, gold: a.gold, xp: a.xp, title: 'Cleared the tower', best: false, line: `${many}. ${TOWERS[run.towerId].name} fell to one of them.` };
+  const best = a.best?.towerId === run.towerId ? a.best.floor : 0;
+  // The deepest floor the climbs recorded meanwhile reached here (a long absence plays a few and counts the rest).
+  const cls = hero(game).classId;
+  const top = game.save.climbs.filter((x) => x.towerId === run.towerId && x.classId === cls && x.n > a.runAt - a.climbs && x.n <= a.runAt).reduce((m, x) => Math.max(m, x.outcome === 'cleared' ? TOWERS[run.towerId].floors.length : x.floor), 0);
   return {
     climbs: a.climbs,
     gold: a.gold,
     xp: a.xp,
     title: best ? `Reached floor ${best}` : many,
     best: !!best,
-    line: `${best ? `${many}. ` : ''}${last ? (last.outcome === 'cleared' ? 'The last cleared the tower.' : `The last reached floor ${last.floor}.`) : ''}`.trim() || many,
+    line: best ? `${many}.` : top ? `The best reached floor ${top}.` : many,
   };
 }
 

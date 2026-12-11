@@ -218,18 +218,20 @@ const AWAY_KEEP_MS = 60_000;
 /**
  * The welcome card puts itself away once the player has clearly moved on (playtest round 3: seven of eight found
  * it lingering across travel, boss fights and hours): a climb begun after it opened has ended, at least a minute
- * after it opened, and the pointer is not on it. Travelling closes it too (`travel`). Called as a climb ends.
+ * after it opened, and the pointer is not on it. Travelling closes it too (`travel`). Called as a climb ends. An
+ * attempt on the final boss keeps the climb count (it counts on the summit), so any attempt's end puts it away too
+ * (round 4: the card came back after each of Leo's attempts).
  */
-function awayDone(runNumber: number) {
+function awayDone(runNumber: number, attempt: boolean) {
   const a = ui.away;
-  if (a && !a.hover && runNumber > a.runAt && Date.now() - a.openedAt >= AWAY_KEEP_MS) ui.away = null;
+  if (a && !a.hover && (attempt || runNumber > a.runAt) && Date.now() - a.openedAt >= AWAY_KEEP_MS) ui.away = null;
 }
 
 /** A climb just ended: work out which firsts it reached, once, for the gate card. */
 export function backAtGate() {
   const result = game.run?.result;
   if (!game.run || !result || !game.save.classId) return;
-  awayDone(result.runNumber);
+  awayDone(result.runNumber, !!result.final);
   ui.milestones = claimMilestones(hero(game), result, result.towerId, levelsReady(hero(game)));
   const c = hero(game);
   // A climb the game closed under before it got past its first room is no climb to remember: it read as a 0:02
