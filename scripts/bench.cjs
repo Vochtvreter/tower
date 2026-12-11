@@ -2,6 +2,13 @@
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4] [--chrome "--disable-gpu"] [--size 1920x1080] [--dpr 3]
+//                          [--save s.json] [--boss] [--pixels]
+//
+// --boss plays a final-boss attempt (the save must have the summit open; the
+// face-off is skipped) instead of a climb, in the room view only. --pixels
+// also counts the device pixels the room's canvas draws a frame (images and
+// fills), the figure to watch beside fps on the software path: it costs a
+// little script, so compare like with like.
 //
 // For each scenario it picks the Knight, starts a climb at 4x speed and records,
 // (4x needs a running warp: on a new save the bench makes the save once, gives
@@ -42,6 +49,40 @@ const saveFile = opt('--save', null);
 let saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
 // Script run on the page once the climb is under way, to try out a change without rebuilding.
 const extraJs = opt('--js', null);
+// A final-boss attempt instead of a climb.
+const boss = args.includes('--boss');
+// Count the device pixels the room's canvas draws a frame.
+const pixels = args.includes('--pixels');
+
+/** Counts what the room's canvas draws: device pixels covered by drawImage and fillRect, a frame. */
+const pixelProbe = () => {
+  const P = CanvasRenderingContext2D.prototype;
+  const st = { frames: 0, area: 0, draws: 0 };
+  const room = (g) => g.canvas && g.canvas.classList && g.canvas.classList.contains('fx-canvas');
+  const area = (g, w, h) => {
+    const t = g.getTransform();
+    return Math.abs(w * h * (t.a * t.d - t.b * t.c));
+  };
+  const di = P.drawImage;
+  P.drawImage = function (img, ...a) {
+    if (room(this)) {
+      st.draws++;
+      st.area += area(this, a.length === 8 ? a[6] : a.length === 4 ? a[2] : img.width, a.length === 8 ? a[7] : a.length === 4 ? a[3] : img.height);
+    }
+    return di.call(this, img, ...a);
+  };
+  const fr = P.fillRect;
+  P.fillRect = function (x, y, w, h) {
+    if (room(this)) st.area += area(this, w, h);
+    return fr.call(this, x, y, w, h);
+  };
+  const cr = P.clearRect;
+  P.clearRect = function (...a) {
+    if (room(this)) st.frames++;
+    return cr.apply(this, a);
+  };
+  window.__pixels = st;
+};
 
 // Pinned luck: the save seed comes from Date.now and Math.random, so both are fixed before the page loads.
 const pinLuck = () => {
@@ -107,17 +148,23 @@ async function scenario(browser, name, camera, opts = {}) {
   const page = await ctx.newPage();
   await page.addInitScript(pinLuck);
   if (saveJson) await page.addInitScript((save) => localStorage.getItem('tower-save-v1') || localStorage.setItem('tower-save-v1', save), saveJson);
+  // the boss attempt skips its face-off; the bench plays silent
+  if (boss) await page.addInitScript(() => localStorage.getItem('tower-settings-v1') || localStorage.setItem('tower-settings-v1', JSON.stringify({ faceoff: 'never', music: false, sound: false })));
+  if (pixels) await page.addInitScript(pixelProbe);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   if (extraCss) await page.addStyleTag({ content: extraCss });
-  await page.getByRole('button', { name: /Start the climb/ }).waitFor();
-  const four = page.getByRole('button', { name: 'Speed 4x' });
-  if (await four.isEnabled()) await four.click();
-  // Keep climbing on its own so the stretch measured is all play.
-  const auto = page.getByRole('checkbox', { name: /Climb again automatically/ });
-  if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
-  await page.getByRole('button', { name: /Start the climb/ }).click();
+  if (boss) await page.getByRole('button', { name: /^Face The Unsealed/ }).first().click();
+  else {
+    await page.getByRole('button', { name: /Start the climb/ }).waitFor();
+    const four = page.getByRole('button', { name: 'Speed 4x' });
+    if (await four.isEnabled()) await four.click();
+    // Keep climbing on its own so the stretch measured is all play.
+    const auto = page.getByRole('checkbox', { name: /Climb again automatically/ });
+    if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
+    await page.getByRole('button', { name: /Start the climb/ }).click();
+  }
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: camera === 'tower' ? 'Map' : 'Room', exact: true }).click();
   // The Upgrades window open over a running climb.
@@ -138,10 +185,12 @@ async function scenario(browser, name, camera, opts = {}) {
   const metric = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const before = await metric();
   await page.evaluate(frameProbe);
+  if (pixels) await page.evaluate(() => Object.assign(window.__pixels, { frames: 0, area: 0, draws: 0 }));
   if (opts.trace) await browser.startTracing(page, { path: opts.trace, categories: (process.env.TRACE_CATS || 'devtools.timeline,disabled-by-default-devtools.timeline,toplevel').split(',') });
   await page.waitForTimeout(seconds * 1000);
   if (opts.trace) await browser.stopTracing();
   const deltas = await page.evaluate(() => window.__frames.slice(1));
+  const drawn = pixels ? await page.evaluate(() => ({ ...window.__pixels })) : null;
   const after = await metric();
   let profile = null;
   if (opts.profile) profile = (await cdp.send('Profiler.stop')).profile;
@@ -159,6 +208,7 @@ async function scenario(browser, name, camera, opts = {}) {
     taskMsPerS: per('TaskDuration'),
     scriptMsPerFrame: perFrame('ScriptDuration'),
     taskMsPerFrame: perFrame('TaskDuration'),
+    ...(drawn ? { canvasKpxPerFrame: Math.round(drawn.area / Math.max(1, drawn.frames) / 1000), drawsPerFrame: Math.round(drawn.draws / Math.max(1, drawn.frames)) } : {}),
     errors: errors.length,
     profile,
   };
@@ -220,6 +270,7 @@ function traceSummary(file, n = 15) {
     ['upgrades open', 'upgrades'],
   ]) {
     if (only && only !== cam) continue;
+    if (boss && cam !== 'room') continue;
     const trace = traceOut && traceOut.replace(/\.json$/, `-${cam}.json`);
     const all = [];
     for (let i = 0; i < runs; i++) all.push(await scenario(browser, name, cam, { profile: !!profileOut && i === 0, trace: i === 0 ? trace : null }));
@@ -233,6 +284,6 @@ function traceSummary(file, n = 15) {
     results.push(r);
   }
   await browser.close();
-  console.log(`\n${url}  ${seconds}s per scenario, median of ${runs}, CPU throttle ${throttle}x, game speed 4x`);
+  console.log(`\n${url}  ${seconds}s per scenario, median of ${runs}, CPU throttle ${throttle}x, ${boss ? 'a final-boss attempt at the save\'s speed' : 'game speed 4x'}, ${winW}x${winH}`);
   console.table(results);
 })();

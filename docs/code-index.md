@@ -566,7 +566,7 @@ A recorded loop of each skill (and each alteration that changes its move) in the
 Tools run from the command line.
 
 - **balance.cjs** (203 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
-- **bench.cjs** (238 lines): Plays the built game in a real browser and measures how hard it works.
+- **bench.cjs** (289 lines): Plays the built game in a real browser and measures how hard it works.
 - **calendar.cjs** (128 lines): Plays the five towers on a real calendar, for kinds of player: how many days each tower takes someone who is at the game all day, who checks in a few times a day with the tab left open, or who plays one sitting a day.
 - **calendar.ts** (225 lines): The towers on a real calendar (docs/specs/pacing.md), loaded by scripts/calendar.cjs.
   - Exports: `PLAYERS`, `playCalendar`

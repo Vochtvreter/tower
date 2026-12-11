@@ -338,6 +338,41 @@ also using). The art survives it (an art pixel is still two or more screen
 pixels); gradients, rings and the floating numbers get coarser, so it wants a
 look by eye before it is the default, or a quality setting.
 
+### 8. Draw only the art (done, 2026-12-11)
+
+On the software path the room's canvas costs what it covers. Every figure
+part was painted as an image of the whole figure grid plus a margin, though
+a part's art fills about a third of it, so a six-part boss drew its 240px
+box six times a frame, and an outlined figure (elite, tainted, frozen, Iron
+Will) five times more. Now a part's image is only its art's box
+(`trimmed`, `artBox` in `render/bitmaps.ts`) and an outline is baked into
+one image a part (`edgeBitmap`, `drawEdge` in `render/figure.ts`). Frames
+are the same pixel for pixel apart from the outlines, whose offsets are now
+whole image pixels.
+
+Measured with the round-2 QA scripts (cloud, no GPU, one browser; device
+pixels the room's canvas draws a frame, `bench.cjs --pixels`), two to four
+runs each:
+
+| Scene | before | after |
+| --- | --- | --- |
+| Unsealed, phase 3, 1920x1080, 1x (`--boss`) | 38-42 fps, main thread 995-1002 ms/s, 2.7 M px | 50-59 fps, 802 ms/s, 1.09 M px |
+| Beacon, Spellwright, 1920x1080, 4x | 48-55 fps, 700-711 ms/s, 0.98 M px | 44-55 fps, 446-455 ms/s, 0.28 M px |
+| Fangs, Knight, 1366x768, 4x, 4x throttle | 30-39 fps, 175 k px | 45-50 fps, 61 k px |
+| Spire, same | 42-46 fps, 92 k px | 50-54 fps, 31 k px |
+| `?crowd=40`, Spire, 1420x800, 4x throttle | 10-14 fps, 1.0-1.2 M px | 18-25 fps, 0.25-0.29 M px |
+
+In the Beacon the main thread's work fell by a third but the frame rate
+stayed where it was: there the ceiling is elsewhere (the compositor's
+thread, which these figures do not count). `scripts/frame-steps.cjs` is
+unchanged (30.1 a second, 2-3% one-tick gaps before and after). Watch the
+canvas's pixels a frame beside the frame rate when changing what the room
+draws: it is the steadier figure. Under throttle what is left a frame in
+the Fangs is script (about 8 ms: Preact's renders and
+`document.getAnimations()` in `keepTime`, `src/beat.ts`, the largest single
+cost at 2.5% of self time; cache its list between redraws if it grows),
+`Layerize` (about 2.4 ms) and `Commit` (about 6 ms).
+
 ### 5. Smaller things
 
 - **Meditation** plays its climbs on up to six workers (`poolSize` in
@@ -367,7 +402,10 @@ Build, serve `dist/`, and run before and after:
 
 (any WebM works; without `--video` the neighbour is a canvas animation).
 `scripts/bench.cjs` still measures the game's own frame rate under the 4x
-throttle. Run both again on the GPU path (`xvfb-run -a` and the `--chrome`
+throttle; also run it where the room is heaviest, which the default (a new
+Knight in Tower I at 1420x800) is not: `--save` a climber in a later tower
+at `--size 1920x1080`, and `--boss --save` a climber at the summit, with
+`--pixels` for the canvas's pixels a frame. Run both again on the GPU path (`xvfb-run -a` and the `--chrome`
 flags under "How it was measured") for what a machine with a GPU is asked to
 do. Then check the change on a machine with a GPU, with a video playing
 in another window: the cloud cannot say how a real GPU shares out.

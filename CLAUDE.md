@@ -56,6 +56,10 @@ move its lasting rules into this file and `README.md`.
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
   canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
   emulates a dense screen; the canvas's cost grows with its pixel count.
+  The default scenario is the lightest: check a drawing change also on a
+  later tower at 1920x1080 (`--save`) and on the final boss (`--boss --save`
+  with a climber at the summit), and add `--pixels` for the device pixels
+  the room's canvas draws a frame (`docs/graphics-performance.md`, (8)).
 - `xvfb-run -a node scripts/frame-steps.cjs [url]` checks that the game's
   frames keep in step: it counts the frames presented one tick after the one
   before (a frame drawn outside the game's frames, or late), which on a
@@ -590,8 +594,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`glowBitmap`), never blurred live; where a canvas blur is unavoidable its
   `shadowBlur` is twice the CSS radius. The art is unchanged: `bitmaps.ts`
   paints a sprite's text art into an image once and reuses it, also for
-  tinted versions (frost, gray, venom, the elite outline) and with an `ink`
-  for sprites drawn in `currentColor`. The cache keeps the most recently used
+  tinted versions (frost, gray, venom) and with an `ink` for sprites drawn in
+  `currentColor`. The room draws only a part's art (`trimmed`: the box
+  round its art, not its whole grid, which it fills a third of) and an
+  outline (elite, tainted, frozen, Iron Will) as one baked image a part
+  (`edgeBitmap`, `drawEdge`), never a pass of the figure per offset. The cache keeps the most recently used
   images and empties the ones it drops (iOS counts all canvases against one
   memory budget).
 - Effects (`src/render/fx.ts`) are small trees of boxes written the way the
