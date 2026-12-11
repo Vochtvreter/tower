@@ -1,9 +1,9 @@
 /**
  * What is worth doing in the Upgrades window before the next climb (points, skill points,
- * gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
+ * gear upgrades, perks, items to wear, and levels and training that can be paid for), for the gate card and the build bar.
  */
 
-import { hero, levelsReady, perksReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
+import { hero, itemsReady, levelsReady, perksReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
 import type { UpgradesPage } from '../store';
 
@@ -13,7 +13,7 @@ import type { UpgradesPage } from '../store';
  * bar's Upgrades button counts them.
  */
 export interface Chore {
-  id: 'level' | 'points' | 'skills' | 'train' | 'upgrades' | 'perks';
+  id: 'level' | 'points' | 'skills' | 'train' | 'upgrades' | 'perks' | 'items';
   /** The Upgrades page it is done on. */
   page: UpgradesPage;
   icon: string;
@@ -41,5 +41,8 @@ export function chores(): Chore[] {
   if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades') });
   const perks = perksReady(game);
   if (perks > 0) out.push({ id: 'perks', page: 'hunt', icon: 'grave', text: `${plural(perks, 'perk', 'perks')} of the Hunt you can pay for`, short: plural(perks, 'perk', 'perks') });
+  // An empty place with an item for it, or a rarer one of an item worn: plainly better, so worth a line (docs/specs/items.md).
+  const items = itemsReady(c);
+  if (items > 0) out.push({ id: 'items', page: 'items', icon: 'charm', text: items === 1 ? 'An item to wear' : `${items} items to wear`, short: plural(items, 'item', 'items') });
   return out;
 }

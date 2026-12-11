@@ -1573,6 +1573,21 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hunt-chip b { font-weight: normal; color: #c9f7a8; }
 .hunt-chip.wanted { border-color: var(--amber); }
 .hunt-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+/* The Items page (ui/UpgradesItems.tsx): the places worn and the bag on the left, the chosen item on the right. */
+.upg-main > .items { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
+.items-main { min-height: 0; overflow: auto; }
+.items-worn { display: flex; gap: 12px; }
+.items-bag { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+.item-tile { position: relative; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; background: var(--night); border: 2px solid #3a3566; cursor: pointer; }
+.items-worn .item-tile { width: 72px; height: 72px; }
+.item-tile.on { outline: 2px solid #e8e4ff; outline-offset: 2px; }
+.item-tile.worn::after { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; background: #c9f7a8; }
+.items-worn .item-tile.worn::after { display: none; }
+.item-tile.empty { border-style: dashed; cursor: default; }
+.item-tile.shut { border-color: #262248; cursor: default; opacity: .6; }
+.item-count { position: absolute; right: 3px; bottom: 1px; font-weight: normal; font-size: 15px; color: #e8e4ff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink); }
+.item-detail .upg-btn { align-self: flex-start; }
+.item-found { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; font-size: 15px; background: var(--night); border: 2px solid #3a3566; }
 .hunt-detail { flex: none; }
 .hunt-trophies { flex: 1; min-height: 0; overflow: auto; gap: 5px; }
 .hunt-price { display: flex; flex-direction: column; gap: 4px; }

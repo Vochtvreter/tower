@@ -6,8 +6,8 @@
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { PerkId, SkillId } from './data';
+import { CLASS_SKILLS, FINAL_PHASES, ITEMS, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import type { ItemEffect, PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
@@ -18,7 +18,10 @@ import {
   enterTower,
   feedCraving,
   hero,
+  itemSize,
+  itemSlots,
   learn,
+  parseItem,
   levelUp,
   perkPrice,
   perkRank,
@@ -37,6 +40,7 @@ import {
   train,
   trophyHome,
   unspentPoints,
+  wear,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -219,6 +223,36 @@ export function botFeedsRift(on: boolean) {
   feedsRift = on;
 }
 
+/**
+ * Whether the bot wears the items it finds (`wearItems`). Off by default, like
+ * the rift: the pacing is pinned and tuned without items, and
+ * `scripts/items.cjs` plays journeys with it on to measure what they bring
+ * (docs/specs/items.md).
+ */
+let wearsItems = false;
+export function botWearsItems(on: boolean) {
+  wearsItems = on;
+}
+
+/** The bot's rule of thumb for an item's worth when climbing deeper: a stat a little more than experience, and nothing for what only farms. */
+const ITEM_WORTH: Record<ItemEffect, number> = { health: 1, armor: 0.8, power: 1, speed: 1.3, xp: 0.5, gold: 0.2, mats: 0.1, find: 0.05, taint: 0 };
+
+/** Wear the best items held, by `ITEM_WORTH`, one of each item, as many as there are places. */
+export function wearItems(g: Game) {
+  const c = hero(g);
+  const best = new Map<string, string>();
+  const worth = (key: string) => itemSize(key) * ITEM_WORTH[ITEMS[parseItem(key)!.id].effect];
+  for (const key of Object.keys(c.items.held)) {
+    const id = parseItem(key)?.id;
+    if (!id) continue;
+    const had = best.get(id);
+    if (!had || worth(key) > worth(had)) best.set(id, key);
+  }
+  const picks = [...best.values()].filter((k) => worth(k) > 0).sort((a, b) => worth(b) - worth(a)).slice(0, itemSlots(c));
+  c.items.worn = [];
+  for (const key of picks) wear(c, key);
+}
+
 export function newRiftTally(): RiftTally {
   return { warps: 0, mats: {} };
 }
@@ -254,6 +288,7 @@ export function manage(g: Game) {
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
+  if (wearsItems) wearItems(g);
 }
 
 export interface BotResult {

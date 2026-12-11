@@ -8,7 +8,7 @@ import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
-import { buyPerk, feedCraving, hero, topUpCravings } from '../game/sim';
+import { buyPerk, feedCraving, hero, takeOff, topUpCravings, wear } from '../game/sim';
 import type { HeroStats, StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { act } from './saving';
@@ -37,6 +37,7 @@ export function openUpgrades(page?: UpgradesPage) {
       gear: lastPage.gear,
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
+      item: null,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
@@ -74,6 +75,24 @@ export function feedRift(index: number) {
     const c = hero(game);
     const craving = c.rift.cravings?.[index];
     if (feedCraving(c, index) > 0 && craving) noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
+  });
+}
+
+/** Wear an item from the bag (in place of the same item at another rarity, or in a free place). */
+export function wearItem(key: string) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    if (wear(c, key)) topUpCravings(c);
+  });
+}
+
+/** Take a worn item off; it goes back to the bag. */
+export function takeOffItem(key: string) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    if (takeOff(c, key)) topUpCravings(c);
   });
 }
 

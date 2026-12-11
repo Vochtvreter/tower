@@ -9,7 +9,7 @@ import type { CSSProperties, JSX } from 'preact';
 import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, itemName, itemText, parseItem, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
@@ -18,6 +18,7 @@ import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
 import { phaseIcon } from './huntArt';
+import { ITEM_ICON, RARITY_COLOR } from './itemArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
@@ -524,6 +525,18 @@ function ResultBody({ r }: { r: RunResult }) {
             <span key={type} class="trophy-chip">
               {n} {TROPHIES[type as EnemyType]}
             </span>
+          ))}
+        </div>
+      )}
+
+      {(r.items?.length ?? 0) > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Items</span>
+          {r.items!.map((k, i) => (
+            <button type="button" key={`${k}-${i}`} class="item-found" style={css({ borderColor: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'], color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] })} data-track="gate-item" onClick={() => openUpgrades('items')} {...tipProps(itemName(k), `${itemText(k)} when worn. Wear it on the Items page in Upgrades.`)}>
+              <Sprite name={ITEM_ICON[parseItem(k)?.id ?? 'ember']} size={20} />
+              {itemName(k)}
+            </button>
           ))}
         </div>
       )}

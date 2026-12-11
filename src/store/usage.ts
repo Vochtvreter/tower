@@ -141,6 +141,9 @@ export function buildData(c: Character): UsageData {
   const perks = Object.entries(c.perks ?? {}).filter(([, n]) => n > 0);
   out.perk_ranks = perks.reduce((sum, [, n]) => sum + n, 0);
   out.perks = perks.map(([id, n]) => `${id}:${n}`).sort().join(',');
+  // Items worn are part of what a climb is played with (docs/specs/items.md).
+  out.items = [...(c.items?.worn ?? [])].sort().join(',');
+  out.items_held = Object.values(c.items?.held ?? {}).reduce((sum, n) => sum + n, 0);
   return out;
 }
 

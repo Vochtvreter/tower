@@ -32,6 +32,10 @@ import {
   PERK_IDS,
   FINAL_BOSS,
   FINAL_PHASES,
+  ITEMS,
+  ITEM_IDS,
+  RARITIES,
+  RARITY,
   retuned,
 } from './data';
 import { skillNumbers } from './skills';
@@ -101,6 +105,8 @@ function build(): Dial[] {
   for (const type of Object.keys(RARE_EVERY)) out.push(field(`rare.${type}`, 'gear', RARE_EVERY, type as keyof typeof RARE_EVERY));
   BAND_RANKS.forEach((_, i) => out.push(field(`band.ranks.${i}`, 'gear', BAND_RANKS, i)));
   for (const id of PERK_IDS) out.push(field(`perk.${id}`, 'perk', PERKS[id], 'step'));
+  for (const id of ITEM_IDS) out.push(field(`item.${id}`, 'item', ITEMS[id], 'step'));
+  for (const r of RARITIES) for (const k of ['every', 'from', 'size', 'fill'] as const) out.push(field(`rarity.${r}.${k}`, 'item', RARITY[r], k));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.boss.${k}`, 'final', FINAL_BOSS, k));
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
   for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));

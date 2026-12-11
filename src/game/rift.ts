@@ -1,15 +1,16 @@
 /**
  * The rift (docs/specs/time-magic.md): it craves what the climber's gear has
- * no more use for, each craving fed fills its gauge and then rests a while,
+ * no more use for (and now and then an item the climber does not wear), each craving fed fills its gauge and then rests a while,
  * and a full gauge readies a warp, game time at 4x (or longer at 2x) that the
  * player starts when they choose. 1x is free. The climb itself never reads
  * any of this: speed changes no outcome, only how soon it comes.
  */
 
-import { CRAVINGS, MAT_NAME, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
+import { CRAVINGS, ITEM_CRAVE, MAT_NAME, RARITY, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
 import type { Character, Craving, Rift, Save } from './types';
 import { randOf } from './random';
 import { bandCost, gearNeeds, matInfo } from './gear';
+import { itemName, parseItem, spareItems, takeItem } from './items';
 
 /** The speeds the game runs at: 1x always, 2x and 4x while a warp runs. */
 export const SPEEDS = [1, 2, 4] as const;
@@ -61,6 +62,39 @@ export function gaugeWorth(c: Character, mat: string): number {
 /* Cravings                                                            */
 /* ------------------------------------------------------------------ */
 
+/** What a craving for an item is named by: `item:` and the item's key. */
+const ITEM_PREFIX = 'item:';
+
+/** The item a craving asks for (its key), or null when it asks for a material. */
+export function cravedItem(id: string): string | null {
+  return id.startsWith(ITEM_PREFIX) && parseItem(id.slice(ITEM_PREFIX.length)) ? id.slice(ITEM_PREFIX.length) : null;
+}
+
+/** What a craving asks for, in words: a material's name, or an item's. */
+export function cravingName(id: string): string {
+  const item = cravedItem(id);
+  return item ? itemName(item) : (MAT_NAME[id] ?? id);
+}
+
+/** How many of what a craving asks for the climber can spare: a material beyond what the gear needs, an item that is not worn. */
+function spareFor(c: Character, id: string, needs: Record<string, number>): number {
+  const item = cravedItem(id);
+  return item ? (spareItems(c)[item] ?? 0) : spareOf(c, id, needs);
+}
+
+/**
+ * Now and then (`ITEM_CRAVE`), when the climber has an item to spare, the
+ * rift craves one of them in place of a material: one item, filling the gauge
+ * by its rarity (`RARITY[r].fill`). Draws from the rift's luck only when an
+ * item is spare, so a climber without one meets the cravings it always did.
+ */
+function itemCraving(c: Character, taken: Set<string>): Craving | null {
+  const spare = Object.keys(spareItems(c)).filter((key) => !taken.has(ITEM_PREFIX + key)).sort();
+  if (!spare.length || randOf(c.rift) >= ITEM_CRAVE) return null;
+  const key = spare[Math.floor(randOf(c.rift) * spare.length)] ?? spare[0];
+  return { id: ITEM_PREFIX + key, want: 1, fill: Math.max(1, Math.min(100, Math.round(RARITY[parseItem(key)!.rarity].fill))) };
+}
+
 /** One of `list`, each as likely as its weight (none when every weight is 0). */
 function pickWeighted(r: Rift, list: string[], weight: (id: string) => number): string | null {
   const ws = list.map(weight);
@@ -78,11 +112,14 @@ function pickWeighted(r: Rift, list: string[], weight: (id: string) => number): 
  * A new craving, from the rift's own luck: a share of something the climber
  * can spare (`spareOf`), the biggest piles most often, sized by how far it
  * fills the gauge (`gaugeWorth`). Never something already craved. Null
- * when nothing spare is worth a percent.
+ * when nothing spare is worth a percent. Now and then it craves a spare item
+ * instead (`itemCraving`).
  */
 export function newCraving(c: Character, needs: Record<string, number> = gearNeeds(c)): Craving | null {
   const r = c.rift;
   const taken = new Set(r.cravings.map((k) => k.id));
+  const item = itemCraving(c, taken);
+  if (item) return item;
   // The percent of the gauge each material's spare stock is worth.
   const worth = (m: string) => Math.floor((spareOf(c, m, needs) * 100) / gaugeWorth(c, m));
   const pool = riftMats().filter((m) => !taken.has(m) && worth(m) >= 1);
@@ -108,7 +145,7 @@ export function topUpCravings(c: Character): boolean {
   const r = c.rift;
   const needs = gearNeeds(c);
   const before = r.cravings.length;
-  r.cravings = r.cravings.filter((k) => spareOf(c, k.id, needs) >= k.want);
+  r.cravings = r.cravings.filter((k) => spareFor(c, k.id, needs) >= k.want);
   let changed = r.cravings.length !== before;
   while (r.cravings.length < placesOpen(r)) {
     const next = newCraving(c, needs);
@@ -129,6 +166,7 @@ export function cravingProblem(c: Character, index: number): string | null {
   const k = c.rift.cravings[index];
   if (!k) return 'The rift craves nothing there.';
   if (riftSated(c)) return `Every warp is ready (${WARP_MAX} of ${WARP_MAX}): start one, and the rift can be fed again.`;
+  if (cravedItem(k.id)) return spareFor(c, k.id, {}) >= k.want ? null : `You are wearing your only ${cravingName(k.id)}.`;
   const spare = spareOf(c, k.id);
   if (spare < k.want) return `Your gear wants the ${MAT_NAME[k.id]} now: only ${spare.toLocaleString('en-US')} is spare.`;
   return null;
@@ -143,8 +181,12 @@ export function feedCraving(c: Character, index: number): number {
   if (cravingProblem(c, index)) return 0;
   const r = c.rift;
   const k = r.cravings[index];
-  c.mats[k.id] -= k.want;
-  if (c.mats[k.id] <= 0) delete c.mats[k.id];
+  const item = cravedItem(k.id);
+  if (item) takeItem(c, item, k.want);
+  else {
+    c.mats[k.id] -= k.want;
+    if (c.mats[k.id] <= 0) delete c.mats[k.id];
+  }
   fillGauge(r, k.fill);
   r.cravings.splice(index, 1);
   r.resting.push(k.fill * WARP_REST);

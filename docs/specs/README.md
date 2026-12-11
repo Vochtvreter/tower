@@ -74,3 +74,8 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   few upgrades in order, each weighed with the ones before it bought and
   paid, so it can be followed without meditating after every buy, and a
   tree of the top few options side by side. Its mockups are linked there.
+- [items.md](items.md): items for the first set. Monsters drop them now
+  and then, rolled rarest first down to nothing from each monster's drop
+  table; five rarities, nine items each for one goal, places to wear them
+  that open with towers cleared, luck finds more, and the rift craves a
+  spare one now and then.

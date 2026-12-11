@@ -7,8 +7,8 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { CRAVINGS, MAT_NAME, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
-import { cravingProblem, gearNeeds, hero, matInfo, spareOf, warpProblem } from '../game/sim';
+import { CRAVINGS, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
+import { cravedItem, cravingName, cravingProblem, gearNeeds, hero, itemText, matInfo, parseItem, spareItems, spareOf, warpProblem } from '../game/sim';
 import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
@@ -18,6 +18,8 @@ import { fmt } from './common';
 import { css } from './css';
 import { Glass, clockText } from './SpeedControl';
 import { MatIcon } from './UpgradesGear';
+import { ITEM_ICON, RARITY_COLOR } from './itemArt';
+import { Sprite } from './Sprite';
 
 /** Under this much of the gauge the rift lies dormant; above, it is filling. */
 const FILLING_AT = 40;
@@ -143,7 +145,7 @@ function Cravings({ c }: { c: Character }) {
         <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>
       {r.cravings.map((k, i) => (
-        <CravingRow key={k.id} c={c} k={k} i={i} spare={spareOf(c, k.id, needs)} />
+        <CravingRow key={k.id} c={c} k={k} i={i} spare={cravedItem(k.id) ? (spareItems(c)[cravedItem(k.id)!] ?? 0) : spareOf(c, k.id, needs)} />
       ))}
       {[...r.resting]
         .sort((a, b) => a - b)
@@ -157,16 +159,21 @@ function Cravings({ c }: { c: Character }) {
 
 function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; spare: number }) {
   const problem = cravingProblem(c, i);
-  const info = matInfo(k.id)!;
-  const name = MAT_NAME[k.id];
-  const where = `From ${TOWERS[info.towerId].name}${info.kind === 'rare' ? ' (its rare)' : info.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(c.mats[k.id] ?? 0)}, and your gear can spare ${fmt(spare)}.`;
+  // Now and then the rift craves an item the climber does not wear (docs/specs/items.md).
+  const item = cravedItem(k.id);
+  const it = item ? parseItem(item) : null;
+  const info = matInfo(k.id);
+  const name = cravingName(k.id);
+  const where = item
+    ? `${itemText(item)} when worn. You hold ${fmt(c.items.held[item] ?? 0)}, and ${fmt(spare)} not worn.`
+    : `From ${info ? TOWERS[info.towerId].name : 'a tower'}${info?.kind === 'rare' ? ' (its rare)' : info?.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(c.mats[k.id] ?? 0)}, and your gear can spare ${fmt(spare)}.`;
   return (
     <div class="tw-crave">
       <span class="tw-crave-ico" {...tipProps(name, where)}>
-        <MatIcon mat={k.id} size={26} />
+        {it ? <Sprite name={ITEM_ICON[it.id]} size={26} style={{ filter: `drop-shadow(0 0 2px ${RARITY_COLOR[it.rarity]})` }} /> : <MatIcon mat={k.id} size={26} />}
       </span>
       <span class="upg-col upg-min0 upg-gap3">
-        <span class="fs18 tw-ellip">
+        <span class="fs18 tw-ellip" style={it ? { color: RARITY_COLOR[it.rarity] } : undefined}>
           {fmt(k.want)} {name}
         </span>
         <span class="fs15 dim">{fmt(spare)} to spare</span>

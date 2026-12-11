@@ -114,6 +114,13 @@ move its lasting rules into this file and `README.md`.
   rule is something about every 20 minutes and a phase about every 5 hours
   (`docs/specs/perks.md`, P20); rerun it after changing perk prices, taint
   rates or the boss.
+- `node scripts/items.cjs` plays every tower with the bot leaving its items
+  in the bag and again wearing the best of them (`botWearsItems`), and
+  reports the items found by rarity at the end of each tower, the share of
+  climbers who have found one, and how much sooner the towers fall with items
+  worn (`--class`, `--seeds`, `--hunt <hours>` for the grind after, `--set`).
+  `docs/specs/items.md` holds its figures; rerun it after changing the
+  rarities, the items or the drop tables.
 - `node scripts/drops.cjs` counts kills by monster through every tower (on
   the way up, farming after each clear, coming back later) and turns them
   into materials at a set of drop rates. `docs/drop-economy.md` holds its
@@ -321,6 +328,29 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- Items (`docs/specs/items.md`): `src/game/items.ts`, numbers in
+  `data/items.ts` (family 'item': `RARITY` per rarity, `item.<id>` per item).
+  A kill is rolled for an item by `rollItem` (in `enemyDies`): the rarest
+  rarity its level allows first (`RARITY[r].from`; a monster's level is
+  `monsterLevel`, its depth), down to nothing, then one item of its drop
+  table (`ITEM_DROPS`, keyed by `EnemyType`). Chances are one in
+  `RARITY[r].every`, times `findFactor` (level, elite or boss, luck, a worn
+  Magpie's Eye) and the away rate. The dice are the climber's own
+  (`c.items.seed`, `randOf`), never `rand(g)`: an item drop must not move the
+  climb, so pacing and every forecast play exactly as without items (tested).
+  Items are held and worn by key (`<id>.<rarity>`; `c.items.held`,
+  `c.items.worn`), one of each item worn, as many as `itemSlots` (opened by
+  towers cleared). What worn items add is `itemBonus(c, effect)`, read where
+  each effect lands (stats in `workOutStats`, with the worn items in
+  `inputsOf`; experience in `gainXp`; gold in `enemyDies` and `finishRun`;
+  materials in `dropMaterials`; taint in `spawnRoom`): a new effect is an
+  `ItemEffect` read in one place. The rift now and then (`ITEM_CRAVE`) craves
+  a spare item (`cravedItem`, `item:<key>`). Forecasts sum every kill's
+  chances in `g.odds` so `payAbsence` pays items by the odds, not by the few
+  a sample found. The bot leaves items in the bag (`botWearsItems`, off) and
+  `scripts/items.cjs` measures them; there is no pick-best in the UI, only
+  `itemsReady` for what is plainly better (an empty place, a rarer one of an
+  item worn).
 - Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
   `c.points` and a `Build` hold all six) take points but do not fight:
   wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor

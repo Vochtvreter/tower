@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'items';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -52,6 +52,8 @@ export interface UpgradesView {
   skill: string;
   /** The perk the Hunt page describes. */
   perk: string;
+  /** The item (its key) the Items page describes, or none. */
+  item: string | null;
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
@@ -104,6 +106,8 @@ export interface AwayNotice {
   gold: number;
   /** Materials earned, most first. */
   mats: [string, number][];
+  /** Items found, by key, rarest first (docs/specs/items.md). */
+  items: [string, number][];
   climbs: number;
 }
 

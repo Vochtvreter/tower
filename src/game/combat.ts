@@ -43,6 +43,7 @@ import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn, keep } from './away';
 import { dropMaterials } from './gear';
+import { itemBonus, itemName, rollItem } from './items';
 import { hasKeystone, perkVs } from './perks';
 import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
@@ -242,7 +243,7 @@ function enemyDies(g: Game, run: Run) {
     roomCleared(g, run, true);
     return;
   }
-  const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck'))));
+  const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck') + itemBonus(hero(g), 'gold'))));
   run.kills++;
   hero(g).gold += gold;
   run.gold += gold;
@@ -257,6 +258,9 @@ function enemyDies(g: Game, run: Run) {
     const news = e.elite || e.boss || dropped.some(([m]) => m === DROPS[e.type as EnemyType]?.[1]);
     pushLog(run, `${e.name} drops ${text}.`, news ? 'good' : 'plain', !news);
   }
+  // Now and then, an item (docs/specs/items.md): rolled on its own dice, so the climb plays on as it would have.
+  const item = rollItem(g, run, e);
+  if (item) pushLog(run, `${e.name} drops ${/^[AEIOU]/.test(itemName(item)) ? 'an' : 'a'} ${itemName(item)}!`, 'good');
   // A tainted kill always leaves its kind's trophy (an elite two), kept at the away rate like any drop.
   const trophy = e.tainted ? (TROPHIES as Partial<Record<string, string>>)[e.type] : undefined;
   if (trophy) {

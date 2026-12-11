@@ -20,7 +20,7 @@ const SOURCES: Record<string, string> = Object.fromEntries(
  * (and from data.ts, data/ and types.ts), never from those after. `sim.ts` is the
  * public face; the services after it build on it.
  */
-const GAME_CHAIN = ['random', 'skills', 'character', 'away', 'gear', 'rift', 'perks', 'stats', 'save', 'run', 'combat', 'moves', 'actions', 'upgrades', 'sim'];
+const GAME_CHAIN = ['random', 'skills', 'character', 'away', 'items', 'gear', 'rift', 'perks', 'stats', 'save', 'run', 'combat', 'moves', 'actions', 'upgrades', 'sim'];
 /** The tables and types under everything in the simulation: `data.ts`, the modules it passes on (`data/`) and `types.ts`. */
 const isBase = (m: string) => m === 'data' || m === 'types' || m.startsWith('data/');
 /** What code outside src/game/ may import from it: the public face, the tables and types, and the services built on the climb. */
