@@ -273,6 +273,54 @@ function waitsFor(save: Save, incomes: Income[] | null = null) {
   };
 }
 
+/** Where the last meditation's real time is kept, by goal, apart from the save (a browser's speed is not progress). */
+const TIME_KEY = 'tower-meditation-time';
+/** The time guessed before this browser has meditated (measured round 4: 44 s and 61 s on door saves, 4 cores). */
+const FIRST_GUESS_SECONDS = 60;
+
+type Timed = { seconds: number; ups: number; towers: number };
+
+function readTimes(): Partial<Record<Goal, Timed>> {
+  try {
+    return JSON.parse(localStorage.getItem(TIME_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function noteTime(goal: Goal, t: Timed) {
+  try {
+    localStorage.setItem(TIME_KEY, JSON.stringify({ ...readTimes(), [goal]: t }));
+  } catch {
+    /* private mode: the guess stays the first one */
+  }
+}
+
+/**
+ * Roughly how long a meditation for `goal` takes here, in seconds (round 4: the picker said "≈ 20 s", a constant,
+ * and it took one to five minutes): the last one's real time in this browser, scaled by the upgrades and towers
+ * there are to weigh now. Never under the replay's own `SHOW_SECONDS`.
+ */
+export function meditationSeconds(goal: Goal): number {
+  const times = readTimes();
+  const last = times[goal] ?? Object.values(times)[0];
+  if (!last) return FIRST_GUESS_SECONDS;
+  const c = hero(game);
+  const ups = upgradesOf(game.save, goal === 'boss' || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL).length;
+  const towers = Math.max(1, meditationTowers(game, goal).length);
+  const scale = (Math.max(1, ups) / Math.max(1, last.ups)) * (0.5 + (0.5 * towers) / Math.max(1, last.towers));
+  return Math.max(SHOW_SECONDS, last.seconds * scale);
+}
+
+const timed = new WeakSet<Meditation>();
+
+/** The screen shows a meditation's answer: note how long the player waited for it (once; not when woken or hurried). */
+export function noteShown(m: Meditation) {
+  if (timed.has(m) || !m.result || m.result.early || m.hurried) return;
+  timed.add(m);
+  noteTime(m.config.goal, { seconds: (performance.now() - m.startedAt) / 1000, ups: m.ups, towers: Math.max(1, m.where.length) });
+}
+
 /** Keep an answer for after rising. */
 function keep(m: Meditation, answer: Answer) {
   kept = {

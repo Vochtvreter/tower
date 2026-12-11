@@ -1023,3 +1023,20 @@ Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
   skip Stillness), Spellwright 20.9 h (was 23.0), something new about every
   12 minutes for both (`scripts/hunt.cjs`, seed 1).
 
+
+## Meditation calls a clear gain near a tower's top "no significant impact" (playtest round 4, ux T3)
+
+The depth goal scores climbs in rooms (`goalScore`, `gainOver` in
+`optimize.ts`), and `SMALL` is 5% of the climber's rooms. At a tower's top,
+turning 35% clears into 100% adds well under a room against roughly 48, so a
+point move that made the corner read "Clears every climb" showed "+1%", and
+rows that lift the clear share are filed under "no significant impact"
+(Carl, Max). The fix wants a second unit for the depth goal once the start
+or a row clears at least a tenth of its climbs: judge and show the gain as
+clear-share points ("+65% clears", `SMALL` as 5 points), in `gainOver`'s
+depth branch, the points search and the rows' figures together, with
+CLAUDE.md's Meditation paragraph saying so. Left for now: it changes how
+every row and the points search are judged, which wants its own pass and a
+test at a tower's top. Round 4 did give the header the corner's words
+("now Clears 80% of climbs"), a time from this browser's last meditation,
+and a level's point in the live label.

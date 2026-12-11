@@ -32,6 +32,8 @@ import {
   pickTreeNode,
   planAgain,
   planProblem,
+  meditationSeconds,
+  noteShown,
   planSeconds,
   planning,
   riseFromMeditation,
@@ -53,6 +55,7 @@ import { css } from './css';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
 import { Sprite } from './Sprite';
+import { reachText } from './ForecastView';
 
 /**
  * The meditation screen: the climber sits on top of the tower with closed
@@ -139,7 +142,8 @@ const shortNum = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 
 function floorText(towerId: string, depth: number): string {
   const floors = TOWERS[towerId].floors;
   const rooms = floors.reduce((n, f) => n + f.rooms.length, 0);
-  if (depth >= rooms) return `Clear ${Math.round((depth - rooms) * 100)}%`;
+  // Past the top the figure is the health a clear keeps, not a share of climbs (round 4: "Clear 35%" beside "Clears 80%").
+  if (depth >= rooms) return `Cleared · ${Math.round((depth - rooms) * 100)}% health`;
   const at = placeAt(towerId, depth);
   let before = 0;
   for (let f = 0; f < at.floor - 1; f++) before += floors[f].rooms.length;
@@ -227,7 +231,9 @@ const joinSub = (a?: string, b?: string): { sub?: string } => ({ sub: [a, b].fil
 /** An upgrade's name in two parts, as the answer's rows show it. */
 function upParts(up: Upgrade, c: Character, alike: PointId[] = []): { main: string; sub: string } {
   const { name, trains } = upgradeName(up, c);
-  const point = up.kind === 'level' && up.point ? `point → ${pointsText([up.point, ...alike])}` : undefined;
+  // Every stat alike read as "points don't matter" (round 4, Pia and Max): it says the point may go anywhere.
+  const all = up.kind === 'level' && up.point && STAT_IDS.every((st) => [up.point, ...alike].includes(st));
+  const point = up.kind === 'level' && up.point ? (all ? 'the point: anywhere (all alike)' : `point → ${pointsText([up.point, ...alike])}`) : undefined;
   return nameParts(name, trains, point);
 }
 
@@ -236,6 +242,9 @@ function pointsText(ids: PointId[]): string {
   if (STAT_IDS.every((s) => ids.includes(s))) return 'any stat';
   return ids.map((p) => STAT_INFO[p].name).join(' / ');
 }
+
+/** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
+const aboutTime = (secs: number) => (secs < 50 ? `${Math.ceil(secs / 5) * 5} s` : `${Math.ceil(secs / 60)} min`);
 
 /** Minutes as the list says them. */
 const waitText = (min: number) => (min <= 0 ? 'now' : min < 90 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
@@ -418,6 +427,8 @@ export function MeditationScreen() {
   const failed = !plan && !!m?.failed && (u.screen === 'run' || u.screen === 'done');
   const running = !plan && !!m && !failed && (u.screen === 'run' || (u.screen === 'done' && !caughtUp));
   const done = !!m && u.screen === 'done' && caughtUp && !failed;
+  // What the player waited for it is what the next estimate is made from (round 4: "≈ 20 s" was a constant).
+  if (done) noteShown(m);
   const k = u.screen === 'kept' ? keptHere() : null;
   const vars = css({ '--acc': look.accent, '--acc-soft': look.soft, '--acc-hi': look.hi, '--acc-lo': look.lo });
   return (
@@ -493,7 +504,7 @@ function Start() {
           <p class="med-dim center">{problem}</p>
         ) : (
           <div class="med-head">
-            <span class="med-dim">≈ {SHOW_SECONDS} s · free</span>
+            <span class="med-dim">≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free</span>
             {k && (
               <button type="button" class="med-chip" onClick={() => showMeditationChoices(false)}>
                 Last list · {minutesAgo(k.at)} ›
@@ -628,7 +639,8 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const searchLeft = m.result ? 0 : m.progress > 0.04 ? (elapsed * (1 - m.progress)) / m.progress : null;
   const left = searchLeft === null ? null : Math.max(searchLeft, pace - elapsed);
   const leftText = left === null ? '…' : left < 50 ? `≈ ${Math.max(5, Math.round(left / 5) * 5)} s` : `≈ ${Math.round(left / 60)} min`;
-  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? upParts(t.up, c).main : t.key === m.startKey ? 'Yours' : movesText(t.points, start?.points ?? null));
+  // A level names its point's place, or one level read as listed four times (round 4, Nora and Ada).
+  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? `${upParts(t.up, c).main}${t.up.kind === 'level' && t.up.point ? ` → ${STAT_INFO[t.up.point].name}` : ''}` : t.key === m.startKey ? 'Yours' : movesText(t.points, start?.points ?? null));
   const icon = (t: Tried, size: number) => (t.where ? <Sprite name="pennant" size={size} /> : t.up ? <Sprite name={upIcon(t.up, c)} size={size} /> : <PointsIcon size={size} />);
 
   return (
@@ -944,7 +956,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
         <div class="med-top">
           <span class="med-head-small">{view === 'list' ? head : kept ? `${view === 'path' ? 'Your path' : 'The tree'} · ${minutesAgo(kept.at)} · ${goalName}` : head}</span>
           <span class="med-where">
-            {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
+            {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {/* The corner's words for the same climbs (round 4: "now Clear 35%" read against the corner's "Clears 80%"). */}
+            {goal === 'depth' ? `now ${reachText(answer.start)}` : inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
           </span>
           {view === 'list' && stale && <span class="med-since">Since: {[...since!.bought, ...(since!.points ? ['points moved'] : [])].join(' · ')}</span>}
           {view === 'path' && pathShown && stale && <PathStatus on={pathShown} />}
