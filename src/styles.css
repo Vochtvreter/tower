@@ -838,7 +838,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
 .hero-wrap > .plate .plate-text span:last-child { font-weight: 700; font-size: 13px; }
 .hero-wrap > .plate .bar.hp { height: 10px; }
-.status-tag { color: #9ff7e6; }
+/* a dark backing, so the line reads over any wall or sigil behind it */
+.status-tag { color: #9ff7e6; align-self: center; padding: 1px 4px; background: rgba(11, 10, 20, .7); }
 .shadow { position: absolute; left: 50%; transform: translateX(-50%); bottom: -8px; height: 6px; background: rgba(11, 10, 20, .45); }
 .bob { animation: bob .8s ease-in-out infinite; }
 .hero-wrap.walk-out { animation: walkOut 1.2s linear forwards; }
@@ -968,6 +969,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(7, 6, 13, .5) 100%); }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
 .banner-text.fallen { top: 124px; left: 50%; right: auto; transform: translateX(-50%); padding: 12px 22px 14px; background: rgba(11, 10, 20, .78); color: var(--soft); font-size: 30px; text-shadow: 3px 3px 0 var(--ink); white-space: nowrap; animation: none; }
+/* in a boss's hall the boss's plate stands where the banner would: the banner goes under it */
+.type-boss .banner-text.fallen { top: 214px; }
 .banner-text.fallen span { display: block; margin-top: 8px; font-family: var(--body); font-weight: 400; font-size: 21px; color: var(--muted); text-shadow: 2px 2px 0 var(--ink); }
 .banner-text.good { color: #ffc94a; text-shadow: 4px 4px 0 #5a3a10; font-size: 34px; }
 

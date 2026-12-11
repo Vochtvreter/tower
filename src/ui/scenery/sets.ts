@@ -290,7 +290,7 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       'Shard Isle': [p('shard', 200, 200, 12, 21), p('shard', 620, 200, 12, 21, { flip: true }), p('shard', 420, 200, 12, 21)],
     },
     boss: {
-      props: [p('rift', 225, 84, 42, 132), p('rift', 573, 84, 42, 132, { flip: true }), p('sigil', 384, 76, 72, 72, { sign: 20 }), p('shard', 300, 72, 12, 21), p('shard', 524, 60, 12, 21, { flip: true })],
+      props: [p('rift', 225, 84, 42, 132), p('rift', 573, 84, 42, 132, { flip: true }), p('sigil', 120, 96, 72, 72, { sign: 20 }), p('shard', 300, 72, 12, 21), p('shard', 524, 60, 12, 21, { flip: true })],
       lights: [{ x: 148, y: 140 }, { x: 668, y: 140 }],
     },
     corridor: {
