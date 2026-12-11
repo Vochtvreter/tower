@@ -174,6 +174,8 @@ export interface Save {
   autoClimb: boolean;
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
+  /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
+  underway?: Underway;
 }
 
 export interface Enemy {
@@ -313,6 +315,36 @@ export interface RunResult {
   final?: { share: number; phase: number };
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
+  /** The climb was underway when the game closed, and ended where it stood when it opened again (`resumeClimb`). */
+  left?: boolean;
+}
+
+/**
+ * A climb underway, as it stood when the game last saved (`underwayOf`): the
+ * page writes it beside the save so that a climb the game closed on is not
+ * lost, and ends it where it stood when the game opens again (`resumeClimb`).
+ */
+export interface Underway {
+  towerId: string;
+  /** The climb's number (`save.runCount` when it set off). */
+  n: number;
+  /** How it ends: a fall or a clear the game closed on while it was shown, or else where it stood. */
+  outcome: Outcome;
+  /** Floor and room, 0-based, and the depth in rooms as forecasts count it. */
+  floor: number;
+  room: number;
+  depth: number;
+  /** Floors beaten before it set off. */
+  beatenBefore: number;
+  /** The climber's level when it set off. */
+  level: number;
+  time: number;
+  kills: number;
+  xp: number;
+  gold: number;
+  mats: Record<string, number>;
+  trophies: Record<string, number>;
+  lastHit: LastHit | null;
 }
 
 /** An enemy that just died, kept briefly so the room can play its death. */

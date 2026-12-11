@@ -6,7 +6,7 @@
  */
 
 import { SUMMIT } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, enterTower, hero, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { claimMilestones } from '../milestones';
@@ -17,7 +17,7 @@ import { play, setSoundEnabled } from '../sound';
 import { jumpCamera } from './camera';
 import { notify } from './redraw';
 import { act, saveNow } from './saving';
-import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
+import { SETTINGS_KEY, freshSave, game, live, settings, ui, underwayAtLoad } from './state';
 import { toast } from './tips';
 import { climbSetOff, followUsageSetting, noteClimb, noteFinal, noteRift } from './usage';
 import type { Screen } from './state';
@@ -58,6 +58,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    ui.confirmTravel = null;
     ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
@@ -68,6 +69,7 @@ export function go(screen: Screen) {
 export function pickClass(classId: ClassId) {
   act(() => {
     if (game.save.classId !== classId || !game.run) {
+      leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
@@ -78,11 +80,39 @@ export function pickClass(classId: ClassId) {
   });
 }
 
-/** Go and stand at another tower's gate. A climb in progress ends as a retreat. */
+/** End the climb underway where it stands, and note it as any climb is noted at the gate (history, firsts, usage). */
+function leaveClimb() {
+  if (endClimb(game)) backAtGate();
+}
+
+/**
+ * Once, when this tab starts playing a loaded save: the climb that was
+ * underway when the game closed ends where it stood and is noted, so the
+ * gate has its result and auto-climb counts down from it.
+ */
+let underwayOwed = true;
+export function settleUnderway() {
+  if (!underwayOwed || !live()) return;
+  underwayOwed = false;
+  if (!underwayAtLoad || !game.save.classId || !resumeClimb(game, underwayAtLoad)) return;
+  ui.climbStart = { level: underwayAtLoad.level };
+  backAtGate();
+  saveNow();
+  notify();
+}
+
+/** Go and stand at another tower's gate. Mid-climb the first call only asks (`ui.confirmTravel`); the second ends the climb as a retreat, and notes it. */
 export function travel(towerId: string) {
+  if (climbing(game.run) && ui.confirmTravel !== towerId) {
+    // Mid-climb, the player is asked first: the climb ends where it stands.
+    act(() => (ui.confirmTravel = towerId));
+    return;
+  }
   act(() => {
     if (!towerOpen(game, towerId)) return;
+    ui.confirmTravel = null;
     if (game.run?.towerId !== towerId) {
+      leaveClimb();
       enterTower(game, towerId);
       jumpCamera('tower');
     }
@@ -204,6 +234,11 @@ function buildPrint(c: Character): string {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
+}
+
+/** The player thought better of travelling mid-climb. */
+export function cancelTravel() {
+  act(() => (ui.confirmTravel = null));
 }
 
 export function toggleLegend(open: boolean) {

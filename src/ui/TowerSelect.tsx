@@ -4,7 +4,7 @@ import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, finalOpen, hasKeystone, hero, towerOpen } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
+import { attemptBoss, cancelTravel, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -271,8 +271,20 @@ export function TowerSelect() {
                         <button type="button" class="btn" onClick={() => go('main')}>
                           Back
                         </button>
+                      ) : out && ui.confirmTravel === id ? (
+                        <div class="t-confirm" role="group" aria-label="Leave the climb?">
+                          <div class="fs14 amber">Leave this climb? It ends where it stands.</div>
+                          <div class="row8">
+                            <button type="button" class="btn primary small" data-track="travel-confirm" onClick={() => travel(id)}>
+                              Leave
+                            </button>
+                            <button type="button" class="btn small" data-track="travel-cancel" onClick={cancelTravel}>
+                              Stay
+                            </button>
+                          </div>
+                        </div>
                       ) : (
-                        <button type="button" class="btn primary" onClick={() => travel(id)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+                        <button type="button" class="btn primary" onClick={() => travel(id)} {...(out ? tipProps('Travel here', 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.') : {})}>
                           Travel here
                         </button>
                       )}

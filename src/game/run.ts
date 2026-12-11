@@ -50,7 +50,7 @@ import {
   TAINT_DEPTH,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
-import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
+import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
 import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero } from './character';
@@ -325,7 +325,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
  */
 export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
-  retreat(g);
+  endClimb(g);
   // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
   if (towerId === SUMMIT.id) {
     g.run = freshRun(g, towerId, null);
@@ -389,15 +389,22 @@ export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
 }
 
+/** Whether this climber has set out before, in any tower. */
+function climbedBefore(c: Character): boolean {
+  return Object.values(c.towers).some((p) => p.best > 0);
+}
+
 /**
  * True while a step changes nothing: waiting at the gate with no countdown
- * running. The gate only counts down once there is a finished climb to show
- * and auto-climb is on.
+ * running. With auto-climb on the gate counts down, after a climb and also
+ * when the game opens again or the climber arrives at another tower; but
+ * never before a climber's very first climb, nor before an attempt on the
+ * final boss.
  */
 export function idleAtGate(g: Game): boolean {
   const run = g.run;
-  // Auto-climb never starts an attempt on the final boss.
-  return !!run && run.phase === 'gate' && (isAttempt(run) || !(run.result && g.save.autoClimb));
+  if (!run || run.phase !== 'gate') return false;
+  return isAttempt(run) || !g.save.autoClimb || !(run.result || climbedBefore(hero(g)));
 }
 
 /** Walk back to the gate by choice. The floor reward is still paid. */
@@ -405,6 +412,78 @@ export function retreat(g: Game): boolean {
   const run = g.run;
   if (!run || run.phase === 'gate' || run.phase === 'dead' || run.phase === 'victory') return false;
   finishRun(g, 'retreated');
+  return true;
+}
+
+/**
+ * End the climb underway where it stands, with its result at the gate: a
+ * fall or a clear still being shown ends as one, anything else as a retreat.
+ * False when there was none.
+ */
+export function endClimb(g: Game): boolean {
+  const run = g.run;
+  if (!climbing(run)) return false;
+  finishRun(g, run!.phase === 'dead' ? 'fell' : run!.phase === 'victory' ? 'cleared' : 'retreated');
+  return true;
+}
+
+/**
+ * The climb underway as it stands, for the page to keep beside the save
+ * (`Underway`), or undefined at the gate and on an attempt on the final boss
+ * (not a climb). `level` is the climber's level when it set off.
+ */
+export function underwayOf(g: Game, level: number): Underway | undefined {
+  const run = g.run;
+  if (!run || !climbing(run) || isAttempt(run) || !g.save.classId) return undefined;
+  const outcome: Outcome = run.phase === 'dead' ? 'fell' : run.phase === 'victory' ? 'cleared' : 'retreated';
+  return {
+    towerId: run.towerId,
+    n: g.save.runCount,
+    outcome,
+    floor: run.floor,
+    room: run.room,
+    depth: outcome === 'cleared' ? totalRooms(run.towerId) : runDepth(g),
+    beatenBefore: run.beatenBefore,
+    level,
+    time: run.time,
+    kills: run.kills,
+    xp: run.xp,
+    gold: run.gold,
+    mats: { ...run.mats },
+    trophies: { ...run.trophies },
+    lastHit: outcome === 'fell' ? run.lastHit : null,
+  };
+}
+
+/**
+ * The game opens again on a climb that was underway when it closed (`note`):
+ * it ends where it stood, as `finishRun` ends any climb (the floor reward,
+ * the best floor), with its result at the gate. False when the note does not
+ * fit the gate the climber stands at.
+ */
+export function resumeClimb(g: Game, note: Underway): boolean {
+  const run = g.run;
+  const tower = TOWERS[note.towerId];
+  if (!run || run.phase !== 'gate' || run.towerId !== note.towerId || !tower || isAttempt(run)) return false;
+  if (!(note.floor >= 0 && note.floor < tower.floors.length && note.room >= 0 && note.room < tower.floors[note.floor].rooms.length)) return false;
+  Object.assign(run, {
+    floor: note.floor,
+    room: note.room,
+    beatenBefore: note.beatenBefore,
+    time: note.time,
+    kills: note.kills,
+    xp: note.xp,
+    gold: note.gold,
+    mats: { ...note.mats },
+    trophies: { ...note.trophies },
+    lastHit: note.lastHit,
+  });
+  setPhase(run, note.outcome === 'fell' ? 'dead' : note.outcome === 'cleared' ? 'victory' : 'walk', 0);
+  finishRun(g, note.outcome);
+  const result = g.run!.result!;
+  result.runNumber = note.n;
+  result.depth = note.depth;
+  result.left = true;
   return true;
 }
 

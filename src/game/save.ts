@@ -11,6 +11,7 @@ import type {
   Save,
   TowerProgress,
   PointId,
+  Underway,
 } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
@@ -325,6 +326,9 @@ export function migrateSave(raw: unknown): Save | null {
     c.trained = Math.max(c.trained, skillPointsSpent(c));
   }
   if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
+  const underway = repairUnderway(save.underway);
+  if (underway) save.underway = underway;
+  else delete save.underway;
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
@@ -340,6 +344,18 @@ export function migrateSave(raw: unknown): Save | null {
   if (![1, 2, 4].includes(save.speed) || beforeRift || !c || c.rift.running === null) save.speed = 1;
   save.version = SAVE_VERSION;
   return save as Save;
+}
+
+/** The note of a climb underway as the game closed, if it is whole: plain counts in a tower this code knows. */
+function repairUnderway(raw: unknown): Underway | undefined {
+  if (!isObject(raw)) return undefined;
+  const u = raw as Partial<Underway>;
+  const nums = [u.n, u.floor, u.room, u.depth, u.beatenBefore, u.level, u.time, u.kills, u.xp, u.gold];
+  if (typeof u.towerId !== 'string' || !TOWERS[u.towerId] || !nums.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) return undefined;
+  if (u.outcome !== 'fell' && u.outcome !== 'retreated' && u.outcome !== 'cleared') return undefined;
+  const counts = (o: unknown) => Object.fromEntries(Object.entries(isObject(o) ? (o as Record<string, unknown>) : {}).map(([k, v]): [string, number] => [k, count(v, 0)]).filter(([, v]) => v > 0));
+  const hit = isObject(u.lastHit) && typeof u.lastHit.enemy === 'string' ? { enemy: u.lastHit.enemy, enemyType: String(u.lastHit.enemyType ?? ''), damage: count(u.lastHit.damage, 0), blocked: count(u.lastHit.blocked, 0) } : null;
+  return { ...(u as Underway), mats: counts(u.mats), trophies: counts(u.trophies), lastHit: hit };
 }
 
 /** Whether a save's text is from before `OLDEST_SAVE`: a game that is gone, kept only as a backup. */

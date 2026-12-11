@@ -6,7 +6,7 @@
 
 import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../game/data';
-import { finalOpen, hasKeystone, hero, huntProblem } from '../game/sim';
+import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, game, startClimb, tipProps, toggleAuto, toggleHunt, useFrame } from '../store';
 import { openMeditation } from '../meditating';
@@ -30,6 +30,7 @@ export function resultLine(r: RunResult): string {
     const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt.`;
     return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
   }
+  if (r.left) return r.outcome === 'retreated' ? `The game closed in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}: the climb ended there.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
   if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
   return 'You walked back to the gate.';
@@ -61,7 +62,7 @@ export function ClimbButton({ big = false }: { big?: boolean }) {
   const r = game.run!.result;
   return (
     <button type="button" class={`btn primary ${big ? 'big' : ''} climb-btn`} onClick={startClimb}>
-      <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={!!r && game.save.autoClimb} />
+      <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={!idleAtGate(game)} />
     </button>
   );
 }

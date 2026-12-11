@@ -153,6 +153,9 @@ export const settings: Settings = loadSettings();
 const loaded = load();
 
 export const game: Game = { save: loaded.save ?? freshSave(), run: null };
+/** The climb that was underway when the game last saved, if any: taken off the save, and ended once this tab plays (`settleUnderway`). */
+export const underwayAtLoad = game.save.underway;
+delete game.save.underway;
 if (game.save.classId) enterTower(game);
 
 /**
@@ -211,6 +214,8 @@ export const ui = {
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,
+  /** The tower the player asked to travel to mid-climb, waiting for them to say yes (the climb ends there), or null. */
+  confirmTravel: null as string | null,
   /** The climber's level when the current (or last) climb set off, and what the usage data notes of that moment (store/usage.ts). */
   climbStart: null as { level: number; usage?: ClimbSetOff } | null,
   /** Firsts reached by the climb that just ended, for the gate card. */

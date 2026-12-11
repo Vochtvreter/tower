@@ -16,7 +16,7 @@ import { claimTab } from '../tabLock';
 import { initSound, play } from '../sound';
 import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
-import { backAtGate, markClimbStart, warpSpent } from './actions';
+import { backAtGate, markClimbStart, settleUnderway, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
 import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
@@ -58,6 +58,8 @@ function advance() {
   watchUsage();
   // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
   // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
+  // A climb the game closed on ends where it stood (once, before the time it was closed is paid).
+  settleUnderway();
   const gapPaid = watchAway();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon) {

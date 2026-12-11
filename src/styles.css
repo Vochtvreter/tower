@@ -928,7 +928,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .lock-badge { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: var(--night); box-shadow: 0 0 0 3px var(--stone); display: flex; align-items: center; justify-content: center; }
 .lock-badge svg path:first-child { fill: #c2bedb; }
 .t-plates { position: absolute; left: 32px; top: 566px; width: 1216px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.t-plate > .btn { margin-top: auto; }
+.t-plate > .btn, .t-plate > .t-confirm { margin-top: auto; }
+.t-confirm { display: flex; flex-direction: column; gap: 6px; line-height: 1.1; }
+.t-confirm .btn { flex: 1; }
 .t-plate { padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); box-shadow: 0 0 0 4px var(--line); line-height: 1.05; }
 .t-plate.open { box-shadow: 0 0 0 4px var(--amber); }
 .t-plate .eyebrow { font-size: 12px; }

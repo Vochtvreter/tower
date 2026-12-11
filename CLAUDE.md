@@ -733,7 +733,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   forecast jobs and of `saveShown()` (which stands it in by the newest
   climb's number), since both copy the save often. Depth is in rooms, as
   forecasts count it (`runDepth`), so the chart can set the forecast beside
-  past climbs.
+  past climbs. A climb underway is written beside the save as it is stored
+  (`underwayOf`, `save.underway`, never on the save in play), and when the
+  game opens again it ends where it stood and is recorded like any other
+  (`resumeClimb`, `settleUnderway` in `store/actions.ts`), so closing the
+  game loses no climb; travelling or changing class mid-climb ends it the
+  same way (`endClimb`), after asking.
 - Words on screen (the owner's rule, `docs/ui-audit.md`, second pass): as
   little standing text as will do. A sentence read once (what a setting or a
   rule does, how a page works) goes in a tip on the thing it explains, and a

@@ -106,9 +106,13 @@ import {
   buildProblem,
   chooseClass,
   currentRoom,
+  endClimb,
   enterTower,
   floorsBeaten,
   hero,
+  idleAtGate,
+  resumeClimb,
+  underwayOf,
   heroStats,
   statsAt,
   wardTop,
@@ -181,6 +185,67 @@ describe('the gate', () => {
     runUntil(h, (x) => x.run!.phase === 'gate');
     runUntil(h, () => false, T_GATE * 3);
     expect(h.run!.phase).toBe('gate');
+  });
+
+  it('counts down at a gate with no result for a climber who has climbed before (the game opened again, another tower)', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    // As the page does on load: a fresh gate, no result.
+    enterTower(g);
+    expect(g.run!.result).toBeNull();
+    expect(idleAtGate(g)).toBe(false);
+    const runs = g.save.runCount;
+    runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(g.save.runCount).toBe(runs + 1);
+  });
+});
+
+describe('a climb the game closed on', () => {
+  it('is noted as it stands, and ends there when the game opens again: best floor, floor reward and its own number', () => {
+    const g = climbing();
+    strengthen(g);
+    runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
+    const note = underwayOf(g, 3)!;
+    expect(note).toBeDefined();
+    expect(note.floor).toBe(g.run!.floor);
+    expect(note.level).toBe(3);
+    // The page closes and opens again: the save as written, a fresh gate.
+    const save = migrateSave(JSON.parse(JSON.stringify({ ...g.save, underway: note })))!;
+    expect(save.underway).toEqual(note);
+    const back: Game = { save, run: null };
+    delete back.save.underway;
+    hero(back).towers[CROOKED_SPIRE.id].best = 1;
+    enterTower(back);
+    const gold = hero(back).gold;
+    expect(resumeClimb(back, note)).toBe(true);
+    const r = back.run!.result!;
+    expect(r.left).toBe(true);
+    expect(r.outcome).toBe('retreated');
+    expect(r.runNumber).toBe(note.n);
+    expect(r.floor).toBe(note.floor + 1);
+    expect(r.kills).toBe(note.kills);
+    expect(r.depth).toBe(note.depth);
+    expect(hero(back).towers[CROOKED_SPIRE.id].best).toBe(note.floor + 1);
+    expect(hero(back).gold).toBe(gold + r.reward);
+    expect(back.run!.phase).toBe('gate');
+    expect(idleAtGate(back)).toBe(false);
+  });
+
+  it('is not noted at the gate or on an attempt, and a note for another tower is left alone', () => {
+    const g = atGate();
+    expect(underwayOf(g, 1)).toBeUndefined();
+    const h = climbing();
+    const note = { ...underwayOf(h, 1)!, towerId: 'fangs' };
+    expect(resumeClimb(atGate(), note)).toBe(false);
+    expect(migrateSave({ ...h.save, underway: { towerId: 'nowhere' } })!.underway).toBeUndefined();
+  });
+
+  it('a fall still being shown ends as a fall, not a retreat (endClimb)', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'dead');
+    expect(endClimb(g)).toBe(true);
+    expect(g.run!.result!.outcome).toBe('fell');
+    expect(endClimb(g)).toBe(false);
   });
 });
 

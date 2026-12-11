@@ -262,7 +262,12 @@ you shop.
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing
   before the next climb, Climb again, Meditate and auto-climb), so the camera
-  stays where the player put it from one climb to the next.
+  stays where the player put it from one climb to the next. With auto-climb
+  on, the gate counts down to the next climb after every climb, and also
+  when the game is opened again (the climb it closed on ends where it stood
+  and shows as the last climb) or the climber arrives at another tower;
+  only a climber's very first climb waits for the player. Travelling
+  mid-climb asks first, and the climb ends where it stood.
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two

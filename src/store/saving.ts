@@ -4,7 +4,7 @@
  * save for copying out or replacing, and `crash`.
  */
 
-import { touchGate } from '../game/sim';
+import { touchGate, underwayOf } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import { notify } from './redraw';
@@ -14,7 +14,10 @@ import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
 export function saveNow() {
   if (!live()) return;
   try {
-    storage()?.setItem(SAVE_KEY, JSON.stringify(game.save));
+    // The climb underway goes beside it, so that closing the game does not lose it (`settleUnderway`).
+    const c = game.save.classId ? game.save.chars[game.save.classId] : null;
+    const underway = c ? underwayOf(game, ui.climbStart?.level ?? c.level) : undefined;
+    storage()?.setItem(SAVE_KEY, JSON.stringify(underway ? { ...game.save, underway } : game.save));
     storage()?.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
   } catch {
     /* storage unavailable: the game still runs, it just will not persist */
