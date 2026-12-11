@@ -704,15 +704,15 @@ describe('the alterations in a fight', () => {
     hero(g).skills = ['ember', 'mirror'];
     // With an off hand that wards nothing yet, the ward is the page's alone.
     const stats = heroStats(hero(g));
-    expect(stats.fx.roomWard).toBe(0);
+    expect(stats.fx.wardBoost).toBe(0);
     expect(inFight(g).ward).toBe(Math.round(stats.maxHp * skillNumbers().mirrorWard));
-    // The codex's Wards line adds its own ward to the page's.
+    // The codex's Wards line makes it bigger, as it does every ward of hers.
     const h = leveled('spellwright', 40);
     hero(h).skills = ['ember', 'mirror'];
     hero(h).ranks = { wards: 3 };
     const warded = heroStats(hero(h));
-    expect(warded.fx.roomWard).toBeGreaterThan(0);
-    expect(inFight(h).ward).toBe(Math.round(warded.maxHp * (skillNumbers().mirrorWard + warded.fx.roomWard)));
+    expect(warded.fx.wardBoost).toBeGreaterThan(0);
+    expect(inFight(h).ward).toBe(Math.round(warded.maxHp * (skillNumbers().mirrorWard + warded.fx.wardBoost)));
   });
 
   it('Lifebind turns healing past full health into a ward', () => {

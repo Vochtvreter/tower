@@ -624,7 +624,7 @@ export function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = statsAt(g);
-  // The Ward Codex and Mirror Page put up a ward as the room begins.
+  // Mirror Page puts up a ward as the room begins.
   const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, isAttempt(run) ? `${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
@@ -649,14 +649,28 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   }
 }
 
-/** The ward a climber enters a room behind, as a share of their health: the gear's and Mirror Page's. */
+/**
+ * What every ward of the climber's grows by, as a share of their health: Ward Page's ranks (`wardGrowth`) and the
+ * Spellwright's Wards gear line (`wardBoost`). The line once put up a ward of its own at the door, which only stood
+ * in for Ward Page's cast (the page casts with no ward up) and was worth next to nothing (playtest round 2).
+ */
+export function wardMore(stats: HeroStats): number {
+  return wardGrowth(stats.ranks) + stats.fx.wardBoost;
+}
+
+/** Ward Page's ward, as a share of the climber's health. */
+export function pageWard(stats: HeroStats): number {
+  return ranked(stats.ranks, 'ward') + stats.fx.wardBoost;
+}
+
+/** The ward a climber enters a room behind, as a share of their health: Mirror Page's. */
 function doorWard(c: Character, stats: HeroStats): number {
-  return stats.fx.roomWard + (uses(c, 'mirror') ? skillNumbers().mirrorWard + wardGrowth(stats.ranks) : 0);
+  return uses(c, 'mirror') ? skillNumbers().mirrorWard + wardMore(stats) : 0;
 }
 
 /** The most ward Lifebind's healing past full health builds, as a share of the climber's health. */
 function bindWard(c: Character, stats: HeroStats): number {
-  return uses(c, 'lifebind') ? skillNumbers().lifebind + wardGrowth(stats.ranks) : 0;
+  return uses(c, 'lifebind') ? skillNumbers().lifebind + wardMore(stats) : 0;
 }
 
 /**
@@ -665,7 +679,7 @@ function bindWard(c: Character, stats: HeroStats): number {
  * to its own size). The room's ward bar is drawn against it. 0 with no ward at all.
  */
 export function wardTop(c: Character, stats: HeroStats): number {
-  const page = uses(c, 'ward') ? ranked(stats.ranks, 'ward') : 0;
+  const page = uses(c, 'ward') ? pageWard(stats) : 0;
   return stats.maxHp * Math.max(doorWard(c, stats), page, bindWard(c, stats));
 }
 

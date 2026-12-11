@@ -241,11 +241,11 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'wildfire':
       return `Embers catch: the enemy burns for another ${pct(n.wildfire)} of the hit over 3s. Burning ignores armor.`;
     case 'ward':
-      return `Every ${cd}: a ward absorbs damage equal to ${pct(at('ward'))} of your health. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds. Each rank makes every ward of yours that much bigger.`;
+      return `Every ${cd}: a ward absorbs damage equal to ${pct(at('ward') + stats.fx.wardBoost)} of your health${stats.fx.wardBoost > 0 ? ' (your Wards gear included)' : ''}. Poison hurts you ${pct(n.wardVenom)} less, and a ward soaks up the rest while it holds. Each rank makes every ward of yours that much bigger.`;
     case 'mirror':
-      return `Enter every room behind a ward worth ${pct(n.mirrorWard + wardGrowth(stats.ranks))} of your health (more with Ward Page's rank). Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
+      return `Enter every room behind a ward worth ${pct(n.mirrorWard + wardGrowth(stats.ranks) + stats.fx.wardBoost)} of your health (more with Ward Page's rank and your Wards gear). Whenever one of your wards breaks, it bursts against the attacker for ${pct(n.mirror)} power.`;
     case 'lifebind':
-      return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind + wardGrowth(stats.ranks))} of your health (more with Ward Page's rank).`;
+      return `Healing you receive is ${pct(n.lifebindHeal)} stronger, and healing past full health becomes a ward of up to ${pct(n.lifebind + wardGrowth(stats.ranks) + stats.fx.wardBoost)} of your health (more with Ward Page's rank and your Wards gear).`;
     case 'frost':
       return `Every ${cd}: hit for ${pct(at('frost'))} power and slow the enemy by ${pct(n.frostSlow)} for ${sec(n.frostTime)}.`;
     case 'tomb':

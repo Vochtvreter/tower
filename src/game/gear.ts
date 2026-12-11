@@ -50,7 +50,7 @@ const BANDS = TOWER_ORDER.length;
 const SOFT = new Set<BonusStat>(['speed', 'crit']);
 
 export function noEffects(): Effects {
-  return { spellPower: 0, haste: 0, roomWard: 0 };
+  return { spellPower: 0, haste: 0, wardBoost: 0 };
 }
 
 function roundStat(stat: BonusStat, value: number): number {

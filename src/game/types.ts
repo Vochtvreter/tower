@@ -36,8 +36,8 @@ export interface Effects {
   spellPower: number;
   /** Share by which skill cooldowns are shortened. */
   haste: number;
-  /** Ward gained on entering a room with enemies, as a share of health. */
-  roomWard: number;
+  /** Share of health added to every ward the climber has: Ward Page's, Mirror Page's at the door and the most Lifebind builds. */
+  wardBoost: number;
 }
 
 export type EffectId = keyof Effects;

@@ -112,11 +112,14 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
     { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
     { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 } },
   ],
+  // Wards makes every ward of hers bigger (`wardBoost`: Ward Page's, Mirror Page's, Lifebind's). It once put up a ward
+  // of its own at the door, which only stood in for Ward Page's cast and was worth 0.04 to 0.2 rooms for the whole
+  // line; now 0.5 to 1.2, about Margins (playtest round 2).
   spellwright: [
     { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
     { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SPEED_WORTH } },
     { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
-    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'roomWard', value: 0.03 * SWIFT_WORTH } },
+    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'wardBoost', value: 0.025 * SWIFT_WORTH } },
     { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
     { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
     { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },

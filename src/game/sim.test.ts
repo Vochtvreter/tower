@@ -941,17 +941,21 @@ describe('what the gear\'s skill lines do', () => {
     expect(skillCooldown(heroStats(c), 'bash')).toBeCloseTo(before * (1 - haste));
   });
 
-  it('opens every fight behind a ward with the Wards line', () => {
+  it('makes Ward Page\'s ward bigger with the Wards line, and every other ward of the climber\'s', () => {
     const g = atGate('spellwright', 7);
     strengthen(g);
     const c = hero(g);
+    const plain = heroStats(c);
+    expect(wardTop(c, plain)).toBeCloseTo(plain.maxHp * skillNumbers().ward);
     c.ranks = { wards: 3 };
     const share = lineAt(c, lineOf('spellwright', 'wards')!, 3).fx!.value;
-    expect(heroStats(c).fx.roomWard).toBeCloseTo(share);
+    const stats = heroStats(c);
+    expect(stats.fx.wardBoost).toBeCloseTo(share);
+    expect(wardTop(c, stats)).toBeCloseTo(stats.maxHp * (skillNumbers().ward + share));
+    // The page casts it once the fight begins with no ward up.
     beginClimb(g);
-    runUntil(g, (x) => x.run!.phase === 'fight');
-    expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * share));
-    expect(g.run!.ward).toBeGreaterThan(0);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.ward > 0, 30);
+    expect(g.run!.ward).toBe(Math.round(stats.maxHp * (skillNumbers().ward + share)));
   });
 
   it('knows the biggest ward a climber can stand behind, and no ward in a climb is bigger', () => {

@@ -18,7 +18,7 @@ import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
 
 /** What the lines' skill effects are called, and their colour. */
-const FX_LABEL: Partial<Record<EffectId, string>> = { haste: 'cooldowns', spellPower: 'timed skills', roomWard: 'opening ward' };
+const FX_LABEL: Partial<Record<EffectId, string>> = { haste: 'cooldowns', spellPower: 'timed skills', wardBoost: 'to every ward' };
 const FX_COLOR = '#c9a7ff';
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
