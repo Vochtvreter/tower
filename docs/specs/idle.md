@@ -84,11 +84,19 @@ often to spend is worth more. Later, upgrades will make the window longer.
   places rest through it. *Revised 2026-12-11 (playtest, round 1: all eight
   players; the owner's rule that closing the game is never worse than
   leaving it open):* it reaches floors and clears as an open tab would. Of
-  the sample climbs (eight), the first as many as the stretch holds are
+  the sample climbs (eight, and up to 32 when the stretch holds more and
+  not all eight cleared), the first as many as the stretch holds are
   looked at, and the deepest sets the best floor and, if it cleared, clears
   the tower (`noteReached` in `run.ts`, the one writer of both, which live
   climbs use too), after the window is counted. An open tab plays every
-  climb of the stretch and keeps the best, so this is never more. Rares are
+  climb of the stretch and keeps the best. *Revised 2026-12-11 (playtest
+  round 4: eight climbs at a 10% clear left a closed tab uncleared 43% of
+  the time where an open tab's 41 climbs cleared 99%, and often paid no
+  boss drop):* the climbs past those played clear at the sample's rate
+  (half a kill over the stretch at least, once a sample climb reached the
+  boss), so the tower clears as often as with the tab open, and the boss
+  drops one a kill, kill by kill at that rate over the climbs the stretch
+  pays for. Rares are
   paid from the kills the stretch is worth, each at its chance with the
   pity counter running on (`rareDraws`), not in lumps of what the few
   samples met. The notice (A6) says "New best: floor N" or "Cleared …". A stamp beside the save
@@ -190,3 +198,12 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   is never better or worse". Now they are paid by the same share as the
   rest (`AbsencePay.trophies`), and the notice lists the trophies brought
   home, from a closed game or an open one (`Holding.trophies`).
+- 2026-12-11: A10 revised again (playtest round 4: Nora's 41 climbs at a
+  10% clear brought no clear and no boss drop; closing the game was worse
+  than leaving it open): a long stretch plays up to 32 sample climbs, the
+  climbs past them clear at the sample's rate, and the boss's drop comes
+  kill by kill at that rate (`clearRate`, `binomial` in `absence.ts`). At a
+  one-in-seven clear, two hours closed now clear 10 times in 10 (7 before).
+  An eight-hour absence at a Needle-door save takes about 0.9 s to pay,
+  where eight climbs took 0.25 s; a stretch whose first eight climbs all
+  clear plays no more.

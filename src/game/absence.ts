@@ -1,19 +1,25 @@
 /**
  * Time the game did not play through (docs/specs/idle.md, A10): the page was
  * closed, or the browser had frozen it. The climber is paid for it as time
- * away, by the same rule as a tab left open (`earningSeconds`), from what a
- * few climbs played now bring, and is credited the floors and the clear the
- * first of those climbs reach, never more than a tab left open would reach.
+ * away, by the same rule as a tab left open (`earningSeconds`), from what
+ * climbs played now bring, and is credited the floors, the clear and the boss
+ * drops the stretch's climbs would bring, as a tab left open would.
  */
 
 import { DROPS, TOWERS } from './data';
 import type { EnemyType } from './data';
 import type { Game } from './types';
-import { placeAt, simulate } from './forecast';
+import { merge, placeAt, simulate } from './forecast';
 import { earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
+/**
+ * Climbs played at most, when the stretch holds more than the first sample: the deepest of them sets the
+ * best floor, and their clears the boss's rate (playtest round 4: eight climbs at a 10% clear left a closed
+ * tab without its clear 43% of the time, where an open tab's 41 climbs cleared 99% of the time).
+ */
+const SAMPLE_MAX = 32;
 
 /** What a stretch the game did not play through brought the climber. */
 export interface AbsencePay {
@@ -41,6 +47,15 @@ function whole(g: Game, exact: number): number {
   return Math.floor(exact) + (rand(g) < exact - Math.floor(exact) ? 1 : 0);
 }
 
+/** How many of `n` tries, each a `p` chance, come off: one draw a try (a stretch holds a few hundred climbs at most). */
+function binomial(g: Game, n: number, p: number): number {
+  if (p <= 0 || n <= 0) return 0;
+  if (p >= 1) return n;
+  let k = 0;
+  for (let i = 0; i < n; i++) if (rand(g) < p) k++;
+  return k;
+}
+
 /**
  * Pay the climber for the stretch from `from` to `to` seconds away that the
  * game did not play: experience, gold and drops at the rate its climbs earn
@@ -49,9 +64,12 @@ function whole(g: Game, exact: number): number {
  * stretch is worth, at each kill's chance and with the pity counter running
  * on, as in a live climb (`rareDraws`), not in lumps of whatever the sample
  * met. Progress counts as with the tab open: the deepest of the first climbs
- * the stretch holds (at most the sample) sets the best floor and may clear
+ * the stretch holds (at most `SAMPLE_MAX`) sets the best floor and may clear
  * the tower (`noteReached`); a tab left open plays all of them and keeps the
- * best, so this is never more. A climber out hunting brings its trophies home
+ * best. The climbs past those clear at the sample's rate (`clearRate`), so a
+ * stretch of many climbs at a small chance clears as often as an open tab
+ * would, and the boss drops one drop a kill, kill by kill over the climbs the
+ * stretch pays for, not in lumps of what the sample met. A climber out hunting brings its trophies home
  * at the same rate as the rest. The rift's places rest through all of it.
  * Null when no climber was climbing (none chosen, one that never set out, or
  * auto-climb off).
@@ -65,14 +83,23 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   restRift(c, to - from);
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
-  const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
-  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed), played: [], towerId };
+  let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
+  const climbs = Math.round(((to - from) * sample.climbs) / sample.elapsed);
+  // A long stretch plays more of its climbs, so that how far they reach and how often they clear is the stretch's
+  // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
+  const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
+  if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
+  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
+  const rooms = totalRooms(towerId);
+  const rate = clearRate(sample.clears, sample.climbs, sample.each ?? [], rooms, climbs);
   // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
-  const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, SAMPLE_CLIMBS));
+  const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, sample.climbs));
   pay.played = first.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
   const reach = first.reduce((most, e) => Math.max(most, e[1]), -1);
   if (reach >= 0) {
-    const cleared = reach >= totalRooms(towerId);
+    // The climbs past those played clear at the sample's rate: the chance that one of them does.
+    const rest = Math.max(0, climbs - first.length);
+    const cleared = reach >= rooms || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
     if (news === 'cleared') {
       pay.cleared = true;
@@ -90,8 +117,9 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   pay.xp = Math.round(sample.xp[0] * share);
   pay.gold = Math.round(sample.gold[0] * share);
   for (const [m, n] of Object.entries(sample.mats)) {
-    // Rares are paid from the kills below.
-    if (matInfo(m)?.kind === 'rare') continue;
+    // Rares are paid from the kills below, the boss's drop from its kills.
+    const kind = matInfo(m)?.kind;
+    if (kind === 'rare' || kind === 'boss') continue;
     const k = whole(g, n * share);
     if (k > 0) pay.mats[m] = k;
   }
@@ -99,6 +127,16 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   for (const [type, n] of Object.entries(sample.trophies ?? {})) {
     const k = whole(g, n * share);
     if (k > 0) pay.trophies[type] = k;
+  }
+  // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
+  const boss = TOWERS[towerId].boss;
+  const bossMat = DROPS[boss as EnemyType]?.[0];
+  if (bossMat) {
+    const paid = Math.round(sample.climbs * share);
+    let kills = binomial(g, paid, rate);
+    // A clear credited from this stretch dropped its boss's drop, as a live one does.
+    if (pay.cleared && kills === 0 && paid > 0) kills = 1;
+    if (kills > 0) pay.mats[bossMat] = kills;
   }
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
@@ -111,4 +149,16 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
   return pay;
+}
+
+/**
+ * The chance a climb clears, from a sample of `n` climbs that cleared `clears` times. When none cleared but
+ * some reached the boss, the boss is not out of reach: half a kill over the stretch's `climbs` at least, as a
+ * live stretch of that many climbs would now and then take it.
+ */
+function clearRate(clears: number, n: number, each: readonly (readonly number[])[], rooms: number, climbs: number): number {
+  if (n <= 0) return 0;
+  if (clears > 0) return clears / n;
+  const reachedBoss = each.some((e) => e[1] >= rooms - 1);
+  return reachedBoss && climbs > 0 ? Math.min(1, 0.5 / climbs) : 0;
 }

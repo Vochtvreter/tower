@@ -147,9 +147,9 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('credits the deepest of the first climbs the stretch holds, never more than the sample', () => {
     const g = fresh();
     g.save.runCount = 1;
-    const sample = simulate(g.save, { towerId: TOWER_ORDER[0], climbs: 8, from: 1 });
+    const sample = simulate(g.save, { towerId: TOWER_ORDER[0], climbs: 32, from: 1 });
     const paid = payAbsence(g, 0, 2 * h)!;
-    const n = Math.min(paid.climbs, 8);
+    const n = Math.min(paid.climbs, 32);
     const reach = Math.max(...sample.each!.slice(0, n).map((e) => e[1]));
     expect(hero(g).towers[TOWER_ORDER[0]].best).toBe(placeAt(TOWER_ORDER[0], reach).floor);
     expect(paid.reached).toBe(placeAt(TOWER_ORDER[0], reach).floor);
@@ -177,6 +177,24 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(hero(g).newClear).toBe(TOWER_ORDER[0]);
     // Cleared already, nothing new to say.
     expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
+  });
+
+  it('clears and pays boss drops over a long stretch as an open tab would, not from the first few climbs', () => {
+    // At about a one-in-seven clear, 41 climbs (about two hours) clear nearly always with the tab open
+    // (playtest round 4: eight sample climbs left it uncleared 43% of the time and paid no boss drop).
+    let clears = 0;
+    let drops = 0;
+    for (let k = 0; k < 10; k++) {
+      const g = fresh('knight', 100 + k);
+      hero(g).level = 11;
+      g.save.runCount = 1 + 40 * k;
+      const paid = payAbsence(g, 0, 2.1 * h)!;
+      expect(paid.climbs).toBeGreaterThan(30);
+      if (paid.cleared) clears++;
+      drops += paid.mats.glyph ?? 0;
+    }
+    expect(clears).toBeGreaterThanOrEqual(9);
+    expect(drops).toBeGreaterThanOrEqual(30);
   });
 
   it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {

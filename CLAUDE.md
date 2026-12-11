@@ -408,11 +408,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought. Time
   the game did not play through (the page closed, or more than `MAX_AWAY`
   between the loop's turns: a frozen tab, a sleeping computer) is paid as
-  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays a
-  few climbs on a copy of the save and pays their earnings for
-  `earningSeconds` of the stretch (rares kill by kill with the pity
-  running on, `rareDraws`), and credits the deepest of the first climbs the
-  stretch holds (never more than an open tab, which plays them all) through
+  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays
+  climbs on a copy of the save (8, up to 32 for a long stretch) and pays
+  their earnings for `earningSeconds` of the stretch (rares kill by kill
+  with the pity running on, `rareDraws`; the boss's drop kill by kill at
+  the sample's clear rate), and credits the deepest of the first climbs the
+  stretch holds, and a clear from the climbs past them at that rate, as an
+  open tab playing them all would, through
   `noteReached` in `run.ts`, the one writer of the best floor and a clear;
   nothing for a climber that never set out or has auto-climb off. The store knows how
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
