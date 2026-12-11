@@ -578,7 +578,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (276 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (277 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (48 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (54 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -678,6 +678,12 @@ Mockups for `docs/meditation-planner.md` (open `index.html` from disk): the terr
 
 Mockups for `docs/specs/final-boss.md` and `docs/specs/perks.md` (open `index.html` from disk): the Towers screen, the face-off cutscene drawn from the game's own climber sprites, the boss's card, the Bloodline page and meditation's boss goal, and the game's fonts. Not part of the game.
 
+
+## docs/designs/items/
+
+Mockups for `docs/specs/items.md` (open `index.html` from disk): the Items page in the Upgrades window, item states, a find in the room, the gate and the time warp, drawn with the game's own styles and sprites over screenshots of the build, and the game's fonts. Not part of the game.
+
+- 4 images: base-items, gate, room, timewarp
 
 ## .github/workflows/
 
