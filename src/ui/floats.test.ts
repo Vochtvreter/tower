@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
 import { floatRise, floatSize } from '../render/effects';
-import { addFloats, fadeFloats, newFloats, settleFloats } from './floats';
+import { addFloats, fadeFloats, newFloats, plateBand, settleFloats } from './floats';
 import type { Float, Floats } from './floats';
 
 const SLIME = { type: 'slime', boss: false, elite: false } as never;
@@ -28,6 +28,29 @@ describe('floating numbers', () => {
         expect(yOf(newer, now) - yOf(older, now), `frame ${frame}`).toBeGreaterThanOrEqual(room);
       }
       expect(live(s, 'foe').length).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('keep the whole column, fading ones too, inside the band the bolt passes behind', () => {
+    for (const enemy of [SLIME, { type: 'skeleton', boss: false, elite: false } as never]) {
+      const [bandTop] = plateBand(enemy);
+      for (const speed of [1, 4]) {
+        const s = newFloats();
+        let now = 1000;
+        for (let frame = 0; frame < 600; frame++) {
+          now += 1000 / 60;
+          // hits, crits and words as fast as a climber lands them, at 1x and at 4x
+          if (frame % 7 === 0) addFloats(s, [fx('enemy', frame % 14 ? 'crit' : 'dmg', `${frame}${frame % 14 ? '!' : ''}`, frame)], enemy, now, speed);
+          if (frame % 23 === 0) addFloats(s, [fx('enemy', 'status', frame % 46 ? 'Glass' : 'Shattered', frame)], enemy, now, speed);
+          settleFloats(s, now);
+          s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+          for (const f of s.list.filter((x) => x.group === 'foe' || x.group === 'foeWord')) {
+            const top = f.top + floatRise(f.kind, (now - f.at) / 1000) - f.lift;
+            expect(top, `frame ${frame} at ${speed}x`).toBeGreaterThanOrEqual(bandTop);
+          }
+          expect(live(s, 'foe').length).toBeLessThanOrEqual(speed >= 4 ? 2 : 3);
+        }
+      }
     }
   });
 

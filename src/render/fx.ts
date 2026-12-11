@@ -42,7 +42,7 @@ export type Paint =
   /** The box in `color`, and copies of it at offsets (CSS box-shadow copies). */
   | { squares: [number, number, string][] }
   /** Text from the box's top-left (the box's width and height come from the text); `align` 0.5 centres it on the box's left, 1 ends it there. */
-  | { text: string; font: string; color: string; shadow?: [number, number, string]; align?: number };
+  | { text: string; font: string; color: string; shadow?: [number, number, string]; align?: number; halo?: string };
 
 export interface FxNode {
   /** left, top, width, height in the parent's box. Zero-sized boxes are anchors. */
@@ -92,7 +92,7 @@ function gradient(g: CanvasRenderingContext2D, grad: Grad, w: number, h: number,
   return out;
 }
 
-const textWidths = new Map<string, number>();
+const textWidths = new Map<string, Map<string, number>>();
 /** Each text paint's measured width, so a number that floats for a second is measured once, not every frame. */
 const paintWidths = new WeakMap<object, number>();
 
@@ -238,6 +238,11 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
   } else {
     // Setting a canvas font and drawing text are slow: text is stamped from cached glyphs instead.
     const scale = Math.ceil(px * 1.4 * 2) / 2;
+    // A soft dark backing, one rectangle, so a gold number reads over a torch's flame (playtest round 3).
+    if (paint.halo) {
+      g.fillStyle = paint.halo;
+      g.fillRect(-3, -2, w + 6, h + 5);
+    }
     let x = 0;
     const set = glyphsOf(paint, scale, tone);
     for (const ch of paint.text) {
@@ -251,14 +256,16 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
 
 /** The width of a line of text in a font, measured once. */
 export function textWidth(g: CanvasRenderingContext2D, text: string, font: string): number {
-  const key = `${font}|${text}`;
-  let w = textWidths.get(key);
+  // Keyed by font, then text: no string is built per call (playtest round 3's profile).
+  let byText = textWidths.get(font);
+  if (!byText) textWidths.set(font, (byText = new Map()));
+  let w = byText.get(text);
   if (w === undefined) {
     // Every number that ever floated would stay here otherwise; past a few hundred, start again.
-    if (textWidths.size > 500) textWidths.clear();
+    if (byText.size > 500) byText.clear();
     g.font = font;
     w = g.measureText(text).width;
-    textWidths.set(key, w);
+    byText.set(text, w);
   }
   return w;
 }

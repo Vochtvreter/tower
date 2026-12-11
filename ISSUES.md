@@ -918,15 +918,6 @@ against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
 on a machine with a GPU, and if the plate's text is the layout, keep its
 number in a box of fixed width (`contain: layout`).
 
-## Floating numbers still meet the room's scenery and the victory banner
-
-After the floats were stacked (2026-12-11), a boss's numbers stand beside it
-at its chest, over whatever hangs on the wall there (the Spire's right-hand
-torch), and the last hits of a boss fight float on under "Tower cleared!"
-until the climber walks out. Both are readable (every glyph has an ink line
-all round since round 2); if players still find it busy, fade the floats
-when the victory banner shows, or give the banner a backing.
-
 ## After playtest round 2's balance stream: what moved and what is left
 
 2026-12-11, `npm run balance` (12 seeds) against the report before the

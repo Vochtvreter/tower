@@ -66,6 +66,8 @@ interface FxState {
   floats: Floats;
   /** When the room shown slid in. */
   scene: { key: string; at: number };
+  /** The scene whose victory already put the floats away. */
+  victory: string;
 }
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
@@ -151,6 +153,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     // nothing floats on into the next room
     fadeFloats(s.floats, now);
   }
+  // nor under the victory banner
+  if (run.phase === 'victory' && s.victory !== sceneKey) {
+    s.victory = sceneKey;
+    fadeFloats(s.floats, now);
+  }
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
@@ -194,6 +201,7 @@ export function FxLayer() {
     foes: [],
     floats: newFloats(),
     scene: { key: '', at: 0 },
+    victory: '',
   });
   // Moves already made when the room comes into view are history, not news.
   const started = useRef(false);

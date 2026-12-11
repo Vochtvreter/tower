@@ -578,13 +578,16 @@ const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [numbe
 const RISE = clip(1.25, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.5, o: 0 }], [0.14, { y: 0, s: 1.18, o: 1 }], [0.28, { y: -4, s: 1 }], [0.75, { o: 1 }], [1, { y: -48, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 const CRIT_RISE = clip(1.3, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.4, rot: -6, o: 0 }], [0.14, { y: 0, s: 1.35, rot: 3, o: 1 }], [0.3, { y: -6, s: 1, rot: 0 }], [0.78, { o: 1 }], [1, { y: -58, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 
+/** The soft backing behind a floating number, so it reads over flames and lanterns. */
+const FLOAT_HALO = 'rgba(7, 6, 13, .55)';
+
 /** Seconds into its rise at which a floating number stands at its fullest (the pop). */
 export const FLOAT_POP = 0.14 * 1.25;
 
 /** A floating number at `left`, `top` in the room; `align` 0.5 centres it on `left`, 1 ends it there. */
 export function floatFx(kind: string, text: string, left: number, top: number, align = 0): FxNode {
   const st = FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg;
-  const node: FxNode = { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align } };
+  const node: FxNode = { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align, halo: FLOAT_HALO } };
   // gold comes with its coin, before it, so it is never read as a heal
   if (kind === 'gold') node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: 'coin' } }];
   return node;

@@ -56,6 +56,8 @@ export function newFloats(): Floats {
  * the oldest fades out in FLOAT_FADE seconds. The other groups keep fewer.
  */
 export const FOE_FLOATS = 3;
+/** At 4x, fewer: hits there already add up over MERGE_FAST_S, so the column is mostly one rolling total and crits. */
+export const FOE_FLOATS_FAST = 2;
 const MOST: Record<Group, number> = { foe: FOE_FLOATS, foeWord: 2, loot: 2, hero: 3, heroWord: 3 };
 const FLOAT_FADE = 0.15;
 /**
@@ -113,8 +115,18 @@ export function plateBand(e: Enemy | Dying): [number, number] {
   const bottom = feet - size * share - gap;
   const top = bottom - PLATE_H - 30;
   if (top - TITLE_BOTTOM < BAND_ROOM) return [bottom - PLATE_H - 4, bottom + 4];
-  return [Math.max(TITLE_BOTTOM, top - (FOE_FLOATS - 1) * gapOf('dmg', 'dmg') - 8), bottom + 4];
+  // The real column (playtest round 3: the bolt cut its top numbers): FOE_FLOATS crits stacked, the oldest risen
+  // as far as a float rises, and never above where a float fades (FADE_TOP, less the little it rises fading).
+  const column = top + COLUMN_RISE - (FOE_FLOATS - 1) * gapOf('crit', 'crit');
+  return [Math.max(FADE_TOP - FADE_RISE, column), bottom + 4];
 }
+
+/** How far a float can rise over its life (the crit rises most), design pixels, up is negative. */
+const COLUMN_RISE = Math.min(floatRise('crit', 99), floatRise('dmg', 99));
+/** Over the enemy, a float that rises above this fades (the room's title plate is above it). */
+const FADE_TOP = TITLE_BOTTOM - 10;
+/** The most a float rises while it fades out. */
+const FADE_RISE = 8;
 
 /** Where a group's floats start in the room: left (with the text's alignment there) and top. */
 function anchor(group: Group, e: Enemy | Dying | null): [number, number, number] {
@@ -241,7 +253,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     for (let i = s.list.length - 1; i >= 0; i--) {
       const x = s.list[i];
       if (x.group !== g || x.fading) continue;
-      if (++live > MOST[g]) fadeOut(x, now);
+      if (++live > (g === 'foe' && speed >= 4 ? FOE_FLOATS_FAST : MOST[g])) fadeOut(x, now);
     }
   }
 }
@@ -266,8 +278,14 @@ export function settleFloats(s: Floats, now: number) {
   for (const g of GROUPS) seen[g] = false;
   for (let i = s.list.length - 1; i >= 0; i--) {
     const f = s.list[i];
-    // a fading float still holds its place, so nothing is pushed through it
     const rise = floatRise(f.kind, (now - f.at) / 1000);
+    // A fading float leaves the stack (it is gone in FLOAT_FADE): the column closes over it, so the cap is the
+    // column's height (playtest round 3: four and five deep with the fading one holding its place).
+    if (f.fading) {
+      f.lift += (f.liftTo - f.lift) * k;
+      if (f.top + rise - f.lift < FADE_TOP - FADE_RISE && overFoe(f.group)) f.liftTo = f.lift = f.top + rise - (FADE_TOP - FADE_RISE);
+      continue;
+    }
     let y = f.top + rise - f.liftTo;
     const limit = seen[f.group] ? prevY[f.group] - gapOf(prevKind[f.group], f.kind) : Infinity;
     if (y > limit) {
@@ -278,7 +296,7 @@ export function settleFloats(s: Floats, now: number) {
     prevY[f.group] = y;
     prevKind[f.group] = f.kind;
     f.lift += (f.liftTo - f.lift) * k;
-    if (!f.fading && f.top + rise - f.lift < (overFoe(f.group) ? TITLE_BOTTOM - 10 : 0)) fadeOut(f, now);
+    if (!f.fading && f.top + rise - f.lift < (overFoe(f.group) ? FADE_TOP : 0)) fadeOut(f, now);
   }
 }
 

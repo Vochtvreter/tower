@@ -637,7 +637,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   size or smaller, with small glows. Floating numbers and words are laid
   out in `src/ui/floats.ts`: an enemy's rise in a band above its name plate
   (beside it, at its chest, when a boss or tall elite leaves no room above),
-  at most `FOE_FLOATS` (3) at once (older ones fade), and the climber's above its
+  at most `FOE_FLOATS` (3; `FOE_FLOATS_FAST`, 2, at 4x) at once (older ones
+  fade, and a fading one leaves the stack so the column is never deeper), each
+  on a soft dark backing so it reads over flames, and the climber's above its
   own plate; words about the climber end left of its plate; a kill's gold
   rises with a coin low on the fallen enemy, apart from the hits. Each group
   stacks, the newest at the bottom pushing the others up, so none crosses
@@ -646,11 +648,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   floating starts over rather than showing twice, the words of one blow
   share a line (two at most), and a word the enemy's plate shows
   (`PLATE_WORDS` in `climbView.ts`: Wounded, Cowed...) is never floated too.
-  Every float fades when the climber leaves the room or falls, and when the
-  room changes, and one over the enemy that comes with no enemy there or as
+  Every float fades when the climber leaves the room or falls, when the
+  victory banner shows, and when the room changes, and one over the enemy that comes with no enemy there or as
   the climber leaves fades at once. So neither hides a figure or a health
   bar. Storm Canto's bolt passes behind the enemy's plate and its number
-  column (`plateBand` in `floats.ts`, `gap` in `MoveFxParams`). Text is
+  column (`plateBand` in `floats.ts`, `gap` in `MoveFxParams`), sized from
+  the real column (crits, their rise, and where a float fades; a test checks
+  no float stands above it). Text is
   stamped from cached glyph images with an ink line all round, as setting a
   canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
