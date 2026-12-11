@@ -219,8 +219,19 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
 export function Tooltip() {
   const tip = ui.tip;
   if (!tip) return null;
+  const { width: viewW, height: viewH, portrait } = ui.layout;
+  // Held upright, a tip is as wide as the screen and stands clear above or below what it explains, never on it.
+  if (portrait) {
+    const under = tip.y + tip.h / 2 < viewH * 0.5;
+    const at = under ? { top: Math.round(tip.y + tip.h + 8) } : { bottom: Math.round(viewH - tip.y + 8) };
+    return (
+      <div class="tip" style={css({ left: 8, width: viewW - 16, ...at })} role="tooltip">
+        <div class="tip-title">{tip.title}</div>
+        <div class="tip-body">{tip.body}</div>
+      </div>
+    );
+  }
   const width = 290;
-  const { width: viewW, height: viewH } = ui.layout;
   // Only the main screen has the side panel; the others (and meditation over it) use the whole stage.
   const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon ? ui.layout.panel : 0;
   // Sit to the left of things in the side panel, to the right of things on the stage.

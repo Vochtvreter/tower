@@ -1720,8 +1720,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The board fills the stage, so the readouts under the scene take what is left: more feed while climbing, the gate's news at the gate. */
 .portrait .room-board { height: calc(var(--stage-h) - 12px); }
 /* The scene is drawn at half size: its name plates are drawn larger than the scene, so their words stay readable. */
-.portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(1.8); transform-origin: 50% 100%; }
-.portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.7); }
+.portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(1.45); transform-origin: 50% 100%; }
+.portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }
 .portrait .room-plate { height: 58px; }
@@ -1748,8 +1748,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .floor-plate { left: 12px; top: 8px; gap: 5px; }
 .portrait .floor-plate .pix18 { font-size: 14px; }
 .portrait .floor-pips div { width: 10px; height: 8px; }
-.portrait .tower-view .gate-card, .portrait .tower-view .focus-card { display: none; }
-.portrait .legend-wrap { left: auto; right: 8px; top: 80px; bottom: auto; }
+/* At the gate the map keeps only its start button, in a band at the foot; the rest of the gate is in the room. */
+.portrait .tower-view .focus-card { display: none; }
+.portrait .tower-view .gate-card { left: 8px; right: 8px; top: auto; bottom: 46px; width: auto; max-height: none; padding: 6px; z-index: 4; }
+.portrait .tower-view .gate-card > :not(.climb-btn) { display: none; }
+.portrait .tower-view .gate-card > .climb-btn { align-self: stretch; }
+.portrait .legend-wrap { left: 8px; right: 8px; top: 78px; bottom: auto; height: auto; padding: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
+.portrait .legend { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; padding: 6px 8px; background: rgba(11, 10, 20, .85); }
+.portrait .legend-toggle { height: 40px; order: -1; }
 /* The panel: what is pressed most comes first (the forecast and Upgrades, the welcome and clear cards), then the climber and the chart. */
 .portrait .panel { padding: 10px 10px 16px; gap: 8px; }
 .portrait .panel > .build-bar { order: -2; }
@@ -1873,3 +1879,41 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .t-row > .t-shape { transform: scale(.42); transform-origin: 50% 100%; }
 .portrait .t-plate { padding: 10px 12px; gap: 6px; }
 .portrait .t-plate > .btn { height: 50px; }
+.portrait .upg-skills .upg-card > .row { flex-wrap: wrap; }
+.portrait .upg-skills .upg-card > .row > .upg-btn { white-space: normal; text-align: center; }
+/* The bag: its table first, the filters under it; the table drops its rarity and tower columns (the filters name them). */
+.portrait .upg-bag > section { order: -1; }
+.portrait .upg-btab { overflow: visible; }
+.portrait .upg-btab [role=row] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 64px; min-height: 44px; }
+.portrait .upg-btab [role=row] > :nth-child(3), .portrait .upg-btab [role=row] > :nth-child(4) { display: none; }
+.portrait .upg-bag .row.upg-gap10 { flex-wrap: wrap; }
+.portrait .upg-seg { min-height: 44px; padding: 2px 10px; }
+.portrait .upg-fopt { min-height: 44px; align-items: center; }
+/* The gate's news while a first clear waits there: the clear's card says it, so the title and the climb's line make room for it. */
+.portrait .gate-news:has(.clear-news) > .gate-news-title, .portrait .gate-news:has(.clear-news) > .feed-line:not(.gate-news-more) { display: none; }
+/* Toasts over the room, across the screen; tips are as wide as the screen (common.tsx, Tooltip). */
+.portrait .toast { left: 12px; right: 12px; top: 110px; max-width: none; font-size: 19px; }
+.portrait .toast.big { top: 30%; padding: 14px 16px; font-size: 16px; }
+.portrait .tip-body { font-size: 20px; line-height: 1.1; }
+/* Settings and notices: the width of the screen, each setting's choices under its name. */
+.portrait .settings { width: calc(100% - 16px); max-height: calc(100% - 16px); padding: 14px 12px 14px; }
+.portrait .settings-head { margin: -14px -12px 0; padding: 14px 12px 8px; top: -14px; }
+.portrait .setting { flex-wrap: wrap; gap: 8px 12px; padding: 9px 10px; }
+.portrait .setting .seg { flex: 1 1 auto; }
+.portrait .setting .seg button { flex: 1; min-width: 0; height: 46px; }
+.portrait .slider { flex: 1 1 auto; }
+.portrait .slider input { flex: 1; width: auto; height: 46px; }
+.portrait .setting-actions { flex-wrap: wrap; }
+.portrait .setting .btn.small { height: 46px; }
+.portrait .notice { width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; padding: 16px 14px; }
+.portrait .notice-body { font-size: 19px; }
+.portrait .corner-settings, .portrait .corner-back { top: 10px; }
+.portrait .corner-settings { right: 10px; } .portrait .corner-back { left: 10px; }
+/* Choosing a climber: the cards one under the other, scrolling. */
+.portrait .class-select { justify-content: flex-start; gap: 14px; padding: 60px 10px 24px; overflow: hidden auto; overflow-x: clip; }
+.portrait .class-select .title-block h1 { font-size: 26px; text-align: center; }
+.portrait .class-select > .hall-floor { display: none; }
+.portrait .class-row { flex-direction: column; gap: 22px; width: 100%; }
+.portrait .class-card { flex: none; padding: 14px; gap: 12px; }
+.portrait .class-cols { gap: 12px; font-size: 18px; }
+.portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
