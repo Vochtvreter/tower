@@ -606,6 +606,8 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .clear-news.small .btn { height: 26px; padding: 0 10px; font-size: 11px; }
 .clear-news .clear-news-line { flex: 1; min-width: 0; }
 .clear-news b { color: var(--amber); }
+.clear-news-wait { color: var(--soft); font-size: .9em; }
+.clear-news.small .clear-news-wait { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
 .climb-btn { overflow: hidden; }

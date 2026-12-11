@@ -22,6 +22,7 @@ import {
   levelUp,
   perkPrice,
   perkRank,
+  pieceCap,
   pointsOwned,
   rankUp,
   skillPoints,
@@ -33,6 +34,7 @@ import {
   step,
   tierOf,
   tierUp,
+  tierWaitsOn,
   topUpCravings,
   train,
   trophyHome,
@@ -285,6 +287,30 @@ function tiered(c: Character, index: number): boolean {
 }
 
 /**
+ * The earlier tower a climber standing at tower `index` (from 0) should go back to: a piece with every line at its
+ * tier's top waits on that tower's boss drop (`tierWaitsOn`), so nothing more of it can be bought until the boss
+ * falls again. What a player is told on the Gear page ("Go there"). Null when nothing waits on an earlier tower.
+ */
+export function goBackFor(c: Character, index: number): string | null {
+  for (const piece of PIECES) {
+    const id = tierWaitsOn(c, piece);
+    if (!id || TOWER_ORDER.indexOf(id) >= index) continue;
+    if (GEAR_LINES[c.classId].filter((l) => l.piece === piece).every((l) => (c.ranks[l.id] ?? 0) >= pieceCap(c, piece))) return id;
+  }
+  return null;
+}
+
+/**
+ * At the gate, go back to an earlier tower for a tier a piece waits on (`goBackFor`), and come home once it is
+ * bought. The climb is the same bot either way; only the tower changes.
+ */
+export function wayBack(g: Game, home: string) {
+  const back = goBackFor(hero(g), TOWER_ORDER.indexOf(home));
+  const want = back ?? home;
+  if (g.run?.towerId !== want) enterTower(g, want);
+}
+
+/**
  * Play one tower until it is cleared or the time budget runs out, then (but
  * in the last tower) keep climbing it until every piece has been raised to
  * the tier its boss's drops buy, as a player must before the next tower's
@@ -318,6 +344,7 @@ export function autoplay(
     if (g.run!.phase === 'gate') {
       onGate?.(g, t, 'arrive');
       manage(g);
+      wayBack(g, towerId);
       if (feedsRift) feedRift(g, rift);
       if (activateWarp(g.save, hero(g))) rift.warps++;
       onGate?.(g, t, 'leave');

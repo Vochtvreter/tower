@@ -6,7 +6,7 @@
 
 import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
-import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate, perkRank, towerOpen, trophyHome } from '../game/sim';
+import { bossWaits, finalOpen, hasKeystone, hero, huntProblem, idleAtGate, perkRank, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
@@ -170,21 +170,37 @@ export function ClearNews({ small = false }: { small?: boolean }) {
   const id = clearShown();
   if (!id) return null;
   const next = nextTowerOf(id);
+  // Pieces still waiting on this boss's drop for their next tier (R2-B3): leaving now sends the climber on short.
+  const waits = bossWaits(hero(game), id);
+  const boss = ENEMIES[TOWERS[id].boss]?.name ?? 'its boss';
+  const stayTip = waits.waiting
+    ? `Puts this away. Auto-climb goes on climbing this tower and beating ${boss}: each fall drops what raises one more piece.`
+    : 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.';
+  const stay = (
+    <button type="button" class={`btn small ${waits.waiting ? 'good' : ''}`} data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', stayTip)}>
+      {next ? 'Stay' : 'OK'}
+    </button>
+  );
   return (
     <div class={`clear-news ${small ? 'small' : ''}`} role="status">
       <span class="clear-news-line">
         {/* The room's gate names the tower just above. */}
         <b>{small ? 'Cleared.' : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
       </span>
+      {waits.waiting > 0 && (
+        <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it.`)}>
+          {waits.waiting} piece{waits.waiting === 1 ? '' : 's'} still wait{waits.waiting === 1 ? 's' : ''} on {boss}
+          {small ? '' : ` (${waits.raised} of ${waits.pieces} raised)`}
+        </span>
+      )}
       <span class="row8">
+        {waits.waiting > 0 && stay}
         {next && (
-          <button type="button" class="btn good small" data-track="held-travel" onClick={() => travel(next)}>
+          <button type="button" class={`btn small ${waits.waiting ? '' : 'good'}`} data-track="held-travel" onClick={() => travel(next)}>
             Travel there
           </button>
         )}
-        <button type="button" class="btn small" data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.')}>
-          {next ? 'Stay' : 'OK'}
-        </button>
+        {!waits.waiting && stay}
       </span>
     </div>
   );

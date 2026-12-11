@@ -870,23 +870,6 @@ until the climber walks out. Both are readable (every glyph has an ink line
 all round since round 2); if players still find it busy, fade the floats
 when the victory banner shows, or give the banner a backing.
 
-## A climber who leaves a tower short of a tier can stand at the Needle's top for days
-
-Found 2026-12-11 with `node scripts/calendar.cjs` after balance B5 (a
-stat point 5%, a flatter level-growth curve). The casual Spellwright on
-seed 15838 left the Ziggurat with one piece a tier short (the calendar's
-farm stops after `FARM_SECONDS`, four game hours, and her Ziggurat band
-was not bought out by then), so that piece's Needle band never opened.
-She then stood at the Needle's floor 12 at the level cap for 400 game
-hours (12 real days, where the other seed took 4). Before B5 the extra
-levels' growth carried her through; now levels carry less (as meant), and
-the missing tier's Crown Shards come only from the Ziggurat's boss, which
-the calendar's player never goes back for. A real player would see the
-tier waiting on the Gear page, but nothing says "go back to the Ziggurat
-for it". Fix: the calendar (and the bot) should go back for a missing
-tier, and the Gear page should name the tower whose boss it waits on.
-The other players' days to clear are as before (docs/specs/pacing.md).
-
 ## The Knight's Ziggurat boss farm runs past its hour
 
 2026-12-11, `npm run balance` after balance B3/B5: the Knight's boss farm

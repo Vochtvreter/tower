@@ -399,6 +399,44 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   return null;
 }
 
+/** Whether a tower is open to a climber: the first, or one whose tower before it the climber has cleared (`towerOpen` in run.ts says the same of a game). */
+function openTo(c: Character, towerId: string): boolean {
+  const need = TOWERS[towerId]?.requires;
+  return !need || !!c.towers[need]?.cleared;
+}
+
+/**
+ * The tower whose boss a piece's next tier waits on: the climber cannot pay for it, and the tower is open to them,
+ * so going there and beating its boss is the way on. Null when it can be paid, it is as high as it goes, or its
+ * tower is not open yet.
+ */
+export function tierWaitsOn(c: Character, piece: Piece): string | null {
+  const tier = tierOf(c, piece) + 1;
+  if (tier > BANDS || canPay(c, tier, 'boss') >= tierCost(tier).n) return null;
+  const id = TOWER_ORDER[tier - 1];
+  return openTo(c, id) ? id : null;
+}
+
+/** The tower whose rare a line's next rank (a capstone) waits on, when the climber cannot pay for it and the tower is open to them; else null. */
+export function rareWaitsOn(c: Character, lineId: string): string | null {
+  const next = nextRank(c, lineId);
+  if (!next || next.rares <= 0 || canPay(c, next.band, 'rare') >= next.rares) return null;
+  const id = TOWER_ORDER[next.band - 1];
+  return openTo(c, id) ? id : null;
+}
+
+/**
+ * How the climber's pieces stand against a tower's boss drop: how many have been raised with it (or past it), and
+ * how many still wait on it beyond the drops held. What the first clear's card says.
+ */
+export function bossWaits(c: Character, towerId: string): { raised: number; waiting: number; pieces: number } {
+  const k = TOWER_ORDER.indexOf(towerId) + 1;
+  if (k < 1 || k > BANDS) return { raised: 0, waiting: 0, pieces: PIECES.length };
+  const raised = PIECES.filter((p) => tierOf(c, p) >= k).length;
+  const covered = Math.floor(canPay(c, k, 'boss') / tierCost(k).n);
+  return { raised, waiting: Math.max(0, PIECES.length - raised - covered), pieces: PIECES.length };
+}
+
 /** Raise a piece to its next tier with boss drops: a new look, its lines bigger, and the next band of ranks open. */
 export function tierUp(g: Game, piece: Piece): boolean {
   if (tierProblem(g, piece)) return false;

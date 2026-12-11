@@ -210,7 +210,7 @@ function behindTip(id: string) {
   const pay = towerPay(hero(game), id);
   if (!pay.behind) return {};
   const pct = (n: number) => `${Math.round(n * 100)}%`;
-  return tipProps('Left behind', `You have climbed past it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the newest tower pays better. Its materials and trophies drop as before.`);
+  return tipProps('Left behind', `You have climbed past it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the newest tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
 }
 
 export function TowerSelect() {

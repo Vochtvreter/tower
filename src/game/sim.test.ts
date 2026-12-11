@@ -96,6 +96,8 @@ import {
   tierLook,
   tierMult,
   tierProblem,
+  tierWaitsOn,
+  bossWaits,
   tierUp,
   tiersOf,
   scaleAt,
@@ -129,6 +131,7 @@ import {
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClimbRecord, Game } from './types';
 import { PIECES } from './types';
+import { goBackFor } from './bot';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
@@ -747,6 +750,28 @@ describe('gear', () => {
     c.tiers.weapon = tiersOf();
     expect(tierProblem(g, 'weapon')).toMatch(/as high as it goes/);
     expect(tierMult(c, 'weapon')).toBeCloseTo(Math.pow(1 + TIER_BONUS, TOWER_ORDER.length));
+  });
+
+  it('names the tower whose boss a piece waits on, and how the pieces stand against a boss (the way back)', () => {
+    const g = atGate();
+    const c = hero(g);
+    // Its tower is open from the start: a plain piece waits on the Spire's boss.
+    expect(tierWaitsOn(c, 'weapon')).toBe('crooked');
+    expect(bossWaits(c, 'crooked')).toEqual({ raised: 0, waiting: PIECES.length, pieces: PIECES.length });
+    c.mats.glyph = TIER_BOSS;
+    expect(tierWaitsOn(c, 'weapon')).toBeNull();
+    expect(bossWaits(c, 'crooked').waiting).toBe(PIECES.length - 1);
+    expect(tierUp(g, 'weapon')).toBe(true);
+    expect(bossWaits(c, 'crooked')).toEqual({ raised: 1, waiting: PIECES.length - 1, pieces: PIECES.length });
+    // The next tier is the Fangs', which is shut until the Spire is cleared.
+    expect(tierWaitsOn(c, 'weapon')).toBeNull();
+    c.towers.crooked.cleared = true;
+    expect(tierWaitsOn(c, 'weapon')).toBe('fangs');
+    // The bot goes back only for a piece with nothing left to buy below its tier's top, and only to an earlier tower.
+    expect(goBackFor(c, 1)).toBeNull();
+    for (const l of GEAR_LINES.knight) if (l.piece === 'offhand') c.ranks[l.id] = pieceCap(c, 'offhand');
+    expect(goBackFor(c, 1)).toBe('crooked');
+    expect(goBackFor(c, 0)).toBeNull();
   });
 
   it('counts the upgrades that can be paid for', () => {
