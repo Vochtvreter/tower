@@ -322,6 +322,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-btn.off, .upg-btn:disabled { background: var(--night); color: #8f89b3; border-color: #262248; box-shadow: none; cursor: default; }
 .upg-btn.done { background: var(--night); color: var(--green); border-color: #2f5a2a; box-shadow: none; cursor: default; }
 .upg-btn.sq { width: 32px; height: 32px; padding: 0; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.upg-btn.armed { background: #3a161c; color: #ffc9cd; border-color: #ff5d6c; }
 .upg-btn.small { padding: 4px 8px; font-size: 10px; letter-spacing: 1px; }
 .upg-card { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #171430; border: 2px solid var(--panel-2); }
 .upg-well { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; background: var(--night); border: 2px solid #262248; }

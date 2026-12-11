@@ -59,6 +59,7 @@ export function openUpgrades(page?: UpgradesPage) {
       riftSlots: [],
       riftFed: [],
       leveled: null,
+      arm: null,
     };
     topUpCravings(c);
     ui.upgrades.riftSlots = c.rift.cravings.map((k) => k.id);

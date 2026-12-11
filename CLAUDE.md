@@ -765,7 +765,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is
   the stat points), and buying one cannot be undone, so the Skills page
-  says in words what a rank or alteration does now and next. Meditation may
+  says in words what a rank or alteration does now and next, and an
+  alteration's Learn takes two presses (the first arms it and says what it
+  will do; no dialog: playtest round 2, players asked twice). Meditation may
   imagine any upgrade, skill ranks and alterations included, to weigh them
   against each other (the owner lifted the old rule against forecasting
   skills, 2026-12-07); imagining is not buying. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits

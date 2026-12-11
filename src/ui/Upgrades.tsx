@@ -521,6 +521,26 @@ function SkillWords({ text, than, cls, title }: { text: string; than?: string; c
   );
 }
 
+/** Whether an alteration's Learn has been pressed once (and no other since). */
+function armed(id: string): boolean {
+  return ui.upgrades?.arm?.id === id;
+}
+
+/**
+ * Learn an alteration on the second press (R2 ux T16b: it cannot be undone, and players asked twice): the first
+ * arms the button, which then says what it will do; no dialog, and nothing runs on a clock. Another skill picked, or the window closed, disarms it.
+ */
+function learnTwice(id: string) {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    if (armed(id)) {
+      u.arm = null;
+      learn(game, id);
+    } else u.arm = { id, at: Date.now() };
+  });
+}
+
 /** "1 spell point", "3 spell points". */
 function pointsOf(n: number, word: string): string {
   return `${n} ${word} ${n === 1 ? 'point' : 'points'}`;
@@ -579,7 +599,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           const why = skillRankProblem(c, k);
           return (
             <div key={k} class={`upg-skrow ${k === id ? 'on' : ''}`}>
-              <button type="button" class="upg-skpick" aria-pressed={k === id} onClick={() => viewUpgrades((v) => (v.skill = k))}>
+              <button type="button" class="upg-skpick" aria-pressed={k === id} onClick={() => viewUpgrades((v) => { v.skill = k; v.arm = null; })}>
                 <Sprite name={k} size={40} />
                 <span class="upg-col upg-gap2 upg-min0">
                   <span class="row upg-gap8">
@@ -655,12 +675,13 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                     <PathMark up={{ kind: 'alter', skill: a.id }} />
                     <button
                       type="button"
-                      class={`upg-btn small ${have ? 'done' : why ? 'off' : 'amber'}`}
+                      class={`upg-btn small ${have ? 'done' : why ? 'off' : armed(a.id) ? 'armed' : 'amber'}`}
                       disabled={have || !!why}
-                      onClick={() => act(() => void learn(game, a.id))}
-                      {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? `Costs ${a.cost} of your ${pointsOf(points, word)}. It stays learned.`)}
+                      data-track={armed(a.id) ? 'learn-confirm' : 'learn'}
+                      onClick={() => learnTwice(a.id)}
+                      {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? (armed(a.id) ? `Press again to learn it for good: ${skillText(c, a.id, stats, heft)} It cannot be undone.` : `Costs ${a.cost} of your ${pointsOf(points, word)}. It stays learned: the first press asks, the second learns it.`))}
                     >
-                      {have ? 'Learned' : `Learn · ${a.cost} pts`}
+                      {have ? 'Learned' : armed(a.id) ? 'For good? Learn' : `Learn · ${a.cost} pts`}
                     </button>
                   </span>
                   <SkillWords cls="fs16" title={a.name} text={skillText(c, a.id, stats, heft)} />

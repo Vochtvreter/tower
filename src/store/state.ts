@@ -70,6 +70,8 @@ export interface UpgradesView {
   riftFed: string[];
   /** The last levels bought here, which the Character page's figure marks (`n` counts them, to restart the pop). */
   leveled: { n: number; to: number; count: number } | null;
+  /** An alteration whose Learn was pressed once (it cannot be undone, so it takes a second press: R2 ux T16b), and when. */
+  arm: { id: string; at: number } | null;
 }
 
 /** A floating hint shown next to whatever the pointer is over. */
