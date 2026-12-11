@@ -15,7 +15,7 @@ import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
-import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui } from './store';
+import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
 import { atFrameEnd } from './drawnFrame';
 import type { MeditationSort } from './store';
 
@@ -675,23 +675,55 @@ export function meditationInvites(choresWaiting: number): boolean {
   return !hero(game).firsts?.includes(MEDITATED) || !!ui.away;
 }
 
-/** Meditate from the Upgrades window: close it and sit down, at the gate only (a frame apart, as `riseInto`). */
+/**
+ * Meditate from the Upgrades window: at the gate, close it and sit down (a frame apart, as `riseInto`); mid-climb,
+ * ask for it at the next gate, or take that back (R2 ux T5: a refusal in a corner toast read as a dead button).
+ */
 export function meditateFromUpgrades(): void {
-  if (!game.run || game.run.phase !== 'gate') return toast('Meditation is at the gate, between climbs.', 'bad');
+  if (!game.run || game.run.phase !== 'gate') {
+    act(() => void (ui.meditateNext = !ui.meditateNext));
+    return;
+  }
   closeUpgrades();
   atFrameEnd(openMeditation);
+}
+
+// Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too; never over
+// the final boss's scenes, and not at an attempt's end (it waits for the next gate of a climb).
+whenBackAtGate(() => {
+  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || !game.run || game.run.phase !== 'gate') return;
+  ui.meditateNext = false;
+  atFrameEnd(() => {
+    closeUpgrades();
+    openMeditation();
+  });
+});
+
+/**
+ * Whether a kept answer is too old to open on (R2 ux T16a: a list 13 minutes old, for another tower, came up
+ * before the goals): weighed in another tower, or three or more things bought since. It stays one tap away.
+ */
+function stale(k: Kept): boolean {
+  return k.then.towerId !== hero(game).towerId || sinceKept(k).bought.length >= 3;
 }
 
 /** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals; auto-climb waits. */
 export function openMeditation(): void {
   act(() => {
-    if (!game.run || game.run.phase !== 'gate') return;
+    // Pressed just as the gate ended (the climb set off): it opens at the next gate.
+    if (game.run && game.run.phase !== 'gate') {
+      ui.meditateNext = true;
+      toast('You will meditate at the next gate.', 'good');
+      return;
+    }
+    if (!game.run) return;
+    ui.meditateNext = false;
     const last = ui.meditation;
     const k = keptHere();
     // Noted on the climber, so the gate stops pointing at it (ux T10: `meditationInvites`).
     const c = hero(game);
     if (!c.firsts?.includes(MEDITATED)) c.firsts = [...(c.firsts ?? []), MEDITATED];
-    ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
+    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
     ui.tip = null;
   });
 }

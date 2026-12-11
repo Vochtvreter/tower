@@ -220,16 +220,29 @@ function Body({ u }: { u: UpgradesView }) {
           <span class="upg-lbl soft">Next climb · forecast</span>
           <Corner start={start} now={now ?? undefined} />
         </div>
-        {/* A way to meditation from here, at the gate (ux T10); mid-climb its tip says where it is. */}
-        <button
-          type="button"
-          class="upg-btn small upg-med"
-          data-track="upgrades-meditate"
-          onClick={meditateFromUpgrades}
-          {...tipProps('Meditate', 'At the gate, between climbs: closes this and sits down to weigh every upgrade for a goal you pick. Free; the next climb waits.')}
-        >
-          Meditate
-        </button>
+        {/* A way to meditation from here (ux T10): at the gate it sits down; mid-climb it asks for the next gate, and shows it is asked (R2 ux T5). */}
+        {game.run?.phase === 'gate' ? (
+          <button
+            type="button"
+            class="upg-btn small upg-med"
+            data-track="upgrades-meditate"
+            onClick={meditateFromUpgrades}
+            {...tipProps('Meditate', 'Closes this and sits down to weigh every upgrade for a goal you pick. Free; the next climb waits.')}
+          >
+            Meditate
+          </button>
+        ) : (
+          <button
+            type="button"
+            class={`upg-btn small upg-med ${ui.meditateNext ? 'amber' : ''}`}
+            data-track="upgrades-meditate-next"
+            aria-pressed={ui.meditateNext}
+            onClick={meditateFromUpgrades}
+            {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Meditation is at the gate, between climbs. Press to sit down as soon as this climb ends; the climb goes on until then.')}
+          >
+            {ui.meditateNext ? '✓ Meditate after climb' : 'Meditate after climb'}
+          </button>
+        )}
       </nav>
       <main class="upg-main">
         {u.page === 'char' && <CharacterPage u={u} />}

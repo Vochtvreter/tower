@@ -247,6 +247,8 @@ export const ui = {
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
    */
   bloodMoon: null as { done: boolean; at: number } | null,
+  /** Meditation asked for mid-climb (from the Upgrades window, or the gate's button as the gate ended): it opens at the next gate (R2 ux T5). */
+  meditateNext: false,
   /**
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.

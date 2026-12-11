@@ -193,6 +193,12 @@ export function doRetreat() {
   });
 }
 
+/** What else happens when a climb is back at the gate (meditation asked for mid-climb registers here, from above the store). */
+const atGate: (() => void)[] = [];
+export function whenBackAtGate(then: () => void) {
+  atGate.push(then);
+}
+
 /** A climb just ended: work out which firsts it reached, once, for the gate card. */
 export function backAtGate() {
   const result = game.run?.result;
@@ -228,6 +234,7 @@ export function backAtGate() {
   noteClimb(result, c, ui.climbStart);
   // What the climber carries has changed: a rift that craved nothing may crave something now.
   topUpCravings(c);
+  for (const then of atGate) then();
 }
 
 /** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */
