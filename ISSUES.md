@@ -1055,3 +1055,10 @@ every row and the points search are judged, which wants its own pass and a
 test at a tower's top. Round 4 did give the header the corner's words
 ("now Clears 80% of climbs"), a time from this browser's last meditation,
 and a level's point in the live label.
+
+## The climber's wounds float where it fought (playtest round 4, ux T4.3)
+
+Max (008): a wound's number stays where the climber stood when it walks on.
+Round 4 kept the climber's words clear of its plate, but its floats do not
+follow `heroPlace` as it walks, nor fade when the walk starts; one of the
+two wants doing in `src/ui/floats.ts` (anchor or `fadeFloats` on a walk).
