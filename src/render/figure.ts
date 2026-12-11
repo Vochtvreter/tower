@@ -112,6 +112,12 @@ export interface FoeLook {
   tainted?: boolean;
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
+  /**
+   * The furthest its attack may carry it toward the climber, as a share of
+   * its box: a lunge that would go further stops there, at the climber's
+   * front, instead of landing on top of it. Unset: as the clip says.
+   */
+  reach?: number;
   /** What is being done to it, for the effects drawn on it (ice, flames, stars...). */
   status: FoeStatus;
   /** When the ice formed round it. */
@@ -271,7 +277,9 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   else if (l.stunned) apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
 
   // all: the wind-up wins over the last attack
-  apply(g, windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed), rig.pivot, size, tint);
+  let all = windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
+  if (!windup && all && l.reach !== undefined && all.x < -l.reach) all = { ...all, x: -l.reach };
+  apply(g, all, rig.pivot, size, tint);
 
   // idle: stops while dying, for reduced motion, and holds still (paused) while stunned
   if (!dying && !still) apply(g, run(rig.idle, idleAt, 1), rig.pivot, size, tint);

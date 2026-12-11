@@ -524,7 +524,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
-  `effects.ts`; what an attack does to the climber is `foeFx`, from one table
+  `effects.ts` (a frozen enemy is held still in the frost tone with a rim of
+  frost, `drawFoe`, and pixel crystals at its feet: no boxes); an attack's
+  lunge stops at the climber's front (`reach` on the figure's look, from
+  `front` in `looks.ts` and `HERO_FRONT`); what an attack does to the climber is `foeFx`, from one table
   per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
   tower's file). A new enemy needs its art split into parts (in `lantern.ts`;
   `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack

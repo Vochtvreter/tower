@@ -18,6 +18,8 @@ import { skillNumbers, uses } from '../game/sim';
  * the effects are authored at 1.5x (AUTHORED) and drawn in `.authored`.
  */
 export const HERO_X = 250;
+/** The climber's front in the room (the right edge of its figure, which stands in the authored space): an enemy's lunge stops here. */
+export const HERO_FRONT = HERO_X + 90;
 /** Left edge of an ordinary enemy's box; every enemy is centred on ENEMY_MID whatever its size. */
 export const ENEMY_X = 447;
 export const ENEMY_MID = 511;

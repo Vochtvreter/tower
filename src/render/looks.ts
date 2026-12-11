@@ -22,7 +22,12 @@ export interface FoeLook {
   stars?: number;
   /** Another enemy whose attack effect it borrows: bites look like claw marks, stone fists like a club. */
   attackLike?: EnemyType;
+  /** Where its body's leading edge is, as a share of its box from the left (usually `FOE_FRONT`): its lunges stop with that edge at the climber's front. */
+  front?: number;
 }
+
+/** The usual leading edge of an enemy's body in its box: the art leaves a margin round the figure. */
+export const FOE_FRONT = 0.12;
 
 export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
   slime: { plate: [0.72, 10], stars: 0.24 },
