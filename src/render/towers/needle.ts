@@ -894,6 +894,9 @@ function eclipseLances(): FxNode[] {
 }
 
 /** The Eclipse, second form: hands of shadow close on the climber from above and below. */
+/** How solid the Eclipse's hands are at their fullest. */
+const HAND_O = 0.75;
+
 function eclipseHands(): FxNode[] {
   // a long finger of shadow: fanned out as it comes, curled in as it closes
   const finger = (x: number, up: boolean, d: number): FxNode => {
@@ -926,16 +929,29 @@ function eclipseHands(): FxNode[] {
       ),
     };
   };
+  // the palm darkest at the wrist, its edge toward the climber lit violet, so it reads as a hand and not a box
+  // (playtest round 3: "a big purple barred box over Garrick")
   const palm = (up: boolean): FxNode => ({
     box: [-58, up ? -8 : -40, 116, 48],
-    paint: { fill: "#0f0b1d", outline: [3, DEEP] },
+    paint: {
+      fill: {
+        angle: up ? 0 : 180,
+        stops: [
+          [0, VIOLET],
+          [0.25, DEEP],
+          [1, "#0f0b1d"],
+        ],
+      },
+      outline: [3, DEEP],
+    },
   });
   // the hand slides in from its side, squeezes, and lets go
+  // a little see-through, so the climber and its plate show through the grip
   const grip = (y: number): Keys => [
     [0, { o: 0, y: y * 2.4, sy: 1 }],
-    [0.3, { o: 1, y, sy: 1 }],
-    [0.6, { o: 1, y: y * 0.84, sy: 0.85 }],
-    [0.8, { o: 1 }],
+    [0.3, { o: HAND_O, y, sy: 1 }],
+    [0.6, { o: HAND_O, y: y * 0.84, sy: 0.85 }],
+    [0.8, { o: HAND_O }],
     [1, { o: 0, y: y * 0.75, sy: 0.8 }],
   ];
   return [
@@ -955,7 +971,8 @@ function eclipseHands(): FxNode[] {
         palm(false),
         ...[-36, -8, 20, 48].map((x) => finger(x, false, 0.16)),
       ],
-      clip: fx(0.56, "ease-out", grip(-80), 0.14),
+      // from above the climber's plate, so the plate is not under the palm
+      clip: fx(0.56, "ease-out", grip(-120), 0.14),
     },
     // the crush: a dark burst with violet edges
     {

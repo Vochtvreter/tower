@@ -7,6 +7,7 @@
 import { useRef } from 'preact/hooks';
 import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
+import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
 import { game, useFrame } from '../../store';
 import { WINDUP, enemySizeOf, foeStatusWords } from '../climbView';
@@ -51,16 +52,22 @@ function foeMoves(run: Run, e: Enemy) {
 /** The enemy being fought. Its parent gives it a new key for every enemy, so each one arrives afresh. */
 export function FoeSpot() {
   const box = useRef<HTMLDivElement>(null);
+  // Its parent keys it by enemy, so this is when this one arrived, as its figure's entrance counts it.
+  const born = useRef(performance.now());
   useFrame(box);
   const run = game.run!;
   const e = run.enemy;
   if (!e) return null;
+  // The plate waits for the figure to land (playtest round 3: a slime still on the ceiling with its plate and stars
+  // on the floor); entrances run in real time.
+  const enter = FOE_RIGS[e.type]?.enter;
+  const entering = !!enter && performance.now() - born.current < (enter.dur + enter.delay) * 1000;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
   const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} style={liftStyle(e.type)}>
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''}`} style={liftStyle(e.type)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (

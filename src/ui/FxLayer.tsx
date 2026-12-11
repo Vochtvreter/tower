@@ -19,6 +19,7 @@ import { HIDDEN } from '../render/flags';
 import { MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
+import type { Scene } from '../render/scene';
 import { aimAt, AUTHORED, enemySizeOf, foePlace, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
@@ -71,7 +72,7 @@ interface FxState {
 }
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
-function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean) {
+function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean, scene: Scene | null) {
   const c = hero(game);
   const speed = game.save.speed;
   if (s.run !== run) {
@@ -105,6 +106,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     l.moveAt = now;
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
+    // and an enemy still falling fades rather than be walked through
+    if (scene) scene.walkFrom = v.move === 'walk-out' ? now : null;
   }
   if (v.timed) l.moveFor = Math.max(0.05, run.phaseDuration / speed);
   if (v.actId !== l.actId || (v.pose === null) !== (l.act === null)) {
@@ -226,7 +229,7 @@ export function FxLayer() {
         return;
       }
       const still = reducedMotion();
-      follow(s, run, now, still, started.current);
+      follow(s, run, now, still, started.current, scene);
       started.current = true;
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
       const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale());

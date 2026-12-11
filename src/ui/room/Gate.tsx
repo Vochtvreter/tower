@@ -133,7 +133,7 @@ export function GateBar() {
       <ClimbButton />
       <div class={`gate-bar-row ${tight ? 'tight' : ''}`}>
         <MeditateButton />
-        <BossButton />
+        <BossButton short />
         <AutoClimbRow short={tight} />
         <HuntRow short={tight} />
       </div>

@@ -167,7 +167,7 @@ function huntFeeds(towerId: string): string {
  * The way to the final boss from any gate, once the Needle is cleared (docs/specs/final-boss.md, F2): it starts an
  * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast.
  */
-export function BossButton() {
+export function BossButton({ short = false }: { short?: boolean } = {}) {
   if (!finalOpen(game)) return null;
   const won = !!hero(game).towers.summit?.cleared;
   return (
@@ -175,10 +175,12 @@ export function BossButton() {
       type="button"
       class="btn boss-btn"
       data-track="attempt-final-gate"
+      aria-label={won ? `Face ${FINAL_BOSS.name} again` : undefined}
       onClick={attemptBoss}
       {...tipProps(`Face ${FINAL_BOSS.name}`, `Climb to the Needle's summit and fight ${FINAL_BOSS.name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
     >
-      {won ? `Face ${FINAL_BOSS.name} again` : `Face ${FINAL_BOSS.name}`}
+      {/* In the room's gate bar, once won, the short word: the long one pushed Hunting over the minimap (playtest round 3). */}
+      {won ? (short ? 'Face again' : `Face ${FINAL_BOSS.name} again`) : `Face ${FINAL_BOSS.name}`}
     </button>
   );
 }
