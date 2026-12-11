@@ -57,15 +57,12 @@ export function Feed({ run }: { run: Run }) {
           )}
         </div>
       )}
-      {highlights.length > 0 ? (
-        highlights.map((line) => (
-          <div key={line.id} class={`feed-line log-${line.tone}`}>
-            {line.text}
-          </div>
-        ))
-      ) : (
-        <div class="feed-empty">Finds, level-ups and close calls will show here.</div>
-      )}
+      {/* With no moment worth a glance yet, the last plain lines, dimmed: no standing caption (ux T15). */}
+      {(highlights.length > 0 ? highlights : run.log.filter((line) => !line.minor).slice(-2)).map((line) => (
+        <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length ? '' : 'feed-quiet'}`}>
+          {line.text}
+        </div>
+      ))}
     </div>
   );
 }

@@ -42,7 +42,7 @@ function Hud() {
           </span>
         </div>
         {out && run.phase !== 'dead' && run.phase !== 'victory' && (
-          <button type="button" class="btn small" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
+          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
             Retreat
           </button>
         )}

@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1627 lines): every style in the game. Sections, in order:
+- **styles.css** (1646 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -367,7 +367,7 @@ Each later tower's enemy rigs and attack effects.
 
 Preact components and the pixel art of figures and icons.
 
-- **App.tsx** (68 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+- **App.tsx** (79 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
 - **AwayNotice.tsx** (85 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window.
   - Exports: `awayTime`, `AwayNotice`
@@ -478,7 +478,7 @@ The room view's parts: its scenery, the plate over it and the readouts under it,
   - Exports: `GateNews`, `GateBar`
 - **HeroSpot.tsx** (42 lines): The climber's place in the room as the climb goes: how it moves in and out (the box the plate and shadow follow), its name plate with health, ward and poison, and "Level up!". The figure itself is on the canvas (FxLayer).
   - Exports: `HeroSpot`
-- **RoomHud.tsx** (120 lines): The readouts under the room: the climb's feed (tallies and the moments worth a glance), the action bar (the next swing and each skill's cooldown, redrawn every frame the climb moves) and the minimap.
+- **RoomHud.tsx** (117 lines): The readouts under the room: the climb's feed (tallies and the moments worth a glance), the action bar (the next swing and each skill's cooldown, redrawn every frame the climb moves) and the minimap.
   - Exports: `highlightsOf`, `Feed`, `ActionBar`, `Minimap`
 - **RoomPlate.tsx** (110 lines): The plate over the room: the floor and the room's name, the rooms of the floor, and a pip for every enemy in the room with how the room stands. It changes with the room and each kill, not from frame to frame.
   - Exports: `RoomPlate`, `BossPlate`

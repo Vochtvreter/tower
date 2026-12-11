@@ -268,9 +268,8 @@ export function TowerSelect() {
                         <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
                       </div>
                       {here ? (
-                        <button type="button" class="btn" onClick={() => go('main')}>
-                          Back
-                        </button>
+                        // One way back is enough: the corner's (ux T14c).
+                        <div class="t-here">You are here</div>
                       ) : out && ui.confirmTravel === id ? (
                         <div class="t-confirm" role="group" aria-label="Leave the climb?">
                           <div class="fs14 amber">Leave this climb? It ends where it stands.</div>

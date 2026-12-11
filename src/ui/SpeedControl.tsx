@@ -59,7 +59,7 @@ export function SpeedControl() {
       {running ? (
         <WarpLeft />
       ) : r.warps > 0 ? (
-        <button type="button" class="speed-ready" onClick={startWarp} {...tipProps('A warp is ready', `Start it: the game runs at 4x for ${clockText(WARP_GAIN / 3)} (or at 2x for ${clockText(WARP_GAIN)}). You hold ${r.warps}.`)}>
+        <button type="button" class="speed-ready" onClick={startWarp} {...tipProps('A warp is ready', `Start it: the game runs at 4x for ${clockText(WARP_GAIN / 3)} (or at 2x for ${clockText(WARP_GAIN)}). Pause it any time with 1x. You hold ${r.warps}.`)}>
           <Glass size={17} />
           Warp ×{r.warps}
         </button>
