@@ -64,6 +64,10 @@ export interface UpgradesView {
   startForecast: Forecast | null;
   /** The last gear bought here, which the figure lights up (`n` counts them, to restart the flash). */
   lastBuy: { piece: Piece; n: number; text: string; look: string } | null;
+  /** The rift's cravings in the order the Timewarp page first showed them: a fed one stays in its place (R2 ux T7). */
+  riftSlots: string[];
+  /** The cravings fed on this visit, which keep their place as sated rows. */
+  riftFed: string[];
 }
 
 /** A floating hint shown next to whatever the pointer is over. */

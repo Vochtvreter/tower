@@ -13,7 +13,7 @@ import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
 import type { RiftScene } from '../render/timewarp';
-import { feedRift, game, setSpeed, startWarp, tipProps, useFrame } from '../store';
+import { feedRift, game, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
 import { CoinGlyph, fmt } from './common';
 import { css } from './css';
 import { Glass, clockText } from './SpeedControl';
@@ -136,19 +136,28 @@ function Cravings({ c }: { c: Character }) {
   const r = c.rift;
   const needs = riftNeeds(c);
   const empty = CRAVINGS - r.cravings.length - r.resting.length;
+  const slots: string[] = ui.upgrades?.riftSlots ?? [];
+  const fedHere: string[] = ui.upgrades?.riftFed ?? [];
+  // Rests shown in a fed craving's place are not shown again below.
+  const fed = Math.min(r.resting.length, slots.filter((id) => fedHere.includes(id) && !r.cravings.some((k) => k.id === id)).length);
   return (
     <div class="tw-glass tw-cravings">
       <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost, and gold beyond what your open ranks and next training cost. A craving fed fills the gauge, and its place then rests a while as you play, time away included.')}>
         <span class="upg-lbl tw-teal">The rift craves</span>
         <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>
-      {r.cravings.map((k, i) => (
-        <CravingRow key={k.id} c={c} k={k} i={i} spare={spareOf(c, k.id, needs)} />
-      ))}
+      {/* Each craving keeps the place it was first shown in: a fed one turns to a sated row there, so the next click
+          does not land on the row that moved up under it (R2 ux T7). New cravings and older rests follow. */}
+      {slots.map((id) => {
+        const i = r.cravings.findIndex((k) => k.id === id);
+        return i >= 0 ? <CravingRow key={id} c={c} k={r.cravings[i]} i={i} spare={spareOf(c, id, needs)} /> : fedHere.includes(id) ? <FedRow key={id} /> : null;
+      })}
+      {r.cravings.map((k, i) => !slots.includes(k.id) && <CravingRow key={k.id} c={c} k={k} i={i} spare={spareOf(c, k.id, needs)} />)}
       {[...r.resting]
         .sort((a, b) => a - b)
+        .slice(fed)
         .map((_, i) => (
-          <RestRow key={`rest-${i}`} c={c} i={i} />
+          <RestRow key={`rest-${i}`} c={c} i={i + fed} />
         ))}
       {empty > 0 && <span class="dim fs16" tabIndex={0} {...tipProps('Nothing to spare', 'The rift takes only what your gear no longer needs: finish a line\u2019s ranks in a tower, and what is left of its material is the rift\u2019s.')}>{r.cravings.length ? 'Nothing more to spare yet.' : 'Nothing to spare yet.'}</span>}
     </div>
@@ -187,6 +196,18 @@ function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; s
       >
         Feed
       </button>
+    </div>
+  );
+}
+
+/** A craving fed on this visit, in the place it had: its rest is counted with the others on the next visit. */
+function FedRow() {
+  return (
+    <div class="tw-crave rest" {...tipProps('Fed', 'The rift took it. This place rests now, as you play; the page lists it with the other rests next time.')}>
+      <span class="tw-crave-ico" aria-hidden="true">
+        <Glass glass="#3c3470" sand="#262248" size={22} />
+      </span>
+      <span class="fs16 dim">Fed. This place rests now.</span>
     </div>
   );
 }

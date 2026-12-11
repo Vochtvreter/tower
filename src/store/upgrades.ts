@@ -55,8 +55,11 @@ export function openUpgrades(page?: UpgradesPage) {
       startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId),
       startForecast: null,
       lastBuy: null,
+      riftSlots: [],
+      riftFed: [],
     };
     topUpCravings(c);
+    ui.upgrades.riftSlots = c.rift.cravings.map((k) => k.id);
     ui.tip = null;
   });
 }
@@ -76,6 +79,8 @@ export function showRift() {
     if (!ui.upgrades || !game.save.classId) return;
     ui.upgrades.page = 'rift';
     topUpCravings(hero(game));
+    ui.upgrades.riftSlots = hero(game).rift.cravings.map((k) => k.id);
+    ui.upgrades.riftFed = [];
   });
 }
 
@@ -85,7 +90,10 @@ export function feedRift(index: number) {
     if (!game.save.classId) return;
     const c = hero(game);
     const craving = c.rift.cravings?.[index];
-    if (feedCraving(c, index) > 0 && craving) noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
+    if (feedCraving(c, index) > 0 && craving) {
+      noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
+      ui.upgrades?.riftFed.push(craving.id);
+    }
   });
 }
 
