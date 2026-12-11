@@ -1,7 +1,7 @@
 # Items
 
-**Status: Building** (first version built 2026-12-11, waiting on the
-owner's review; see "Open questions").
+**Status: Building** (first version built 2026-12-11 with worn items; the
+owner then asked for consumables, see "Consumables").
 
 ## Why
 
@@ -162,6 +162,38 @@ more.
   yet, as with wisdom and luck; the pacing stays tuned without them and
   `scripts/items.cjs` says what they bring.
 
+## Consumables (the owner's call, 2026-12-11: being worked out)
+
+The owner asked for items to be consumables. Until they choose how an item
+is used up, this section follows the recommended reading: **an item is used
+to start its effect for a stretch of game time**. Nothing below is built yet;
+the build above still wears items.
+
+- **C1** (must) Using an item takes one from the stack and starts its effect.
+  The effect lasts `ITEM_LASTS` of climbing time (proposed: 1 hour at every
+  rarity). Rarity sets how strong the effect is (`RARITY[r].size`), not how
+  long it lasts. Time is counted as warps count it: it runs while the climb
+  moves, not at an idle gate or while the game is held.
+- **C2** (must) One effect of each item runs at a time. Using another of the
+  same item and rarity adds its time. A rarer one waits until the running
+  one ends, unless the player chooses to end the running one early.
+- **C3** (must) How many items can run at once: 1, then 2 after two towers
+  cleared, then 3 after four (as the worn places now).
+- **C4** (should) Auto-use per item: when its effect ends, the next one of
+  that item starts from the stack, so an idle climber keeps it running. Off
+  by default.
+- **C5** (must) Effects must not carry a tower. Since an effect now runs only
+  part of the time, each effect can be stronger than a worn item's was. Size
+  it with `scripts/items.cjs` against the same limit (about 10% off a tower
+  at most, a few percent overall).
+- **C6** (must) Time away, forecasts and meditation count running effects
+  as they run out. A forecast must not count an effect beyond its time left.
+- **C7** (must) Spares still feed the time warp. With consumables any item
+  in the stack is spare, unless auto-use holds it back.
+
+Open questions for consumables: the duration, whether the effects should be
+stronger, and whether an effect should run during time away.
+
 ## Progress log
 
 - 2026-12-11: built: rarities, nine items, drop tables for every monster,
@@ -174,3 +206,5 @@ more.
   the Skills page's layout, item states, a find in the room, the gate and
   the time warp), over screenshots of the current build, for the owner's
   review. The page in the game still has the first layout.
+- 2026-12-11: the owner asked for items to be consumables; "Consumables"
+  holds the recommended reading, waiting on the owner's choice.
