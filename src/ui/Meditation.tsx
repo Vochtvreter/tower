@@ -117,13 +117,19 @@ const SHORT: Record<string, string> = { health: 'H', armor: 'A', power: 'P', spe
 /** The stats a build shows: the four that fight, and wisdom or luck when it holds some. */
 const shownIds = (...builds: Points[]) => POINT_IDS.filter((s) => (STAT_IDS as string[]).includes(s) || builds.some((p) => p[s] > 0));
 const splitText = (p: Points) => shownIds(p).map((s) => `${SHORT[s]}${p[s]}`).join(' ');
-/** A point spread as the moves from yours, in words: "Power +1 · Armor −1" (playtest round 3: "H3 A0 P6 S7" read as a code). */
+/**
+ * A point spread as the moves from yours, in words: "Health → Power ×2", "Armor → Power + Speed" (playtest round 3:
+ * "H3 A0 P6 S7" read as a code).
+ */
 const movesText = (p: Points, from: Points | null) => {
   if (!from) return splitText(p);
-  const moves = shownIds(p, from)
-    .filter((s) => p[s] !== from[s])
-    .map((s) => `${s[0].toUpperCase()}${s.slice(1)} ${p[s] > from[s] ? '+' : '−'}${Math.abs(p[s] - from[s])}`);
-  return moves.length ? moves.join(' · ') : splitText(p);
+  const ids = shownIds(p, from);
+  const name = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
+  const down = ids.filter((s) => p[s] < from[s]);
+  const up = ids.filter((s) => p[s] > from[s]);
+  if (!down.length || !up.length) return splitText(p);
+  const moved = up.reduce((n, s) => n + p[s] - from[s], 0);
+  return `${down.map(name).join('+')} → ${up.map(name).join('+')}${down.length === 1 && up.length === 1 && moved > 1 ? ` ×${moved}` : ''}`;
 };
 const mean = (t: Tally) => t.depth[0] / t.climbs;
 const fmtNum = (n: number) => n.toLocaleString('en');
@@ -727,7 +733,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           return (
             <div key={t.key} class={`med-wrow ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'cur' : ''}`}>
               {icon(t, 20)}
-              <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })}>
+              <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })} {...(t.up || t.where || isStart ? {} : tipProps(label(t), `The points as they would stand: ${splitText(t.points)} (health, armor, power, speed).`))}>
                 {label(t)}
               </span>
               <span class="med-bar">
