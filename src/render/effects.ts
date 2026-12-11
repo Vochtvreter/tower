@@ -403,11 +403,21 @@ export function wardAura(still: boolean): FxNode {
 function makeWardAura(still: boolean): FxNode {
   return at(72, 144, [
     { box: [-105, -99, 210, 210], rest: { sy: 0.3 }, glow: ['#3fe0c5', 8], kids: [{ box: [0, 0, 210, 210], paint: { sprite: 'rune', ink: '#3fe0c5' }, clip: still ? undefined : loop(7, 'linear', [[0, { rot: 0 }], [1, { rot: 360 }]]) }] },
+    // a pixel dome over the caster, breathing, not a box
     {
-      box: [-84, -176, 168, 176],
-      paint: { fill: { angle: 0, stops: [[0, 'rgba(63, 224, 197, 0.3)'], [1, 'rgba(63, 224, 197, 0)']] }, sides: [4, 'rgba(159, 247, 230, 0.3)'] },
-      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 1 }], [0.5, { o: 0.55 }], [1, { o: 1 }]]),
+      box: [-80, -160, 160, 160],
+      rest: { o: 0.5 },
+      paint: { sprite: 'wardDome', ink: '#3fe0c5' },
+      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 0.6 }], [0.5, { o: 0.35 }], [1, { o: 0.6 }]]),
     },
+    // runes rising off the ring
+    ...(still
+      ? []
+      : [-64, 8, 56].map((x, i) => ({
+          box: [x - 12, -24, 24, 24] as [number, number, number, number],
+          paint: { sprite: 'runeMote', ink: '#3fe0c5' },
+          clip: loop(1.8, 'ease-out', [[0, { o: 0, y: 0 }], [0.2, { o: 0.8 }], [1, { o: 0, y: -110 }]], { delay: -i * 0.6 }),
+        }))),
   ], { clip: still ? undefined : clip(0.4, [0.2, 0.8, 0.2, 1], [[0, { o: 0 }], [1, { o: 1 }]], { scaled: false }) });
 }
 
