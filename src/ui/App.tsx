@@ -7,7 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
-import { Toast } from './common';
+import { Toast, Tooltip } from './common';
 import { css } from './css';
 import { BloodMoon } from './BloodMoon';
 import { FaceOff } from './FaceOff';
@@ -56,8 +56,10 @@ export function App() {
           {screen === 'main' && ui.faceoff && <FaceOff />}
           {screen === 'main' && ui.bloodMoon && <BloodMoon />}
           {screen !== 'main' && <SettingsButton label />}
-          {screen !== 'main' && <Toast />}
+          {/* Tips and toasts sit over every screen, not in the main screen, which is hidden while meditating (ux T1). */}
           <SettingsWindow />
+          <Tooltip />
+          <Toast />
         </ErrorBoundary>
         <NoticeLayer />
       </div>

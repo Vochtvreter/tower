@@ -3,6 +3,7 @@
  * chart (Progress.tsx).
  */
 
+import { AwayNotice } from './AwayNotice';
 import { CLASSES, LEVEL_CAP, STAT_INFO, blockShare, statText, xpToNext } from '../game/data';
 import { hero, hitHere, lookOf } from '../game/sim';
 import { climberLook } from './lantern';
@@ -122,6 +123,8 @@ export function Panel() {
     <aside class="panel">
       <HeroHeader />
       <BuildBar />
+      {/* In the panel's flow, so it covers nothing; the chart gives it room while it is up (ux T2). */}
+      <AwayNotice />
       <ProgressView />
     </aside>
   );

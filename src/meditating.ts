@@ -805,6 +805,7 @@ export function riseFromMeditation(): void {
   act(() => {
     stopMeditation();
     ui.meditation = null;
+    ui.tip = null;
     touchGate(game);
   });
 }

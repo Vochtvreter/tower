@@ -141,11 +141,11 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .toast { position: absolute; right: 20px; bottom: 18px; width: calc(var(--panel-w) - 40px); z-index: 55; padding: 12px 14px; text-align: center; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 20px; pointer-events: none; animation: toastIn 2.6s var(--ease-out) forwards; }
 .toast.bad { background: #3a161c; color: #ffc9cd; box-shadow: 0 0 0 2px #ff5d6c, 0 10px 26px rgba(0, 0, 0, .6); }
 /* The notice on coming back after a long absence (AwayNotice.tsx): over the panel's top, never blocking play. */
-.away-notice { position: absolute; right: 20px; top: 74px; width: calc(var(--panel-w) - 40px); z-index: 55; padding: 10px 14px 12px; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 18px; animation: awayIn .3s var(--ease-out); }
+.away-notice { flex: none; padding: 10px 14px 12px; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 18px; animation: awayIn .3s var(--ease-out); }
 .away-head { display: flex; align-items: baseline; gap: 10px; }
 .away-title { font-family: var(--pix); font-size: 14px; letter-spacing: 1px; color: #f2ffe8; }
 .away-time { color: #9fd68c; font-size: 16px; }
-.away-close { margin-left: auto; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: #9fd68c; font-size: 22px; line-height: 1; cursor: pointer; }
+.away-close { margin: -6px -8px -6px auto; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: #9fd68c; font-size: 22px; line-height: 1; cursor: pointer; }
 .away-close:hover { color: #f2ffe8; }
 .away-earned, .away-mats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
 .away-earned span, .away-mats span { display: inline-flex; align-items: center; gap: 5px; }

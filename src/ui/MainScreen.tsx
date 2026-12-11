@@ -8,8 +8,7 @@ import { FINAL_BOSS, TOWERS } from '../game/data';
 import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
-import { Coin, Toast, Tooltip, fmt } from './common';
-import { AwayNotice } from './AwayNotice';
+import { Coin, fmt } from './common';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
@@ -130,9 +129,6 @@ export function MainScreen() {
         </Hold>
       </div>
       <Upgrades />
-      <Tooltip />
-      <Toast />
-      <AwayNotice />
     </div>
   );
 }
