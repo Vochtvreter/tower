@@ -6,7 +6,9 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step, touchGate } from '../game/sim';
+import { hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, step, touchGate } from '../game/sim';
+import { TOWERS } from '../game/data';
+import type { Run } from '../game/types';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -24,6 +26,11 @@ import { game, live, setTab, settings, ui } from './state';
 import { checkTip, watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway } from './away';
+
+/** A climb on its way out of its tower's first clear (not an attempt on the final boss). */
+function firstClear(run: Run): boolean {
+  return !isAttempt(run) && run.beatenBefore < TOWERS[run.towerId].floors.length;
+}
 
 /** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
 const PRESENT_SECONDS = 20;
@@ -95,7 +102,9 @@ function advance() {
     if (!idleAtGate(game)) changed = true;
     // The gate's countdown is in real seconds at every speed (time to reach Meditate at 4x), so it takes
     // a step's real time; and the climb is not moving there, so the warp and the rift's rest wait too.
-    const gate = before === 'gate';
+    // A tower's first clear is held as long in real seconds at any speed, so the kill and the banner are seen at
+    // 4x too (playtest round 3: three players saw the banner and never the blow). Only the first: farming is not.
+    const gate = before === 'gate' || (before === 'victory' && firstClear(game.run));
     step(game, gate ? dt / game.save.speed : dt);
     acc -= dt;
     // A warp pays for what the climb gains beyond 1x while it moves, never while it waits at the gate.
