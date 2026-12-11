@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyLevels`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1700 lines): every style in the game. Sections, in order:
+- **styles.css** (1701 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -462,8 +462,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `useReplay`
 - **sprites.ts** (208 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data, read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
   - Exports: `FOE_PARTS`, `ART`, `spriteArt`, `iconOf`
-- **stage.ts** (79 lines): Screen layout. The game is laid out in "design pixels": the smallest layout it is drawn for is MIN_W x MIN_H. A larger window is not simply magnified.
-  - Exports: `MIN_W`, `MIN_H`, `MAX_H`, `HUD_H`, `ROOM_W`, `ROOM_H`, `ROOM_CHROME`, `TOWER_W`, `TOWER_H`, `TOWER_SIDE`, `computeLayout`
+- **stage.ts** (83 lines): Screen layout. The game is laid out in "design pixels": the smallest layout it is drawn for is MIN_W x MIN_H. A larger window is not simply magnified.
+  - Exports: `MIN_W`, `MIN_H`, `MAX_H`, `HUD_H`, `ROOM_W`, `ROOM_H`, `ROOM_CHROME`, `TOWER_W`, `TOWER_H`, `TOWER_SIDE`, `TOWER_GAP`, `computeLayout`
   - Types: `Layout`
 - **themes.ts** (42 lines): How each tower theme looks on the tower map: its roof and its boss mark (`THEME_LOOKS`).
   - Exports: `THEME_LOOKS`

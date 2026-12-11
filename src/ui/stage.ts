@@ -22,6 +22,8 @@ export const TOWER_W = 506;
 export const TOWER_H = 664;
 /** Width kept free on the right of the tower for the gate card and legend. */
 export const TOWER_SIDE = 302;
+/** Design pixels kept clear between the tower's grid and the cards on its right. */
+export const TOWER_GAP = 28;
 
 export interface Layout {
   /** Screen pixels per design pixel. */
@@ -74,6 +76,8 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   const towerZoom = zoomStep(Math.min((stageW - TOWER_SIDE - 132) / TOWER_W, (stageH - 80) / TOWER_H));
   // The tower stands a little right of centre in the space left of the cards.
   const free = stageW - TOWER_SIDE;
-  const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 40, free - 12 - TOWER_W * towerZoom));
+  // The roofs and ledges draw a little past the grid: keep TOWER_GAP clear before the cards (playtest round 3: the
+  // Ziggurat's roof touched the gate card while 80 px stood empty on its left).
+  const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 24, free - TOWER_GAP - TOWER_W * towerZoom));
   return { scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
 }

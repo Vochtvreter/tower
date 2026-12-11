@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUD_H, MAX_H, MIN_H, MIN_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_SIDE, TOWER_W, computeLayout } from './stage';
+import { HUD_H, MAX_H, MIN_H, MIN_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout } from './stage';
 
 const WINDOWS: [number, number][] = [
   [900, 600],
@@ -20,7 +20,7 @@ const WINDOWS: [number, number][] = [
 describe('computeLayout', () => {
   it('is the minimum layout at its natural size', () => {
     const l = computeLayout(MIN_W, MIN_H);
-    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, extra: 0, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 80 });
+    expect(l).toMatchObject({ scale: 1, width: MIN_W, height: MIN_H, panel: 520, extra: 0, stageW: 900, stageH: MIN_H - HUD_H, roomZoom: 1, towerZoom: 1, towerLeft: 64 });
   });
 
   it('shrinks the minimum layout to fit a small window', () => {
@@ -60,8 +60,10 @@ describe('computeLayout', () => {
     expect(ROOM_W * l.roomZoom).toBeLessThanOrEqual(l.stageW - 40);
     expect(ROOM_H * l.roomZoom + ROOM_CHROME).toBeLessThanOrEqual(l.stageH);
     // The tower fits between the left edge and the cards on the right.
-    expect(l.towerLeft).toBeGreaterThanOrEqual(40);
-    expect(l.towerLeft + TOWER_W * l.towerZoom).toBeLessThanOrEqual(l.stageW - TOWER_SIDE - 12);
+    expect(l.towerLeft).toBeGreaterThanOrEqual(24);
+    // and leaves its roofs a gap before the cards
+    expect(l.towerLeft + TOWER_W * l.towerZoom).toBeLessThanOrEqual(l.stageW - TOWER_SIDE - TOWER_GAP);
+    expect(TOWER_GAP).toBeGreaterThanOrEqual(24);
     expect(TOWER_H * l.towerZoom + 80).toBeLessThanOrEqual(l.stageH);
     // Zoom moves in quarter steps so borders stay whole pixels.
     expect((l.roomZoom * 4) % 1).toBe(0);
