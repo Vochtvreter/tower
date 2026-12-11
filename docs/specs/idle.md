@@ -58,6 +58,12 @@ often to spend is worth more. Later, upgrades will make the window longer.
   close button and stays until closed (it went by itself after 10 seconds
   while it covered the climber; in the panel's flow it covers nothing, and
   players lost it before they could read it: playtest round 2, ux T8).
+  *Since playtest round 3* it also puts itself away once the player has
+  moved on: on travelling, and when a climb begun after it opened ends at
+  least a minute after it opened, unless the pointer is on it (seven of
+  eight players found it lingering for hours, through boss fights and
+  travel). "+N more" opens the rest of the materials in place, boss drops
+  and rares listed first.
 - **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
   that lengthen it can be added later without touching the earnings.
   *Since 2026-12-09* it is the save's (`awayWindow(save)`) and grows

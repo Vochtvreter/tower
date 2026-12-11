@@ -145,9 +145,10 @@ export function seen() {
 function show(seconds: number, gains: Gains, closed = false) {
   noteBack(seconds, closed, gains);
   const { full, cap } = awayWindow(game.save);
-  ui.away = { id: ++noticeId, seconds, full, cap, ...gains };
+  ui.away = { id: ++noticeId, seconds, full, cap, ...gains, openedAt: Date.now(), runAt: game.save.runCount };
   notify();
 }
+
 
 /** Close the notice of what the time away brought. */
 export function closeAway() {

@@ -121,6 +121,13 @@ export interface AwayNotice {
   best: { towerId: string; floor: number } | null;
   /** Towers cleared for the first time meanwhile. */
   cleared: string[];
+  /** When the card opened (ms since the epoch) and the number of the climb then underway or last: it puts itself away once a climb begun after it ends, a minute or more on (`awayDone`). */
+  openedAt: number;
+  runAt: number;
+  /** The pointer is over it: it stays. */
+  hover?: boolean;
+  /** "+N more" was pressed: every material shows. */
+  allMats?: boolean;
 }
 
 export type Notice =
