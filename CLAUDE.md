@@ -371,7 +371,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
   luck only when the rate is under 1). The player is seen on any input and
-  when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES`, the
+  when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES` from a
+  real absence (the tab hidden or the window unfocused, the game closed or
+  frozen, or earnings faded: a player watching is not greeted), the
   notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought. Time
   the game did not play through (the page closed, or more than `MAX_AWAY`
   between the loop's turns: a frozen tab, a sleeping computer) is paid as

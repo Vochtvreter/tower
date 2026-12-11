@@ -210,7 +210,8 @@ you shop.
   gold and drops alike; new floors still count). Both grow an hour for
   every tower cleared, so with four towers down it is 6 hours and 8. Any
   input, or coming back to the tab, sets the clock back. Back after 10
-  minutes or more, a notice shows what the time away brought, and goes by
+  minutes or more from another tab or window (or from long enough for
+  earnings to fade), a notice shows what the time away brought, and goes by
   itself after 10 seconds. **With the game closed** (or frozen by the
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as

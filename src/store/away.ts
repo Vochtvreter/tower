@@ -3,8 +3,9 @@
  * or the tab shown or hidden), how long the climber has been left alone
  * (`game.away`, which the simulation's earnings read), paying for time the
  * game did not play through (the page closed, or frozen by the browser),
- * and, on coming back after `AWAY_GRACE_MINUTES` or more, a notice of what
- * was earned meanwhile.
+ * and, on coming back after `AWAY_GRACE_MINUTES` or more from a real absence
+ * (the tab hidden or out of focus, the game closed or frozen, or earnings
+ * faded), a notice of what was earned meanwhile.
  */
 
 import { payAbsence } from '../game/absence';
@@ -46,6 +47,12 @@ let lastTurn = Date.now();
 let gapPaid = false;
 /** Whether the time the game was closed before this page loaded is still to be paid. */
 let closedOwed = stampAtLoad !== null;
+/**
+ * Whether the player really left during this absence: the tab hidden, the window out of focus, or a gap the
+ * loop missed. A visible, focused tab with no input still counts as away for earnings (idle.md A4), but its
+ * player may be watching, so the notice waits for one of these, or for earnings to have faded (A5).
+ */
+let left = false;
 let noticeId = 0;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -85,6 +92,7 @@ function settleGap(now: number) {
   if (!pay) return;
   unplayedClimbs += pay.climbs;
   gapPaid = true;
+  left = true;
   saveNow();
 }
 
@@ -117,11 +125,13 @@ export function seen() {
   const now = Date.now();
   settleGap(now);
   const gone = now - presence.seenAt;
-  if (held && gone >= AWAY_GRACE_MINUTES * 60_000) {
+  const faded = gone >= awayWindow(game.save).full * 1000;
+  if (held && gone >= AWAY_GRACE_MINUTES * 60_000 && (left || faded)) {
     const gains = awayGains(held, { ...holding(), runs: game.save.runCount + unplayedClimbs });
     if (gains) show(gone / 1000, gains);
   }
   held = null;
+  left = false;
   unplayedClimbs = 0;
   presence.seenAt = now;
   game.away = 0;
@@ -167,6 +177,11 @@ export function startAwayWatch() {
   document.addEventListener('visibilitychange', () => {
     seen();
     // Hidden, the player has just left: what the climber holds now is what the absence starts from.
-    if (document.hidden) held = holding();
+    if (document.hidden) {
+      held = holding();
+      left = true;
+    }
   });
+  // Another window in front: the player may have gone (the clock keeps counting from the last input).
+  window.addEventListener('blur', () => (left = true));
 }

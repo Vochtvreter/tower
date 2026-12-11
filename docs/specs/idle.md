@@ -46,7 +46,11 @@ often to spend is worth more. Later, upgrades will make the window longer.
   a second screen or a sleeping display is away too.
 - **A5 (Must)** Away less than `AWAY_GRACE_MINUTES` (10) is not idle: no
   notice (owner: otherwise every tab switch would pop one up). Earnings are
-  full then anyway.
+  full then anyway. *Revised 2026-12-11 (playtest round 1: a player who had
+  watched for 13 minutes was welcomed back):* the notice also needs a real
+  absence: the tab hidden, the window out of focus, the game closed or
+  frozen, or away past the full window (earnings faded). A visible, focused
+  tab with no input still counts as away for earnings (A4).
 - **A6 (Must)** Coming back after longer shows a notice that does not block
   play: how long the player was away, the experience, gold and materials
   earned meanwhile, and, if away longer than the full window, that earnings
