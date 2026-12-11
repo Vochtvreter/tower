@@ -830,6 +830,18 @@ progress logs hold the figures. What is open:
   up the time in each and does not count what the other hunts bring
   meanwhile, so it is a little long.
 
+## Touch targets on a phone stay tiny
+
+Playtest round 2 (Pia, ux T14): on a phone the stage is drawn at about a
+quarter size, so buttons are 6 to 8 real pixels. The touch hit areas
+(`styles.css`, "touch screens") grow at most 6 design pixels round a button,
+about 1.6 real pixels there. Raising the cap was tried in thought and left:
+the stat rows' − and + sit 10 design pixels apart, and the rows 8 apart, so
+any larger area makes the later button take taps meant for its neighbour.
+A real fix is a phone layout, which the README leaves out on purpose (the
+owner's call; one player of eight, but every phone player would be her).
+"Play anyway" is now remembered (`settings.playUpright`).
+
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 
 Seen 2026-12-10 on a new game's first fight: the Gloom Slime's figure covers

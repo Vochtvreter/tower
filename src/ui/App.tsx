@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
-import { game, ui, useGame } from '../store';
+import { game, setSetting, settings, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Toast, Tooltip } from './common';
 import { css } from './css';
@@ -38,15 +38,15 @@ export function App() {
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
-  const [sideways, setSideways] = useState(false);
   return (
     <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      {/* A phone held upright shows the game at a quarter size: ask for it sideways (CSS shows this only there; ux T16). */}
-      {!sideways && (
+      {/* A phone held upright shows the game at a quarter size: ask for it sideways (CSS shows this only there; ux T16).
+          "Play anyway" is remembered, and Settings can bring the card back (R2 ux T14). */}
+      {!settings.playUpright && (
         <div class="turn-sideways" role="dialog" aria-label="Turn your phone sideways">
           <span class="turn-phone" aria-hidden="true" />
           <p>Turn your phone sideways: the game is made for a wide screen.</p>
-          <button type="button" class="btn small" data-track="play-upright" onClick={() => setSideways(true)}>
+          <button type="button" class="btn small" data-track="play-upright" onClick={() => setSetting('playUpright', true)}>
             Play anyway
           </button>
         </div>

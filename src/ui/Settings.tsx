@@ -265,6 +265,15 @@ export function SettingsWindow() {
             { value: 'never', label: 'Never' },
           ]}
         />
+        <Choice
+          id="playUpright"
+          title="Phone held upright"
+          hint="On a phone held upright the game is drawn very small, so it asks to be turned sideways first. Play upright skips that card."
+          options={[
+            { value: false, label: 'Ask to turn' },
+            { value: true, label: 'Play upright' },
+          ]}
+        />
         <Usage />
         <Progress />
         <Climber />

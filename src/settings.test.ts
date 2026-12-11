@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, readSettings, viewAfter } from './settings';
 
 describe('settings', () => {
   it('start with sound and music on, music at half volume, the room as the default view, smooth motion and usage data on', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: 'smooth', faceoff: 'first', usage: true });
+    expect(DEFAULT_SETTINGS).toEqual({ sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: 'smooth', faceoff: 'first', usage: true, playUpright: false });
   });
 
   it('start usage data off when the browser asks not to be tracked, unless the player switched it on', () => {
@@ -13,15 +13,15 @@ describe('settings', () => {
   });
 
   it('are read back as stored, and fall back to the defaults for anything missing or odd', () => {
-    const mine = { sound: false, music: false, musicVolume: 20, defaultView: 'tower', motion: 'light', faceoff: 'never', usage: false };
+    const mine = { sound: false, music: false, musicVolume: 20, defaultView: 'tower', motion: 'light', faceoff: 'never', usage: false, playUpright: true };
     expect(readSettings(mine)).toEqual(mine);
-    expect(readSettings({ sound: 'no', music: 1, musicVolume: 'loud', defaultView: 'attic', motion: 'fast', faceoff: 'sometimes', usage: 'yes' })).toEqual(DEFAULT_SETTINGS);
+    expect(readSettings({ sound: 'no', music: 1, musicVolume: 'loud', defaultView: 'attic', motion: 'fast', faceoff: 'sometimes', usage: 'yes', playUpright: 'yes' })).toEqual(DEFAULT_SETTINGS);
     expect(readSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(readSettings('junk')).toEqual(DEFAULT_SETTINGS);
   });
 
   it('keep what an older version stored and add the defaults since to it', () => {
-    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, music: true, musicVolume: 50, defaultView: 'tower', motion: 'smooth', faceoff: 'first', usage: true });
+    expect(readSettings({ sound: false, defaultView: 'tower' })).toEqual({ sound: false, music: true, musicVolume: 50, defaultView: 'tower', motion: 'smooth', faceoff: 'first', usage: true, playUpright: false });
   });
 
   it("start smooth whatever the earlier frameRate setting held", () => {
