@@ -410,3 +410,18 @@ still pass.
   7.8 and 13.4 h; Spellwright 20.9 h, phases at 0.0, 4.4, 7.9, 12.2 h.
   Something new every 12 / 11 minutes at the median, nine in ten under 25
   / 31, longest 34 / 69.
+- 2026-12-11 (playtest round 4, T5): the trophies are weighed by how fast
+  their monsters are hunted (`TROPHY_WEIGHT`, P18). A first guess (the
+  Spire's 3 to 3.5, the Fangs' 2 to 3) took the grind to 25 to 30 hours
+  with the first phase 4 to 7 hours in; at half of it, `node
+  scripts/hunt.cjs --seeds 3`: the boss falls after 24.3 / 23.3 / 25.4 h
+  (Knight) and 22.9 / 21.8 / 22.6 h (Spellwright), was 19.8 / 21.9 / 22.9
+  and 20.9 / 20.6 / 21.3. The Knight's phases at 3.3, 7.6, 12.3 and 15.2 h
+  (was 2.0, 4.1, 7.8, 13.4), the last rung 7 to 9 hours. Something new
+  every 11 to 13 minutes at the median, the longest wait 75 to 94 minutes
+  (was 34 to 92). `scripts/final.cjs --ladder 0.1,3,10,20`: the first k
+  keystones take the same share of the boss as before, within a few
+  points; all five win 85% (Knight) and 60% (Spellwright) of attempts
+  three hours into the hunt (was 98% and 95%: three hours buy fewer ranks
+  now), 100% from ten as before. The tree is the end of the
+  game for now: after the win there is nothing more to buy (the owner).

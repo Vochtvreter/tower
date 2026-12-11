@@ -805,3 +805,36 @@ with S2, not after it.
   5.5 / 7.5, sitdown knight 1.0 / 2.0 / 3.0 / 5.5 / 7.5 (3), sitdown
   spellwright 0.5 / 2.0 / 3.0 / 4.5 / 6.5; marathon and engaged within a
   tenth of a day of before.
+- 2026-12-11 (playtest round 4, balance T1 to T10): a closed tab credits
+  clears and boss drops from all its climbs (T1); spare gold fills the
+  rift three times as fast (T2, `WARP_GOLD` 3); soft gear lines cost what
+  they give (T3, `LineDef.price`); every tower's floor-5 common comes from
+  floor 3 (T4); the Hunt weighs its trophies by how fast they are hunted
+  (T5); a line's first band eases in over three ranks (T6,
+  `FIRST_RANKS`); the Knight's Beacon hits harder (T8); training's eased
+  start is four steps of 3.5 (T10, `TRAIN_EASE` 4). Beating the final
+  boss is the end of the game for now (the owner, T9). `npm run balance`
+  (12 seeds): 0 rules fail; game minutes Knight 113, 208, 320, 566, 898
+  (was 114, 206, 267, 586, 916), Spellwright 102, 169, 310, 518, 796 (was
+  117, 167, 323, 480, 872); on 48 seeds each journey within 1% of before.
+  `node scripts/calendar.cjs`, days to clear I to V (warps), before and
+  after:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 (2) | same (2) |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.4 (2) | 0.0 / 0.1 / 0.4 / 1.0 / 1.4 (3) |
+  | engaged | knight | 0.2 / 0.5 / 1.0 / 1.5 / 2.3 (3) | 0.2 / 0.5 / 1.0 / 1.5 / 2.4 (4) |
+  | engaged | spellwright | 0.2 / 0.5 / 1.0 / 1.5 / 2.3 (3) | 0.2 / 0.5 / 1.0 / 1.5 / 2.2 (4) |
+  | casual | knight | 0.5 / 1.5 / 2.0 / 3.5 / 4.5 (4) | 0.5 / 1.5 / 2.5 / 3.8 / 5.3 (4) |
+  | casual | spellwright | 0.5 / 1.5 / 2.5 / 3.5 / 4.8 (4) | same (4) |
+  | evening | knight | 1.0 / 2.0 / 4.0 / 6.5 / 8.5 (3) | 1.0 / 2.5 / 3.5 / 6.5 / 9.5 (3) |
+  | evening | spellwright | 1.0 / 2.0 / 4.0 / 5.5 / 8.0 (3) | same (3) |
+  | sitdown | knight | 0.0 / 2.0 / 3.0 / 5.0 / 7.5 (3) | 0.0 / 2.0 / 3.0 / 5.0 / 7.0 (2) |
+  | sitdown | spellwright | 0.0 / 2.0 / 3.0 / 5.0 / 7.0 (3) | 0.0 / 1.0 / 3.0 / 4.5 / 7.0 (3) |
+
+  The Knight's Beacon no longer falls in one away for the casual Knight,
+  as meant; his Needle on the calendar is longer too (`ISSUES.md`). The
+  grind from the Needle to the final boss (`scripts/hunt.cjs --seeds 3`):
+  Knight 24.3 / 23.3 / 25.4 h, Spellwright 22.9 / 21.8 / 22.6 h (was 19.8
+  / 21.9 / 22.9 and 20.9 / 20.6 / 21.3).

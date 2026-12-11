@@ -844,10 +844,11 @@ Built 2026-12-10 from `docs/specs/perks.md` and `final-boss.md`; their
 progress logs hold the figures. What is open:
 
 - **The last stretch of the grind is thin.** `node scripts/hunt.cjs
-  --seeds 3`: the boss falls after 20 to 24 game hours, and the wait
-  between things to buy or reach is 11 to 13 minutes at the median, but a
-  fifth to a quarter of the waits are over 20 minutes and the longest are
-  85 to 117. They fall between hours 14 and 23, when the tree's ranks are
+  --seeds 3` (round 4, with `TROPHY_WEIGHT`): the boss falls after 22 to
+  25 game hours, and the wait between things to buy or reach is 11 to 13
+  minutes at the median, but a quarter of the waits are over 20 minutes
+  and the longest are 75 to 94. The last phase still takes 7 to 9 hours
+  against about 3 to 5 for the others. They fall between hours 14 and 23, when the tree's ranks are
   mostly bought and the bot hunts the Needle's warden for the 20 Star
   Seals Stillness takes. Flat keystone prices and a bot working on two
   perks at once were tried: the keystones then came out of order and the
@@ -859,8 +860,8 @@ progress logs hold the figures. What is open:
   35%): her wards soak the poison, and her freezes hold the blows that
   make a phase's pressure grow. Fully geared with the whole tree she wins
   without Unshaken, Clean Blood or Rending Light (the Knight without
-  Unshaken, and 15% without Clean Blood); `TOLL_SHOCK` at 0.02 or 0.03
-  moved none of it. With the keystones in order the classes are within
+  Unshaken, and 5% without Clean Blood since round 4; it was 15%);
+  `TOLL_SHOCK` at 0.02 or 0.03 moved none of it. With the keystones in order the classes are within
   ten points.
 - **A climber fresh from the Needle** lasts into the Toll for 5% (Knight)
   or 18% (Spellwright) of its health. The aim was 10 to 15% for both.
@@ -1016,19 +1017,7 @@ Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
   12 seeds; none now): his Beacon band is bigger (2.66, for the bigger
   Fangs band's growth). Check it on 96 seeds before calling it fixed (see
   "The Knight's best floor waits on a lucky climb").
-- **The Knight's Beacon is under 1.4 times his Fangs** (267 against 206
-  minutes): his Fangs is longer since the Spire's boss farm pays the
-  left-behind rate, and his Beacon shorter with its bigger band.
-- **Her Beacon is 15% longer on the report's 12 seeds** (7% on 48), and
-  her Ziggurat is at the bottom of its target (8.0 game hours).
-- **The Ziggurat's boss farms are just over the hour** (61 and 62 minutes,
-  line 60): the farm pays less now, and the climb is slower to kill.
-- **The Hunt's trophies are lumpy by tower**: the Ziggurat's share of the
-  tree takes about 13 hours of hunting there (139 Ashen Masks, most of them
-  for Unweighed's heap), the other towers' 0.5 to 2. Spare trophies now
-  feed the rift (B6), but the tree's shape was not changed (B6 option 3).
-- **The Blood Moon marks (B9)** are left for the owner; the Blood Moon tip
-  no longer says "still to come".
+- **Her Beacon is 15% longer on the report's 12 seeds** (7% on 48).
 - **Casual players take longer from the Beacon on** (`scripts/calendar.cjs`):
   a few check-ins a day clear the Needle in 5.0 / 4.8 days (was 4.0 / 4.0),
   the engaged player in 2.4 / 2.3 (was 2.2 / 2.1); the marathon and
@@ -1038,6 +1027,50 @@ Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
   skip Stillness), Spellwright 20.9 h (was 23.0), something new about every
   12 minutes for both (`scripts/hunt.cjs`, seed 1).
 
+
+## After playtest round 4's balance stream: what moved and what is left
+
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round (`before.json`, before T1): 0 failed rules, 12 to look at (22
+before). Game minutes: Knight 113, 208, 320, 566, 898 (was 114, 206, 267,
+586, 916); Spellwright 102, 169, 310, 518, 796 (was 117, 167, 323, 480,
+872). Gone: the Knight's Beacon under 1.4x his Fangs, the Ziggurat's
+boss farms over the hour, her Ziggurat under 8 game hours. On 48 seeds
+(`scripts/tune.cjs run`, with T3 to T10 against before them) each class's
+whole journey is within 1%, the Knight's Beacon +24%, his Ziggurat -7%,
+her Spire -7%. Beating the final boss is the end of the game for now (the
+owner, round 4 T9): nothing to spend after the win is planned, so the
+gold and experience a winner holds have no use, by decision. Left open:
+
+- **Levels still carry five tower/class cells** (65% line: the Knight's
+  Beacon 79% and Ziggurat 75%, her Fangs 71%, Beacon 70%, Ziggurat 67%),
+  and seven checkpoints still say the even point split is within a room
+  of the best (see "Levels carry most of the middle towers" and "An even
+  split of stat points is always close to the best one").
+- **The Knight's Mending is still the weakest line at the Needle**: a
+  whole band is worth 0.2% of depth per 100k gold against Padding's 1.1%,
+  at a price weight of 0.6 (round 4 T3 asked for a third of Padding's). A
+  bigger Mending changed nothing there; regeneration does little against
+  the Needle's blows. Point (0.5%) is next.
+- **The hunt has longer quiet stretches**: with the trophy weights (T5)
+  the longest wait between things bought or reached is 75 to 94 minutes
+  (it was 34 to 92), a quarter of the waits over 20 minutes as before
+  (`scripts/hunt.cjs --seeds 3`).
+- **The casual and evening Knights are slower on the calendar**: a few
+  check-ins a day clear the Needle in 5.3 days (was 4.5), one evening a
+  day in 9.5 (was 8.5); the Spellwright, the marathon, the engaged (2.4 /
+  2.2) and the one-sitting players are within half a day
+  (`scripts/calendar.cjs`, 2 seeds). The Knight's longer Beacon (T8) and
+  his Needle carry it; the 48-seed journeys are within 1%, so part of it
+  is luck in the away windows.
+- **A fully geared Spellwright with the whole tree still wins without
+  Rending Light or Clean Blood** (100%, and without Unshaken), as before
+  this round (`scripts/final.cjs`, measured again on the commit before
+  it: the same). The Knight needs every keystone but Unshaken (without
+  Clean Blood 5%, was 15%). See "The Hunt and the final boss".
+- **`TRAIN_EASE` 5** (steps of 3.0) played the same as 4 on 48 seeds but
+  took one pacing-test seed's Beacon to 464 minutes (the pin is 420); it
+  is 4 (steps of 3.5).
 
 ## Meditation calls a clear gain near a tower's top "no significant impact" (playtest round 4, ux T3)
 
