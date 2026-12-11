@@ -63,7 +63,11 @@ often to spend is worth more. Later, upgrades will make the window longer.
   least a minute after it opened, unless the pointer is on it (seven of
   eight players found it lingering for hours, through boss fights and
   travel). "+N more" opens the rest of the materials in place, boss drops
-  and rares listed first.
+  and rares listed first. While it is up after time away played climbs, the
+  gate (room and map) says what those climbs did ("While away · 84 climbs ·
+  reached floor 11") in place of the climb the game closed on. A first clear
+  shown at its gate holds the countdown only while the player was seen in
+  the last 20 seconds; a tab left alone still farms on.
 - **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
   that lengthen it can be added later without touching the earnings.
   *Since 2026-12-09* it is the save's (`awayWindow(save)`) and grows

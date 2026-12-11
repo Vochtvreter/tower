@@ -13,7 +13,7 @@ import { clock, compact } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, BossButton, ClearNews, ClimbButton, HuntRow, MeditateButton, clearShown, resultLine, resultTitle } from '../gate';
+import { AutoClimbRow, BossButton, ClearNews, awayNews, ClimbButton, HuntRow, MeditateButton, clearShown, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -25,6 +25,9 @@ export function GateNews() {
   const news = clearShown();
   // A clear's own words come first; a milestone reached on the same climb follows, smaller (ux T4).
   const milestone = ui.milestones[0];
+  // Back from time away that played climbs, the gate says what they did, not the climb the game closed on.
+  const away = awayNews(r);
+  if (away) return <AwayGate news={away} />;
   const tally = r?.final ? `Attempt ${hero(game).towers[r.towerId]?.attempts ?? 1}` : `Climb ${r?.runNumber ?? 0}`;
   const line = r ? (r.outcome === 'cleared' || !milestone ? resultLine(r) : milestone.title) : tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`;
   return (
@@ -75,10 +78,47 @@ export function GateNews() {
           <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
             <Sprite name={first.icon} size={16} />
             <span>{first.text}</span>
-            {todo.length > 1 && <em>+{todo.length - 1}</em>}
+            {/* The other chores, in words: "+2" read as two more levels (playtest round 3). */}
+            {todo.length > 1 && (
+              <em {...tipProps(`${todo.length - 1} more`, todo.slice(1).map((t) => t.text).join(' · '))}>+{todo.length - 1} more</em>
+            )}
             <i aria-hidden="true">›</i>
           </button>
         )
+      )}
+    </div>
+  );
+}
+
+/** The gate's news after time away played climbs (`awayNews`). */
+function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
+  const todo = chores();
+  const first = todo[0];
+  return (
+    <div class="climb-feed gate-news">
+      <div class="feed-tally">
+        <span class="pix12 muted">While away</span>
+        <span>
+          <Sprite name="coin" size={16} />
+          <b style={css({ color: '#ffe9a8' })}>+{compact(news.gold)}</b>
+        </span>
+        <span>
+          <Sprite name="star" size={16} />
+          <b style={css({ color: '#c9f7a8' })}>+{compact(news.xp)}</b>
+        </span>
+      </div>
+      <div class={`gate-news-title ${news.best ? 'best' : ''}`}>
+        {news.title}
+        {news.best && <span> · new best</span>}
+      </div>
+      <div class="feed-line">{news.line}</div>
+      {first && (
+        <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
+          <Sprite name={first.icon} size={16} />
+          <span>{first.text}</span>
+          {todo.length > 1 && <em>+{todo.length - 1} more</em>}
+          <i aria-hidden="true">›</i>
+        </button>
       )}
     </div>
   );

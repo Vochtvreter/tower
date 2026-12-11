@@ -20,6 +20,28 @@ export function resultTitle(r: RunResult): string {
   return r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
 }
 
+/**
+ * What the gate shows in place of the last climb after time away played climbs (playtest round 3: it showed the
+ * climb the game closed on, "Climb 146 · Reached floor 2 · new best", beside "New best: floor 11"): how many,
+ * what they brought, and the best they reached here. Null once a climb begun since has ended, or with no card.
+ */
+export function awayNews(r: RunResult | null | undefined): { climbs: number; gold: number; xp: number; title: string; best: boolean; line: string } | null {
+  const a = ui.away;
+  const run = game.run;
+  if (!a || !run || a.climbs <= 0 || (r && r.runNumber > a.runAt)) return null;
+  const best = a.best?.towerId === run.towerId ? a.best.floor : 0;
+  const last = [...game.save.climbs].reverse().find((x) => x.towerId === run.towerId && x.classId === hero(game).classId);
+  const many = `${a.climbs} climb${a.climbs === 1 ? '' : 's'} while away`;
+  return {
+    climbs: a.climbs,
+    gold: a.gold,
+    xp: a.xp,
+    title: best ? `Reached floor ${best}` : many,
+    best: !!best,
+    line: `${best ? `${many}. ` : ''}${last ? (last.outcome === 'cleared' ? 'The last cleared the tower.' : `The last reached floor ${last.floor}.`) : ''}`.trim() || many,
+  };
+}
+
 /** How the climb ended, in a sentence. A fall is the normal end of a climb, so it is said plainly. */
 export function resultLine(r: RunResult): string {
   const tower = TOWERS[r.towerId] ?? TOWERS[game.run!.towerId];
@@ -34,7 +56,7 @@ export function resultLine(r: RunResult): string {
     const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt${way}.`;
     return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
   }
-  if (r.left) return r.outcome === 'retreated' ? `The game closed in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}: that climb ended there, and what it earned is kept.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
+  if (r.left) return r.outcome === 'retreated' ? `The game closed here, in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}; what it earned is kept.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
   if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
   return 'You walked back to the gate.';
@@ -171,7 +193,8 @@ export function clearShown(): string | null {
 /**
  * After a tower's first clear the gate shows it until the player has seen it (`Character.newClear`), so the moment
  * is not missed however many climbs auto-climb has made since: what opened, a way there, and OK, which puts it away.
- * It holds nothing up. Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
+ * It holds nothing up for a tab left alone; a player seen in the last 20 seconds holds the gate's countdown with it
+ * (store/loop.ts). Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
  * from time away) the panel shows it (`PanelClear`), so a clear made while the player looked elsewhere waits for them.
  */
 export function ClearNews({ small = false, id = clearShown(), panel = false }: { small?: boolean; id?: string | null; panel?: boolean }) {

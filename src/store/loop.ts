@@ -25,6 +25,9 @@ import { checkTip, watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway } from './away';
 
+/** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
+const PRESENT_SECONDS = 20;
+
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
 const CATCH_UP_AFTER = 1;
@@ -74,6 +77,9 @@ function advance() {
   if (settleSpeed(game.save, hero(game))) notify();
   // The player is busy in Settings or the Upgrades window: the gate's countdown waits for them.
   if (ui.settingsOpen || ui.upgrades) touchGate(game);
+  // A first clear shown at its gate waits for a player who is there to answer it (playtest round 3: the countdown
+  // started a climb under the Stay / Travel card). A tab left alone farms on, as the owner wants (f2e96ae).
+  if (game.run.phase === 'gate' && hero(game).newClear === game.run.towerId && (game.away ?? 0) < PRESENT_SECONDS) touchGate(game);
   acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.

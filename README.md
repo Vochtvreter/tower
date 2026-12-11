@@ -268,13 +268,15 @@ you shop.
   before the next climb, Climb again, Meditate and auto-climb), so the camera
   stays where the player put it from one climb to the next. With auto-climb
   on, the gate counts down to the next climb after every climb, and also
-  when the game is opened again (the climb it closed on ends where it stood
-  and shows as the last climb) or the climber arrives at another tower;
-  only a climber's very first climb waits for the player. A tower's first
-  clear holds nothing up (auto-climb farms on), but both gate views and the
-  welcome-back card show it, with what it opened and a way there, until the
-  player puts it away or travels. Travelling
-  mid-climb asks first, and the climb ends where it stood.
+  when the game is opened again (the climb it closed on ends where it stood;
+  when time away played climbs, the gate says what they did) or the climber
+  arrives at another tower; only a climber's very first climb waits for the
+  player. A tower's first clear holds nothing up for a tab left alone
+  (auto-climb farms on), but its gate's countdown waits while a player who
+  was seen in the last 20 seconds has the clear in front of them; both gate
+  views and the welcome-back card show it, with what it opened and a way
+  there, until the player puts it away or travels. Travelling asks first in
+  words (mid-climb the climb ends where it stood).
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two

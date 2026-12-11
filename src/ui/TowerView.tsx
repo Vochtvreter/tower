@@ -22,7 +22,7 @@ import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { AutoClimbRow, BossButton, ClimbButton, ClearNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -575,6 +575,23 @@ function FocusFoeBar() {
 }
 
 /** Shown while the climber waits at the gate: last climb's results and the start button. */
+/** The map's gate card after time away played climbs, as the room's gate says it (`awayNews`). */
+function AwayBody({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
+  return (
+    <>
+      <span class="pix12 muted">While away</span>
+      <span class={`gate-title ${news.best ? 'best' : ''}`}>{news.title}</span>
+      {news.best && (
+        <span class="new-best">
+          <Sprite name="pennant" size={16} />
+          New best
+        </span>
+      )}
+      <span class="soft">{news.line}</span>
+    </>
+  );
+}
+
 function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
@@ -587,7 +604,9 @@ function GateCard() {
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
       <div class="gate-body">
-        {r ? (
+        {awayNews(r) ? (
+          <AwayBody news={awayNews(r)!} />
+        ) : r ? (
           // The countdown below moves every frame; what the last climb brought does not.
           <Keep deps={[r, saveShown(), ui.milestones, changeCount()]}>
             <ResultBody r={r} />
