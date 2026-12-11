@@ -186,9 +186,6 @@ function Climber() {
   );
 }
 
-/** A touch screen: the phone's own settings show only there. */
-const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
   return (
@@ -266,18 +263,6 @@ export function SettingsWindow() {
             { value: 'never', label: 'Never' },
           ]}
         />
-        {/* Only on a touch screen: on a desktop it was a row that answered nothing (and Settings did not fit 720 px). */}
-        {coarse() && (
-        <Choice
-          id="playUpright"
-          title="Phone held upright"
-          hint="On a phone held upright the game is drawn very small, so it asks to be turned sideways first. Play upright skips that card."
-          options={[
-            { value: false, label: 'Ask to turn' },
-            { value: true, label: 'Play upright' },
-          ]}
-        />
-        )}
         <Usage />
         <Progress />
         <Climber />

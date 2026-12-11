@@ -262,6 +262,9 @@ function Ask({ title, text }: { title: string; text: string }) {
 }
 
 /** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
+/** Held upright, how far down the answer starts: the scene shows as a band across the top. */
+const PORTRAIT_BAND = 150;
+
 function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);
@@ -275,8 +278,9 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
     const t0 = performance.now();
     return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current));
   }, [classId]);
-  const { width, height } = ui.layout;
-  const s = Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
+  const { width, height, portrait } = ui.layout;
+  // Wide, the scene covers the screen in whole steps; held upright, it is a band across the top (PORTRAIT_BAND).
+  const s = portrait ? width / ART_W : Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
   return (
     <canvas
       ref={ref}
@@ -288,7 +292,7 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
         width: ART_W * s,
         height: ART_H * s,
         left: Math.round((width - ART_W * s) / 2),
-        top: height - ART_H * s,
+        top: portrait ? 0 : height - ART_H * s,
       })}
     />
   );
@@ -914,8 +918,11 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const maxGain = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.gain));
   const bestWorth = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.worth));
   const anyBetter = live.some((r) => r.better);
-  const listW = Math.min(1250, width - 100);
-  const bar = listW >= 1150 ? 170 : 110;
+  const portrait = ui.layout.portrait;
+  // Held upright the list is the screen's width, under the scene's band (its rows take two lines: styles.css).
+  const listW = portrait ? width - 16 : Math.min(1250, width - 100);
+  const bar = portrait ? 64 : listW >= 1150 ? 170 : 110;
+  const top = portrait ? PORTRAIT_BAND : 24;
   const share = (v: number) => Math.max(0, Math.min(1, v / maxGain)) * bar;
   const goalName = goalWords(goal).name;
   /** A gain as a share of the climber now: +25%. */
@@ -933,7 +940,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   return (
     <>
       <div class="med-veil deep" />
-      <div class="med-answer" style={css({ left: Math.round((width - listW) / 2), top: 24, width: listW, height: height - 40 })}>
+      <div class="med-answer" style={css({ left: Math.round((width - listW) / 2), top, width: listW, height: height - 16 - top })}>
         <div class="med-top">
           <span class="med-head-small">{view === 'list' ? head : kept ? `${view === 'path' ? 'Your path' : 'The tree'} · ${minutesAgo(kept.at)} · ${goalName}` : head}</span>
           <span class="med-where">
@@ -1103,7 +1110,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             ) : view === 'path' && pathShown ? (
               <PathView on={pathShown} kept={k!} goal={goal} width={listW} stale={stale} />
             ) : view === 'tree' ? (
-              <TreeView tree={plan} kept={k!} goal={goal} width={listW} height={height - 40 - 236} />
+              <TreeView tree={plan} kept={k!} goal={goal} width={listW} height={height - 16 - top - 236} />
             ) : null}
             <div class="med-foot">
               <span class="med-dim">

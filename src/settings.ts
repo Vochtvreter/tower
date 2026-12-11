@@ -33,14 +33,12 @@ export interface Settings {
   faceoff: FaceoffPlays;
   /** Record how the UI is used (src/usage.ts): kept in this browser, and sent if the build names a collector. */
   usage: boolean;
-  /** On a phone held upright, play without the card that asks to turn it sideways ("Play anyway", remembered: R2 ux T14). */
-  playUpright: boolean;
 }
 
 /** How much of the face-off plays before an attempt on the final boss. */
 export type FaceoffPlays = 'always' | 'first' | 'never';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, faceoff: 'first', usage: true, playUpright: false };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, faceoff: 'first', usage: true };
 
 /**
  * Read stored settings, falling back to the default for anything missing or odd.
@@ -57,7 +55,6 @@ export function readSettings(raw: unknown, optOut = false): Settings {
     motion: typeof got.motion === 'string' && got.motion in MOTION_FPS ? (got.motion as Motion) : DEFAULT_SETTINGS.motion,
     faceoff: got.faceoff === 'always' || got.faceoff === 'first' || got.faceoff === 'never' ? got.faceoff : DEFAULT_SETTINGS.faceoff,
     usage: typeof got.usage === 'boolean' ? got.usage : DEFAULT_SETTINGS.usage && !optOut,
-    playUpright: typeof got.playUpright === 'boolean' ? got.playUpright : DEFAULT_SETTINGS.playUpright,
   };
 }
 

@@ -1686,17 +1686,190 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .boss-dot { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ff5f9a; box-shadow: 0 0 0 2px #1a1426; }
 
 /* ---------------------------------------------------------------- touch screens (ux T16) */
-/* A phone held upright: ask for it sideways. Nothing else changes; a phone layout is left out on purpose (README). */
-.turn-sideways { display: none; }
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {
-  .turn-sideways { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px; background: var(--night); color: var(--text); text-align: center; font-family: var(--body); font-size: 20px; line-height: 1.3; }
-  .turn-sideways p { margin: 0; max-width: 300px; }
-  .turn-phone { width: 44px; height: 72px; border: 4px solid var(--amber); border-radius: 6px; animation: turnPhone 2.4s ease-in-out infinite; }
-}
-@keyframes turnPhone { 0%, 30% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
 /* Small buttons get a bigger, invisible hit area on a touch screen: up to 6 design pixels round them, less where the scale already makes them big. */
 @media (pointer: coarse) {
   .upg-btn, .seg button { position: relative; }
   .upg-btn::after, .seg button::after, .btn.small:not(.todo)::after { content: ''; position: absolute; inset: calc(-1 * clamp(0px, (44px / var(--scale, 1) - 32px) / 2, 6px)); }
 }
 
+
+/* ------------------------------------------------------------------
+   A phone held upright (stage.ts, `portrait`): one column 440 design pixels
+   wide, scaled to the phone's width. The top bar, then the stage (the room at
+   half size, or the tower map) at a fixed height, then the panel, which
+   scrolls. Everything here is under `.portrait`, so the wide layouts never
+   see it. Buttons are at least 44 CSS pixels tall where they are pressed
+   often (at 390 wide a design pixel is 0.89 CSS px, so 50 design px).
+   ------------------------------------------------------------------ */
+.portrait .main-body { flex-direction: column; overflow: hidden auto; overflow-x: clip; }
+.portrait .stage { flex: none; height: var(--stage-h); }
+.portrait .panel { width: auto; flex: none; border-left: 0; border-top: 4px solid var(--ink); }
+/* The top bar: the gold, the speed, Towers and the cog; the tower's name is on the room's plate and the gate. */
+.portrait .hud { height: 50px; padding: 0 8px; gap: 6px; }
+.portrait .hud-logo, .portrait .hud-title { display: none; }
+.portrait .hud-right { flex: 1; gap: 6px; justify-content: flex-end; }
+.portrait .hud-gold { margin-right: auto; padding: 0 8px; font-size: 14px; gap: 6px; }
+.portrait .hud-retreat { margin-right: 0; }
+.portrait .hud .btn.small, .portrait .speed-rift, .portrait .speed-ready, .portrait .speed-left { height: 40px; }
+.portrait .speed-rift { padding: 0 8px; gap: 6px; }
+.portrait .speed-gauge { width: 34px; }
+.portrait .speed .seg button { height: 36px; min-width: 34px; padding: 0 5px; }
+.portrait .speed-left { min-width: 76px; font-size: 16px; }
+/* The room: its plate, the scene at half size, then its readouts in two rows (the bar, then the feed and the minimap). */
+.portrait .room-view { align-items: flex-start; padding-top: 6px; }
+/* The board fills the stage, so the readouts under the scene take what is left: more feed while climbing, the gate's news at the gate. */
+.portrait .room-board { height: calc(var(--stage-h) - 12px); }
+/* The scene is drawn at half size: its name plates are drawn larger than the scene, so their words stay readable. */
+.portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(1.8); transform-origin: 50% 100%; }
+.portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.7); }
+.portrait .room-view::after { display: none; }
+.portrait .room-board { gap: 6px; }
+.portrait .room-plate { height: 58px; }
+.portrait .room-title { gap: 10px; }
+.portrait .room-title .pix16b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.portrait .room-steps i { width: 12px; }
+.portrait .room-steps b { font-size: 16px; white-space: nowrap; }
+.portrait .enemy-pips { min-height: 30px; font-size: 17px; }
+.portrait .pip { width: 30px; height: 30px; }
+.portrait .camera { top: 38px; right: 8px; padding: 2px; }
+.portrait .camera button { height: 30px; padding: 0 10px; font-size: 11px; }
+.portrait .room-hud { flex: 1; min-height: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+.portrait .room-hud > .action-bar { grid-column: 1 / 3; grid-row: 1; width: auto; padding: 8px 10px; }
+.portrait .room-hud > .climb-feed { grid-row: 2; padding: 8px 10px; font-size: 17px; gap: 3px; }
+.portrait .room-hud > .minimap { grid-row: 2; width: auto; padding: 8px 0; }
+.portrait .minimap span { left: 6px; }
+.portrait .feed-tally { padding-bottom: 5px; gap: 10px; }
+.portrait .gate-bar { gap: 6px; }
+.portrait .gate-bar .climb-btn { flex: none; height: 52px; }
+.portrait .gate-bar-row { gap: 8px; }
+.portrait .gate-bar-row .btn { height: 44px; padding: 0 10px; }
+.portrait .gate-bar-row .auto-row { flex: 1; min-width: 0; font-size: 16px; }
+/* The tower map: the tower alone, centred; the room's plate and gate bar are a tap away (Room). */
+.portrait .floor-plate { left: 12px; top: 8px; gap: 5px; }
+.portrait .floor-plate .pix18 { font-size: 14px; }
+.portrait .floor-pips div { width: 10px; height: 8px; }
+.portrait .tower-view .gate-card, .portrait .tower-view .focus-card { display: none; }
+.portrait .legend-wrap { left: auto; right: 8px; top: 80px; bottom: auto; }
+/* The panel: what is pressed most comes first (the forecast and Upgrades, the welcome and clear cards), then the climber and the chart. */
+.portrait .panel { padding: 10px 10px 16px; gap: 8px; }
+.portrait .panel > .build-bar { order: -2; }
+.portrait .panel > .away-notice, .portrait .panel > .clear-news { order: -1; }
+.portrait .bb-plan { width: 140px; }
+.portrait .bb-btn { height: 50px; font-size: 13px; }
+.portrait .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portrait .block.progress { flex: none; height: 400px; }
+/* The Upgrades window: the header wraps (purse and Close, then the climb's strip), the systems are tabs along the top with
+   the forecast and Meditate under them, and each page is one column that scrolls. */
+.portrait .upg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+.portrait .upg-head { flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; }
+.portrait .upg-head h1 { display: none; }
+.portrait .upg-live { order: 5; flex: 1 1 100%; gap: 8px; padding: 4px 8px; }
+.portrait .upg-live-room { flex: 1; min-width: 0; }
+.portrait .upg-live > .dim { display: none; }
+.portrait .upg-live-bar { width: 54px; }
+.portrait .upg-clear { order: 4; flex: 1 1 100%; min-height: 44px; }
+.portrait .upg-purse { margin-left: 0; gap: 14px; font-size: 20px; }
+.portrait .upg-head > .upg-btn { margin-left: auto; min-height: 50px; padding: 0 16px; font-size: 12px; }
+.portrait .upg-nav { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 0 6px; border-right: 0; border-bottom: 2px solid var(--panel-2); }
+.portrait .upg-navbtn { width: auto; flex: 1 1 18%; min-width: 0; min-height: 66px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
+.portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
+.portrait .upg-navname { flex: none; max-width: 100%; font-size: 10px; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait .upg-ico > i:first-child { transform: scale(.8); }
+.portrait .upg-fc { flex: 1 1 55%; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
+.portrait .upg-btn.upg-med { margin: 6px 8px 0 0; }
+.portrait .upg-main { padding: 10px 8px 28px; overflow: hidden auto; overflow-x: clip; }
+.portrait .upg-main > * { height: auto; }
+/* Buttons a thumb presses: 54 design pixels, 44 CSS pixels on a 360 wide phone. */
+.portrait .upg-btn { min-height: 54px; padding: 0 14px; font-size: 12px; letter-spacing: 1px; }
+.portrait .upg-btn.sq { width: 54px; height: 54px; font-size: 24px; }
+.portrait .upg-btn.small { min-height: 48px; font-size: 11px; }
+.portrait .upg-card { padding: 10px; }
+/* Character: the level and the points, then the figure at a smaller size. */
+.portrait .upg-char { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .upg-well.upg-stat { gap: 8px; padding: 6px 8px; }
+.portrait .upg-statname { min-width: 0; }
+.portrait .upg-statname .dim { white-space: normal; }
+.portrait .upg-card.upg-figurecard { height: 300px; flex: none; }
+.portrait .upg-figure-big { transform: scale(.55); transform-origin: 50% 100%; }
+/* Skills: the list, then the chosen skill. */
+.portrait .upg-skills { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .upg-skrow { padding: 4px 6px 4px 0; }
+.portrait .upg-skpick { min-height: 54px; padding: 2px 8px; }
+.portrait .upg-two { grid-template-columns: minmax(0, 1fr); }
+.portrait .upg .row.upg-alts { flex-direction: column; }
+/* Gear: the piece's lines first, its figure and looks under them. */
+.portrait .upg .row.upg-tabs { flex-wrap: wrap; }
+.portrait .upg-tab { flex: 1 1 auto; min-height: 50px; justify-content: center; padding: 6px 8px; font-size: 10px; letter-spacing: 1px; }
+.portrait .upg-one { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .upg-one > .upg-col { order: -1; overflow: visible; }
+.portrait .upg-one > .upg-card .upg-stage { height: 240px; flex: none; }
+.portrait .upg-looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portrait .upg-card.upg-uses { height: auto; }
+.portrait .upg-usesrow { flex-wrap: wrap; }
+.portrait .upg-matc { flex: 1 1 40%; }
+.portrait .upg-card.upg-tier { flex-wrap: wrap; }
+.portrait .upg-bag { grid-template-columns: minmax(0, 1fr); }
+/* Timewarp: the scene as a band at the top, what can be done under it. */
+.portrait .upg-main > .tw { position: relative; inset: auto; display: flex; flex-direction: column; gap: 10px; overflow: visible; background: none; }
+.portrait .tw-scene { position: relative; inset: auto; height: auto; aspect-ratio: 355 / 200; object-position: 50% 50%; }
+.portrait .tw-panels { position: relative; left: auto; bottom: auto; width: auto; max-height: none; }
+.portrait .tw-crave { grid-template-columns: 40px minmax(0, 1fr) 42px 86px; }
+/* Meditation: the scene is a band across the top (Meditation.tsx, SceneCanvas); the goals, the weighing and the answer
+   are a column under it. The answer's rows take two lines: what and Show, then impact, wait and value. */
+.portrait .med-haze { background: linear-gradient(180deg, rgba(9, 8, 18, 0) 140px, rgba(9, 8, 18, .94) 250px); }
+.portrait .med-name { left: 14px; top: 14px; gap: 6px; }
+.portrait .med-choices { left: 10px; right: 10px; top: 236px; width: auto; transform: none; }
+.portrait .med-goal { height: 84px; padding: 0 12px; gap: 2px 12px; }
+.portrait .med-goal b { font-size: 26px; }
+.portrait .med-goal small { white-space: normal; font-size: 17px; line-height: 1.05; }
+.portrait .med-veil.deep { background: linear-gradient(180deg, rgba(7, 6, 13, .35) 0, rgba(7, 6, 13, .9) 150px); }
+.portrait .med-left { display: none; }
+.portrait .med-thought { left: 8px; right: 8px; top: 20px; width: auto; margin: 0; gap: 10px; }
+.portrait .med-thought::before { inset: -20px -8px -30px; }
+.portrait .med-thought .med-big { font-size: 30px; max-width: 100%; }
+.portrait .med-question { font-size: 22px; }
+.portrait .med-glyphs { gap: 14px; flex-wrap: wrap; }
+.portrait .med-glyphs > div { gap: 8px; }
+.portrait .med-right { left: 24px; right: 10px; top: 330px; width: auto; }
+.portrait .med-wrow { grid-template-columns: 22px 110px 80px minmax(0, 1fr); }
+.portrait .med-stages { gap: 8px; padding: 10px 8px 12px; }
+.portrait .med-stage-row { gap: 12px; flex-wrap: wrap; justify-content: center; }
+.portrait .med-progress { width: 90%; }
+.portrait .med-state { width: auto; left: 12px; right: 12px; transform: translateY(-60%); }
+.portrait .med-state .big { font-size: 36px; }
+.portrait .med-where { font-size: 26px; }
+.portrait .med-since { font-size: 17px; }
+.portrait .med-towers > span { width: auto; flex: 1; min-width: 0; }
+.portrait .med-towers small { font-size: 14px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.portrait .med-tools { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 0; }
+.portrait .med-sorts { flex-wrap: wrap; gap: 4px; }
+.portrait .med-sort { height: 50px; padding: 0 10px; gap: 6px; font-size: 19px; }
+.portrait .med-shows { justify-content: flex-start; }
+.portrait .med-shows .med-chip { height: 48px; font-size: 18px; }
+.portrait .med-lrow { grid-template-columns: 20px 28px minmax(0, 1fr) 82px 62px; grid-template-rows: auto auto; gap: 4px 8px; height: auto; min-height: 72px; padding: 8px 4px; }
+.portrait .med-lrow > .n { grid-row: 1 / 3; }
+.portrait .med-lrow > :nth-child(2) { grid-row: 1 / 3; }
+.portrait .med-lrow > .what { grid-column: 3 / 5; grid-row: 1; white-space: normal; }
+.portrait .med-lrow > .med-act { grid-column: 5; grid-row: 1; padding: 12px 6px; }
+.portrait .med-lrow > .med-imp { grid-column: 3; grid-row: 2; gap: 6px; }
+.portrait .med-lrow > .med-wait { grid-column: 4; grid-row: 2; font-size: 17px; gap: 6px; }
+.portrait .med-lrow > .med-val { grid-column: 5; grid-row: 2; gap: 4px; }
+.portrait .med-val i { width: 9px; height: 9px; }
+.portrait .med-lrow.head { min-height: 0; height: auto; padding: 4px; }
+.portrait .med-lrow.head > :nth-child(3) { display: none; }
+.portrait .med-lrow.head > :nth-child(4) { grid-column: 3; grid-row: 1; }
+.portrait .med-lrow.head > :nth-child(5) { grid-column: 4; grid-row: 1; }
+.portrait .med-lrow.head > :nth-child(6) { grid-column: 5; grid-row: 1; }
+.portrait .med-lrow.head > :nth-child(7) { display: none; }
+/* The Towers screen: a list, each tower's figure beside its plate, scrolling. */
+.portrait .towers-body { overflow: hidden auto; overflow-x: clip; }
+.portrait .towers-ground, .portrait .towers-inner > .hills { display: none; }
+.portrait .towers-inner { position: relative; left: 0; top: 0; width: 100%; height: auto; padding: 70px 12px 24px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px 12px; }
+.portrait .towers-inner > .title-block, .portrait .towers-inner > .final-card { grid-column: 1 / -1; position: relative; inset: auto; width: auto; }
+.portrait .small-moon { left: auto; right: 16px; top: 60px; }
+.portrait .t-row, .portrait .t-plates { position: relative; left: auto; top: auto; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 180px; gap: 14px; }
+.portrait .t-row { grid-column: 1; align-items: end; overflow: visible; }
+.portrait .t-plates { grid-column: 2; }
+.portrait .t-row > .t-shape { transform: scale(.42); transform-origin: 50% 100%; }
+.portrait .t-plate { padding: 10px 12px; gap: 6px; }
+.portrait .t-plate > .btn { height: 50px; }
