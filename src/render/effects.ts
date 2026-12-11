@@ -599,6 +599,29 @@ export function floatSize(kind: string): number {
 }
 
 /** How far a floating number of `kind` has risen `t` seconds after it started (design pixels, up is negative). */
+/**
+ * How far under its anchor a floating number of `kind` reaches at most over its life, design pixels: its backing's
+ * bottom (the box is scaled about its middle) with the start's drop and the pop counted (round 4: a crit anchored
+ * by its top at a fixed height popped down over the enemy's name plate). Measured once a kind from its clip.
+ */
+export function floatReach(kind: string): number {
+  let r = reaches.get(kind);
+  if (r === undefined) {
+    const c = kind === 'crit' ? CRIT_RISE : RISE;
+    const h = floatSize(kind);
+    r = 0;
+    for (let t = 0; t <= c.dur; t += 0.01) {
+      const p = play(c, t, 1);
+      if (p) r = Math.max(r, p.y + h / 2 + p.sy * (h / 2 + FLOAT_BELOW));
+    }
+    reaches.set(kind, (r = Math.ceil(r)));
+  }
+  return r;
+}
+/** Design pixels a number's backing and ink reach under its text box (the halo's 5 and the glyph's drop shadow). */
+const FLOAT_BELOW = 6;
+const reaches = new Map<string, number>();
+
 export function floatRise(kind: string, t: number): number {
   return play(kind === 'crit' ? CRIT_RISE : RISE, t, 1)?.y ?? 0;
 }

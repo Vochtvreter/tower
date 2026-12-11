@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
-import { floatRise, floatSize } from '../render/effects';
+import { floatReach, floatRise, floatSize } from '../render/effects';
 import { addFloats, fadeFloats, newFloats, plateBand, settleFloats } from './floats';
 import type { Float, Floats } from './floats';
 
@@ -50,6 +50,36 @@ describe('floating numbers', () => {
           }
           expect(live(s, 'foe').length).toBeLessThanOrEqual(speed >= 4 ? 2 : 3);
         }
+      }
+    }
+  });
+
+  it('stand every number over the enemy clear of its plate, popped at its biggest', () => {
+    for (const enemy of [SLIME, { type: 'skeleton', boss: false, elite: false } as never]) {
+      const plateTop = plateBand(enemy)[1] - 4 - 32;
+      for (const kind of ['dmg', 'big', 'crit'] as const) {
+        const s = newFloats();
+        addFloats(s, [fx('enemy', kind, kind === 'crit' ? '999!' : '999')], enemy, 1000, 1);
+        const f = s.list[0];
+        expect(f.top + floatReach(kind), kind).toBeLessThanOrEqual(plateTop);
+      }
+    }
+    // the crit's pop is a third bigger than its size: its reach counts it
+    expect(floatReach('crit')).toBeGreaterThan(floatSize('crit') * 1.35);
+  });
+
+  it('never print a fading number over the next one, at 4x', () => {
+    const s = newFloats();
+    let now = 1000;
+    for (let frame = 0; frame < 600; frame++) {
+      now += 1000 / 60;
+      if (frame % 9 === 0) addFloats(s, [fx('enemy', frame % 18 ? 'crit' : 'dmg', `${frame}${frame % 18 ? '!' : ''}`, frame)], SLIME, now, 4);
+      settleFloats(s, now);
+      s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+      const drawn = s.list.filter((f) => f.group === 'foe' && now - f.born > 100).sort((a, b) => yOf(a, now) - yOf(b, now));
+      for (let i = 1; i < drawn.length; i++) {
+        const room = (floatSize(drawn[i - 1].kind) + floatSize(drawn[i].kind)) / 2;
+        expect(yOf(drawn[i], now) - yOf(drawn[i - 1], now), `frame ${frame}`).toBeGreaterThanOrEqual(room * 0.9);
       }
     }
   });

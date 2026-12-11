@@ -5,7 +5,7 @@
  */
 
 import type { Dying, Enemy, Fx } from '../game/types';
-import { FLOAT_POP, floatFx, floatRise, floatSize } from '../render/effects';
+import { FLOAT_POP, floatFx, floatReach, floatRise, floatSize } from '../render/effects';
 import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { clip } from '../render/anim';
@@ -82,7 +82,8 @@ const TITLE_BOTTOM = 68;
 const BAND_ROOM = 76;
 /** The climber's middle in the room (its box sits in the authored space, scaled by 2/3), and its plate's left edge, which its words end short of. */
 const HERO_MID = HERO_X + 48;
-const HERO_WORDS_END = HERO_MID - 68;
+/** Where the climber's words end, clear of its plate's left edge with the pop's growth counted (round 4: "BLOCKED" ran into it). */
+const HERO_WORDS_END = HERO_MID - 78;
 
 /** A number (a hit, a wound, a mend: "-120", "+35", "2102!"), not a word. */
 const NUMBER = /^([+-]?)(\d+)(!?)$/;
@@ -113,7 +114,7 @@ export function plateBand(e: Enemy | Dying): [number, number] {
   const feet = ROOM_H - 60 - (look.lift ?? 0);
   const [share, gap] = look.plate ?? [1, 10];
   const bottom = feet - size * share - gap;
-  const top = bottom - PLATE_H - 30;
+  const top = bottom - PLATE_H - PLATE_CLEAR - floatReach('crit');
   if (top - TITLE_BOTTOM < BAND_ROOM) return [bottom - PLATE_H - 4, bottom + 4];
   // The real column (playtest round 3: the bolt cut its top numbers): FOE_FLOATS crits stacked, the oldest risen
   // as far as a float rises, and never above where a float fades (FADE_TOP, less the little it rises fading).
@@ -128,8 +129,15 @@ const FADE_TOP = TITLE_BOTTOM - 10;
 /** The most a float rises while it fades out. */
 const FADE_RISE = 8;
 
-/** Where a group's floats start in the room: left (with the text's alignment there) and top. */
-function anchor(group: Group, e: Enemy | Dying | null): [number, number, number] {
+/** Design pixels kept between the lowest a number over an enemy reaches and its name plate's top. */
+const PLATE_CLEAR = 4;
+
+/**
+ * Where a group's floats start in the room: left (with the text's alignment there) and top. A number over an enemy
+ * stands so that, popped at its biggest, it still ends over the plate (`floatReach`: round 4, a crit covered the
+ * name); whether the column goes over or beside the enemy is judged for a crit, so every kind goes the same way.
+ */
+function anchor(group: Group, e: Enemy | Dying | null, kind = 'dmg'): [number, number, number] {
   if (group === 'hero') return [HERO_MID, 200, 0.5];
   // a long word grows to the left, away from the climber's plate
   if (group === 'heroWord') return [HERO_WORDS_END, 300, 1];
@@ -142,10 +150,10 @@ function anchor(group: Group, e: Enemy | Dying | null): [number, number, number]
   // from its coin, a little left of the enemy's middle, low on its body
   if (group === 'loot') return [ENEMY_MID - 6, feet - Math.min(size * 0.35, 60), 0];
   const [share, gap] = look.plate ?? [1, 10];
-  const top = feet - size * share - gap - PLATE_H - 30;
+  const plateTop = feet - size * share - gap - PLATE_H;
   // too little room over the plate (a boss, a tall elite): beside the enemy, at its chest
-  if (top - TITLE_BOTTOM < BAND_ROOM) return [ENEMY_MID + size / 2 + 16, feet - size * 0.55, 0];
-  return [ENEMY_MID, top, 0.5];
+  if (plateTop - PLATE_CLEAR - floatReach('crit') - TITLE_BOTTOM < BAND_ROOM) return [ENEMY_MID + size / 2 + 16, feet - size * 0.55, 0];
+  return [ENEMY_MID, plateTop - PLATE_CLEAR - floatReach(kind), 0.5];
 }
 
 /** Fade a float out now, to make room for a newer one or because the room changed. */
@@ -170,7 +178,11 @@ function merge(f: Float, kind: string, text: string, now: number) {
   const a = NUMBER.exec(f.text);
   const b = NUMBER.exec(text);
   if (!a || !b) return;
-  if ((RANK[kind] ?? 0) > (RANK[f.kind] ?? 0)) f.kind = kind;
+  if ((RANK[kind] ?? 0) > (RANK[f.kind] ?? 0)) {
+    // A bigger kind reaches further down: over the enemy's plate it stands higher by as much.
+    if (f.group === 'foe' && f.align === 0.5) f.top -= floatReach(kind) - floatReach(f.kind);
+    f.kind = kind;
+  }
   f.text = `${a[1]}${+a[2] + +b[2]}${a[3] || b[3]}`;
   f.node = floatFx(f.kind, f.text, f.left, f.top, f.align);
   f.life = lifeOf(f.node);
@@ -231,7 +243,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
         continue;
       }
     }
-    const [left, top, align] = anchor(group, e);
+    const [left, top, align] = anchor(group, e, f.kind);
     s.list.push({
       ...startFx(floatFx(f.kind, text, left, top, align), now, 1),
       group,
@@ -253,7 +265,12 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     for (let i = s.list.length - 1; i >= 0; i--) {
       const x = s.list[i];
       if (x.group !== g || x.fading) continue;
-      if (++live > (g === 'foe' && speed >= 4 ? FOE_FLOATS_FAST : MOST[g])) fadeOut(x, now);
+      if (++live > (g === 'foe' && speed >= 4 ? FOE_FLOATS_FAST : MOST[g])) {
+        // It leaves the stack, so the one under it moves into its slot: it rises a slot as it fades, never
+        // printed over the next (round 4: "839/753").
+        fadeOut(x, now);
+        x.liftTo += gapOf(x.kind, x.kind);
+      }
     }
   }
 }
