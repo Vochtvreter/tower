@@ -18,7 +18,8 @@ interface ChoiceProps<K extends keyof Settings> {
   id: K;
   title: string;
   hint: string;
-  options: { value: Settings[K]; label: string }[];
+  /** Each choice, with a tip of its own where its label needs one. */
+  options: { value: Settings[K]; label: string; tip?: string }[];
 }
 
 /** One setting: what it is, and a row of buttons to pick its value. */
@@ -31,7 +32,7 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
       </div>
       <div class="seg" role="group" aria-labelledby={`setting-${id}`}>
         {options.map((option) => (
-          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)}>
+          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
             {option.label}
           </button>
         ))}
@@ -250,8 +251,8 @@ export function SettingsWindow() {
           title="Motion"
           hint="How many frames the game draws a second: 60 when smooth, 30 when light. Light leaves more of the computer to videos and pages open beside it; the climb goes just as fast either way."
           options={[
-            { value: 'smooth', label: 'Smooth' },
-            { value: 'light', label: 'Light' },
+            { value: 'smooth', label: 'Smooth · 60', tip: 'The game draws 60 frames a second.' },
+            { value: 'light', label: 'Light · 30', tip: 'The game draws 30 frames a second: motion is a little less smooth, and more of the computer is left to videos and pages open beside it. The climb goes just as fast.' },
           ]}
         />
         <Choice
