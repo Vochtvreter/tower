@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step } from '../game/sim';
+import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step, touchGate } from '../game/sim';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -69,6 +69,8 @@ function advance() {
 
   // Faster than 1x only while the climber's warp runs (a class changed since, say).
   if (settleSpeed(game.save, hero(game))) notify();
+  // The player is busy in Settings or the Upgrades window: the gate's countdown waits for them.
+  if (ui.settingsOpen || ui.upgrades) touchGate(game);
   acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
@@ -80,13 +82,15 @@ function advance() {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
-    // Waiting at the gate a step changes nothing, so there is nothing to redraw.
-    const idle = idleAtGate(game);
-    if (!idle) changed = true;
-    step(game, dt);
+    // Waiting at the gate with no countdown a step changes nothing, so there is nothing to redraw.
+    if (!idleAtGate(game)) changed = true;
+    // The gate's countdown is in real seconds at every speed (time to reach Meditate at 4x), so it takes
+    // a step's real time; and the climb is not moving there, so the warp and the rift's rest wait too.
+    const gate = before === 'gate';
+    step(game, gate ? dt / game.save.speed : dt);
     acc -= dt;
     // A warp pays for what the climb gains beyond 1x while it moves, never while it waits at the gate.
-    if (!idle && game.save.speed > 1) {
+    if (!gate && game.save.speed > 1) {
       const speed = game.save.speed;
       if (spendWarp(game.save, hero(game), dt)) {
         // The rest of the time owed was counted at the warp's speed: at 1x it is that much less.
@@ -95,7 +99,7 @@ function advance() {
       }
     }
     // The rift's places rest in climbing time, warp or not; one that wakes may crave something.
-    if (!idle && restRift(hero(game), dt)) notifySoon();
+    if (!gate && restRift(hero(game), dt)) notifySoon();
     const after = game.run.phase;
     if (after !== before) {
       // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.

@@ -339,6 +339,7 @@ export function floorRuns(floor: FloorDef): readonly (readonly [number, number])
 }
 
 /* Phase durations in seconds. */
+/** The wait at the gate before auto-climb sets off again: real seconds at every speed (the game loop steps it so). */
 export let T_GATE = 12;
 export let T_INTRO = 1.4;
 export let T_WALK = 1.2;

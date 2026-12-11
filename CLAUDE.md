@@ -347,8 +347,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   caps the gauge at one fill in about twelve hours however much is fed:
   never make a warp something farming can loop. A full gauge readies
   a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
-  beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
-  idle gate or while the game is held); when spent, the game drops to 1x
+  beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at the
+  gate or while the game is held); when spent, the game drops to 1x
   with a toast. The climb never reads any of it: speed changes no outcome,
   so forecasts, meditation and the pacing test are in game time. The
   UI says why something cannot be done from the rift's `*Problem`s, never

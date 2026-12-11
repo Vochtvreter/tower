@@ -196,9 +196,9 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
             done = true;
             break;
           }
-          // The gate's countdown before the next climb.
-          now += T_GATE / g.save.speed;
-          if (present) active += T_GATE / g.save.speed;
+          // The gate's countdown before the next climb, in real seconds at every speed (store/loop.ts).
+          now += T_GATE;
+          if (present) active += T_GATE;
           beginClimb(g);
           climbs++;
         }

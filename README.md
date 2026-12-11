@@ -338,8 +338,9 @@ you shop.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait unless "Climb again automatically" at
-  the gate is switched off.
+  starts by itself after a short wait (12 seconds at every speed, held while
+  Settings or the Upgrades window is open) unless "Climb again
+  automatically" at the gate is switched off.
 
 **Pacing.** The first climbs end on floor 2. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
