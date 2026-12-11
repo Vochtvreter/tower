@@ -70,14 +70,21 @@ function mean(xs: number[]): number {
   return xs.reduce((a, b) => a + b, 0) / xs.length;
 }
 
+/** Whether a climb counts in the averages: not one the game closed under. */
+const counted = (r: ClimbRecord) => r.ended !== 'closed';
+
 /** What a climb did, in a sentence, for its tip and the list. */
 function climbText(r: ClimbRecord): string {
+  const the = /^The /.test(r.roomName) ? '' : 'the ';
+  if (r.ended === 'away') return `${r.outcome === 'cleared' ? 'Cleared the tower' : `Fell on floor ${r.floor} in ${the}${r.roomName}`} while you were away, with the game closed: one of the climbs that time was paid from. ${clock(r.time)}, ${fmt(r.gold)} gold, ${fmt(r.xp)} XP.`;
   const end =
-    r.outcome === 'cleared'
-      ? 'Cleared the tower.'
-      : r.outcome === 'retreated'
-        ? `Walked back from floor ${r.floor}, ${r.roomName}.`
-        : `Fell on floor ${r.floor} in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.foe ? ` to ${r.foe}` : ''}.`;
+    r.ended === 'closed'
+      ? `The game closed on floor ${r.floor}, in ${the}${r.roomName}: the climb ended there and kept what it earned. Left out of the averages.`
+      : r.outcome === 'cleared'
+        ? 'Cleared the tower.'
+        : r.outcome === 'retreated'
+          ? `Walked back from floor ${r.floor}, ${r.roomName}.`
+          : `Fell on floor ${r.floor} in ${the}${r.roomName}${r.foe ? ` to ${r.foe}` : ''}.`;
   return `${end} ${clock(r.time)}, ${fmt(r.gold)} gold, ${fmt(r.xp)} XP, ${r.kills} ${r.kills === 1 ? 'kill' : 'kills'}.`;
 }
 
@@ -102,8 +109,11 @@ function change(now: number, then: number, text: (d: number) => string, close: n
   return { text: `${d > 0 ? '▲' : '▼'}${text(Math.abs(d))}`, tone: d > 0 ? 'up' : 'down' };
 }
 
-function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], windowText: string): Tile[] {
+function tilesFor(towerId: string, all: ClimbRecord[], allBefore: ClimbRecord[], windowText: string): Tile[] {
   const tower = TOWERS[towerId];
+  // A climb the game closed under says nothing of how far climbs get (R2 ux T2).
+  const shown = all.filter(counted);
+  const before = allBefore.filter(counted);
   const avg = (metric: ProgressMetric, list: ClimbRecord[]) => mean(list.map((r) => valueOf(metric, r)));
   // Compared only with enough climbs before to stand for them: a few early ones would make any window look like a leap.
   const comparable = before.length >= Math.min(shown.length, 5) && shown.length > 0;
@@ -272,7 +282,11 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
   }
 
   // The rolling average, over earlier climbs too, so its first points are not a guess.
-  const avg = shown.map((_, i) => mean(values.slice(Math.max(0, start + i - AVERAGE_OF + 1), start + i + 1)));
+  const avg = shown.map((_, i) => {
+    // The last climbs that count, up to this one: a closed one is left out (R2 ux T2).
+    const upTo = all.slice(0, start + i + 1).map((r, j) => [r, values[j]] as const).filter(([r]) => counted(r));
+    return mean(upTo.slice(-AVERAGE_OF).map(([, v]) => v));
+  });
   if (shown.length > 1) parts.push(<polyline key="avg" points={avg.map((a, i) => `${x(i)},${y(a)}`).join(' ')} fill="none" stroke={COLOR.amber} stroke-width={3} stroke-linejoin="round" shape-rendering="auto" />);
   if (next !== null && shown.length > 0)
     parts.push(<line key="toNext" x1={x(shown.length - 1)} y1={y(avg[avg.length - 1])} x2={x(cols - 1)} y2={y(next)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="3 3" shape-rendering="auto" />);
@@ -280,7 +294,9 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
   // One square a climb.
   shown.forEach((r, i) => {
     const fill = r.outcome === 'cleared' ? COLOR.clear : r.newBest ? COLOR.best : COLOR.climb;
-    parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={fill} stroke={COLOR.edge} stroke-width={1} />);
+    // A closed climb is hollow, a climb made while away dimmer: neither is a climb watched to its end.
+    const closed = r.ended === 'closed';
+    parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={closed ? 'none' : fill} stroke={closed ? COLOR.climb : COLOR.edge} stroke-width={1} opacity={r.ended === 'away' ? 0.55 : 1} />);
   });
   // A tower that most simulated climbs clear has no floor to mark: its square sat on the chart's top edge (docs/ui-audit.md, E12).
   // Nor on an empty chart, where it sat on the caption (ux T14e).
@@ -419,13 +435,14 @@ function LastClimbs() {
       {newest.map((r, i) => {
         const prev = all[all.length - 1 - i - 1];
         const tag = r.outcome === 'cleared' ? ['cleared', 'Cleared'] : r.newBest ? ['best', 'New best'] : prev && r.build !== prev.build ? ['build', 'New build'] : prev && r.level > prev.level ? ['level', `Level ${r.level}`] : null;
-        const where = r.outcome === 'cleared' ? 'The top' : `${r.roomName}${r.foe ? ` · ${r.foe}` : r.outcome === 'retreated' ? ' · walked back' : ''}`;
+        const where = r.ended === 'closed' ? `${r.roomName} · game closed` : r.outcome === 'cleared' ? 'The top' : `${r.roomName}${r.foe ? ` · ${r.foe}` : r.outcome === 'retreated' ? ' · walked back' : ''}`;
         return (
-          <div key={r.n} class="lc-row" {...tipProps(`Climb ${r.n} · level ${r.level}`, climbText(r))}>
+          <div key={r.n} class={`lc-row ${r.ended ?? ''}`} {...tipProps(`Climb ${r.n} · level ${r.level}`, climbText(r))}>
             <span class="lc-n">#{r.n}</span>
             <b class={`lc-f ${r.newBest || r.outcome === 'cleared' ? 'amber' : ''}`}>F{r.floor}</b>
             <span class="lc-where clip">
               {where}
+              {r.ended === 'away' && <i class="lc-tag away"> · while away</i>}
               {tag && <i class={`lc-tag ${tag[0]}`}> · {tag[1]}</i>}
             </span>
             <span class="lc-gold">

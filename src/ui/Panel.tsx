@@ -14,6 +14,7 @@ import { Bar, fmt } from './common';
 import { Keep } from './Hold';
 import { BuildBar, paceWait } from './ForecastView';
 import { ProgressView } from './Progress';
+import { PanelClear } from './gate';
 import { Sprite } from './Sprite';
 
 /* ------------------------------------------------------------------ */
@@ -127,6 +128,7 @@ export function Panel() {
       <BuildBar />
       {/* In the panel's flow, so it covers nothing; the chart gives it room while it is up (ux T2). */}
       <AwayNotice />
+      <PanelClear />
       <ProgressView />
     </aside>
   );

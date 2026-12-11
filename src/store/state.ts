@@ -219,7 +219,8 @@ export const ui = {
   /** The tower whose climbs the progress chart shows, or null for the one the climber is at. */
   progressTower: null as string | null,
   tip: null as Tip | null,
-  toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
+  /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. */
+  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,

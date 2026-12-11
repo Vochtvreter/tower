@@ -240,7 +240,8 @@ export function Toast() {
   const t = ui.toast;
   if (!t) return null;
   return (
-    <div class={`toast ${t.tone}`} key={t.id} role="status">
+    // Its fade lasts as long as it stays.
+    <div class={`toast ${t.tone} ${t.big ? 'big' : ''}`} key={t.id} role="status" style={css({ animationDuration: `${t.ms}ms` })}>
       {t.text}
     </div>
   );

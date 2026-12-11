@@ -139,7 +139,9 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tip { position: absolute; z-index: 60; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #100e1d; border: 2px solid var(--stone); box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(0, 0, 0, .65); pointer-events: none; animation: tipIn .13s var(--ease-out); }
 .tip-title { font-family: var(--pix); font-weight: 700; font-size: 14px; }
 .tip-body { font-size: 19px; color: var(--soft); line-height: 1.05; }
-.toast { position: absolute; right: 20px; bottom: 18px; width: calc(var(--panel-w) - 40px); z-index: 55; padding: 12px 14px; text-align: center; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 20px; pointer-events: none; animation: toastIn 2.6s var(--ease-out) forwards; }
+/* Over the stage, not the panel, where it hid Last climbs (R2 ux T16c). */
+.toast { position: absolute; left: 20px; right: calc(var(--panel-w) + 20px); bottom: 18px; width: fit-content; max-width: 640px; margin: 0 auto; z-index: 55; padding: 12px 14px; text-align: center; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 20px; pointer-events: none; animation: toastIn 2.6s var(--ease-out) forwards; }
+.toast.big { bottom: auto; top: 38%; padding: 18px 28px; font-family: var(--pix); font-size: 18px; letter-spacing: 1px; line-height: 1.4; color: #fff3d6; background: #2a2010; box-shadow: 0 0 0 3px var(--amber), 0 0 40px #ffb84a66, 0 10px 26px rgba(0, 0, 0, .6); }
 .toast.bad { background: #3a161c; color: #ffc9cd; box-shadow: 0 0 0 2px #ff5d6c, 0 10px 26px rgba(0, 0, 0, .6); }
 /* The notice on coming back after a long absence (AwayNotice.tsx): over the panel's top, never blocking play. */
 .away-notice { flex: none; padding: 10px 14px 12px; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 18px; animation: awayIn .3s var(--ease-out); }
@@ -276,6 +278,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .lc-tag.best, .lc-tag.cleared { color: var(--amber); }
 .lc-tag.build { color: var(--teal); }
 .lc-tag.level { color: var(--green); }
+.lc-tag.away { color: var(--muted); }
+.lc-row.closed, .lc-row.away { opacity: .7; }
 .lc-gold { font-size: 15px; color: var(--amber); white-space: nowrap; }
 
 /* ---- the Upgrades window (ui/Upgrades.tsx, ui/UpgradesGear.tsx) ----
@@ -341,6 +345,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-live-room { font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
 .upg-live .dim { font-size: 16px; }
 .upg-live-bar { flex: none; width: 70px; height: 7px; border: 1px solid #262248; }
+.upg-clear { flex: none; padding: 6px 12px; border: 2px solid var(--amber); background: #2a2010; color: var(--amber); font-family: var(--pix); font-size: 11px; letter-spacing: 1px; white-space: nowrap; cursor: pointer; box-shadow: 0 0 12px #ffb84a44; }
 .upg-purse { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 22px; white-space: nowrap; }
 .upg-purse .row { gap: 6px; }
 .upg-purse .dim { font-size: 16px; }
@@ -609,6 +614,11 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .clear-news .clear-news-line { flex: 1; min-width: 0; }
 .clear-news b { color: var(--amber); }
 .clear-news-wait { color: var(--soft); font-size: .9em; }
+/* In the panel (and the welcome card): the moment itself, until it is answered (R2 ux T1). */
+.clear-news.in-panel { padding: 10px 14px; background: #2a2010; box-shadow: 0 0 0 2px var(--amber), 0 0 18px #ffb84a44; }
+.clear-news.in-panel b { font-family: var(--pix); font-size: 14px; letter-spacing: 1px; }
+.away-notice .clear-news.in-panel { flex: 1 1 100%; min-width: 0; margin-top: 4px; color: var(--text); }
+.away-matname { color: #9fd68c; font-size: 15px; }
 .clear-news.small .clear-news-wait { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }

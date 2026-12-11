@@ -8,7 +8,7 @@ import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
 import { bossWaits, finalOpen, hasKeystone, hero, huntProblem, idleAtGate, perkRank, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
+import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
 import { chores } from './chores';
 import { css } from './css';
@@ -31,7 +31,7 @@ export function resultLine(r: RunResult): string {
     const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt.`;
     return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
   }
-  if (r.left) return r.outcome === 'retreated' ? `The game closed in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}: the climb ended there.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
+  if (r.left) return r.outcome === 'retreated' ? `The game closed in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}: that climb ended there, and what it earned is kept.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
   if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
   return 'You walked back to the gate.';
@@ -164,10 +164,10 @@ export function clearShown(): string | null {
 /**
  * After a tower's first clear the gate shows it until the player has seen it (`Character.newClear`), so the moment
  * is not missed however many climbs auto-climb has made since: what opened, a way there, and OK, which puts it away.
- * It holds nothing up. Null while there is nothing to show.
+ * It holds nothing up. Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
+ * from time away) the panel shows it (`PanelClear`), so a clear made while the player looked elsewhere waits for them.
  */
-export function ClearNews({ small = false }: { small?: boolean }) {
-  const id = clearShown();
+export function ClearNews({ small = false, id = clearShown(), panel = false }: { small?: boolean; id?: string | null; panel?: boolean }) {
   if (!id) return null;
   const next = nextTowerOf(id);
   // Pieces still waiting on this boss's drop for their next tier (R2-B3): leaving now sends the climber on short.
@@ -181,11 +181,13 @@ export function ClearNews({ small = false }: { small?: boolean }) {
       {next ? 'Stay' : 'OK'}
     </button>
   );
+  // Mid-climb, travelling asks first: the climb ends where it stands (`travel`).
+  const asking = next && ui.confirmTravel === next;
   return (
-    <div class={`clear-news ${small ? 'small' : ''}`} role="status">
+    <div class={`clear-news ${small ? 'small' : ''} ${panel ? 'in-panel' : ''}`} role="status">
       <span class="clear-news-line">
         {/* The room's gate names the tower just above. */}
-        <b>{small ? 'Cleared.' : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
+        <b>{small ? 'Cleared.' : panel ? `${TOWERS[id].name} cleared!` : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
       </span>
       {waits.waiting > 0 && (
         <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it.`)}>
@@ -193,17 +195,39 @@ export function ClearNews({ small = false }: { small?: boolean }) {
           {small ? '' : ` (${waits.raised} of ${waits.pieces} raised)`}
         </span>
       )}
-      <span class="row8">
-        {waits.waiting > 0 && stay}
-        {next && (
-          <button type="button" class={`btn small ${waits.waiting ? '' : 'good'}`} data-track="held-travel" onClick={() => travel(next)}>
-            Travel there
+      {asking ? (
+        <span class="row8" role="group" aria-label="Leave the climb?">
+          <button type="button" class="btn small good" data-track="held-travel-confirm" onClick={() => travel(next)} {...tipProps('Leave this climb?', `It ends where it stands, as a retreat, and you go to ${TOWERS[next].name}.`)}>
+            Leave climb
           </button>
-        )}
-        {!waits.waiting && stay}
-      </span>
+          <button type="button" class="btn small" data-track="held-travel-cancel" onClick={cancelTravel}>
+            Not yet
+          </button>
+        </span>
+      ) : (
+        <span class="row8">
+          {waits.waiting > 0 && stay}
+          {next && (
+            <button type="button" class={`btn small ${waits.waiting ? '' : 'good'}`} data-track="held-travel" onClick={() => travel(next)}>
+              Travel there
+            </button>
+          )}
+          {!waits.waiting && stay}
+        </span>
+      )}
     </div>
   );
+}
+
+/**
+ * A first clear the gate is not showing (R2 ux T1: six of eight players never saw a tower fall, since the gate
+ * showed it for a few seconds at 4x and never mid-climb or over Upgrades): in the panel, until it is answered.
+ * The welcome card shows it in its place when the clear came while the player was away.
+ */
+export function PanelClear() {
+  const id = hero(game).newClear;
+  if (!id || !game.run || clearShown() || ui.away?.cleared.includes(id)) return null;
+  return <ClearNews id={id} panel />;
 }
 
 /** The tower a clear of `towerId` opens, if it is open to this climber. */

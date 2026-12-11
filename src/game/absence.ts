@@ -30,6 +30,10 @@ export interface AbsencePay {
   reached?: number;
   /** Its climbs cleared the tower for the first time. */
   cleared?: boolean;
+  /** The climbs the progress was credited from (the first of the stretch, at most the sample): the history records them. */
+  played: { depth: number; xp: number; gold: number; seconds: number }[];
+  /** The tower they climbed. */
+  towerId: string;
 }
 
 /** A whole number from a share of one: the part is a chance of one more. */
@@ -62,9 +66,11 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
-  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
+  const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed), played: [], towerId };
   // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
-  const reach = (sample.each ?? []).slice(0, Math.min(pay.climbs, SAMPLE_CLIMBS)).reduce((most, e) => Math.max(most, e[1]), -1);
+  const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, SAMPLE_CLIMBS));
+  pay.played = first.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
+  const reach = first.reduce((most, e) => Math.max(most, e[1]), -1);
   if (reach >= 0) {
     const cleared = reach >= totalRooms(towerId);
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);

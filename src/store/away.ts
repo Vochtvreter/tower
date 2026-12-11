@@ -14,13 +14,12 @@ import { awayWindow, hero } from '../game/sim';
 import { notify } from './redraw';
 import { saveNow } from './saving';
 import { noteBack } from './usage';
+import { recordAway } from './actions';
 import { game, live, presence, stampAtLoad, ui } from './state';
 import type { AwayNotice } from './state';
 
 /** With no input for this long on a visible tab, an absence may have begun: what the climber holds is noted then. */
 const SETTLE_MS = 2000;
-/** How long the notice stays (owner: 10 seconds, and it can be closed sooner). */
-const NOTICE_MS = 10_000;
 /** Real seconds the loop makes up for by playing them; a longer gap between its turns is paid for as time away. */
 export const MAX_AWAY = 600;
 /** A page that was closed for less than this (a reload) is paid nothing: nothing was played, and little was missed. */
@@ -55,7 +54,6 @@ let closedOwed = stampAtLoad !== null;
  */
 let left = false;
 let noticeId = 0;
-let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 function holding(): Holding {
   const c = hero(game);
@@ -94,7 +92,9 @@ function settleGap(now: number) {
   held ??= holding();
   const pay = payAbsence(game, from, from + gap);
   if (!pay) return;
-  unplayedClimbs += pay.climbs;
+  // The climbs recorded count in the save's own count; the rest are counted for the notice.
+  recordAway(pay);
+  unplayedClimbs += Math.max(0, pay.climbs - pay.played.length);
   gapPaid = true;
   left = true;
   saveNow();
@@ -117,6 +117,7 @@ export function settleClosed() {
   const before = holding();
   const pay = payAbsence(game, from, from + gap);
   if (!pay) return;
+  recordAway(pay);
   saveNow();
   // A short absence is said only when it reached a floor or a clear.
   if (from + gap < AWAY_GRACE_MINUTES * 60 && !pay.reached && !pay.cleared) return;
@@ -145,14 +146,11 @@ function show(seconds: number, gains: Gains, closed = false) {
   noteBack(seconds, closed, gains);
   const { full, cap } = awayWindow(game.save);
   ui.away = { id: ++noticeId, seconds, full, cap, ...gains };
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(closeAway, NOTICE_MS);
   notify();
 }
 
 /** Close the notice of what the time away brought. */
 export function closeAway() {
-  clearTimeout(noticeTimer);
   if (!ui.away) return;
   ui.away = null;
   notify();

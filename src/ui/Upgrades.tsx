@@ -120,6 +120,12 @@ export function Upgrades() {
       <header class="upg-head">
         <h1>Upgrades</h1>
         <LiveStrip />
+        {/* A first clear not yet answered shows here too, drawn with the window (R2 ux T1); its card is in the panel. */}
+        {hero(game).newClear && TOWERS[hero(game).newClear!] && (
+          <button type="button" class="upg-clear" data-track="upgrades-clear" onClick={closeUpgrades} {...tipProps(`${TOWERS[hero(game).newClear!].name} cleared`, 'Its card waits beside the climb, with the way to the next tower. Closes this window.')}>
+            {TOWERS[hero(game).newClear!].name} cleared!
+          </button>
+        )}
         <span class="upg-purse">
           <span class="row" {...tipProps('Experience', 'Banked from every climb. Levels and training are bought with it.')}>
             <XpGlyph />

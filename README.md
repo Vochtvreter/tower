@@ -213,8 +213,8 @@ you shop.
   every tower cleared, so with four towers down it is 6 hours and 8. Any
   input, or coming back to the tab, sets the clock back. Back after 10
   minutes or more from another tab or window (or from long enough for
-  earnings to fade), a notice shows what the time away brought, and goes by
-  itself after 10 seconds. **With the game closed** (or frozen by the
+  earnings to fade), a notice in the panel shows what the time away brought
+  until it is closed. **With the game closed** (or frozen by the
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as
   if the tab had been open, and reaches the floors and clears its climbs

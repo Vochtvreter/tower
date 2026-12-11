@@ -55,7 +55,9 @@ often to spend is worth more. Later, upgrades will make the window longer.
   play: how long the player was away, the experience, gold and materials
   earned meanwhile, and, if away longer than the full window, that earnings
   faded after `AWAY_FULL_HOURS` and stopped at `AWAY_CAP_HOURS`. It has a
-  close button and goes by itself after 10 seconds (owner).
+  close button and stays until closed (it went by itself after 10 seconds
+  while it covered the climber; in the panel's flow it covers nothing, and
+  players lost it before they could read it: playtest round 2, ux T8).
 - **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
   that lengthen it can be added later without touching the earnings.
   *Since 2026-12-09* it is the save's (`awayWindow(save)`) and grows

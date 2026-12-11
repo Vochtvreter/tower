@@ -155,6 +155,12 @@ export interface ClimbRecord {
   newBest: boolean;
   /** A short fingerprint of the build it ended with, to mark where the build changed. */
   build: string;
+  /**
+   * A climb that did not end in play: the game closed under it (it ends where it stood, `resumeClimb`), or one of
+   * the climbs time away with the game closed was paid from (`payAbsence`). Shown as such, and a closed one is left
+   * out of the averages (R2 ux T2).
+   */
+  ended?: 'closed' | 'away';
 }
 
 export interface Save {

@@ -5,10 +5,12 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { SUMMIT } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { AWAY_GRACE_MINUTES, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
+import type { AbsencePay } from '../game/absence';
+import { placeAt } from '../game/forecast';
 import { claimMilestones } from '../milestones';
 import { MOTION_FPS, drawGate } from '../frameRate';
 import { setMusic } from '../music';
@@ -205,6 +207,12 @@ export function backAtGate() {
   if (!game.run || !result || !game.save.classId) return;
   ui.milestones = claimMilestones(hero(game), result, result.towerId, levelsReady(hero(game)));
   const c = hero(game);
+  // A climb the game closed under before it got past its first room is no climb to remember: it read as a 0:02
+  // "walked back" dud in the list and pulled the average down (R2 ux T2).
+  if (result.left && result.depth < 1 && result.time < 15) {
+    noteClimb(result, c, ui.climbStart);
+    return;
+  }
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
     noteFinal(result, c);
@@ -230,11 +238,55 @@ export function backAtGate() {
     kills: result.kills,
     newBest: result.newBest,
     build: buildPrint(c),
+    ...(result.left ? { ended: 'closed' as const } : {}),
   });
   noteClimb(result, c, ui.climbStart);
+  // A tower's first clear made while the player is about gets a fanfare over the stage, wherever they are looking
+  // (R2 ux T1); the clear's card waits in the panel or at the gate until it is answered.
+  if (result.outcome === 'cleared' && c.newClear === result.towerId && !result.left && (game.away ?? 0) < AWAY_GRACE_MINUTES * 60) {
+    const next = TOWER_ORDER.find((id) => TOWERS[id].requires === result.towerId);
+    toast(`${TOWERS[result.towerId].name} cleared!${next ? ` ${TOWERS[next].name} is open.` : ''}`, 'good', 6000, true);
+  }
   // What the climber carries has changed: a rift that craved nothing may crave something now.
   topUpCravings(c);
   for (const then of atGate) then();
+}
+
+/**
+ * The climbs time away with the game closed was paid from (`payAbsence`), into the climb history as made while
+ * away (R2 ux T2: a hundred climbs away left the chart empty). Each is numbered on from the save's count.
+ */
+export function recordAway(pay: AbsencePay) {
+  const c = hero(game);
+  const top = totalRooms(pay.towerId);
+  let best = pay.reached;
+  for (const p of pay.played) {
+    const cleared = p.depth >= top;
+    const at = placeAt(pay.towerId, p.depth);
+    const floor = cleared ? TOWERS[pay.towerId].floors.length : at.floor;
+    // The climb that set the new best is marked as one.
+    const newBest = best !== undefined && floor >= best;
+    if (newBest) best = undefined;
+    game.save.runCount++;
+    recordClimb(game.save, {
+      n: game.save.runCount,
+      classId: c.classId,
+      towerId: pay.towerId,
+      level: c.level,
+      outcome: cleared ? 'cleared' : 'fell',
+      depth: Math.round(p.depth * 1000) / 1000,
+      floor,
+      roomName: at.roomName,
+      foe: null,
+      time: Math.round(p.seconds * 10) / 10,
+      gold: Math.round(p.gold),
+      xp: Math.round(p.xp),
+      kills: 0,
+      newBest,
+      build: buildPrint(c),
+      ended: 'away',
+    });
+  }
 }
 
 /** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */

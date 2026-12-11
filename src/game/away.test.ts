@@ -153,12 +153,16 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const reach = Math.max(...sample.each!.slice(0, n).map((e) => e[1]));
     expect(hero(g).towers[TOWER_ORDER[0]].best).toBe(placeAt(TOWER_ORDER[0], reach).floor);
     expect(paid.reached).toBe(placeAt(TOWER_ORDER[0], reach).floor);
+    // The climbs it was credited from, for the climb history (R2 ux T2).
+    expect(paid.played.map((p) => p.depth)).toEqual(sample.each!.slice(0, n).map((e) => e[1]));
+    expect(paid.towerId).toBe(TOWER_ORDER[0]);
     // A stretch too short for a climb reaches nothing.
     const short = fresh();
     short.save.runCount = 1;
     const none = payAbsence(short, 0, 5)!;
     expect(none.climbs).toBe(0);
     expect(none.reached).toBeUndefined();
+    expect(none.played).toEqual([]);
     expect(hero(short).towers[TOWER_ORDER[0]].best).toBe(0);
   });
 

@@ -14,9 +14,9 @@ import type { Tip } from './state';
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600) {
+export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600, big = false) {
   play(tone);
-  ui.toast = { id: ++toastId, text, tone };
+  ui.toast = { id: ++toastId, text, tone, ms, big };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     ui.toast = null;
