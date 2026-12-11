@@ -347,6 +347,15 @@ export function render(name: Sfx, ac: BaseAudioContext, out: AudioNode, t0: numb
 
 /** The same effect is not started again within this many milliseconds. */
 const MIN_GAP = 45;
+/**
+ * At 4x, each sound at most once in FAST_GAP ms and no more than FAST_VOICES started in VOICE_MS: hits there come
+ * too thick to hear apart, and building a fresh synth voice for each cost about 25 ms of every second on a throttled
+ * laptop (playtest round 3's profile).
+ */
+const FAST_GAP = 80;
+const FAST_VOICES = 8;
+const VOICE_MS = 250;
+const recent: number[] = [];
 
 let enabled = true;
 const lastPlayed = new Map<Sfx, number>();
@@ -376,7 +385,12 @@ export function play(name: Sfx, speed = 1) {
   const live = enabled && !document.hidden ? liveAudio() : null;
   if (!live) return;
   const now = performance.now();
-  if (now - (lastPlayed.get(name) ?? -1e9) < MIN_GAP) return;
+  if (now - (lastPlayed.get(name) ?? -1e9) < (speed >= 4 ? FAST_GAP : MIN_GAP)) return;
+  if (speed >= 4) {
+    while (recent.length && now - recent[0] > VOICE_MS) recent.shift();
+    if (recent.length >= FAST_VOICES) return;
+    recent.push(now);
+  }
   lastPlayed.set(name, now);
   const { ctx, sfx } = live;
   if (speed <= 1) render(name, ctx, sfx, ctx.currentTime + 0.005);

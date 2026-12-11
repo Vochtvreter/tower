@@ -513,7 +513,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a re-render. Keep it to one canvas: every canvas costs the browser a
   full-size image each frame. Its backing store is capped at a pixel budget
   (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
-  pixelated above it, since a full redraw costs per pixel. Nothing animated
+  pixelated above it, since a full redraw costs per pixel; when its frames
+  come late it steps down further, to half at most, until the next tower
+  (`paceShare`). Nothing animated
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that

@@ -77,6 +77,37 @@ function hold(el: HTMLElement | SVGElement, change: string[]) {
   el.style.willChange = el.style.willChange ? `${el.style.willChange}, ${add.join(', ')}` : add.join(', ');
 }
 
+/**
+ * The page's animations. Asking the document for them every frame cost about 20 ms of every second on a throttled
+ * laptop (playtest round 3's profile), so they are asked for again only when something could have started one: an
+ * element added or removed, a class or state attribute changed, or the pointer or focus moved (a `:hover` or `:focus`
+ * transition). Otherwise the list from the last time is used; an animation in it that has gone is cancelled, and
+ * moving it is harmless. Without a MutationObserver (tests), every frame asks.
+ */
+let known: Animation[] = [];
+let watcher: MutationObserver | null = null;
+let stirred = true;
+function animations(): Animation[] {
+  if (typeof MutationObserver === 'undefined' || typeof document.addEventListener !== 'function') return document.getAnimations();
+  if (!watcher) {
+    watcher = new MutationObserver(() => (stirred = true));
+    watcher.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: STATE_ATTRIBUTES });
+    for (const type of STIRS) document.addEventListener(type, () => (stirred = true), { capture: true, passive: true });
+    window.addEventListener('resize', () => (stirred = true));
+  }
+  // Records not yet delivered count too: a render in this frame changed the page.
+  if (watcher.takeRecords().length) stirred = true;
+  if (stirred) {
+    stirred = false;
+    known = document.getAnimations();
+  }
+  return known;
+}
+/** Attributes a style can start an animation on. */
+const STATE_ATTRIBUTES = ['class', 'aria-pressed', 'aria-current', 'aria-expanded', 'aria-selected', 'disabled', 'open', 'hidden'];
+/** Events after which `:hover`, `:active` or `:focus` may start a transition, and a resize a media query's. */
+const STIRS = ['pointerover', 'pointerout', 'pointerdown', 'pointerup', 'focusin', 'focusout', 'animationstart', 'transitionrun'];
+
 /** Whether an animation comes from the stylesheet (a CSS animation or transition), not from script. */
 function fromCss(a: Animation): boolean {
   return (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
@@ -90,7 +121,7 @@ function fromCss(a: Animation): boolean {
 export function keepTime(now: number) {
   if (HIDDEN.has('beat')) return;
   const beat = (Math.floor((now * BEAT_HZ) / 1000) * 1000) / BEAT_HZ;
-  for (const a of document.getAnimations()) {
+  for (const a of animations()) {
     if (free.has(a)) continue;
     let k = kept.get(a);
     if (!k) {

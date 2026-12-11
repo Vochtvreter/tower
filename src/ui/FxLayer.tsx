@@ -6,7 +6,8 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, uses } from '../game/sim';
 import type { Run } from '../game/types';
-import { OUT_OF_SIGHT, game, heroStatsNow, ui } from '../store';
+import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
+import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
@@ -45,6 +46,33 @@ let coarse: MediaQueryList | null = null;
 function maxScale(): number {
   if (!coarse && typeof matchMedia === 'function') coarse = matchMedia('(pointer: coarse)');
   return Math.sqrt((coarse?.matches ? PIXEL_BUDGET.touch : PIXEL_BUDGET.fine) / (ROOM_W * ROOM_H));
+}
+
+/**
+ * The canvas's share of its resolution, stepped down a quarter (to half at most) when the frames it is drawn in come
+ * late against the motion setting's rate, a second at a time: a throttled laptop at 20-30 frames a second in the
+ * late towers, whose big figures and auras fill many pixels (playtest round 3). It comes back in full in the next
+ * tower; never up within one, which would only swing back and forth.
+ */
+const pace = { share: 1, last: 0, sum: 0, n: 0, tower: '' };
+const PACE_FRAMES = 60;
+const PACE_LATE = 1.25;
+const PACE_FLOOR = 0.5;
+function paceShare(now: number, towerId: string): number {
+  if (pace.tower !== towerId) Object.assign(pace, { share: 1, sum: 0, n: 0, tower: towerId });
+  const dt = pace.last ? now - pace.last : 0;
+  pace.last = now;
+  // a hidden tab or a held frame is no measure of the drawing
+  if (dt > 0 && dt < 250) {
+    pace.sum += dt;
+    pace.n++;
+  }
+  if (pace.n >= PACE_FRAMES) {
+    if (pace.sum / pace.n > (1000 / MOTION_FPS[settings.motion]) * PACE_LATE) pace.share = Math.max(PACE_FLOOR, pace.share - 0.25);
+    pace.sum = 0;
+    pace.n = 0;
+  }
+  return pace.share;
 }
 
 /** Everything the layer remembers between frames: what it has already started, and what is playing. */
@@ -232,7 +260,7 @@ export function FxLayer() {
       follow(s, run, now, still, started.current, scene);
       started.current = true;
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
-      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale());
+      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(now, run.towerId);
       const w = Math.round(ROOM_W * px);
       const h = Math.round(ROOM_H * px);
       if (el.width !== w || el.height !== h) {

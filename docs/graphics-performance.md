@@ -338,6 +338,30 @@ also using). The art survives it (an art pixel is still two or more screen
 pixels); gradients, rings and the floating numbers get coarser, so it wants a
 look by eye before it is the default, or a quality setting.
 
+### 4b. Draw the canvas smaller when frames come late (done, playtest round 3)
+
+On a throttled laptop the late towers were at 20-32 frames a second (round
+3: the Needle's figures and a Spellwright's frost and auras fill 270k canvas
+pixels a frame against the Spire's 23k). The canvas now steps its
+resolution down a quarter, to half at most, whenever a second of its frames
+averages more than 1.25 times the motion setting's frame time
+(`paceShare` in `FxLayer.tsx`), and comes back in full in the next tower.
+With it, sounds at 4x play at most once in 80 ms each and eight at a time
+(`sound.ts`), `keepTime` asks the document for its animations only when
+something could have started one (`beat.ts`), and `textWidth` builds no
+string per call. `scripts/bench.cjs --size 1366x768`, 4x CPU throttle, 4x
+game speed, room view, software path, before / after:
+
+| Scene | fps | p95 ms | script ms a frame | canvas kpx a frame |
+| --- | --- | --- | --- | --- |
+| New Knight, Spire (default) | 54.4 / 56.0 | 33.3 / 33.3 | 5.25 / 5.17 | 27 / 17 |
+| Spellwright, Beacon (`spellwright-beacon`) | 33.3 / 46.0 | 50 / 33.4 | 11.17 / 9.40 | 185 / 57 |
+| Spellwright, Needle door (`spellwright-s7919-door5-needle`) | 27.2 / 38.2 | 66.6 / 49.9 | 13.68 / 11.16 | 273 / 93 |
+
+`scripts/frame-steps.cjs` (2 runs): one-tick gaps 1.3% and 1.3%, against
+1.5% and 2.0% before. On a machine with a GPU the canvas costs less and the
+step down should rarely come.
+
 ### 8. Draw only the art (done, 2026-12-11)
 
 On the software path the room's canvas costs what it covers. Every figure
