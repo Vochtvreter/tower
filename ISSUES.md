@@ -883,17 +883,28 @@ progress logs hold the figures. What is open:
   up the time in each and does not count what the other hunts bring
   meanwhile, so it is a little long.
 
-## Touch targets on a phone stay tiny
+## The phone held upright: what the portrait layout leaves (round 4)
 
-Playtest round 2 (Pia, ux T14): on a phone the stage is drawn at about a
-quarter size, so buttons are 6 to 8 real pixels. The touch hit areas
-(`styles.css`, "touch screens") grow at most 6 design pixels round a button,
-about 1.6 real pixels there. Raising the cap was tried in thought and left:
-the stat rows' − and + sit 10 design pixels apart, and the rows 8 apart, so
-any larger area makes the later button take taps meant for its neighbour.
-A real fix is a phone layout, which the README leaves out on purpose (the
-owner's call; one player of eight, but every phone player would be her).
-"Play anyway" is now remembered (`settings.playUpright`).
+The portrait layout (`layout.portrait`, README "Phones") was built after
+playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
+(390x664 of page), 360x660 and 430x800. Left for the next round:
+- **The room's own text is small.** The scene is drawn at half size, so the
+  floating numbers on the canvas are about 7-9 CSS pixels and the name
+  plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
+  Bigger floats need `floats.ts` to lay them out larger in portrait.
+- **Upgrades' header is tall**: the purse and Close, a first clear's
+  button, the climb's strip, the tabs, the forecast and Meditate take about
+  220 of the 750 design pixels an iPhone 13 shows before the page starts.
+- **Not looked at on a phone yet**: the Hunt page, the final boss's
+  face-off and the Blood Moon (no save at hand had them), the path and tree
+  answers of meditation once weighed (the weighing screen is), and notices
+  other than none.
+- **A phone on its side** keeps the wide layout at about half size, with
+  the touch hit areas grown at most 6 design pixels (`styles.css`, "touch
+  screens"): the stat rows' − and + are 10 design pixels apart there.
+- The main screen scrolls as one page under the top bar (the room scrolls
+  away with the panel); a player who scrolled down to the chart has to
+  scroll back to see the room.
 
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 

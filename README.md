@@ -407,8 +407,15 @@ for a given seed, and it has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
 the bot and checks that a first clear takes a sensible amount of time.
 
-## Not in the MVP
+## Phones
 
-Things left out on purpose: a phone layout. A phone held upright is asked to
-turn sideways (it can play anyway), and on a touch screen the small buttons
-have a slightly bigger hit area.
+A phone held upright gets a layout of its own (`portrait` in
+`src/ui/stage.ts`): one column 440 design pixels wide, scaled to the phone's
+width. The room is drawn at half size across the top, with the gate or the
+fight's bar and the feed under it; the panel (the forecast and Upgrades
+first, then the climber and the chart) scrolls under the room. The Upgrades
+window has its pages as tabs along the top, each page one column, with
+buttons a thumb can press (44 CSS pixels and more). Meditation shows its
+scene as a band over the goals and the answer, and the Towers screen is a
+list. A phone on its side and a tablet keep the wide layout, where on a touch
+screen the small buttons have a slightly bigger hit area.
