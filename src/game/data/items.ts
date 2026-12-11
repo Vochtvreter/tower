@@ -45,11 +45,13 @@ export let ITEM_FIND_GROWTH = 0.1;
 /** An elite rolls this many times as likely for an item, a tower's boss `ITEM_BOSS` times. */
 export let ITEM_ELITE = 3;
 export let ITEM_BOSS = 10;
-/** Items a climber can wear at once: `ITEM_SLOTS_FIRST`, and one more for every `ITEM_SLOT_EVERY` towers cleared, up to `ITEM_SLOTS_MAX`. */
+/** Seconds of climbing one item's buff lasts (docs/specs/items.md, consumables); using several adds their time. */
+export let ITEM_LASTS = 3600;
+/** Items whose buffs can run at once: `ITEM_SLOTS_FIRST`, and one more for every `ITEM_SLOT_EVERY` towers cleared, up to `ITEM_SLOTS_MAX`. */
 export let ITEM_SLOTS_FIRST = 1;
 export let ITEM_SLOT_EVERY = 2;
 export let ITEM_SLOTS_MAX = 3;
-/** When the rift names a new craving and the climber has an item to spare, the chance it craves an item instead of a material. */
+/** When the rift names a new craving and the climber has an item in the bag, the chance it craves an item instead of a material. */
 export let ITEM_CRAVE = 0.3;
 
 /** What an item does: a share more of one fighting stat, or of experience, gold, materials, items or tainted monsters. */
@@ -58,22 +60,22 @@ export type ItemEffect = 'health' | 'armor' | 'power' | 'speed' | 'xp' | 'gold' 
 export interface ItemDef {
   name: string;
   effect: ItemEffect;
-  /** What a common one gives, as a share (0.03 is 3% more); a rarer one gives `size` times this. A dial: `item.<id>`. */
+  /** What a common one's buff gives, as a share (0.03 is 3% more); a rarer one gives `size` times this. A dial: `item.<id>`. */
   step: number;
   /** A line about where it came from, for its tip. */
   lore: string;
 }
 
 const ITEM_DEFS = {
-  ember: { name: 'Ember Heart', effect: 'health', step: 0.03, lore: 'Still warm, long after the fire went out.' },
-  shell: { name: 'Tortoise Shell', effect: 'armor', step: 0.03, lore: 'Older than the tower, and harder.' },
-  whetstone: { name: 'Whetstone', effect: 'power', step: 0.03, lore: 'Every edge it touches remembers.' },
-  feather: { name: 'Quickfeather', effect: 'speed', step: 0.02, lore: 'It never quite settles on the ground.' },
-  quill: { name: "Scholar's Quill", effect: 'xp', step: 0.04, lore: 'Writes down what you learn before you forget it.' },
-  purse: { name: "Miser's Purse", effect: 'gold', step: 0.04, lore: 'Coins go in more easily than they come out.' },
-  hook: { name: "Scavenger's Hook", effect: 'mats', step: 0.08, lore: 'Finds the useful bits in what is left behind.' },
-  magpie: { name: "Magpie's Eye", effect: 'find', step: 0.15, lore: 'Drawn to anything that glitters.' },
-  lure: { name: "Hunter's Lure", effect: 'taint', step: 0.08, lore: 'The tainted can smell it from the next floor.' },
+  ember: { name: 'Ember Heart', effect: 'health', step: 0.09, lore: 'Still warm, long after the fire went out.' },
+  shell: { name: 'Tortoise Shell', effect: 'armor', step: 0.09, lore: 'Older than the tower, and harder.' },
+  whetstone: { name: 'Whetstone', effect: 'power', step: 0.09, lore: 'Every edge it touches remembers.' },
+  feather: { name: 'Quickfeather', effect: 'speed', step: 0.06, lore: 'It never quite settles on the ground.' },
+  quill: { name: "Scholar's Quill", effect: 'xp', step: 0.12, lore: 'Writes down what you learn before you forget it.' },
+  purse: { name: "Miser's Purse", effect: 'gold', step: 0.12, lore: 'Coins go in more easily than they come out.' },
+  hook: { name: "Scavenger's Hook", effect: 'mats', step: 0.24, lore: 'Finds the useful bits in what is left behind.' },
+  magpie: { name: "Magpie's Eye", effect: 'find', step: 0.3, lore: 'Drawn to anything that glitters.' },
+  lure: { name: "Hunter's Lure", effect: 'taint', step: 0.24, lore: 'The tainted can smell it from the next floor.' },
 } satisfies Record<string, ItemDef>;
 
 /** Every item's id. Tables that need an entry for every item are keyed by it. */
@@ -119,6 +121,7 @@ export const ITEM_DIALS: Record<string, ScalarDial> = {
   ITEM_FIND_GROWTH: { family: 'item', get: () => ITEM_FIND_GROWTH, set: (v) => (ITEM_FIND_GROWTH = v) },
   ITEM_ELITE: { family: 'item', get: () => ITEM_ELITE, set: (v) => (ITEM_ELITE = v) },
   ITEM_BOSS: { family: 'item', get: () => ITEM_BOSS, set: (v) => (ITEM_BOSS = v) },
+  ITEM_LASTS: { family: 'item', get: () => ITEM_LASTS, set: (v) => (ITEM_LASTS = v) },
   ITEM_SLOTS_FIRST: { family: 'item', get: () => ITEM_SLOTS_FIRST, set: (v) => (ITEM_SLOTS_FIRST = v) },
   ITEM_SLOT_EVERY: { family: 'item', get: () => ITEM_SLOT_EVERY, set: (v) => (ITEM_SLOT_EVERY = v) },
   ITEM_SLOTS_MAX: { family: 'item', get: () => ITEM_SLOTS_MAX, set: (v) => (ITEM_SLOTS_MAX = v) },

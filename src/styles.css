@@ -1573,20 +1573,27 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hunt-chip b { font-weight: normal; color: #c9f7a8; }
 .hunt-chip.wanted { border-color: var(--amber); }
 .hunt-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-/* The Items page (ui/UpgradesItems.tsx): the places worn and the bag on the left, the chosen item on the right. */
-.upg-main > .items { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
-.items-main { min-height: 0; overflow: auto; }
-.items-worn { display: flex; gap: 12px; }
-.items-bag { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
-.item-tile { position: relative; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; background: var(--night); border: 2px solid #3a3566; cursor: pointer; }
-.items-worn .item-tile { width: 72px; height: 72px; }
-.item-tile.on { outline: 2px solid #e8e4ff; outline-offset: 2px; }
-.item-tile.worn::after { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; background: #c9f7a8; }
-.items-worn .item-tile.worn::after { display: none; }
-.item-tile.empty { border-style: dashed; cursor: default; }
-.item-tile.shut { border-color: #262248; cursor: default; opacity: .6; }
-.item-count { position: absolute; right: 3px; bottom: 1px; font-weight: normal; font-size: 15px; color: #e8e4ff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink); }
-.item-detail .upg-btn { align-self: flex-start; }
+/* The Items page (ui/UpgradesItems.tsx), laid out as the Skills page: the places for buffs and the bag on the left, the chosen item on a stage on the right. */
+.upg-main > .items { display: grid; grid-template-columns: 450px minmax(0, 1fr); gap: 16px; }
+.items-left { min-height: 0; }
+.items-bag { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.items-bag > * { flex: none; }
+.item-places { padding: 12px 14px; }
+.item-looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.item-looks .upg-look { padding: 6px 6px 7px; }
+.item-on { color: var(--text); }
+.item-empty { border-style: dashed; }
+.item-clock { width: 100%; padding: 0 4px; }
+.item-clock em { text-align: center; }
+.item-frame { display: inline-flex; flex: none; align-items: center; justify-content: center; background: var(--night); border: 2px solid #3a3566; }
+.item-detail { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.item-stage { flex: none; height: 230px; align-items: center; }
+.item-glow { position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px 0 0 -120px; pointer-events: none; }
+.item-body { padding: 14px 16px; }
+.item-auto { cursor: pointer; color: var(--soft); }
+.item-auto input { width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
+.item-ladder { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.item-ladder .upg-look { cursor: default; }
 .item-found { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; font-size: 15px; background: var(--night); border: 2px solid #3a3566; }
 .hunt-detail { flex: none; }
 .hunt-trophies { flex: 1; min-height: 0; overflow: auto; gap: 5px; }

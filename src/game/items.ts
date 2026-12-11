@@ -1,12 +1,12 @@
 /**
  * Items (docs/specs/items.md): what a kill drops, rolled for the rarest
- * rarity first and down to nothing, from the monster's own drop table; how
- * many a climber can wear, wearing and taking off, and what the worn ones
- * add. Drops come from the items' own seed, so they never move the climb's
- * dice.
+ * rarity first and down to nothing, from the monster's own drop table; using
+ * an item for a buff that lasts a stretch of climbing time, how many buffs
+ * can run at once, and what the running ones add. Drops come from the items'
+ * own seed, so they never move the climb's dice.
  */
 
-import { ITEMS, ITEM_BOSS, ITEM_DROPS, ITEM_ELITE, ITEM_FIND_GROWTH, ITEM_SLOTS_FIRST, ITEM_SLOTS_MAX, ITEM_SLOT_EVERY, RARITIES, RARITY, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_ORDER, floorDepth } from './data';
+import { ITEMS, ITEM_BOSS, ITEM_DROPS, ITEM_ELITE, ITEM_FIND_GROWTH, ITEM_LASTS, ITEM_SLOTS_FIRST, ITEM_SLOTS_MAX, ITEM_SLOT_EVERY, RARITIES, RARITY, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_ORDER, floorDepth } from './data';
 import type { EnemyType, ItemEffect, ItemId, Rarity } from './data';
 import type { Character, Enemy, Game, Run } from './types';
 import { randOf } from './random';
@@ -17,7 +17,7 @@ import { earnRate } from './away';
 /* Names                                                               */
 /* ------------------------------------------------------------------ */
 
-/** The key an item is held and worn by: `<item id>.<rarity>`. */
+/** The key an item is held and its buff kept by: `<item id>.<rarity>`. */
 export function itemKey(id: ItemId, rarity: Rarity): string {
   return `${id}.${rarity}`;
 }
@@ -62,7 +62,7 @@ export function itemText(key: string): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* Wearing                                                             */
+/* Buffs                                                               */
 /* ------------------------------------------------------------------ */
 
 /** How many towers the climber has cleared. */
@@ -70,89 +70,151 @@ function towersCleared(c: Pick<Character, 'towers'>): number {
   return TOWER_ORDER.filter((t) => c.towers[t]?.cleared).length;
 }
 
-/** How many items the climber can wear: one, and another for every `ITEM_SLOT_EVERY` towers cleared, up to `ITEM_SLOTS_MAX`. */
+/** How many items' buffs can run at once: one, and another for every `ITEM_SLOT_EVERY` towers cleared, up to `ITEM_SLOTS_MAX`. */
 export function itemSlots(c: Pick<Character, 'towers'>): number {
   const every = Math.max(1, ITEM_SLOT_EVERY);
   return Math.max(0, Math.min(ITEM_SLOTS_MAX, ITEM_SLOTS_FIRST + Math.floor(towersCleared(c) / every)));
 }
 
-/** How many towers cleared bring the next slot, or null when every slot is open. */
+/** How many towers cleared bring the next place for a buff, or null when every place is open. */
 export function nextSlotAt(c: Pick<Character, 'towers'>): number | null {
   const slots = itemSlots(c);
   if (slots >= ITEM_SLOTS_MAX) return null;
   return (slots + 1 - ITEM_SLOTS_FIRST) * Math.max(1, ITEM_SLOT_EVERY);
 }
 
-/** The worn key of an item, at whatever rarity, or null. */
-export function wornOf(c: Pick<Character, 'items'>, id: ItemId): string | null {
-  return c.items.worn.find((k) => parseItem(k)?.id === id) ?? null;
+/** Seconds of climbing one item's buff lasts. Using several adds their time. */
+export function itemLasts(): number {
+  return Math.max(1, ITEM_LASTS);
 }
 
-/** Why the climber cannot wear this item now, or null when it can. One of an item at a time: a rarer one takes the place of the one worn. */
-export function wearProblem(c: Character, key: string): string | null {
-  const it = parseItem(key);
-  if (!it || !(c.items.held[key] > 0)) return 'You do not have that item.';
-  if (c.items.worn.includes(key)) return 'You are wearing it.';
-  if (wornOf(c, it.id)) return null;
-  const slots = itemSlots(c);
-  if (c.items.worn.length >= slots) return slots === 0 ? 'You have no place for an item.' : `Every place is taken (${slots} of ${slots}): take one off first.`;
-  return null;
-}
-
-/** Wear an item: in place of the same item at another rarity, or in a free place. Returns whether it was put on. */
-export function wear(c: Character, key: string): boolean {
-  if (wearProblem(c, key)) return false;
-  const same = wornOf(c, parseItem(key)!.id);
-  c.items.worn = same ? c.items.worn.map((k) => (k === same ? key : k)) : [...c.items.worn, key];
-  return true;
-}
-
-/** Take an item off; it stays in the bag. Returns whether it was worn. */
-export function takeOff(c: Character, key: string): boolean {
-  if (!c.items.worn.includes(key)) return false;
-  c.items.worn = c.items.worn.filter((k) => k !== key);
-  return true;
+/** The items whose buffs have time left, each once. */
+export function buffedIds(c: Pick<Character, 'items'>): ItemId[] {
+  const ids: ItemId[] = [];
+  for (const key of Object.keys(c.items.buffs)) {
+    const id = parseItem(key)?.id;
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
 
 /**
- * How many changes to what is worn are plainly for the better: an empty place
- * with an item to put in it, and a worn item with a rarer one of it in the
- * bag. Never a judgment between two different items: that is the player's.
+ * The buff of an item that runs now: of the rarities with time left, the
+ * rarest. The others wait, their time kept, until it runs out.
+ */
+export function runningOf(c: Pick<Character, 'items'>, id: ItemId): string | null {
+  for (let i = RARITIES.length - 1; i >= 0; i--) {
+    const key = itemKey(id, RARITIES[i]);
+    if ((c.items.buffs[key] ?? 0) > 0) return key;
+  }
+  return null;
+}
+
+/** Every buff that runs now, one an item. */
+export function runningBuffs(c: Pick<Character, 'items'>): string[] {
+  return buffedIds(c).map((id) => runningOf(c, id)!).filter(Boolean);
+}
+
+/** Seconds of buff an item has left, all its rarities together. */
+export function buffLeft(c: Pick<Character, 'items'>, id: ItemId): number {
+  return RARITIES.reduce((sum, r) => sum + (c.items.buffs[itemKey(id, r)] ?? 0), 0);
+}
+
+/** Why the climber cannot use this item now, or null when it can. An item already buffing always can: its time adds up. */
+export function consumeProblem(c: Character, key: string, n = 1): string | null {
+  const it = parseItem(key);
+  if (!it || !((c.items.held[key] ?? 0) >= Math.max(1, n))) return 'You do not have that item.';
+  if (buffedIds(c).includes(it.id)) return null;
+  const slots = itemSlots(c);
+  if (buffedIds(c).length >= slots) return slots === 0 ? 'You have no place for a buff.' : `Every place is taken (${slots} of ${slots}): wait for a buff to run out.`;
+  return null;
+}
+
+/** Use `n` of an item: they leave the bag and their buff gets `itemLasts()` each. Returns how many were used. */
+export function consumeItem(c: Character, key: string, n = 1): number {
+  const count = Math.max(1, Math.floor(n));
+  if (consumeProblem(c, key, count)) return 0;
+  c.items.held[key] -= count;
+  if (c.items.held[key] <= 0) delete c.items.held[key];
+  c.items.buffs[key] = (c.items.buffs[key] ?? 0) + count * itemLasts();
+  return count;
+}
+
+/** Turn keeping an item's buff going from the bag on or off (`tickBuffs` uses the next one as it runs out). */
+export function setAutoUse(c: Pick<Character, 'items'>, id: ItemId, on: boolean) {
+  c.items.auto = on ? [...new Set([...c.items.auto, id])] : c.items.auto.filter((x) => x !== id);
+}
+
+/** The rarest of an item in the bag, or null. */
+function rarestHeld(c: Pick<Character, 'items'>, id: ItemId): string | null {
+  for (let i = RARITIES.length - 1; i >= 0; i--) {
+    const key = itemKey(id, RARITIES[i]);
+    if ((c.items.held[key] ?? 0) > 0) return key;
+  }
+  return null;
+}
+
+/**
+ * Run the buffs for `seconds` of climbing: each item's running buff loses the
+ * time, and when it runs out the next rarity of it with time left runs on
+ * with what is over. An item set to auto-use takes the next from the bag as
+ * it runs out. Returns whether the running buffs changed.
+ */
+export function tickBuffs(c: Character, seconds: number): boolean {
+  if (!(seconds > 0)) return false;
+  let changed = false;
+  for (const id of new Set<ItemId>([...buffedIds(c), ...(c.items.auto as ItemId[])])) {
+    let left = seconds;
+    for (let guard = 0; left > 0 && guard < 1000; guard++) {
+      let key = runningOf(c, id);
+      if (!key) {
+        const next = c.items.auto.includes(id) ? rarestHeld(c, id) : null;
+        if (!next || !consumeItem(c, next)) break;
+        key = next;
+        changed = true;
+      }
+      const have = c.items.buffs[key];
+      if (have > left) {
+        c.items.buffs[key] = have - left;
+        left = 0;
+      } else {
+        delete c.items.buffs[key];
+        left -= have;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * How many places for a buff stand empty while the bag holds an item that
+ * could fill them: plainly worth a look, never a judgment between items.
  */
 export function itemsReady(c: Character): number {
-  const notWorn = new Set(Object.keys(c.items.held).map((k) => parseItem(k)?.id).filter((id): id is ItemId => !!id && !wornOf(c, id)));
-  const empty = Math.max(0, itemSlots(c) - c.items.worn.length);
-  let n = Math.min(empty, notWorn.size);
-  for (const key of c.items.worn) {
-    const it = parseItem(key);
-    if (it && Object.keys(c.items.held).some((k) => parseItem(k)?.id === it.id && RARITIES.indexOf(parseItem(k)!.rarity) > RARITIES.indexOf(it.rarity))) n++;
-  }
-  return n;
+  const running = buffedIds(c);
+  const could = new Set(Object.keys(c.items.held).map((k) => parseItem(k)?.id).filter((id): id is ItemId => !!id && !running.includes(id)));
+  return Math.min(Math.max(0, itemSlots(c) - running.length), could.size);
 }
 
 /** Whether the climber has ever found an item: the Items page shows itself with the first, never as an empty page. */
 export function itemsOpen(c: Pick<Character, 'items'>): boolean {
-  return Object.keys(c.items.held).length > 0;
+  return Object.keys(c.items.held).length > 0 || Object.keys(c.items.buffs).length > 0;
 }
 
-/** What the worn items add to one effect, as a share (0.1 is 10% more). */
+/** What the running buffs add to one effect, as a share (0.1 is 10% more). */
 export function itemBonus(c: Pick<Character, 'items'>, effect: ItemEffect): number {
   let sum = 0;
-  for (const key of c.items.worn) {
+  for (const key of runningBuffs(c)) {
     const it = parseItem(key);
     if (it && ITEMS[it.id].effect === effect) sum += itemSize(key);
   }
   return sum;
 }
 
-/** How many of each item the climber can spare: everything held but the ones worn. */
+/** How many of each item the climber can spare: everything in the bag (a buff's item is already used). */
 export function spareItems(c: Pick<Character, 'items'>): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [key, n] of Object.entries(c.items.held)) {
-    const spare = n - (c.items.worn.includes(key) ? 1 : 0);
-    if (spare > 0) out[key] = spare;
-  }
-  return out;
+  return Object.fromEntries(Object.entries(c.items.held).filter(([, n]) => n > 0));
 }
 
 /** Add `n` of an item to the bag. */
@@ -160,7 +222,7 @@ export function giveItem(c: Pick<Character, 'items'>, key: string, n = 1) {
   if (n > 0) c.items.held[key] = (c.items.held[key] ?? 0) + n;
 }
 
-/** Take `n` of an item from the bag (never a worn one's last). Returns how many were taken. */
+/** Take `n` of an item from the bag. Returns how many were taken. */
 export function takeItem(c: Pick<Character, 'items'>, key: string, n = 1): number {
   const spare = spareItems(c)[key] ?? 0;
   const taken = Math.min(spare, n);

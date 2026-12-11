@@ -24,10 +24,15 @@ import {
   parseItem,
   rarityChances,
   rollItem,
+  buffLeft,
+  consumeItem,
+  consumeProblem,
+  itemLasts,
+  runningBuffs,
+  setAutoUse,
   spareItems,
-  takeOff,
-  wear,
-  wearProblem,
+  step,
+  tickBuffs,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import { gainXp } from './run';
@@ -113,7 +118,7 @@ describe('items: drops', () => {
     expect(any).toBeLessThan(1 / 1000);
   });
 
-  it('drops more often with luck, deeper, from elites and bosses, and with a Magpie’s Eye worn', () => {
+  it('drops more often with luck, deeper, from elites and bosses, and while a Magpie’s Eye runs', () => {
     const g = game();
     const c = hero(g);
     const base = findFactor(c, 10, false, false);
@@ -125,7 +130,7 @@ describe('items: drops', () => {
     const lucky = findFactor(c, 10, false, false);
     expect(lucky).toBeGreaterThan(base);
     c.items.held['magpie.rare'] = 1;
-    expect(wear(c, 'magpie.rare')).toBe(true);
+    expect(consumeItem(c, 'magpie.rare')).toBe(1);
     expect(findFactor(c, 10, false, false)).toBeCloseTo(lucky * (1 + ITEMS.magpie.step * RARITY.rare.size));
   });
 
@@ -149,7 +154,7 @@ describe('items: drops', () => {
   });
 });
 
-describe('items: wearing', () => {
+describe('items: buffs', () => {
   it('opens a place at the start and more as towers are cleared, up to the most', () => {
     const g = game();
     const c = hero(g);
@@ -160,50 +165,83 @@ describe('items: wearing', () => {
     expect(itemSlots(c)).toBe(ITEM_SLOTS_MAX);
   });
 
-  it('wears one of each item, a rarer one in its place, and only as many as there are places', () => {
+  it('uses an item from the bag for a timed buff, and more of it add their time', () => {
     const c = hero(game());
-    c.items.held = { 'ember.common': 2, 'ember.rare': 1, 'shell.common': 1 };
-    expect(wearProblem(c, 'whetstone.common')).toMatch(/do not have/);
-    expect(wear(c, 'ember.common')).toBe(true);
-    expect(wearProblem(c, 'ember.common')).toMatch(/wearing/);
-    expect(wear(c, 'ember.rare')).toBe(true);
-    expect(c.items.worn).toEqual(['ember.rare']);
-    expect(wearProblem(c, 'shell.common')).toMatch(/take one off/);
-    expect(takeOff(c, 'ember.rare')).toBe(true);
-    expect(wear(c, 'shell.common')).toBe(true);
-    expect(spareItems(c)).toEqual({ 'ember.common': 2, 'ember.rare': 1 });
+    c.items.held = { 'ember.common': 3, 'shell.common': 1 };
+    expect(consumeProblem(c, 'whetstone.common')).toMatch(/do not have/);
+    expect(consumeItem(c, 'ember.common')).toBe(1);
+    expect(c.items.held['ember.common']).toBe(2);
+    expect(buffLeft(c, 'ember')).toBe(itemLasts());
+    expect(consumeItem(c, 'ember.common', 2)).toBe(2);
+    expect(c.items.held['ember.common']).toBeUndefined();
+    expect(buffLeft(c, 'ember')).toBe(3 * itemLasts());
+    // One place at the start: a second item waits for it.
+    expect(consumeProblem(c, 'shell.common')).toMatch(/Every place is taken/);
   });
 
-  it('adds a worn stat item to the stats, and takes it away again', () => {
+  it('runs the rarest buff of an item first and keeps the others’ time for after', () => {
+    const c = hero(game());
+    c.items.held = { 'ember.common': 1, 'ember.rare': 1 };
+    consumeItem(c, 'ember.common');
+    consumeItem(c, 'ember.rare');
+    expect(runningBuffs(c)).toEqual(['ember.rare']);
+    tickBuffs(c, itemLasts() + 60);
+    expect(runningBuffs(c)).toEqual(['ember.common']);
+    expect(buffLeft(c, 'ember')).toBe(itemLasts() - 60);
+    tickBuffs(c, itemLasts());
+    expect(runningBuffs(c)).toEqual([]);
+    expect(c.items.buffs).toEqual({});
+  });
+
+  it('keeps a buff going from the bag when set to', () => {
+    const c = hero(game());
+    c.items.held = { 'quill.common': 2, 'quill.uncommon': 1 };
+    setAutoUse(c, 'quill', true);
+    tickBuffs(c, 1);
+    expect(runningBuffs(c)).toEqual(['quill.uncommon']);
+    tickBuffs(c, 2.5 * itemLasts());
+    expect(runningBuffs(c)).toEqual(['quill.common']);
+    expect(c.items.held['quill.common']).toBeUndefined();
+  });
+
+  it('runs out as the climb runs, not at the gate', () => {
+    const g = game();
+    const c = hero(g);
+    c.items.held = { 'ember.common': 1 };
+    consumeItem(c, 'ember.common');
+    for (let i = 0; i < 100; i++) step(g, 0.1);
+    expect(buffLeft(c, 'ember')).toBeCloseTo(itemLasts() - 10, 3);
+  });
+
+  it('adds a running stat buff to the stats, and takes it away when it runs out', () => {
     const c = hero(game());
     const before = heroStats(c).maxHp;
     c.items.held['ember.epic'] = 1;
-    wear(c, 'ember.epic');
-    const worn = heroStats(c).maxHp;
-    expect(worn / before).toBeCloseTo(1 + itemBonus(c, 'health'), 2);
-    takeOff(c, 'ember.epic');
+    consumeItem(c, 'ember.epic');
+    expect(heroStats(c).maxHp / before).toBeCloseTo(1 + itemBonus(c, 'health'), 2);
+    tickBuffs(c, itemLasts());
     expect(heroStats(c).maxHp).toBe(before);
   });
 
-  it('adds to experience with a Scholar’s Quill worn', () => {
+  it('adds to experience while a Scholar’s Quill runs', () => {
     const g = game();
     const c = hero(g);
     const plain = gainXp(g, g.run!, 1000);
     c.items.held['quill.legendary'] = 1;
-    wear(c, 'quill.legendary');
+    consumeItem(c, 'quill.legendary');
     expect(gainXp(g, g.run!, 1000)).toBe(Math.round(1000 * (1 + ITEMS.quill.step * RARITY.legendary.size)));
     expect(plain).toBe(1000);
   });
 });
 
 describe('items: the rift', () => {
-  it('now and then craves a spare item, never a worn one, and feeding it fills the gauge', () => {
+  it('now and then craves an item from the bag, and feeding it fills the gauge', () => {
     const c = hero(game());
     applyTuning({ ITEM_CRAVE: 1 });
     try {
       c.items.held = { 'shell.rare': 1 };
-      wear(c, 'shell.rare');
-      // Worn and the only one: nothing to spare.
+      consumeItem(c, 'shell.rare');
+      // Used up: nothing in the bag to spare.
       expect(newCraving(c)).toBeNull();
       c.items.held['shell.rare'] = 2;
       const k = newCraving(c)!;
@@ -215,7 +253,7 @@ describe('items: the rift', () => {
       expect(feedCraving(c, 0)).toBe(1);
       expect(c.rift.gauge).toBe(gauge + RARITY.rare.fill);
       expect(c.items.held['shell.rare']).toBe(1);
-      expect(c.items.worn).toEqual(['shell.rare']);
+      expect(spareItems(c)).toEqual({ 'shell.rare': 1 });
     } finally {
       resetTuning();
     }
@@ -242,20 +280,15 @@ describe('items: saves', () => {
     const old = migrateSave(raw)!;
     expect(old.version).toBe(SAVE_VERSION);
     expect(old.chars.knight.items.held).toEqual({});
-    expect(old.chars.knight.items.worn).toEqual([]);
+    expect(old.chars.knight.items.buffs).toEqual({});
+    expect(old.chars.knight.items.auto).toEqual([]);
 
     const broken = JSON.parse(JSON.stringify(g.save));
-    broken.chars.knight.items = { held: { 'ember.rare': 2, 'ember.common': 1, 'sword.rare': 3, 'shell.epic': -1 }, worn: ['ember.rare', 'ember.common', 'shell.epic', 7], seed: 'x' };
+    broken.chars.knight.items = { held: { 'ember.rare': 2, 'ember.common': 1, 'sword.rare': 3, 'shell.epic': -1 }, buffs: { 'ember.rare': 90, 'sword.rare': 5, 'shell.epic': -3 }, auto: ['ember', 'sword', 7], seed: 'x' };
     const fixed = migrateSave(broken)!.chars.knight.items;
     expect(fixed.held).toEqual({ 'ember.rare': 2, 'ember.common': 1 });
-    expect(fixed.worn).toEqual(['ember.rare']);
+    expect(fixed.buffs).toEqual({ 'ember.rare': 90 });
+    expect(fixed.auto).toEqual(['ember']);
     expect(Number.isInteger(fixed.seed)).toBe(true);
-  });
-
-  it('keeps no more worn than the places the towers cleared give', () => {
-    const g = game();
-    const raw = JSON.parse(JSON.stringify(g.save));
-    raw.chars.knight.items = { held: { 'ember.rare': 1, 'shell.rare': 1, 'quill.rare': 1 }, worn: ['ember.rare', 'shell.rare', 'quill.rare'], seed: 3 };
-    expect(migrateSave(raw)!.chars.knight.items.worn).toEqual(['ember.rare']);
   });
 });

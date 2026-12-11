@@ -76,7 +76,7 @@ export interface Character {
   trophies: Record<string, number>;
   /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
   rift: Rift;
-  /** Items found, and the ones worn (`items.ts`, docs/specs/items.md). */
+  /** Items found, and the buffs running (`items.ts`, docs/specs/items.md). */
   items: Items;
   /** The gold this climber holds. Like everything here it is the climber's own: nothing moves between climbers. */
   gold: number;
@@ -103,10 +103,12 @@ export interface Craving {
  * `<item id>.<rarity>` (`itemKey`). Plain data, saved with the climber.
  */
 export interface Items {
-  /** How many of each item is held, by key, the worn ones included. */
+  /** How many of each item is in the bag, by key. */
   held: Record<string, number>;
-  /** The keys of the items worn, at most one of each item, at most as many as the climber has slots (`itemSlots`). */
-  worn: string[];
+  /** Seconds of climbing left on each buff, by key (`consumeItem`, `tickBuffs`). Of an item's rarities only the rarest runs; the others wait. At most `itemSlots` items at once. */
+  buffs: Record<string, number>;
+  /** The items whose buff is kept going from the bag as it runs out. */
+  auto: string[];
   /** The items' own luck, stepped by `randOf`: what drops never moves the climb's own dice. */
   seed: number;
 }

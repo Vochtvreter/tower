@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, ITEMS, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -12,11 +12,12 @@ import type {
   TowerProgress,
   PointId,
 } from './types';
+import type { ItemId } from './data';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { itemSeed, newCharacter, newItems, newRift, riftSeed, unspentPoints } from './character';
 import { bandTop, maxRank } from './gear';
-import { itemSlots, parseItem } from './items';
+import { parseItem } from './items';
 import { cravedItem } from './rift';
 
 /**
@@ -27,7 +28,7 @@ import { cravedItem } from './rift';
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
  * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
- * 20: items (held and worn on the climber; a climber without them has none).
+ * 20: items (held in the bag and buffs running, on the climber; a climber without them has none).
  */
 export const SAVE_VERSION = 20;
 /**
@@ -136,17 +137,14 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   return c as Character;
 }
 
-/** A climber's items as saved, put right: whole counts of items this game knows, and only held ones worn, one of each item. */
+/** A climber's items as saved, put right: whole counts of items this game knows, buffs with time left, auto-use of items this game knows. */
 function repairItems(raw: unknown, classId: ClassId): Character['items'] {
   if (!isObject(raw)) return newItems(itemSeed(0, classId));
   const o = raw as Partial<Character['items']>;
   const held = Object.fromEntries(Object.entries(isObject(o.held) ? o.held : {}).filter(([key, n]) => parseItem(key) && count(n, 0) > 0).map(([key, n]) => [key, count(n, 0)]));
-  const worn: string[] = [];
-  for (const key of Array.isArray(o.worn) ? o.worn : []) {
-    const it = typeof key === 'string' ? parseItem(key) : null;
-    if (it && held[key] > 0 && !worn.some((k) => parseItem(k)?.id === it.id)) worn.push(key);
-  }
-  return { held, worn, seed: typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed >>> 0 : itemSeed(0, classId) };
+  const buffs = Object.fromEntries(Object.entries(isObject(o.buffs) ? o.buffs : {}).filter(([key, t]) => parseItem(key) && typeof t === 'number' && Number.isFinite(t) && t > 0));
+  const auto = [...new Set((Array.isArray(o.auto) ? o.auto : []).filter((id): id is ItemId => typeof id === 'string' && id in ITEMS))];
+  return { held, buffs, auto, seed: typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed >>> 0 : itemSeed(0, classId) };
 }
 
 /** A craving as saved, or null when it names nothing this game knows. */
@@ -199,8 +197,6 @@ function repairProgress(c: Character) {
   const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(c.hunt) && c.hunt[id] === true && c.towers[id].cleared).map((id) => [id, true]));
   if (Object.keys(hunt).length) c.hunt = hunt;
   else delete c.hunt;
-  // No more items worn than the towers cleared give places for.
-  c.items.worn = c.items.worn.slice(0, itemSlots(c));
   const firsts = Array.isArray(c.firsts) ? [...new Set(c.firsts.filter((f) => typeof f === 'string'))] : [];
   if (firsts.length) c.firsts = firsts;
   else delete c.firsts;

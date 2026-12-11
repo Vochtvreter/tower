@@ -12,7 +12,7 @@ export { OUT_OF_SIGHT, changeCount, notify, notifySoon, saveShown, useFrame, use
 export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText } from './store/saving';
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';
-export { buyPerkRank, closeUpgrades, feedRift, openUpgrades, showRift, shownStat, takeOffItem, viewUpgrades, wearItem } from './store/upgrades';
+export { buyPerkRank, closeUpgrades, feedRift, openUpgrades, setItemAuto, showRift, shownStat, consumeItemNow, viewUpgrades } from './store/upgrades';
 export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, toggleLegend, travel } from './store/actions';
 export { startLoop } from './store/loop';
 export { closeAway } from './store/away';

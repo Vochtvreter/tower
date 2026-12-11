@@ -66,7 +66,7 @@ export function AwayNotice() {
       {a.items.length > 0 && (
         <div class="away-mats">
           {a.items.map(([k, n]) => (
-            <span key={k} style={{ color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] }} {...tipProps(itemName(k), `Found while you were away: ${itemText(k)} when worn.`)}>
+            <span key={k} style={{ color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] }} {...tipProps(itemName(k), `Found while you were away: ${itemText(k)} while its buff runs.`)}>
               <Sprite name={ITEM_ICON[parseItem(k)?.id ?? 'ember']} size={20} />
               {n > 1 ? `${fmt(n)} ` : ''}
               {itemName(k)}

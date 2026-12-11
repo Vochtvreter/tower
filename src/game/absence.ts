@@ -9,7 +9,7 @@
 import { TOWERS } from './data';
 import type { Game } from './types';
 import { simulate } from './forecast';
-import { earningSeconds, giveItem, hero, rand, restRift, towerOpen } from './sim';
+import { earningSeconds, giveItem, hero, rand, restRift, tickBuffs, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second. */
 const SAMPLE_CLIMBS = 4;
@@ -45,6 +45,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const earning = earningSeconds(g.save, from, to);
   const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, items: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
+  // The buffs ran while the climber climbed alone (the sample above played with them as they stood).
+  tickBuffs(c, to - from);
   if (earning <= 0) return pay;
   const share = earning / sample.elapsed;
   pay.xp = Math.round(sample.xp[0] * share);

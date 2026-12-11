@@ -11,7 +11,7 @@
 import { CLASS_SKILLS, GEAR_LINES } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { hero, levelsReady, unspentPoints } from '../game/sim';
+import { hero, levelsReady, runningBuffs, unspentPoints } from '../game/sim';
 import type { Character, RunResult, Save } from '../game/types';
 import { PIECES, POINT_IDS } from '../game/types';
 import { POSTHOG, clickTarget, currentPlace, flushUsage, leaveUsage, notePlace, noteUsage, setUsageOn, startUsage, usageLogText } from '../usage';
@@ -141,8 +141,8 @@ export function buildData(c: Character): UsageData {
   const perks = Object.entries(c.perks ?? {}).filter(([, n]) => n > 0);
   out.perk_ranks = perks.reduce((sum, [, n]) => sum + n, 0);
   out.perks = perks.map(([id, n]) => `${id}:${n}`).sort().join(',');
-  // Items worn are part of what a climb is played with (docs/specs/items.md).
-  out.items = [...(c.items?.worn ?? [])].sort().join(',');
+  // Items' buffs running are part of what a climb is played with (docs/specs/items.md).
+  out.items = c.items ? runningBuffs(c).sort().join(',') : '';
   out.items_held = Object.values(c.items?.held ?? {}).reduce((sum, n) => sum + n, 0);
   return out;
 }

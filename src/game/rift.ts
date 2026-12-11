@@ -76,7 +76,7 @@ export function cravingName(id: string): string {
   return item ? itemName(item) : (MAT_NAME[id] ?? id);
 }
 
-/** How many of what a craving asks for the climber can spare: a material beyond what the gear needs, an item that is not worn. */
+/** How many of what a craving asks for the climber can spare: a material beyond what the gear needs, an item in the bag. */
 function spareFor(c: Character, id: string, needs: Record<string, number>): number {
   const item = cravedItem(id);
   return item ? (spareItems(c)[item] ?? 0) : spareOf(c, id, needs);

@@ -1,12 +1,13 @@
 // Items measured, for scripts/items.cjs (docs/specs/items.md): the balance bot plays every tower, once
-// leaving the items it finds in the bag (the game's pinned pacing) and once wearing the best of them
-// (`botWearsItems`), and this reports how many of each rarity a climber finds in each tower, what share
-// of climbers has found one by then, and how much sooner the towers fall with items worn.
+// leaving the items it finds in the bag (the game's pinned pacing) and once using the best of them for
+// their buffs and keeping those going (`botUsesItems`), and this reports how many of each rarity a
+// climber finds in each tower, what share of climbers has found one by then, and how much sooner the
+// towers fall with items used.
 import { applyTuning, type Tuning } from '../src/game/tuning';
 import { RARITIES, RARITY, TOWER_ORDER, TOWERS } from '../src/game/data';
 import type { Rarity } from '../src/game/data';
 import { chooseClass, enterTower, hero, newGame, parseItem } from '../src/game/sim';
-import { autohunt, botWearsItems } from '../src/game/bot';
+import { autohunt, botUsesItems } from '../src/game/bot';
 import { journeyFrom } from '../src/game/progression';
 import type { ClassId, Game } from '../src/game/types';
 
@@ -30,12 +31,12 @@ interface Run {
   found: Record<Rarity, number>[];
   /** Items found in the hunting hours after the towers, by rarity. */
   hunt: Record<Rarity, number>;
-  /** What was worn at the end. */
+  /** The buffs running at the end, with minutes left. */
   worn: string[];
 }
 
-function play(classId: ClassId, seed: number, worn: boolean, huntHours: number): Run {
-  botWearsItems(worn);
+function play(classId: ClassId, seed: number, used: boolean, huntHours: number): Run {
+  botUsesItems(used);
   try {
     const g: Game = newGame(seed * SEED_STEP);
     chooseClass(g, classId);
@@ -49,9 +50,9 @@ function play(classId: ClassId, seed: number, worn: boolean, huntHours: number):
     if (huntHours > 0) autohunt(g, huntHours * 3600);
     const after = byRarity(hero(g).items.held);
     const hunt = Object.fromEntries(RARITIES.map((r) => [r, after[r] - before[r]])) as Record<Rarity, number>;
-    return { minutes: j.legs.map((l) => l.minutes), found, hunt, worn: [...hero(g).items.worn] };
+    return { minutes: j.legs.map((l) => l.minutes), found, hunt, worn: Object.entries(hero(g).items.buffs).map(([k, t]) => `${k} ${Math.round(t / 60)}m`) };
   } finally {
-    botWearsItems(false);
+    botUsesItems(false);
   }
 }
 
@@ -85,8 +86,8 @@ export function itemsReport(set: Tuning, classes: ClassId[], seeds: number, hunt
     lines.push(`| ${RARITIES.map((r) => RARITY[r].name).join(' | ')} |`, `|${RARITIES.map(() => '---').join('|')}|`);
     lines.push(`| ${RARITIES.map((r) => f1(mean(plain.map((p) => p.hunt[r])))).join(' | ')} |`);
   }
-  lines.push('', '## Game hours a tower takes, items in the bag and items worn by the bot', '');
-  lines.push('| Tower | In the bag | Worn | Change |', '|---|---|---|---|');
+  lines.push('', '## Game hours a tower takes, items in the bag and items used by the bot', '');
+  lines.push('| Tower | In the bag | Used | Change |', '|---|---|---|---|');
   TOWER_ORDER.forEach((t, i) => {
     const a = mean(plain.map((p) => p.minutes[i] ?? NaN).filter(Number.isFinite)) / 60;
     const b = mean(worn.map((p) => p.minutes[i] ?? NaN).filter(Number.isFinite)) / 60;
@@ -94,7 +95,7 @@ export function itemsReport(set: Tuning, classes: ClassId[], seeds: number, hunt
   });
   const total = (rs: Run[]) => mean(rs.map((p) => p.minutes.reduce((x, y) => x + y, 0))) / 60;
   lines.push(`| All | ${total(plain).toFixed(2)} | ${total(worn).toFixed(2)} | ${Math.round(((total(worn) - total(plain)) / total(plain)) * 1000) / 10}% |`);
-  lines.push('', '## Worn at the end (items-worn journeys)', '');
+  lines.push('', '## Buffs running at the end (items-used journeys)', '');
   for (const w of worn) lines.push(`- ${w.worn.join(', ') || '(nothing)'}`);
   return lines.join('\n');
 }

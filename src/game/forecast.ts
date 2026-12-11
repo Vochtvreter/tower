@@ -4,7 +4,7 @@
  */
 
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, imagine, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, imagine, runDepth, runningBuffs, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -114,8 +114,8 @@ function climbSeed(n: number): number {
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
-  // Skills (the alterations learned) and their ranks are the climber's own, not the build's; so are the items worn.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), [...(c.items?.worn ?? [])].sort()]);
+  // Skills (the alterations learned) and their ranks are the climber's own, not the build's; so are the buffs running.
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), c.items ? runningBuffs(c).sort() : []]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */

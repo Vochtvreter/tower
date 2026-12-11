@@ -533,7 +533,7 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="gate-loot">
           <span class="muted fs14">Items</span>
           {r.items!.map((k, i) => (
-            <button type="button" key={`${k}-${i}`} class="item-found" style={css({ borderColor: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'], color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] })} data-track="gate-item" onClick={() => openUpgrades('items')} {...tipProps(itemName(k), `${itemText(k)} when worn. Wear it on the Items page in Upgrades.`)}>
+            <button type="button" key={`${k}-${i}`} class="item-found" style={css({ borderColor: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'], color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] })} data-track="gate-item" onClick={() => openUpgrades('items')} {...tipProps(itemName(k), `${itemText(k)} while its buff runs. Use it on the Items page in Upgrades.`)}>
               <Sprite name={ITEM_ICON[parseItem(k)?.id ?? 'ember']} size={20} />
               {itemName(k)}
             </button>

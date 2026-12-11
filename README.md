@@ -180,12 +180,14 @@ you shop.
   health, armor, power or speed, experience (Scholar's Quill), gold (Miser's
   Purse), materials (Scavenger's Hook), items (Magpie's Eye) or tainted
   monsters on a hunt (Hunter's Lure). A rarer one does more (a Legendary six
-  times a Common). One place to wear an item at the start, a second after two
-  towers cleared and a third after four; one of each item at a time, put on
-  and taken off freely on the **Items** page in Upgrades, which shows itself
-  with the first find. Now and then the rift craves an item you do not wear.
-  Items help without carrying a tower: the bot wearing its best finds clears
-  the five towers about 3% sooner (`docs/specs/items.md`).
+  times a Common). Items are used up: using one on the **Items** page in
+  Upgrades (which shows itself with the first find) gives its buff for an
+  hour of climbing, and using more of it adds their time; of an item's
+  rarities the rarest runs first and the others wait their turn. One buff
+  can run at the start, two after two towers cleared and three after four,
+  and an item can be kept going from the bag as it runs out. Now and then
+  the rift craves an item from the bag. Items help without carrying a tower
+  (`docs/specs/items.md`).
 - **Each climber's progress is their own.** Level, gear, materials, gold, the
   towers cleared, the hunts chosen and the place they stand all belong to one
   climber. A tower opens for the climber who cleared the one before it, and

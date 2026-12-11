@@ -7,8 +7,8 @@
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
-import type { PerkId } from '../game/data';
-import { buyPerk, feedCraving, hero, takeOff, topUpCravings, wear } from '../game/sim';
+import type { ItemId, PerkId } from '../game/data';
+import { buyPerk, feedCraving, hero, setAutoUse, topUpCravings, consumeItem } from '../game/sim';
 import type { HeroStats, StatId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import { act } from './saving';
@@ -78,21 +78,20 @@ export function feedRift(index: number) {
   });
 }
 
-/** Wear an item from the bag (in place of the same item at another rarity, or in a free place). */
-export function wearItem(key: string) {
+/** Use `n` of an item from the bag: its buff gets their time (docs/specs/items.md). */
+export function consumeItemNow(key: string, n = 1) {
   act(() => {
     if (!game.save.classId) return;
     const c = hero(game);
-    if (wear(c, key)) topUpCravings(c);
+    if (consumeItem(c, key, n)) topUpCravings(c);
   });
 }
 
-/** Take a worn item off; it goes back to the bag. */
-export function takeOffItem(key: string) {
+/** Keep an item's buff going from the bag as it runs out, or stop. */
+export function setItemAuto(id: ItemId, on: boolean) {
   act(() => {
     if (!game.save.classId) return;
-    const c = hero(game);
-    if (takeOff(c, key)) topUpCravings(c);
+    setAutoUse(hero(game), id, on);
   });
 }
 

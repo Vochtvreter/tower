@@ -165,7 +165,7 @@ function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; s
   const info = matInfo(k.id);
   const name = cravingName(k.id);
   const where = item
-    ? `${itemText(item)} when worn. You hold ${fmt(c.items.held[item] ?? 0)}, and ${fmt(spare)} not worn.`
+    ? `${itemText(item)} while its buff runs. You have ${fmt(spare)} in your bag.`
     : `From ${info ? TOWERS[info.towerId].name : 'a tower'}${info?.kind === 'rare' ? ' (its rare)' : info?.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(c.mats[k.id] ?? 0)}, and your gear can spare ${fmt(spare)}.`;
   return (
     <div class="tw-crave">

@@ -186,7 +186,7 @@ function Body({ u }: { u: UpgradesView }) {
               {itemsReady(c) > 0 && <i class="upg-dot" aria-hidden="true" />}
             </span>
             <b class="upg-navname">Items</b>
-            {itemsReady(c) > 0 && <span class="sr">An item to wear</span>}
+            {itemsReady(c) > 0 && <span class="sr">An item to use</span>}
           </button>
         )}
         <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>

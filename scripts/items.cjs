@@ -1,7 +1,7 @@
 // Items measured (docs/specs/items.md): the balance bot plays every tower with its items left in the bag
-// (the pinned pacing) and again wearing the best of them, and this reports the items found by rarity at
+// (the pinned pacing) and again using the best of them for their buffs, and this reports the items found by rarity at
 // the end of each tower, the share of climbers who have found one, and how much sooner the towers fall
-// with items worn. Rerun it after changing the rarities, the items or the drop tables (`data/items.ts`).
+// with items used. Rerun it after changing the rarities, the items or the drop tables (`data/items.ts`).
 //
 //   node scripts/items.cjs                       # every class, 4 seeds
 //   node scripts/items.cjs --class knight --seeds 8 --hunt 10

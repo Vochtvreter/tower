@@ -9,7 +9,7 @@ import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
-import { itemBonus, parseItem } from './items';
+import { itemBonus, parseItem, runningBuffs } from './items';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -58,7 +58,7 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
 const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
 const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
 
-/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces, then the items worn). */
+/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces, then the buffs running). */
 function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   const out = [tuningChanges(), RULES.indexOf(rule), c.level];
   for (const stat of STAT_IDS) out.push(c.points[stat]);
@@ -68,10 +68,10 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   return out;
 }
 
-/** The items worn as one number: each item's rarity (from 1) in its own digit. */
+/** The buffs running as one number: each item's running rarity (from 1) in its own digit. */
 function wornCode(c: Character): number {
   let code = 0;
-  for (const key of c.items?.worn ?? []) {
+  for (const key of c.items ? runningBuffs(c) : []) {
     const it = parseItem(key);
     if (it) code += (RARITIES.indexOf(it.rarity) + 1) * 6 ** ITEM_IDS.indexOf(it.id);
   }

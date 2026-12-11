@@ -108,9 +108,9 @@ export function riftSeed(saveSeed: number, classId: ClassId): number {
   return (saveSeed ^ Math.imul(CLASS_IDS.indexOf(classId) + 7, 0x9e3779b9)) >>> 0;
 }
 
-/** A climber's items as they start: none held or worn (docs/specs/items.md). */
+/** A climber's items as they start: none held, no buff running (docs/specs/items.md). */
 export function newItems(seed: number): Items {
-  return { held: {}, worn: [], seed: seed >>> 0 };
+  return { held: {}, buffs: {}, auto: [], seed: seed >>> 0 };
 }
 
 /** A climber's item seed, from the save's seed and the class, apart from the climb's dice and the rift's. */
