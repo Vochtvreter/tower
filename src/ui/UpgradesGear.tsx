@@ -150,15 +150,32 @@ function buyMax(c: Character, line: LineDef) {
 /** The most ranks one press of Max buys: far more than a band holds, only a guard. */
 const MAX_AT_ONCE = 200;
 
-/** How many ranks of a line could be bought one after another now, up to `limit` (tried on a copy, nothing spent). */
-function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): number {
-  if (rankProblem(game, line.id)) return 0;
+/**
+ * How many ranks of a line could be bought one after another now, up to `limit` (tried on a copy, nothing spent), and
+ * what that leaves the class's other lines that pay with the same material: those that could pay their next rank
+ * before and could not after (playtest round 3: ×N emptied a shared material into one line and stranded its sibling).
+ * It only says so; nothing is picked between lines.
+ */
+function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; starves: string[] } {
+  if (rankProblem(game, line.id)) return { n: 0, starves: [] };
   // Buying touches only the climber (its materials, ranks and gold): a copy of it alone will do.
   const id = game.save.classId!;
   const copy = { ...game, save: { ...game.save, chars: { ...game.save.chars, [id]: structuredClone(game.save.chars[id]) } } };
+  const own = nextRank(hero(game), line.id);
   let n = 0;
   while (n < limit && !rankProblem(copy, line.id) && buyRank(copy, line.id)) n++;
-  return n;
+  if (n < 2 || !own) return { n, starves: [] };
+  const after = copy.save.chars[id]!;
+  const starves: string[] = [];
+  for (const other of GEAR_LINES[id]) {
+    if (other.id === line.id) continue;
+    const nr = nextRank(hero(game), other.id);
+    if (!nr || (nr.mat !== own.mat && nr.rare !== own.mat) || rankProblem(game, other.id) || !rankProblem(copy, other.id)) continue;
+    const has = nr.mat === own.mat ? canPay(after, nr.band, other.role, nr.up) : canPay(after, nr.band, 'rare', nr.up);
+    const needs = nr.mat === own.mat ? nr.n : nr.rares;
+    starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)})`);
+  }
+  return { n, starves };
 }
 
 /** Raise a piece to its next tier, and show its new look on the figure. */
@@ -203,12 +220,14 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
 
 function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   const problem = rankProblem(game, line.id);
-  // Max shows only when more than one rank can be paid now (ux T7); it says how many.
-  const many = problem ? 0 : affordableRanks(line);
+  // Max shows only when more than one rank can be paid now (ux T7); it says how many, and what it leaves the lines
+  // that share its material.
+  const { n: many, starves } = problem ? { n: 0, starves: [] } : affordableRanks(line);
+  const leaves = starves.length ? ` Leaves ${starves.join('; ')}.` : '';
   return (
     <>
       {many > 1 && (
-        <button type="button" class="upg-btn amber upg-max" data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another, each at its own price, as far as your materials and gold go and its tier allows. For good.`)}>
+        <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another, each at its own price, as far as your materials and gold go and its tier allows. For good.${leaves}`)}>
           ×{many}
         </button>
       )}
@@ -293,7 +312,12 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
   const here = game.run?.towerId ?? hero(game).towerId;
   // The materials this piece's next ranks take, and the gold.
-  const mats = [...new Set(lines.map((l) => nextRank(c, l.id)?.mat).filter((m): m is string => !!m))];
+  // The current band's first; what only a raise opens (a line at its tier's top) last, marked so (playtest round 3).
+  const opensLater = (l: LineDef) => (c.ranks[l.id] ?? 0) >= prog.cap;
+  const matsNow = lines.filter((l) => !opensLater(l)).map((l) => nextRank(c, l.id)?.mat);
+  const matsLater = lines.filter(opensLater).map((l) => nextRank(c, l.id)?.mat);
+  const mats = [...new Set([...matsNow, ...matsLater].filter((m): m is string => !!m))];
+  const afterRaise = new Set(matsLater.filter((m) => m && !matsNow.includes(m)));
   // What can be paid of each, as the lines' costs count it (other towers' materials stand in): the chip and the row agree (ux T3).
   const payable = (m: string) => {
     // A material can serve two lines in two roles (a common for one, a rare for another): the most any of them can pay (R2 ux T10).
@@ -356,23 +380,26 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             {mats.map((m) => {
               const info = matInfo(m);
               const held = c.mats[m] ?? 0;
-              const more = Math.max(0, payable(m) - held);
+              const can = payable(m);
+              const more = Math.max(0, can - held);
+              const later = afterRaise.has(m);
               return (
                 // Where it drops is the next question after a cost that is short: the tower is named, and a click goes to the Towers screen (docs/ui-audit.md, A3).
                 <button
                   type="button"
                   key={m}
-                  class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
+                  class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
                   data-track="mat-source"
                   onClick={() => info?.towerId !== here && go('towers')}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held. Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` Up to ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one for a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` Up to ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one for a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">
+                    {/* What can be paid leads, as the rows count it; ⇄ when other towers' materials stand in (the tip says how many are held). */}
                     <span class="fs19 clip">
-                      {fmt(held)}
-                      {more > 0 && <span class="upg-more"> +{compact(more)}</span>}
-                      {mats.length < 3 && <span class="dim fs15"> {info?.towerId === here ? 'drops here' : towerOf(m)}</span>}
+                      <span class={more > 0 ? 'upg-swap' : ''}>{compact(can)}</span>
+                      {more > 0 && <span class="upg-more"> ⇄</span>}
+                      {later ? <span class="dim fs15"> after the raise</span> : mats.length < 3 && <span class="dim fs15"> {info?.towerId === here ? 'from here' : towerOf(m)}</span>}
                     </span>
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
                   </span>

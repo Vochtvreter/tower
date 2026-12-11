@@ -481,6 +481,9 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-uses .fs19 { white-space: nowrap; }
 .upg-more { color: var(--teal); font-size: 16px; }
 .upg-swap { text-decoration: underline dotted; text-underline-offset: 4px; }
+.upg-matc.upg-later { opacity: .7; }
+/* ×N that would leave a line sharing its material short: a dashed mark, the tip says which. */
+.upg-btn.upg-max.warn { outline: 2px dashed #ffd27a; outline-offset: 2px; }
 .upg-fc .up { color: #a5ec7c; } .upg-fc .down { color: #ff8087; }
 .upg-fc .upg-fc-at { display: block; }
 .upg-fc .upg-fc-diff { color: var(--muted); }
