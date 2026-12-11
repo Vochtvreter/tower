@@ -7,7 +7,7 @@
 import { useRef } from 'preact/hooks';
 import { FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../../game/data';
 import type { Run } from '../../game/types';
-import { currentRoom, hasKeystone, hero } from '../../game/sim';
+import { currentRoom, firstBossFight, hasKeystone, hero } from '../../game/sim';
 import { game, tipProps, useFrame } from '../../store';
 import { compact } from '../common';
 import { phaseIcon } from '../huntArt';
@@ -25,6 +25,8 @@ function statusOf(run: Run, defeated: number): string {
   if (currentRoom(run).type === 'bridge') return 'Crossing the bridge';
   if (run.phase === 'walk') return 'Moving on';
   if (cleared) return 'Room cleared';
+  // The boss between the climber and the tower's first clear is named (round 4 ux T6).
+  if (firstBossFight(run)) return `${run.enemy!.name} · for the first clear`;
   if (run.roomTotal > 0) return `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
   return '';
 }

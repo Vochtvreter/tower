@@ -4,7 +4,7 @@
  */
 
 import type { BossType, EnemyType } from './game/data';
-import { prizes } from './game/sim';
+import { firstBossFight, prizes } from './game/sim';
 import type { ActKind, ClassId, Game, Run } from './game/types';
 
 /** Every sound effect in the game. Each one has a recipe in sound.ts. */
@@ -39,6 +39,8 @@ export type Sfx =
   // the climb
   | 'start'
   | 'boss'
+  /** A tower's boss met on the way to its first clear: a sting before its drone, to call the player back (round 4 ux T6). */
+  | 'bossRoom'
   | 'chest'
   | 'loot'
   | 'ladder'
@@ -153,7 +155,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
 
   const foe = foeKey(run);
   const sameFoe = foe !== '' && foe === prev.foe;
-  if (run.enemy && foe !== prev.foe && run.enemy.boss) out.push('boss');
+  if (run.enemy && foe !== prev.foe && run.enemy.boss) out.push(...(firstBossFight(run) ? (['bossRoom', 'boss'] as Sfx[]) : (['boss'] as Sfx[])));
   if (run.enemy && run.enemyAttackSeq > (sameFoe ? prev.foeAttacks : 0)) {
     // An enemy type from outside this code (an old save, say) thumps.
     // The final boss tolls, then lances; it is no tower's boss, so it has no line in the table.

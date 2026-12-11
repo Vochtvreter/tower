@@ -248,6 +248,11 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'sawtooth', f: 77.8, dur: 0.9, vol: 0.09, attack: 0.1 });
     v.tone({ wave: 'sine', f: 146, to: 138, dur: 0.8, vol: 0.1, at: 0.2 });
   },
+  // Three rising brass stabs: a tower's boss stands between the climber and its first clear.
+  bossRoom: (v) => {
+    notes(v, [196, 262, 392], 0.16, { wave: 'square', dur: 0.14, vol: 0.06 }, 0);
+    v.tone({ wave: 'sawtooth', f: 392, to: 415, dur: 0.6, vol: 0.05, at: 0.48, attack: 0.02 });
+  },
   chest: (v) => {
     v.noise({ type: 'bandpass', f: 600, to: 1200, q: 4, dur: 0.18, vol: 0.12 });
     notes(v, [1047, 1319, 1568, 2093], 0.06, { wave: 'sine', dur: 0.15, vol: 0.07 }, 0.15);

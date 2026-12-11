@@ -323,6 +323,8 @@ export interface RunResult {
   final?: { share: number; phase: number };
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
+  /** For a clear: the share of the climber's health left as the boss fell (the clear card names the moment). */
+  hpLeft?: number;
   /** The climb was underway when the game closed, and ended where it stood when it opened again (`resumeClimb`). */
   left?: boolean;
 }

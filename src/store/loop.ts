@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, step, touchGate } from '../game/sim';
+import { firstBossFight, hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
 import { TOWERS } from '../game/data';
 import type { Run } from '../game/types';
 import { initAudio } from '../audio';
@@ -30,6 +30,28 @@ import { MAX_AWAY, startAwayWatch, watchAway } from './away';
 /** A climb on its way out of its tower's first clear (not an attempt on the final boss). */
 function firstClear(run: Run): boolean {
   return !isAttempt(run) && run.beatenBefore < TOWERS[run.towerId].floors.length;
+}
+
+/** Under this share of its health, a tower's boss on its first clear is fought in real seconds (`finishing`). */
+const FINISH_SHARE = 0.25;
+
+/**
+ * The last stretch of a tower's first clear: its boss under a quarter of its health and the climber further from
+ * falling than it is. It is played in real seconds at any speed, so the kill is seen (round 4 ux T6: four players
+ * never saw a boss die; at 4x the stretch was over in a glance). The climb takes the same game steps, so nothing in
+ * it changes; it only takes longer to watch, and no warp is spent on it.
+ */
+function finishing(run: Run): boolean {
+  const e = run.enemy;
+  if (game.save.speed <= 1 || !e || !firstBossFight(run) || run.phase !== 'fight') return false;
+  const share = Math.max(0, e.hp) / e.maxHp;
+  return share < FINISH_SHARE && run.hp / statsAt(game).maxHp > share;
+}
+
+/** The page's own title, and the title while a tower's boss is fought for its first clear (it reaches a player in another tab). */
+const BASE_TITLE = typeof document !== 'undefined' ? document.title : '';
+function titleFor(run: Run | null): string {
+  return run && firstBossFight(run) ? `⚔ ${run.enemy!.name} · ${BASE_TITLE}` : BASE_TITLE;
 }
 
 /** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
@@ -105,10 +127,12 @@ function advance() {
     // A tower's first clear is held as long in real seconds at any speed, so the kill and the banner are seen at
     // 4x too (playtest round 3: three players saw the banner and never the blow). Only the first: farming is not.
     const gate = before === 'gate' || (before === 'victory' && firstClear(game.run));
+    // A first clear's last blows take the same step in game time, paid for in real time (`finishing`).
+    const finish = !gate && finishing(game.run);
     step(game, gate ? dt / game.save.speed : dt);
-    acc -= dt;
+    acc -= finish ? dt * game.save.speed : dt;
     // A warp pays for what the climb gains beyond 1x while it moves, never while it waits at the gate.
-    if (!gate && game.save.speed > 1) {
+    if (!gate && !finish && game.save.speed > 1) {
       const speed = game.save.speed;
       if (spendWarp(game.save, hero(game), dt)) {
         // The rest of the time owed was counted at the warp's speed: at 1x it is that much less.
@@ -136,6 +160,9 @@ function advance() {
     sinceSave = 0;
     saveNow();
   }
+  // The tab's title names a first clear's boss while it is fought, inside the game's frame like every other change.
+  const title = titleFor(game.run);
+  if (document.title !== title) document.title = title;
   // Sounds for what just happened, unless the tab was away and this was a long catch-up.
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);

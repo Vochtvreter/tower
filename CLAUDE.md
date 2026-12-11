@@ -376,8 +376,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
   beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at the
   gate, in a tower's first clear's victory, which the loop holds for its
-  real seconds at any speed so the moment is seen, or while the game is
-  held); when spent, the game drops to 1x
+  real seconds at any speed so the moment is seen, in that clear's last
+  stretch (its boss under a quarter of its health and the climber further
+  from falling: `finishing` in `store/loop.ts` plays the same game steps in
+  real time, so the kill is seen), or while the game is held); when spent, the game drops to 1x
   with a toast. The climb never reads any of it: speed changes no outcome,
   so forecasts, meditation and the pacing test are in game time. The
   UI says why something cannot be done from the rift's `*Problem`s, never

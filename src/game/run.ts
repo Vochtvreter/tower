@@ -139,6 +139,14 @@ export function isAttempt(run: Run | null): boolean {
   return !!run && run.towerId === SUMMIT.id;
 }
 
+/**
+ * The fight with a tower's boss on the way to its first clear (not the final boss): what the game calls the
+ * player back for (round 4 ux T6: the tab's title, a sting, the room's plate, the Upgrades window's strip).
+ */
+export function firstBossFight(run: Run | null): boolean {
+  return !!run && !isAttempt(run) && !!run.enemy?.boss && run.beatenBefore < TOWERS[run.towerId].floors.length;
+}
+
 /** Whether the final boss shows itself: this climber has cleared the Needle. */
 export function finalOpen(g: Game): boolean {
   return towerOpen(g, SUMMIT.id);
@@ -578,6 +586,7 @@ export function finishRun(g: Game, outcome: Outcome) {
     towerId: run.towerId,
     ...(final ? { final } : {}),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
+    ...(outcome === 'cleared' && !attempt ? { hpLeft: Math.max(0, Math.min(1, run.hp / statsAt(g).maxHp)) } : {}),
   };
   // An attempt ends back at the tower the climber came from, with the attempt's result to show.
   const next = run.backTo ?? run.towerId;
