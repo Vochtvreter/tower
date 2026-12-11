@@ -6,8 +6,8 @@
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
-import { buildKey, placeAt } from '../game/forecast';
-import { clearShare, reachDiff } from './ForecastView';
+import { buildKey } from '../game/forecast';
+import { reachDiff, reachText } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -69,22 +69,33 @@ function focusOnce(el: HTMLButtonElement | null) {
   el.focus();
 }
 
-/** "F4 · 16%": where a forecast's climbs end on average, short. */
-function reachShort(f: Forecast): string {
-  // An attempt on the final boss has no floors: the share of its health taken, as the build bar says it.
-  if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}%` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}%`;
-  if (f.clears === f.climbs) return 'Clears';
-  // The same rounding as the build bar's, so the two never disagree (docs/ui-audit.md, A4).
-  if (f.clears > 0) return `Clears ${clearShare(f)}%`;
-  const at = placeAt(f.towerId, f.depth);
-  return `F${at.floor} · ${Math.round(at.done * 100)}%`;
+/**
+ * The corner's forecast: where the next climb ends, named as the build bar names it ("F4 · Vestry"), and how
+ * far that moved since the window opened, in rooms (R2-B1: a room's share read 96% → 10% as a drop when the
+ * climb had gone a room deeper). While the change is still weighed the forecast from the opening stays up.
+ */
+/** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
+function unitOf(now: Forecast, start: Forecast): string {
+  if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
+  if (now.clears > 0 || start.clears > 0) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
+  return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
 }
 
-/** The corner's colour for the forecast now against the one when the window opened: green up, red down, plain (with ≈) when luck could be all of it (ux T8f). */
-function cornerTone(start: Forecast | null, now: Forecast | undefined): string {
-  if (!start || !now) return '';
-  const { tone, diff } = reachDiff(now, start);
-  return tone === 'up' ? 'up' : tone === 'down' ? 'down' : diff === '≈' ? 'same' : '';
+function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefined }) {
+  if (!now) return <span class="fs18">…</span>;
+  const d = start ? reachDiff(now, start) : null;
+  const moved = d && d.diff !== '=' && start !== now;
+  const shown = moved && d.diff === '…' ? start! : now;
+  return (
+    <>
+      <span class="fs18 upg-fc-at clip">{reachText(shown)}</span>
+      {moved && (
+        <span class={`fs16 upg-fc-diff ${d.tone}`}>
+          {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, start!) : ''}`}
+        </span>
+      )}
+    </>
+  );
 }
 
 export function Upgrades() {
@@ -205,12 +216,9 @@ function Body({ u }: { u: UpgradesView }) {
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
-        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end: from when you opened this window, to now. It moves with every upgrade you buy here. The average of many simulated climbs.')}>
+        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches than when you opened this window. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
-          <span class="fs18">
-            {/* One figure until something bought here moves it. */}
-            {start && now && reachShort(start) === reachShort(now) ? reachShort(now) : <>{start ? reachShort(start) : '…'} <span class="dim">→</span> <span class={cornerTone(start, now)}>{now ? reachShort(now) : '…'}</span></>}
-          </span>
+          <Corner start={start} now={now ?? undefined} />
         </div>
         {/* A way to meditation from here, at the gate (ux T10); mid-climb its tip says where it is. */}
         <button

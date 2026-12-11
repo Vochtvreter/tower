@@ -45,7 +45,8 @@ export function clearShare(f: Forecast): number {
   return Math.min(95, Math.max(5, Math.round((f.clears / f.climbs) * 20) * 5));
 }
 
-function reachText(f: Forecast): string {
+/** Where a forecast's climbs end, in words: a floor and its room, how often it clears, or the boss's health taken. */
+export function reachText(f: Forecast): string {
   // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
   if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
   if (f.clears === f.climbs) return `Clears · ${Math.round((f.depth - f.totalRooms) * 100)}% health left`;

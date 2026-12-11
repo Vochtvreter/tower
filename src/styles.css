@@ -470,7 +470,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .upg-more { color: var(--teal); font-size: 16px; }
 .upg-swap { text-decoration: underline dotted; text-underline-offset: 4px; }
 .upg-fc .up { color: #a5ec7c; } .upg-fc .down { color: #ff8087; }
-.upg-fc .same::before { content: '≈ '; color: var(--muted); }
+.upg-fc .upg-fc-at { display: block; }
+.upg-fc .upg-fc-diff { color: var(--muted); }
 .upg-fell { color: #ff8087; font-size: 18px; cursor: help; }
 .upg-wait { margin-left: 4px; white-space: nowrap; }
 .upg-btn.upg-max { padding: 7px 8px; letter-spacing: 1px; }
