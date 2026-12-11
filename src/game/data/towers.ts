@@ -367,8 +367,11 @@ export let ROOM_THREE_CHANCE = 0.45;
  * XP and gold they give and on how hard its elites hit, and `rise`, the
  * growth steps each floor adds on top of its depth's (over zero for a tower
  * that starts gently and ends hard, under zero for a flatter one), and
- * `open`, growth steps taken off its first floor and half as many off its
- * second: a way in for a tower that is hard from its third floor.
+ * `open`, growth steps taken off its first floor, half as many off its second
+ * and a quarter off its third: a way in that runs out a floor at a time,
+ * so no floor gets the end of the ease and a new monster at once (the
+ * Spire's third floor, where the Bone Guard arrives, held 16% of the
+ * Knight's deaths when the ease stopped short of it; playtest round 2).
  */
 export interface TowerTune {
   hp: number;

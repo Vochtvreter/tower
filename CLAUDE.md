@@ -662,7 +662,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   health, power, XP and gold, `elite` on its elites' blows, `rise`, growth
   steps added per floor (over zero for a tower that starts gently and ends
   hard, under zero for a flat one), and `open`, steps taken off its first
-  floor and half as many off its second. The Beacon is flat with a way in:
+  floor, half as many off its second and a quarter off its third. The Beacon is flat with a way in:
   starting far under the climber, it was eight floors walked in twenty
   minutes and then one floor for 43% of the Knight's climb. The Spire is
   flat too, with its top about where it was and its first two floors eased:

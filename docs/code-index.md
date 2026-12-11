@@ -249,7 +249,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **dials.ts** (39 lines): What the tuning suite needs from every data module: the shape of a single-number dial (`ScalarDial`), the order its families are listed in, and the count of tuning changes that caches key on (`tuningChanges`).
   - Exports: `inFamilyOrder`, `tuningChanges`, `retuned`
   - Types: `ScalarDial`
-- **enemies.ts** (217 lines): The monsters and how they grow with depth: every `EnemyDef`, the base health, power, XP and gold of a depth (`depthSteps`, `enemySteps`, `rewardSteps`), elites, the size of their hits and what a kill pays.
+- **enemies.ts** (220 lines): The monsters and how they grow with depth: every `EnemyDef`, the base health, power, XP and gold of a depth (`depthSteps`, `enemySteps`, `rewardSteps`), elites, the size of their hits and what a kill pays.
   - Exports: `ENEMIES`, `VENOM_SHARE`, `VENOM_TIME`, `FLOOR_HP_BASE`, `FLOOR_HP_GROWTH`, `FLOOR_POWER_BASE`, `FLOOR_POWER_GROWTH`, `FLOOR_XP_BASE`, `FLOOR_XP_GROWTH`, `FLOOR_GOLD_BASE`, `FLOOR_GOLD_GROWTH`, `DEPTH_KNEE`, `DEPTH_SOFTEN`, `TOP_EASE_FLOORS`, `TOP_EASE`, `LATE_KNEE`, `HIT_GROWTH`, `hitSize`, `LATE_SOFTEN`, `REWARD_SOFTEN`, `depthSteps`, `enemySteps`, `ELITE_HP`, `ELITE_HP_FADE_FROM`, `ELITE_HP_FADE`, `ELITE_HP_MIN`, `ELITE_POWER`, `ELITE_HP_LATE`, `eliteHp`, `rewardSteps`, `ELITE_XP`, `ELITE_GOLD`, `BOSS_GOLD`, `GOLD_ROLL_MIN`, `GOLD_ROLL_SPAN`, `ENEMY_DIALS`
   - Types: `EnemyDef`, `EnemyType`, `BossType`
 - **final.ts** (103 lines): The final boss (docs/specs/final-boss.md): the thing beneath the towers, fought on the Needle's summit in five phases, each turning one tower's power on the climber. Its numbers; the fight is in `combat.ts`.
@@ -269,7 +269,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **skills.ts** (133 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
   - Exports: `SKILLS`, `CLASS_SKILLS`, `alterationsOf`, `classSkills`, `classMoves`, `SKILL_MAX_RANK`, `TRAIN_XP_BASE`, `TRAIN_XP_POWER`, `TRAIN_GOLD_SHARE`, `trainCost`, `SKILL_DIALS`
   - Types: `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `AlteredMoveId`
-- **towers.ts** (460 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
+- **towers.ts** (463 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
   - Exports: `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `SUMMIT`, `TOWERS`, `TOWER_ORDER`, `STAGES`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ROOM_THREE_CHANCE`, `TOWER_TUNE`, `BEHIND_PAY`, `TOWER_DIALS`
   - Types: `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`, `TowerTune`
 

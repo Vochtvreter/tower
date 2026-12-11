@@ -1063,14 +1063,15 @@ describe('towers', () => {
     }
   });
 
-  it("take a tower's way in off its first floor, half of it off its second and nothing off its third", () => {
+  it("take a tower's way in off its first floor, half of it off its second, a quarter off its third and nothing after", () => {
     for (const id of TOWER_ORDER) {
       const tower = TOWERS[id];
       const { rise, open } = TOWER_TUNE[id];
       const plain = (f: number) => depthSteps(floorDepth(tower, f)) + rise * (f - 1);
       expect(enemySteps(tower, 1)).toBeCloseTo(plain(1) - open, 9);
       expect(enemySteps(tower, 2)).toBeCloseTo(plain(2) - open / 2, 9);
-      expect(enemySteps(tower, 3)).toBeCloseTo(plain(3), 9);
+      expect(enemySteps(tower, 3)).toBeCloseTo(plain(3) - open / 4, 9);
+      expect(enemySteps(tower, 4)).toBeCloseTo(plain(4), 9);
     }
     expect(TOWER_TUNE.beacon.open).toBeGreaterThan(0);
   });

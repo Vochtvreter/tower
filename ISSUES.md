@@ -411,6 +411,19 @@ Knight is still short of R1, and the levers left are the same: what his
 first floors pay, or how fast he kills there (the owner keeps the Knight as
 he is).
 
+2026-12-11 (playtest round 2, R2-B8): the third floor was a wall (Sam died
+in the Mess Hall to the Bone Guard ten climbs running): it got the new
+monster and the end of `open` at once, and held 16% of the Knight's Spire
+deaths (`node scripts/deaths.cjs crooked --class knight --seeds 8`; F2 5%,
+F4 2%). `open` now runs out over three floors (all, a half, a quarter):
+F3 holds 8% and F4 8%, no early floor more, and a climber with nothing
+raised still almost never passes floor 2 (`balance.test.ts`). `tune.cjs
+run`, 24 seeds, median hours, before and after: the Spire 1.81 and 1.82
+(Knight), 1.79 and 1.80 (Spellwright); the Beacon, which has `open` 3 too,
+4.77 and 4.92, 5.47 and 5.27. (A third of it off the third floor, two
+thirds off the second, took F3 to 4% but let a raw climber past floor 2 on
+3 seeds of 30, and moved the wall to F4, 9%.)
+
 ## Luck does not speed the climb
 
 Measured 2026-12-07 with `npm run balance -- --bot-boons 0,0.3334` (the bot
