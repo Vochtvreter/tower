@@ -133,12 +133,10 @@ function Progress() {
  */
 function Usage() {
   return (
-    <div class="setting progress">
-      <div class="setting-text">
+    <div class="setting">
+      {/* One row like the others, its sentence in the tip (playtest round 3: Settings did not fit 720 px). */}
+      <div class="setting-text" tabIndex={0} {...tipProps('Usage data', "Anonymous: which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. A random id for this browser, no typed text, no names. Copy usage log copies what this browser has kept.")}>
         <h2 id="setting-usage">Usage data</h2>
-        <div class="muted" tabIndex={0} {...tipProps('Usage data', "Which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. Anonymous: a random id for this browser, no typed text, no names. Copy usage log copies what this browser has kept.")}>
-          Anonymous: what is used and how climbs go.
-        </div>
       </div>
       <div class="setting-actions">
         <div class="seg" role="group" aria-labelledby="setting-usage">
@@ -187,6 +185,9 @@ function Climber() {
     </div>
   );
 }
+
+/** A touch screen: the phone's own settings show only there. */
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
@@ -265,6 +266,8 @@ export function SettingsWindow() {
             { value: 'never', label: 'Never' },
           ]}
         />
+        {/* Only on a touch screen: on a desktop it was a row that answered nothing (and Settings did not fit 720 px). */}
+        {coarse() && (
         <Choice
           id="playUpright"
           title="Phone held upright"
@@ -274,6 +277,7 @@ export function SettingsWindow() {
             { value: true, label: 'Play upright' },
           ]}
         />
+        )}
         <Usage />
         <Progress />
         <Climber />

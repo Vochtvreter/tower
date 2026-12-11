@@ -39,7 +39,8 @@ export function App() {
   if (!game.save.classId || !game.run) screen = 'class';
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
   return (
-    <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
+    // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
+    <div class="fit" onScroll={unscroll} style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
       {/* A phone held upright shows the game at a quarter size: ask for it sideways (CSS shows this only there; ux T16).
           "Play anyway" is remembered, and Settings can bring the card back (R2 ux T14). */}
       {!settings.playUpright && (
@@ -76,4 +77,10 @@ export function App() {
       </div>
     </div>
   );
+}
+
+/** Puts a box the browser scrolled back where it belongs: the game never scrolls under itself. */
+function unscroll(e: Event) {
+  const box = e.currentTarget as HTMLElement;
+  if (box.scrollLeft || box.scrollTop) box.scrollTo(0, 0);
 }
