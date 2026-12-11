@@ -202,7 +202,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       value: fmt(f.goldPerMinute * speed),
       short: compact(f.goldPerMinute * speed),
       ...rate(f.goldPerMinute, than?.goldPerMinute ?? 0, f.goldError, than?.goldError ?? 0, c && c !== 'weighing' ? c.gold : undefined),
-      hint: `Gold earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${close}`,
+      hint: `Gold earned per real minute at the current game speed${speed > 1 ? ` (${speed}x: ${fmt(f.goldPerMinute)} a minute of game time, as Meditation and the chart count it)` : ''}, with the climb reward and the wait at the gate counted in.${close}`,
     },
     {
       id: 'xp',
@@ -210,7 +210,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       value: fmt(f.xpPerMinute * speed),
       short: compact(f.xpPerMinute * speed),
       ...rate(f.xpPerMinute, than?.xpPerMinute ?? 0, f.xpError, than?.xpError ?? 0, c && c !== 'weighing' ? c.xp : undefined),
-      hint: `Experience earned per minute at the current game speed, with the wait at the gate counted in.${close}`,
+      hint: `Experience earned per real minute at the current game speed${speed > 1 ? ` (${speed}x: ${fmt(f.xpPerMinute)} a minute of game time, as Meditation and the chart count it)` : ''}, with the wait at the gate counted in.${close}`,
     },
   ];
 }
@@ -278,7 +278,11 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
                 return (
                   <span key={id} class="bb-rate" tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
                     <b>{r.short ?? r.value}</b>
-                    <span class="muted">{id === 'gold' ? 'gold/min' : 'xp/min'}</span>
+                    {/* During a warp the rate is per real minute and says so (R2-B9): Meditation and the chart count game minutes, as at 1x. */}
+                    <span class="muted">
+                      {id === 'gold' ? 'gold/min' : 'xp/min'}
+                      {game.save.speed > 1 ? ` at ${game.save.speed}x` : ''}
+                    </span>
                     <Diff r={r.shortDiff ? { ...r, diff: r.shortDiff } : r} />
                   </span>
                 );

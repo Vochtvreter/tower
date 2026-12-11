@@ -46,9 +46,12 @@ function floorText(towerId: string, pos: number): string {
   return pos >= count ? 'Clear' : `F${(Math.floor((pos + 1) * 10) / 10).toFixed(1)}`;
 }
 
-/** Gold or XP per real minute at the current game speed, counting the wait at the gate, as forecasts do. */
+/**
+ * Gold or XP a minute of game time (a minute at 1x), counting the wait at the gate, as forecasts and meditation do
+ * (R2-B9: one clock). A climb made during a warp is not counted four times richer, nor one made at 1x poorer.
+ */
 function perMinute(amount: number, time: number): number {
-  return (amount / ((time + T_GATE) / 60)) * game.save.speed;
+  return amount / ((time + T_GATE) / 60);
 }
 
 function valueOf(metric: ProgressMetric, r: ClimbRecord): number {
@@ -58,8 +61,8 @@ function valueOf(metric: ProgressMetric, r: ClimbRecord): number {
 }
 
 function forecastValue(metric: ProgressMetric, f: Forecast): number {
-  if (metric === 'gold') return f.goldPerMinute * game.save.speed;
-  if (metric === 'xp') return f.xpPerMinute * game.save.speed;
+  if (metric === 'gold') return f.goldPerMinute;
+  if (metric === 'xp') return f.xpPerMinute;
   return floorPos(f.towerId, f.depth);
 }
 
@@ -127,14 +130,14 @@ function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], 
       value: none ? '–' : fmt(avg('gold', shown)),
       label: 'Gold/min',
       diff: diff('gold', (d) => fmt(d), 0.5),
-      tip: ['Gold per minute', `Gold the ${windowText} earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${compared}`],
+      tip: ['Gold per minute', `Gold the ${windowText} earned per minute of game time (as at 1x, whatever the speed), with the climb reward and the wait at the gate counted in.${compared}`],
     },
     {
       metric: 'xp',
       value: none ? '–' : fmt(avg('xp', shown)),
       label: 'XP/min',
       diff: diff('xp', (d) => fmt(d), 0.5),
-      tip: ['XP per minute', `Experience the ${windowText} earned per minute at the current game speed, with the wait at the gate counted in.${compared}`],
+      tip: ['XP per minute', `Experience the ${windowText} earned per minute of game time (as at 1x, whatever the speed), with the wait at the gate counted in.${compared}`],
     },
   ];
 }
@@ -440,7 +443,7 @@ export function ProgressView() {
   const available = forecastsAvailable();
   const forecast = available ? forecastForBuild().value ?? null : null;
   return (
-    <Keep deps={[changeCount(), saveShown(), forecast, game.save.speed, ui.layout.extra, ui.layout.panel]}>
+    <Keep deps={[changeCount(), saveShown(), forecast, ui.layout.extra, ui.layout.panel]}>
       <ProgressBody forecast={forecast} />
       <LastClimbs />
     </Keep>

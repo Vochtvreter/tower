@@ -86,8 +86,8 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
 
 const GOAL_WORDS: { id: Goal; name: string; icon: string; line: (newest: string) => string; text: string }[] = [
   { id: 'depth', name: 'Push floors', icon: 'pennant', line: (t) => `Further in ${towerIn(t)}`, text: 'Where the climb ends: the furthest climb, in the newest tower unlocked.' },
-  { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute, the wait at the gate counted, in whichever tower unlocked gives the most.' },
-  { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute, the wait at the gate counted, in whichever tower unlocked pays the most.' },
+  { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked gives the most.' },
+  { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked pays the most.' },
 ];
 /** The final boss as a goal: offered once it shows itself (`finalOpen`). */
 const bossName = FINAL_BOSS.name.replace(/^The /, 'the ');
