@@ -89,6 +89,30 @@ export function trophySource(type: string): string {
   return def.boss ? `a tainted ${def.name.replace(/^The /, '')} at the top of ${TOWERS[home.towerId].name}` : `tainted ${def.name}s in ${TOWERS[home.towerId].name}`;
 }
 
+/**
+ * The perks still to buy on the way to `id`, from the foot of the tree up, `id` last: each unheld perk it stands
+ * on (all of them for a capstone, the nearest one for the rest). Empty when `id` is held. Its first entry is
+ * what can be bought next on the way (round 3, B5: a loss named the keystone, and the perk under it was in
+ * another tower).
+ */
+export function perkPath(c: Pick<Character, 'perks'>, id: PerkId): PerkId[] {
+  if (perkRank(c, id) > 0) return [];
+  const def = PERKS[id];
+  if (perkOpen(c, id)) return [id];
+  const ways = def.needs.map((n) => perkPath(c, n));
+  const below = def.kind === 'capstone' ? ways.flat() : ways.reduce((a, b) => (b.length < a.length ? b : a));
+  return [...new Set([...below, id])];
+}
+
+/** A perk's two trophies and where they come from, in words: "Black Claw (The Drowned Beacon) and Gilt Carapace (The Hanging Ziggurat)". */
+export function perkTrophyWords(id: PerkId): string {
+  const where = (t: EnemyType) => {
+    const home = trophyHome(t);
+    return home ? ` (${TOWERS[home.towerId].name})` : '';
+  };
+  return PERKS[id].takes.map((t) => `${TROPHIES[t]}${where(t)}`).join(' and ');
+}
+
 /** Why the next rank of a perk cannot be bought, or null when it can: its top, what it stands on, the trophies or the gold short. */
 export function perkProblem(g: Game, id: PerkId): string | null {
   const c = hero(g);
@@ -98,7 +122,10 @@ export function perkProblem(g: Game, id: PerkId): string | null {
   if (rank >= def.max) return `${def.name} is as high as it goes.`;
   if (!perkOpen(c, id)) {
     const names = def.needs.map((n) => PERKS[n].name);
-    return def.kind === 'capstone' ? `Needs ${names.join(' and ')} first.` : `Needs a rank of ${names.join(' or ')} first.`;
+    const first = perkPath(c, id)[0];
+    const need = def.kind === 'capstone' ? `Needs ${names.join(' and ')} first` : `Needs a rank of ${names.join(' or ')} first`;
+    if (!first) return `${need}.`;
+    return def.needs.includes(first) && def.kind !== 'capstone' ? `${need}: ${perkTrophyWords(first)}.` : `${need}; the way there starts with ${PERKS[first].name}: ${perkTrophyWords(first)}.`;
   }
   const price = perkPrice(id, rank + 1);
   for (const [type, n] of price.trophies) {

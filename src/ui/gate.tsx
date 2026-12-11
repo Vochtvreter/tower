@@ -6,7 +6,7 @@
 
 import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
-import { bossWaits, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkRank, towerOpen, trophyHome } from '../game/sim';
+import { bossWaits, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
@@ -28,7 +28,10 @@ export function resultLine(r: RunResult): string {
     if (r.outcome === 'cleared') return 'Its power pours up into the moon. The Blood Moon has begun.';
     // What ended it and what answers it, so that a loss names the next thing to hunt for.
     const answer = PERKS[phase.keystone].name;
-    const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt.`;
+    // Not held: the way to it starts lower in the tree, often in another tower (round 3, B5).
+    const first = perkPath(hero(game), phase.keystone)[0];
+    const way = first && first !== phase.keystone ? `: first ${PERKS[first].name}, from ${perkTrophyWords(first)}` : first ? `, from ${perkTrophyWords(first)}` : '';
+    const next = hasKeystone(hero(game), r.final.phase) ? `You hold ${answer}, its answer: more of the Hunt and your gear will carry the rest.` : `Its answer is ${answer}, a keystone of the Hunt${way}.`;
     return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${FINAL_BOSS.name} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
   }
   if (r.left) return r.outcome === 'retreated' ? `The game closed in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}: that climb ended there, and what it earned is kept.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
@@ -130,8 +133,12 @@ function huntFeeds(towerId: string): string {
     perkRank(c, root) > 0 || rootHere
       ? ''
       : `The Hunt starts with ${PERKS[root].name}, which takes trophies from ${[...new Set(PERKS[root].takes.map((t) => TOWERS[homeOf(t) ?? '']?.name).filter(Boolean))].join(' and ')}. `;
-  const fed = PERK_IDS.filter((p) => PERKS[p].takes.some((t) => homeOf(t) === towerId)).map((p) => PERKS[p].name);
-  return `${start}${fed.length ? `Trophies from here go to ${fed.join(', ')}.` : 'No perk takes trophies from here.'}`;
+  const feeds = PERK_IDS.filter((p) => PERKS[p].takes.some((t) => homeOf(t) === towerId));
+  const fed = feeds.map((p) => PERKS[p].name);
+  // Every perk fed from here may still stand on one fed elsewhere (round 3, B5: three hours of Ziggurat trophies bought nothing).
+  const left = feeds.filter((p) => perkRank(c, p) < PERKS[p].max);
+  const shut = !feeds.length ? '' : !left.length ? ' Every one of them is at its top.' : !left.some((p) => perkOpen(c, p)) ? ' None of them is open to you yet.' : '';
+  return `${start}${fed.length ? `Trophies from here go to ${fed.join(', ')}.${shut}` : 'No perk takes trophies from here.'}`;
 }
 
 /**
