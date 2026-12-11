@@ -12,7 +12,7 @@ import { BONUS_STATS } from '../game/types';
 import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
 import { Bar, fmt } from './common';
 import { Keep } from './Hold';
-import { BuildBar } from './ForecastView';
+import { BuildBar, paceWait } from './ForecastView';
 import { ProgressView } from './Progress';
 import { Sprite } from './Sprite';
 
@@ -45,12 +45,14 @@ function HeroId() {
   const nextLevel = c.level + 1;
   // A level is bought in the Upgrades window, so once the experience is there the bar says so.
   const ready = c.level < LEVEL_CAP && c.xp >= need;
+  // How long the rest takes at the climber's pace: a big number read as a wall (balance B11).
+  const wait = ready || c.level >= LEVEL_CAP ? null : paceWait(need);
   const nextUp =
     c.level >= LEVEL_CAP
       ? 'Highest level'
       : ready
         ? `Level ${nextLevel} ready · ${fmt(need)} XP`
-        : `Level ${nextLevel} at ${fmt(need)} XP`;
+        : `Level ${nextLevel} at ${fmt(need)} XP${wait ? ` · ${wait}` : ''}`;
   const big = ready;
   return (
     <div class="hero-row">

@@ -16,6 +16,11 @@ import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
 import { FOE_PARTS } from '../sprites';
 
+/** An enemy's health bar colour, as its plate shows it: the Upgrades window's live strip uses the same (ux T14g). */
+export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: boolean }): string {
+  return e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c';
+}
+
 /* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
 /** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom). */
 function liftStyle(type: string) {
@@ -65,7 +70,7 @@ export function FoeSpot() {
               <span>{e.name}</span>
               <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
             </div>
-            <Bar value={e.hp} max={e.maxHp} color={e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+            <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
           </>
         )}
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}

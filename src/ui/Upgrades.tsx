@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey, placeAt } from '../game/forecast';
-import { clearShare } from './ForecastView';
+import { clearShare, reachDiff } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -34,6 +34,7 @@ import {
   upgradesReady,
   weighedStats,
   huntOpen,
+  levelsReady,
   perksReady,
 } from '../game/sim';
 import type { PointId } from '../game/types';
@@ -50,6 +51,8 @@ import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
 import { Sprite } from './Sprite';
+import { foeBarColor } from './room/Foe';
+import { paceWait } from './ForecastView';
 
 /** The recorded loops of each skill in the climb, by skill or alteration id (an alteration's loop shows once it is learned). */
 const LOOPS: Record<string, string> = Object.fromEntries(
@@ -74,6 +77,13 @@ function reachShort(f: Forecast): string {
   if (f.clears > 0) return `Clears ${clearShare(f)}%`;
   const at = placeAt(f.towerId, f.depth);
   return `F${at.floor} · ${Math.round(at.done * 100)}%`;
+}
+
+/** The corner's colour for the forecast now against the one when the window opened: green up, red down, plain (with ≈) when luck could be all of it (ux T8f). */
+function cornerTone(start: Forecast | null, now: Forecast | undefined): string {
+  if (!start || !now) return '';
+  const { tone, diff } = reachDiff(now, start);
+  return tone === 'up' ? 'up' : tone === 'down' ? 'down' : diff === '≈' ? 'same' : '';
 }
 
 export function Upgrades() {
@@ -141,7 +151,7 @@ function LiveStrip() {
       {run.enemy && (
         <>
           <span class="dim upg-live-foe">{run.enemy.name}</span>
-          <Bar value={run.enemy.hp} max={run.enemy.maxHp} color="#e5484d" class="upg-live-bar" />
+          <Bar value={run.enemy.hp} max={run.enemy.maxHp} color={foeBarColor(run.enemy)} class="upg-live-bar" />
         </>
       )}
     </div>
@@ -172,7 +182,7 @@ function Body({ u }: { u: UpgradesView }) {
               {n.ready > 0 && <i class="upg-dot" aria-hidden="true" />}
             </span>
             <b class="upg-navname">{n.name}</b>
-            {n.ready > 0 && <span class="sr">{n.ready} upgrades ready</span>}
+            {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
         <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
@@ -198,7 +208,7 @@ function Body({ u }: { u: UpgradesView }) {
           <span class="upg-lbl soft">Next climb · forecast</span>
           <span class="fs18">
             {/* One figure until something bought here moves it. */}
-            {start && now && reachShort(start) === reachShort(now) ? reachShort(now) : <>{start ? reachShort(start) : '…'} <span class="dim">→</span> <span class="green">{now ? reachShort(now) : '…'}</span></>}
+            {start && now && reachShort(start) === reachShort(now) ? reachShort(now) : <>{start ? reachShort(start) : '…'} <span class="dim">→</span> <span class={cornerTone(start, now)}>{now ? reachShort(now) : '…'}</span></>}
           </span>
         </div>
       </nav>
@@ -222,6 +232,22 @@ function growthWords(classId: Parameters<typeof growthNext>[0], level: number): 
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
+/** Buy every level the experience held pays for, one after another (ux T7). */
+function levelAll() {
+  // levelUp answers with a problem, or null once bought.
+  while (!levelProblem(hero(game))) if (levelUp(game)) break;
+}
+
+/** A price's wait at the climber's pace, beside it (balance B11); nothing when it can be paid now. */
+function Wait({ xp, gold = 0 }: { xp: number; gold?: number }) {
+  const w = paceWait(xp, gold);
+  return w ? (
+    <span class="dim fs15 upg-wait" {...tipProps('At your pace', `About how long your climbs take to earn what is short of this, at the experience${gold ? ' and gold' : ''} a minute the forecast gives now.`)}>
+      {w}
+    </span>
+  ) : null;
+}
+
 function CharacterPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const cls = CLASSES[c.classId];
@@ -236,6 +262,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const looks = looksOf((p) => lookOf(c, p));
   const place = (stat: PointId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
   const owned = pointsOwned(c);
+  const ready = levelsReady(c);
   return (
     <div class="upg-char">
       <section class="upg-card">
@@ -256,6 +283,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <span class="upg-cost">
                   <XpGlyph />
                   <span class={c.xp < need ? 'short' : ''}>{fmt(need)}</span>
+                  <Wait xp={need} />
                 </span>
               </div>
               <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="upg-bar10" />
@@ -269,6 +297,11 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 >
                   Level up
                 </button>
+                {ready > 1 && (
+                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => act(() => void levelAll())} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.`)}>
+                    ×{ready}
+                  </button>
+                )}
                 <PathMark up={{ kind: 'level' }} />
                 <span class="dim fs16">
                   Level {c.level + 1} gives {growthWords(c.classId, c.level)} and 1 point.
@@ -314,7 +347,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 {/* Nothing to say about a next point before the first level has given one (docs/ui-audit.md, B10). */}
                 {owned > 0 && (
                   <span class="fs16">
-                    <span class="dim">next point</span> <span class="hi">+{statText(s, gain)}</span>
+                    <span class="dim">next point</span> <span class="hi">+{/^[0.]+%?$/.test(statText(s, gain)) ? `${Math.round(POINT_SHARE * 100)}%` : statText(s, gain)}</span>
                   </span>
                 )}
               </span>
@@ -332,25 +365,33 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           const pts = c.points[s];
           const now = boonAt(s, pts, owned);
           const gain = boonAt(s, pts + 1, owned) - now;
-          const knee = Math.floor(boonCurve(s).knee * owned);
+          // The knee as boonAt counts it, unrounded: at one point owned a third of a point is already all of it (balance B6).
+          const knee = Math.round(boonCurve(s).knee * owned * 10) / 10;
           const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+          const fell = now < u.boonsBefore[s] - 0.0005;
+          const hint = gain > 0.0005 ? null : owned === 0 ? '' : pts === 0 && boonAt(s, 1, owned) === 0 ? `counts from ${Math.ceil(1 / boonCurve(s).knee)} points owned` : 'a point more adds nothing';
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
               <span
                 class="upg-col upg-statname"
-                {...tipProps(info.name, `${info.hint} Each point adds less than the one before, and points past a third of all yours (${knee} of ${owned} now) add nothing. Points move freely.`)}
+                {...tipProps(info.name, `${info.hint} It counts as a share of all your points: each adds less than the one before, and points past a third of them (${knee} of your ${owned} now) add nothing. So it falls as you level, unless you add more; about a fifth of your points keeps it near +${Math.round(boonAt(s, 0.2 * 30, 30) * 100)}%. Points move freely.`)}
               >
                 <span class="fs22">{info.name}</span>
                 <span class="dim fs16">
-                  {pts} {pts === 1 ? 'point' : 'points'} · {BOON_GIVES[s]}
+                  {pts} of {owned} · {BOON_GIVES[s]}
                 </span>
               </span>
               <span class="upg-col upg-statval">
                 <span class="fs26" style={{ color: info.color }}>
                   +{pct(now)}
+                  {fell && (
+                    <span class="upg-fell" {...tipProps(`${info.name} fell`, `It was +${pct(u.boonsBefore[s])} when you opened this window. ${info.name} counts as a share of all your points: add a point to keep it.`)}>
+                      {' '}↓
+                    </span>
+                  )}
                 </span>
-                <span class="fs16">{gain > 0.0005 ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : owned === 0 ? null : <span class="dim">{knee === 0 ? `counts from ${Math.ceil(1 / boonCurve(s).knee)} points owned` : 'a point more adds nothing'}</span>}</span>
+                <span class="fs16">{hint === null ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : hint ? <span class="dim">{hint}</span> : null}</span>
               </span>
               <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
                 −
@@ -401,6 +442,11 @@ function loopOf(skillId: string, learned: string[]): { url: string | undefined; 
   return { url: LOOPS[alt?.id ?? skillId], alt: alt?.name ?? null };
 }
 
+/** "1 spell point", "3 spell points". */
+function pointsOf(n: number, word: string): string {
+  return `${n} ${word} ${n === 1 ? 'point' : 'points'}`;
+}
+
 function SkillsPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const points = skillPoints(c);
@@ -423,7 +469,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           <div class="row-between">
             <h2 class="upg-h">Training</h2>
             <span class="fs19">
-              <span class="hi fs26">{points}</span> <span class="dim">{word} points</span>
+              <span class="hi fs26">{points}</span> <span class="dim">{word} {points === 1 ? 'point' : 'points'}</span>
             </span>
           </div>
           <div class="row-between">
@@ -432,6 +478,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <span class={c.xp < cost.xp ? 'short' : ''}>{fmt(cost.xp)}</span>
               <CoinGlyph />
               <span class={hero(game).gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
+              <Wait xp={cost.xp} gold={cost.gold} />
             </span>
 <span class="row upg-gap8">
               <TrainMark />
@@ -473,7 +520,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                 disabled={!!why}
                 aria-label={`Rank up ${SKILLS[k].name}`}
                 onClick={() => act(() => void rankUp(game, k))}
-                {...tipProps(`${SKILLS[k].name}, rank ${rankOf(c.skillRanks, k) + 1}`, why ?? `Costs 1 of your ${points} ${word} points.`)}
+                {...tipProps(`${SKILLS[k].name}, rank ${rankOf(c.skillRanks, k) + 1}`, why ?? `Costs 1 of your ${pointsOf(points, word)}.`)}
               >
                 +1
               </button>
@@ -500,7 +547,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
             class={`upg-btn ml-auto ${rankWhy ? 'off' : 'amber'}`}
             disabled={!!rankWhy}
             onClick={() => act(() => void rankUp(game, id))}
-            {...tipProps(`${skill.name}, rank ${rank + 1}`, rankWhy ?? `Costs 1 of your ${points} ${word} points.`)}
+            {...tipProps(`${skill.name}, rank ${rank + 1}`, rankWhy ?? `Costs 1 of your ${pointsOf(points, word)}.`)}
           >
             Rank up · 1 {word} point
           </button>
@@ -532,7 +579,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                       class={`upg-btn small ${have ? 'done' : why ? 'off' : 'amber'}`}
                       disabled={have || !!why}
                       onClick={() => act(() => void learn(game, a.id))}
-                      {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? `Costs ${a.cost} of your ${points} ${word} points. It stays learned.`)}
+                      {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? `Costs ${a.cost} of your ${pointsOf(points, word)}. It stays learned.`)}
                     >
                       {have ? 'Learned' : `Learn · ${a.cost} pts`}
                     </button>

@@ -9,7 +9,7 @@ import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
 import type { WeighKind } from '../game/sim';
-import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
+import type { BoonId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { readSettings } from '../settings';
 import type { Settings, View } from '../settings';
@@ -57,6 +57,8 @@ export interface UpgradesView {
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
   /** The climber's stats when the window opened. */
   before: Record<StatId, number>;
+  /** What wisdom and luck gave when the window opened: they fall as levels add points elsewhere, and the rows say so. */
+  boonsBefore: Record<BoonId, number>;
   /** The climber's forecast key when the window opened, and its forecast once known. */
   startKey: string;
   startForecast: Forecast | null;

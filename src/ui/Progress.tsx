@@ -280,7 +280,8 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={fill} stroke={COLOR.edge} stroke-width={1} />);
   });
   // A tower that most simulated climbs clear has no floor to mark: its square sat on the chart's top edge (docs/ui-audit.md, E12).
-  const marked = next !== null && !(metric === 'floor' && forecast && forecast.clears * 2 >= forecast.climbs);
+  // Nor on an empty chart, where it sat on the caption (ux T14e).
+  const marked = next !== null && shown.length > 0 && !(metric === 'floor' && forecast && forecast.clears * 2 >= forecast.climbs);
   if (marked && next !== null) {
     const s = Math.max(dot, 8);
     parts.push(<rect key="next" x={Math.round(x(cols - 1) - s / 2)} y={Math.round(y(next) - s / 2)} width={s} height={s} fill={COLOR.row} stroke={COLOR.amber} stroke-width={2} />);
@@ -296,7 +297,7 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     parts.push(<rect key="hn" class="pc-hit" x={x(cols - 1) - colW / 2} y={T} width={colW} height={ph} {...tipProps('Next climb, forecast', `${unit(next)}: the average of ${forecast.climbs} simulated climbs with the build you have now.`)} />);
 
   return (
-    <svg class="pc-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} shape-rendering="crispEdges" role="img" aria-label={`Chart of your last ${shown.length} climbs`}>
+    <svg class="pc-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} shape-rendering="crispEdges" role="img" aria-label={shown.length === 0 ? 'Chart of your climbs, none yet' : shown.length === 1 ? 'Chart of your last climb' : `Chart of your last ${shown.length} climbs`}>
       {parts}
     </svg>
   );

@@ -7,8 +7,9 @@ import { useRef } from 'preact/hooks';
 import { SUMMIT } from '../game/data';
 import { differs, placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { changeCount, game, openUpgrades, saveShown, tipProps, ui } from '../store';
+import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
+import { hero } from '../game/sim';
+import { changeCount, game, lastUpgradesPage, openUpgrades, saveShown, tipProps, ui } from '../store';
 import { chores } from './chores';
 import { compact, fmt } from './common';
 import { Hold } from './Hold';
@@ -62,7 +63,7 @@ function roomShare(f: Forecast): number | undefined {
 /** The diff shown when two forecasts are too close for the difference to mean anything. */
 const SAME: { diff: string; tone: Tone } = { diff: '≈', tone: '' };
 
-function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
+export function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
   const d = f.depth - than.depth;
   if (d === 0) return { diff: '=', tone: '' };
   if (!differs(f.depth, than.depth, f.depthError, than.depthError)) return SAME;
@@ -168,6 +169,29 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
   ];
 }
 
+/** The last rates a forecast gave, per real minute at the speed then: a price's wait is read from them while a new build's forecast is worked out. */
+let pace: { xp: number; gold: number } | null = null;
+
+/**
+ * How long a price takes to earn at the climber's pace (the forecast's XP and gold a minute, at the game's speed),
+ * in a few words: "~16 min", "~3 h". Null when it can be paid now or there is no forecast yet (balance B11: a big
+ * number read as a wall when it was a quarter of an hour).
+ */
+export function paceWait(xp: number, gold = 0): string | null {
+  const c = hero(game);
+  const f = forecastFor(null);
+  if (f && f.towerId !== SUMMIT.id) pace = { xp: f.xpPerMinute * game.save.speed, gold: f.goldPerMinute * game.save.speed };
+  if (!pace) return null;
+  const short = (need: number, have: number, rate: number) => (need > have ? (rate > 0 ? (need - have) / rate : Infinity) : 0);
+  const minutes = Math.max(short(xp, c.xp, pace.xp), short(gold, c.gold, pace.gold));
+  if (minutes <= 0) return null;
+  if (!Number.isFinite(minutes)) return null;
+  if (minutes < 1) return '~1 min';
+  if (minutes < 90) return `~${Math.round(minutes)} min`;
+  if (minutes < 48 * 60) return `~${Math.round(minutes / 60)} h`;
+  return `~${Math.round(minutes / 1440)} days`;
+}
+
 export function Diff({ r }: { r: { diff?: string; tone: string } }) {
   if (r.diff === undefined) return null;
   return <span class={`diff ${r.tone}`}>{r.diff}</span>;
@@ -190,13 +214,16 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         <span class="forecast-tag">Next climb · forecast</span>
         {shown ? (
           <>
-            <span class="bb-reach" tabIndex={0} {...tipProps('Forecast: reaches', read('reach').hint + compared)}>
-              <b class="clip">{read('reach').value}</b>
-              {read('reach').bar !== undefined && (
-                <i class="bb-room">
-                  <i style={{ transform: `scaleX(${read('reach').bar})` }} />
-                </i>
-              )}
+            {/* The place in full, with the room's share as a thin bar under its name; the diff goes to a line of its own when it does not fit (ux T5). */}
+            <span class="bb-reach" tabIndex={0} {...tipProps(`Forecast: ${read('reach').value}`, read('reach').hint + compared)}>
+              <b class="bb-name">
+                {read('reach').value}
+                {read('reach').bar !== undefined && (
+                  <i class="bb-room">
+                    <i style={{ transform: `scaleX(${read('reach').bar})` }} />
+                  </i>
+                )}
+              </b>
               <Diff r={read('reach')} />
             </span>
             <span class="bb-rates">
@@ -217,7 +244,7 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades()} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
+        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades(todo.length && !todo.some((t) => t.page === lastUpgradesPage()) ? todo[0].page : undefined)} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
           Upgrades
           {todo.length > 0 && <span class="badge">{todo.length}</span>}
         </button>
