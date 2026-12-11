@@ -97,8 +97,8 @@ you shop.
   second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. A fight that
   runs past 40 seconds enrages the enemy: from then on every blow hits twice as
-  hard as the last, and no shield turns it aside whole, so no fight goes on
-  forever. Gear can also
+  hard as the last, and after a few of those (from the first, against the
+  final boss) no shield turns it aside whole, so no fight goes on forever. Gear can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)

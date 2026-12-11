@@ -20,6 +20,7 @@ import {
   blockShare,
   furyOf,
   ENRAGE_AFTER,
+  RAGE_BREAKS,
   ECHO_DELAY,
   MEND_RATE,
   VENOM_STACKS,
@@ -366,10 +367,11 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     if (shock(g, run, stats, e, TOLL_SHOCK * (e.press ?? 1), 'The toll')) return;
   }
   if (e.final && e.venom) envenom(c, run, e, edge, stats.maxHp);
-  // Past the enrage nothing turns a blow aside whole: Bulwark and Last Vigil's moment give way, and armor, wards
-  // and Iron Will only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot
-  // push (a mending enemy, the final boss's Tide or Weighing) stands there for good.
-  const unstoppable = (e.rage ?? 0) > 0;
+  // Past the enrage nothing turns a blow aside whole for long: Bulwark and Last Vigil's moment give way (the final
+  // boss's from its first enraged swing, a tower's enemy's from its `RAGE_BREAKS`th), and armor, wards and Iron Will
+  // only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot push (a mending
+  // enemy, the final boss's Tide or Weighing) stands there for good.
+  const unstoppable = (e.rage ?? 0) >= (e.final ? 1 : RAGE_BREAKS);
   if (run.bulwark && !unstoppable) {
     // A shield that holds more blows stays up, and its cooldown starts once it comes down.
     if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;

@@ -148,6 +148,15 @@ export let FURY_MAX = 2;
  */
 export let ENRAGE_AFTER = 40;
 
+/**
+ * How many enraged swings a tower's enemy takes before its blows pass Bulwark
+ * and Last Vigil (the final boss's pass from its first). From the first, the
+ * Knight's Needle took 1.5 hours longer: a shield that held a long fight's
+ * first doubled blows was the way he won them. By the fourth (eight times as
+ * hard) a fight that has not turned is a stand-off, and that is what this ends.
+ */
+export let RAGE_BREAKS = 4;
+
 /** How much harder an enemy hits after fighting for `age` seconds. */
 export function furyOf(age: number): number {
   return Math.min(FURY_MAX, 1 + ENEMY_FURY * Math.max(0, age - FURY_GRACE));
@@ -303,4 +312,5 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   FURY_GRACE: { family: 'enemy', get: () => FURY_GRACE, set: (v) => (FURY_GRACE = v) },
   FURY_MAX: { family: 'enemy', get: () => FURY_MAX, set: (v) => (FURY_MAX = v) },
   ENRAGE_AFTER: { family: 'enemy', get: () => ENRAGE_AFTER, set: (v) => (ENRAGE_AFTER = v) },
+  RAGE_BREAKS: { family: 'enemy', get: () => RAGE_BREAKS, set: (v) => (RAGE_BREAKS = v) },
 };

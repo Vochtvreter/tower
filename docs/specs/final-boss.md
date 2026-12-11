@@ -372,8 +372,9 @@ expect all of them. Instead:
   Knight endgame builds never ended (4 attempts each at the forecast's
   1,800 s cap). The enrage doubled only blows that landed. Now an enraged
   blow passes Bulwark and Last Vigil (armor, wards and Iron Will still
-  soften it; the same in the towers, where a Bulwark Knight could stand
-  off a mending Beacon enemy), and `FINAL_TIMEOUT` ends an attempt as a
+  soften it; in the towers from the fourth enraged swing, `RAGE_BREAKS`,
+  where a Bulwark Knight could stand off a mending Beacon enemy: from the
+  first, the Knight's Needle took 16.2 game hours, not 14.7), and `FINAL_TIMEOUT` ends an attempt as a
   loss whatever else happens. The same 80 builds all end, the stalled ones
   at 200 to 230 s with the share they held (0.40, 0.62 to 0.68); the rest
   are unchanged.
