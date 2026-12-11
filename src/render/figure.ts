@@ -5,7 +5,7 @@
 
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
-import { artBox, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, trimmed } from './bitmaps';
+import { artBox, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
 import type { Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
 
@@ -113,9 +113,10 @@ export interface FoeLook {
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
   /**
-   * The furthest its attack may carry it toward the climber, as a share of
-   * its box: a lunge that would go further stops there, at the climber's
-   * front, instead of landing on top of it. Unset: as the clip says.
+   * How far left of its box's left edge its art may reach as it attacks, as
+   * a share of the box (the climber's front): a lunge that would carry any
+   * part of it further, a swinging claw or leg included, stops there instead
+   * of landing on top of the climber (`attackShift`). Unset: as the clips say.
    */
   reach?: number;
   /** What is being done to it, for the effects drawn on it (ice, flames, stars...). */
@@ -336,7 +337,10 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
 
   // all: the wind-up wins over the last attack
   let all = windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
-  if (!windup && all && l.reach !== undefined && all.x < -l.reach) all = { ...all, x: -l.reach };
+  if (!windup && l.reach !== undefined && l.actAt !== null) {
+    const x = attackShift(rig, l.actB, (since(l.actAt, now) ?? 0) * speed, all?.x ?? 0, l.reach);
+    if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
+  }
   apply(g, all, rig.pivot, size, tint);
 
   // idle: stops while dying, for reduced motion, and holds still (paused) while stunned
@@ -358,6 +362,110 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     g.restore();
   }
   g.restore();
+}
+
+/* ------------------------------------------------------------------ */
+/* How far an attack reaches                                            */
+/* ------------------------------------------------------------------ */
+/** A 2D transform worked out as the canvas does it, for measuring a pose without drawing it. */
+class Affine {
+  a = 1;
+  b = 0;
+  c = 0;
+  d = 1;
+  e = 0;
+  f = 0;
+  translate(x: number, y: number) {
+    this.e += this.a * x + this.c * y;
+    this.f += this.b * x + this.d * y;
+  }
+  scale(x: number, y: number) {
+    this.a *= x;
+    this.b *= x;
+    this.c *= y;
+    this.d *= y;
+  }
+  rotate(r: number) {
+    const [cos, sin, a, b, c, d] = [Math.cos(r), Math.sin(r), this.a, this.b, this.c, this.d];
+    this.a = a * cos + c * sin;
+    this.b = b * cos + d * sin;
+    this.c = c * cos - a * sin;
+    this.d = d * cos - b * sin;
+  }
+  transform(a2: number, b2: number, c2: number, d2: number, e2: number, f2: number) {
+    const { a, b, c, d, e, f } = this;
+    this.a = a * a2 + c * b2;
+    this.b = b * a2 + d * b2;
+    this.c = a * c2 + c * d2;
+    this.d = b * c2 + d * d2;
+    this.e = a * e2 + c * f2 + e;
+    this.f = b * e2 + d * f2 + f;
+  }
+}
+
+/** Steps a second at which an attack's reach is measured. */
+const REACH_STEPS = 120;
+const reachTables = new WeakMap<FoeRig, [number[], number[]]>();
+
+/**
+ * The leftmost point of a figure's art, as a share of its box, `t` seconds
+ * (at speed 1) into its attack (`b`: the second form), with its body's own
+ * lunge left out: each part's art box, turned and moved by the attack's pose
+ * of the whole figure (less its x) and its own attack pose.
+ */
+export function attackLeftmost(rig: FoeRig, b: boolean, t: number): number {
+  const pick = (x: { attack?: Clip; attackB?: Clip }) => (b && x.attackB ? x.attackB : x.attack);
+  const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  const allPose = run(pick(rig), t, 1);
+  let left = Infinity;
+  for (const part of rig.parts) {
+    const m = new Affine();
+    const g = m as unknown as CanvasRenderingContext2D;
+    if (allPose) apply(g, { ...allPose, x: 0 }, rig.pivot, 1, tint);
+    apply(g, run(pick(part), t, 1), part.pivot, 1, tint);
+    const box = artBox(part.art);
+    if (box.w === 0) continue;
+    const grid = gridOf(part.art);
+    // the art itself, without the image's empty margin
+    const [x0, y0, x1, y1] = [(box.x + PAD) / grid, (box.y + PAD) / grid, (box.x + box.w - PAD) / grid, (box.y + box.h - PAD) / grid];
+    for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) left = Math.min(left, m.a * x + m.c * y + m.e);
+  }
+  return left;
+}
+
+/** The longest any of an attack's clips runs, seconds at speed 1. */
+function attackLength(rig: FoeRig, b: boolean): number {
+  const pick = (x: { attack?: Clip; attackB?: Clip }) => (b && x.attackB ? x.attackB : x.attack);
+  const len = (c?: Clip) => (c ? (c.delay ?? 0) + c.dur : 0);
+  return Math.max(len(pick(rig)), ...rig.parts.map((p) => len(pick(p))));
+}
+
+/** attackLeftmost measured once a step through each form of a rig's attack. */
+function reachTable(rig: FoeRig, b: boolean): number[] {
+  let t = reachTables.get(rig);
+  if (!t) {
+    const table = (form: boolean) => Array.from({ length: Math.ceil(attackLength(rig, form) * REACH_STEPS) + 1 }, (_, i) => attackLeftmost(rig, form, i / REACH_STEPS));
+    t = [table(false), table(true)];
+    reachTables.set(rig, t);
+  }
+  return t[b ? 1 : 0];
+}
+
+/**
+ * The x of an attacking figure's whole-body pose (`x`, a share of its box)
+ * that keeps every part of its art right of `reach` (see FoeLook.reach),
+ * `t` seconds into its attack at speed 1: its lunge as written, or short of
+ * it when a part would otherwise land past the climber's front.
+ */
+export function attackShift(rig: FoeRig, b: boolean, t: number, x: number, reach: number): number {
+  const table = reachTable(rig, b);
+  // over once its last clip ends
+  if (t * REACH_STEPS > table.length) return x;
+  // the nearest steps either side, the one reaching further
+  const i = Math.max(0, Math.min(table.length - 1, Math.floor(t * REACH_STEPS)));
+  const j = Math.min(table.length - 1, i + 1);
+  const left = Math.min(table[i], table[j]);
+  return Math.max(x, reach - left);
 }
 
 /**

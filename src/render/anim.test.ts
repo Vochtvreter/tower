@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
+import { attackLeftmost, attackShift } from './figure';
 import { ART, FOE_PARTS } from '../ui/sprites';
 import { ENEMIES, FINAL_WEARS } from '../game/data';
 
@@ -103,5 +104,26 @@ describe('canvas rigs', () => {
       for (const part of rig.parts) expect(ART[part.art], part.art).toBeDefined();
       expect(rig.parts.map((p) => p.art)).toEqual(FOE_PARTS[type].map((p) => `${type}${p}`));
     }
+  });
+});
+
+describe('lunges', () => {
+  it('stop every part of every enemy at the climber’s front, a swinging claw or leg included', () => {
+    // as FoeFigure works it out: the climber's front (340) from an enemy box centred on 511
+    const crossed: string[] = [];
+    for (const [type, rig] of Object.entries(FOE_RIGS))
+      for (const size of [128, 160, 240]) {
+        const reach = (340 - (511 - size / 2)) / size;
+        for (const b of [false, true])
+          for (let t = 0; t < 2; t += 1 / 250) {
+            const pick = (x: { attack?: never; attackB?: never } & Record<string, unknown>) => (b && x.attackB ? x.attackB : x.attack);
+            const all = rig.attack || rig.attackB ? play((pick(rig as never) ?? rig.attack)!, t, 1) : null;
+            const x = attackShift(rig, b, t, all?.x ?? 0, reach);
+            const left = x + attackLeftmost(rig, b, t);
+            // a pixel of the 128px box at most
+            if (left < reach - 1 / 128) crossed.push(`${type} ${size} ${b ? 'b' : 'a'} ${t.toFixed(3)}: ${((reach - left) * size).toFixed(1)}px`);
+          }
+      }
+    expect(crossed.slice(0, 10)).toEqual([]);
   });
 });

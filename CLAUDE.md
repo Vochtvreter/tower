@@ -529,8 +529,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
   `effects.ts` (a frozen enemy is held still in the frost tone with a rim of
   frost, `drawFoe`, and pixel crystals at its feet: no boxes); an attack's
-  lunge stops at the climber's front (`reach` on the figure's look, from
-  `front` in `looks.ts` and `HERO_FRONT`); what an attack does to the climber is `foeFx`, from one table
+  lunge stops where any part of its art, a swinging claw or leg included,
+  meets the climber's front (`reach` on the figure's look from `HERO_FRONT`;
+  `attackShift` in `figure.ts` measures each rig's attack once from its
+  parts' art boxes; a test checks every rig); what an attack does to the climber is `foeFx`, from one table
   per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
   tower's file). A new enemy needs its art split into parts (in `lantern.ts`;
   `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack
