@@ -378,10 +378,35 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
       return { name: tierName(c, up.piece, tierOf(c, up.piece) + 1), trains };
     case 'skill':
       return { name: `${SKILLS[up.skill]?.name ?? up.skill} ${rankOf(c.skillRanks, up.skill) + 1}`, trains };
-    case 'alter':
-      return { name: SKILLS[up.skill]?.name ?? up.skill, trains };
+    case 'alter': {
+      // An alteration says whose skill it changes: "Unbroken (Second Wind)" (playtest round 1, ux T9).
+      const base = SKILLS[SKILLS[up.skill]?.alters ?? '']?.name;
+      return { name: `${SKILLS[up.skill]?.name ?? up.skill}${base ? ` (${base})` : ''}`, trains };
+    }
     case 'perk':
       return { name: PERKS[up.perk].max > 1 ? `${PERKS[up.perk].name} ${perkRank(c, up.perk) + 1}` : PERKS[up.perk].name, trains };
+  }
+}
+
+/**
+ * Where an upgrade is bought in the Upgrades window (meditation's Show opens it there): the page, and the skill,
+ * piece or perk it is on. An alteration is on its skill's page: it opened on the first skill once, which cost a
+ * player three skill points (ux T9, room-bugs T6).
+ */
+export function upgradeHome(up: Upgrade, classId: Character['classId']): { page: 'char' | 'skills' | 'gear' | 'hunt'; skill?: string; piece?: Piece; perk?: PerkId } {
+  switch (up.kind) {
+    case 'level':
+      return { page: 'char' };
+    case 'perk':
+      return { page: 'hunt', perk: up.perk };
+    case 'skill':
+      return { page: 'skills', skill: up.skill };
+    case 'alter':
+      return { page: 'skills', skill: SKILLS[up.skill]?.alters ?? up.skill };
+    case 'tier':
+      return { page: 'gear', piece: up.piece };
+    case 'rank':
+      return { page: 'gear', piece: lineOf(classId, up.line)?.piece ?? 'weapon' };
   }
 }
 

@@ -49,7 +49,18 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    // Never a blank page: the crash notice shows over this, and if it cannot, this still says what to do
+    // (a player once saw only the stage's navy after Show: room-bugs T6).
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div class="crash-fallback" role="alert">
+        <h1>Something broke</h1>
+        <p>The page stopped drawing. Your progress is saved: reload to go on.</p>
+        <button type="button" class="btn primary" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </div>
+    );
   }
 }
 

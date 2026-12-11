@@ -11,11 +11,12 @@ import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
-import type { Build, Character, Piece, Save } from './game/types';
-import { GEAR_LINES, TOWER_ORDER } from './game/data';
+import type { Build, Character, Save } from './game/types';
+import { TOWER_ORDER } from './game/data';
 import { act, game, notifySoon, openUpgrades, ui } from './store';
+import { atFrameEnd } from './drawnFrame';
 import type { MeditationSort } from './store';
 
 /**
@@ -818,31 +819,35 @@ export function riseFromMeditation(): void {
 export function useMeditationPoints(): void {
   const points = (meditation?.result ?? keptHere()?.answer)?.points;
   if (!points) return;
-  riseFromMeditation();
-  openUpgrades('char');
-  act(() => void applyBuild(game, { points: { ...points.points } }));
+  riseInto(() => {
+    openUpgrades('char');
+    act(() => void applyBuild(game, { points: { ...points.points } }));
+  });
 }
 
-/** Get up and open the Upgrades window where an upgrade is bought: the Character page for a level, the piece's page for gear, the skill for a skill. */
-export function showUpgrade(up: Upgrade): void {
+/**
+ * Rise, then open what `then` opens at the end of the frame the rising is drawn in, never in the same task:
+ * meditation's screen leaving and the Upgrades window arriving in one style pass left Chrome drawing nothing but
+ * the stage's navy (the main screen kept its old `content-visibility: hidden`, whatever its class said; room-bugs
+ * T6, reproduced with Show and fixed by this).
+ */
+function riseInto(then: () => void): void {
   riseFromMeditation();
-  if (up.kind === 'level') openUpgrades('char');
-  else if (up.kind === 'perk') {
-    openUpgrades('hunt');
+  atFrameEnd(then);
+}
+
+/** Get up and open the Upgrades window where an upgrade is bought (`upgradeHome`): the Character page for a level, the piece's page for gear, the skill for a skill or an alteration of it. */
+export function showUpgrade(up: Upgrade): void {
+  const home = upgradeHome(up, hero(game).classId);
+  riseInto(() => {
+    openUpgrades(home.page);
     act(() => {
-      if (ui.upgrades) ui.upgrades.perk = up.perk;
+      const u = ui.upgrades;
+      if (!u) return;
+      if (home.skill) u.skill = home.skill;
+      if (home.piece) u.gear = home.piece;
+      if (home.perk) u.perk = home.perk;
     });
-  } else if (up.kind === 'skill' || up.kind === 'alter') {
-    openUpgrades('skills');
-    act(() => {
-      if (ui.upgrades) ui.upgrades.skill = up.skill;
-    });
-  } else {
-    const piece: Piece = up.kind === 'tier' ? up.piece : (GEAR_LINES[hero(game).classId].find((l) => l.id === up.line)?.piece ?? 'weapon');
-    openUpgrades('gear');
-    act(() => {
-      if (ui.upgrades) ui.upgrades.gear = piece;
-    });
-  }
+  });
 }
 
