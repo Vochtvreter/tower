@@ -69,7 +69,7 @@ export interface TowerSet {
   hall: RoomDress;
   /** Other ways a hall is dressed, from the same pieces: a room picks one (or the first) by its name, mirrored or not (`dressFor`). */
   more: RoomDress[];
-  /** Pieces a room of this name has over the first hall's (a net in the Net Loft, barrels in the Salt Store). */
+  /** Pieces a room of this name has over its hall's (a net in the Net Loft, barrels in the Salt Store), in place of any they cover. */
   named?: Record<string, Prop[]>;
   boss: RoomDress;
   corridor: RoomDress;
@@ -91,6 +91,16 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
         // two banners on rods either side of a moonlit window
         props: [p('banner', 236, 64, 57, 120, { sign: 24 }), p('rod', 232, 58, 66, 9), p('window-moon', 384, 84, 72, 138), p('banner', 547, 64, 57, 120), p('rod', 543, 58, 66, 9)],
         lights: [{ x: 330, y: 150 }, { x: 486, y: 150 }],
+      },
+      {
+        // three tall windows, the moon in the middle one
+        props: [p('window', 150, 84, 72, 138), p('window-moon', 384, 84, 72, 138), p('window', 618, 84, 72, 138)],
+        lights: [{ x: 290, y: 150 }, { x: 534, y: 150 }],
+      },
+      {
+        // one great banner between windows set wide apart
+        props: [p('window', 120, 84, 72, 138), p('banner', 391, 64, 57, 120, { sign: 24 }), p('rod', 387, 58, 66, 9), p('window-moon', 648, 84, 72, 138)],
+        lights: [{ x: 300, y: 150 }, { x: 520, y: 150 }],
       },
     ],
     boss: {
@@ -131,6 +141,34 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
           p('rubble', 680, 356, 60, 24),
         ],
         lights: [{ x: 270, y: 150 }, { x: 548, y: 150 }],
+      },
+      {
+        // broken open twice, the rag hung between
+        props: [
+          p('breach', 100, 78, 150, 132),
+          p('breach', 590, 78, 150, 132, { flip: true }),
+          p('rag', 391, 66, 57, 120, { sign: 24 }),
+          p('branch', 384, 54, 72, 18),
+          p('vine', 40, 18, 36, 138),
+          p('vine-short', 770, 18, 30, 102, { flip: true }),
+          p('rubble', 260, 356, 60, 24),
+          p('rubble', 520, 356, 60, 24, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 150 }, { x: 540, y: 150 }],
+      },
+      {
+        // whole walls, arrow slits and ivy, the rag off to one side
+        props: [
+          p('slit', 168, 96, 24, 90),
+          p('slit', 648, 96, 24, 90),
+          p('rag', 470, 66, 57, 120),
+          p('branch', 463, 54, 72, 18),
+          p('vine', 270, 18, 36, 138),
+          p('vine-short', 560, 18, 30, 102, { flip: true }),
+          p('vine', 730, 18, 36, 138, { flip: true }),
+          p('rubble', 120, 356, 60, 24),
+        ],
+        lights: [{ x: 360, y: 150 }, { x: 600, y: 156 }],
       },
     ],
     boss: {
@@ -178,6 +216,32 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
           p('crate', 140, 296, 42, 42),
           p('barrel', 680, 332, 36, 48),
           p('coil', 636, 362, 42, 18),
+        ],
+        lights: [{ x: 300, y: 104 }, { x: 520, y: 104 }],
+      },
+      {
+        // a row of portholes on the sea, the moon in the middle one
+        props: [
+          p('porthole', 150, 120, 66, 66),
+          p('porthole-moon', 387, 120, 66, 66),
+          p('porthole', 624, 120, 66, 66),
+          p('barrel', 128, 332, 36, 48),
+          p('crate', 680, 338, 42, 42),
+          p('coil', 636, 362, 42, 18),
+        ],
+        lights: [{ x: 280, y: 104 }, { x: 530, y: 104 }],
+      },
+      {
+        // nets everywhere overhead, a float on the wall, barrels by the door
+        props: [
+          p('net', 90, 27, 120, 48),
+          p('net', 360, 27, 120, 48),
+          p('net', 630, 27, 120, 48),
+          p('porthole', 186, 126, 66, 66),
+          p('ring', 588, 130, 54, 54),
+          p('barrel', 660, 332, 36, 48),
+          p('barrel', 700, 332, 36, 48),
+          p('coil', 128, 362, 42, 18),
         ],
         lights: [{ x: 300, y: 104 }, { x: 520, y: 104 }],
       },
@@ -233,6 +297,34 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
         ],
         lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
       },
+      {
+        // the gardens hang in the middle, the windows wide apart
+        props: [
+          p('frieze', 0, 30, 840, 30, { tile: [120, 30] }),
+          p('window-sun', 150, 90, 72, 120),
+          p('window', 618, 90, 72, 120),
+          p('sunbeam', 156, 204, 102, 174),
+          p('sunbeam', 624, 204, 102, 174),
+          p('garden', 330, 54, 42, 120),
+          p('garden-short', 405, 54, 30, 84),
+          p('garden', 468, 54, 42, 120, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 290 }, { x: 510, y: 290 }],
+      },
+      {
+        // three sun discs under the frieze, no window
+        props: [
+          p('frieze', 0, 30, 840, 30, { tile: [120, 30] }),
+          p('sundisk', 150, 96, 78, 78),
+          p('sundisk', 381, 96, 78, 78),
+          p('sundisk', 612, 96, 78, 78),
+          p('garden', 270, 54, 42, 120),
+          p('garden', 528, 54, 42, 120, { flip: true }),
+          p('garden-short', 60, 54, 30, 84),
+          p('garden-short', 750, 54, 30, 84, { flip: true }),
+        ],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+      },
     ],
     boss: {
       props: [
@@ -284,6 +376,31 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
         ],
         lights: [{ x: 300, y: 140 }, { x: 520, y: 140 }],
       },
+      {
+        // two eyes watching either side of a rift
+        props: [
+          p('rift-eye', 180, 84, 48, 132),
+          p('rift', 399, 84, 42, 132),
+          p('rift-eye', 612, 84, 48, 132, { flip: true }),
+          p('shard', 300, 80, 12, 21),
+          p('shard', 520, 120, 12, 21, { flip: true }),
+          p('shard', 110, 150, 12, 21),
+          p('shard', 720, 100, 12, 21, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 140 }, { x: 516, y: 140 }],
+      },
+      {
+        // two rings of runes, the rift between them
+        props: [
+          p('sigil', 150, 100, 72, 72, { sign: 20 }),
+          p('sigil', 618, 100, 72, 72, { sign: 20 }),
+          p('rift', 399, 84, 42, 132),
+          p('shard', 300, 160, 12, 21),
+          p('shard', 520, 70, 12, 21, { flip: true }),
+          p('shard', 470, 190, 12, 21),
+        ],
+        lights: [{ x: 320, y: 140 }, { x: 500, y: 140 }],
+      },
     ],
     named: {
       'Prism Hall': [p('shard', 200, 200, 12, 21), p('shard', 620, 200, 12, 21, { flip: true }), p('shard', 420, 200, 12, 21)],
@@ -322,11 +439,14 @@ function nameHash(text: string): number {
 
 const dressed = new Map<string, RoomDress>();
 
+/** Two pieces cover each other. */
+const overlaps = (a: Prop, b: Prop) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /**
  * The dressing for a room of this type and name in this tower. A hall is one
  * of the tower's halls (`hall` and `more`), mirrored or not, picked by its
  * name, so the rooms of a tower differ and each looks the same on every visit;
- * a room with pieces of its own (`named`) has them over the first hall; a
+ * a room with pieces of its own (`named`) has them over its hall; a
  * corridor is mirrored by its name; the boss's hall is always the same.
  */
 export function dressFor(theme: TowerDef['theme'], type: string, name = ''): RoomDress {
@@ -338,11 +458,13 @@ export function dressFor(theme: TowerDef['theme'], type: string, name = ''): Roo
   const h = nameHash(`${theme}:${name}`);
   let out: RoomDress;
   if (type === 'corridor') out = h % 2 ? mirrored(set.corridor, set.light) : set.corridor;
-  else if (set.named?.[name]) out = { ...set.hall, props: [...set.hall.props, ...set.named[name]] };
   else {
     const halls = [set.hall, ...set.more];
     const pick = halls[(h >>> 1) % halls.length];
     out = h % 2 ? mirrored(pick, set.light) : pick;
+    // a room with pieces of its own lays them over its hall, in place of any piece of the hall they would cover
+    const own = set.named?.[name];
+    if (own) out = { ...out, props: [...out.props.filter((a) => !own.some((b) => overlaps(a, b))), ...own] };
   }
   dressed.set(key, out);
   return out;
