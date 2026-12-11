@@ -415,7 +415,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
   every one unlocked for XP or gold, played first to pick the best a
-  minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
+  minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier (with
+  the ranks of the band it opens that the climber can pay, once every line
+  of the piece stands at its tier's top: `tierRanks`),
   a skill rank or alteration with the training it takes, and a rank of a
   perk of the Hunt when the climb meets the tainted: the boss goal, or a
   hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
@@ -440,7 +442,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   gain early. So every upgrade is set beside the climber on the same dice,
   climb by climb (`gainOver`), and played step by step (`STEPS`) until it
   is decided (surely better, or surely under `SMALL`); one luck still cannot
-  decide after the last step says "unclear". The most worth and the biggest
+  decide after the last step says "under +X%", its sure upper bound, when
+  that is under twice `SMALL`, and "unclear" otherwise; a figure is red only
+  when it is surely worse (by `SURE`, the bar "better" clears). The most worth and the biggest
   gains are played to the last step, and the finalists on fresh dice too.
   A level is weighed once for each place its new point could go
   (`levelPoints`; `point` on the level), every place still in the running

@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, FINAL_BOSS, GEAR_LINES, STAT_INFO, SUMMIT, TOWERS, TROPHIES } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
-import { PATH_HORIZON, PATH_STEPS, SMALL, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
+import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
 import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
@@ -818,7 +818,7 @@ const SORTS: Record<MeditationSort, (a: ListRow, b: ListRow) => number> = {
 
 /** The list's order: what can be had before what cannot, the surely better before the rest, then the sort chosen. */
 const sortRows = (rows: ListRow[], sort: MeditationSort) =>
-  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || SORTS[sort](a, b));
+  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
 
 /**
  * The answer: the tower it was weighed in (and every tower compared, for
@@ -870,7 +870,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const show = u.show !== 'all' && counts.has(u.show) ? u.show : 'all';
   const ordered = sortRows(show === 'all' ? rows : rows.filter((r) => r.kind === show), u.sort);
   // The rows surely too small to matter fold into one line under the rest: the answer is the rows above them (docs/ui-audit.md, B13).
-  const flatRow = (r: (typeof ordered)[number]) => !r.bought && r.wait !== null && !r.better && !r.unsure && r.gain >= -2 * r.error;
+  const flatRow = (r: (typeof ordered)[number]) => !r.bought && r.wait !== null && !r.better && !r.unsure && r.gain + SURE * r.error >= 0;
   const folded = u.flat ? 0 : ordered.filter(flatRow).length;
   const sorted = folded > 1 ? ordered.filter((r) => !flatRow(r)) : ordered;
   const live = rows.filter((r) => !r.bought && r.wait !== null);
@@ -948,7 +948,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                 <span />
                 <span class="med-label">What</span>
                 <span class={`med-label ${u.sort === 'big' ? 'lit' : ''}`}>
-                  Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% is 25% ${more} than you are. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Unclear": luck could not tell even after the most climbs a row gets.`} />
+                  Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% is 25% ${more} than you are. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Under +7%": luck could not tell whether it adds anything, but surely no more than that. "Unclear": luck could not tell even after the most climbs a row gets. A figure in red is surely worse.`} />
                 </span>
                 <span class={`med-label ${u.sort === 'soon' ? 'lit' : ''}`}>
                   Wait <Ask title="Wait" text="How long until it can be had, climbing here at your pace: now, minutes of climbing, or what it needs when a climb here never brings it." />
@@ -980,12 +980,19 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                           </span>
                           <b>{pct(r.gain)}</b>
                         </>
+                      ) : r.unsure && r.gain + SURE * r.error < 2 * SMALL * s0 ? (
+                        // A sure bound says more than "unclear" and nothing it is not sure of (R2-B5).
+                        <b class="med-luck" {...tipProps('Small', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything, but surely no more than ${pct(r.gain + SURE * r.error)} ${more}.`)}>
+                          under {pct(r.gain + SURE * r.error)}
+                        </b>
                       ) : r.unsure ? (
-                        <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - 2 * r.error)} to ${pct(r.gain + 2 * r.error)} ${more}.`)}>
+                        <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - SURE * r.error)} to ${pct(r.gain + SURE * r.error)} ${more}.`)}>
                           unclear
                         </b>
-                      ) : r.gain < -2 * r.error ? (
-                        <b class="med-worse">{pct(r.gain)}</b>
+                      ) : r.gain + SURE * r.error < 0 ? (
+                        <b class="med-worse" {...tipProps('Worse', `Surely worse than you are now, beyond luck, on ${fmtNum(r.climbs ?? 0)} climbs.`)}>
+                          {pct(r.gain)}
+                        </b>
                       ) : (
                         <b class="med-luck">no significant impact</b>
                       )}

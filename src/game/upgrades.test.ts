@@ -197,6 +197,35 @@ describe('upgrades as data', () => {
     }
   });
 
+  it('weighs a tier with the ranks it opens once every line stands at the top, and imagines and pays for it as buying them does', () => {
+    const g = atGate();
+    rich(g);
+    const c = hero(g);
+    const lines = GEAR_LINES.knight.filter((l) => l.piece === 'weapon');
+    // Below the top a tier is weighed alone.
+    expect(upgradesOf(g.save).find((u) => u.kind === 'tier' && u.piece === 'weapon')).toEqual({ kind: 'tier', piece: 'weapon' });
+    for (const l of lines) c.ranks[l.id] = pieceCap(c, 'weapon');
+    c.towers.crooked.cleared = true;
+    const up = upgradesOf(g.save).find((u) => u.kind === 'tier' && u.piece === 'weapon')!;
+    expect(up.kind === 'tier' && up.ranks).toBeGreaterThan(0);
+    const k = up.kind === 'tier' ? up.ranks! : 0;
+    expect(upgradeName(up, c).name).toMatch(/rank/);
+    const bought = copy(g.save);
+    const b: Game = { save: bought, run: null };
+    expect(tierUp(b, 'weapon')).toBe(true);
+    for (let i = 0; i < k; i++) for (const l of lines) expect(buyRank(b, l.id)).toBe(true);
+    const imagined = copy(g.save);
+    imagine(imagined, up);
+    const paid = copy(g.save);
+    buyImagined(paid, up);
+    const state = (sv: Save, purse: boolean) => {
+      const x = sv.chars.knight;
+      return JSON.stringify([x.ranks, x.tiers, ...(purse ? [x.gold, x.mats] : [])]);
+    };
+    expect(state(imagined, false)).toBe(state(bought, false));
+    expect(state(paid, true)).toBe(state(bought, true));
+  });
+
   it('earns what a climb brings in the minutes waited', () => {
     const g = atGate();
     const c = hero(g);
