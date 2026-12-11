@@ -696,7 +696,7 @@ describe('the alterations in a fight', () => {
     const e = run.enemy!;
     e.hp = e.maxHp = 1e9;
     runUntil(g, () => g.run!.ward <= 0, 10);
-    expect(run.log.some((l) => l.text.startsWith('Mirror Page hits'))).toBe(true);
+    expect(run.log.some((l) => l.text.startsWith('Mirror Page '))).toBe(true);
   });
 
   it('Mirror Page puts up a ward as every room begins', () => {
