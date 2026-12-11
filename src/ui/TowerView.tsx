@@ -406,7 +406,8 @@ function RecordLine({ tower, run }: { tower: TowerDef; run: Run }) {
   const passed = run.floor >= beaten;
   return (
     <div class={`record ${passed ? 'passed' : ''}`} style={css({ top })} aria-hidden="true">
-      <span class="record-tag">
+      {/* The best before this climb: it stays put while the climb passes it (R2 ux T16d). */}
+      <span class="record-tag" {...tipProps('Your best', `The highest floor beaten before this climb: floor ${beaten}. It moves once the climb is over.`)}>
         <Sprite name="pennant" size={16} />
         Best
       </span>

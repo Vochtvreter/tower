@@ -274,7 +274,8 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     if (beaten > 0 && beaten < floors) {
       parts.push(<line key="best" x1={L} x2={L + pw} y1={y(beaten)} y2={y(beaten)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="5 4" opacity={0.85} />);
       parts.push(
-        <text key="bestl" x={L + pw - 2} y={y(beaten) - 4} text-anchor="end" class="pc-axis" fill={COLOR.amber}>
+        // Left of the forecast's column, where the forecast's square sat on it (R2 ux T16c).
+        <text key="bestl" x={next !== null ? Math.round(x(cols - 1) - colW / 2 - 3) : L + pw - 2} y={y(beaten) - 4} text-anchor="end" class="pc-axis" fill={COLOR.amber}>
           BEST
         </text>,
       );

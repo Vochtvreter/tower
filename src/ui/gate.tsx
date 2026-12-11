@@ -169,7 +169,9 @@ export function clearShown(): string | null {
  */
 export function ClearNews({ small = false, id = clearShown(), panel = false }: { small?: boolean; id?: string | null; panel?: boolean }) {
   if (!id) return null;
-  const next = nextTowerOf(id);
+  // Already standing at the tower it opened (the Towers screen took them there), there is nowhere to travel.
+  const opened = nextTowerOf(id);
+  const next = opened && opened !== (game.run?.towerId ?? hero(game).towerId) ? opened : undefined;
   // Pieces still waiting on this boss's drop for their next tier (R2-B3): leaving now sends the climber on short.
   const waits = bossWaits(hero(game), id);
   const boss = ENEMIES[TOWERS[id].boss]?.name ?? 'its boss';
