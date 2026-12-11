@@ -24,6 +24,12 @@ export const FINAL_WEARS = 'unsealed';
 export let FINAL_DEPTH = 52;
 /** Its own enrage clock, in seconds, in place of the towers' `ENRAGE_AFTER`: the fight is a race. */
 export let FINAL_ENRAGE = 180;
+/**
+ * A safety net under the enrage: an attempt still going after this many seconds ends as a loss (the seal closes),
+ * so that no build and no later mechanic can hold an attempt, or a forecast of one, open for good. The enrage
+ * ends every fight seen long before it (`scripts/final.cjs`).
+ */
+export let FINAL_TIMEOUT = 600;
 /** Fury builds this much slower than in a tower's fight, since this one is meant to last minutes. GUESS. */
 export let FINAL_FURY = 0.2;
 
@@ -83,6 +89,7 @@ export const FINAL_PHASES: FinalPhase[] = [
 export const FINAL_DIALS: Record<string, ScalarDial> = {
   FINAL_DEPTH: { family: 'final', get: () => FINAL_DEPTH, set: (v) => (FINAL_DEPTH = v) },
   FINAL_ENRAGE: { family: 'final', get: () => FINAL_ENRAGE, set: (v) => (FINAL_ENRAGE = v) },
+  FINAL_TIMEOUT: { family: 'final', get: () => FINAL_TIMEOUT, set: (v) => (FINAL_TIMEOUT = v) },
   FINAL_FURY: { family: 'final', get: () => FINAL_FURY, set: (v) => (FINAL_FURY = v) },
   TOLL_SLOW: { family: 'final', get: () => TOLL_SLOW, set: (v) => (TOLL_SLOW = v) },
   TOLL_POWER: { family: 'final', get: () => TOLL_POWER, set: (v) => (TOLL_POWER = v) },

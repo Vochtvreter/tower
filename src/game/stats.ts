@@ -223,7 +223,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'secondwind':
       return `When below ${pct(n.secondwindBelow)} health, heal ${pct(at('secondwind'))} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':
-      return `Every ${cd}, raise your shield to block ${blows(n.bulwarkBlows)} completely.`;
+      return `Every ${cd}, raise your shield to block ${blows(n.bulwarkBlows)} completely (not an enraged enemy's).`;
     case 'rend':
       return `Cleave leaves the wound open: the enemy takes ${pct(n.rendOpen)} more damage for ${sec(n.rendTime)}.`;
     case 'executioner':

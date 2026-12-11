@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
+import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
 import { attemptFinal, bloodMoon, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
@@ -281,6 +281,36 @@ describe('the five phases', () => {
     expect(rages({}, FINAL_ENRAGE - 5)).toBe(0);
     expect(rages({}, FINAL_ENRAGE + 1)).toBe(1);
     expect(rages({ patience: 5 }, FINAL_ENRAGE + 1)).toBe(0);
+  });
+
+  it('past its enrage, Bulwark and Last Vigil no longer turn a blow aside whole', () => {
+    const struck = (age: number, shielded: 'bulwark' | 'vigil') => {
+      const g = after();
+      hero(g).perks = { unshaken: 1 };
+      const e = standoff(g, 1);
+      e.age = age;
+      e.timer = 0.01;
+      if (shielded === 'bulwark') g.run!.bulwark = true;
+      else g.run!.safe = 5;
+      const hurt = g.run!.heroHurtSeq;
+      runUntil(g, (x) => x.run!.enemyAttackSeq > 0, 20);
+      return g.run!.heroHurtSeq > hurt;
+    };
+    for (const shield of ['bulwark', 'vigil'] as const) {
+      expect(struck(FINAL_ENRAGE - 30, shield)).toBe(false);
+      expect(struck(FINAL_ENRAGE + 1, shield)).toBe(true);
+    }
+  });
+
+  it('an attempt that outlasts every clock ends as a loss in the phase it stood in', () => {
+    const g = after();
+    const e = standoff(g, 3);
+    e.age = FINAL_TIMEOUT - 1;
+    // Nothing the boss does can fell the climber here, so only the seal can end it.
+    g.run!.hp = 1e30;
+    runUntil(g, (x) => x.run!.phase !== 'fight', 5);
+    expect(g.run!.phase).toBe('dead');
+    expect(e.phase).toBe(3);
   });
 
   it('Last Vigil saves the climber once a room', () => {

@@ -29,6 +29,7 @@ import {
   FINAL_MEND,
   FINAL_PHASES,
   FINAL_STACKS,
+  FINAL_TIMEOUT,
   FINAL_VENOM,
   FINAL_WEIGH,
   TOLL_SHOCK,
@@ -297,6 +298,18 @@ function shock(g: Game, run: Run, stats: HeroStats, e: Enemy, share: number, wha
   return true;
 }
 
+/**
+ * The safety net under the final boss's enrage: an attempt still going after `FINAL_TIMEOUT` seconds ends as a loss,
+ * through the usual fall, so the result names the phase it stood in. Returns whether it ended.
+ */
+export function sealCloses(g: Game, run: Run): boolean {
+  const e = run.enemy;
+  if (!e?.final || (e.age ?? 0) < FINAL_TIMEOUT) return false;
+  pushLog(run, `The seal closes over ${hero(g).name}.`, 'bad');
+  heroFalls(g, run, e.name);
+  return true;
+}
+
 /** The final boss's Echo: its last blow sounds again, for a share of the climber's health (less with Stillness). */
 export function echoBlow(g: Game, run: Run, stats: HeroStats) {
   const e = run.enemy;
@@ -353,7 +366,11 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     if (shock(g, run, stats, e, TOLL_SHOCK * (e.press ?? 1), 'The toll')) return;
   }
   if (e.final && e.venom) envenom(c, run, e, edge, stats.maxHp);
-  if (run.bulwark) {
+  // Past the enrage nothing turns a blow aside whole: Bulwark and Last Vigil's moment give way, and armor, wards
+  // and Iron Will only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot
+  // push (a mending enemy, the final boss's Tide or Weighing) stands there for good.
+  const unstoppable = (e.rage ?? 0) > 0;
+  if (run.bulwark && !unstoppable) {
     // A shield that holds more blows stays up, and its cooldown starts once it comes down.
     if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;
     else {
@@ -367,7 +384,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     return;
   }
   // Last Vigil's ward: for a moment nothing lands.
-  if ((run.safe ?? 0) > 0) {
+  if ((run.safe ?? 0) > 0 && !unstoppable) {
     pushFx(run, 'hero', 'ward', 'Warded');
     return;
   }

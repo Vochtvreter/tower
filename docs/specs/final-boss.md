@@ -132,7 +132,9 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
 - **F13 (Must)** The fight is a race. Its own enrage clock (`FINAL_ENRAGE`,
   a dial, default 3 minutes) replaces the towers' `ENRAGE_AFTER`, so health
   alone cannot outlast it and damage alone cannot ignore the phases. Fury
-  (`furyOf`) applies as in every fight.
+  (`furyOf`) applies as in every fight. Past the enrage nothing turns a
+  blow aside whole (Bulwark, Last Vigil's moment), in every fight; and an
+  attempt still going at `FINAL_TIMEOUT` (600 s) ends as a loss.
 - **F14 (Must)** All luck from `rand(g)`, seeded like a room (`roomSeed`),
   so forecasts and meditation can set an imagined upgrade beside the climber
   attempt by attempt (`gainOver`).
@@ -362,4 +364,16 @@ expect all of them. Instead:
   boss's card says so. Nothing else changes and the boss can be fought
   again. Not here: the account record (`save.cleared.final`), which waits
   for per-character progress.
-
+- 2026-12-11 (playtest round 2, R2-B2): the fight could be stood off. A
+  Knight whose Bulwark came round before nearly every swing (speed shortens
+  its cooldown) and whose Shield Bash stunned between them was hurt once in
+  a whole attempt, and in the Tide or the Weighing, where the pressure is
+  on his damage, the boss mended as fast as it was hit: 8 of 80 random
+  Knight endgame builds never ended (4 attempts each at the forecast's
+  1,800 s cap). The enrage doubled only blows that landed. Now an enraged
+  blow passes Bulwark and Last Vigil (armor, wards and Iron Will still
+  soften it; the same in the towers, where a Bulwark Knight could stand
+  off a mending Beacon enemy), and `FINAL_TIMEOUT` ends an attempt as a
+  loss whatever else happens. The same 80 builds all end, the stalled ones
+  at 200 to 230 s with the share they held (0.40, 0.62 to 0.68); the rest
+  are unchanged.

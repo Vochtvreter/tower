@@ -12,7 +12,7 @@ import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
+import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -88,6 +88,7 @@ function stepFight(g: Game, run: Run, dt: number) {
 
   const e: Enemy = run.enemy;
   e.age = (e.age ?? 0) + dt;
+  if (sealCloses(g, run)) return;
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
