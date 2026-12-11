@@ -1,0 +1,259 @@
+/**
+ * The room's floating numbers and words: where each one starts, which ones
+ * merge (hits that land together, a word said again), and how the live ones
+ * stack so that none crosses another. FxLayer starts them and paints them.
+ */
+
+import type { Dying, Enemy, Fx } from '../game/types';
+import { FLOAT_POP, floatFx, floatRise, floatSize } from '../render/effects';
+import { lifeOf, playFx, startFx } from '../render/fx';
+import type { FxRun } from '../render/fx';
+import { clip } from '../render/anim';
+import { foeLook } from '../render/looks';
+import { ENEMY_MID, enemySizeOf, HERO_X } from './climbView';
+import { ROOM_H } from './stage';
+
+/**
+ * Where a float belongs: the enemy's numbers (in a band over its name plate),
+ * words about the enemy (on its upper body), the climber's numbers (over its
+ * plate) and words about the climber (beside it, ending clear of its plate).
+ * Each group stacks on its own.
+ */
+type Group = 'foe' | 'foeWord' | 'hero' | 'heroWord';
+const GROUPS: readonly Group[] = ['foe', 'foeWord', 'hero', 'heroWord'];
+
+/** A floating number or word, where it stands and how far the newer ones have pushed it up. */
+export interface Float extends FxRun {
+  group: Group;
+  /** What it adds up with: the enemy's hits (plain, big and critical), its burns, its mends, the climber's wounds. Words have none. */
+  family: string | null;
+  kind: string;
+  text: string;
+  left: number;
+  top: number;
+  align: number;
+  /** When it first appeared (a merged hit keeps it, so a stream of hits does not grow one number for ever). */
+  born: number;
+  /** Design pixels it has been pushed up, and how far it is going. */
+  lift: number;
+  liftTo: number;
+  fading?: boolean;
+}
+
+export interface Floats {
+  list: Float[];
+  /** The last frame they were settled, for easing the pushes. */
+  last: number;
+}
+
+export function newFloats(): Floats {
+  return { list: [], last: 0 };
+}
+
+/**
+ * At most this many numbers float over an enemy at once; when another comes,
+ * the oldest fades out in FLOAT_FADE seconds. The other groups keep fewer.
+ */
+export const FOE_FLOATS = 4;
+const MOST: Record<Group, number> = { foe: FOE_FLOATS, foeWord: 2, hero: 3, heroWord: 3 };
+const FLOAT_FADE = 0.15;
+/**
+ * Real seconds in which hits on one target add up into one rising number at
+ * 2x and 4x (and hits in the same frame at any speed): at 4x a fast climber
+ * lands several a second, and each its own number made a heap no one could read.
+ */
+const MERGE_S = 0.3;
+/** Design pixels between the middles of two floats in a stack: half of each one's height, grown a little for the pop, and a gap. */
+const gapOf = (a: string, b: string) => ((floatSize(a) + floatSize(b)) / 2) * 1.15 + 7;
+/** Seconds a pushed float takes to slide most of the way to its place. */
+const PUSH_S = 0.025;
+/** Height of an enemy's name plate (name, health bar, status line), room pixels. */
+const PLATE_H = 32;
+/** The room's title plate ends here: a float that would rise over it fades. */
+const TITLE_BOTTOM = 68;
+/** Room pixels a float needs over its start to rise and stack in: less over the plate, and the numbers go beside the enemy. */
+const BAND_ROOM = 76;
+/** The climber's middle in the room (its box sits in the authored space, scaled by 2/3), and its plate's left edge, which its words end short of. */
+const HERO_MID = HERO_X + 48;
+const HERO_WORDS_END = HERO_MID - 68;
+
+/** A number (a hit, a wound, a mend: "-120", "+35", "2102!"), not a word. */
+const NUMBER = /^([+-]?)(\d+)(!?)$/;
+
+function groupOf(f: Fx, text: string): Group {
+  const number = NUMBER.test(text) && f.kind !== 'gold';
+  if (f.target === 'hero') return number ? 'hero' : 'heroWord';
+  return number ? 'foe' : 'foeWord';
+}
+
+function familyOf(kind: string): string {
+  return kind === 'dmg' || kind === 'big' || kind === 'crit' ? 'hit' : kind;
+}
+
+/** Where a group's floats start in the room: left (with the text's alignment there) and top. */
+function anchor(group: Group, e: Enemy | Dying | null): [number, number, number] {
+  if (group === 'hero') return [HERO_MID, 200, 0.5];
+  // a long word grows to the left, away from the climber's plate
+  if (group === 'heroWord') return [HERO_WORDS_END, 300, 1];
+  if (!e) return [ENEMY_MID, group === 'foe' ? 236 : 260, 0.5];
+  const size = enemySizeOf(e);
+  const look = foeLook(e.type);
+  // .enemy-wrap stands 60px off the room's bottom, more for a flyer
+  const feet = ROOM_H - 60 - (look.lift ?? 0);
+  if (group === 'foeWord') return [ENEMY_MID, feet - size * 0.62, 0.5];
+  const [share, gap] = look.plate ?? [1, 10];
+  const top = feet - size * share - gap - PLATE_H - 30;
+  // too little room over the plate (a boss, a tall elite): beside the enemy, at its chest
+  if (top - TITLE_BOTTOM < BAND_ROOM) return [ENEMY_MID + size / 2 + 16, feet - size * 0.55, 0];
+  return [ENEMY_MID, top, 0.5];
+}
+
+/** Fade a float out now, to make room for a newer one or because the room changed. */
+function fadeOut(f: Float, now: number) {
+  if (f.fading) return;
+  const t = (now - f.at) / 1000;
+  f.node = { box: [0, 0, 0, 0], kids: [f.node], clip: clip(FLOAT_FADE, 'linear', [[0, { o: 1 }], [1, { o: 0 }]], { both: true, delay: t, scaled: false }) };
+  f.life = t + FLOAT_FADE;
+  f.fading = true;
+}
+
+/** The newest live float of a group, if any. */
+function newest(s: Floats, group: Group): Float | null {
+  for (let i = s.list.length - 1; i >= 0; i--) if (s.list[i].group === group && !s.list[i].fading) return s.list[i];
+  return null;
+}
+
+const RANK: Record<string, number> = { dmg: 0, big: 1, crit: 2 };
+
+/** Add `b`'s number to float `f` and pop it again. */
+function merge(f: Float, kind: string, text: string, now: number) {
+  const a = NUMBER.exec(f.text);
+  const b = NUMBER.exec(text);
+  if (!a || !b) return;
+  if ((RANK[kind] ?? 0) > (RANK[f.kind] ?? 0)) f.kind = kind;
+  f.text = `${a[1]}${+a[2] + +b[2]}${a[3] || b[3]}`;
+  f.node = floatFx(f.kind, f.text, f.left, f.top, f.align);
+  f.life = lifeOf(f.node);
+  f.at = now - FLOAT_POP * 1000;
+}
+
+/**
+ * Start the run's new floats. Words that come in one blow join on one line
+ * ("Glass · Blocked 2159"); a word still floating is said again by starting it
+ * over, never by a second copy; a hit that lands while the last one is still
+ * popping adds to it at 2x and 4x.
+ */
+export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: number, speed: number) {
+  // the words of one blow, on one line
+  const items: { f: Fx; text: string; group: Group }[] = [];
+  const blows = new Map<string, { text: string }>();
+  for (const f of fresh) {
+    const text = f.kind === 'hurt' ? `-${f.text}` : f.text;
+    const group = groupOf(f, text);
+    if (group === 'heroWord' || group === 'foeWord') {
+      const blow = blows.get(`${group}|${f.at}`);
+      if (blow) {
+        if (!blow.text.split(' · ').includes(text)) blow.text += ` · ${text}`;
+        continue;
+      }
+      const item = { f, text, group };
+      blows.set(`${group}|${f.at}`, item);
+      items.push(item);
+    } else items.push({ f, text, group });
+  }
+  for (const { f, text, group } of items) {
+    if (group === 'heroWord' || group === 'foeWord') {
+      const same = s.list.findIndex((x) => x.group === group && !x.fading && x.text === text);
+      if (same >= 0) {
+        // said again: start it over as the newest, where it began
+        const [x] = s.list.splice(same, 1);
+        x.at = now;
+        x.born = now;
+        x.lift = 0;
+        x.liftTo = 0;
+        s.list.push(x);
+        continue;
+      }
+    } else {
+      const last = newest(s, group);
+      const family = familyOf(f.kind);
+      if (last && last.family === family && (now - last.born) / 1000 < MERGE_S && (speed > 1 || last.born === now)) {
+        merge(last, f.kind, text, now);
+        continue;
+      }
+    }
+    const [left, top, align] = anchor(group, e);
+    s.list.push({
+      ...startFx(floatFx(f.kind, text, left, top, align), now, 1),
+      group,
+      family: group === 'foe' || group === 'hero' ? familyOf(f.kind) : null,
+      kind: f.kind,
+      text,
+      left,
+      top,
+      align,
+      born: now,
+      lift: 0,
+      liftTo: 0,
+    });
+  }
+  // the oldest give way
+  for (const g of GROUPS) {
+    let live = 0;
+    for (let i = s.list.length - 1; i >= 0; i--) {
+      const x = s.list[i];
+      if (x.group !== g || x.fading) continue;
+      if (++live > MOST[g]) fadeOut(x, now);
+    }
+  }
+}
+
+/** Fade every float: the room changed, and nothing may hang in the next one. */
+export function fadeFloats(s: Floats, now: number) {
+  for (const f of s.list) fadeOut(f, now);
+}
+
+const prevY: Record<Group, number> = { foe: 0, foeWord: 0, hero: 0, heroWord: 0 };
+const prevKind: Record<Group, string> = { foe: '', foeWord: '', hero: '', heroWord: '' };
+const seen: Record<Group, boolean> = { foe: false, foeWord: false, hero: false, heroWord: false };
+
+/**
+ * Stack the live floats of each group, newest at the bottom: one that the
+ * next one up would cross is pushed up a slot over it (eased, so a push is a
+ * quick slide), and one pushed over the room's title fades.
+ */
+export function settleFloats(s: Floats, now: number) {
+  const k = s.last ? 1 - Math.exp(-Math.max(0, now - s.last) / (PUSH_S * 1000)) : 1;
+  s.last = now;
+  for (const g of GROUPS) seen[g] = false;
+  for (let i = s.list.length - 1; i >= 0; i--) {
+    const f = s.list[i];
+    // a fading float still holds its place, so nothing is pushed through it
+    const rise = floatRise(f.kind, (now - f.at) / 1000);
+    let y = f.top + rise - f.liftTo;
+    const limit = seen[f.group] ? prevY[f.group] - gapOf(prevKind[f.group], f.kind) : Infinity;
+    if (y > limit) {
+      f.liftTo += y - limit;
+      y = limit;
+    }
+    seen[f.group] = true;
+    prevY[f.group] = y;
+    prevKind[f.group] = f.kind;
+    f.lift += (f.liftTo - f.lift) * k;
+    if (!f.fading && f.top + rise - f.lift < (f.group === 'foe' || f.group === 'foeWord' ? TITLE_BOTTOM - 10 : 0)) fadeOut(f, now);
+  }
+}
+
+/** Settle and paint the floats (the context is in room pixels); drops the finished ones. */
+export function drawFloats(g: CanvasRenderingContext2D, s: Floats, now: number, px: number) {
+  settleFloats(s, now);
+  let n = 0;
+  for (const f of s.list) {
+    g.save();
+    g.translate(0, -f.lift);
+    const on = playFx(g, f, now, px);
+    g.restore();
+    if (on) s.list[n++] = f;
+  }
+  s.list.length = n;
+}

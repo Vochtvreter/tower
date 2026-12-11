@@ -41,8 +41,8 @@ export type Paint =
   | { ring: number; color: string; chevron?: boolean }
   /** The box in `color`, and copies of it at offsets (CSS box-shadow copies). */
   | { squares: [number, number, string][] }
-  /** Text from the box's top-left (the box's width and height come from the text). */
-  | { text: string; font: string; color: string; shadow?: [number, number, string] };
+  /** Text from the box's top-left (the box's width and height come from the text); `align` 0.5 centres it on the box's left, 1 ends it there. */
+  | { text: string; font: string; color: string; shadow?: [number, number, string]; align?: number };
 
 export interface FxNode {
   /** left, top, width, height in the parent's box. Zero-sized boxes are anchors. */
@@ -269,6 +269,7 @@ export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed:
     }
     w = tw;
     h = parseFloat(n.paint.font.split(' ')[1]) || 16;
+    if (n.paint.align) l -= w * n.paint.align;
   }
   const pose = n.clip ? playAll(n.clip, t, speed) : null;
   const p = pose ?? (n.rest ? restPose(n.rest) : null);

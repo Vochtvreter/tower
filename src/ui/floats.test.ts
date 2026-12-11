@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { Fx } from '../game/types';
+import { floatRise, floatSize } from '../render/effects';
+import { addFloats, fadeFloats, newFloats, settleFloats } from './floats';
+import type { Float, Floats } from './floats';
+
+const SLIME = { type: 'slime', boss: false, elite: false } as never;
+let id = 0;
+const fx = (target: Fx['target'], kind: Fx['kind'], text: string, at = 0): Fx => ({ id: ++id, target, kind, text, at });
+/** Where a float's middle stands now, as drawn. */
+const yOf = (f: Float, now: number) => f.top + floatRise(f.kind, (now - f.at) / 1000) - f.lift + floatSize(f.kind) / 2;
+const live = (s: Floats, group: string) => s.list.filter((f) => f.group === group && !f.fading);
+
+describe('floating numbers', () => {
+  it('stack the enemy’s hits so that none crosses another, at every frame', () => {
+    const s = newFloats();
+    let now = 1000;
+    for (let frame = 0; frame < 400; frame++) {
+      now += 1000 / 60;
+      if (frame % 19 === 0) addFloats(s, [fx('enemy', frame % 38 ? 'crit' : 'dmg', frame % 38 ? `${frame}!` : `${frame}`, frame)], SLIME, now, 1);
+      settleFloats(s, now);
+      s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+      // a push takes a few frames: judge once the newest has popped
+      const shown = live(s, 'foe').filter((f) => now - f.born > 100);
+      for (let i = 1; i < shown.length; i++) {
+        const [older, newer] = [shown[i - 1], shown[i]];
+        const room = (floatSize(older.kind) + floatSize(newer.kind)) / 2;
+        expect(yOf(newer, now) - yOf(older, now), `frame ${frame}`).toBeGreaterThanOrEqual(room);
+      }
+      expect(live(s, 'foe').length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('add up hits that land together at 2x and 4x, and keep them apart at 1x', () => {
+    const fast = newFloats();
+    addFloats(fast, [fx('enemy', 'dmg', '120')], SLIME, 1000, 4);
+    addFloats(fast, [fx('enemy', 'crit', '300!')], SLIME, 1100, 4);
+    expect(fast.list.map((f) => f.text)).toEqual(['420!']);
+    expect(fast.list[0].kind).toBe('crit');
+    // past the window, a new number
+    addFloats(fast, [fx('enemy', 'dmg', '5')], SLIME, 1500, 4);
+    expect(fast.list.map((f) => f.text)).toEqual(['420!', '5']);
+
+    const slow = newFloats();
+    addFloats(slow, [fx('enemy', 'dmg', '120')], SLIME, 1000, 1);
+    addFloats(slow, [fx('enemy', 'dmg', '30')], SLIME, 1100, 1);
+    expect(slow.list.map((f) => f.text)).toEqual(['120', '30']);
+    // in one frame, even at 1x
+    addFloats(slow, [fx('enemy', 'dmg', '7'), fx('enemy', 'dmg', '8')], SLIME, 1200, 1);
+    expect(slow.list.map((f) => f.text)).toEqual(['120', '30', '15']);
+    // the climber's wounds keep their sign
+    addFloats(slow, [fx('hero', 'hurt', '40'), fx('hero', 'hurt', '2!')], SLIME, 1300, 1);
+    expect(live(slow, 'hero').map((f) => f.text)).toEqual(['-42!']);
+  });
+
+  it('say a word once: a word still floating starts over, and the words of one blow share a line', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'status', 'Wounded')], SLIME, 1000, 4);
+    addFloats(s, [fx('enemy', 'status', 'Wounded')], SLIME, 1400, 4);
+    expect(live(s, 'foeWord').map((f) => [f.text, f.at])).toEqual([['Wounded', 1400]]);
+    addFloats(s, [fx('hero', 'block', 'Glass', 3), fx('hero', 'hurt', '50', 3), fx('hero', 'block', 'Blocked 2159', 3)], SLIME, 1500, 4);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Glass · Blocked 2159']);
+    // the climber's words end clear of its plate, growing to the left
+    expect(live(s, 'heroWord')[0].align).toBe(1);
+  });
+
+  it('fade every float when the room changes', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'dmg', '1'), fx('hero', 'heal', '+2'), fx('enemy', 'gold', '+3')], SLIME, 1000, 1);
+    fadeFloats(s, 1200);
+    expect(s.list.every((f) => f.fading)).toBe(true);
+  });
+});

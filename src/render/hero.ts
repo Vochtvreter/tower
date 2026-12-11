@@ -585,18 +585,34 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
  * space with its origin at the room's top-left; `px` is device pixels per
  * authored pixel.
  */
+/** Move `g` to the climber's box and through its walk, climb, arrival or fall, dimming `tint` as the move does. */
+function placeHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, tint: Tint) {
+  g.translate(HERO_BOX.x, HERO_BOX.y);
+  // wrap: the walk and climb stretch to the phase; the rest play as written
+  if (l.move) {
+    const c = l.rig.wrap[l.move];
+    const timedMove = l.move === 'walk-out' || l.move === 'climb-up';
+    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : 1), [0.5, 0.5], HERO_BOX.size, tint);
+  }
+}
+
+/**
+ * Move `g` to where the climber stands now (its box, carried by its walk,
+ * climb or fall) and return how opaque it is there, so what is drawn around
+ * it (the ward and Bulwark auras) leaves the room with it.
+ */
+export function heroPlace(g: CanvasRenderingContext2D, l: HeroLook, now: number): number {
+  const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  placeHero(g, l, now, tint);
+  return tint.o;
+}
+
 export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean) {
   const { rig, speed } = l;
   const size = HERO_BOX.size;
   const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   g.save();
-  g.translate(HERO_BOX.x, HERO_BOX.y);
-  // wrap: the walk and climb stretch to the phase; the rest play as written
-  if (l.move) {
-    const c = rig.wrap[l.move];
-    const timedMove = l.move === 'walk-out' || l.move === 'climb-up';
-    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : 1), [0.5, 0.5], size, tint);
-  }
+  placeHero(g, l, now, tint);
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), [0.5, 0.5], size, tint);
   if (l.poisoned && !l.ironwill) {

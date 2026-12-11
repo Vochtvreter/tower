@@ -495,7 +495,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
-  climber's plate and shadow both read it.
+  climber's plate and shadow both read it. The ward and Bulwark auras are
+  drawn where the climber stands (`heroPlace` in `hero.ts`), so they walk,
+  climb and fall with it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
   (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
   tower's, with the shared palette, rims and `Figure` shape in
@@ -588,10 +590,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `animation-fill-mode: both`. The climber's effects must not bury the
   monster they land on: anything drawn over an enemy goes in `onFoe` (in
   `effects.ts`, a little see-through, `ON_FOE`) and stays about the enemy's
-  size or smaller, with small glows. Numbers that float off an enemy rise
-  in a band above its name plate, at most `FOE_FLOATS` at once (older ones
-  fade), and the climber's above its own plate (`floatAt` in `FxLayer.tsx`),
-  so neither hides a figure or a health bar. Text is stamped from cached glyph images, as
+  size or smaller, with small glows. Floating numbers and words are laid
+  out in `src/ui/floats.ts`: an enemy's rise in a band above its name plate
+  (beside it, at its chest, when a boss or tall elite leaves no room above),
+  at most `FOE_FLOATS` at once (older ones fade), and the climber's above its
+  own plate; words about the climber end left of its plate. Each group
+  stacks, the newest at the bottom pushing the others up, so none crosses
+  another; hits on one target within `MERGE_S` add up into one number at 2x
+  and 4x (and in one frame at any speed); a word still floating starts over
+  rather than showing twice, and the words of one blow share a line. Every
+  float fades when the climber leaves the room or falls, and when the room
+  changes. So neither hides a figure or a health bar. Text is stamped from cached glyph images, as
   setting a canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how
