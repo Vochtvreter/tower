@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1670 lines): every style in the game. Sections, in order:
+- **styles.css** (1674 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -170,7 +170,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `RiftTally`, `BotResult`, `HuntEvent`, `HuntResult`
 - **character.ts** (108 lines): The climber: who is playing, and the XP and points of a level.
   - Exports: `hero`, `charOf`, `xpEarned`, `levelProblem`, `levelsReady`, `pointsOwned`, `unspentPoints`, `boonCurve`, `boonAt`, `boonOf`, `newCharacter`, `newRift`, `riftSeed`
-- **combat.ts** (500 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
+- **combat.ts** (501 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
   - Exports: `heroDeals`, `addBurn`, `seaMends`, `tickEnemy`, `stunFor`, `openWound`, `chill`, `lastStand`, `sealCloses`, `echoBlow`, `enemyHits`, `tickPoison`, `echoLater`
 - **data.ts** (39 lines): The game's content and tuning numbers, one module a kind under `data/` (classes and stats, skills, gear, enemies, tower rules, towers, the rift, time away, the Hunt's perks, the final boss), passed on from here so the rest of the game imports them from one place.
   - Exports: `SCALAR_DIALS`, `retuned`, `tuningChanges`
@@ -263,8 +263,8 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
   - Types: `PerkBranch`, `PerkKind`, `PerkDef`, `PerkId`
 - **rift.ts** (67 lines): The rift's numbers (docs/specs/time-magic.md): what it craves and how much, how far a craving fills its gauge, how long it rests after, and how long a warp lasts. The rules that use them are in `rift.ts` one level up.
   - Exports: `CRAVINGS`, `WARP_BAND_FILL`, `WARP_WORTH`, `WARP_FILL`, `WARP_FILL_TOP`, `WARP_LEAN`, `WARP_REST`, `WARP_GOLD`, `WARP_MAX`, `WARP_GAIN`, `WARP_START`, `RIFT_DIALS`
-- **rules.ts** (66 lines): The tower rules, one per tower after the first (`TOWER_RULES`), and their numbers: venom stacks, the sea's mending, the Weighing and the echoes. What they do is in `combat.ts` and `stats.ts` (`docs/tower-mechanics.md`).
-  - Exports: `TOWER_RULES`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `WEIGH_GEAR`, `RULE_DIALS`
+- **rules.ts** (86 lines): The tower rules, one per tower after the first (`TOWER_RULES`), and their numbers: venom stacks, the sea's mending, the Weighing and the echoes. What they do is in `combat.ts` and `stats.ts` (`docs/tower-mechanics.md`).
+  - Exports: `TOWER_RULES`, `ruleText`, `ruleLead`, `VENOM_STACKS`, `MEND_RATE`, `SEAR_TIME`, `WEIGH`, `STUN_GUARD`, `ECHO_SHARE`, `ECHO_DELAY`, `WEIGH_GEAR`, `RULE_DIALS`
   - Types: `TowerRule`
 - **skills.ts** (133 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
   - Exports: `SKILLS`, `CLASS_SKILLS`, `alterationsOf`, `classSkills`, `classMoves`, `SKILL_MAX_RANK`, `TRAIN_XP_BASE`, `TRAIN_XP_POWER`, `TRAIN_GOLD_SHARE`, `trainCost`, `SKILL_DIALS`
@@ -394,7 +394,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (139 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
-- **Panel.tsx** (135 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
+- **Panel.tsx** (138 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
   - Exports: `Panel`
 - **PathMark.tsx** (41 lines): The mark the Upgrades window puts beside the next step of the path the player follows from meditation (docs/specs/meditation-path.md), and nothing when there is no path, it is done, or the climber left it.
   - Exports: `nextOnPathIs`, `PathMark`, `TrainMark`
@@ -412,9 +412,9 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Sprite`
 - **TowerSelect.tsx** (312 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `TowerSelect`
-- **TowerView.tsx** (749 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
+- **TowerView.tsx** (750 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
-- **Upgrades.tsx** (634 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
+- **Upgrades.tsx** (676 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
   - Exports: `Upgrades`
 - **UpgradesGear.tsx** (603 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
@@ -478,7 +478,7 @@ The room view's parts: its scenery, the plate over it and the readouts under it,
   - Exports: `RoomBell`
 - **Foe.tsx** (112 lines): The enemy in the room as the fight goes: its place, name plate, health and what is being done to it, and its figure's moves (FoeFigure). Redrawn every frame the climb moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
   - Exports: `foeBarColor`, `FoeSpot`, `DyingFoe`, `Crowd`
-- **Gate.tsx** (96 lines): The gate in the room view, under the room in place of the climb's feed and action bar: the last climb in a few words and what is worth doing before the next (`GateNews`), and the start button, Meditate and auto-climb (`GateBar`).
+- **Gate.tsx** (102 lines): The gate in the room view, under the room in place of the climb's feed and action bar: the last climb in a few words and what is worth doing before the next (`GateNews`), and the start button, Meditate and auto-climb (`GateBar`).
   - Exports: `GateNews`, `GateBar`
 - **HeroSpot.tsx** (42 lines): The climber's place in the room as the climb goes: how it moves in and out (the box the plate and shadow follow), its name plate with health, ward and poison, and "Level up!". The figure itself is on the canvas (FxLayer).
   - Exports: `HeroSpot`

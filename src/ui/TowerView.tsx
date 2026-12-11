@@ -6,7 +6,7 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
+import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, towerOpen } from '../game/sim';
@@ -612,8 +612,9 @@ function GateCard() {
                 {tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
                 {/* The rule in full on the first visit; after that its name, with the words in its tip (docs/ui-audit.md, B1). */}
                 {tower.rule && (
-                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, TOWER_RULES[tower.rule].text)}>
-                    <b>Rule: {TOWER_RULES[tower.rule].name}{hero(game).towers[tower.id].best === 0 ? '.' : ''}</b> {hero(game).towers[tower.id].best === 0 ? TOWER_RULES[tower.rule].text : ''}
+                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, ruleText(tower.rule, hero(game).classId))}>
+                    {/* Its first sentence in place; the rest in the tip (R2 ux T12). */}
+                    <b>Rule: {TOWER_RULES[tower.rule].name}{hero(game).towers[tower.id].best === 0 ? '.' : ''}</b> {hero(game).towers[tower.id].best === 0 ? ruleLead(tower.rule, hero(game).classId) : ''}
                   </span>
                 )}
               </>
@@ -724,7 +725,7 @@ export function TowerView() {
 
       <div class="legend-wrap">
         {tower.rule && run.phase !== 'gate' && (
-          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text)}>
+          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId))}>
             Tower rule: {TOWER_RULES[tower.rule].name}
           </div>
         )}

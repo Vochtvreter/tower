@@ -1,6 +1,6 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
@@ -266,7 +266,7 @@ export function TowerSelect() {
                     {here ? ' · here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
-                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text) : {})}>
+                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId)) : {})}>
                     {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : 'No tower rule'}
                   </div>
                   {open ? (

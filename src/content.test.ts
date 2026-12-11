@@ -24,6 +24,7 @@ import {
   classMoves,
   classSkills,
   towerTier,
+  ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
 import { maxRank, rankCost } from './game/sim';
@@ -128,6 +129,17 @@ describe('every skill', () => {
 });
 
 describe('every tower', () => {
+  it('states its rule to a class in its own skills, never the other class\'s (R2 ux T10)', () => {
+    for (const tower of Object.values(TOWERS)) {
+      if (!tower.rule) continue;
+      for (const classId of CLASS_IDS) {
+        const text = ruleText(tower.rule, classId);
+        for (const other of CLASS_IDS.filter((c) => c !== classId))
+          for (const skill of classSkills(other)) expect(text, `${tower.id} to a ${classId}`).not.toContain(skill.name);
+      }
+    }
+  });
+
   it('is in the order, opened by the tower before it', () => {
     // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
     expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());

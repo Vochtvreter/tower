@@ -37,7 +37,7 @@ import {
   levelsReady,
   perksReady,
 } from '../game/sim';
-import type { PointId } from '../game/types';
+import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
 import { act, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
@@ -286,6 +286,17 @@ function Wait({ xp, gold = 0 }: { xp: number; gold?: number }) {
   ) : null;
 }
 
+/** What one more point in `stat` does to the Weighing's marks, short and in words; null when nothing moves. */
+function scaleShift(now: { heavy: StatId | null; light: StatId[] }, then: { heavy: StatId | null; light: StatId[] }, stat: StatId): { text: string; long: string; tone: 'up' | 'down' } | null {
+  const name = (x: StatId) => STAT_INFO[x].name;
+  const w = Math.round(WEIGH * 100);
+  if (now.heavy && now.heavy !== stat && then.heavy !== now.heavy) return { text: `${name(now.heavy)} −${w}%`, long: `takes ${name(now.heavy)}'s +${w}% away`, tone: 'down' };
+  if (then.heavy === stat && now.heavy !== stat) return { text: `+${w}%`, long: `tips the scales to ${name(stat)}: it counts ${w}% more`, tone: 'up' };
+  const lighter = then.light.filter((x) => x !== stat && !now.light.includes(x));
+  if (lighter.length) return { text: `${lighter.map(name).join(', ')} −${w}%`, long: `makes ${lighter.map(name).join(' and ')} the lightest: ${w}% less`, tone: 'down' };
+  return null;
+}
+
 function CharacterPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const cls = CLASSES[c.classId];
@@ -360,6 +371,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           const value = shownStat(stats, s);
           const gain = shownStat(heroStats({ ...c, points: { ...c.points, [s]: pts + 1 } }, rule), s) - value;
           const weighed = scales?.heavy === s ? 1 : scales?.light.includes(s) ? -1 : 0;
+          // What a point here does to the scales elsewhere (R2 ux T11: a point in Health tied Power and took its +25%).
+          const tips = scales && left > 0 ? scaleShift(scales, weighedStats({ ...c.points, [s]: pts + 1 }), s) : null;
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
@@ -375,7 +388,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   )}
                 </span>
                 <span class="dim fs16">
-                  {pts === 0 ? '\u00a0' : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * POINT_SHARE * 100)}%`}
+                  {pts === 0 ? (tips ? '' : '\u00a0') : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * POINT_SHARE * 100)}%`}
+                  {tips && (
+                    <span class={`upg-tips ${tips.tone}`} {...tipProps(TOWER_RULES.weighing.name, `A point in ${info.name} ${tips.long}. ${TOWER_RULES.weighing.text}`)}>
+                      {pts === 0 ? '' : ' · '}+1 ▸ {tips.text}
+                    </span>
+                  )}
                 </span>
               </span>
               <span class="upg-col upg-statval">
@@ -478,6 +496,30 @@ function CharacterPage({ u }: { u: UpgradesView }) {
 function loopOf(skillId: string, learned: string[]): { url: string | undefined; alt: string | null } {
   const alt = alterationsOf(skillId).find((a) => learned.includes(a.id) && LOOPS[a.id]);
   return { url: LOOPS[alt?.id ?? skillId], alt: alt?.name ?? null };
+}
+
+/** A skill's words in sentences, with seconds past 20 rounded whole ("105.1s" read as fussy: R2 ux T12). */
+function sentences(text: string): string[] {
+  return text.replace(/(\d+\.\d+)s\b/g, (m, n: string) => (Number(n) > 20 ? `${Math.round(Number(n))}s` : m)).split(/(?<=\.)\s+/);
+}
+
+/**
+ * A skill's words as the page shows them (R2 ux T12: paragraphs in small type): the first sentence in place and
+ * the rest in the tip. Beside another rank's words (`than`), the sentences that differ from it, so a change in the
+ * fine print still shows.
+ */
+function SkillWords({ text, than, cls, title }: { text: string; than?: string; cls: string; title: string }) {
+  const all = sentences(text);
+  const was = than ? sentences(than) : null;
+  const changed = was ? all.filter((x) => !was.includes(x)) : [];
+  const shown = changed.length ? changed : all.slice(0, 1);
+  const more = all.length > shown.length;
+  return (
+    <span class={cls} {...(more ? tipProps(title, all.join(' ')) : {})}>
+      {shown.join(' ')}
+      {more && <span class="dim upg-more-words"> …</span>}
+    </span>
+  );
 }
 
 /** "1 spell point", "3 spell points". */
@@ -593,11 +635,11 @@ function SkillsPage({ u }: { u: UpgradesView }) {
         <div class="upg-two">
           <div class="upg-well">
             <span class="upg-lbl soft">Now · rank {rank}</span>
-            <span class="fs18">{skillText(c, id, stats, heft)}</span>
+            <SkillWords cls="fs18" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} />
           </div>
           <div class="upg-well upg-next">
             <span class="upg-lbl">{rank >= SKILL_MAX_RANK ? `Rank ${SKILL_MAX_RANK} is the highest` : `Next · rank ${rank + 1}`}</span>
-            <span class="fs18 hi">{rank >= SKILL_MAX_RANK ? '' : skillText(c, id, stats, heft, rank + 1)}</span>
+            {rank < SKILL_MAX_RANK && <SkillWords cls="fs18 hi" title={`${skill.name}, rank ${rank + 1}`} text={skillText(c, id, stats, heft, rank + 1)} than={skillText(c, id, stats, heft)} />}
           </div>
         </div>
         <span class="upg-lbl soft">Alterations · change how {skill.name} works</span>
@@ -622,7 +664,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                       {have ? 'Learned' : `Learn · ${a.cost} pts`}
                     </button>
                   </span>
-                  <span class="fs16">{skillText(c, a.id, stats, heft)}</span>
+                  <SkillWords cls="fs16" title={a.name} text={skillText(c, a.id, stats, heft)} />
                 </span>
               </div>
             );

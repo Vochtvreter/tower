@@ -77,7 +77,8 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
-  if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
+  // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
+  if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   if (e.hp <= 0) enemyDies(g, run);
   return dmg;
@@ -251,13 +252,13 @@ function enemyDies(g: Game, run: Run) {
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${gold}`);
   const xp = gainXp(g, run, e.xp);
-  pushLog(run, `${e.name} falls. +${xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
+  pushLog(run, `+${xp} XP, +${gold} gold · ${e.name} falls`, 'gold', !e.elite && !e.boss);
   const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss));
   if (dropped.length) {
     const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');
     // A common from an ordinary kill is routine; a rare, an elite's or a boss's is news.
     const news = e.elite || e.boss || dropped.some(([m]) => m === DROPS[e.type as EnemyType]?.[1]);
-    pushLog(run, `${e.name} drops ${text}.`, news ? 'good' : 'plain', !news);
+    pushLog(run, `Drops ${text} · ${e.name}`, news ? 'good' : 'plain', !news);
   }
   // A tainted kill always leaves its kind's trophy (an elite two), kept at the away rate like any drop.
   const trophy = e.tainted ? (TROPHIES as Partial<Record<string, string>>)[e.type] : undefined;
@@ -436,7 +437,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
-  if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
+  if (heavy) pushLog(run, `Heavy blow −${taken} · ${e.name}`, 'bad');
   if (parried) pushFx(run, 'hero', 'block', 'Parried');
   else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   // In the Fangs a parried bite leaves no poison (dodged, blocked and warded ones never do).

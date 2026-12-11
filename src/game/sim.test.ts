@@ -859,7 +859,7 @@ describe('drops', () => {
     const [common] = DROPS[e.type as keyof typeof DROPS];
     expect(hero(k).mats[common]).toBe(ELITE_COMMONS);
     expect(k.run!.mats[common]).toBe(ELITE_COMMONS);
-    expect(k.run!.log.some((l) => l.text === `${e.name} drops ${ELITE_COMMONS} ${MAT_NAME[common]}.`)).toBe(true);
+    expect(k.run!.log.some((l) => l.text === `Drops ${ELITE_COMMONS} ${MAT_NAME[common]} · ${e.name}`)).toBe(true);
   });
 
   it('gives a rare seldom, more often from elites, and always by the kill the pity is due', () => {

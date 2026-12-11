@@ -7,7 +7,7 @@
  */
 
 import { TOWERS, TOWER_RULES } from '../../game/data';
-import { finalOpen } from '../../game/sim';
+import { finalOpen, hero } from '../../game/sim';
 import { game, openUpgrades, tipProps, ui } from '../../store';
 import { clock, compact } from '../common';
 import { css } from '../css';
@@ -25,23 +25,29 @@ export function GateNews() {
   const news = clearShown();
   // A clear's own words come first; a milestone reached on the same climb follows, smaller (ux T4).
   const milestone = ui.milestones[0];
+  const tally = r?.final ? `Attempt ${hero(game).towers[r.towerId]?.attempts ?? 1}` : `Climb ${r?.runNumber ?? 0}`;
   const line = r ? (r.outcome === 'cleared' || !milestone ? resultLine(r) : milestone.title) : tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : `${tower.floors.length} floors, with a boss at the top.`;
   return (
     <div class="climb-feed gate-news">
       {r ? (
         <>
           <div class="feed-tally">
-            <span class="pix12 muted" {...tipProps(`Climb ${r.runNumber}`, `Took ${clock(r.time)}.`)}>
-              Climb {r.runNumber}
+            {/* An attempt on the final boss is counted as one, as the map's card counts it, and pays nothing to tally (R2 ux T10). */}
+            <span class="pix12 muted" {...tipProps(tally, `Took ${clock(r.time)}.`)}>
+              {tally}
             </span>
-            <span>
-              <Sprite name="coin" size={16} />
-              <b style={css({ color: '#ffe9a8' })}>+{compact(r.gold + r.reward)}</b>
-            </span>
-            <span>
-              <Sprite name="star" size={16} />
-              <b style={css({ color: '#c9f7a8' })}>+{compact(r.xp)}</b>
-            </span>
+            {!r.final && (
+              <>
+                <span>
+                  <Sprite name="coin" size={16} />
+                  <b style={css({ color: '#ffe9a8' })}>+{compact(r.gold + r.reward)}</b>
+                </span>
+                <span>
+                  <Sprite name="star" size={16} />
+                  <b style={css({ color: '#c9f7a8' })}>+{compact(r.xp)}</b>
+                </span>
+              </>
+            )}
           </div>
           <div class={`gate-news-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>
             {resultTitle(r)}

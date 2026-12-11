@@ -4,10 +4,10 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, LEVEL_CAP, STAT_INFO, blockShare, statText, xpToNext } from '../game/data';
-import { hero, hitHere, lookOf } from '../game/sim';
+import { CLASSES, LEVEL_CAP, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { hero, hitHere, lookOf, weighedStats } from '../game/sim';
 import { climberLook } from './lantern';
-import type { BonusStat, HeroStats } from '../game/types';
+import type { BonusStat, HeroStats, StatId } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
 import { Bar, fmt } from './common';
@@ -91,10 +91,13 @@ function StatChips() {
     crit: `${statText('crit', stats.crit)} of hits deal double damage. Raise it with your gear.`,
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
+  // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).
+  const scales = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule === 'weighing' ? weighedStats(hero(game).points) : null;
+  const weighed = (stat: BonusStat) => (scales?.heavy === stat ? 1 : scales?.light.includes(stat as StatId) ? -1 : 0);
   return (
     <div class="chips">
       {BONUS_STATS.map((stat) => (
-        <div class="chip" key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, detail[stat])}>
+        <div class={`chip ${weighed(stat) > 0 ? 'heavy' : weighed(stat) < 0 ? 'light' : ''}`} key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, weighed(stat) ? `${detail[stat]} ${TOWER_RULES.weighing.name}: it counts ${Math.round(WEIGH * 100)}% ${weighed(stat) > 0 ? 'more' : 'less'} here (the line under it).` : detail[stat])}>
           <Sprite name={stat} size={20} />
           <b>{statText(stat, values[stat])}</b>
           <span>{STAT_INFO[stat].name}</span>
