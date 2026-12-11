@@ -203,7 +203,7 @@ function FinalCard() {
             `From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.${f ? ` ${Math.round((f.clears / f.climbs) * 100)}% of them won.` : ''}`,
           )}
         >
-          {f && usual !== null ? (usual >= 1 ? 'A usual attempt ends it' : `A usual attempt takes ${Math.floor(usual * 100)}%`) : 'Working out your chances…'}
+          {f && usual !== null ? (usual >= 1 ? 'A usual attempt ends it' : usual < 0.01 ? 'A usual attempt barely marks it' : `A usual attempt takes ${Math.floor(usual * 100)}%`) : 'Working out your chances…'}
         </span>
         <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
           {progress?.attempts ? 'Attempt again' : 'Attempt'}
