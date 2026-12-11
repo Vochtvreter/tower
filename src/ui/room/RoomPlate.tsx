@@ -27,7 +27,8 @@ function statusOf(run: Run, defeated: number): string {
   if (cleared) return 'Room cleared';
   // The boss between the climber and the tower's first clear is named (round 4 ux T6).
   if (firstBossFight(run)) return `${run.enemy!.name} · for the first clear`;
-  if (run.roomTotal > 0) return `Enemy ${Math.min(defeated + 1, run.roomTotal)} of ${run.roomTotal}`;
+  // While the last one still falls, the count is still its own: the next has not come in (round 4, Sam).
+  if (run.roomTotal > 0) return `Enemy ${Math.min(defeated + (run.dying ? 0 : 1), run.roomTotal) || 1} of ${run.roomTotal}`;
   return '';
 }
 
@@ -55,9 +56,10 @@ export function RoomPlate({ run }: { run: Run }) {
         {run.roomTotal > 0 &&
           Array.from({ length: run.roomTotal }, (_, i) => {
             const done = i < defeated;
-            const now = !done && i === defeated && !!e;
+            // The next enemy's pip lights once the one before has finished falling.
+            const now = !done && i === defeated && !!e && !run.dying;
             const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
-            const type = now ? e!.type : upcoming ? upcoming.type : 'skull';
+            const type = !done && i === defeated && e ? e.type : upcoming ? upcoming.type : 'skull';
             return (
               <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
                 <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />

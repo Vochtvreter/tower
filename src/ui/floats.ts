@@ -5,6 +5,7 @@
  */
 
 import type { Dying, Enemy, Fx } from '../game/types';
+import { FINAL_PHASES } from '../game/data';
 import { FLOAT_POP, floatFx, floatReach, floatRise, floatSize } from '../render/effects';
 import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
@@ -84,6 +85,9 @@ const BAND_ROOM = 76;
 const HERO_MID = HERO_X + 48;
 /** Where the climber's words end, clear of its plate's left edge with the pop's growth counted (round 4: "BLOCKED" ran into it). */
 const HERO_WORDS_END = HERO_MID - 78;
+
+/** The final boss's phase names: the phase tabs and the feed say them, and floated at its chest they covered its status line (round 4, Leo). */
+const PHASE_NAMES = new Set(FINAL_PHASES.map((p) => p.name));
 
 /** A number (a hit, a wound, a mend: "-120", "+35", "2102!"), not a word. */
 const NUMBER = /^([+-]?)(\d+)(!?)$/;
@@ -205,7 +209,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
   for (const f of fresh) {
     const text = f.kind === 'hurt' ? `-${f.text}` : f.text;
     const group = groupOf(f, text);
-    if (group === 'foeWord' && PLATE_WORDS.has(text)) continue;
+    if (group === 'foeWord' && (PLATE_WORDS.has(text) || PHASE_NAMES.has(text))) continue;
     if (group === 'heroWord' && HERO_PLATE_WORDS.has(text)) continue;
     if (group === 'heroWord' || group === 'foeWord') {
       const blow = blows.get(`${group}|${f.at}`);

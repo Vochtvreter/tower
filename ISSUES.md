@@ -913,7 +913,19 @@ the left half of its plate ("OM SLIME 89") until its first flinch. The plate
 is DOM inside the scene and the figure is painted on the canvas above it, so
 the plate cannot simply be raised over the figure. Either give wide monsters
 a higher plate in their look (`plate` in `render/looks.ts`), or check the
-slime's entrance clip, which stretches it taller than its box.
+slime's entrance clip, which stretches it taller than its box. Round 4
+(ux T9b) moved the drop's start to the ceiling's lower edge and fades it
+in, so no slow frame holds it squashed on the ceiling; the stretch over the
+plate as it lands is not yet checked.
+
+## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
+
+Leo (041, 049, 057): the summit boss's blood glow (the Eclipse's rig,
+`render/towers/summit.ts`) is painted on the canvas over the DOM plate's
+status line. Round 4 stopped the phase's name floating at its chest (the
+tabs and the feed say it); the glow itself wants its opacity over the plate
+band lowered, or the plate lifted for the final boss alone (the Eclipse
+shares its look), checked on a summit save.
 
 ## Chrome can keep a stale `content-visibility: hidden` on the main screen
 
