@@ -27,6 +27,7 @@ import {
   ROOM_HEAL,
   TOWERS,
   TOWER_ORDER,
+  BEHIND_PAY,
   T_CLIMB,
   T_GATE,
   T_INTRO,
@@ -196,6 +197,22 @@ export function runDepth(g: Game): number {
 const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
 
 /**
+ * What kills in a tower pay this climber, as multiples of what its enemies give: the tower's own `xp` and
+ * `gold` (`TOWER_TUNE`), or, once the climber has set foot in a later tower, the lowest of it and every later
+ * tower entered, times `BEHIND_PAY`, so going back down is never a pay rise (balance B8). The one rule; the
+ * UI states it from here.
+ */
+export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: number; gold: number; behind: boolean } {
+  const own = TOWER_TUNE[towerId] ?? NO_TUNE;
+  const at = TOWER_ORDER.indexOf(towerId);
+  if (at < 0) return { xp: own.xp, gold: own.gold, behind: false };
+  const later = TOWER_ORDER.slice(at + 1).filter((t) => (c.towers[t]?.best ?? 0) > 0);
+  if (!later.length) return { xp: own.xp, gold: own.gold, behind: false };
+  const low = (k: 'xp' | 'gold') => Math.min(own[k], ...later.map((t) => (TOWER_TUNE[t] ?? NO_TUNE)[k])) * BEHIND_PAY;
+  return { xp: low('xp'), gold: low('gold'), behind: true };
+}
+
+/**
  * Build an enemy for a depth (difficulty counted across towers). A tainted
  * one is built `TAINT_DEPTH` deeper by its caller; `as` is the final boss's
  * own numbers, worn over the type whose figure it borrows.
@@ -207,10 +224,11 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
   const tune = TOWER_TUNE[g.run?.towerId ?? ''] ?? NO_TUNE;
+  const pay = towerPay(hero(g), g.run?.towerId ?? '');
   const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * tune.xp;
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * tune.gold;
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * pay.xp;
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * pay.gold;
   // The final boss pays nothing (F5): the grind is in the towers' tainted.
   const pays = as ? 0 : 1;
   const named = elite ? `Elite ${def.name}` : def.name;
@@ -527,7 +545,10 @@ export function finishRun(g: Game, outcome: Outcome) {
   const floor = run.floor + 1;
   const attempt = isAttempt(run);
   // An attempt pays nothing (F5).
-  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
+  // A tower left behind pays its floor reward at the same rate as its kills (`towerPay`).
+  const behind = towerPay(hero(g), run.towerId);
+  const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
+  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;
   noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];

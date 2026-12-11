@@ -1446,3 +1446,37 @@ describe('applying a whole build', () => {
     expect(g.run!.hp).toBeLessThanOrEqual(heroStats(hero(g)).maxHp);
   });
 });
+
+describe('a tower left behind', () => {
+  it('pays its own rates until a later tower is entered, then the lowest of them times BEHIND_PAY', async () => {
+    const { towerPay } = await import('./sim');
+    const { BEHIND_PAY, TOWER_TUNE } = await import('./data');
+    const g = newGame(5);
+    chooseClass(g, 'knight');
+    const c = hero(g);
+    expect(towerPay(c, 'fangs')).toEqual({ xp: TOWER_TUNE.fangs.xp, gold: TOWER_TUNE.fangs.gold, behind: false });
+    c.towers.beacon.best = 1;
+    const pay = towerPay(c, 'fangs');
+    expect(pay.behind).toBe(true);
+    expect(pay.xp).toBeCloseTo(Math.min(TOWER_TUNE.fangs.xp, TOWER_TUNE.beacon.xp) * BEHIND_PAY);
+    expect(pay.gold).toBeCloseTo(Math.min(TOWER_TUNE.fangs.gold, TOWER_TUNE.beacon.gold) * BEHIND_PAY);
+    // The newest tower entered pays as it always has.
+    expect(towerPay(c, 'beacon').behind).toBe(false);
+  });
+
+  it('pays less for the same kills once the climber has moved on', () => {
+    const play = (moved: boolean) => {
+      const g = newGame(11);
+      chooseClass(g, 'knight');
+      const c = hero(g);
+      c.level = 8;
+      if (moved) c.towers.fangs.best = 1;
+      enterTower(g, 'crooked');
+      beginClimb(g);
+      const xp0 = c.xp;
+      for (let t = 0; t < 600 && g.run!.phase !== 'gate'; t += 0.05) step(g, 0.05);
+      return hero(g).xp - xp0;
+    };
+    expect(play(true)).toBeLessThan(play(false) * 0.6);
+  });
+});

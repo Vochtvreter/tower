@@ -1,8 +1,8 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, finalOpen, hasKeystone, hero, towerOpen } from '../game/sim';
+import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { attemptBoss, cancelTravel, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
@@ -205,6 +205,14 @@ function FinalCard() {
   );
 }
 
+/** The tip on a tower the climber has climbed past: what its kills pay now (`towerPay`, balance B8). */
+function behindTip(id: string) {
+  const pay = towerPay(hero(game), id);
+  if (!pay.behind) return {};
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  return tipProps('Left behind', `You have climbed past it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the newest tower pays better. Its materials and trophies drop as before.`);
+}
+
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
@@ -265,7 +273,9 @@ export function TowerSelect() {
                     <>
                       <div class="row10 center">
                         <Bar value={progress.cleared ? count : progress.best} max={count} color="#ffb84a" class="thin grow" />
-                        <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
+                        <span class="soft fs14" {...behindTip(id)}>
+                          {progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}
+                        </span>
                       </div>
                       {here ? (
                         // One way back is enough: the corner's (ux T14c).

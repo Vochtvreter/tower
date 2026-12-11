@@ -648,6 +648,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   as hard, and the wraith ends no more climbs than its share. When a floor
   is a wall, look at where climbs end (`scripts/deaths.cjs`) before
   turning the tower's dials.
+  A tower left behind pays less: once a climber has set foot in a later
+  tower, kills and floor rewards in an earlier one pay the lowest `xp` and
+  `gold` of it and every later tower entered, times `BEHIND_PAY`
+  (`towerPay` in `run.ts`, the one rule; the Towers screen's tip says it).
+  Farming the tower just cleared paid two to three times the XP a minute of
+  pushing the new one, so moving up was a pay cut. The bot never goes back,
+  so pacing does not see it; materials and trophies are not touched.
   They set its length (about 2, 3, 5, 10 and 15 game hours:
   `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
   past the second tower enemy power outgrows a climber's health, and when a

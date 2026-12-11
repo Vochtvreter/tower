@@ -433,9 +433,19 @@ export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
 );
 
+/**
+ * What a tower left behind pays: once a climber has set foot in a later tower, kills in an earlier one pay
+ * the lowest XP and gold multiple (`xp`, `gold`) of it and every later tower entered, and this share of
+ * that (`towerPay` in run.ts). Without it, farming the tower just cleared paid two to three times the XP a
+ * minute of pushing the new one, more than the new one paid on average over its whole climb, so moving up
+ * was a pay cut (balance B8). Materials and trophies are not touched: farming for them stays worth it.
+ */
+export let BEHIND_PAY = 0.4;
+
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const TOWER_DIALS: Record<string, ScalarDial> = {
   ROOM_HEAL: { family: 'stats', get: () => ROOM_HEAL, set: (v) => (ROOM_HEAL = v) },
+  BEHIND_PAY: { family: 'tower', get: () => BEHIND_PAY, set: (v) => (BEHIND_PAY = v) },
 
   ROOM_THREE_CHANCE: { family: 'enemy', get: () => ROOM_THREE_CHANCE, set: (v) => (ROOM_THREE_CHANCE = v) },
 
