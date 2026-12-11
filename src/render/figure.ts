@@ -237,6 +237,8 @@ const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
 /** The tainted's outline, in place of an elite's red. */
 const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
+/** Frozen: a rim of frost round the silhouette, over any other outline. */
+const ICE_EDGE = 'rgba(214, 242, 255, 1)';
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
 export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
@@ -306,20 +308,24 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), rig.hurtPivot, size, tint);
 
-  if (l.elite || l.tainted) {
-    const own = l.tainted ? TAINT_EDGE : ELITE_EDGE;
-    const edge = l.chilled ? chilled(own) : own;
+  // frozen: held still in the frost tone, with a rim of frost
+  const frozen = l.status.frozen && l.dyingAt === null;
+  const held = still || frozen;
+  const chill = l.chilled || frozen;
+  if (l.elite || l.tainted || frozen) {
+    const own = frozen ? ICE_EDGE : l.tainted ? TAINT_EDGE : ELITE_EDGE;
+    const edge = chill && !frozen ? chilled(own) : own;
     for (const [dx, dy] of EDGE_OFFSETS) {
       g.save();
       g.translate(dx, dy);
-      drawBody(g, l, now, px, still, edge, { ...tint, o: tint.o * ELITE_ALPHA }, true);
+      drawBody(g, l, now, px, held, edge, { ...tint, o: tint.o * ELITE_ALPHA }, true);
       g.restore();
     }
   }
-  drawBody(g, l, now, px, still, l.chilled ? 'chill' : l.tainted ? 'taint' : 'plain', tint, false);
+  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : 'plain', tint, false);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;
-  if (rig.bits && bitsPose) drawBits(g, rig.bits, bitsPose, size, tint.o, l.chilled ? 'chill' : 'plain');
+  if (rig.bits && bitsPose) drawBits(g, rig.bits, bitsPose, size, tint.o, chill ? 'chill' : 'plain');
   g.restore();
 }

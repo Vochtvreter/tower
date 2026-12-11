@@ -213,7 +213,14 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
     onFoe(p.ey, [
       // wSeal, wSlab, wTombShard
       { box: [-100, -100, 200, 200], paint: { sprite: 'rune', ink: '#f4efe1' }, tone: 'iceseal', glow: ['#7fd4ff', 6], clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2, sy: 0.06, rot: 0 }], [0.3, { o: 1 }], [1, { o: 0, sx: 1.1, sy: 0.3, rot: 90 }]], 0, { scaleFirst: true }) },
-      { box: [-70, -90, 140, 170], paint: { fill: 'rgba(230, 247, 255, 0.28)', inset: [4, '#e6f7ff'], shadow: [12, '#7fd4ff'] }, clip: fx(0.5, 'ease-out', [[0, { o: 0, sx: 1.6, sy: 0.2 }], [0.4, { o: 1, sx: 1, sy: 1.05 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.05 }]], 0.12) },
+      // the tomb: ice bursting up round it (pixel crystals, not a box)
+      ...([[-84, 6, 66], [-36, -34, 96], [26, 14, 62]] as const).map(([x, y, size]) => ({
+        box: [x, y, size, size] as [number, number, number, number],
+        origin: [0.5, 1] as [number, number],
+        paint: { sprite: 'icicle' },
+        glow: ['#7fd4ff', 4] as [string, number],
+        clip: fx(0.5, 'ease-out', [[0, { o: 0, sy: 0.2 }], [0.4, { o: 1, sy: 1.08 }], [0.7, { o: 0.9, sy: 1 }], [1, { o: 0, sy: 1 }]], 0.12),
+      })),
       ...[[-110, -100], [110, -90], [-90, 80], [100, 70]].map(([sx, sy]) => ({
         box: [-18, -18, 36, 36] as [number, number, number, number],
         paint: { sprite: 'shard' },
@@ -402,11 +409,27 @@ export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolea
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
   const out: FxNode[] = [];
   if (s.frozen) {
-    // iceIn: held inside a block of ice
+    // held in ice: crystals grow from the floor at its feet and cling to its sides (the figure itself turns to frost, figure.ts)
+    const grow = (d: number) => clip(0.3, 'ease-out', [[0, { o: 0, sy: 0.2 }], [1, { o: 1, sy: 1 }]], { delay: d });
+    const ice = (x: number, size: number, d: number, flip = false) => ({
+      box: [x, w * 0.99 - size, size, size] as [number, number, number, number],
+      origin: [0.5, 1] as [number, number],
+      paint: { sprite: 'icicle' },
+      rest: flip ? { sx: -1 } : undefined,
+      clip: flip ? undefined : grow(d),
+    });
     out.push({
-      box: [w * 0.09, w * 0.08, w * 0.82, w * 0.92],
-      paint: { fill: { angle: 160, stops: [[0, 'rgba(230, 247, 255, 0.3)'], [0.4, 'rgba(127, 212, 255, 0.12)'], [1, 'rgba(59, 143, 196, 0.22)']] }, inset: [4, 'rgba(230, 247, 255, 0.55)'], shade: [6, 'rgba(255, 255, 255, 0.18)'], shadow: [10, 'rgba(127, 212, 255, 0.4)'] },
-      clip: clip(0.3, 'ease-out', [[0, { o: 0, s: 1.3 }], [1, { o: 1, s: 1 }]]),
+      box: [0, 0, w, w],
+      clip: clip(0.3, 'ease-out', [[0, { o: 0 }], [1, { o: 1 }]]),
+      kids: [
+        ice(w * 0.1, w * 0.2, 0),
+        ice(w * 0.34, w * 0.3, 0.05),
+        ice(w * 0.66, w * 0.22, 0.1, true),
+        // a few shards caught on its flanks
+        { box: [w * 0.16, w * 0.5, w * 0.08, w * 0.08], paint: { sprite: 'shard' }, rest: { rot: -20 } },
+        { box: [w * 0.78, w * 0.42, w * 0.07, w * 0.07], paint: { sprite: 'shard' }, rest: { rot: 25 } },
+        { box: [w * 0.7, w * 0.72, w * 0.06, w * 0.06], paint: { sprite: 'shard' }, rest: { rot: 10 } },
+      ],
     });
   }
   if (s.wounded) {

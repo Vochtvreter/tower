@@ -163,6 +163,16 @@ export const ART: Record<string, Art> = {
   },
   wisp: { size: 8, flat: true, layers: [['currentColor', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ffffff', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z']] },
   page: { size: 8, flat: true, layers: [['#fff3d6', 'M1 0h6v8h-6z'], ['#3fe0c5', 'M3 2h2v1h-2zM2 3h4v2h-4zM3 5h2v1h-2z']] },
+  // ice growing from the floor round a frozen enemy: three spikes on a base, lit from the left
+  icicle: {
+    size: 12,
+    flat: true,
+    layers: [
+      ['#7fd4ff', 'M5 0h1v1h-1zM5 1h2v1h-2zM1 2h1v1h-1zM5 2h2v1h-2zM1 3h2v1h-2zM4 3h3v1h-3zM10 3h1v1h-1zM1 4h2v1h-2zM4 4h4v1h-4zM9 4h2v1h-2zM0 5h3v1h-3zM4 5h4v1h-4zM9 5h2v1h-2zM0 6h12v1h-12zM0 7h12v2h-12zM1 9h10v1h-10z'],
+      ['#3b8fc4', 'M6 2h1v3h-1zM2 3h1v3h-1zM10 4h1v2h-1zM7 5h1v1h-1zM1 8h10v1h-10zM2 9h8v1h-8z'],
+      ['#e6f7ff', 'M5 1h1v4h-1zM1 3h1v2h-1zM9 4h1v1h-1zM0 6h3v1h-3zM4 6h2v1h-2z'],
+    ],
+  },
   shard: { size: 8, flat: true, layers: [['#7fd4ff', 'M3 0h2v1h-2zM2 1h4v4h-4zM3 5h2v2h-2zM3 7h1v1h-1z'], ['#e6f7ff', 'M3 1h1v3h-1z']] },
   lightning: {
     size: 16,
