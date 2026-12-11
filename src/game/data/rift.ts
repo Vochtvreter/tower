@@ -35,6 +35,15 @@ export let WARP_LEAN = 0.7;
  */
 export let WARP_REST = 1350;
 
+/**
+ * Spare gold feeds the rift too (playtest round 2, R2-B6): gold held beyond what
+ * the gear and the next training still take is craved like a material, a band's
+ * gold (`BAND_GOLD`, the newest tower's) counting as this many bands of a
+ * material. 0 and the rift never craves gold. Under the same rest as every
+ * craving, so it adds fuel and never lifts the cap.
+ */
+export let WARP_GOLD = 1;
+
 /** Most warps held at once; while every one is held, the gauge stops at full and cravings cannot be fed. */
 export let WARP_MAX = 3;
 /** Game seconds a warp gains beyond 1x: 90 minutes, which is 30 minutes of real time at 4x or 90 at 2x. */
@@ -51,6 +60,7 @@ export const RIFT_DIALS: Record<string, ScalarDial> = {
   WARP_FILL_TOP: { family: 'rift', get: () => WARP_FILL_TOP, set: (v) => (WARP_FILL_TOP = v) },
   WARP_LEAN: { family: 'rift', get: () => WARP_LEAN, set: (v) => (WARP_LEAN = v) },
   WARP_REST: { family: 'rift', get: () => WARP_REST, set: (v) => (WARP_REST = v) },
+  WARP_GOLD: { family: 'rift', get: () => WARP_GOLD, set: (v) => (WARP_GOLD = v) },
   WARP_MAX: { family: 'rift', get: () => WARP_MAX, set: (v) => (WARP_MAX = v) },
   WARP_GAIN: { family: 'rift', get: () => WARP_GAIN, set: (v) => (WARP_GAIN = v) },
   WARP_START: { family: 'rift', get: () => WARP_START, set: (v) => (WARP_START = v) },

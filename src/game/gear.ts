@@ -35,6 +35,7 @@ import {
   TOWER_MATS,
   TOWER_ORDER,
   UP_PAY,
+  trainCost,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
@@ -301,6 +302,24 @@ export function gearNeeds(c: Character): Record<string, number> {
   }
   for (const piece of PIECES) for (let tier = tierOf(c, piece) + 1; tier <= BANDS; tier++) add(tierCost(tier).mat, tierCost(tier).n);
   return out;
+}
+
+/**
+ * The gold the climber still has a use for now: every rank its lines can be
+ * raised to in the bands open to it (up to each piece's tier, or the next
+ * tier's top when its boss drop is held, never past the last band), and the
+ * next training. What is held beyond this is spare (`spareOf` in rift.ts).
+ */
+export function goldNeeds(c: Character): number {
+  let sum = trainCost(c.trained).gold;
+  const open = Math.min(bandTop(bandsOpen(c)), bandTop(BANDS));
+  for (const line of GEAR_LINES[c.classId]) {
+    const tier = tierOf(c, line.piece);
+    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const cap = Math.min(open, rankCap(next));
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) sum += rankCost(c.classId, line, rank).gold;
+  }
+  return sum;
 }
 
 /** How many towers are open to a climber: a band's ranks can only be bought once its tower is. */

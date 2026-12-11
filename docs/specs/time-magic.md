@@ -61,8 +61,8 @@ be a dump for excess that builds toward a speed buff used occasionally; see
 [pacing.md](pacing.md), S2). R1 to R7 below are as first built and are kept
 for the record. What the game does now:
 
-- **R1b** Up to `CRAVINGS` cravings (3). Each names a material, how much it
-  wants and how much of the gauge it fills. There is no gold craving, no
+- **R1b** Up to `CRAVINGS` cravings (3). Each names a material (or gold,
+  R2c), how much it wants and how much of the gauge it fills. There is no
   hunger and no Soothe.
 - **R2b** The rift craves only what the gear can **spare**: what is held of
   a material beyond what the ranks and tiers of its own tower still cost
@@ -70,6 +70,14 @@ for the record. What the game does now:
   endgame the rift and those ranks compete for the Needle's materials).
   Feeding it never takes a rank away. A craving the gear has since taken
   the material of is dropped.
+- **R2c** Spare gold is craved too (playtest round 2, the owner's "a place
+  for what is left over"): gold held beyond what every rank the open bands
+  can still be raised to costs (up to each piece's tier, or the next one's
+  top when its boss drop is held) and the next training (`goldNeeds`). A
+  band's gold (`BAND_GOLD`, the newest tower's) counts as a band of a
+  material (`WARP_GOLD`, 1; 0 turns it off). Once the last tower is
+  cleared no gold is spare: the Hunt's perks take it. It is not a shop: it
+  fills the same gauge under the same rest (R6b), so the cap stands.
 - **R4b** A craving's size is how far it fills the gauge: as much of a
   material as its tower's whole band costs fills `WARP_BAND_FILL` (30%),
   and a material of a tower behind the newest entered counts `WARP_WORTH`
@@ -78,7 +86,7 @@ for the record. What the game does now:
   spare piles come up most (`WARP_LEAN`). A craving is fed whole or not at
   all.
 - **R6b** A place whose craving was fed **rests**: `WARP_REST` game seconds
-  of climbing for each percent it filled (22.5 minutes). With three places
+  of play (climbing, with the tab open or closed: time away counts) for each percent it filled (22.5 minutes). With three places
   the gauge fills at most once in 12.5 hours of climbing, however much is
   fed. This is what keeps warps from being farmed: a quantity alone cannot
   be both payable from what is left over and too dear to farm.

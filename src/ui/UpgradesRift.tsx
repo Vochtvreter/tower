@@ -8,13 +8,13 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { CRAVINGS, MAT_NAME, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
-import { cravingProblem, gearNeeds, hero, matInfo, spareOf, warpProblem } from '../game/sim';
+import { GOLD, cravingProblem, heldOf, hero, matInfo, riftNeeds, spareOf, warpProblem } from '../game/sim';
 import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
 import type { RiftScene } from '../render/timewarp';
 import { feedRift, game, setSpeed, startWarp, tipProps, useFrame } from '../store';
-import { fmt } from './common';
+import { CoinGlyph, fmt } from './common';
 import { css } from './css';
 import { Glass, clockText } from './SpeedControl';
 import { MatIcon } from './UpgradesGear';
@@ -134,11 +134,11 @@ function WarpRunning({ c }: { c: Character }) {
 
 function Cravings({ c }: { c: Character }) {
   const r = c.rift;
-  const needs = gearNeeds(c);
+  const needs = riftNeeds(c);
   const empty = CRAVINGS - r.cravings.length - r.resting.length;
   return (
     <div class="tw-glass tw-cravings">
-      <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what your gear can spare: what you hold beyond what the ranks and tiers of its own tower still cost. A craving fed fills the gauge, and its place then rests a while as you climb.')}>
+      <div class="row upg-gap8" {...tipProps('What the rift craves', 'Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost, and gold beyond what your open ranks and next training cost. A craving fed fills the gauge, and its place then rests a while as you play, time away included.')}>
         <span class="upg-lbl tw-teal">The rift craves</span>
         <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>
@@ -157,13 +157,16 @@ function Cravings({ c }: { c: Character }) {
 
 function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; spare: number }) {
   const problem = cravingProblem(c, i);
-  const info = matInfo(k.id)!;
-  const name = MAT_NAME[k.id];
-  const where = `From ${TOWERS[info.towerId].name}${info.kind === 'rare' ? ' (its rare)' : info.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(c.mats[k.id] ?? 0)}, and your gear can spare ${fmt(spare)}.`;
+  const gold = k.id === GOLD;
+  const info = matInfo(k.id);
+  const name = gold ? 'gold' : MAT_NAME[k.id];
+  const where = gold
+    ? `You hold ${fmt(heldOf(c, k.id))}. Your open ranks and next training take the rest; ${fmt(spare)} is spare.`
+    : `From ${TOWERS[info!.towerId].name}${info!.kind === 'rare' ? ' (its rare)' : info!.kind === 'boss' ? ' (its boss)' : ''}. You hold ${fmt(heldOf(c, k.id))}, and your gear can spare ${fmt(spare)}.`;
   return (
     <div class="tw-crave">
-      <span class="tw-crave-ico" {...tipProps(name, where)}>
-        <MatIcon mat={k.id} size={26} />
+      <span class="tw-crave-ico" {...tipProps(gold ? 'Gold' : name, where)}>
+        {gold ? <CoinGlyph /> : <MatIcon mat={k.id} size={26} />}
       </span>
       <span class="upg-col upg-min0 upg-gap3">
         <span class="fs18 tw-ellip">
@@ -180,7 +183,7 @@ function CravingRow({ c, k, i, spare }: { c: Character; k: Craving; i: number; s
         disabled={!!problem}
         data-track="rift-feed"
         onClick={() => feedRift(i)}
-        {...tipProps('Feed', problem ?? `Give ${fmt(k.want)}: the gauge fills ${k.fill}%. This place then rests for ${clockText(k.fill * WARP_REST)} of climbing.`)}
+        {...tipProps('Feed', problem ?? `Give ${fmt(k.want)}: the gauge fills ${k.fill}%. This place then rests for ${clockText(k.fill * WARP_REST)} of play, time away included.`)}
       >
         Feed
       </button>
@@ -194,11 +197,11 @@ function RestRow({ c, i }: { c: Character; i: number }) {
   useFrame(box);
   const left = [...c.rift.resting].sort((a, b) => a - b)[i] ?? 0;
   return (
-    <div ref={box} class="tw-crave rest" {...tipProps('Sated', 'The rift was fed here. It craves again after this much climbing: the more a craving filled, the longer the rest.')}>
+    <div ref={box} class="tw-crave rest" {...tipProps('Sated', 'The rift was fed here. It craves again after this much play, time away included: the more a craving filled, the longer the rest.')}>
       <span class="tw-crave-ico" aria-hidden="true">
         <Glass glass="#3c3470" sand="#262248" size={22} />
       </span>
-      <span class="fs16 dim">Sated. Craves again after {clockText(left)} of climbing.</span>
+      <span class="fs16 dim">Sated. Craves again after {clockText(left)} of play.</span>
     </div>
   );
 }

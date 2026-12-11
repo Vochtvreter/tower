@@ -9,7 +9,7 @@ import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
 import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
-import { bandOwned, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
+import { GOLD, bandOwned, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
 import type { BoonId, Build, Character, ClassId, Game, Save, StatId } from './types';
 import { BOON_IDS, STAT_IDS } from './types';
 
@@ -653,8 +653,8 @@ export interface LegSummary {
   ahead: { median: number; worst: number };
   /** Real minutes, median (game minutes in an older report that has none). */
   real: number;
-  /** What the rift readied and took: medians of warps started and materials fed (all kinds together). */
-  rift: { warps: number; mats: number };
+  /** What the rift readied and took: medians of warps started, materials fed (all kinds together) and gold fed. */
+  rift: { warps: number; mats: number; gold: number };
   floors: FloorSummary[];
 }
 
@@ -689,7 +689,8 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
         real: median(done.map((l) => l.leg.real ?? l.leg.minutes)),
         rift: {
           warps: median(done.map((l) => l.leg.rift?.warps ?? 0)),
-          mats: median(done.map((l) => Object.values(l.leg.rift?.mats ?? {}).reduce((a, b) => a + b, 0))),
+          mats: median(done.map((l) => Object.entries(l.leg.rift?.mats ?? {}).reduce((a, [m, n]) => a + (m === GOLD ? 0 : n), 0))),
+          gold: median(done.map((l) => l.leg.rift?.mats[GOLD] ?? 0)),
         },
         firstClimb: median(legs.map(({ leg }) => Math.max(...Object.entries(leg.reached).filter(([, m]) => m.run <= 1).map(([f]) => +f), 0))),
         walls: cleared.map(({ seed, leg }) => {
@@ -953,14 +954,15 @@ function riftSection(plain: LegSummary[], fed: LegSummary[]): string[] {
       `${fmt(r.real)} (${r.minutes.median > 0 ? pct(r.real / r.minutes.median) : '-'})`,
       fmt(r.rift.warps, 1),
       fmt(r.rift.mats),
+      fmt(r.rift.gold),
     ];
   });
   return [
     '## The rift',
     '',
-    `The first ${Math.max(0, ...fed.map((l) => l.seeds))} seeds again, with the bot feeding the rift every craving it shows (the rift craves only what the gear's own bands can spare) and running every warp at 4x as soon as it is ready. Game minutes against the plain journeys on all seeds (what is spare could still have paid for a later band), real minutes with the warps (and their share of the game minutes), warps started, and what was fed: medians.`,
+    `The first ${Math.max(0, ...fed.map((l) => l.seeds))} seeds again, with the bot feeding the rift every craving it shows (the rift craves only what the gear's own bands can spare, and gold beyond what ranks and training take) and running every warp at 4x as soon as it is ready. Game minutes against the plain journeys on all seeds (what is spare could still have paid for a later band), real minutes with the warps (and their share of the game minutes), warps started, and what was fed: medians.`,
     '',
-    table(['Tower', 'Class', 'Cleared', 'Game minutes (plain → fed)', 'Real minutes', 'Warps', 'Materials fed'], rows),
+    table(['Tower', 'Class', 'Cleared', 'Game minutes (plain → fed)', 'Real minutes', 'Warps', 'Materials fed', 'Gold fed'], rows),
     '',
   ];
 }

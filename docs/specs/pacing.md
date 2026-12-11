@@ -774,3 +774,27 @@ with S2, not after it.
   no longer carry a climber past a missing tier, and the calendar's player
   never goes back for it (`ISSUES.md`). The rest moves by half a day either
   way, as two seeds do.
+- 2026-12-11 (playtest round 2, R2-B3 and R2-B6): the calendar's player
+  (and the bot) goes back for a tier: when a piece has every line at its
+  tier's top and waits on an earlier tower's boss drop (`goBackFor`,
+  `wayBack` in `bot.ts`), it climbs that tower until the drop comes, then
+  returns. And spare gold feeds the rift (`goldNeeds`, `WARP_GOLD`).
+  `node scripts/calendar.cjs`, days to clear I to V (warps), before, with
+  the way back only (`WARP_GOLD` 0), and with both:
+
+  | Player | Class | Before | Way back | Both |
+  | --- | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 (2) | same (2) | same (2) |
+  | marathon | spellwright | 0.0 / 0.1 / 0.4 / 1.0 / 1.5 (2) | same (2) | same (2) |
+  | engaged | knight | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 (3) | same (3) | same (3) |
+  | engaged | spellwright | 0.2 / 0.5 / 0.6 / 1.4 / 2.0 (3) | same (3) | same (3) |
+  | casual | knight | 0.5 / 1.5 / 2.0 / 3.0 / 4.0 (3) | 0.5 / 1.5 / 1.8 / 3.0 / 3.8 (3) | 0.5 / 1.5 / 1.5 / 3.0 / 4.3 (3) |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 2.8 / **12.0** (9) | 0.5 / 1.3 / 1.8 / 2.8 / **4.3** (4) | 0.5 / 1.3 / 2.0 / 3.0 / 4.0 (4) |
+  | evening | knight | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 (3) | same (3) | 1.0 / 2.0 / 4.0 / 6.0 / 8.0 (3) |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 (3) | same (3) | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 (3) |
+  | sitdown | knight | 0.0 / 2.0 / 2.0 / 4.0 / 6.5 (2) | 0.0 / 2.0 / 2.0 / 4.0 / 7.0 (2) | 0.0 / 2.0 / 2.0 / 4.5 / 7.5 (3) |
+  | sitdown | spellwright | 0.0 / 1.5 / 3.0 / 4.5 / 7.0 (3) | same (3) | 0.0 / 1.5 / 3.0 / 5.0 / 7.0 (3) |
+
+  The casual Spellwright's twelve days are gone. Spare gold changes the
+  warps little (the rest caps them, as meant); the rest is the half day a
+  changed craving's luck moves.

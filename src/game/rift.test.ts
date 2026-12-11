@@ -1,7 +1,8 @@
 import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
-import { CRAVINGS, GEAR_LINES, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, GEAR_LINES, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
 import {
+  GOLD,
   SAVE_VERSION,
   activateWarp,
   bandCost,
@@ -11,6 +12,7 @@ import {
   fillGauge,
   gaugeWorth,
   gearNeeds,
+  goldNeeds,
   migrateSave,
   newGame,
   newSave,
@@ -62,6 +64,37 @@ describe('the rift', () => {
     k.mats[mat] += 5;
     expect(buyRank(g, line.id)).toBe(true);
     expect(spareOf(k, mat)).toBe(5);
+  });
+
+  it('craves spare gold: never what the open ranks or the next training take, nothing once the last tower falls', () => {
+    const { save, c } = stocked({});
+    const needs = goldNeeds(c);
+    // A new climber's gold goes to the first band's ranks and a training.
+    expect(needs).toBeGreaterThan(trainCost(0).gold);
+    c.gold = needs;
+    expect(spareOf(c, GOLD)).toBe(0);
+    c.gold = needs + 500;
+    expect(spareOf(c, GOLD)).toBe(500);
+    // Measured against the newest tower's band of gold, like a material against its band.
+    expect(gaugeWorth(c, GOLD)).toBeCloseTo((BAND_GOLD.knight[0] * 100) / WARP_BAND_FILL);
+    // A huge pile is craved, and feeding it takes gold, not materials.
+    c.gold = needs + BAND_GOLD.knight[0] * 10;
+    for (let i = 0; i < 30 && !c.rift.cravings.some((k) => k.id === GOLD); i++) {
+      c.rift.cravings = [];
+      topUpCravings(c);
+    }
+    const at = c.rift.cravings.findIndex((k) => k.id === GOLD);
+    expect(at).toBeGreaterThanOrEqual(0);
+    // A reload keeps it.
+    expect(migrateSave(JSON.parse(JSON.stringify(save)))!.chars.knight.rift.cravings).toEqual(c.rift.cravings);
+    const before = c.gold;
+    const want = c.rift.cravings[at].want;
+    expect(feedCraving(c, at)).toBe(want);
+    expect(c.gold).toBe(before - want);
+    expect(c.gold).toBeGreaterThanOrEqual(needs);
+    // The Hunt's perks take gold after the last tower: none is spare then.
+    c.towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared = true;
+    expect(spareOf(c, GOLD)).toBe(0);
   });
 
   it('measures a dump by its band, and an old tower\u2019s things for less', () => {
