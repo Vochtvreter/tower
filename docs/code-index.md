@@ -256,7 +256,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **final.ts** (103 lines): The final boss (docs/specs/final-boss.md): the thing beneath the towers, fought on the Needle's summit in five phases, each turning one tower's power on the climber. Its numbers; the fight is in `combat.ts`.
   - Exports: `FINAL_BOSS`, `FINAL_WEARS`, `FINAL_DEPTH`, `FINAL_ENRAGE`, `FINAL_TIMEOUT`, `FINAL_FURY`, `TOLL_SLOW`, `TOLL_POWER`, `TOLL_STUN`, `TOLL_SHOCK`, `FINAL_VENOM`, `FINAL_STACKS`, `FINAL_MEND`, `FINAL_WEIGH`, `FINAL_ECHO`, `FINAL_PHASES`, `FINAL_DIALS`
   - Types: `FinalPhase`
-- **gear.ts** (291 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
+- **gear.ts** (293 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
   - Exports: `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `BAND_GROWTH_MIN_SOFT`, `TOWER_MATS`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `BAND_RISE`, `ASCEND_BAND`, `BAND_SHARE`, `FIRST_RANKS`, `BAND_SIZE_SOFT`, `BAND_GROWTH_MIN`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `UP_PAY_RANKS`, `CAP_RARES`, `TIER_BOSS`, `TIER_BONUS`, `DROP_COMMON`, `RARE_EVERY`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `GEAR_DIALS`
   - Types: `PieceDef`, `MatRole`, `MatKind`, `LineDef`
 - **perks.ts** (112 lines): The Hunt (docs/specs/perks.md): the tainted monsters' chances and strength, the trophy each kind drops (`TROPHIES`), the tree of perks bought with them (`PERKS`) and what a rank costs.
@@ -270,7 +270,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **skills.ts** (143 lines): The skills: every `SkillDef` (each class's five and their alterations), the id types keyed tables use, and what ranks and training cost. What a skill does in numbers is `skillNumbers` in `skills.ts` one level up.
   - Exports: `SKILLS`, `CLASS_SKILLS`, `alterationsOf`, `classSkills`, `classMoves`, `SKILL_MAX_RANK`, `TRAIN_XP_BASE`, `TRAIN_XP_POWER`, `TRAIN_GOLD_SHARE`, `TRAIN_EASE`, `trainCost`, `SKILL_DIALS`
   - Types: `SkillDef`, `SkillId`, `CooldownSkillId`, `NthSkillId`, `AlteredMoveId`
-- **towers.ts** (464 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
+- **towers.ts** (463 lines): The five towers as data (floors, rooms in walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower multipliers on enemies, the climb's phase timings and its end-of-climb gold.
   - Exports: `CROOKED_SPIRE`, `TWIN_FANGS`, `DROWNED_BEACON`, `HANGING_ZIGGURAT`, `STARLESS_NEEDLE`, `SUMMIT`, `TOWERS`, `TOWER_ORDER`, `STAGES`, `towerTier`, `floorDepth`, `floorEnemyPool`, `floorExtent`, `floorColumns`, `floorRuns`, `T_GATE`, `T_INTRO`, `T_WALK`, `T_CLIMB`, `T_LOOT`, `T_NEXT_ENEMY`, `T_DEAD`, `T_VICTORY`, `ROOM_HEAL`, `climbReward`, `ROOM_THREE_CHANCE`, `TOWER_TUNE`, `BEHIND_PAY`, `TOWER_DIALS`
   - Types: `RoomDef`, `SceneryDef`, `FloorDef`, `TowerTheme`, `TowerDef`, `TowerTune`
 

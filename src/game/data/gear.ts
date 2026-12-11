@@ -207,13 +207,15 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
  * still.
  */
 export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
+  // Granite, Pearl, Sunstone and Star Iron drop from floor 3 since round 4 (T4), so the climb brings more of them:
+  // remeasured with the bot (8 seeds a class, the climbs up to each tower's clear).
   knight: {
-    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 37,
-    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
+    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 167, pearl: 37,
+    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 118, glass: 225, voidsilk: 195, stariron: 218,
   },
   spellwright: {
-    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 47,
-    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
+    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 135, pearl: 85,
+    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 235, glass: 336, voidsilk: 258, stariron: 340,
   },
 };
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */

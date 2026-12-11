@@ -104,8 +104,7 @@ export const TWIN_FANGS: TowerDef = {
   requires: 'crooked',
   pools: [
     { from: 1, types: ['spider', 'bat'] },
-    { from: 3, types: ['spider', 'serpent'] },
-    { from: 5, types: ['spider', 'serpent', 'gargoyle'] },
+    { from: 3, types: ['spider', 'serpent', 'gargoyle'] },
     { from: 8, types: ['serpent', 'gargoyle', 'wraith'] },
     { from: 10, types: ['serpent', 'gargoyle'] },
   ],
@@ -142,7 +141,7 @@ export const DROWNED_BEACON: TowerDef = {
   requires: 'fangs',
   pools: [
     { from: 1, types: ['jelly', 'crab'] },
-    { from: 5, types: ['crab', 'drowned', 'jelly'] },
+    { from: 3, types: ['crab', 'drowned', 'jelly'] },
     { from: 10, types: ['drowned', 'crab'] },
   ],
   floors: [
@@ -179,8 +178,7 @@ export const HANGING_ZIGGURAT: TowerDef = {
   requires: 'beacon',
   pools: [
     { from: 1, types: ['scarab', 'bat'] },
-    { from: 3, types: ['scarab', 'mummy'] },
-    { from: 5, types: ['scarab', 'mummy', 'priest'] },
+    { from: 3, types: ['scarab', 'mummy', 'priest'] },
     { from: 8, types: ['mummy', 'priest', 'gargoyle'] },
     { from: 10, types: ['mummy', 'priest', 'scarab'] },
   ],
@@ -217,8 +215,7 @@ export const STARLESS_NEEDLE: TowerDef = {
   requires: 'ziggurat',
   pools: [
     { from: 1, types: ['glass', 'wraith'] },
-    { from: 3, types: ['glass', 'eye'] },
-    { from: 5, types: ['glass', 'eye', 'herald'] },
+    { from: 3, types: ['glass', 'eye', 'herald'] },
     { from: 8, types: ['herald', 'eye', 'glass'] },
     { from: 10, types: ['herald', 'glass'] },
   ],
@@ -429,8 +426,10 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   crooked: { hp: 1.75, power: 1.55, rise: -0.2, open: 3 },
   fangs: { hp: 0.93, open: 1 },
   beacon: { hp: 2.32, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 3 },
-  ziggurat: { hp: 1.08, power: 0.95, xp: 0.65 },
-  needle: { hp: 1.61, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
+  // Round 4 (T4): each tower's floor-5 common comes from floor 3, which made the Ziggurat quicker and the Needle's
+  // floors 3 to 6 harder; their health follows.
+  ziggurat: { hp: 1.25, power: 0.95, xp: 0.65 },
+  needle: { hp: 1.52, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),

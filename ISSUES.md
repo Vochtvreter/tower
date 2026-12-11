@@ -384,8 +384,8 @@ and 12 a line in the last two bands, 16 seeds), nor cheaper first ranks
 nor flatter drops (`DROP_BOTTOM` 0.7 or 0.8). Two things would: purchases
 that land evenly rather than by luck, and the first third of the Needle,
 where one material's monster (the Star Herald, Star Iron, three of the
-Knight's seven lines) only appears from floor 5 and a rank comes every
-half hour. The owner does not want more levels (2026-12-09), so levels
+Knight's seven lines) only appeared from floor 5 and a rank came every
+half hour (since round 4, T4, it comes from floor 3). The owner does not want more levels (2026-12-09), so levels
 are not the lever.
 
 ## The Knight's first ten minutes still have three-minute gaps
@@ -552,8 +552,8 @@ in the Fangs, 6 in the Needle) and are left as they are:
   floor 7, where 21% and 23% of climbs end.
 - **The Needle's wraiths, floors 1 and 2.** They are nearly all that ends
   a climb there (92 of 100 falls), but only 6% to 7% of climbs end on
-  those floors at all. The Needle's step is floor 5, where the Star
-  Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
+  those floors at all. The Needle's step was floor 5, where the Star
+  Heralds came (from floor 3 since round 4, T4): 44% of the Knight's climbs and 53% of the Spellwright's
   end on floors 5 to 7. Its biggest floor is 32% and 33%.
 
 Round 3 (2026-12-11): the report's 12 seeds show no wall in his Beacon
