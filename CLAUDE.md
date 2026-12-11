@@ -428,7 +428,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
   every one unlocked for XP or gold, played first to pick the best a
-  minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier (with
+  minute). Every upgrade (`Upgrade`: a level, a gear rank, every rank of a
+  piece the climber can pay now as one (`ranks`, `payableRanks`: a single
+  rank is a few points and never passes `SMALL`, playtest round 3), a
+  piece's next tier (with
   the ranks of the band it opens that the climber can pay, once every line
   of the piece stands at its tier's top: `tierRanks`),
   a skill rank or alteration with the training it takes, and a rank of a

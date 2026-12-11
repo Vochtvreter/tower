@@ -18,7 +18,8 @@ export function nextOnPathIs(match: (up: Upgrade) => boolean): Upgrade | null {
 
 /** "Next on your path" beside `up`'s buy button, when it is the path's next step (a level whatever its point). */
 export function PathMark({ up, small = false }: { up: Upgrade; small?: boolean }) {
-  const next = nextOnPathIs((n) => n.kind === up.kind && (n.kind === 'level' || upgradeKey(n) === upgradeKey(up)));
+  // A line's row is marked too when the step is the piece's ranks together and takes one of this line's.
+  const next = nextOnPathIs((n) => (n.kind === up.kind && (n.kind === 'level' || upgradeKey(n) === upgradeKey(up))) || (up.kind === 'rank' && n.kind === 'ranks' && (n.lines[up.line] ?? 0) > 0));
   if (!next) return null;
   const point = next.kind === 'level' && next.point ? ` Put its point in ${STAT_INFO[next.point].name}.` : '';
   return (

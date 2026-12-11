@@ -174,6 +174,8 @@ function upIcon(up: Upgrade, c: Character): string {
       const line = GEAR_LINES[c.classId].find((l) => l.id === up.line);
       return CLASSES[c.classId].pieces[line?.piece ?? 'weapon'].icon;
     }
+    case 'ranks':
+      return CLASSES[c.classId].pieces[up.piece].icon;
     case 'tier':
       return 'flame';
     case 'skill':
@@ -802,7 +804,7 @@ const minutesAgo = (at: number) => {
 };
 
 /** Which kind of row an upgrade is, as the list narrows. */
-const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
+const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' || up.kind === 'ranks' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
 
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {

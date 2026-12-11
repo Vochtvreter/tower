@@ -36,7 +36,7 @@ import {
   waitFor,
 } from './sim';
 import type { Income, Upgrade } from './sim';
-import { upgradeHome } from './sim';
+import { rankCost, upgradeHome } from './sim';
 import { CLASS_IDS, PERK_IDS } from './data';
 import { PIECES } from './types';
 import type { Game, Save } from './types';
@@ -224,6 +224,43 @@ describe('upgrades as data', () => {
     };
     expect(state(imagined, false)).toBe(state(bought, false));
     expect(state(paid, true)).toBe(state(bought, true));
+  });
+
+  it('weighs a piece\'s ranks the climber can pay now as one, and imagines and pays for them as buying them does', () => {
+    const g = atGate();
+    const c = hero(g);
+    const lines = GEAR_LINES.knight.filter((l) => l.piece === 'weapon');
+    c.mats = { [TOWER_MATS.crooked.offense]: 1e4, [TOWER_MATS.crooked.swift]: 1e4 };
+    hero(g).gold = lines.reduce((n, l) => n + rankCost('knight', l, 1).gold + rankCost('knight', l, 2).gold, 0);
+    const up = upgradesOf(g.save).find((u) => u.kind === 'ranks' && u.piece === 'weapon')!;
+    expect(up).toBeTruthy();
+    const want = up.kind === 'ranks' ? up.lines : {};
+    expect(Object.values(want).reduce((a, b) => a + b, 0)).toBeGreaterThan(1);
+    expect(upgradeName(up, c).name).toMatch(/Edge/);
+    // Bought a rank of each line in turn, as far as the purse goes.
+    const bought = copy(g.save);
+    const b: Game = { save: bought, run: null };
+    const got: Record<string, number> = {};
+    for (let more = true; more; ) {
+      more = false;
+      for (const l of lines)
+        if ((got[l.id] ?? 0) < (want[l.id] ?? 0) && buyRank(b, l.id)) {
+          got[l.id] = (got[l.id] ?? 0) + 1;
+          more = true;
+        }
+    }
+    expect(got).toEqual(want);
+    const imagined = copy(g.save);
+    imagine(imagined, up);
+    const paid = copy(g.save);
+    buyImagined(paid, up);
+    const state = (sv: Save, purse: boolean) => {
+      const x = sv.chars.knight;
+      return JSON.stringify([x.ranks, x.tiers, ...(purse ? [x.gold, x.mats] : [])]);
+    };
+    expect(state(imagined, false)).toBe(state(bought, false));
+    expect(state(paid, true)).toBe(state(bought, true));
+    expect(boughtSince(up, c, bought.chars.knight)).toBe(true);
   });
 
   it('earns what a climb brings in the minutes waited', () => {

@@ -252,7 +252,7 @@ const TABS = (c: Character): { id: GearTab; name: string; ready: number; icon: p
 
 /** The path's mark on a piece's tab, when its next step is a rank or the tier of that piece. */
 function PieceMark({ c, piece }: { c: Character; piece: Piece }) {
-  const next = nextOnPathIs((n) => (n.kind === 'tier' && n.piece === piece) || (n.kind === 'rank' && GEAR_LINES[c.classId].find((l) => l.id === n.line)?.piece === piece));
+  const next = nextOnPathIs((n) => ((n.kind === 'tier' || n.kind === 'ranks') && n.piece === piece) || (n.kind === 'rank' && GEAR_LINES[c.classId].find((l) => l.id === n.line)?.piece === piece));
   return next ? (
     <span class="upg-path small" aria-label="Next on your path">
       ⤳
