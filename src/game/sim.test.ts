@@ -55,6 +55,7 @@ import {
   TOWERS,
   TWIN_FANGS,
   UP_PAY,
+  UP_PAY_RANKS,
   VENOM_TIME,
 } from './data';
 import {
@@ -125,6 +126,7 @@ import {
   step,
   towerOpen,
   unspentPoints,
+  towerPay,
   upgradesReady,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
@@ -333,7 +335,9 @@ describe('a climb', () => {
     expect(retreat(g)).toBe(true);
     expect(g.run!.phase).toBe('gate');
     expect(g.run!.result!.outcome).toBe('retreated');
-    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    // The cleared tower pays as one left behind (`towerPay`).
+    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
     expect(retreat(g)).toBe(false);
   });
 
@@ -522,7 +526,7 @@ describe('gear', () => {
     const c = hero(g);
     const line = lineOf('knight', 'edge')!;
     const next = nextRank(c, 'edge')!;
-    expect(next).toEqual({ rank: 1, band: 1, ...rankCost('knight', line, 1) });
+    expect(next).toEqual({ rank: 1, band: 1, up: true, ...rankCost('knight', line, 1) });
     expect(next.mat).toBe('iron');
     expect(next.n).toBeGreaterThan(0);
     expect(next.gold).toBeGreaterThan(0);
@@ -599,6 +603,17 @@ describe('gear', () => {
     c.mats.iron += 1 + 5;
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats).toEqual({ fang: 0, iron: 5 });
+    // Past a line's first `UP_PAY_RANKS` ranks of a band, only its own tower's material (or a later one's) pays (round 3, B1).
+    c.ranks.edge = bandTop(1) + UP_PAY_RANKS;
+    const later = nextRank(c, 'edge')!;
+    expect(later.up).toBe(false);
+    c.mats = { iron: 1e6, fang: later.n - 1 };
+    expect(canPay(c, 2, 'offense', later.up)).toBe(later.n - 1);
+    expect(rankProblem(g, 'edge')).toMatch(/Fang/);
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.mats.fang += 1;
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.mats).toEqual({ iron: 1e6, fang: 0 });
   });
 
   it('wears its tier as its look: plain, then one a tier, the last look past the looks', () => {
@@ -713,9 +728,12 @@ describe('gear', () => {
     hero(g).towers.fangs.cleared = true;
     c.ranks.edge = bandTop(3) - 1;
     const third = nextRank(c, 'edge')!;
+    // A capstone is past the band's first rank, so an earlier tower's rare no longer stands in (round 3, B1).
     c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.mats[TOWER_MATS.beacon.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats.lantern).toBe(UP_PAY);
+    expect(c.mats.lantern).toBe(UP_PAY * 2);
   });
 
   it('raises a piece a tier with its tower\'s boss drops, making that piece\'s lines bigger', () => {
@@ -1175,7 +1193,9 @@ describe('towers', () => {
     runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
     const gold = hero(g).gold;
     expect(enterTower(g, 'fangs')).toBe(true);
-    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    // The cleared tower pays as one left behind (`towerPay`).
+    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
     expect(g.run!.result).toBeNull();
   });
 
@@ -1488,13 +1508,18 @@ describe('applying a whole build', () => {
 });
 
 describe('a tower left behind', () => {
-  it('pays its own rates until a later tower is entered, then the lowest of them times BEHIND_PAY', async () => {
+  it('pays its own rates until it is cleared, then the lowest of it and the next times BEHIND_PAY', async () => {
     const { towerPay } = await import('./sim');
     const { BEHIND_PAY, TOWER_TUNE } = await import('./data');
     const g = newGame(5);
     chooseClass(g, 'knight');
     const c = hero(g);
     expect(towerPay(c, 'fangs')).toEqual({ xp: TOWER_TUNE.fangs.xp, gold: TOWER_TUNE.fangs.gold, behind: false });
+    // Cleared, the tower pays as one left behind before the next is entered (round 3, B1).
+    c.towers.fangs.cleared = true;
+    const cleared = towerPay(c, 'fangs');
+    expect(cleared.behind).toBe(true);
+    expect(cleared.xp).toBeCloseTo(Math.min(TOWER_TUNE.fangs.xp, TOWER_TUNE.beacon.xp) * BEHIND_PAY);
     c.towers.beacon.best = 1;
     const pay = towerPay(c, 'fangs');
     expect(pay.behind).toBe(true);

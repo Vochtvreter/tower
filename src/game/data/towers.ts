@@ -437,11 +437,12 @@ export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
 );
 
 /**
- * What a tower left behind pays: once a climber has set foot in a later tower, kills in an earlier one pay
- * the lowest XP and gold multiple (`xp`, `gold`) of it and every later tower entered, and this share of
- * that (`towerPay` in run.ts). Without it, farming the tower just cleared paid two to three times the XP a
+ * What a tower left behind pays: once a climber has cleared a tower (and another stands after it), kills in
+ * it pay the lowest XP and gold multiple (`xp`, `gold`) of it, the next tower and every later tower entered,
+ * and this share of that (`towerPay` in run.ts). Without it, farming the tower just cleared paid two to three times the XP a
  * minute of pushing the new one, more than the new one paid on average over its whole climb, so moving up
- * was a pay cut (balance B8). Materials and trophies are not touched: farming for them stays worth it.
+ * was a pay cut (balance B8); counted from the entry, not the clear, a night in the tower just cleared still
+ * skipped the next one (round 3, B1). Materials and trophies are not touched: farming for them stays worth it.
  */
 export let BEHIND_PAY = 0.4;
 

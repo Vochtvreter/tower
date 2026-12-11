@@ -85,7 +85,7 @@ function rareFrom(c: Character, line: LineDef, here: string): string | null {
   const next = nextRank(c, line.id);
   if (!id || id === here || !next || next.rank > pieceCap(c, line.piece)) return null;
   // Only the rare is short: the material and gold are there.
-  return canPay(c, next.band, line.role) >= next.n && hero(game).gold >= next.gold ? id : null;
+  return canPay(c, next.band, line.role, next.up) >= next.n && hero(game).gold >= next.gold ? id : null;
 }
 
 /** A piece's name and its word in a sentence. */
@@ -182,10 +182,10 @@ function raise(c: Character, piece: Piece) {
 function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const next = nextRank(c, line.id);
   if (!next) return <span class="dim fs17">Highest rank</span>;
-  const can = canPay(c, next.band, line.role);
-  const rareCan = canPay(c, next.band, 'rare');
+  const can = canPay(c, next.band, line.role, next.up);
+  const rareCan = canPay(c, next.band, 'rare', next.up);
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one, earlier towers' ${UP_PAY} for one. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one${next.up ? `, earlier towers' ${UP_PAY} for one` : `; earlier towers' pay only a band's first rank of a line`}. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
       <MatIcon mat={next.mat} size={24} />
       {/* ⇄: what can be paid counts other towers' materials too (ux T3); the tip says how. */}
       <span class={`${can < next.n ? 'short' : ''} ${can > (c.mats[next.mat] ?? 0) ? 'upg-swap' : ''}`}>
@@ -302,7 +302,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const payable = (m: string) => {
     // A material can serve two lines in two roles (a common for one, a rare for another): the most any of them can pay (R2 ux T10).
     const pays = lines.map((l) => ({ l, nr: nextRank(c, l.id) })).filter(({ nr }) => nr?.mat === m || nr?.rare === m);
-    return pays.length ? Math.max(...pays.map(({ l, nr }) => canPay(c, nr!.band, nr!.mat === m ? l.role : 'rare'))) : (c.mats[m] ?? 0);
+    return pays.length ? Math.max(...pays.map(({ l, nr }) => canPay(c, nr!.band, nr!.mat === m ? l.role : 'rare', nr!.up))) : (c.mats[m] ?? 0);
   };
   const next = prog.tier + 1;
   const cost = prog.last ? null : costOf(next);
@@ -369,7 +369,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''}`}
                   data-track="mat-source"
                   onClick={() => info?.towerId !== here && go('towers')}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held. Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` Up to ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held. Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` Up to ${fmt(more)} more from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one for a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ' Click for the Towers screen.'}`)}
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">

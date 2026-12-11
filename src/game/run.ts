@@ -198,15 +198,17 @@ const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
 
 /**
  * What kills in a tower pay this climber, as multiples of what its enemies give: the tower's own `xp` and
- * `gold` (`TOWER_TUNE`), or, once the climber has set foot in a later tower, the lowest of it and every later
- * tower entered, times `BEHIND_PAY`, so going back down is never a pay rise (balance B8). The one rule; the
- * UI states it from here.
+ * `gold` (`TOWER_TUNE`), or, once the climber has cleared it and a tower stands after it, the lowest of it,
+ * the next tower and every later tower entered, times `BEHIND_PAY`, so staying behind is never a pay rise
+ * (balance B8). It starts at the clear, not when the next tower is entered: the farm that mattered came
+ * between the two, where a night in the tower just cleared paid levels and gold enough to skip the next one
+ * (round 3, B1). The one rule; the UI states it from here.
  */
 export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: number; gold: number; behind: boolean } {
   const own = TOWER_TUNE[towerId] ?? NO_TUNE;
   const at = TOWER_ORDER.indexOf(towerId);
   if (at < 0) return { xp: own.xp, gold: own.gold, behind: false };
-  const later = TOWER_ORDER.slice(at + 1).filter((t) => (c.towers[t]?.best ?? 0) > 0);
+  const later = TOWER_ORDER.slice(at + 1).filter((t, i) => (c.towers[t]?.best ?? 0) > 0 || (i === 0 && !!c.towers[towerId]?.cleared));
   if (!later.length) return { xp: own.xp, gold: own.gold, behind: false };
   const low = (k: 'xp' | 'gold') => Math.min(own[k], ...later.map((t) => (TOWER_TUNE[t] ?? NO_TUNE)[k])) * BEHIND_PAY;
   return { xp: low('xp'), gold: low('gold'), behind: true };
@@ -545,8 +547,10 @@ export function finishRun(g: Game, outcome: Outcome) {
   const floor = run.floor + 1;
   const attempt = isAttempt(run);
   // An attempt pays nothing (F5).
-  // A tower left behind pays its floor reward at the same rate as its kills (`towerPay`).
-  const behind = towerPay(hero(g), run.towerId);
+  // A tower left behind pays its floor reward at the same rate as its kills (`towerPay`); the climb that
+  // clears it for the first time was paid as it climbed, before the clear, and so is its floor reward.
+  const first = run.beatenBefore < TOWERS[run.towerId].floors.length;
+  const behind = first ? { behind: false, gold: 0 } : towerPay(hero(g), run.towerId);
   const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
   const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;

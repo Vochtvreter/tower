@@ -274,16 +274,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   owner's condition): the band is paid in its own tower's materials and
   its gold is what that tower pays, and the balance report fails when the
   bot leaves a tower owning more than `RULES.aheadShare` of the next band
-  (`bandOwned`). A
+  (`bandOwned`), or does after `RULES.farmAheadHours` farming the cleared
+  tower with the game closed (`farmAhead` in `progression.ts`: a player
+  farms where the bot leaves at once). A
   line's last rank in each band (and every `ASCEND_BAND`th past the last
   band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
-  earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). `UP_PAY` is dear
-  on purpose: when it was cheap, a third of the next band was bought while
-  farming the boss before, the band ran out well before its tower's top and
-  nothing was left to buy there. Drops
+  earlier tower's common or rare for a later band at `UP_PAY` to one, and
+  only for a line's first `UP_PAY_RANKS` ranks of a band or a rank past the
+  last band (`upPays`; boss drops only pay their own band or earlier;
+  `paidWith`). `UP_PAY` is dear on purpose: when it was cheap, a third of
+  the next band was bought while farming the boss before, the band ran out
+  well before its tower's top and nothing was left to buy there; and even
+  at ten to one a night farming the tower just cleared bought nearly all of
+  the next band (playtest round 3), hence `UP_PAY_RANKS`. Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -677,13 +682,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   as hard, and the wraith ends no more climbs than its share. When a floor
   is a wall, look at where climbs end (`scripts/deaths.cjs`) before
   turning the tower's dials.
-  A tower left behind pays less: once a climber has set foot in a later
-  tower, kills and floor rewards in an earlier one pay the lowest `xp` and
-  `gold` of it and every later tower entered, times `BEHIND_PAY`
-  (`towerPay` in `run.ts`, the one rule; the Towers screen's tip says it).
+  A tower left behind pays less: once a climber has cleared a tower with
+  another after it, kills and floor rewards there pay the lowest `xp` and
+  `gold` of it, the next tower and every later tower entered, times
+  `BEHIND_PAY` (`towerPay` in `run.ts`, the one rule; the Towers screen's
+  tip says it; the climb that clears it is paid in full).
   Farming the tower just cleared paid two to three times the XP a minute of
-  pushing the new one, so moving up was a pay cut. The bot never goes back,
-  so pacing does not see it; materials and trophies are not touched.
+  pushing the new one, so moving up was a pay cut; counted from entering
+  the next tower, as it first was, a night in the tower just cleared still
+  levelled a climber past the next one (playtest round 3, B1). The bot's
+  boss farm after a clear is paid at that rate; it never goes further
+  back. Materials and trophies are not touched.
   They set its length (about 2, 3, 5, 10 and 15 game hours:
   `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
   past the second tower enemy power outgrows a climber's health, and when a

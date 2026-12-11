@@ -204,6 +204,14 @@ export let ASCEND_STEP = 0.04;
  */
 export let UP_PAY = 10;
 /**
+ * How many of each line's first ranks in a band an earlier tower's material may pay for (`upPays`). Past
+ * them a band's ranks take its own tower's materials or a later one's: at `UP_PAY` alone, a night farming
+ * the tower just cleared bought 86% to 93% of the next band before the climber set foot in it, which broke
+ * the owner's condition that a tier must not hand over the next band (round 3, B1). The ranks past the
+ * last band have no tower ahead to skip and take what an earlier tower left over as before.
+ */
+export let UP_PAY_RANKS = 1;
+/**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many
  * of that band's rare on top of its material and gold.
@@ -248,6 +256,7 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
   TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },

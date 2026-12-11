@@ -10,7 +10,7 @@ import type { EnemyType, MatKind, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandOf, bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf } from './gear';
+import { bandOf, bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 
 /**
@@ -146,22 +146,24 @@ function tierRanks(c: Character, piece: Piece, have: Holdings): number {
     for (const l of lines) {
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
-      if (wallet.gold < r.gold || canPay(wallet, band, l.role) < r.n || (r.rares > 0 && canPay(wallet, band, 'rare') < r.rares)) return Math.max(1, k);
+      const up = upPays(rank);
+      if (wallet.gold < r.gold || canPay(wallet, band, l.role, up) < r.n || (r.rares > 0 && canPay(wallet, band, 'rare', up) < r.rares)) return Math.max(1, k);
       wallet.gold -= r.gold;
-      payMats(wallet, band, l.role, r.n);
-      if (r.rares > 0) payMats(wallet, band, 'rare', r.rares);
+      payMats(wallet, band, l.role, r.n, up);
+      if (r.rares > 0) payMats(wallet, band, 'rare', r.rares, up);
     }
     k++;
   }
   return Math.max(1, k);
 }
 
-/** A price in materials: `n` of band `band`'s material of a kind (other towers' stand in, `paidWith`). */
+/** A price in materials: `n` of band `band`'s material of a kind (other towers' stand in, `paidWith`; earlier towers' only when `up` is not false: `upPays`). */
 export interface MatPrice {
   kind: MatKind;
   band: number;
   mat: string;
   n: number;
+  up?: boolean;
 }
 
 /** What an upgrade costs: experience, gold, materials, and how many trainings that includes. */
@@ -184,8 +186,8 @@ export function costOf(up: Upgrade, c: Character): Cost {
       const line = lineOf(c.classId, up.line)!;
       const next = nextRank(c, up.line)!;
       cost.gold = next.gold;
-      cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n });
-      if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares });
+      cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n, up: next.up });
+      if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares, up: next.up });
       break;
     }
     case 'tier': {
@@ -194,17 +196,20 @@ export function costOf(up: Upgrade, c: Character): Cost {
       cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
       // The ranks weighed with it, each line's from where it stands.
       const add = (m: MatPrice) => {
+        // Merged, a price takes an earlier tower's material only if each of its ranks does (`upPays`).
         const same = cost.mats.find((x) => x.kind === m.kind && x.band === m.band && x.mat === m.mat);
-        if (same) same.n += m.n;
-        else cost.mats.push(m);
+        if (same) {
+          same.n += m.n;
+          same.up = same.up !== false && m.up !== false;
+        } else cost.mats.push(m);
       };
       for (const l of GEAR_LINES[c.classId].filter((x) => x.piece === up.piece))
         for (let i = 1; i <= (up.ranks ?? 0); i++) {
           const rank = (c.ranks[l.id] ?? 0) + i;
           const r = rankCost(c.classId, l, rank);
           cost.gold += r.gold;
-          add({ kind: l.role, band: bandOf(rank), mat: r.mat, n: r.n });
-          if (r.rares > 0) add({ kind: 'rare', band: bandOf(rank), mat: r.rare, n: r.rares });
+          add({ kind: l.role, band: bandOf(rank), mat: r.mat, n: r.n, up: upPays(rank) });
+          if (r.rares > 0) add({ kind: 'rare', band: bandOf(rank), mat: r.rare, n: r.rares, up: upPays(rank) });
         }
       break;
     }
@@ -254,13 +259,13 @@ export function shortOf(cost: Cost, have: Holdings): { xp: number; gold: number;
   return {
     xp: Math.max(0, cost.xp - have.xp),
     gold: Math.max(0, cost.gold - have.gold),
-    mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind)) })).filter((m) => m.n > 0),
+    mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind, m.up)) })).filter((m) => m.n > 0),
     trophies: (cost.trophies ?? []).map(([type, n]): [EnemyType, number] => [type, Math.max(0, n - (have.trophies?.[type] ?? 0))]).filter(([, n]) => n > 0),
   };
 }
 
 /** What a climb brings a minute of a material, counting the other towers' that pay for it (`paidWith`). */
-const matRate = (m: MatPrice, income: Income) => paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
+const matRate = (m: MatPrice, income: Income) => paidWith(m.band, m.kind, m.up).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
 
 /** Everything a cost is short of, each with what a climb brings of it a minute and its name. */
 function shortRates(cost: Cost, have: Holdings, income: Income): { missing: number; rate: number; need: string }[] {
@@ -369,7 +374,7 @@ export function buyImagined(save: Save, up: Upgrade): void {
   imagine(save, up);
   c.xp = Math.max(0, c.xp - cost.xp);
   c.gold = Math.max(0, c.gold - cost.gold);
-  for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind)));
+  for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind, m.up)), m.up);
   if (cost.trophies?.length) {
     const trophies = { ...c.trophies };
     for (const [type, n] of cost.trophies) {
