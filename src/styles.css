@@ -708,7 +708,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .record { position: absolute; left: 0; right: 0; height: 4px; z-index: 1; pointer-events: none; background: repeating-linear-gradient(90deg, #ffc94a 0 10px, transparent 10px 16px); }
 .record.passed { opacity: .45; }
 .record .record-tag { pointer-events: auto; cursor: help; }
-.record-tag { position: absolute; left: 0; top: -9px; height: 22px; padding: 0 6px 0 2px; display: flex; align-items: center; gap: 2px; background: var(--night); box-shadow: 0 0 0 2px #ffc94a; font-family: var(--pix); font-size: 11px; color: #ffc94a; }
+/* The flag hangs in the row of the floor reached, under the line. */
+.record-tag { position: absolute; left: 0; top: 14px; height: 22px; padding: 0 6px 0 2px; display: flex; align-items: center; gap: 2px; background: var(--night); box-shadow: 0 0 0 2px #ffc94a; font-family: var(--pix); font-size: 11px; color: #ffc94a; }
 .room.low { border-top: 14px solid transparent; background-clip: padding-box !important; }
 /* A corridor's low ceiling: a slab of the tower's stone over it. */
 .room.low::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; height: 14px; background: var(--sc-corbel) 0 0 / 32px 28px, var(--wall-dark); box-shadow: inset 0 2px 0 var(--wall-hi), inset 0 -2px 0 rgba(7, 6, 13, .45); }

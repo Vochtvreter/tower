@@ -396,18 +396,22 @@ function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; templa
   );
 }
 
-/** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
+/**
+ * The personal best before this climb: the floor reached, as the header counts it ("Best: floor 7"), a gold line
+ * over that floor's ceiling with its flag in the floor's own row (playtest round 3: it sat a floor low, by F6).
+ */
 function RecordLine({ tower, run }: { tower: TowerDef; run: Run }) {
   const n = tower.floors.length;
   const beaten = run.beatenBefore;
   if (beaten <= 0 || beaten >= n) return null;
-  // Sits in the 4px gap above the top beaten floor, which is grid row n - beaten + 1 counted from 0.
-  const top = (n - beaten + 1) * PITCH_Y - 4;
-  const passed = run.floor >= beaten;
+  const reached = beaten + 1;
+  // Sits in the 4px gap above the floor reached, which is grid row n - reached + 1 counted from 0.
+  const top = (n - reached + 1) * PITCH_Y - 4;
+  const passed = run.floor + 1 > reached;
   return (
     <div class={`record ${passed ? 'passed' : ''}`} style={css({ top })} aria-hidden="true">
       {/* The best before this climb: it stays put while the climb passes it (R2 ux T16d). */}
-      <span class="record-tag" {...tipProps('Your best', `The highest floor beaten before this climb: floor ${beaten}. It moves once the climb is over.`)}>
+      <span class="record-tag" {...tipProps('Your best', `The highest floor reached before this climb: floor ${reached}. It moves once the climb is over.`)}>
         <Sprite name="pennant" size={16} />
         Best
       </span>

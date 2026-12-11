@@ -12,6 +12,7 @@ import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { act, changeCount, game, saveShown, tipProps, ui } from '../store';
 import type { ProgressMetric } from '../store';
 import { Keep } from './Hold';
+import { brokenPath, rollingAverages } from './averages';
 import { clock, fmt } from './common';
 
 /*
@@ -133,7 +134,7 @@ function tilesFor(towerId: string, all: ClimbRecord[], allBefore: ClimbRecord[],
       metric: 'floor',
       value: `${beaten >= tower.floors.length ? beaten : hero(game).towers[towerId]?.best ?? 0}/${tower.floors.length}`,
       label: 'Best',
-      tip: ['Personal best', `The highest floor reached in ${tower.name}, as the Towers screen counts it. The dashed line on the chart is the floors beaten.`],
+      tip: ['Personal best', `The highest floor reached in ${tower.name}, as the Towers screen counts it. On the chart it is the dashed line and the amber floor.`],
     },
     {
       metric: 'gold',
@@ -219,6 +220,8 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
   const dot = Math.max(3, Math.min(8, Math.floor(colW * 0.7)));
   const parts: preact.JSX.Element[] = [];
 
+  // The best floor reached, its row's label in amber (the dashed line below runs through it); none once cleared.
+  const bestRow = floorsBeaten(game, towerId) < floors ? (hero(game).towers[towerId]?.best ?? 0) : 0;
   // Background: the tower's floors, or value lines.
   if (metric === 'floor') {
     const rowH = ph / floors;
@@ -226,9 +229,9 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     for (let f = 0; f < floors; f++) {
       const boss = f === floors - 1;
       parts.push(<rect key={`r${f}`} x={L} y={y(f + 1)} width={pw} height={rowH + 0.5} fill={boss ? COLOR.boss : f % 2 ? COLOR.rowAlt : COLOR.row} />);
-      if (f % every === 0 || boss)
+      if (f % every === 0 || boss || f + 1 === bestRow)
         parts.push(
-          <text key={`l${f}`} x={L - 5} y={y(f + 0.5) + 4} text-anchor="end" class="pc-axis" fill={boss ? COLOR.bossLabel : COLOR.label}>
+          <text key={`l${f}`} x={L - 5} y={y(f + 0.5) + 4} text-anchor="end" class="pc-axis" fill={f + 1 === bestRow ? COLOR.amber : boss ? COLOR.bossLabel : COLOR.label}>
             F{f + 1}
           </text>,
         );
@@ -268,29 +271,21 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     }
   });
 
-  // The personal best: floors beaten, as the tower marks it.
+  // The personal best: the floor reached, as the header and the Best tile count it, through the middle of its row
+  // with its label in the floor column, where no climb's square can sit on it (playtest round 3: a floor low).
   if (metric === 'floor') {
-    const beaten = floorsBeaten(game, towerId);
-    if (beaten > 0 && beaten < floors) {
-      parts.push(<line key="best" x1={L} x2={L + pw} y1={y(beaten)} y2={y(beaten)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="5 4" opacity={0.85} />);
-      parts.push(
-        // Left of the forecast's column, where the forecast's square sat on it (R2 ux T16c).
-        <text key="bestl" x={next !== null ? Math.round(x(cols - 1) - colW / 2 - 3) : L + pw - 2} y={y(beaten) - 4} text-anchor="end" class="pc-axis" fill={COLOR.amber}>
-          BEST
-        </text>,
-      );
-    }
+    const best = hero(game).towers[towerId]?.best ?? 0;
+    if (best > 0 && floorsBeaten(game, towerId) < floors)
+      parts.push(<line key="best" x1={L} x2={L + pw} y1={Math.round(y(best - 0.5))} y2={Math.round(y(best - 0.5))} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="5 4" opacity={0.6} />);
   }
 
-  // The rolling average, over earlier climbs too, so its first points are not a guess.
-  const avg = shown.map((_, i) => {
-    // The last climbs that count, up to this one: a closed one is left out (R2 ux T2).
-    const upTo = all.slice(0, start + i + 1).map((r, j) => [r, values[j]] as const).filter(([r]) => counted(r));
-    return mean(upTo.slice(-AVERAGE_OF).map(([, v]) => v));
-  });
-  if (shown.length > 1) parts.push(<polyline key="avg" points={avg.map((a, i) => `${x(i)},${y(a)}`).join(' ')} fill="none" stroke={COLOR.amber} stroke-width={3} stroke-linejoin="round" shape-rendering="auto" />);
-  if (next !== null && shown.length > 0)
-    parts.push(<line key="toNext" x1={x(shown.length - 1)} y1={y(avg[avg.length - 1])} x2={x(cols - 1)} y2={y(next)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="3 3" shape-rendering="auto" />);
+  // The rolling average, over earlier climbs too, so its first points are not a guess. A closed climb is left out
+  // (R2 ux T2); where none counts yet there is no average, and the line starts later (round 3: it drew NaN).
+  const avg = rollingAverages(values, all.map(counted), shown.length, AVERAGE_OF);
+  const lastAvg = avg[avg.length - 1] ?? null;
+  if (shown.length > 1) parts.push(<path key="avg" d={brokenPath(avg.map((a, i) => [x(i), a === null ? null : y(a)] as const))} fill="none" stroke={COLOR.amber} stroke-width={3} stroke-linejoin="round" shape-rendering="auto" />);
+  if (next !== null && shown.length > 0 && lastAvg !== null)
+    parts.push(<line key="toNext" x1={x(shown.length - 1)} y1={y(lastAvg)} x2={x(cols - 1)} y2={y(next)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="3 3" shape-rendering="auto" />);
 
   // One square a climb.
   shown.forEach((r, i) => {
