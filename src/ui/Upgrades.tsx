@@ -169,9 +169,9 @@ function Body({ u }: { u: UpgradesView }) {
     { id: 'skills', name: skillsTitle(c.classId), icon: 'skills', ready: skillReady },
     { id: 'gear', name: 'Gear', icon: 'gear', ready: gearReady },
   ];
-  // The forecast when the window opened, kept once it is known, against the forecast now.
+  // The forecast when the window opened, refined for as long as the build is unchanged, against the forecast now.
   const now = forecastFor(null);
-  if (!u.startForecast && now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
+  if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
   return (
     <>

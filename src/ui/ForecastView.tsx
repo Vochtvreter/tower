@@ -5,8 +5,8 @@
 
 import { useRef } from 'preact/hooks';
 import { SUMMIT } from '../game/data';
-import { differs, placeAt } from '../game/forecast';
-import type { Forecast } from '../game/forecast';
+import { changed, compareOver, differs, placeAt } from '../game/forecast';
+import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
 import { hero } from '../game/sim';
 import { changeCount, game, lastUpgradesPage, openUpgrades, saveShown, tipProps, ui } from '../store';
@@ -63,21 +63,58 @@ function roomShare(f: Forecast): number | undefined {
 /** The diff shown when two forecasts are too close for the difference to mean anything. */
 const SAME: { diff: string; tone: Tone } = { diff: '≈', tone: '' };
 
+/**
+ * Climbs a new forecast plays before it is set beside the one it replaced (or all the earlier one has, if fewer):
+ * judged on its first ten, a clear share swung by fifteen points and read as a drop (balance B4).
+ */
+export const COMPARE_CLIMBS = 30;
+
+/** The diff shown while the new forecast has not yet played enough of the old one's climbs. */
+const WEIGHING: { diff: string; tone: Tone } = { diff: '…', tone: '' };
+
+/** Two forecasts over the same climbs, 'weighing' while too few are shared, or null when they cannot be paired (then they are compared as two averages). */
+function paired(f: Forecast, than: Forecast): Compared | 'weighing' | null {
+  const c = compareOver(f, than);
+  if (!c) return null;
+  return c.climbs < Math.min(COMPARE_CLIMBS, than.climbs) ? 'weighing' : c;
+}
+
 export function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
+  const c = paired(f, than);
+  if (c === 'weighing') return WEIGHING;
+  if (!c) return reachDiffApart(f, than);
+  const d = c.depth.gain;
+  if (d === 0 && c.depth.error === 0) return { diff: '=', tone: '' };
+  const points = (n: number, tone: Tone) => (Math.round(Math.abs(n) * 100) === 0 ? SAME : { diff: signed(n, `${Math.round(Math.abs(n) * 100)}%`), tone });
+  // Both always clear: compare the health they finish with.
+  if (c.clears.now === 1 && c.clears.before === 1) return changed(c.depth) ? points(d, d > 0 ? 'up' : 'down') : SAME;
+  if (c.clears.now > 0 || c.clears.before > 0) {
+    // At least one of them clears some of the time: how often is the headline, and a lower share is never shown as better.
+    const share = c.clears.gain;
+    if (changed(c.clears)) return points(share, share > 0 ? 'up' : 'down');
+    if (changed(c.depth) && share * d >= 0) return { diff: d > 0 ? 'better' : 'worse', tone: d > 0 ? 'up' : 'down' };
+    return SAME;
+  }
+  if (!changed(c.depth)) return SAME;
+  return roomsDiff(d);
+}
+
+/** How a forecast reads against another when they share no climbs: two averages, each with its own luck. */
+function reachDiffApart(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
   const d = f.depth - than.depth;
   if (d === 0) return { diff: '=', tone: '' };
   if (!differs(f.depth, than.depth, f.depthError, than.depthError)) return SAME;
   const tone: Tone = d > 0 ? 'up' : 'down';
-  const points = (n: number) => (Math.round(Math.abs(n) * 100) === 0 ? SAME : { diff: signed(d, `${Math.round(Math.abs(n) * 100)}%`), tone });
+  const points = (n: number) => (Math.round(Math.abs(n) * 100) === 0 ? SAME : { diff: signed(n, `${Math.round(Math.abs(n) * 100)}%`), tone: n > 0 ? 'up' : 'down' as Tone });
   const fClears = f.clears / f.climbs;
   const thanClears = than.clears / than.climbs;
   // Both always clear: compare the health they finish with.
   if (fClears === 1 && thanClears === 1) return points(d);
   if (fClears > 0 || thanClears > 0) {
-    // At least one of them clears some of the time: compare how often.
+    // At least one of them clears some of the time: compare how often, and never call a lower share better.
     const share = fClears - thanClears;
     if (share * d > 0 && Math.abs(share) >= 0.01) return points(share);
-    return { diff: d > 0 ? 'better' : 'worse', tone };
+    return share * d < 0 ? SAME : { diff: d > 0 ? 'better' : 'worse', tone };
   }
   return depthDiff(f, than);
 }
@@ -94,6 +131,11 @@ export function depthDiff(f: Forecast, than: Forecast): { diff: string; tone: To
   const d = f.depth - than.depth;
   if (d === 0) return { diff: '=', tone: '' };
   if (!differs(f.depth, than.depth, f.depthError, than.depthError)) return SAME;
+  return roomsDiff(d);
+}
+
+/** A change in depth in words: a share of a room under one room, rooms above. */
+function roomsDiff(d: number): { diff: string; tone: Tone } {
   const tone: Tone = d > 0 ? 'up' : 'down';
   // Under one room the change reads best as a share of a room, even across a doorway.
   if (Math.abs(d) < 0.95) return Math.round(Math.abs(d) * 100) === 0 ? SAME : { diff: signed(d, `${Math.round(Math.abs(d) * 100)}%`), tone };
@@ -116,24 +158,28 @@ export function clearDiff(f: Forecast, than: Forecast): { diff: string; tone: To
 export function readings(f: Forecast, than?: Forecast): Reading[] {
   // Rates are shown per real minute, so they match the gold counter at the current speed.
   const speed = game.save.speed;
-  const rate = (a: number, b: number, errorA: number, errorB: number): { diff?: string; shortDiff?: string; tone: Tone } => {
+  // Over the same climbs where both have them (balance B4), else as two averages.
+  const c = than ? paired(f, than) : null;
+  const rate = (a: number, b: number, errorA: number, errorB: number, change?: Change): { diff?: string; shortDiff?: string; tone: Tone } => {
     if (!than) return { tone: '' };
-    const d = Math.round(a * speed) - Math.round(b * speed);
-    if (a === b) return { diff: '=', tone: '' };
-    if (d === 0 || !differs(a, b, errorA, errorB)) return SAME;
+    if (c === 'weighing') return WEIGHING;
+    const d = change ? Math.round(change.gain * speed) : Math.round(a * speed) - Math.round(b * speed);
+    if (change ? change.gain === 0 && change.error === 0 : a === b) return { diff: '=', tone: '' };
+    if (d === 0 || !(change ? changed(change) : differs(a, b, errorA, errorB))) return SAME;
     return { diff: signed(d, fmt(Math.abs(d))), shortDiff: signed(d, compact(d)), tone: d > 0 ? 'up' : 'down' };
   };
   const time = (): { diff?: string; tone: Tone } => {
     if (!than) return { tone: '' };
-    const d = Math.round(f.seconds) - Math.round(than.seconds);
-    if (f.seconds === than.seconds) return { diff: '=', tone: '' };
-    if (d === 0 || !differs(f.seconds, than.seconds, f.secondsError, than.secondsError)) return SAME;
+    if (c === 'weighing') return WEIGHING;
+    const d = c ? Math.round(c.seconds.gain) : Math.round(f.seconds) - Math.round(than.seconds);
+    if (c ? c.seconds.gain === 0 && c.seconds.error === 0 : f.seconds === than.seconds) return { diff: '=', tone: '' };
+    if (d === 0 || !(c ? changed(c.seconds) : differs(f.seconds, than.seconds, f.secondsError, than.secondsError))) return SAME;
     // A shorter climb is only plainly better when both builds always make it to the top.
     const bothClear = f.clears === f.climbs && than.clears === than.climbs;
     return { diff: signed(d, `${Math.abs(d)}s`), tone: bothClear ? (d < 0 ? 'up' : 'down') : '' };
   };
   const sometimes = f.clears > 0 && f.clears < f.climbs ? ` ${f.clears} of the ${f.climbs} simulated climbs cleared the tower.` : '';
-  const close = than ? ' ≈ means the change is smaller than the luck between one climb and the next.' : '';
+  const close = than ? ' The change is measured on the same simulated climbs before and after; ≈ means it is smaller than luck could make it, … that it is still being weighed.' : '';
   return [
     {
       id: 'reach',
@@ -155,7 +201,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       label: 'Gold/min',
       value: fmt(f.goldPerMinute * speed),
       short: compact(f.goldPerMinute * speed),
-      ...rate(f.goldPerMinute, than?.goldPerMinute ?? 0, f.goldError, than?.goldError ?? 0),
+      ...rate(f.goldPerMinute, than?.goldPerMinute ?? 0, f.goldError, than?.goldError ?? 0, c && c !== 'weighing' ? c.gold : undefined),
       hint: `Gold earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${close}`,
     },
     {
@@ -163,7 +209,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       label: 'XP/min',
       value: fmt(f.xpPerMinute * speed),
       short: compact(f.xpPerMinute * speed),
-      ...rate(f.xpPerMinute, than?.xpPerMinute ?? 0, f.xpError, than?.xpError ?? 0),
+      ...rate(f.xpPerMinute, than?.xpPerMinute ?? 0, f.xpError, than?.xpError ?? 0, c && c !== 'weighing' ? c.xp : undefined),
       hint: `Experience earned per minute at the current game speed, with the wait at the gate counted in.${close}`,
     },
   ];

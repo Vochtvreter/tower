@@ -175,9 +175,9 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **data.ts** (39 lines): The game's content and tuning numbers, one module a kind under `data/` (classes and stats, skills, gear, enemies, tower rules, towers, the rift, time away, the Hunt's perks, the final boss), passed on from here so the rest of the game imports them from one place.
   - Exports: `SCALAR_DIALS`, `retuned`, `tuningChanges`
   - Types: `ScalarDial`
-- **forecast.ts** (256 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
-  - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `differs`
-  - Types: `Tally`, `ClimbFigures`, `Forecast`, `SimulateOptions`
+- **forecast.ts** (327 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
+  - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `compareOver`, `changed`, `differs`
+  - Types: `Tally`, `ClimbFigures`, `Forecast`, `SimulateOptions`, `Change`, `Compared`
 - **gear.ts** (531 lines): Gear: what the three pieces give at their ranks and tiers, their looks, what ranks and tiers cost, what monsters drop, and buying.
   - Exports: `noEffects`, `bandRanks`, `bandTop`, `maxRank`, `bandOwned`, `bandOf`, `stretchOf`, `scaleAt`, `lineOf`, `tierOf`, `tierMult`, `rankCap`, `pieceCap`, `tierCost`, `lineAt`, `tiersOf`, `looksOf`, `tierLook`, `lookOf`, `lookName`, `gearTotals`, `isCapstone`, `rankCost`, `bandCost`, `gearNeeds`, `bandsOpen`, `paidWith`, `canPay`, `payMats`, `nextRank`, `rankProblem`, `buyRank`, `tierProblem`, `tierUp`, `upgradesReady`, `pieceUpgradesReady`, `matInfo`, `isPrize`, `prizes`, `rareEvery`, `rareDraws`, `dropMaterials`
   - Types: `GearTotals`
@@ -223,7 +223,7 @@ Tests:
 - **balance.test.ts**: pacing
 - **boons.test.ts**: wisdom and luck
 - **final.test.ts**: reaching the final boss; the five phases; forecasting an attempt; meditating on the final boss
-- **forecast.test.ts**: forecast; differs; placeAt; buildKey
+- **forecast.test.ts**: forecast; differs; compareOver; placeAt; buildKey
 - **optimize.test.ts**: point search; upgrade search; the path and the tree
 - **own.test.ts**: each climber has its own progress; the account record; sharing out an old save
 - **perks.test.ts**: the tainted; trophies; the tree; saves
@@ -379,8 +379,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `FaceOff`
 - **FoeFigure.tsx** (113 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
   - Exports: `FoeFigure`
-- **ForecastView.tsx** (270 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
-  - Exports: `clearShare`, `reachDiff`, `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `paceWait`, `Diff`, `BuildBar`
+- **ForecastView.tsx** (316 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
+  - Exports: `clearShare`, `COMPARE_CLIMBS`, `reachDiff`, `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
 - **FxLayer.tsx** (258 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`

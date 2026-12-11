@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE, GEAR_LINES } from './data';
-import { buildKey, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
+import { buildKey, changed, compareOver, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
 import type { Build, Game } from './types';
 
@@ -215,6 +215,36 @@ describe('differs', () => {
     hero(g).points.power = 1;
     const point = forecast(g.save);
     expect(differs(point.depth, now.depth, point.depthError, now.depthError)).toBe(true);
+  });
+});
+
+describe('compareOver', () => {
+  it('sets two builds side by side over the climbs both played, on the same dice', () => {
+    const g = atGate();
+    const before = summarize(simulate(g.save, { climbs: 30 }));
+    const geared: Game = JSON.parse(JSON.stringify(g)) as Game;
+    raise(geared, 5);
+    // The new build has only played its first ten: only those ten are compared.
+    const now = summarize(simulate(geared.save, { climbs: 10 }));
+    const c = compareOver(now, before)!;
+    expect(c.climbs).toBe(10);
+    expect(c.depth.gain).toBeGreaterThan(0);
+    expect(changed(c.depth)).toBe(true);
+    expect(c.gold.gain).toBeGreaterThan(0);
+  });
+
+  it('finds no change between a build and itself, however few climbs one has', () => {
+    const g = atGate();
+    const c = compareOver(summarize(simulate(g.save, { climbs: 10 })), summarize(simulate(g.save, { climbs: 30 })))!;
+    for (const k of ['depth', 'clears', 'seconds', 'gold', 'xp'] as const) {
+      expect(c[k].gain).toBeCloseTo(0, 9);
+      expect(changed(c[k])).toBe(false);
+    }
+  });
+
+  it('cannot pair forecasts with no shared climbs', () => {
+    const g = atGate();
+    expect(compareOver(summarize(simulate(g.save, { climbs: 10, from: 10 })), summarize(simulate(g.save, { climbs: 10 })))).toBeNull();
   });
 });
 
