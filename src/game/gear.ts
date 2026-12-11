@@ -389,6 +389,18 @@ export function canPay(c: Pick<Character, 'mats'>, k: number, kind: MatKind, up 
   return paidWith(k, kind, up).reduce((n, [m, rate]) => n + Math.floor((c.mats[m] ?? 0) / rate), 0);
 }
 
+/**
+ * What the climber can show as paid toward one rank of a line (`nextRank`): the band's own material and later
+ * towers' in full, and earlier towers' only as far as this rank takes, since they pay a band's first
+ * `UP_PAY_RANKS` ranks of a line and no more (`upPays`). Round 4: "65/7" and "65 ⇄" promised a stock that bought
+ * one rank. Past the last band earlier materials pay every rank, so the whole figure stands.
+ */
+export function payableFor(c: Pick<Character, 'mats'>, next: { rank: number; band: number; up: boolean }, kind: MatKind, need: number): number {
+  const own = canPay(c, next.band, kind, false);
+  if (!next.up || next.rank > bandTop(BANDS)) return canPay(c, next.band, kind, next.up);
+  return Math.max(own, Math.min(canPay(c, next.band, kind, true), need));
+}
+
 /** Take `n` of band `k`'s material of a kind from what the climber carries, the band's own first, then what stands in for it (`paidWith`). */
 export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number, up = true): void {
   let left = n;

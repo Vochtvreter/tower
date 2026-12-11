@@ -74,6 +74,7 @@ import {
   bandsOpen,
   buyRank,
   canPay,
+  payableFor,
   dropMaterials,
   gearTotals,
   isPrize,
@@ -605,6 +606,11 @@ describe('gear', () => {
     expect(canPay(c, 2, 'offense')).toBe(second.n - 1);
     expect(rankProblem(g, 'edge')).toMatch(/Fang/);
     c.mats.iron += 1 + 5;
+    // A big stock of the first tower's material shows as this one rank, never as a stock it will not pay (round 4).
+    const heap = { mats: { fang: 1, iron: 1e6 } };
+    expect(canPay(heap, 2, 'offense')).toBeGreaterThan(second.n);
+    expect(payableFor(heap, second, 'offense', second.n)).toBe(second.n);
+    expect(payableFor({ mats: { fang: 1e6 } }, second, 'offense', second.n)).toBe(1e6);
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats).toEqual({ fang: 0, iron: 5 });
     // Past a line's first `UP_PAY_RANKS` ranks of a band, only its own tower's material (or a later one's) pays (round 3, B1).
