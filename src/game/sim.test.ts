@@ -5,6 +5,7 @@ import {
   ASCEND_STEP,
   CAP_RARES,
   BAND_GROWTH_MIN,
+  BAND_GROWTH_MIN_SOFT,
   BAND_SIZE,
   BAND_SIZE_SOFT,
   blockShare,
@@ -457,6 +458,8 @@ describe('gear', () => {
       }
       // Every band grows enough over the one before for its ranks to count (balance B3).
       for (let k = 2; k <= TOWER_ORDER.length; k++) expect(scaleAt(classId, bandTop(k), false) / scaleAt(classId, bandTop(k - 1), false)).toBeGreaterThanOrEqual(BAND_GROWTH_MIN);
+      // The soft lines too, on their gentler floor (round 3, B2: their late ranks changed nothing).
+      for (let k = 2; k <= TOWER_ORDER.length; k++) expect(scaleAt(classId, bandTop(k), true) / scaleAt(classId, bandTop(k - 1), true)).toBeGreaterThanOrEqual(BAND_GROWTH_MIN_SOFT - 1e-9);
       // The first band rises in even steps from nothing: rank 1 is one step of its band's top, each rank the same.
       for (let r = 1; r <= bandTop(1); r++) expect(scaleAt(classId, r, false)).toBeCloseTo((scaleAt(classId, bandTop(1), false) * r) / bandTop(1));
       // Past the last band every rank adds the same small step.

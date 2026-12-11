@@ -535,6 +535,11 @@ in the Fangs, 6 in the Needle) and are left as they are:
   Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
   end on floors 5 to 7. Its biggest floor is 32% and 33%.
 
+Round 3 (2026-12-11): the report's 12 seeds show no wall in his Beacon
+now (none of 12 at 40% or more; 5 before), with his Fangs band 3.5 and his
+Beacon band 2.66 (were 2.9 and 2.35) and the Beacon's health 2.32 (was
+2.19). Not yet measured on 96 seeds.
+
 ## An even split of stat points is always close to the best one
 
 2026-12-10: the rule that no stat does every job (`RULES.dumpShare`: one
@@ -697,6 +702,23 @@ Six warnings where there were seven; gear's share rose most where the
 bands were flat. Levels still carry the Fangs for both classes (the Fangs'
 band was left alone, as the Spire's first minutes hang on it).
 
+2026-12-11 (playtest round 3, B2): the Fangs' bands end about twice the
+Spire's (Knight 3.5, Spellwright 2.65: hers ended 1.70x and its ranks were
+smaller than the Spire's), the Knight's Beacon band follows (2.66), the soft
+lines grow 1.25x a band at least (late ranks about 40% bigger), and
+meditation weighs every rank of a piece the climber can pay now as one row
+(`ranks`). `npm run balance`, 12 seeds, levels and gear share:
+
+| Class | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| Knight | 56%, 31% | 61%, 41% | 76%, 44% | 73%, 40% | 46%, 68% |
+| Spellwright | 65%, 28% | 70%, 33% | 76%, 51% | 67%, 47% | 52%, 55% |
+
+The Knight's Fangs no longer warns; his Beacon and Ziggurat and her Fangs,
+Beacon and Ziggurat still do (the left-behind pay of B1 makes the boss
+farms pay less, so levels come from the towers themselves). Not done:
+taking a level's growth down (`GROWTH_CURVE`), which moves every tower.
+
 ## The Needle's echoes lift every build more than they reshape it
 
 2026-12-09: echoes are at full strength now (`ECHO_SHARE` 1, was 0.5) and
@@ -750,6 +772,13 @@ third of his health). With the last three towers hitting softer it could
 be tried again.
 
 ## The Spellwright's damage ranks forecast no better than none late on
+
+Round 3 (B4, 2026-12-11): `emberRank`, `frostRank`, `stormRank` and
+`meteorRank` are 1.75 times what they were (0.35, 0.17, 0.27, 0.7). In the
+skill-point tables a rank now reads about +2% to +7% XP a minute and
+-0.6 to +1.4 rooms (it read -0.9 to +1.0 rooms and about 0% to 2%), still
+noisy cell by cell: read on more seeds before calling S6 met. The towers'
+dials took back what it sped up.
 
 `npm run balance`, 2026-12-09: a rank in Ember Glyph, Frost Script or Storm
 Canto forecasts a little worse than none at most checkpoints from the
@@ -928,10 +957,38 @@ round: 0 failed rules, 14 to look at (13 before). Game minutes: Knight
   the trophy prices against hunting an easy tower.
 - **Not done, the owner's call**: dropping the capstone rare from the first
   band only (R2-B3 option 5: the Spire's rare comes from floor 7, so the
-  Plain lines wait at rank 4), and a Meditation row that weighs all a
-  piece's affordable ranks as one (R2-B5 option 4).
+  Plain lines wait at rank 4). The Meditation row that weighs all a
+  piece's affordable ranks as one (R2-B5 option 4) was built in round 3.
 - **The bot rarely feeds gold to the rift** (it spends all it has): the
   balance report's "Gold fed" column was 0, as `goldNeeds` reserved every
   open rank whether or not its materials were held. Round 3 (B3) reserves
   only the ranks the materials held pay for and one more; the column now
   shows gold fed in the late towers.
+
+## After playtest round 3's balance stream: what moved and what is left
+
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round: 0 failed rules, 22 to look at (14 before). Game minutes: Knight
+114, 206, 267, 586, 916 (was 114, 190, 289, 602, 923); Spellwright 117,
+167, 323, 480, 872 (was 116, 170, 281, 497, 898). On 48 seeds
+(`scripts/tune.cjs run`) the towers are within 5% of before but the
+Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
+
+- **The Knight's Beacon wall is gone from the report** (it warned on 5 of
+  12 seeds; none now): his Beacon band is bigger (2.66, for the bigger
+  Fangs band's growth). Check it on 96 seeds before calling it fixed (see
+  "The Knight's best floor waits on a lucky climb").
+- **The Knight's Beacon is under 1.4 times his Fangs** (267 against 206
+  minutes): his Fangs is longer since the Spire's boss farm pays the
+  left-behind rate, and his Beacon shorter with its bigger band.
+- **Her Beacon is 15% longer on the report's 12 seeds** (7% on 48), and
+  her Ziggurat is at the bottom of its target (8.0 game hours).
+- **The Ziggurat's boss farms are just over the hour** (61 and 62 minutes,
+  line 60): the farm pays less now, and the climb is slower to kill.
+- **The Hunt's trophies are lumpy by tower**: the Ziggurat's share of the
+  tree takes about 13 hours of hunting there (139 Ashen Masks, most of them
+  for Unweighed's heap), the other towers' 0.5 to 2. Spare trophies now
+  feed the rift (B6), but the tree's shape was not changed (B6 option 3).
+- **The Blood Moon marks (B9)** are left for the owner; the Blood Moon tip
+  no longer says "still to come".
+

@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { reachDiff, reachText } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -356,7 +356,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         <div class="row-between upg-rule">
           <h2 class="upg-h">Stat points</h2>
           <span class="fs18">
-            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat</span>
+            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{STAT_IDS.some((s) => pointShareOf(c.classId, s) !== POINT_SHARE) ? ' (some more)' : ''}</span>
           </span>
         </div>
         {STAT_IDS.map((s) => {
@@ -370,7 +370,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
-              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(POINT_SHARE * 100)}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
                   {weighed !== 0 && (
@@ -382,7 +382,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   )}
                 </span>
                 <span class="dim fs16">
-                  {pts === 0 ? (tips ? '' : '\u00a0') : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * POINT_SHARE * 100)}%`}
+                  {pts === 0 ? (tips ? '' : '\u00a0') : `${pts} ${pts === 1 ? 'point' : 'points'} · +${Math.round(pts * pointShareOf(c.classId, s) * 1000) / 10}%`}
                   {tips && (
                     <span class={`upg-tips ${tips.tone}`} {...tipProps(TOWER_RULES.weighing.name, `A point in ${info.name} ${tips.long}. ${TOWER_RULES.weighing.text}`)}>
                       {pts === 0 ? '' : ' · '}+1 ▸ {tips.text}

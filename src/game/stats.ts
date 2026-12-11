@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -84,7 +84,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   // What the class starts with, what its levels have grown and what the gear gives; each point then adds a share of the lot.
   const grown = growthAt(c.classId, c.level);
   const gear = gearTotals(c);
-  const pointed = (stat: StatId) => 1 + POINT_SHARE * c.points[stat];
+  const pointed = (stat: StatId) => 1 + pointShareOf(c.classId, stat) * c.points[stat];
   let health = (cls.base.health + grown.health + gear.stats.health) * pointed('health');
   let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
   let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');

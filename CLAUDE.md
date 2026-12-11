@@ -252,8 +252,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `scaleAt` says how big a line is at a rank (`BAND_SIZE` per class,
   `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
   `ASCEND_BAND`). Every band ends at least `BAND_GROWTH_MIN` times the one
-  before (a test checks): a flat band's ranks were a few points each and
-  levels carried its tower. The first band rises in even steps from nothing
+  before, the soft lines' (speed, crit, the skill lines: `TIER_SCALE_SOFT`)
+  at least `BAND_GROWTH_MIN_SOFT` (a test checks): a flat band's ranks were
+  a few points each and levels carried its tower, and a late soft rank
+  changed no climb at all (playtest round 3). The first band rises in even steps from nothing
   (each rank a fifth of its top), so rank 2 is worth what rank 1 was:
   starting it from a third of the top made rank 1 17 to 25 times the worth
   of rank 2 a gold, and players called rank 2 a rip-off.
@@ -327,7 +329,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
-  `(base + growth + gear) x (1 + POINT_SHARE x points)`. Skills do not grow
+  `(base + growth + gear) x (1 + POINT_SHARE x points)`; a class may give
+  a stat its own share (`pointShare` on the class, `pointShareOf`: the
+  Spellwright's armor, whose total is small, takes 7.5%, or Armor was in
+  none of her best splits, playtest round 3). Skills do not grow
   with where the points go (they grow with their ranks): with points this
   small, an all-in lean cost nothing. Keep the roles sharp: a
   change that makes one stat good at everything flattens the build choice

@@ -64,6 +64,7 @@ function build(): Dial[] {
 
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.base.${s}`, 'class', CLASSES[c].base, s));
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.growth.${s}`, 'class', CLASSES[c].growth, s));
+  for (const c of CLASS_IDS) for (const s of STAT_IDS) if (CLASSES[c].pointShare?.[s] !== undefined) out.push(field(`class.${c}.pointShare.${s}`, 'class', CLASSES[c].pointShare!, s));
   for (const s of STAT_IDS) {
     out.push(field(`curve.${s}.knee`, 'stats', STAT_CURVE[s], 'knee'));
     out.push(field(`curve.${s}.falloff`, 'stats', STAT_CURVE[s], 'falloff'));

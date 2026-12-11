@@ -40,7 +40,13 @@ export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
  * scale.
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
-export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
+/**
+ * Every soft band ends `BAND_GROWTH_MIN_SOFT` times the one before: at [1, 1.25, 1.55, 1.9, 2.3] the late bands
+ * grew 1.21x and a late soft rank changed no climb at all (Sigil and Wards, playtest round 3, B2). A late rank
+ * is now about 40% bigger; growing them faster still (1.3x a band) took 11% off the Spellwright's Needle.
+ */
+export const TIER_SCALE_SOFT = [1, 1.25, 1.6, 2.05, 2.6];
+export const BAND_GROWTH_MIN_SOFT = 1.25;
 
 /** What a material is for. Every tower has one material for each. */
 export type MatRole = 'offense' | 'defense' | 'swift' | 'arcane';
@@ -158,8 +164,11 @@ export let BAND_SIZE_SOFT = 1.4;
  */
 export const BAND_GROWTH_MIN = 1.4;
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.9, 2.35, 2.5, 2.85],
-  spellwright: [2.5, 2.3, 3.7, 2.88, 4.0],
+  // Round 3 (B2): her Fangs band was 2.3, so it ended 1.70x her Spire band and its ranks were smaller than the
+  // Spire's; both classes' Fangs bands now end about twice their Spire's (the Knight's Beacon band follows for
+  // `BAND_GROWTH_MIN`), and her Needle band is smaller for her bigger soft lines and ranks.
+  knight: [2.73, 3.5, 2.66, 2.5, 2.85],
+  spellwright: [2.5, 2.65, 3.7, 2.88, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from

@@ -18,6 +18,8 @@ export interface ClassDef {
   base: Record<StatId, number>;
   /** What a level adds to each stat at first; later levels add more (`growthAt`). */
   growth: Record<StatId, number>;
+  /** A stat whose point adds a share of its total other than `POINT_SHARE` (`pointShareOf`). */
+  pointShare?: Partial<Record<StatId, number>>;
   /** 1..5 pips shown on the class select screen. */
   pips: Record<StatId, number>;
   /** Its three pieces of gear: one of each for good, raised rank by rank. */
@@ -65,6 +67,9 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     accent: '#3fe0c5',
     base: { health: 150, armor: 3, power: 18, speed: 1.15 },
     growth: { health: 106, armor: 7.5, power: 14.5, speed: 0.094 },
+    // Her armor total is small, so at `POINT_SHARE` a point in it barely moved her blocks and Armor was in none
+    // of her best splits from the Beacon on (playtest round 3, B8).
+    pointShare: { armor: 0.075 },
     pips: { health: 2, armor: 1, power: 5, speed: 4 },
     pieces: {
       weapon: { name: 'Grimoire', short: 'grimoire', looks: ['Inked', 'Gilded', 'Runed', 'Starbound'], icon: 'grimoire' },
@@ -91,6 +96,10 @@ export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
 export let POINTS_PER_LEVEL = 1;
 /** A spent stat point adds this share to its stat's whole total, growth and gear included. */
 export let POINT_SHARE = 0.05;
+/** The share of its stat's whole total a point adds for a class: `POINT_SHARE`, or the class's own (`pointShare`). */
+export function pointShareOf(classId: ClassId, stat: StatId): number {
+  return CLASSES[classId].pointShare?.[stat] ?? POINT_SHARE;
+}
 /** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
 export let GROWTH_CURVE = 0.006;
 /** No climber passes this level in these towers; experience past it is kept for other uses. */

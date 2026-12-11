@@ -61,21 +61,22 @@ const SKILL_NUMBERS = {
   /** Unbroken mends below this share of health. */
   unbrokenBelow: 0.5,
   ember: 2.2,
-  emberRank: 0.2,
+  /** The Spellwright's four damage ranks were about +2% of her damage each and forecast as none (playtest round 3, B4): 1.75 times what they were. */
+  emberRank: 0.35,
   ward: 0.14,
   wardRank: 0.05,
   /** Share of poison Ward Page turns aside. */
   wardVenom: 0.5,
   frost: 1.5,
-  frostRank: 0.1,
+  frostRank: 0.17,
   frostSlow: 0.5,
   /** Seconds Frost Script's slow lasts. */
   frostTime: 4,
   siphon: 0.05,
   storm: 1.75,
-  stormRank: 0.15,
+  stormRank: 0.27,
   meteor: 5.6,
-  meteorRank: 0.4,
+  meteorRank: 0.7,
   /** Wildfire: an ember's hit burns on for this share of it, over three seconds. */
   wildfire: 0.6,
   /** Glacial Tomb: Frost Script freezes the enemy for this long instead of slowing it. */
