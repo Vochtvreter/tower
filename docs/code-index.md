@@ -323,7 +323,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **fxKit.ts** (57 lines): Building blocks for writing effects (effects.ts and the later towers' enemy attacks in render/towers/).
   - Exports: `fx`, `loop`, `bit`, `at`, `streak`, `clear`, `POW`, `IMPACT`, `GOO_BURST`, `HERO_X`, `HERO_Y`
   - Types: `Keys`, `FoeFxParams`
-- **hero.ts** (638 lines): The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and falling, and drawing a climber.
+- **hero.ts** (641 lines): The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and falling, and drawing a climber.
   - Exports: `HERO_BOX`, `HERO_RIGS`, `newHeroLook`, `heroPlace`, `drawHero`
   - Types: `Stance`, `Move`, `HeroPart`, `HeroRig`, `HeroLook`
 - **looks.ts** (70 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.

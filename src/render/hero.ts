@@ -74,6 +74,8 @@ const loop = (dur: number, keys: [number, Key][], opts: { scaled?: boolean; ease
   clip(dur, opts.ease ?? 'ease-in-out', keys, { loop: true, scaled: opts.scaled ?? false, delay: opts.delay, pivot: opts.pivot });
 const move = (dur: number, ease: Ease, keys: [number, Key][], glowColor?: string, pivot?: Pivot) => clip(dur, ease, keys, { glowColor, pivot });
 const once = (dur: number, ease: Ease, keys: [number, Key][]) => clip(dur, ease, keys, { hold: true, scaled: false });
+/** Coming into a room: at the game speed, since the fight starts as the climber arrives and must not be fought by a streak of light at 4x. */
+const arrive = (dur: number, ease: Ease, keys: [number, Key][]) => clip(dur, ease, keys, { hold: true });
 /** The walk off and the climb: stretched to the phase (see HeroRig.wrap). */
 const timed = (ease: Ease, keys: [number, Key][]) => clip(1, ease, keys, { hold: true });
 
@@ -334,8 +336,8 @@ const knight: HeroRig = {
     'walk-out': WALK_OUT,
     'climb-up': CLIMB_UP,
     // strides in and plants his feet: the last step lands with weight
-    'arrive-a': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
-    'arrive-b': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    'arrive-a': arrive(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    'arrive-b': arrive(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
     // over backwards in a clatter, with one bounce
     fallen: once(0.8, FALL, [
       [0, { x: 0, b: 2.5 }],
@@ -353,7 +355,8 @@ const knight: HeroRig = {
 const SPARK_ACT: Pivot = [0.828, 0.266];
 const SPARK_UP = (dur: number) => clip(dur, 'ease-out', [[0, { y: 0, s: 1.7, o: 1 }], [0.3, { y: -2.8, s: 0.6, o: 0 }], [0.7, { y: 0, s: 0, o: 0 }], [1, { y: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
 const FIRE = clip(0.38, 'ease-out', [[0, { x: 0, s: 2, o: 1 }], [0.22, { x: 0.45, s: 0.7, o: 0 }], [0.55, { x: 0, s: 0, o: 0 }], [0.8, { x: 0, s: 1.25, o: 1 }], [1, { x: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
-const BLINK = once(0.5, 'ease-out', [[0, { sx: 0.06, sy: 1.8, o: 0, b: 4 }], [0.3, { sx: 0.06, sy: 1.8, o: 1, b: 4 }], [0.6, { sx: 1.16, sy: 0.88, b: 1.8 }], [0.8, { sx: 0.97, sy: 1.04, b: 1.2 }], [1, { s: 1, o: 1, b: 1 }]]);
+/** She blinks in: a bright sliver that is already her shape, widening into her (never a bare streak of light, which read as no climber at all). */
+const BLINK = arrive(0.5, 'ease-out', [[0, { sx: 0.3, sy: 1.45, o: 0.6, b: 3.5 }], [0.15, { sx: 0.3, sy: 1.45, o: 1, b: 3.5 }], [0.5, { sx: 1.14, sy: 0.9, b: 1.8 }], [0.75, { sx: 0.97, sy: 1.04, b: 1.2 }], [1, { s: 1, o: 1, b: 1 }]]);
 /** The book snaps open at once (the bolt leaves with it), overshoots and settles back. */
 const flip = (y: number, rot: number, x: number) =>
   move(0.38, 'ease-out', [[0, { x: x * 0.4, s: 1.1, b: 2.6 }], [0.26, { x, y, rot, s: 1.24, b: 1.5, ease: SETTLE }], [0.62, { x: -x * 0.3, y: -y * 0.2, rot: -rot * 0.25, s: 0.96 }], [1, { s: 1 }]]);
@@ -589,11 +592,11 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
 /** Move `g` to the climber's box and through its walk, climb, arrival or fall, dimming `tint` as the move does. */
 function placeHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, tint: Tint) {
   g.translate(HERO_BOX.x, HERO_BOX.y);
-  // wrap: the walk and climb stretch to the phase; the rest play as written
+  // wrap: the walk and climb stretch to the phase; the arrivals run at the game speed, the fall as written
   if (l.move) {
     const c = l.rig.wrap[l.move];
     const timedMove = l.move === 'walk-out' || l.move === 'climb-up';
-    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : 1), [0.5, 0.5], HERO_BOX.size, tint);
+    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : l.speed), [0.5, 0.5], HERO_BOX.size, tint);
   }
 }
 

@@ -1430,20 +1430,20 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .crowd-one { position: absolute; }
 
 /* an enemy's name plate and shadow fade in while it makes its entrance */
-.enemy-wrap > .plate, .enemy-wrap > .shadow { animation: foePlateIn .5s ease-out both; }
+.enemy-wrap > .plate, .enemy-wrap > .shadow { animation: foePlateIn calc(.5s / var(--gs)) ease-out both; }
 .enemy-wrap.dying > .plate, .enemy-wrap.dying > .shadow { display: none; }
 @keyframes foePlateIn { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 
-/* the climber's plate and shadow follow it in: the knight strides in, the spellwright blinks in
-   (the climber's own entrance is its rig's, in render/hero.ts) */
-.hero-wrap.knight.arrive-a { animation: kStrideA .5s var(--ease-out); } .hero-wrap.knight.arrive-b { animation: kStrideB .5s var(--ease-out); }
-.hero-wrap.spellwright.arrive-a { animation: wBlinkA .5s var(--ease-out); } .hero-wrap.spellwright.arrive-b { animation: wBlinkB .5s var(--ease-out); }
+/* the climber's plate and shadow follow it in, at the game speed as the fight starts: the knight strides in,
+   the spellwright blinks in (the climber's own entrance is its rig's, in render/hero.ts) */
+.hero-wrap.knight.arrive-a { animation: kStrideA calc(.5s / var(--gs)) var(--ease-out); } .hero-wrap.knight.arrive-b { animation: kStrideB calc(.5s / var(--gs)) var(--ease-out); }
+.hero-wrap.spellwright.arrive-a { animation: wBlinkA calc(.5s / var(--gs)) var(--ease-out); } .hero-wrap.spellwright.arrive-b { animation: wBlinkB calc(.5s / var(--gs)) var(--ease-out); }
 @keyframes kStrideA { 0% { transform: translate(-180px, 0); opacity: 0; } 55% { transform: translate(10px, 0); opacity: 1; } 75% { transform: translate(6px, -10px); } 100% { transform: translate(0, 0); opacity: 1; } }
 @keyframes kStrideB { 0% { transform: translate(-180px, 0); opacity: 0; } 55% { transform: translate(10px, 0); opacity: 1; } 75% { transform: translate(6px, -10px); } 100% { transform: translate(0, 0); opacity: 1; } }
-@keyframes wBlinkA { 0% { transform: scale(.06, 1.8); opacity: 0; filter: brightness(4); } 30% { transform: scale(.06, 1.8); opacity: 1; filter: brightness(4); } 65% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
-@keyframes wBlinkB { 0% { transform: scale(.06, 1.8); opacity: 0; filter: brightness(4); } 30% { transform: scale(.06, 1.8); opacity: 1; filter: brightness(4); } 65% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
-.hero-wrap.spellwright[class*="arrive"] > .plate { animation: plateIn .5s steps(1); }
-@keyframes plateIn { 0% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes wBlinkA { 0% { transform: scale(.3, 1.45); opacity: .6; filter: brightness(3.5); } 15% { transform: scale(.3, 1.45); opacity: 1; filter: brightness(3.5); } 50% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
+@keyframes wBlinkB { 0% { transform: scale(.3, 1.45); opacity: .6; filter: brightness(3.5); } 15% { transform: scale(.3, 1.45); opacity: 1; filter: brightness(3.5); } 50% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
+.hero-wrap.spellwright[class*="arrive"] > .plate { animation: plateIn calc(.5s / var(--gs)) steps(1); }
+@keyframes plateIn { 0% { opacity: 0; } 30% { opacity: 1; } }
 /* the spellwright hovers, so its shadow breathes */
 .hero-wrap.spellwright > .shadow { animation: wShadow 2.8s ease-in-out infinite; }
 @keyframes wShadow { 0%, 100% { transform: translateX(-50%) scaleX(.9); opacity: 1; } 50% { transform: translateX(-50%) scaleX(.7); opacity: .65; } }
