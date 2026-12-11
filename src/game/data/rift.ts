@@ -40,9 +40,12 @@ export let WARP_REST = 1350;
  * the gear and the next training still take is craved like a material, a band's
  * gold (`BAND_GOLD`, the newest tower's) counting as this many bands of a
  * material. 0 and the rift never craves gold. Under the same rest as every
- * craving, so it adds fuel and never lifts the cap.
+ * craving, so it adds fuel and never lifts the cap. At 1 a whole gauge in the
+ * Needle was 27M to 37M gold and 2.8M spare filled 7% (playtest round 4: gold
+ * piled with nothing to take it); at 3 a tower's spare gold fills about as fast
+ * as its spare commons.
  */
-export let WARP_GOLD = 1;
+export let WARP_GOLD = 3;
 
 /** Most warps held at once; while every one is held, the gauge stops at full and cravings cannot be fed. */
 export let WARP_MAX = 3;

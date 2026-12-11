@@ -78,7 +78,9 @@ for the record. What the game does now:
   band is open; and the next training) and beyond what the Hunt's perks not
   yet held take, once the Hunt has shown itself or the last tower is
   cleared (`huntGold`). A band's gold (`BAND_GOLD`, the newest tower's)
-  counts as a band of a material (`WARP_GOLD`, 1; 0 turns it off). It is
+  counts as `WARP_GOLD` bands of a material (3; 0 turns it off; round 4:
+  at 1 a Needle gauge was 27M to 37M gold, and 2.8M spare filled 7%; the
+  gold tip says what the spare is worth to the gauge). It is
   not a shop: it fills the same gauge under the same rest (R6b), so the cap
   stands. Round 3 (B3): reserving every open rank whatever the materials
   held, and all gold after the last tower, left no gold spare at any bot

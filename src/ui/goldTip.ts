@@ -5,7 +5,7 @@
  * read as gold with no use (playtest round 3, B3).
  */
 
-import { GOLD, hero, huntGold, openRanksGold, spareOf } from '../game/sim';
+import { GOLD, gaugeWorth, hero, huntGold, openRanksGold, spareOf } from '../game/sim';
 import { game, showTip, tipHandlers } from '../store';
 import { fmt } from './common';
 
@@ -18,7 +18,12 @@ export function goldWaits(): string {
   const out: string[] = [];
   if (open > 0) out.push(`The gear ranks open to you take ${fmt(open)} in all, as their materials come.`);
   if (perks > 0) out.push(`The Hunt's perks still take ${fmt(perks)}.`);
-  if (spare > 0) out.push(`${fmt(spare)} is more than the ranks your materials pay for and the next training need: the rift takes it.`);
+  if (spare > 0) {
+    // What the spare is worth to the rift, so a pile reads as fuel with a size (playtest round 4: "546,667 gold for +2%").
+    const pct = Math.floor((spare * 100) / gaugeWorth(c, GOLD));
+    const worth = pct >= 1 ? `, about ${pct}% of a warp's gauge` : '';
+    out.push(`${fmt(spare)} is more than the ranks your materials pay for and the next training need: the rift takes it${worth}.`);
+  }
   return out.join(' ');
 }
 

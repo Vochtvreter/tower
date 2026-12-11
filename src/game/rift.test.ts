@@ -1,6 +1,6 @@
 import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
-import { BAND_GOLD, CRAVINGS, GEAR_LINES, PERKS, PERK_IDS, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, GEAR_LINES, PERKS, PERK_IDS, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
 import {
   GOLD,
   SAVE_VERSION,
@@ -79,7 +79,7 @@ describe('the rift', () => {
     c.gold = needs + 500;
     expect(spareOf(c, GOLD)).toBe(500);
     // Measured against the newest tower's band of gold, like a material against its band.
-    expect(gaugeWorth(c, GOLD)).toBeCloseTo((BAND_GOLD.knight[0] * 100) / WARP_BAND_FILL);
+    expect(gaugeWorth(c, GOLD)).toBeCloseTo((BAND_GOLD.knight[0] * 100) / (WARP_BAND_FILL * WARP_GOLD));
     // A huge pile is craved, and feeding it takes gold, not materials.
     c.gold = needs + BAND_GOLD.knight[0] * 10;
     for (let i = 0; i < 30 && !c.rift.cravings.some((k) => k.id === GOLD); i++) {
