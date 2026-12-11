@@ -21,6 +21,13 @@ export interface Chore {
   text: string;
   /** A few words, for the Upgrades button's tip. */
   short: string;
+  /** How many things to do it counts (levels, points, upgrades...): the Upgrades button's badge and the tabs add these up. */
+  n: number;
+}
+
+/** The things waiting in the Upgrades window, all told, or on one of its pages: what every badge counts (round 4: the button counted kinds, the tabs upgrades). */
+export function choreCount(list: Chore[], page?: UpgradesPage): number {
+  return list.reduce((n, ch) => n + (!page || ch.page === page ? ch.n : 0), 0);
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -31,15 +38,15 @@ export function chores(): Chore[] {
   const c = hero(game);
   const out: Chore[] = [];
   const levels = levelsReady(c);
-  if (levels > 0) out.push({ id: 'level', page: 'char', icon: 'star', text: levels === 1 ? `Level ${c.level + 1} to buy with your XP` : `${levels} levels to buy with your XP`, short: plural(levels, 'level', 'levels') });
+  if (levels > 0) out.push({ id: 'level', page: 'char', icon: 'star', text: levels === 1 ? `Level ${c.level + 1} to buy with your XP` : `${levels} levels to buy with your XP`, short: plural(levels, 'level', 'levels'), n: levels });
   const points = unspentPoints(c);
-  if (points > 0) out.push({ id: 'points', page: 'char', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points') });
+  if (points > 0) out.push({ id: 'points', page: 'char', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points'), n: points });
   const skill = skillPoints(c);
-  if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, 'skill point', 'skill points')} to spend`, short: plural(skill, 'skill point', 'skill points') });
-  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'A skill point to train', short: 'training' });
+  if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, 'skill point', 'skill points')} to spend`, short: plural(skill, 'skill point', 'skill points'), n: skill });
+  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'A skill point to train', short: 'training', n: 1 });
   const ready = upgradesReady(game);
-  if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades') });
+  if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades'), n: ready });
   const perks = perksReady(game);
-  if (perks > 0) out.push({ id: 'perks', page: 'hunt', icon: 'grave', text: `${plural(perks, 'perk', 'perks')} of the Hunt you can pay for`, short: plural(perks, 'perk', 'perks') });
+  if (perks > 0) out.push({ id: 'perks', page: 'hunt', icon: 'grave', text: `${plural(perks, 'perk', 'perks')} of the Hunt you can pay for`, short: plural(perks, 'perk', 'perks'), n: perks });
   return out;
 }

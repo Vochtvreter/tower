@@ -35,6 +35,8 @@ import {
   huntOpen,
   levelsReady,
   perksReady,
+  firstBossFight,
+  rankGain,
 } from '../game/sim';
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -174,6 +176,12 @@ function LiveStrip() {
       </span>
       <span class="dim">{c.name}</span>
       <Bar value={run.hp} max={max} color="#e5484d" class="upg-live-bar" />
+      {/* A tower's boss on the way to its first clear: one press closes the window to watch it (round 4 ux T6). */}
+      {firstBossFight(run) ? (
+        <button type="button" class="upg-btn small amber upg-live-watch" data-track="watch-boss" onClick={closeUpgrades}>
+          {run.enemy!.name} · watch ›
+        </button>
+      ) : null}
       {run.enemy && (
         <>
           <span class="dim upg-live-foe">{run.enemy.name}</span>
@@ -467,15 +475,15 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         <div class="upg-stage upg-stage-tall">
           <span class="upg-lbl soft upg-stagelbl">
             {c.name} · {cls.name} · Level {c.level}
+            {/* A level bought here is marked in the header row (R2 ux T13; round 4: over the portrait it hid the face). */}
+            {u.leveled && (
+              <span key={`lv${u.leveled.n}`} class="upg-levelnote" role="status">
+                {' '}· {u.leveled.count > 1 ? `+${u.leveled.count} levels!` : 'new level!'}
+              </span>
+            )}
           </span>
           <i class="upg-halo" />
           <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
-          {/* A level bought here is marked on the figure, as a gear rank is on the Gear page (R2 ux T13). */}
-          {u.leveled && (
-            <span key={`lv${u.leveled.n}`} class="upg-levelpop" role="status">
-              Level {u.leveled.to}!{u.leveled.count > 1 ? ` · +${u.leveled.count} levels` : ''}
-            </span>
-          )}
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {
@@ -536,6 +544,8 @@ function SkillWords({ text, than, cls, title, full = false }: { text: string; th
     </span>
   );
 }
+
+const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** The most words a skill's "Next" box shows before the rest goes to its tip. */
 const NEXT_WORDS = 25;
@@ -673,11 +683,19 @@ function SkillsPage({ u }: { u: UpgradesView }) {
         <div class="upg-two">
           <div class="upg-well">
             <span class="upg-lbl soft">Now · rank {rank}</span>
-            <SkillWords cls="fs18" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} />
+            <SkillWords cls="fs18 upg-clamp3" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} />
           </div>
           <div class="upg-well upg-next">
             <span class="upg-lbl">{rank >= SKILL_MAX_RANK ? `Rank ${SKILL_MAX_RANK} is the highest` : `Next · rank ${rank + 1}`}</span>
-            {rank < SKILL_MAX_RANK && <SkillWords cls="fs18 hi" title={`${skill.name}, rank ${rank + 1}`} text={skillText(c, id, stats, heft, rank + 1)} than={skillText(c, id, stats, heft)} />}
+            {/* What the rank changes, short and whole (round 4: cut at 25 words mid-sentence); the next rank's words in full in its tip. */}
+            {rank < SKILL_MAX_RANK &&
+              (rankGain(c, id, stats, heft) ? (
+                <span class="fs18 hi" {...tipProps(`${skill.name}, rank ${rank + 1}`, skillText(c, id, stats, heft, rank + 1))}>
+                  {upFirst(rankGain(c, id, stats, heft))}.
+                </span>
+              ) : (
+                <SkillWords cls="fs18 hi" title={`${skill.name}, rank ${rank + 1}`} text={skillText(c, id, stats, heft, rank + 1)} than={skillText(c, id, stats, heft)} />
+              ))}
           </div>
         </div>
         <span class="upg-lbl soft">Alterations · change how {skill.name} works</span>

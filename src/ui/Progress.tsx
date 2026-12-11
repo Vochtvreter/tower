@@ -14,6 +14,7 @@ import type { ProgressMetric } from '../store';
 import { Keep } from './Hold';
 import { brokenPath, rollingAverages } from './averages';
 import { clock, fmt } from './common';
+import { reachText } from './ForecastView';
 
 /*
  * The panel's account of how the climbs are going: the last climbs of this
@@ -122,7 +123,9 @@ function tilesFor(towerId: string, all: ClimbRecord[], allBefore: ClimbRecord[],
   const compared = before.length >= Math.min(shown.length, 5) && shown.length > 0 ? ` The arrow compares them with the ${before.length} climbs before.` : '';
   const beaten = floorsBeaten(game, towerId);
   const none = shown.length === 0;
-  return [
+  // With no climbs, a tip says so rather than "how far the last 0 climbs got" (round 4, Ada).
+  const tiles = (list: Tile[]) => (none ? list.map((t) => (t.label === 'Best' ? t : { ...t, tip: [t.tip[0], 'No climbs here yet: it fills in as you climb.'] as [string, string] })) : list);
+  return tiles([
     {
       metric: 'floor',
       value: none ? '–' : floorText(towerId, avg('floor', shown)),
@@ -150,7 +153,7 @@ function tilesFor(towerId: string, all: ClimbRecord[], allBefore: ClimbRecord[],
       diff: diff('xp', (d) => fmt(d), 0.5),
       tip: ['XP per minute', `Experience the ${windowText} earned per minute of game time (as at 1x, whatever the speed), with the wait at the gate counted in.${compared}`],
     },
-  ];
+  ]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -339,7 +342,25 @@ function ChartBox(props: Omit<ChartProps, 'width' | 'height'> & { empty: boolean
   return (
     <div class="pc-box" ref={box}>
       {size && size.h > 40 && <Chart {...props} width={size.w} height={size.h} />}
-      {props.empty && <div class="pc-empty">Your climbs show up here as you make them.</div>}
+      {props.empty && <EmptyNote towerId={props.towerId} forecast={props.forecast} />}
+    </div>
+  );
+}
+
+/**
+ * A tower with no climbs yet (round 4 ux T8: an empty chart at every new tower): where the next climb should end,
+ * and how the tower before went, over the empty plot.
+ */
+function EmptyNote({ towerId, forecast }: { towerId: string; forecast: Forecast | null }) {
+  const c = hero(game);
+  const before = TOWER_ORDER[TOWER_ORDER.indexOf(towerId) - 1];
+  const past = before ? climbsOf(game.save, c.classId, before) : [];
+  const first = past.find((r) => r.outcome === 'cleared');
+  return (
+    <div class="pc-empty">
+      {forecast && <div class="pc-empty-next">Next climb: {reachText(forecast)}</div>}
+      {first && <div>{TOWERS[before].name} fell on climb {first.n}.</div>}
+      <div>Your climbs show up here as you make them.</div>
     </div>
   );
 }
@@ -403,7 +424,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
       {all.length > 0 && <div class="pc-legend" aria-hidden="true">
         <span><i class="climb" />A climb</span>
         <span><i class="best" />New best</span>
-        <span><i class="avg" />Average of {AVERAGE_OF}</span>
+        <span><i class="avg" />Average of {Math.min(AVERAGE_OF, all.length)}</span>
         {metric === 'floor' && <span><i class="line" />Best</span>}
         <span><i class="next" />Forecast</span>
         <span><i class="lv" />Level up</span>

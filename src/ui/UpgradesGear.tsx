@@ -186,7 +186,9 @@ function raise(c: Character, piece: Piece) {
     const u = ui.upgrades;
     if (!u) return;
     const name = `${lookName(c.classId, piece, tier)} ${pieceDef(c, piece).short}`;
-    u.lastBuy = { piece, n: (u.lastBuy?.n ?? 0) + 1, text: `Ranks up to ${rankCap(tier)} open`, look: name };
+    // The last tier wears the last look (round 4: "New look" over a figure that had not changed): it says what it gives instead.
+    const same = tierLook(c.classId, piece, tier) === tierLook(c.classId, piece, tier - 1);
+    u.lastBuy = { piece, n: (u.lastBuy?.n ?? 0) + 1, text: `Ranks up to ${rankCap(tier)} open`, look: same ? '' : name, same: same ? `${name} · +${Math.round(TIER_BONUS * 100)}% to all its ranks` : undefined };
     delete u.peek[piece];
   });
 }
@@ -252,9 +254,9 @@ function GearFigure({ c, looks, k, label, u, piece }: { c: Character; looks: Rec
           {last.text}
         </span>
       )}
-      {last?.look && (
+      {(last?.look || last?.same) && (
         <span key={`l${last.n}`} class="upg-newlook">
-          New look · {last.look}
+          {last.look ? `New look · ${last.look}` : last.same}
         </span>
       )}
     </div>
@@ -479,10 +481,15 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   <span class="dim fs18">{now.label}</span>
                 </span>
                 <span class="ml-auto row upg-gap10">
-                  {rare && next && <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />}
                   {capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}
                 </span>
               </div>
+              {/* On a line of its own: in the value's row it squeezed "+30% → +31.3%" into four lines (round 4, Ada). */}
+              {rare && next && (
+                <div class="row upg-gochip-row">
+                  <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
+                </div>
+              )}
               <div class="row upg-gap3">
                 {Array.from({ length: to - from }, (_, i) => (
                   <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />

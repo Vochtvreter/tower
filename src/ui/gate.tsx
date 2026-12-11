@@ -11,6 +11,7 @@ import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
 import { chores } from './chores';
+import { forecastFor } from '../forecasting';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
@@ -140,7 +141,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
       aria-pressed={on}
       data-track="hunt"
       onClick={toggleHunt}
-      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Upgrades, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `For the final boss at the Needle's summit: the Hunt's perks act only against the tainted and that boss. Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Upgrades, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
     >
       <Sprite name="grave" size={short ? 14 : 18} />
       {on ? 'Hunting' : 'Hunt'}
@@ -213,9 +214,15 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
   // Pieces still waiting on this boss's drop for their next tier (R2-B3): leaving now sends the climber on short.
   const waits = bossWaits(hero(game), id);
   const boss = ENEMIES[TOWERS[id].boss]?.name ?? 'its boss';
+  // Honest about how often the climbs win (round 4: Nora's "Stay · farm" ended 41 climbs at the top floor).
+  const f = forecastFor(null);
+  const wins = f && f.towerId === id ? f.clears / f.climbs : null;
+  const often = wins !== null && wins < 0.5 ? ` Your climbs beat ${boss} about ${Math.round(wins * 100)}% of the time; each win drops one.` : '';
   const stayTip = waits.waiting
-    ? `Puts this away. Auto-climb goes on climbing this tower and beating ${boss}: each fall drops what raises one more piece.`
+    ? `Puts this away. Auto-climb goes on climbing this tower to beat ${boss}: each win drops what raises one more piece.${often}`
     : 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.';
+  // The pieces in words that add up (round 4: "2 pieces still wait (0 of 3 raised)" left the drop in hand out).
+  const inHand = waits.pieces - waits.raised - waits.waiting;
   // Stay and Travel weigh the same (playtest round 3: a bright Stay was clicked meaning to travel); while pieces wait,
   // Stay says what staying is for.
   const stay = (
@@ -225,16 +232,19 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
   );
   // Mid-climb, travelling asks first: the climb ends where it stands (`travel`).
   const asking = next && ui.confirmTravel === next && !ui.confirmFrom;
+  const r = game.run?.result;
+  const fell = r && r.outcome === 'cleared' && r.towerId === id && r.hpLeft !== undefined ? `${boss} fell on climb ${r.runNumber} with ${Math.round(r.hpLeft * 100)}% of your health left.` : '';
   return (
     <div class={`clear-news ${small ? 'small' : ''} ${panel ? 'in-panel' : ''}`} role="status">
       <span class="clear-news-line">
         {/* The room's gate names the tower just above. */}
         <b>{small ? 'Cleared.' : panel ? `${TOWERS[id].name} cleared!` : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
       </span>
+      {/* The moment itself, when it is the last climb (round 4 ux T6). */}
+      {fell && <span class="clear-news-how">{fell}</span>}
       {waits.waiting > 0 && (
-        <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it.`)}>
-          {waits.waiting} piece{waits.waiting === 1 ? '' : 's'} still wait{waits.waiting === 1 ? 's' : ''} on {boss}
-          {small ? '' : ` (${waits.raised} of ${waits.pieces} raised)`}
+        <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it${inHand > 0 ? `, ${inHand} more can be with the drops in hand` : ''}, and ${waits.waiting} wait${waits.waiting === 1 ? 's' : ''} on more wins.`)}>
+          {small ? `${waits.waiting} more from ${boss}` : `Raised ${waits.raised} of ${waits.pieces}${inHand > 0 ? ` · ${inHand} drop${inHand === 1 ? '' : 's'} in hand` : ''} · ${waits.waiting} more from ${boss}`}
         </span>
       )}
       {asking ? (

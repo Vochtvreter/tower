@@ -955,7 +955,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
       <div class="med-answer" style={css({ left: Math.round((width - listW) / 2), top, width: listW, height: height - 16 - top })}>
         <div class="med-top">
           <span class="med-head-small">{view === 'list' ? head : kept ? `${view === 'path' ? 'Your path' : 'The tree'} · ${minutesAgo(kept.at)} · ${goalName}` : head}</span>
-          <span class="med-where">
+          <span class="med-where" {...(inDepth(goal) ? {} : tipProps(goal === 'xp' ? 'XP a minute' : 'Gold a minute', 'A minute of game time, as at 1x, the wait at the gate counted: the forecast in the corner says it per real minute at the speed you play.'))}>
             {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {/* The corner's words for the same climbs (round 4: "now Clear 35%" read against the corner's "Clears 80%"). */}
             {goal === 'depth' ? `now ${reachText(answer.start)}` : inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
           </span>

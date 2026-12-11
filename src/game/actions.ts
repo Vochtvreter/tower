@@ -4,7 +4,7 @@
  * applying a whole build. Each returns what stopped it, if anything.
  */
 
-import { POINTS_PER_LEVEL, pointsText, xpToNext, trainCost } from './data';
+import { POINTS_PER_LEVEL, xpToNext, trainCost } from './data';
 import type { Build, ClassId, Game, PointId } from './types';
 import { POINT_IDS } from './types';
 import { learnProblem, rankOf, skillRankProblem, tidySkills, trainProblem } from './skills';
@@ -29,7 +29,8 @@ export function levelUp(g: Game): string | null {
     if (run.phase === 'gate') run.hp = statsAt(g).maxHp;
     else if (run.phase !== 'dead') run.hp += statsAt(g).maxHp - before;
     run.leveledAt = run.time;
-    pushLog(run, `Level ${c.level}! ${pointsText(POINTS_PER_LEVEL)} to spend.`, 'good');
+    // The level alone: the points waiting are the chores' to say, and a line written once went stale (round 4).
+    pushLog(run, `Level ${c.level}!`, 'good');
   }
   return null;
 }

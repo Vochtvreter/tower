@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BAND_GOLD,
+  ENEMIES,
+  pluralName,
   BAND_SIZE,
   CLASSES,
   CLASS_IDS,
@@ -259,5 +261,11 @@ describe('gear', () => {
         }
       }
     }
+  });
+});
+
+describe('every enemy', () => {
+  it('has a name for many that reads as English (round 4: "Chained Mummys")', () => {
+    for (const def of Object.values(ENEMIES)) expect(pluralName(def), def.id).not.toMatch(/[^aeiou]ys$/);
   });
 });

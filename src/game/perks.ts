@@ -5,7 +5,7 @@
  * combat only and never touch `heroStats`.
  */
 
-import { ENEMIES, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
+import { ENEMIES, pluralName, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
 import type { EnemyType, PerkId } from './data';
 import type { Character, Enemy, Game } from './types';
 import { hero } from './character';
@@ -86,7 +86,7 @@ export function trophySource(type: string): string {
   const home = trophyHome(type);
   const def = ENEMIES[type];
   if (!home || !def) return '';
-  return def.boss ? `a tainted ${def.name.replace(/^The /, '')} at the top of ${TOWERS[home.towerId].name}` : `tainted ${def.name}s in ${TOWERS[home.towerId].name}`;
+  return def.boss ? `a tainted ${def.name.replace(/^The /, '')} at the top of ${TOWERS[home.towerId].name}` : `tainted ${pluralName(def)} in ${TOWERS[home.towerId].name}`;
 }
 
 /**

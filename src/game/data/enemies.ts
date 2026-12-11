@@ -8,9 +8,16 @@ import { HIT_SIZE } from './classes';
 import { TOWER_TUNE, floorDepth, type TowerDef } from './towers';
 import type { ScalarDial } from './dials';
 
+/** An enemy's name for many. */
+export function pluralName(def: Pick<EnemyDef, 'name' | 'plural'>): string {
+  return def.plural ?? `${def.name}s`;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
+  /** The name for many, where adding an "s" is wrong ("Chained Mummies": round 4). */
+  plural?: string;
   hp: number;
   power: number;
   interval: number;
@@ -35,12 +42,12 @@ const ENEMY_DEFS = {
   matriarch: { id: 'matriarch', name: 'The Fang Matriarch', hp: 3.4, power: 1.15, interval: 2.0, armor: [60, 0], xp: 14, boss: true, venom: true },
 
   crab: { id: 'crab', name: 'Brine Crab', hp: 1.3, power: 0.9, interval: 1.9, armor: [60, 10], xp: 1.4 },
-  jelly: { id: 'jelly', name: 'Storm Jelly', hp: 0.7, power: 0.6, interval: 0.9, armor: [0, 0], xp: 1.1, venom: true },
+  jelly: { id: 'jelly', name: 'Storm Jelly', plural: 'Storm Jellies', hp: 0.7, power: 0.6, interval: 0.9, armor: [0, 0], xp: 1.1, venom: true },
   drowned: { id: 'drowned', name: 'Drowned Sailor', hp: 1.5, power: 1.2, interval: 2.3, armor: [0, 0], xp: 1.6 },
   keeper: { id: 'keeper', name: 'The Lamp Keeper', hp: 2.3, power: 0.85, interval: 2.2, armor: [60, 0], xp: 14, boss: true },
 
   scarab: { id: 'scarab', name: 'Gilded Scarab', hp: 0.9, power: 0.75, interval: 1.1, armor: [40, 10], xp: 1.3 },
-  mummy: { id: 'mummy', name: 'Chained Mummy', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
+  mummy: { id: 'mummy', name: 'Chained Mummy', plural: 'Chained Mummies', hp: 1.8, power: 1.2, interval: 2.2, armor: [10, 3], xp: 1.7 },
   priest: { id: 'priest', name: 'Sun Priest', hp: 0.75, power: 1.45, interval: 1.8, armor: [0, 0], xp: 1.6 },
   king: { id: 'king', name: 'The Hanged King', hp: 2.6, power: 1.3, interval: 2.1, armor: [60, 0], xp: 14, boss: true },
 
