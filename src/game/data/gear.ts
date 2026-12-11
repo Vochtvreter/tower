@@ -93,13 +93,19 @@ export interface LineDef {
 
 /** Speed and the skill lines are worth this much more than their plain size, so the materials for them buy something that counts. */
 const SWIFT_WORTH = 1.75;
+/**
+ * The speed lines are worth this much: at `SWIFT_WORTH` a whole speed line was about a tenth of the climber's
+ * speed and a rank +0.01 for up to 200k gold, a third of a power line's worth (balance B3). Now a speed line is
+ * worth a half to three quarters of the power line on its piece.
+ */
+const SPEED_WORTH = 2.8;
 /** Each class's seven lines over its three pieces. */
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   // The knight's damage is in his blade (Edge) and his shield and mending are modest, for the same reason his
   // armor grows slowly (`CLASSES`): he should be worn down by a floor's fights, not only timed out by its boss.
   knight: [
     { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 } },
-    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
+    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SPEED_WORTH } },
     { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
     { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 } },
     { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
@@ -108,7 +114,7 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   ],
   spellwright: [
     { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
-    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SWIFT_WORTH } },
+    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SPEED_WORTH } },
     { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
     { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'roomWard', value: 0.03 * SWIFT_WORTH } },
     { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
@@ -136,20 +142,27 @@ export let BAND_SHARE = 0.9;
  * pay for it (`rankCost`), so the band costs what it would without.
  */
 export let FIRST_RANK_PRICE = 0.25;
-/** Gear before the first rank's band is done starts from this share of the first band's top. */
-export let BAND_START = 0.6;
+/**
+ * Gear before the first rank's band is done starts from this share of the first band's top. At 0.6 rank 1
+ * was two thirds of the band's top and rank 2 added a tenth of that for five times the price, which read as
+ * a scam (balance B3); at this rank 1 is about 43% of the top and each later rank adds a little more.
+ */
+export let BAND_START = 0.35;
 /** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
 export let BAND_SIZE_SOFT = 1.4;
 /**
  * The top of each tower's band for the big stats, per class, as a multiple of
  * `TIER_SCALE`. Set so the two classes keep pace tower by tower
  * (docs/material-rework.md): they kill at very different rates. Each band
- * must still end above the one before it (size x tier), or gear would shrink
- * as it ranks up (a test checks).
+ * must end at least `BAND_GROWTH_MIN` times the one before it (size x tier):
+ * the Knight's Beacon band grew 1.37x and the Spellwright's Ziggurat band
+ * 1.25x, so their ranks were a few points each and levels carried those
+ * towers (balance B3; a test checks).
  */
+export const BAND_GROWTH_MIN = 1.4;
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.9, 2.15, 2.33, 2.95],
-  spellwright: [2.5, 2.3, 3.85, 2.6, 3.78],
+  knight: [2.73, 2.9, 2.35, 2.5, 2.85],
+  spellwright: [2.5, 2.3, 3.7, 2.88, 4.0],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from

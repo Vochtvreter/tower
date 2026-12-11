@@ -69,8 +69,9 @@ you shop.
   these towers, each costing more than the last. A level gives the class's
   growth in every stat (a little more every level; the Knight grows more
   health and armor, the Spellwright more power and speed) and one stat point.
-  A point adds 2% to its stat's whole total, growth and gear included, so
-  the points lean a build without making or breaking it. Points can be moved
+  A point adds 5% to its stat's whole total, growth and gear included, so
+  where the points go is a real choice, though an even split never ruins a
+  climber. Points can be moved
   around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.

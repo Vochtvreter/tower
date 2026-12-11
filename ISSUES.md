@@ -85,14 +85,15 @@ that leaves open:
   entries below: quiet stretches in the last three towers, levels carrying
   the middle towers, lumps on some seeds, an even split close to the best,
   and Ward Page's ranks.
-- A stat point is worth little. At 2% of a stat, where the points go moves a
-  forecast by about a room in most places (dump sweeps on one journey a
-  class: every split within 1.5 rooms of even outside the Ziggurat, where the
-  Weighing makes a lean worth 2 to 6 rooms). The rule that an even split must
-  beat every all-in lean no longer fits points this small and now fails only
-  when one stat wins that way at most of a class's checkpoints
-  (`RULES.dumpShare`). Whether 2% is enough for a point to feel like a reward
-  is the owner's call once it can be played.
+- A stat point is 5% of its stat now (`POINT_SHARE`, was 2%; balance B5,
+  2026-12-11, after the first playtest found 2% too small to feel), with
+  the level growth's curve cut to match (`GROWTH_CURVE` 0.006, was 0.032),
+  so the towers keep their lengths. The best split now beats even by 1.8
+  to 2.3 rooms in the Beacon (was 0.8 to 1.5) and by up to 6 in the
+  Ziggurat for the Knight, and a sixth in
+  wisdom or luck is their best share (was a fifth to a third). Elsewhere
+  an even split is still within a room of the best: see "An even split of
+  stat points is always close to the best one".
 - Skills no longer grow with the points' lean (`skillLean` in `stats.ts`
   gives every build what an even one had). With a point at 2%, putting every
   point in armor cost the Knight almost nothing and tripled Bulwark: it
@@ -192,6 +193,18 @@ changing `ORDER`. The Knight's Ziggurat was settled that way on 2026-12-09
 longer runs (see the first entry).
 
 ## Where each resource runs short, and where it still piles up
+
+2026-12-11, after balance B3, B5 and B8 (`npm run balance`, 12 seeds,
+medians): gold spent of what each tower paid, Knight 64%, 100%, 77%, 95%,
+99%; Spellwright 66%, 103%, 87%, 94%, 99%. Held at each tower's end:
+Knight 22k, 25k, 205k, 447k, 578k; Spellwright 27k, 21k, 158k, 501k,
+705k. The bot holds about twice what it did at the end of the last three
+towers (bigger late bands buy more per gold, the band prices are as they
+were), still a few percent of what those towers pay. A tower left behind
+now pays 40% of the newest tower's XP and gold rate (`BEHIND_PAY`), so a
+player who farms an old tower for materials earns less gold there; the
+bot never does. Next band owned on leaving the Fangs is 18% to 20% (line
+25%; was 14% to 15%).
 
 2026-12-10: gold no longer piles up in the last two towers. `BAND_GOLD`
 for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
@@ -650,6 +663,24 @@ not measured yet. Levers: `BAND_SIZE` up with enemies to match, and the
 growth a level gives down (not more levels: the owner wants them as often
 as they come now).
 
+2026-12-11 (balance B3, B5): the bands grow at least 1.4x a tower
+(`BAND_GROWTH_MIN`; the Knight's Beacon band was 1.37x, the Spellwright's
+Ziggurat 1.25x), the first rank is 43% of the first band's top (was 66%),
+the speed lines are worth 1.6 times what they were, and a level's growth
+curve is flatter. Levels and gear share, `npm run balance` 12 seeds, before
+and after:
+
+| Class | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| Knight, before | 56%, 30% | 70%, 16% | 83%, 27% | 74%, 37% | 40%, 37% |
+| Knight, after | 52%, 32% | 71%, 38% | 79%, 47% | 64%, 50% | 44%, 47% |
+| Spellwright, before | 69%, 26% | 81%, 26% | 76%, 42% | 84%, 20% | 59%, 52% |
+| Spellwright, after | 68%, 27% | 76%, 21% | 68%, 56% | 73%, 38% | 43%, 63% |
+
+Six warnings where there were seven; gear's share rose most where the
+bands were flat. Levels still carry the Fangs for both classes (the Fangs'
+band was left alone, as the Spire's first minutes hang on it).
+
 ## The Needle's echoes lift every build more than they reshape it
 
 2026-12-09: echoes are at full strength now (`ECHO_SHARE` 1, was 0.5) and
@@ -834,3 +865,29 @@ torch), and the last hits of a boss fight float on under "Tower cleared!"
 until the climber walks out. Both are readable; if players still find it
 busy, fade the floats when the victory banner shows, or give the banner a
 backing.
+
+## A climber who leaves a tower short of a tier can stand at the Needle's top for days
+
+Found 2026-12-11 with `node scripts/calendar.cjs` after balance B5 (a
+stat point 5%, a flatter level-growth curve). The casual Spellwright on
+seed 15838 left the Ziggurat with one piece a tier short (the calendar's
+farm stops after `FARM_SECONDS`, four game hours, and her Ziggurat band
+was not bought out by then), so that piece's Needle band never opened.
+She then stood at the Needle's floor 12 at the level cap for 400 game
+hours (12 real days, where the other seed took 4). Before B5 the extra
+levels' growth carried her through; now levels carry less (as meant), and
+the missing tier's Crown Shards come only from the Ziggurat's boss, which
+the calendar's player never goes back for. A real player would see the
+tier waiting on the Gear page, but nothing says "go back to the Ziggurat
+for it". Fix: the calendar (and the bot) should go back for a missing
+tier, and the Gear page should name the tower whose boss it waits on.
+The other players' days to clear are as before (docs/specs/pacing.md).
+
+## The Knight's Ziggurat boss farm runs past its hour
+
+2026-12-11, `npm run balance` after balance B3/B5: the Knight's boss farm
+after the Ziggurat's clear takes 61 game minutes on a typical seed (line
+60; it was 43). His Ziggurat band is bigger (`BAND_SIZE` 2.5, was 2.33)
+and the tower's enemies lighter (`hp` 1.08), so the clear comes earlier in
+his band and more of it is left to buy before every piece can tier.
+

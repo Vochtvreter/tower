@@ -424,9 +424,9 @@ export interface TowerTune {
  */
 const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   crooked: { hp: 1.75, power: 1.55, rise: -0.2, open: 3 },
-  fangs: { hp: 0.85 },
-  beacon: { hp: 2.3, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 3 },
-  ziggurat: { hp: 1.17, power: 0.95, xp: 0.65 },
+  fangs: { hp: 0.81 },
+  beacon: { hp: 2.19, power: 1.12, xp: 0.78, elite: 0.72, rise: -0.11, open: 3 },
+  ziggurat: { hp: 1.08, power: 0.95, xp: 0.65 },
   needle: { hp: 1.61, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(

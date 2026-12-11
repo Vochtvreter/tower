@@ -4,6 +4,7 @@ import {
   ASCEND_RANKS,
   ASCEND_STEP,
   CAP_RARES,
+  BAND_GROWTH_MIN,
   BAND_SIZE,
   BAND_SIZE_SOFT,
   BAND_START,
@@ -449,6 +450,11 @@ describe('gear', () => {
         expect(scaleAt(classId, bandTop(k), true)).toBeCloseTo(BAND_SIZE_SOFT * TIER_SCALE_SOFT[k - 1]);
       }
       expect(scaleAt(classId, 1, false)).toBeGreaterThan(BAND_START * BAND_SIZE[classId][0]);
+      // Every band grows enough over the one before for its ranks to count (balance B3).
+      for (let k = 2; k <= TOWER_ORDER.length; k++) expect(scaleAt(classId, bandTop(k), false) / scaleAt(classId, bandTop(k - 1), false)).toBeGreaterThanOrEqual(BAND_GROWTH_MIN);
+      // Rank 1 is under half of its band's top, and each rank of the first band adds more than the one before.
+      expect(scaleAt(classId, 1, false) / scaleAt(classId, bandTop(1), false)).toBeLessThan(0.5);
+      for (let r = 2; r <= bandTop(1); r++) expect(scaleAt(classId, r, false) - scaleAt(classId, r - 1, false)).toBeGreaterThan(r === 2 ? 0 : scaleAt(classId, r - 1, false) - scaleAt(classId, r - 2, false));
       // Past the last band every rank adds the same small step.
       expect(scaleAt(classId, top + 3, false) / scaleAt(classId, top + 2, false)).toBeCloseTo(1 + ASCEND_STEP);
       const c = hero(atGate(classId));

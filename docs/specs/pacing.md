@@ -735,3 +735,42 @@ with S2, not after it.
 
   The open-tab players get their half day back (casual 4.0 days, evening
   7.5 to 8.0, engaged 1.6 to 2.2); the others are unchanged.
+- 2026-12-11: playtest round 1, balance and economy (balance B3, B4, B5,
+  B8). Gear ranks: the first rank is 43% of the first band's top (was 66%:
+  rank 2 then added a tenth of rank 1 for five times its price), every band
+  ends at least 1.4 times the one before (`BAND_GROWTH_MIN`; `BAND_SIZE`
+  Knight 2.73, 2.9, 2.35, 2.5, 2.85, Spellwright 2.5, 2.3, 3.7, 2.88, 4.0),
+  and the speed lines are worth 1.6 times what they were (`SPEED_WORTH`).
+  A stat point is 5% of its stat (was 2%), and the level growth's curve is
+  0.006 (was 0.032), so the towers keep their lengths; the Fangs', the
+  Beacon's and the Ziggurat's enemies have a little less health (`hp`
+  0.81, 2.19, 1.08). A tower left behind pays 40% of the newest tower's rate
+  (`BEHIND_PAY`, `towerPay`), which the bot never meets. Game hours by
+  tower, `node scripts/tune.cjs run --seeds 48`, medians:
+
+  | Class | Before | After |
+  | --- | --- | --- |
+  | Knight | 1.76 / 3.35 / 4.73 / 9.62 / 15.82 (35.3 h) | 1.81 / 3.28 / 4.76 / 9.85 / 15.29 (35.0 h) |
+  | Spellwright | 1.87 / 2.78 / 5.13 / 9.83 / 14.62 (34.2 h) | 1.79 / 2.83 / 5.36 / 9.38 / 14.45 (33.8 h) |
+
+  Days to clear I / II / III / IV / V, `node scripts/calendar.cjs` (2 seeds
+  a class, rift fed), against the entry above:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.1 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 |
+  | engaged | spellwright | 0.2 / 0.5 / 0.5 / 1.4 / 1.6 | 0.2 / 0.5 / 0.6 / 1.4 / 2.0 |
+  | casual | knight | 0.5 / 1.5 / 1.5 / 3.0 / 4.0 | 0.5 / 1.5 / 2.0 / 3.0 / 4.0 |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 3.0 / 4.0 | 0.5 / 1.3 / 1.8 / 2.8 / 12.0 |
+  | evening | knight | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 5.0 / 8.0 | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 |
+  | sitdown | knight | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 | 0.0 / 2.0 / 2.0 / 4.0 / 6.5 |
+  | sitdown | spellwright | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 | 0.0 / 1.5 / 3.0 / 4.5 / 7.0 |
+
+  The casual Spellwright's 12 days are one seed that left the Ziggurat a
+  tier short and then stood at the Needle's top at the level cap: levels
+  no longer carry a climber past a missing tier, and the calendar's player
+  never goes back for it (`ISSUES.md`). The rest moves by half a day either
+  way, as two seeds do.

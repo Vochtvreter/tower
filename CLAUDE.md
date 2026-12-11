@@ -247,7 +247,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   way up; its prices rise evenly to `BAND_RISE` times the first rank's.
   `scaleAt` says how big a line is at a rank (`BAND_SIZE` per class,
   `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
-  `ASCEND_BAND`).
+  `ASCEND_BAND`). Every band ends at least `BAND_GROWTH_MIN` times the one
+  before (a test checks): a flat band's ranks were a few points each and
+  levels carried its tower. The first rank starts from `BAND_START` of the
+  first band's top, low enough that rank 2 is not a let-down after it.
   Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
   the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
   look): a piece's lines stop at the top of its tier's band (`rankCap`,

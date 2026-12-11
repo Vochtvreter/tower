@@ -77,6 +77,33 @@ A third and 25% is the line.)
   power or all speed; the bot's alone flattered the dump in the Knight's
   Ziggurat, where the Weighing turns his lean against him).
 
+## Measured again with a point at 5% (2026-12-11, `npm run balance`, seed 0)
+
+`POINT_SHARE` went from 2% to 5% (balance B5: a fighting point was too
+small next to a boon point), with the level growth's curve cut to keep the
+towers' lengths. A fighting point given up now costs more, so the boons'
+best share fell: each against none, the goal a minute (none, a sixth, a
+third, every point):
+
+| Class | Checkpoint | Wisdom | Luck |
+| --- | --- | --- | --- |
+| Knight | Spire F8 | +20%, +10% (a third) | +19%, +11% |
+| Knight | Fangs F12 | +12%, +14%, −18% | +12%, +11%, −6% |
+| Knight | Beacon F12 | +7%, +6%, −27% | +5%, +4%, −30% |
+| Knight | Ziggurat F12 | +11%, +5%, −27% | +7%, +2%, −28% |
+| Knight | Needle F12 | +10%, +6%, −39% | +7%, +4%, −41% |
+| Spellwright | Spire F8 | +23%, +12% (a third) | +21%, +12% |
+| Spellwright | Fangs F12 | +5%, −5%, −28% | +6%, −4%, −19% |
+| Spellwright | Beacon F12 | +9%, +5%, −28% | +5%, +1%, −30% |
+| Spellwright | Ziggurat F12 | +7%, −1%, −46% | +2%, −5%, −47% |
+| Spellwright | Needle F12 | +10%, +6%, −41% | +7%, +1%, −43% |
+
+A sixth is the best share at most checkpoints past the Spire (a third only
+in the Knight's Fangs; it was a fifth to a third), and a dump loses up to
+47% (at best +6%, the Spellwright's luck at the Fangs' F8, still behind a
+sixth): `sweepBoons` passes. Before, at 2%, "one wisdom and one luck and the
+rest anywhere" was near the best everywhere; now the rest matters too.
+
 ## Measured in the game (2026-12-07, `npm run balance`, seed 0)
 
 Each against none, the goal a minute:

@@ -90,9 +90,9 @@ export const CLASS_IDS = Object.keys(CLASSES) as ClassId[];
  */
 export let POINTS_PER_LEVEL = 1;
 /** A spent stat point adds this share to its stat's whole total, growth and gear included. */
-export let POINT_SHARE = 0.02;
+export let POINT_SHARE = 0.05;
 /** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
-export let GROWTH_CURVE = 0.032;
+export let GROWTH_CURVE = 0.006;
 /** No climber passes this level in these towers; experience past it is kept for other uses. */
 export let LEVEL_CAP = 35;
 
