@@ -398,3 +398,10 @@ still pass.
 - 2026-12-11 (playtest round 2, R2-B4): a hunt left alone with the game
   closed brings its trophies home (`payAbsence`), as one left open does;
   it paid none before. `scripts/hunt.cjs` plays live and does not move.
+- 2026-12-11 (playtest round 3): with the Echo sounding behind Bulwark
+  (final-boss.md's log), the Knight needs Stillness again and the boss
+  falls when it comes. `node scripts/hunt.cjs`, seed 1: Knight 19.8 h
+  (17.6 before the fix, when he won without Stillness), phases at 2.0, 4.1,
+  7.8 and 13.4 h; Spellwright 20.9 h, phases at 0.0, 4.4, 7.9, 12.2 h.
+  Something new every 12 / 11 minutes at the median, nine in ten under 25
+  / 31, longest 34 / 69.

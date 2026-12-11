@@ -170,7 +170,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `RiftTally`, `BotResult`, `HuntEvent`, `HuntResult`
 - **character.ts** (108 lines): The climber: who is playing, and the XP and points of a level.
   - Exports: `hero`, `charOf`, `xpEarned`, `levelProblem`, `levelsReady`, `pointsOwned`, `unspentPoints`, `boonCurve`, `boonAt`, `boonOf`, `newCharacter`, `newRift`, `riftSeed`
-- **combat.ts** (501 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
+- **combat.ts** (502 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
   - Exports: `heroDeals`, `addBurn`, `seaMends`, `tickEnemy`, `stunFor`, `openWound`, `chill`, `lastStand`, `sealCloses`, `echoBlow`, `enemyHits`, `tickPoison`, `echoLater`
 - **data.ts** (39 lines): The game's content and tuning numbers, one module a kind under `data/` (classes and stats, skills, gear, enemies, tower rules, towers, the rift, time away, the Hunt's perks, the final boss), passed on from here so the rest of the game imports them from one place.
   - Exports: `SCALAR_DIALS`, `retuned`, `tuningChanges`

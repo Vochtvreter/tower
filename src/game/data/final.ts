@@ -57,8 +57,8 @@ export let FINAL_ECHO = 0.02;
 
 /**
  * Share of the climber's damage that bites in a later phase without its keystone: the thing draws on a tower's
- * power the climber has no answer to. Venom's is a little weaker and the Echo's stronger: the last rung is the one
- * that must not be forced. Not a dial: it is part of the phases' table (`final.phase.<id>.guard`).
+ * power the climber has no answer to. Venom's and the Echo's are stronger: a Knight with the whole tree outlasted
+ * the poison, and the last rung is the one that must not be forced (playtest round 3). Not a dial: it is part of the phases' table (`final.phase.<id>.guard`).
  */
 const FINAL_GUARD = 0.12;
 
@@ -79,10 +79,10 @@ export interface FinalPhase {
 /** The five phases, first to last. Each lasts an even share of the boss's health. */
 export const FINAL_PHASES: FinalPhase[] = [
   { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, heavy blows. Each toll stuns you and shakes you harder than the last, shield or no shield.', keystone: 'unshaken', guard: 1 },
-  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, and your blows barely bite.', keystone: 'clean', guard: 0.15, rule: 'stacking' },
+  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, and your blows barely bite.', keystone: 'clean', guard: 0.1, rule: 'stacking' },
   { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows barely bite.', keystone: 'rending', guard: FINAL_GUARD, rule: 'mending' },
   { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows barely bite, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, rule: 'weighing' },
-  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows barely bite.', keystone: 'stillness', guard: 0.08 },
+  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows barely bite.', keystone: 'stillness', guard: 0.06 },
 ];
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */

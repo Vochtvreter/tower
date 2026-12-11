@@ -853,9 +853,12 @@ progress logs hold the figures. What is open:
   tree's top), or a shorter last rung.
 - **A strong Spellwright forces the early phases.** Twenty hours into the
   hunt with no keystone she takes 56% of the boss's health (the Knight
-  27%): her wards soak the poison, and her freezes hold the blows that
-  make a phase's pressure grow. With the keystones in order the classes
-  are within ten points.
+  35%): her wards soak the poison, and her freezes hold the blows that
+  make a phase's pressure grow. Fully geared with the whole tree she wins
+  without Unshaken, Clean Blood or Rending Light (the Knight without
+  Unshaken, and 15% without Clean Blood); `TOLL_SHOCK` at 0.02 or 0.03
+  moved none of it. With the keystones in order the classes are within
+  ten points.
 - **A climber fresh from the Needle** lasts into the Toll for 5% (Knight)
   or 18% (Spellwright) of its health. The aim was 10 to 15% for both.
 - **One seed, few attempts.** The ladder and the grind were sized on one
@@ -1000,20 +1003,12 @@ Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
   feed the rift (B6), but the tree's shape was not changed (B6 option 3).
 - **The Blood Moon marks (B9)** are left for the owner; the Blood Moon tip
   no longer says "still to come".
-- **The Knight can skip Stillness and nearly Clean Blood**
-  (`node scripts/final.cjs`, 2 seeds x 20 attempts): fully geared with the
-  whole tree but Stillness he wins 100% (was 50%), without Clean Blood 85%
-  (was 50%); Unshaken was skippable before too. The bigger soft lines at
-  the top (`TIER_SCALE_SOFT` 2.6) give him the speed and crit to force the
-  last phases. The Spellwright still needs every keystone but Stillness
-  (30% without it, was 5%). Look at the phases' pressure or the soft
-  lines' last band before the next playtest; the keystone ladder
-  (`--ladder`) was not rerun.
 - **Casual players take longer from the Beacon on** (`scripts/calendar.cjs`):
   a few check-ins a day clear the Needle in 5.0 / 4.8 days (was 4.0 / 4.0),
   the engaged player in 2.4 / 2.3 (was 2.2 / 2.1); the marathon and
   one-sitting players are unchanged. Farming a cleared tower pays the
   left-behind rate now (B1), and these players farm most. The hunt from the
-  Needle's fall to the boss's: Knight 17.6 h (was 15.5), Spellwright 21.1
-  h (was 23.0), something new about every 12 minutes for both.
+  Needle's fall to the boss's: Knight 19.8 h (was 15.5; 17.6 while he could
+  skip Stillness), Spellwright 20.9 h (was 23.0), something new about every
+  12 minutes for both (`scripts/hunt.cjs`, seed 1).
 

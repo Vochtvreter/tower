@@ -216,7 +216,7 @@ describe('the five phases', () => {
   });
 
   /** Into a phase with blows that do no harm of their own, so that what hurts is the phase: every loss of health over 12 seconds, as shares of the climber's health. */
-  const pressure = (phase: number, perks: Record<string, number>, seconds = 12) => {
+  const pressure = (phase: number, perks: Record<string, number>, seconds = 12, shielded = false) => {
     const g = after();
     hero(g).perks = perks;
     hero(g).skills = [];
@@ -227,6 +227,8 @@ describe('the five phases', () => {
     const hurts: number[] = [];
     for (let t = 0; t < seconds; t += 0.05) {
       const before = g.run!.hp;
+      // Bulwark held up for good, turning every blow aside.
+      if (shielded) g.run!.bulwark = true;
       step(g, 0.05);
       // A harmless blow takes 1; anything more in a step is the phase's own.
       const lost = before - g.run!.hp;
@@ -250,6 +252,13 @@ describe('the five phases', () => {
     const still = pressure(5, { stillness: 1 });
     expect(still.length).toBeGreaterThanOrEqual(3);
     for (const x of still) expect(x).toBeCloseTo(FINAL_ECHO * PERKS.stillness.step, 2);
+  });
+
+  it('the Echo sounds again behind a shield: Bulwark turns the blow aside, not its echo', () => {
+    // Before round 3's fix a Knight whose Bulwark held every blow never heard the Echo and needed no Stillness.
+    const shielded = pressure(5, {}, 12, true);
+    expect(shielded.length).toBeGreaterThanOrEqual(3);
+    expect(shielded[0]).toBeCloseTo(FINAL_ECHO, 2);
   });
 
   it('a later phase without its keystone lets only part of the climber’s damage bite', () => {

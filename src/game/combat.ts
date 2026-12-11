@@ -361,13 +361,16 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const n = skillNumbers();
   if (e.final) e.press = (e.press ?? 0) + 1;
   // What a phase does whether or not the blow is turned aside (a shield stops the blow, not the bell or the spit),
-  // so that the keystone is the answer and not a block: the Toll stuns unless Unshaken, Venom lays on a stack.
+  // so that the keystone is the answer and not a block: the Toll stuns unless Unshaken, Venom lays on a stack, the Echo
+  // sounds again.
   if (phase?.id === 'toll' && !edge.unshaken) {
     if (!((run.stunned ?? 0) > 0)) pushFx(run, 'hero', 'status', 'Stunned');
     run.stunned = Math.max(run.stunned ?? 0, TOLL_STUN);
     if (shock(g, run, stats, e, TOLL_SHOCK * (e.press ?? 1), 'The toll')) return;
   }
   if (e.final && e.venom) envenom(c, run, e, edge, stats.maxHp);
+  // The Echo: the final boss's blow sounds again a moment later, blocked or not (Stillness quiets it, not a shield).
+  if (phase?.id === 'echo') e.echoAt = run.time + ECHO_DELAY;
   // Past the enrage nothing turns a blow aside whole for long: Bulwark and Last Vigil's moment give way (the final
   // boss's from its first enraged swing, a tower's enemy's from its `RAGE_BREAKS`th), and armor, wards and Iron Will
   // only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot push (a mending
@@ -391,8 +394,6 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     pushFx(run, 'hero', 'ward', 'Warded');
     return;
   }
-  // The Echo: the final boss's blow lands again a moment later.
-  if (phase?.id === 'echo') e.echoAt = run.time + ECHO_DELAY;
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
