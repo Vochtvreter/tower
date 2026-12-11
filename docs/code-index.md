@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyLevels`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (1693 lines): every style in the game. Sections, in order:
+- **styles.css** (1698 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -158,7 +158,7 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
 
 The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.
 
-- **absence.ts** (110 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
+- **absence.ts** (114 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
   - Exports: `payAbsence`
   - Types: `AbsencePay`
 - **actions.ts** (108 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
@@ -390,7 +390,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (135 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (1587 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot; or as a path of the next steps, or a tree of the best first steps), kept for when it is opened again.
+- **Meditation.tsx** (1604 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot; or as a path of the next steps, or a tree of the best first steps), kept for when it is opened again.
   - Exports: `MeditationScreen`
 - **Notice.tsx** (139 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
@@ -414,7 +414,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `TowerSelect`
 - **TowerView.tsx** (774 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
-- **Upgrades.tsx** (697 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
+- **Upgrades.tsx** (707 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
   - Exports: `Upgrades`
 - **UpgradesGear.tsx** (633 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
@@ -427,14 +427,14 @@ Preact components and the pixel art of figures and icons.
 - **chores.ts** (45 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
   - Exports: `chores`
   - Types: `Chore`
-- **climbView.ts** (112 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
-  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`
+- **climbView.ts** (114 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
+  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`, `HERO_PLATE_WORDS`
   - Types: `HeroView`
 - **common.tsx** (256 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
   - Exports: `fmt`, `compact`, `clock`, `Bar`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`
-- **floats.ts** (296 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
+- **floats.ts** (297 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
   - Exports: `newFloats`, `FOE_FLOATS`, `plateBand`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
   - Types: `Float`, `Floats`
 - **gate.tsx** (299 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with auto-climb's countdown, Meditate, auto-climb's switch, and the last climb's result in a few words.

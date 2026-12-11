@@ -508,19 +508,28 @@ function sentences(text: string): string[] {
  * the rest in the tip. Beside another rank's words (`than`), the sentences that differ from it, so a change in the
  * fine print still shows.
  */
-function SkillWords({ text, than, cls, title }: { text: string; than?: string; cls: string; title: string }) {
+function SkillWords({ text, than, cls, title, full = false }: { text: string; than?: string; cls: string; title: string; full?: boolean }) {
   const all = sentences(text);
   const was = than ? sentences(than) : null;
   const changed = was ? all.filter((x) => !was.includes(x)) : [];
-  const shown = changed.length ? changed : all.slice(0, 1);
-  const more = all.length > shown.length;
+  let shown = (full ? all : changed.length ? changed : all.slice(0, 1)).join(' ');
+  let more = !full && (changed.length ? changed : all.slice(0, 1)).length < all.length;
+  // "Next" keeps to a few lines (playtest round 3: Shield Bash's and Second Wind's were paragraphs); the rest is in the tip.
+  const words = shown.split(' ');
+  if (than && words.length > NEXT_WORDS) {
+    shown = words.slice(0, NEXT_WORDS).join(' ');
+    more = true;
+  }
   return (
     <span class={cls} {...(more ? tipProps(title, all.join(' ')) : {})}>
-      {shown.join(' ')}
+      {shown}
       {more && <span class="dim upg-more-words"> …</span>}
     </span>
   );
 }
+
+/** The most words a skill's "Next" box shows before the rest goes to its tip. */
+const NEXT_WORDS = 25;
 
 /** Whether an alteration's Learn has been pressed once (and no other since). */
 function armed(id: string): boolean {
@@ -685,7 +694,8 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                       {have ? 'Learned' : armed(a.id) ? 'For good? Learn' : `Learn · ${a.cost} pts`}
                     </button>
                   </span>
-                  <SkillWords cls="fs16" title={a.name} text={skillText(c, a.id, stats, heft)} />
+                  {/* In full: the card has the room, and "…" read as cut off (playtest round 3). */}
+                  <SkillWords cls="fs16" title={a.name} text={skillText(c, a.id, stats, heft)} full />
                 </span>
               </div>
             );

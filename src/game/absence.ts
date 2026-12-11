@@ -78,6 +78,10 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
       pay.cleared = true;
       // The gate shows it until the player has seen it, as after a live first clear.
       hero(g).newClear = towerId;
+      // The first clear is claimed here, as a live one claims it, or the next clear seen live is called the first
+      // (playtest round 3: "First tower cleared" on the Fangs).
+      const c = hero(g);
+      if (!(c.firsts ?? []).includes('cleared')) c.firsts = [...(c.firsts ?? []), 'cleared'];
     }
     if (news) pay.reached = hero(g).towers[towerId].best;
   }

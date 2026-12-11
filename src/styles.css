@@ -237,7 +237,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-room { display: block; width: 100%; height: 3px; background: #0b0a14; box-shadow: 0 0 0 1px var(--line); }
 .bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
 .bb-reach .diff { flex: none; font-size: 11px; }
-.bb-rates { display: flex; gap: 14px; font-size: 17px; white-space: nowrap; }
+.bb-rates { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; font-size: 17px; white-space: nowrap; }
 .bb-rate { display: flex; align-items: baseline; gap: 5px; cursor: help; }
 .bb-rate b { font-weight: 400; }
 .bb-rate .muted { font-size: 16px; }
@@ -898,6 +898,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .feed-line:last-child { opacity: 1; }
 .feed-line.log-good { color: #c9f7a8; } .feed-line.log-bad { color: #ff8087; } .feed-line.log-gold { color: var(--amber-hi); }
 .feed-line.feed-quiet { opacity: .55; }
+/* The newest good news (a trophy, a drop, a boss) may take two lines rather than be cut (playtest round 3). */
+.feed-line.log-good:last-child { flex: none; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; }
 .action-bar { width: 404px; flex: none; padding: 12px 12px; display: flex; align-items: center; gap: 10px; }
 .swing { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 18px; }
 .skill-row { display: flex; gap: 5px; }
@@ -1165,7 +1167,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-left > .med-dim { max-width: 360px; }
 .med-wall { position: absolute; width: 2px; background: linear-gradient(180deg, rgba(194, 190, 219, 0), rgba(194, 190, 219, .3)); }
 .med-floor { position: absolute; left: 0; width: 360px; box-shadow: inset 0 -1px 0 rgba(194, 190, 219, .12); }
-.med-floor > span { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 98px; font-size: 16px; color: #5b5580; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-floor > span { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 100px; cursor: help; font-size: 16px; color: #5b5580; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .med-floor > span.lit { color: #c2bedb; }
 .med-floor .bar { position: absolute; left: 176px; height: 9px; opacity: .85; transition: width .3s ease; }
 .med-floor .bar.top { height: 4px; opacity: 1; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
@@ -1248,7 +1250,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-pts-icon { display: inline-flex; flex-wrap: wrap; flex: none; image-rendering: pixelated; }
 .med-pts-icon i { display: block; }
 .med-big { display: flex; align-items: center; gap: 16px; font-size: 44px; color: #dcd8f0; text-shadow: var(--glow); }
-.med-thought .med-big { font-size: 40px; }
+.med-thought .med-big { font-size: 40px; max-width: 480px; }
+/* Long names wrap to two lines, clear of the weighed list on the right (playtest round 3: it ran into WEIGHED). */
+.med-thought .med-big > span { min-width: 0; white-space: normal; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .med-fromto { display: flex; align-items: center; gap: 14px; font-size: 24px; min-height: 30px; text-shadow: var(--shade); }
 .med-fromto.large { font-size: 28px; gap: 18px; }
 .med-fromto .from { color: #84abf2; }
@@ -1379,6 +1383,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-prow.last .node::before { bottom: 50%; }
 .med-prow .node b { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; font-weight: 400; color: #9a94c4; background: #14121f; box-shadow: inset 0 0 0 2px #5b5580; }
 .med-prow .what { min-width: 0; color: #dcd8f0; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-prow.fork .what { white-space: normal; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .med-prow .what small { display: block; font-size: 16px; color: #9a94c4; margin-top: 1px; }
 .med-prow.next { background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--acc); }
 .med-prow.next .node b { background: var(--acc); color: var(--night); box-shadow: 0 0 14px var(--acc-soft); }

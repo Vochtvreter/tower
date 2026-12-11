@@ -117,6 +117,14 @@ const SHORT: Record<string, string> = { health: 'H', armor: 'A', power: 'P', spe
 /** The stats a build shows: the four that fight, and wisdom or luck when it holds some. */
 const shownIds = (...builds: Points[]) => POINT_IDS.filter((s) => (STAT_IDS as string[]).includes(s) || builds.some((p) => p[s] > 0));
 const splitText = (p: Points) => shownIds(p).map((s) => `${SHORT[s]}${p[s]}`).join(' ');
+/** A point spread as the moves from yours, in words: "Power +1 · Armor −1" (playtest round 3: "H3 A0 P6 S7" read as a code). */
+const movesText = (p: Points, from: Points | null) => {
+  if (!from) return splitText(p);
+  const moves = shownIds(p, from)
+    .filter((s) => p[s] !== from[s])
+    .map((s) => `${s[0].toUpperCase()}${s.slice(1)} ${p[s] > from[s] ? '+' : '−'}${Math.abs(p[s] - from[s])}`);
+  return moves.length ? moves.join(' · ') : splitText(p);
+};
 const mean = (t: Tally) => t.depth[0] / t.climbs;
 const fmtNum = (n: number) => n.toLocaleString('en');
 const shortNum = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${Math.round(n)}`);
@@ -610,7 +618,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const searchLeft = m.result ? 0 : m.progress > 0.04 ? (elapsed * (1 - m.progress)) / m.progress : null;
   const left = searchLeft === null ? null : Math.max(searchLeft, pace - elapsed);
   const leftText = left === null ? '…' : left < 50 ? `≈ ${Math.max(5, Math.round(left / 5) * 5)} s` : `≈ ${Math.round(left / 60)} min`;
-  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? upParts(t.up, c).main : t.key === m.startKey ? 'Yours' : splitText(t.points));
+  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? upParts(t.up, c).main : t.key === m.startKey ? 'Yours' : movesText(t.points, start?.points ?? null));
   const icon = (t: Tried, size: number) => (t.where ? <Sprite name="pennant" size={size} /> : t.up ? <Sprite name={upIcon(t.up, c)} size={size} /> : <PointsIcon size={size} />);
 
   return (
@@ -630,7 +638,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           const bw = Math.min(150, Math.round((topF[i] / maxB) * 340));
           return (
             <div key={i} class="med-floor" style={css({ top: towerBottom - (i + 1) * rowH, height: rowH })}>
-              <span class={curF[i] || topF[i] ? 'lit' : ''}>
+              <span class={curF[i] || topF[i] ? 'lit' : ''} {...tipProps(`Floor ${i + 1}`, f.rooms[f.rooms.length - 1].name)}>
                 F{i + 1} {f.rooms[f.rooms.length - 1].name}
               </span>
               <i class="bar cur" style={css({ width: cw, background: curColor, top: rowH / 2 - 9 })} />
@@ -868,6 +876,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
     const gain = to - goalFigure(pts.start, goal)[0];
     rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, unsure: false, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
   }
+  const pointsDropped = !!pts && !rows.some((r) => r.kind === 'points');
   const upRow = (up: Upgrade, alike: PointId[] = []) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upParts(up, named, alike).main, sub: upParts(up, named, alike).sub || undefined, bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
   // A perk's row says what it is still short of and the tower to hunt in for it: the farming target.
   const have = holdings(kept ? kept.save : game.save);
@@ -1053,6 +1062,14 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   <span />
                   <span class="med-act">Show</span>
                 </button>
+              )}
+              {/* Point spreads were weighed and none made it (playtest round 3: Leo saw them weighed, then gone). */}
+              {pointsDropped && (show === 'all' || show === 'points') && (
+                <div class="med-lrow med-fold med-none">
+                  <span class="n" />
+                  <span />
+                  <span class="what med-dim">Point moves: none surely better</span>
+                </div>
               )}
             </div>
             <div class="med-foot">

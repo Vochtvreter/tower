@@ -49,7 +49,7 @@ export function clearShare(f: Forecast): number {
 export function reachText(f: Forecast): string {
   // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
   if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
-  if (f.clears === f.climbs) return `Clears · ${Math.round((f.depth - f.totalRooms) * 100)}% health left`;
+  if (f.clears === f.climbs) return `Clears every climb · ends with ${Math.round((f.depth - f.totalRooms) * 100)}% health`;
   if (f.clears > 0) return `Clears ${clearShare(f)}% of climbs`;
   const at = placeAt(f.towerId, f.depth);
   return `F${at.floor} · ${at.roomName}`;
@@ -188,7 +188,7 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       value: reachText(f),
       bar: roomShare(f),
       ...(than ? reachDiff(f, than) : { tone: '' as Tone }),
-      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${sometimes}${close}`,
+      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ' Every simulated climb cleared the tower; the share is the health left after the boss, on average.' : ''}${sometimes}${close}`,
     },
     {
       id: 'time',
@@ -265,7 +265,8 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
             <span class="bb-reach" tabIndex={0} {...tipProps(`Forecast: ${read('reach').value}`, read('reach').hint + compared)}>
               <b class="bb-name">
                 {read('reach').value}
-                {read('reach').bar !== undefined && (
+                {/* Under a twentieth of the room it read as a stray mark (playtest round 3). */}
+                {(read('reach').bar ?? 0) >= 0.05 && (
                   <i class="bb-room">
                     <i style={{ transform: `scaleX(${read('reach').bar})` }} />
                   </i>
@@ -280,14 +281,13 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
                   <span key={id} class="bb-rate" tabIndex={0} {...tipProps(`Forecast: ${r.label.toLowerCase()}`, r.hint + compared)}>
                     <b>{r.short ?? r.value}</b>
                     {/* During a warp the rate is per real minute and says so (R2-B9): Meditation and the chart count game minutes, as at 1x. */}
-                    <span class="muted">
-                      {id === 'gold' ? 'gold/min' : 'xp/min'}
-                      {game.save.speed > 1 ? ` at ${game.save.speed}x` : ''}
-                    </span>
+                    <span class="muted">{id === 'gold' ? 'gold/min' : 'xp/min'}</span>
                     <Diff r={r.shortDiff ? { ...r, diff: r.shortDiff } : r} />
                   </span>
                 );
               })}
+              {/* Once for both rates, not on each (playtest round 3: it pushed the gain under Upgrades). */}
+              {game.save.speed > 1 && <span class="muted">at {game.save.speed}x</span>}
             </span>
           </>
         ) : (

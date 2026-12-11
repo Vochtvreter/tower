@@ -110,3 +110,5 @@ export function foeStatusWords(run: Run, e: Enemy): string[] {
   return [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
 }
 export const PLATE_WORDS: ReadonlySet<string> = new Set(['Frozen', 'Stunned', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
+/** The words the climber's plate shows (HeroSpot's tag), never floated over it as well (playtest round 3: "Poisoned" twice). */
+export const HERO_PLATE_WORDS: ReadonlySet<string> = new Set(['Poisoned']);

@@ -269,7 +269,7 @@ function enemyDies(g: Game, run: Run) {
       c.trophies[e.type] = (c.trophies[e.type] ?? 0) + n;
       run.trophies[e.type] = (run.trophies[e.type] ?? 0) + n;
       // The trophy first: the feed shows one line and cuts what does not fit.
-      pushLog(run, `Trophy: ${n > 1 ? `${n} ` : ''}${trophy}, from a ${e.name}.`, 'good');
+      pushLog(run, `Trophy · ${n > 1 ? `${n} ` : ''}${trophy} (${e.name})`, 'good');
     }
   }
 

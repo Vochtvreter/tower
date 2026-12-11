@@ -72,8 +72,14 @@ describe('floating numbers', () => {
 
   it('put at most two words of a blow on one line', () => {
     const s = newFloats();
-    addFloats(s, [fx('hero', 'block', 'Blocked 97', 5), fx('hero', 'status', 'Poisoned', 5), fx('hero', 'status', 'Bulwark', 5)], SLIME, 1000, 1);
-    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 97 · Poisoned', 'Bulwark']);
+    addFloats(s, [fx('hero', 'block', 'Blocked 97', 5), fx('hero', 'status', 'Bulwark', 5), fx('hero', 'status', 'Second Wind', 5)], SLIME, 1000, 1);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 97 · Bulwark', 'Second Wind']);
+  });
+
+  it('never float a word the climber plate shows', () => {
+    const s = newFloats();
+    addFloats(s, [fx('hero', 'status', 'Poisoned', 5), fx('hero', 'block', 'Blocked 9', 5)], SLIME, 1000, 1);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 9']);
   });
 
   it('float gold apart from the hits, and nothing over the enemy once there is none or the climber leaves', () => {

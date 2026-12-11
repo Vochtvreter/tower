@@ -10,7 +10,7 @@ import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { clip } from '../render/anim';
 import { foeLook } from '../render/looks';
-import { ENEMY_MID, enemySizeOf, HERO_X, PLATE_WORDS } from './climbView';
+import { ENEMY_MID, enemySizeOf, HERO_PLATE_WORDS, HERO_X, PLATE_WORDS } from './climbView';
 import { ROOM_H } from './stage';
 
 /**
@@ -182,6 +182,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     const text = f.kind === 'hurt' ? `-${f.text}` : f.text;
     const group = groupOf(f, text);
     if (group === 'foeWord' && PLATE_WORDS.has(text)) continue;
+    if (group === 'heroWord' && HERO_PLATE_WORDS.has(text)) continue;
     if (group === 'heroWord' || group === 'foeWord') {
       const blow = blows.get(`${group}|${f.at}`);
       if (blow) {

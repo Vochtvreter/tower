@@ -134,7 +134,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
       aria-pressed={on}
       data-track="hunt"
       onClick={toggleHunt}
-      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials. ${huntFeeds(id)} ${huntOpen(hero(game)) ? 'Trophies buy perks on the Hunt page in Upgrades.' : 'Trophies buy perks on the Hunt page in Upgrades, which opens with your first one.'}`)}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Upgrades, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
     >
       <Sprite name="grave" size={short ? 14 : 18} />
       {on ? 'Hunting' : 'Hunt'}
