@@ -16,6 +16,7 @@ import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, to
 import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
+import { meditationInvites, openMeditation } from '../meditating';
 import { iconOf } from './sprites';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
@@ -547,6 +548,13 @@ function ResultBody({ r }: { r: RunResult }) {
               <i aria-hidden="true">›</i>
             </button>
           ))}
+          {meditationInvites(todo.length) && (
+            <button type="button" class="chore chore-med" data-track="chore-meditate" onClick={openMeditation}>
+              <Sprite name="star" size={20} />
+              <span>Not sure what first? Meditate</span>
+              <i aria-hidden="true">›</i>
+            </button>
+          )}
         </div>
       )}
     </>

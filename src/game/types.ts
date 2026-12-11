@@ -84,7 +84,7 @@ export interface Character {
   towers: Record<string, TowerProgress>;
   /** The cleared towers the player has chosen to hunt in with this climber (docs/specs/perks.md): the next climb there seeks out the tainted. */
   hunt?: Record<string, boolean>;
-  /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts). */
+  /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts), and its other firsts: `meditated` once it has meditated (src/meditating.ts). */
   firsts?: string[];
   /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
   newClear?: string;

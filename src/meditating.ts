@@ -15,7 +15,7 @@ import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
-import { act, game, notifySoon, openUpgrades, ui } from './store';
+import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui } from './store';
 import { atFrameEnd } from './drawnFrame';
 import type { MeditationSort } from './store';
 
@@ -663,12 +663,34 @@ export function keptHere(): Kept | null {
 
 /* ---- what the meditation screen's buttons do ---- */
 
+/** The mark in `Character.firsts` that a climber has meditated once. */
+export const MEDITATED = 'meditated';
+
+/**
+ * Whether the gate should point at meditation (ux T10: players bought before meditating, or never found it): until
+ * the climber has meditated once, or just back from time away, while two or more things wait to be bought.
+ */
+export function meditationInvites(choresWaiting: number): boolean {
+  if (!game.save.classId || choresWaiting < 2) return false;
+  return !hero(game).firsts?.includes(MEDITATED) || !!ui.away;
+}
+
+/** Meditate from the Upgrades window: close it and sit down, at the gate only (a frame apart, as `riseInto`). */
+export function meditateFromUpgrades(): void {
+  if (!game.run || game.run.phase !== 'gate') return toast('Meditation is at the gate, between climbs.', 'bad');
+  closeUpgrades();
+  atFrameEnd(openMeditation);
+}
+
 /** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals; auto-climb waits. */
 export function openMeditation(): void {
   act(() => {
     if (!game.run || game.run.phase !== 'gate') return;
     const last = ui.meditation;
     const k = keptHere();
+    // Noted on the climber, so the gate stops pointing at it (ux T10: `meditationInvites`).
+    const c = hero(game);
+    if (!c.firsts?.includes(MEDITATED)) c.firsts = [...(c.firsts ?? []), MEDITATED];
     ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
     ui.tip = null;
   });

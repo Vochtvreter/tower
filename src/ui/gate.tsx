@@ -5,11 +5,12 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER } from '../game/data';
-import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate, towerOpen } from '../game/sim';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
+import { finalOpen, hasKeystone, hero, huntProblem, idleAtGate, perkRank, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, useFrame } from '../store';
-import { openMeditation } from '../meditating';
+import { meditationInvites, openMeditation } from '../meditating';
+import { chores } from './chores';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
@@ -69,10 +70,12 @@ export function ClimbButton({ big = false }: { big?: boolean }) {
 
 export function MeditateButton() {
   const name = hero(game).name;
+  // A ring while it is worth pointing at (ux T10): emphasis, not words.
+  const invite = meditationInvites(chores().length);
   return (
     <button
       type="button"
-      class="btn meditate-btn"
+      class={`btn meditate-btn ${invite ? 'todo' : ''}`}
       onClick={openMeditation}
       {...tipProps('Meditate', `${name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${name} rises.`)}
     >
@@ -106,12 +109,29 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
       aria-pressed={on}
       data-track="hunt"
       onClick={toggleHunt}
-      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', 'When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials.')}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `When on, your climbs of this tower seek out the tainted: monsters touched by the thing beneath, far stronger than the rest. Each leaves a trophy of its kind, which buys the perks of the Hunt. A hunt drops no common materials. ${huntFeeds(id)}`)}
     >
       <Sprite name="grave" size={short ? 14 : 18} />
       {on ? 'Hunting' : 'Hunt'}
     </button>
   );
+}
+
+/**
+ * Where the Hunt starts and what this tower's trophies buy, as a fact (balance B12: players hunted the Beacon and
+ * then found the root perk takes Spire trophies). Never which perk to buy (perks.md, P22).
+ */
+function huntFeeds(towerId: string): string {
+  const c = hero(game);
+  const root = PERK_IDS.find((p) => PERKS[p].needs.length === 0)!;
+  const homeOf = (t: string) => trophyHome(t)?.towerId;
+  const rootHere = PERKS[root].takes.some((t) => homeOf(t) === towerId);
+  const start =
+    perkRank(c, root) > 0 || rootHere
+      ? ''
+      : `The Hunt starts with ${PERKS[root].name}, which takes trophies from ${[...new Set(PERKS[root].takes.map((t) => TOWERS[homeOf(t) ?? '']?.name).filter(Boolean))].join(' and ')}. `;
+  const fed = PERK_IDS.filter((p) => PERKS[p].takes.some((t) => homeOf(t) === towerId)).map((p) => PERKS[p].name);
+  return `${start}${fed.length ? `Trophies from here go to ${fed.join(', ')}.` : 'No perk takes trophies from here.'}`;
 }
 
 /**

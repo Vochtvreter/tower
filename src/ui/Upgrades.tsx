@@ -51,6 +51,7 @@ import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
 import { Sprite } from './Sprite';
+import { meditateFromUpgrades } from '../meditating';
 import { foeBarColor } from './room/Foe';
 import { paceWait } from './ForecastView';
 
@@ -211,6 +212,16 @@ function Body({ u }: { u: UpgradesView }) {
             {start && now && reachShort(start) === reachShort(now) ? reachShort(now) : <>{start ? reachShort(start) : '…'} <span class="dim">→</span> <span class={cornerTone(start, now)}>{now ? reachShort(now) : '…'}</span></>}
           </span>
         </div>
+        {/* A way to meditation from here, at the gate (ux T10); mid-climb its tip says where it is. */}
+        <button
+          type="button"
+          class="upg-btn small upg-med"
+          data-track="upgrades-meditate"
+          onClick={meditateFromUpgrades}
+          {...tipProps('Meditate', 'At the gate, between climbs: closes this and sits down to weigh every upgrade for a goal you pick. Free; the next climb waits.')}
+        >
+          Meditate
+        </button>
       </nav>
       <main class="upg-main">
         {u.page === 'char' && <CharacterPage u={u} />}
