@@ -214,8 +214,9 @@ you shop.
   itself after 10 seconds. **With the game closed** (or frozen by the
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as
-  if the tab had been open, but it reaches no new floor while the game is
-  not running, and a climber with auto-climb off earns nothing alone.
+  if the tab had been open, and reaches the floors and clears its climbs
+  would have reached (the notice says so); a climber with auto-climb off
+  earns nothing alone.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or

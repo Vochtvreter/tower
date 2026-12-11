@@ -688,3 +688,30 @@ with S2, not after it.
   left"). The numbers were first found in this spec's own session (commit
   da80c77, never merged) and hold on the day's `main`. The calendar was
   not run again.
+- 2026-12-11: playtest round 1, flow and time away (room-bugs T1, T2, T4,
+  T5; balance B1, B2, B9). The gate's countdown is 12 real seconds at every
+  speed and spends no warp; time with the game closed reaches floors and
+  clears (`noteReached`) and pays rares by kills with the pity; a first
+  clear holds the gate until the player has seen it (the calendar counts an
+  open tab left alone at a held gate as standing there). Days to clear
+  I / II / III / IV / V, `node scripts/calendar.cjs` (2 seeds a class, rift
+  fed), before and after:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.1 / 0.4 / 1.0 / 1.6 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.5 / 1.4 / 2.1 | 0.2 / 0.5 / 0.9 / 1.5 / 2.4 |
+  | engaged | spellwright | 0.2 / 0.4 / 0.6 / 1.4 / 2.0 | 0.2 / 0.5 / 0.5 / 1.3 / 1.9 |
+  | casual | knight | 0.5 / 1.3 / 2.0 / 3.3 / 4.3 | 0.5 / 1.5 / 2.5 / 4.0 / 4.5 |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 3.0 / 4.3 | 0.5 / 1.3 / 2.0 / 3.3 / 4.0 |
+  | evening | knight | 0.5 / 2.0 / 3.5 / 5.5 / 7.0 | 1.0 / 2.0 / 3.5 / 5.5 / 8.5 |
+  | evening | spellwright | 0.5 / 2.0 / 3.0 / 5.0 / 7.5 | 1.0 / 2.0 / 3.5 / 6.0 / 8.0 |
+  | sitdown | knight | 0.0 / 2.0 / 3.0 / 4.5 / 7.0 | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 |
+  | sitdown | spellwright | 0.0 / 1.5 / 2.5 / 4.5 / 6.5 | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 |
+
+  The closed-game player (sitdown) finishes half a day sooner. The players
+  who leave the tab open lose up to half a day to the held gate: without
+  it (the calendar's hold switched off) engaged finishes in 1.6 to 2.2
+  days, casual in 4.0 and evening in 7.5 to 8.0. Two seeds move single
+  towers by half a day either way.

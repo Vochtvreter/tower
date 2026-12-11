@@ -5,7 +5,7 @@
  * with its button and goes by itself after a few seconds.
  */
 
-import { MAT_NAME } from '../game/data';
+import { MAT_NAME, TOWERS } from '../game/data';
 import { closeAway, tipProps, ui } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
@@ -49,6 +49,16 @@ export function AwayNotice() {
           </span>
         )}
       </div>
+      {(a.cleared.length > 0 || a.best) && (
+        <div class="away-progress">
+          {a.cleared.map((id) => (
+            <span key={id} class="away-cleared">
+              Cleared {TOWERS[id].name}
+            </span>
+          ))}
+          {a.best && <span>New best: floor {a.best.floor}</span>}
+        </div>
+      )}
       {a.mats.length > 0 && (
         <div class="away-mats">
           {a.mats.slice(0, MATS_SHOWN).map(([m, n]) => (

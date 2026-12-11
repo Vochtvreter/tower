@@ -452,6 +452,37 @@ export function rareEvery(type: string): number {
   return RARE_EVERY[type as EnemyType] ?? Infinity;
 }
 
+/** The kills drawn one at a time for time away's rares (`rareDraws`); more are paid by their expectation. */
+const RARE_DRAWS_MAX = 100_000;
+
+/**
+ * A monster's rare over `kills` kills the game did not play (time away,
+ * `payAbsence`), at `chance` a kill (as `dropMaterials` works it out, luck
+ * counted), with the pity counter (`c.dry`) running on as in a live climb.
+ * Adds the rares to the climber's materials and returns how many.
+ */
+export function rareDraws(g: Game, type: string, kills: number, chance: number): number {
+  const c = hero(g);
+  const rare = DROPS[type as EnemyType]?.[1];
+  const every = rareEvery(type);
+  if (!rare || !(kills > 0) || !Number.isFinite(every)) return 0;
+  const drawn = Math.min(kills, RARE_DRAWS_MAX);
+  let dry = c.dry[type] ?? 0;
+  let n = 0;
+  for (let i = 0; i < drawn; i++) {
+    dry++;
+    if (rand(g) < chance || dry >= every) {
+      n++;
+      dry = 0;
+    }
+  }
+  // Past what is drawn, at the rate the drawn kills brought.
+  if (kills > drawn) n += Math.round((n * (kills - drawn)) / drawn);
+  c.dry[type] = dry;
+  if (n > 0) c.mats[rare] = (c.mats[rare] ?? 0) + n;
+  return n;
+}
+
 /**
  * What a kill drops, added to the climber's materials and the climb's tally.
  * A boss always drops its own material; an elite drops `ELITE_COMMONS`
@@ -488,6 +519,9 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
     c.dry[type] = (c.dry[type] ?? 0) + 1;
     const every = rareEvery(type);
     const chance = elite ? Math.min(1, (ELITE_RARE * w) / every) : w / every;
+    const odds = ((run.odds ??= {})[type] ??= [0, 0]);
+    odds[0]++;
+    odds[1] += chance;
     if (rand(g) < chance || c.dry[type] >= every) {
       add(rare, 1);
       c.dry[type] = 0;

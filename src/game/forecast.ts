@@ -38,6 +38,8 @@ export interface Tally {
   mats: Record<string, number>;
   /** Trophies of the Hunt taken in all the climbs, by monster kind (none when no climb was a hunt). */
   trophies?: Record<string, number>;
+  /** For each monster kind with a rare: kills in all the climbs, and the sum of the rare's chance at each (`Run.odds`). */
+  odds?: Record<string, [kills: number, chance: number]>;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -157,6 +159,8 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     // The UI only asks about the tower the climber stands at; anything else is a mistake to report plainly.
     if (!enterTower(g, towerId)) throw new Error(`Cannot forecast ${towerId}: no class chosen, or the tower is not open yet.`);
     beginClimb(g);
+    // The climb's own run: it is replaced as the climber comes back to the gate.
+    const climb = g.run!;
     let t = 0;
     // The run is wiped once the climber is back at the gate, so note how it ended as it happens.
     let ended: { depth: number; seconds: number } | null = null;
@@ -182,6 +186,11 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     add(tally.xp, xp);
     for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
     for (const [m, n] of Object.entries(hero(g).trophies ?? {})) if (n > (trophiesBefore[m] ?? 0)) (tally.trophies ??= {})[m] = (tally.trophies[m] ?? 0) + n - (trophiesBefore[m] ?? 0);
+    for (const [type, [k, p]] of Object.entries(climb.odds ?? {})) {
+      const o = ((tally.odds ??= {})[type] ??= [0, 0]);
+      o[0] += k;
+      o[1] += p;
+    }
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -204,6 +213,7 @@ export function merge(a: Tally, b: Tally): Tally {
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
+    ...(a.odds || b.odds ? { odds: Object.fromEntries([...new Set([...Object.keys(a.odds ?? {}), ...Object.keys(b.odds ?? {})])].map((m): [string, [number, number]] => [m, [(a.odds?.[m]?.[0] ?? 0) + (b.odds?.[m]?.[0] ?? 0), (a.odds?.[m]?.[1] ?? 0) + (b.odds?.[m]?.[1] ?? 0)]])) } : {}),
   };
 }
 

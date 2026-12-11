@@ -1,18 +1,19 @@
 /**
- * Time the game did not play through (docs/specs/idle.md): the page was
+ * Time the game did not play through (docs/specs/idle.md, A10): the page was
  * closed, or the browser had frozen it. The climber is paid for it as time
  * away, by the same rule as a tab left open (`earningSeconds`), from what a
- * few climbs played now bring. No floor is reached that way: floors are for
- * a game that is running.
+ * few climbs played now bring, and is credited the floors and the clear the
+ * first of those climbs reach, never more than a tab left open would reach.
  */
 
-import { TOWERS } from './data';
+import { DROPS, TOWERS } from './data';
+import type { EnemyType } from './data';
 import type { Game } from './types';
-import { simulate } from './forecast';
-import { earningSeconds, hero, rand, restRift, towerOpen } from './sim';
+import { placeAt, simulate } from './forecast';
+import { earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, totalRooms, towerOpen } from './sim';
 
-/** Climbs played to see what the climber earns in a second. */
-const SAMPLE_CLIMBS = 4;
+/** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
+const SAMPLE_CLIMBS = 8;
 
 /** What a stretch the game did not play through brought the climber. */
 export interface AbsencePay {
@@ -23,15 +24,30 @@ export interface AbsencePay {
   mats: Record<string, number>;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;
+  /** The new best floor its climbs reached, if they beat the old one. */
+  reached?: number;
+  /** Its climbs cleared the tower for the first time. */
+  cleared?: boolean;
+}
+
+/** A whole number from a share of one: the part is a chance of one more. */
+function whole(g: Game, exact: number): number {
+  return Math.floor(exact) + (rand(g) < exact - Math.floor(exact) ? 1 : 0);
 }
 
 /**
  * Pay the climber for the stretch from `from` to `to` seconds away that the
  * game did not play: experience, gold and drops at the rate its climbs earn
  * them here (a few played on a copy of the save, as a forecast does), for as
- * many seconds as the away rule counts. The rift's places rest through all
- * of it. Null when no climber was climbing (none chosen, one that never set
- * out, or auto-climb off).
+ * many seconds as the away rule counts. Rares come from the kills the
+ * stretch is worth, at each kill's chance and with the pity counter running
+ * on, as in a live climb (`rareDraws`), not in lumps of whatever the sample
+ * met. Progress counts as with the tab open: the deepest of the first climbs
+ * the stretch holds (at most the sample) sets the best floor and may clear
+ * the tower (`noteReached`); a tab left open plays all of them and keeps the
+ * best, so this is never more. The rift's places rest through all of it.
+ * Null when no climber was climbing (none chosen, one that never set out, or
+ * auto-climb off).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
   // A climber who has never set out, or who waits at the gate for the player (auto-climb off), does not climb alone.
@@ -40,21 +56,40 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const towerId = g.run?.towerId ?? hero(g).towerId;
   if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;
   restRift(c, to - from);
+  // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   const sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, climbs: Math.round(((to - from) * sample.climbs) / sample.elapsed) };
+  // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
+  const reach = (sample.each ?? []).slice(0, Math.min(pay.climbs, SAMPLE_CLIMBS)).reduce((most, e) => Math.max(most, e[1]), -1);
+  if (reach >= 0) {
+    const cleared = reach >= totalRooms(towerId);
+    const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
+    if (news === 'cleared') {
+      pay.cleared = true;
+      // The gate waits for the player to see it, as after a live first clear.
+      if (g.run?.phase === 'gate' && g.run.towerId === towerId) g.run.held = true;
+    }
+    if (news) pay.reached = hero(g).towers[towerId].best;
+  }
   if (earning <= 0) return pay;
   const share = earning / sample.elapsed;
   pay.xp = Math.round(sample.xp[0] * share);
   pay.gold = Math.round(sample.gold[0] * share);
   for (const [m, n] of Object.entries(sample.mats)) {
-    // A part of a piece is a chance of one.
-    const exact = n * share;
-    const whole = Math.floor(exact) + (rand(g) < exact - Math.floor(exact) ? 1 : 0);
-    if (whole > 0) pay.mats[m] = whole;
+    // Rares are paid from the kills below.
+    if (matInfo(m)?.kind === 'rare') continue;
+    const k = whole(g, n * share);
+    if (k > 0) pay.mats[m] = k;
   }
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
+  for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
+    const k = whole(g, kills * share);
+    const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0);
+    const m = DROPS[type as EnemyType]?.[1];
+    if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
+  }
   return pay;
 }

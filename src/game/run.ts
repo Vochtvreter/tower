@@ -366,6 +366,30 @@ export function attemptFinal(g: Game): boolean {
   return true;
 }
 
+/**
+ * The one writer of how far a climber has got in a tower: `floor` reached
+ * (1-based) raises the best floor, and `cleared` marks the tower cleared,
+ * with its top floor and the account record (`noteCleared`). A live climb
+ * writes through it as it climbs, and so does time the game did not play
+ * (`payAbsence`). Says what was new: a first clear, a new best floor, or null.
+ */
+export function noteReached(g: Game, towerId: string, floor: number, cleared = false): 'cleared' | 'best' | null {
+  const tower = TOWERS[towerId];
+  const progress = hero(g).towers[towerId];
+  if (!tower || !progress) return null;
+  const best = progress.best;
+  progress.best = Math.max(best, Math.min(tower.floors.length, floor));
+  if (cleared) {
+    const first = !progress.cleared;
+    progress.cleared = true;
+    progress.best = tower.floors.length;
+    // The account record: this class's climber has cleared the stage.
+    noteCleared(g.save, towerId, hero(g).classId);
+    if (first) return 'cleared';
+  }
+  return progress.best > best ? 'best' : null;
+}
+
 /** Leave the gate and start climbing. */
 export function beginClimb(g: Game) {
   const run = g.run;
@@ -374,7 +398,7 @@ export function beginClimb(g: Game) {
   // An attempt on the final boss is not a climb: it is counted on its own.
   if (isAttempt(run)) progress.attempts = (progress.attempts ?? 0) + 1;
   else g.save.runCount++;
-  progress.best = Math.max(progress.best, 1);
+  noteReached(g, run.towerId, 1);
   run.hunt = hunting(g, run.towerId) || undefined;
   run.hp = statsAt(g).maxHp;
   run.result = null;
@@ -507,8 +531,8 @@ export function finishRun(g: Game, outcome: Outcome) {
   // An attempt pays nothing (F5).
   const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;
+  noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];
-  progress.best = Math.max(progress.best, floor);
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;
   if (final) {
     progress.share = Math.max(progress.share ?? 0, final.share);
@@ -599,11 +623,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
-    const progress = hero(g).towers[run.towerId];
-    progress.cleared = true;
-    progress.best = tower.floors.length;
-    // The account record: this class's climber has cleared the stage.
-    noteCleared(g.save, run.towerId, hero(g).classId);
+    noteReached(g, run.towerId, tower.floors.length, true);
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }

@@ -63,9 +63,19 @@ often to spend is worth more. Later, upgrades will make the window longer.
   closed, and any gap of more than ten minutes between the loop's turns (a
   frozen tab, a sleeping computer). The climber is paid for the stretch by
   A1's rule (`earningSeconds`), at the rate a few climbs played on a copy
-  of the save earn (`payAbsence`): experience, gold and drops. It reaches no
-  new floor, a climber that never set out or has auto-climb off is paid
-  nothing, and the rift's places rest through it. A stamp beside the save
+  of the save earn (`payAbsence`): experience, gold and drops. A climber
+  that never set out or has auto-climb off is paid nothing, and the rift's
+  places rest through it. *Revised 2026-12-11 (playtest, round 1: all eight
+  players; the owner's rule that closing the game is never worse than
+  leaving it open):* it reaches floors and clears as an open tab would. Of
+  the sample climbs (eight), the first as many as the stretch holds are
+  looked at, and the deepest sets the best floor and, if it cleared, clears
+  the tower (`noteReached` in `run.ts`, the one writer of both, which live
+  climbs use too), after the window is counted. An open tab plays every
+  climb of the stretch and keeps the best, so this is never more. Rares are
+  paid from the kills the stretch is worth, each at its chance with the
+  pity counter running on (`rareDraws`), not in lumps of what the few
+  samples met. The notice (A6) says "New best: floor N" or "Cleared …". A stamp beside the save
   holds when the game last saved and last saw the player, so time alone
   before the game closed counts toward the window. The notice (A6) shows
   what it brought.
@@ -148,3 +158,9 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   45-minute sitting a day and the game closed otherwise clears the five
   towers in 5 days, where it took about 30; the same as one who leaves the
   tab open for three hours after an evening sitting.
+- 2026-12-11: A10 revised (playtest round 1): time with the game closed
+  reaches floors and clears, through `noteReached`; eight sample climbs, not
+  four; rares by expected kills with the pity counter (`rareDraws`); the
+  notice names a new best floor or a clear, and a clear made while away
+  holds the gate (`Run.held`). The notice shows only after a real absence
+  (A5, revised below). Calendar figures in [pacing.md](pacing.md).

@@ -105,6 +105,10 @@ export interface AwayNotice {
   /** Materials earned, most first. */
   mats: [string, number][];
   climbs: number;
+  /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
+  best: { towerId: string; floor: number } | null;
+  /** Towers cleared for the first time meanwhile. */
+  cleared: string[];
 }
 
 export type Notice =

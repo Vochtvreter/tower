@@ -223,7 +223,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   seed, the speed, auto-climb, `runCount` and the climb history. The one
   thing that counts across climbers is the account record, `save.cleared`
   (for each stage in `STAGES`, the classes whose climber has cleared it):
-  `noteCleared` writes it where a clear is noticed (`roomCleared`), it is
+  `noteCleared` writes it where a clear is noticed (`noteReached`, for a live climb and for time away), it is
   never taken back, and an unlock that needs several climbers asks
   `clearedBy(save, stage)` and nothing else. A save from before `OWN_SINCE`
   held progress once for all climbers and does not say who earned what:
@@ -377,8 +377,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   between the loop's turns: a frozen tab, a sleeping computer) is paid as
   time away by the same rule: `payAbsence` in `src/game/absence.ts` plays a
   few climbs on a copy of the save and pays their earnings for
-  `earningSeconds` of the stretch, with no floor reached and nothing for a
-  climber that never set out or has auto-climb off. The store knows how
+  `earningSeconds` of the stretch (rares kill by kill with the pity
+  running on, `rareDraws`), and credits the deepest of the first climbs the
+  stretch holds (never more than an open tab, which plays them all) through
+  `noteReached` in `run.ts`, the one writer of the best floor and a clear;
+  nothing for a climber that never set out or has auto-climb off. The store knows how
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
   last saved and last saw the player; `settleClosed`, `settleGap` in
   `store/away.ts`). So closing the game is never better or worse than
