@@ -25,8 +25,12 @@ export let TAINT_EVERY = 15;
 /** Rank 1 of a perk takes this many of each trophy it names, and each rank after `PERK_GROWTH` times the last (rounded up). GUESS. */
 export let PERK_COUNT = 4;
 export let PERK_GROWTH = 1.35;
-/** Gold for rank 1 of a perk; it grows like the trophies. GUESS: sized by the economy pass (endgame.md, step 7). */
-export let PERK_GOLD = 5000;
+/**
+ * Gold for rank 1 of a perk; it grows like the trophies. At 5,000 the whole tree took 0.87M while a climber
+ * held 14M to 34M after the Needle, so it never bound (round 3, B3); at 15,000 (2.6M) `scripts/hunt.cjs`'s
+ * Knight ends the grind with about 0.17M left and the Spellwright with 2M, and the grind is as long.
+ */
+export let PERK_GOLD = 15000;
 /** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
 export let PERK_SEALS = 8;
 export let PERK_KEY_COUNT = 50;

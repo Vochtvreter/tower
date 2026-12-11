@@ -9,6 +9,7 @@ import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, fmt } from './common';
+import { goldTipProps } from './goldTip';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
@@ -35,7 +36,7 @@ function Hud() {
         {tower.numeral ? `Tower ${tower.numeral} · ${tower.name}` : tower.name}
       </div>
       <div class="hud-right">
-        <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
+        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
           <Coin size={18} />
           <span key={hero(game).gold} class="gold-pop">
             {fmt(hero(game).gold)}

@@ -10,6 +10,7 @@ import { BAND_GOLD, CRAVINGS, MAT_NAME, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL,
 import type { Character, Craving, Rift, Save } from './types';
 import { randOf } from './random';
 import { bandCost, gearNeeds, goldNeeds, matInfo } from './gear';
+import { huntOpen, perkGoldLeft } from './perks';
 
 /** The craving of spare gold: its id among the materials' (R2-B6). */
 export const GOLD = 'gold';
@@ -32,12 +33,21 @@ export function riftMats(): string[] {
 
 /**
  * What the climber still has a use for, of every material (`gearNeeds`) and
- * of gold (`goldNeeds`, under `GOLD`). Once the last tower is cleared all gold
- * is kept: the Hunt's perks take it.
+ * of gold (under `GOLD`): what the gear and training take now (`goldNeeds`:
+ * the ranks the materials held pay for, one more, the next training) and,
+ * once the Hunt has shown itself or the last tower is cleared, the gold of
+ * every perk rank not yet held (`perkGoldLeft`). It once kept all gold after
+ * the last tower and reserved every open rank before, and never craved gold
+ * (round 3, B3).
  */
 export function riftNeeds(c: Character): Record<string, number> {
+  return { ...gearNeeds(c), [GOLD]: WARP_GOLD > 0 ? goldNeeds(c) + huntGold(c) : Infinity };
+}
+
+/** The gold the Hunt keeps from the rift: every perk rank's not yet held (`perkGoldLeft`), once the Hunt has shown itself or the last tower is cleared; else none. */
+export function huntGold(c: Character): number {
   const last = TOWER_ORDER[TOWER_ORDER.length - 1];
-  return { ...gearNeeds(c), [GOLD]: WARP_GOLD > 0 && !c.towers[last]?.cleared ? goldNeeds(c) : Infinity };
+  return huntOpen(c) || c.towers[last]?.cleared ? perkGoldLeft(c) : 0;
 }
 
 /** How much the climber holds of a craving's material, or of gold. */

@@ -239,8 +239,11 @@ Three things to know:
   in the Fangs. Its band was left alone: a dearer one puts the first rank
   later in the first minutes.
 
-After the Needle only the ranks past the last band take gold (they are
-priced from the Needle's band, so they are dearer now too). When the next
+After the Needle the ranks past the last band and the Hunt's perks take
+gold (they are priced from the Needle's band, so they are dearer now too;
+the perks' `PERK_GOLD` is 15,000 since playtest round 3, so the tree takes
+2.6M, and what the rift may take is what is beyond the ranks the materials
+held pay for and the perks not yet held: `goldNeeds`, `huntGold`). When the next
 set of towers comes, size its first band with the gold carried out of the
 Needle's farm counted in.
 
@@ -927,6 +930,8 @@ round: 0 failed rules, 14 to look at (13 before). Game minutes: Knight
   band only (R2-B3 option 5: the Spire's rare comes from floor 7, so the
   Plain lines wait at rank 4), and a Meditation row that weighs all a
   piece's affordable ranks as one (R2-B5 option 4).
-- **The bot never feeds gold to the rift** (it spends all it has), so the
-  balance report's "Gold fed" column is 0; `scripts/calendar.cjs` counts
-  warps with it and they barely moved (casual Spellwright 4 warps).
+- **The bot rarely feeds gold to the rift** (it spends all it has): the
+  balance report's "Gold fed" column was 0, as `goldNeeds` reserved every
+  open rank whether or not its materials were held. Round 3 (B3) reserves
+  only the ranks the materials held pay for and one more; the column now
+  shows gold fed in the late towers.

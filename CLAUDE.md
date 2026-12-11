@@ -356,9 +356,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `data/rift.ts`, family 'rift'): it is a place for what is left over
   (the owner's call), so it craves only what the gear can spare (`spareOf`:
   held beyond `gearNeeds` in `gear.ts`, what the material's own band still
-  costs, and gold held beyond `goldNeeds`, what the open ranks and the next
-  training still cost, until the last tower falls and the Hunt's perks want
-  it; `WARP_GOLD`); `newCraving` is the craving rule's one owner, on the rift's own
+  costs, and gold held beyond `goldNeeds`, the ranks the materials held pay
+  for and one more and the next training, and beyond `huntGold`, the perks
+  not yet held once the Hunt shows itself; `WARP_GOLD`. The gold tips say
+  it, `src/ui/goldTip.ts`); `newCraving` is the craving rule's one owner, on the rift's own
   seed with `randOf`, so a reload brings the same cravings). A craving
   fills the gauge by the share of a band it is worth (`gaugeWorth`,
   `WARP_BAND_FILL`, `WARP_WORTH` less per tower back) and its place then

@@ -42,6 +42,7 @@ import { forecastFor } from '../forecasting';
 import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
+import { goldTipProps } from './goldTip';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -130,7 +131,7 @@ export function Upgrades() {
             <XpGlyph />
             {fmt(hero(game).xp)} <span class="dim">XP</span>
           </span>
-          <span class="row" {...tipProps('Gold', 'For training and for raising your gear. Every climb earns more.')}>
+          <span class="row" {...goldTipProps('For training and for raising your gear. Every climb earns more.')}>
             <CoinGlyph />
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>

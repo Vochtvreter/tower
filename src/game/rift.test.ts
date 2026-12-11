@@ -1,6 +1,6 @@
 import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
-import { BAND_GOLD, CRAVINGS, GEAR_LINES, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, GEAR_LINES, PERKS, PERK_IDS, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
 import {
   GOLD,
   SAVE_VERSION,
@@ -16,6 +16,7 @@ import {
   migrateSave,
   newGame,
   newSave,
+  perkGoldLeft,
   newCraving,
   restRift,
   riftMats,
@@ -66,7 +67,7 @@ describe('the rift', () => {
     expect(spareOf(k, mat)).toBe(5);
   });
 
-  it('craves spare gold: never what the open ranks or the next training take, nothing once the last tower falls', () => {
+  it('craves spare gold: never what the ranks the materials held pay for, the next training or the Hunt\'s perks take', () => {
     const { save, c } = stocked({});
     const needs = goldNeeds(c);
     // A new climber's gold goes to the first band's ranks and a training.
@@ -92,9 +93,14 @@ describe('the rift', () => {
     expect(feedCraving(c, at)).toBe(want);
     expect(c.gold).toBe(before - want);
     expect(c.gold).toBeGreaterThanOrEqual(needs);
-    // The Hunt's perks take gold after the last tower: none is spare then.
+    // The Hunt's perks keep their gold after the last tower, and what is beyond it is spare (round 3, B3).
     c.towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared = true;
-    expect(spareOf(c, GOLD)).toBe(0);
+    const kept = goldNeeds(c) + perkGoldLeft(c);
+    c.gold = kept + 700;
+    expect(spareOf(c, GOLD)).toBe(700);
+    c.perks = Object.fromEntries(PERK_IDS.map((id) => [id, PERKS[id].max]));
+    expect(perkGoldLeft(c)).toBe(0);
+    expect(spareOf(c, GOLD)).toBe(c.gold - goldNeeds(c));
   });
 
   it('measures a dump by its band, and an old tower\u2019s things for less', () => {

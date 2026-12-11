@@ -308,19 +308,47 @@ export function gearNeeds(c: Character): Record<string, number> {
 }
 
 /**
- * The gold the climber still has a use for now: every rank its lines can be
- * raised to in the bands open to it (up to each piece's tier, or the next
- * tier's top when its boss drop is held, never past the last band), and the
- * next training. What is held beyond this is spare (`spareOf` in rift.ts).
+ * The gold every rank its lines can still be raised to in the bands open costs (up to each piece's tier, or
+ * the next tier's top when its boss drop is held, never past the last band), whether or not the materials for
+ * them are held: what the open ranks will take in the end. The gold tips say it beside `goldNeeds`.
  */
-export function goldNeeds(c: Character): number {
-  let sum = trainCost(c.trained).gold;
+export function openRanksGold(c: Character): number {
+  let sum = 0;
   const open = Math.min(bandTop(bandsOpen(c)), bandTop(BANDS));
   for (const line of GEAR_LINES[c.classId]) {
     const tier = tierOf(c, line.piece);
     const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
     const cap = Math.min(open, rankCap(next));
     for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) sum += rankCost(c.classId, line, rank).gold;
+  }
+  return sum;
+}
+
+/**
+ * The gold the gear and training have a use for now: the next training, and for each line the ranks that what
+ * the climber holds pays for now (its materials and rares, taken line by line as buying would take them, within
+ * `openRanksGold`'s caps), and one rank more, the next it will buy when materials come. Gold held beyond this
+ * (and beyond the Hunt's, `perkGoldLeft`) is spare (`spareOf` in rift.ts). Reserving every open rank, as it
+ * once did, left no gold spare at any door: the ranks wait on materials, not gold (round 3, B3).
+ */
+export function goldNeeds(c: Character): number {
+  let sum = trainCost(c.trained).gold;
+  // Once every band is open, the ranks past the last band count too: they are where late gold goes.
+  const open = bandsOpen(c) >= BANDS ? maxRank() : bandTop(bandsOpen(c));
+  const wallet = { mats: { ...c.mats } };
+  for (const line of GEAR_LINES[c.classId]) {
+    const tier = tierOf(c, line.piece);
+    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const cap = Math.min(open, rankCap(next));
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) {
+      const cost = rankCost(c.classId, line, rank);
+      const band = bandOf(rank);
+      const up = upPays(rank);
+      sum += cost.gold;
+      if (canPay(wallet, band, line.role, up) < cost.n || (cost.rares > 0 && canPay(wallet, band, 'rare', up) < cost.rares)) break;
+      payMats(wallet, band, line.role, cost.n, up);
+      if (cost.rares > 0) payMats(wallet, band, 'rare', cost.rares, up);
+    }
   }
   return sum;
 }

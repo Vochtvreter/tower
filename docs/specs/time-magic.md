@@ -71,13 +71,19 @@ for the record. What the game does now:
   Feeding it never takes a rank away. A craving the gear has since taken
   the material of is dropped.
 - **R2c** Spare gold is craved too (playtest round 2, the owner's "a place
-  for what is left over"): gold held beyond what every rank the open bands
-  can still be raised to costs (up to each piece's tier, or the next one's
-  top when its boss drop is held) and the next training (`goldNeeds`). A
-  band's gold (`BAND_GOLD`, the newest tower's) counts as a band of a
-  material (`WARP_GOLD`, 1; 0 turns it off). Once the last tower is
-  cleared no gold is spare: the Hunt's perks take it. It is not a shop: it
-  fills the same gauge under the same rest (R6b), so the cap stands.
+  for what is left over"): gold held beyond what the gear and training take
+  now (`goldNeeds`: for each line, the ranks the materials held pay for and
+  one more, within the open bands and the piece's tier, or the next one's
+  top when its boss drop is held, the ranks past the last band once every
+  band is open; and the next training) and beyond what the Hunt's perks not
+  yet held take, once the Hunt has shown itself or the last tower is
+  cleared (`huntGold`). A band's gold (`BAND_GOLD`, the newest tower's)
+  counts as a band of a material (`WARP_GOLD`, 1; 0 turns it off). It is
+  not a shop: it fills the same gauge under the same rest (R6b), so the cap
+  stands. Round 3 (B3): reserving every open rank whatever the materials
+  held, and all gold after the last tower, left no gold spare at any bot
+  door and 34M idle after the win, so it never craved gold; the gold tips
+  now say what the open ranks and the perks will take and what is spare.
 - **R4b** A craving's size is how far it fills the gauge: as much of a
   material as its tower's whole band costs fills `WARP_BAND_FILL` (30%),
   and a material of a tower behind the newest entered counts `WARP_WORTH`

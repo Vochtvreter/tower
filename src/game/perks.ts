@@ -124,6 +124,13 @@ export function buyPerk(g: Game, id: PerkId): boolean {
   return true;
 }
 
+/** The gold every perk rank not yet held still takes, the whole tree to its tops: what the Hunt keeps from the rift (`riftNeeds`). */
+export function perkGoldLeft(c: Pick<Character, 'perks'>): number {
+  let sum = 0;
+  for (const id of PERK_IDS) for (let rank = perkRank(c, id) + 1; rank <= PERKS[id].max; rank++) sum += perkPrice(id, rank).gold;
+  return sum;
+}
+
 /** How many perk ranks the climber can pay for right now. */
 export function perksReady(g: Game): number {
   return PERK_IDS.filter((id) => !perkProblem(g, id)).length;
