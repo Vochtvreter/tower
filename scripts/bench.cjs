@@ -4,6 +4,8 @@
 //   node scripts/bench.cjs [url] [--profile out.json] [--seconds 20] [--throttle 4] [--chrome "--disable-gpu"] [--size 1920x1080] [--dpr 3]
 //
 // For each scenario it picks the Knight, starts a climb at 4x speed and records,
+// (4x needs a running warp: on a new save the bench makes the save once, gives
+// the climber a warp that outlasts the run, and loads it in every scenario),
 // over a fixed stretch of play: frame times (requestAnimationFrame deltas),
 // and Chrome's own totals for script, style recalculation and layout time.
 // The CPU is throttled (default 4x) so a laptop-class machine is what is
@@ -37,7 +39,7 @@ const [winW, winH] = opt('--size', '1420x800').split('x').map(Number);
 const dpr = +opt('--dpr', 1);
 // A save to start from instead of a new game (a JSON file, as the game stores it).
 const saveFile = opt('--save', null);
-const saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
+let saveJson = saveFile ? fs.readFileSync(saveFile, 'utf8') : null;
 // Script run on the page once the climb is under way, to try out a change without rebuilding.
 const extraJs = opt('--js', null);
 
@@ -79,6 +81,27 @@ function stats(deltas) {
   };
 }
 
+/**
+ * A new save with the chosen climber, and a warp running on it: speed is
+ * earned from the rift, so a new climber plays at 1x and the Speed 4x button
+ * is off. The warp lasts far longer than a measured stretch.
+ */
+async function warpedSave(browser) {
+  const ctx = await browser.newContext({ viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
+  const page = await ctx.newPage();
+  await page.addInitScript(pinLuck);
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: new RegExp(`Climb as ${climber}`, 'i') }).click();
+  await page.getByRole('button', { name: /Start the climb/ }).waitFor();
+  await page.waitForFunction(() => localStorage.getItem('tower-save-v1'));
+  const raw = await page.evaluate(() => localStorage.getItem('tower-save-v1'));
+  await ctx.close();
+  const save = JSON.parse(raw);
+  for (const c of Object.values(save.chars)) if (c && c.rift) c.rift.running = 1e7;
+  save.speed = 4;
+  return JSON.stringify(save);
+}
+
 async function scenario(browser, name, camera, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
@@ -88,9 +111,9 @@ async function scenario(browser, name, camera, opts = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   if (extraCss) await page.addStyleTag({ content: extraCss });
-  if (!saveJson) await page.getByRole('button', { name: new RegExp(`Climb as ${climber}`, 'i') }).click();
   await page.getByRole('button', { name: /Start the climb/ }).waitFor();
-  await page.getByRole('button', { name: 'Speed 4x' }).click();
+  const four = page.getByRole('button', { name: 'Speed 4x' });
+  if (await four.isEnabled()) await four.click();
   // Keep climbing on its own so the stretch measured is all play.
   const auto = page.getByRole('checkbox', { name: /Climb again automatically/ });
   if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
@@ -189,6 +212,7 @@ function traceSummary(file, n = 15) {
 
 (async () => {
   const browser = await chromium.launch({ args: chromeArgs });
+  if (!saveJson) saveJson = await warpedSave(browser);
   const results = [];
   for (const [name, cam] of [
     ['room view', 'room'],

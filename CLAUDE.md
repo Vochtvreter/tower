@@ -49,7 +49,8 @@ move its lasting rules into this file and `README.md`.
 - `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
-  cost frames.
+  cost frames. On a new save it makes the save first and gives it a running
+  warp, since 4x needs one; `--save file.json` starts from a save instead.
   Cloud sessions have no GPU, so canvas drawing shows up there as a large
   "Commit" time that real graphics hardware mostly does not pay; add
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
