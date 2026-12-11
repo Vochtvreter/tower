@@ -991,4 +991,20 @@ Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
   feed the rift (B6), but the tree's shape was not changed (B6 option 3).
 - **The Blood Moon marks (B9)** are left for the owner; the Blood Moon tip
   no longer says "still to come".
+- **The Knight can skip Stillness and nearly Clean Blood**
+  (`node scripts/final.cjs`, 2 seeds x 20 attempts): fully geared with the
+  whole tree but Stillness he wins 100% (was 50%), without Clean Blood 85%
+  (was 50%); Unshaken was skippable before too. The bigger soft lines at
+  the top (`TIER_SCALE_SOFT` 2.6) give him the speed and crit to force the
+  last phases. The Spellwright still needs every keystone but Stillness
+  (30% without it, was 5%). Look at the phases' pressure or the soft
+  lines' last band before the next playtest; the keystone ladder
+  (`--ladder`) was not rerun.
+- **Casual players take longer from the Beacon on** (`scripts/calendar.cjs`):
+  a few check-ins a day clear the Needle in 5.0 / 4.8 days (was 4.0 / 4.0),
+  the engaged player in 2.4 / 2.3 (was 2.2 / 2.1); the marathon and
+  one-sitting players are unchanged. Farming a cleared tower pays the
+  left-behind rate now (B1), and these players farm most. The hunt from the
+  Needle's fall to the boss's: Knight 17.6 h (was 15.5), Spellwright 21.1
+  h (was 23.0), something new about every 12 minutes for both.
 
