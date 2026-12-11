@@ -38,9 +38,20 @@ export function App() {
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
+  const [sideways, setSideways] = useState(false);
   return (
     <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      <div class={`viewport ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
+      {/* A phone held upright shows the game at a quarter size: ask for it sideways (CSS shows this only there; ux T16). */}
+      {!sideways && (
+        <div class="turn-sideways" role="dialog" aria-label="Turn your phone sideways">
+          <span class="turn-phone" aria-hidden="true" />
+          <p>Turn your phone sideways: the game is made for a wide screen.</p>
+          <button type="button" class="btn small" data-track="play-upright" onClick={() => setSideways(true)}>
+            Play anyway
+          </button>
+        </div>
+      )}
+      <div class={`viewport ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}

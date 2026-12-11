@@ -1628,3 +1628,19 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .gate-bar-row.tight .auto-row { font-size: 14px; gap: 5px; white-space: nowrap; }
 .btn.boss-waits { position: relative; border-color: #b0447e; }
 .boss-dot { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ff5f9a; box-shadow: 0 0 0 2px #1a1426; }
+
+/* ---------------------------------------------------------------- touch screens (ux T16) */
+/* A phone held upright: ask for it sideways. Nothing else changes; a phone layout is left out on purpose (README). */
+.turn-sideways { display: none; }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {
+  .turn-sideways { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px; background: var(--night); color: var(--text); text-align: center; font-family: var(--body); font-size: 20px; line-height: 1.3; }
+  .turn-sideways p { margin: 0; max-width: 300px; }
+  .turn-phone { width: 44px; height: 72px; border: 4px solid var(--amber); border-radius: 6px; animation: turnPhone 2.4s ease-in-out infinite; }
+}
+@keyframes turnPhone { 0%, 30% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+/* Small buttons get a bigger, invisible hit area on a touch screen: up to 6 design pixels round them, less where the scale already makes them big. */
+@media (pointer: coarse) {
+  .upg-btn, .seg button { position: relative; }
+  .upg-btn::after, .seg button::after, .btn.small:not(.todo)::after { content: ''; position: absolute; inset: calc(-1 * clamp(0px, (44px / var(--scale, 1) - 32px) / 2, 6px)); }
+}
+

@@ -405,4 +405,6 @@ the bot and checks that a first clear takes a sensible amount of time.
 
 ## Not in the MVP
 
-Things left out on purpose: a phone layout.
+Things left out on purpose: a phone layout. A phone held upright is asked to
+turn sideways (it can play anyway), and on a touch screen the small buttons
+have a slightly bigger hit area.
