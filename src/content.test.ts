@@ -32,6 +32,8 @@ import type { Piece } from './game/types';
 import { TUNES } from './tunes';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
+import { ITEM_ICON, RARITY_COLOR } from './ui/itemArt';
+import { ITEM_IDS, RARITIES } from './game/data';
 import { MAT_ART } from './ui/matArt';
 import { LANTERN, LOOKS, climberLook, lanternLook, lookPart } from './ui/lantern';
 import { HERO_RIGS } from './render/hero';
@@ -247,5 +249,12 @@ describe('gear', () => {
         }
       }
     }
+  });
+});
+
+describe('every item', () => {
+  it('has an icon that exists, and every rarity a colour', () => {
+    for (const id of ITEM_IDS) expect(ART[ITEM_ICON[id]], id).toBeDefined();
+    for (const r of RARITIES) expect(RARITY_COLOR[r], r).toMatch(/^#/);
   });
 });

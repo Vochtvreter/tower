@@ -8,8 +8,8 @@
  */
 
 import { payAbsence } from '../game/absence';
-import { AWAY_GRACE_MINUTES } from '../game/data';
-import { awayWindow, hero } from '../game/sim';
+import { AWAY_GRACE_MINUTES, RARITIES } from '../game/data';
+import { awayWindow, hero, parseItem } from '../game/sim';
 import { notify } from './redraw';
 import { saveNow } from './saving';
 import { noteBack } from './usage';
@@ -29,6 +29,7 @@ interface Holding {
   xp: number;
   gold: number;
   mats: Record<string, number>;
+  items: Record<string, number>;
   runs: number;
 }
 
@@ -47,17 +48,21 @@ let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 function holding(): Holding {
   const c = hero(game);
-  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, runs: game.save.runCount };
+  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, items: { ...c.items.held }, runs: game.save.runCount };
 }
 
 /** What changed between what was held on leaving and now, for the notice; null when nothing came of the time away. */
-export function awayGains(before: Holding, now: Holding): Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'> | null {
+export function awayGains(before: Holding, now: Holding): Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'items' | 'climbs'> | null {
   const mats = Object.entries(now.mats)
     .map(([m, n]): [string, number] => [m, n - (before.mats[m] ?? 0)])
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1]);
-  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, climbs: Math.max(0, now.runs - before.runs) };
-  return out.climbs || out.xp || out.gold || mats.length ? out : null;
+  const items = Object.entries(now.items ?? {})
+    .map(([k, n]): [string, number] => [k, n - (before.items?.[k] ?? 0)])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => RARITIES.indexOf(parseItem(b[0])?.rarity ?? 'common') - RARITIES.indexOf(parseItem(a[0])?.rarity ?? 'common'));
+  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, items, climbs: Math.max(0, now.runs - before.runs) };
+  return out.climbs || out.xp || out.gold || mats.length || items.length ? out : null;
 }
 
 /**
@@ -117,7 +122,7 @@ export function seen() {
   game.away = 0;
 }
 
-function show(seconds: number, gains: Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'climbs'>, closed = false) {
+function show(seconds: number, gains: Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'items' | 'climbs'>, closed = false) {
   noteBack(seconds, closed, gains);
   const { full, cap } = awayWindow(game.save);
   ui.away = { id: ++noticeId, seconds, full, cap, ...gains };

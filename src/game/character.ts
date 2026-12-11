@@ -1,7 +1,7 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
 import { CLASSES, CLASS_IDS, STAGES, TOWER_ORDER, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
-import type { BoonId, Character, ClassId, Game, Rift, Save } from './types';
+import type { BoonId, Character, ClassId, Game, Items, Rift, Save } from './types';
 import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
 
@@ -72,7 +72,7 @@ export function boonOf(c: Pick<Character, 'level' | 'points'>, id: BoonId): numb
   return boonAt(id, c.points[id], pointsOwned(c));
 }
 
-/** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, no materials, no gold, and no tower entered. */
+/** A new climber: level 1, its five skills at rank 1, its three pieces at rank 0 in their first forms, no materials, items or gold, and no tower entered. */
 export function newCharacter(classId: ClassId): Character {
   const cls = CLASSES[classId];
   return {
@@ -91,6 +91,7 @@ export function newCharacter(classId: ClassId): Character {
     perks: {},
     trophies: {},
     rift: newRift(riftSeed(0, classId)),
+    items: newItems(itemSeed(0, classId)),
     gold: 0,
     towerId: TOWER_ORDER[0],
     towers: Object.fromEntries(STAGES.map((id) => [id, { best: 0, cleared: false, lastDeath: null }])),
@@ -105,4 +106,14 @@ export function newRift(seed: number): Rift {
 /** A climber's rift seed, from the save's seed and the class, so each climber's cravings are its own. */
 export function riftSeed(saveSeed: number, classId: ClassId): number {
   return (saveSeed ^ Math.imul(CLASS_IDS.indexOf(classId) + 7, 0x9e3779b9)) >>> 0;
+}
+
+/** A climber's items as they start: none held, no buff running (docs/specs/items.md). */
+export function newItems(seed: number): Items {
+  return { held: {}, buffs: {}, auto: [], seed: seed >>> 0 };
+}
+
+/** A climber's item seed, from the save's seed and the class, apart from the climb's dice and the rift's. */
+export function itemSeed(saveSeed: number, classId: ClassId): number {
+  return (saveSeed ^ Math.imul(CLASS_IDS.indexOf(classId) + 31, 0x85ebca6b)) >>> 0;
 }

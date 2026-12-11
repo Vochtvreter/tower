@@ -6,8 +6,8 @@
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { PerkId, SkillId } from './data';
+import { CLASS_SKILLS, FINAL_PHASES, ITEMS, RARITIES, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import type { ItemEffect, ItemId, PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
@@ -18,7 +18,11 @@ import {
   enterTower,
   feedCraving,
   hero,
+  buffedIds,
+  itemKey,
+  itemSlots,
   learn,
+  parseItem,
   levelUp,
   perkPrice,
   perkRank,
@@ -37,6 +41,7 @@ import {
   train,
   trophyHome,
   unspentPoints,
+  consumeItem,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -219,6 +224,43 @@ export function botFeedsRift(on: boolean) {
   feedsRift = on;
 }
 
+/**
+ * Whether the bot uses the items it finds (`consumeItems`). Off by default, like
+ * the rift: the pacing is pinned and tuned without items, and
+ * `scripts/items.cjs` plays journeys with it on to measure what they bring
+ * (docs/specs/items.md).
+ */
+let usesItems = false;
+export function botUsesItems(on: boolean) {
+  usesItems = on;
+}
+
+/** The bot's rule of thumb for an item's worth when climbing deeper: a stat a little more than experience, and nothing for what only farms. */
+const ITEM_WORTH: Record<ItemEffect, number> = { health: 1, armor: 0.8, power: 1, speed: 1.3, xp: 0.5, gold: 0.2, mats: 0.1, find: 0.05, taint: 0 };
+
+/**
+ * Keep the best items' buffs going, by `ITEM_WORTH`, as many as there are
+ * places: the items it picks are set to auto-use, so the next one starts as
+ * one runs out, and one is used now where none runs.
+ */
+export function consumeItems(g: Game) {
+  const c = hero(g);
+  const worth = (id: ItemId) => ITEMS[id].step * ITEM_WORTH[ITEMS[id].effect];
+  const have = new Set<ItemId>([...buffedIds(c)]);
+  for (const key of Object.keys(c.items.held)) {
+    const id = parseItem(key)?.id;
+    if (id) have.add(id);
+  }
+  const running = buffedIds(c);
+  const free = itemSlots(c) - running.length;
+  const picks = [...have].filter((id) => !running.includes(id) && worth(id) > 0).sort((a, b) => worth(b) - worth(a)).slice(0, Math.max(0, free));
+  c.items.auto = [...running, ...picks];
+  for (const id of picks) {
+    const key = RARITIES.map((r) => itemKey(id, r)).reverse().find((k) => (c.items.held[k] ?? 0) > 0);
+    if (key) consumeItem(c, key);
+  }
+}
+
 export function newRiftTally(): RiftTally {
   return { warps: 0, mats: {} };
 }
@@ -254,6 +296,7 @@ export function manage(g: Game) {
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
+  if (usesItems) consumeItems(g);
 }
 
 export interface BotResult {

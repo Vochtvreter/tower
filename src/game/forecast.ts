@@ -4,7 +4,7 @@
  */
 
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, imagine, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, imagine, runDepth, runningBuffs, statsAt, step, totalRooms, xpEarned } from './sim';
 import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -38,6 +38,8 @@ export interface Tally {
   mats: Record<string, number>;
   /** Trophies of the Hunt taken in all the climbs, by monster kind (none when no climb was a hunt). */
   trophies?: Record<string, number>;
+  /** Items the climbs could have dropped, by key: the sum of every kill's chances (`rollItem`), steadier than the few that did drop. */
+  items?: Record<string, number>;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -112,8 +114,8 @@ function climbSeed(n: number): number {
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
-  // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  // Skills (the alterations learned) and their ranks are the climber's own, not the build's; so are the buffs running.
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), c.items ? runningBuffs(c).sort() : []]);
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -141,7 +143,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0), mats: {}, each: [] };
 
   for (let n = from; n < from + climbs; n++) {
-    const g: Game = { save: JSON.parse(frozen) as Save, run: null };
+    const g: Game = { save: JSON.parse(frozen) as Save, run: null, odds: {} };
     g.save.seed = climbSeed(n);
     g.save.autoClimb = false;
     if (options.upgrade) imagine(g.save, options.upgrade);
@@ -182,6 +184,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     add(tally.xp, xp);
     for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
     for (const [m, n] of Object.entries(hero(g).trophies ?? {})) if (n > (trophiesBefore[m] ?? 0)) (tally.trophies ??= {})[m] = (tally.trophies[m] ?? 0) + n - (trophiesBefore[m] ?? 0);
+    for (const [key, p] of Object.entries(g.odds!)) (tally.items ??= {})[key] = (tally.items[key] ?? 0) + p;
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -203,6 +206,7 @@ export function merge(a: Tally, b: Tally): Tally {
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
+    ...(a.items || b.items ? { items: Object.fromEntries([...new Set([...Object.keys(a.items ?? {}), ...Object.keys(b.items ?? {})])].map((k) => [k, (a.items?.[k] ?? 0) + (b.items?.[k] ?? 0)])) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
   };
 }

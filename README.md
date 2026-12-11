@@ -167,6 +167,27 @@ you shop.
   rest is farmed. A tower's boss
   always drops its own, which raises a piece's tier (a later tower's boss
   drop will do for an earlier tier). Chests hold gold.
+- **Items.** Now and then a monster drops an item. Every monster has a drop
+  table of three or four items, and every kill is rolled for the rarest
+  rarity first (Legendary, Epic, Rare, Uncommon, Common) and down to no item
+  at all, which is what almost every kill brings. Rarer rarities only drop
+  from deeper monsters (a monster's level is the depth it fights at:
+  Uncommon from 5, Rare from 12, Epic from 24, Legendary from 40), every
+  level makes a drop likelier, elites and bosses drop more, and **luck**
+  helps as it does for materials. In the first tower a climber finds one or
+  two; by the end of the fifth, about thirty, two or three of them Rare and
+  an Epic or two at best. Nine items each help with one goal: a share more
+  health, armor, power or speed, experience (Scholar's Quill), gold (Miser's
+  Purse), materials (Scavenger's Hook), items (Magpie's Eye) or tainted
+  monsters on a hunt (Hunter's Lure). A rarer one does more (a Legendary six
+  times a Common). Items are used up: using one on the **Items** page in
+  Upgrades (which shows itself with the first find) gives its buff for an
+  hour of climbing, and using more of it adds their time; of an item's
+  rarities the rarest runs first and the others wait their turn. One buff
+  can run at the start, two after two towers cleared and three after four,
+  and an item can be kept going from the bag as it runs out. Now and then
+  the rift craves an item from the bag. Items help without carrying a tower
+  (`docs/specs/items.md`).
 - **Each climber's progress is their own.** Level, gear, materials, gold, the
   towers cleared, the hunts chosen and the place they stand all belong to one
   climber. A tower opens for the climber who cleared the one before it, and
@@ -187,7 +208,8 @@ you shop.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
   **material bag** (every material, which monsters drop it, how rare it is,
-  how many you hold). **Timewarp**: the rift (below).
+  how many you hold). **Items**: the items worn and found (above).
+  **Timewarp**: the rift (below).
   Everything is bought on the spot, and the forecast at the foot of the menu
   moves with every purchase. A strip in the header follows the climb behind
   it, so upgrading never hides a fall.

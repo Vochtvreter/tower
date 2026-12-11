@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, ITEMS, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -12,10 +12,13 @@ import type {
   TowerProgress,
   PointId,
 } from './types';
+import type { ItemId } from './data';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
-import { newCharacter, newRift, riftSeed, unspentPoints } from './character';
+import { itemSeed, newCharacter, newItems, newRift, riftSeed, unspentPoints } from './character';
 import { bandTop, maxRank } from './gear';
+import { parseItem } from './items';
+import { cravedItem } from './rift';
 
 /**
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
@@ -25,8 +28,9 @@ import { bandTop, maxRank } from './gear';
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
  * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
+ * 20: items (held in the bag and buffs running, on the climber; a climber without them has none).
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -81,6 +85,7 @@ export function newSave(seed = 12345): Save {
   for (const id of CLASS_IDS) {
     save.chars[id] = newCharacter(id);
     save.chars[id].rift.seed = riftSeed(save.seed, id);
+    save.chars[id].items.seed = itemSeed(save.seed, id);
   }
   return save;
 }
@@ -128,14 +133,25 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   // Material locks were taken out again: a save that has them drops them.
   delete (c as { matLocks?: unknown }).matLocks;
   c.rift = repairRift(c.rift, classId);
+  c.items = repairItems(c.items, classId);
   return c as Character;
+}
+
+/** A climber's items as saved, put right: whole counts of items this game knows, buffs with time left, auto-use of items this game knows. */
+function repairItems(raw: unknown, classId: ClassId): Character['items'] {
+  if (!isObject(raw)) return newItems(itemSeed(0, classId));
+  const o = raw as Partial<Character['items']>;
+  const held = Object.fromEntries(Object.entries(isObject(o.held) ? o.held : {}).filter(([key, n]) => parseItem(key) && count(n, 0) > 0).map(([key, n]) => [key, count(n, 0)]));
+  const buffs = Object.fromEntries(Object.entries(isObject(o.buffs) ? o.buffs : {}).filter(([key, t]) => parseItem(key) && typeof t === 'number' && Number.isFinite(t) && t > 0));
+  const auto = [...new Set((Array.isArray(o.auto) ? o.auto : []).filter((id): id is ItemId => typeof id === 'string' && id in ITEMS))];
+  return { held, buffs, auto, seed: typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed >>> 0 : itemSeed(0, classId) };
 }
 
 /** A craving as saved, or null when it names nothing this game knows. */
 function repairCraving(k: unknown): Craving | null {
   if (!isObject(k)) return null;
   const o = k as Partial<Craving>;
-  if (typeof o.id !== 'string' || !MAT_NAME[o.id]) return null;
+  if (typeof o.id !== 'string' || !(MAT_NAME[o.id] || cravedItem(o.id))) return null;
   return { id: o.id, want: count(o.want, 1), fill: Math.min(100, count(o.fill, 1)) };
 }
 
@@ -305,7 +321,10 @@ export function migrateSave(raw: unknown): Save | null {
       const ranks = (c as Partial<Character>).ranks as Record<string, unknown>;
       for (const [line, rank] of Object.entries(ranks)) ranks[line] = longBandRank(count(rank, 0));
     }
+    const hadItems = isObject((c as Partial<Character>).items);
     chars[id] = repairCharacter(c as Partial<Character>, id);
+    // Items arrive (version 20): a climber without them has none, with dice of its own from the save's seed.
+    if (!hadItems) chars[id].items.seed = itemSeed(typeof save.seed === 'number' ? save.seed : 0, id);
     // The rift arrives: every climber gets a rift of their own, and one who has played a warp ready (R16).
     if (beforeRift) {
       const played = chars[id].level > 1 || chars[id].xp > 0 || Object.keys(chars[id].mats).length > 0;

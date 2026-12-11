@@ -9,6 +9,9 @@ import { MAT_NAME } from '../game/data';
 import { closeAway, tipProps, ui } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
+import { itemName, itemText, parseItem } from '../game/sim';
+import { ITEM_ICON, RARITY_COLOR } from './itemArt';
+import { Sprite } from './Sprite';
 
 /** Materials shown by name before the rest are counted. */
 const MATS_SHOWN = 5;
@@ -58,6 +61,17 @@ export function AwayNotice() {
             </span>
           ))}
           {rest > 0 && <span class="away-more">+{rest} more</span>}
+        </div>
+      )}
+      {a.items.length > 0 && (
+        <div class="away-mats">
+          {a.items.map(([k, n]) => (
+            <span key={k} style={{ color: RARITY_COLOR[parseItem(k)?.rarity ?? 'common'] }} {...tipProps(itemName(k), `Found while you were away: ${itemText(k)} while its buff runs.`)}>
+              <Sprite name={ITEM_ICON[parseItem(k)?.id ?? 'ember']} size={20} />
+              {n > 1 ? `${fmt(n)} ` : ''}
+              {itemName(k)}
+            </span>
+          ))}
         </div>
       )}
       {faded && (

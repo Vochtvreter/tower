@@ -1,6 +1,6 @@
 /**
  * The Upgrades window: a full-screen window over the game for everything the
- * climber grows by (Character, Skills, Gear and the Timewarp),
+ * climber grows by (Character, Skills, Gear, Items, the Timewarp and the Hunt),
  * bought on the spot while the climb goes on behind it.
  */
 
@@ -35,6 +35,8 @@ import {
   weighedStats,
   huntOpen,
   perksReady,
+  itemsOpen,
+  itemsReady,
 } from '../game/sim';
 import type { PointId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -46,6 +48,7 @@ import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
 import { HuntPage } from './UpgradesHunt';
+import { ItemsPage } from './UpgradesItems';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
@@ -175,6 +178,17 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready} upgrades ready</span>}
           </button>
         ))}
+        {/* Items show themselves with the first one found, so the page arrives as a find and never empty. */}
+        {itemsOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'items' ? 'on' : ''}`} aria-current={u.page === 'items' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'items'))}>
+            <span class="upg-ico hunt-ico">
+              <Sprite name="charm" size={30} />
+              {itemsReady(c) > 0 && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">Items</b>
+            {itemsReady(c) > 0 && <span class="sr">An item to use</span>}
+          </button>
+        )}
         <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
           <span class="upg-ico upg-tw-ico">
             <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
@@ -208,6 +222,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
         {u.page === 'hunt' && <HuntPage u={u} />}
+        {u.page === 'items' && <ItemsPage u={u} />}
       </main>
     </>
   );

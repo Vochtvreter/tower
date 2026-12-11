@@ -10,12 +10,14 @@ import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
+import { tickBuffs } from './items';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
+export * from './items';
 export * from './rift';
 export * from './perks';
 export * from './stats';
@@ -126,6 +128,8 @@ export function step(g: Game, dt: number) {
 
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
+    // Items' buffs run on climbing time (docs/specs/items.md).
+    tickBuffs(hero(g), dt);
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.

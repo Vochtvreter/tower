@@ -56,6 +56,7 @@ import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
+import { itemBonus } from './items';
 import { heroStats } from './stats';
 import { noteCleared } from './save';
 
@@ -253,7 +254,7 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   // On a hunt in a tower already cleared, a monster may come up tainted (perks.md, P6): one that fights
   // and pays as one `TAINT_DEPTH` deeper. Any other climb draws no luck for it and plays as it always did.
   const spawn = (type: string, elite: boolean) => {
-    const tainted = !!run.hunt && rollTaint(hero(g), type, taintChance(run.floor, elite, !!ENEMIES[type].boss), rand(g));
+    const tainted = !!run.hunt && rollTaint(hero(g), type, Math.min(1, taintChance(run.floor, elite, !!ENEMIES[type].boss) * (1 + itemBonus(hero(g), 'taint'))), rand(g));
     if (!tainted) return spawnEnemy(g, depth, steps, type, elite);
     const deeper = depth + TAINT_DEPTH;
     return spawnEnemy(g, deeper, steps + depthSteps(deeper) - depthSteps(depth), type, elite, true);
@@ -418,7 +419,7 @@ export function finishRun(g: Game, outcome: Outcome) {
   const floor = run.floor + 1;
   const attempt = isAttempt(run);
   // An attempt pays nothing (F5).
-  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
+  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck') + itemBonus(hero(g), 'gold'))));
   hero(g).gold += reward;
   const progress = hero(g).towers[run.towerId];
   progress.best = Math.max(progress.best, floor);
@@ -441,6 +442,7 @@ export function finishRun(g: Game, outcome: Outcome) {
     reward,
     mats: run.mats,
     trophies: run.trophies,
+    ...(run.items?.length ? { items: run.items } : {}),
     towerId: run.towerId,
     ...(final ? { final } : {}),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
@@ -540,10 +542,10 @@ export function wardTop(c: Character, stats: HeroStats): number {
   return stats.maxHp * Math.max(doorWard(c, stats), page, bindWard(c, stats));
 }
 
-/** Experience is banked; the player spends it (`levelUp`). Wisdom adds to it. Returns what was gained. */
+/** Experience is banked; the player spends it (`levelUp`). Wisdom and a Scholar's Quill add to it. Returns what was gained. */
 export function gainXp(g: Game, run: Run, amount: number): number {
   const c = hero(g);
-  const gained = earn(g, Math.round(amount * (1 + boonOf(c, 'wisdom'))));
+  const gained = earn(g, Math.round(amount * (1 + boonOf(c, 'wisdom') + itemBonus(c, 'xp'))));
   c.xp += gained;
   run.xp += gained;
   return gained;

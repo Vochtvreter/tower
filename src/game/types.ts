@@ -76,6 +76,8 @@ export interface Character {
   trophies: Record<string, number>;
   /** The rift: what it craves, its gauge and the warps it has readied (`rift.ts`). */
   rift: Rift;
+  /** Items found, and the buffs running (`items.ts`, docs/specs/items.md). */
+  items: Items;
   /** The gold this climber holds. Like everything here it is the climber's own: nothing moves between climbers. */
   gold: number;
   /** The tower this climber stands at. */
@@ -94,6 +96,21 @@ export interface Craving {
   want: number;
   /** Percent of the gauge it fills once fed. */
   fill: number;
+}
+
+/**
+ * A climber's items (docs/specs/items.md). An item is named by its key,
+ * `<item id>.<rarity>` (`itemKey`). Plain data, saved with the climber.
+ */
+export interface Items {
+  /** How many of each item is in the bag, by key. */
+  held: Record<string, number>;
+  /** Seconds of climbing left on each buff, by key (`consumeItem`, `tickBuffs`). Of an item's rarities only the rarest runs; the others wait. At most `itemSlots` items at once. */
+  buffs: Record<string, number>;
+  /** The items whose buff is kept going from the bag as it runs out. */
+  auto: string[];
+  /** The items' own luck, stepped by `randOf`: what drops never moves the climb's own dice. */
+  seed: number;
 }
 
 /** The rift of one climber (docs/specs/time-magic.md). Plain data, saved with the climber. */
@@ -156,7 +173,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 19;
+  version: 20;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
@@ -307,6 +324,8 @@ export interface RunResult {
   mats: Record<string, number>;
   /** Trophies taken from the tainted on the climb, by monster kind. */
   trophies: Record<string, number>;
+  /** Items found on the climb, by key, in the order they dropped. Missing when none was. */
+  items?: string[];
   /** Where the climb was: a tower, or the summit for an attempt on the final boss. */
   towerId: string;
   /** For an attempt on the final boss: the share of its health taken (0 to 1) and the phase reached (from 1). */
@@ -373,6 +392,8 @@ export interface Run {
   mats: Record<string, number>;
   /** Trophies taken from the tainted on this climb, by monster kind. */
   trophies: Record<string, number>;
+  /** Items found on this climb, by key, in the order they dropped. Missing until the first. */
+  items?: string[];
   /** This climb is a hunt: the tainted come up, and ordinary kills drop no common materials. Set as the climb begins. */
   hunt?: boolean;
   /** An attempt on the final boss: the tower to go back to when it ends. Missing on a climb. */
@@ -412,6 +433,12 @@ export interface Game {
    * bot and tests leave it so. Earnings fall with it (`earnRate`).
    */
   away?: number;
+  /**
+   * When set, every kill adds the chance of each item it could drop here
+   * (`rollItem`): forecasts fill it so time the game did not play through can
+   * be paid in items as a climb would bring them (`payAbsence`). Never saved.
+   */
+  odds?: Record<string, number>;
 }
 
 export interface HeroStats {

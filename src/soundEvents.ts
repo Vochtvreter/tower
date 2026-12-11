@@ -119,7 +119,7 @@ export function soundSnap(g: Game): SoundSnap {
     foeHurts: run.enemyHurtSeq,
     heroHurts: run.heroHurtSeq,
     kills: run.kills,
-    loot: prizes(run.mats),
+    loot: prizes(run.mats) + (run.items?.length ?? 0),
     leveledAt: run.leveledAt,
     lastStand: run.lastStand,
   };
@@ -166,7 +166,8 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   else if (sameFoe && run.enemyHurtSeq > prev.foeHurts) out.push(run.fx.some((f) => f.id > prev.fxSeq && f.kind === 'crit') ? 'crit' : 'hit');
   if (run.heroHurtSeq > prev.heroHurts && run.phase !== 'dead') out.push('hurt');
 
-  if (prizes(run.mats) > prev.loot) out.push('loot');
+  // A rare, a boss drop or an item: the same fanfare.
+  if (prizes(run.mats) + (run.items?.length ?? 0) > prev.loot) out.push('loot');
   if (run.leveledAt !== prev.leveledAt) out.push('levelup');
   if (run.lastStand && !prev.lastStand) out.push('laststand');
   return out;

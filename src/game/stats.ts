@@ -3,12 +3,13 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, ITEM_IDS, RARITIES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, POINT_SHARE, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { SkillId, TowerRule } from './data';
 import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
+import { itemBonus, parseItem, runningBuffs } from './items';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -57,13 +58,24 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
 const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
 const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
 
-/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces). */
+/** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces, then the buffs running). */
 function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   const out = [tuningChanges(), RULES.indexOf(rule), c.level];
   for (const stat of STAT_IDS) out.push(c.points[stat]);
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
+  out.push(wornCode(c));
   return out;
+}
+
+/** The buffs running as one number: each item's running rarity (from 1) in its own digit. */
+function wornCode(c: Character): number {
+  let code = 0;
+  for (const key of c.items ? runningBuffs(c) : []) {
+    const it = parseItem(key);
+    if (it) code += (RARITIES.indexOf(it.rarity) + 1) * 6 ** ITEM_IDS.indexOf(it.id);
+  }
+  return code;
 }
 
 /** Whether a climber's inputs are still those kept, without building them anew. */
@@ -72,10 +84,10 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   let i = 3;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
-  if (kept.length !== i + lines.length + PIECES.length) return false;
+  if (kept.length !== i + lines.length + PIECES.length + 1) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
   for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
-  return true;
+  return kept[i] === wornCode(c);
 }
 
 /** The climber's stats worked out from scratch (`heroStats` keeps them). */
@@ -114,6 +126,11 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     power = part('power', power);
     speed = part('speed', speed);
   }
+  // Worn items (docs/specs/items.md): a share more of their stat, on top of everything else.
+  health *= 1 + itemBonus(c, 'health');
+  armor *= 1 + itemBonus(c, 'armor');
+  power *= 1 + itemBonus(c, 'power');
+  speed *= 1 + itemBonus(c, 'speed');
   health = curved('health', health, cls.base.health);
   armor = curved('armor', armor, cls.base.armor);
   power = curved('power', power, cls.base.power);
