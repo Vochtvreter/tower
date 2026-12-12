@@ -269,7 +269,7 @@ export function perkText(id: PerkId, rank: number): string {
     case 'thick':
       return `The poison of the tainted is ${pct(x)} weaker.`;
     case 'clean':
-      return `The poison of the tainted is ${pct(1 - def.step)} weaker, and no longer grows stronger with every blow.`;
+      return `The poison of the tainted is ${pct(1 - def.step)} weaker, no longer grows stronger with every blow, and no longer stops your healing.`;
     case 'vigil':
       return `Once a room, a blow from the tainted that would fell you leaves you at 1 health, and no blow lands for ${def.step} seconds.`;
     case 'patience':
