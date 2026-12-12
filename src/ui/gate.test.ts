@@ -36,7 +36,7 @@ describe('the gate under the Blood Moon (playtest Blood Moon round 1)', () => {
     hero(game).towers[SUMMIT.id].cleared = true;
     expect(clearOpened(SUMMIT.requires!)).toBe(`The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`);
     expect(clearOpened(SET_TWO_ORDER.at(-1)!)).not.toMatch(/summit/);
-    expect(clearOpened(SET_TWO_ORDER.at(-1)!)).toMatch(/every tower is yours/);
+    expect(clearOpened(SET_TWO_ORDER.at(-1)!)).toMatch(/The Blood Moon wanes/);
   });
 
   it('tells of the moon rising on the first win only', () => {

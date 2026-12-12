@@ -339,7 +339,7 @@ export function clearOpened(towerId: string): string {
   const next = nextTowerOf(towerId);
   if (next) return `${TOWERS[next].name} is open.`;
   if (bloodMoon(game)) {
-    if (towerId === SET_TWO_ORDER.at(-1)) return 'The Blood Moon wanes: every tower is yours, for now.';
+    if (towerId === SET_TWO_ORDER.at(-1)) return 'The Blood Moon wanes, for now.';
     if (towerId === SUMMIT.requires) return `The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`;
     return 'Every floor is yours.';
   }
