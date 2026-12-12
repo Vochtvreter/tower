@@ -9,12 +9,13 @@ climb's luck moves a result by about ±0.8 rooms.
 ## The blood towers do not grow longer tower by tower
 
 `node scripts/blood.cjs --seeds 3` (docs/specs/blood-moon.md, "Pacing"),
-with packs, moon moves and the Pentagram: the Knight takes 39 to 44 game
-hours over the five blood towers and the Spellwright 34 to 36 (target 52.5,
-each tower longer than the one before: 3 / 4.5 / 7.5 / 15 / 22.5). The
-Blood Spire is now the longest (the Knight 14 to 19 hours, the Spellwright
-8 to 12: the Pentagram's fifth more health lands before any stone is
-owned) and the Blood Needle among the shortest (3 to 7). Next: set the
+with packs, moon moves, the Pentagram and the pacts: the Knight takes 35 to
+38 game hours over the five blood towers and the Spellwright 29 to 31
+(target 52.5, each tower longer than the one before: 3 / 4.5 / 7.5 / 15 /
+22.5). The Blood Spire is the longest (the Knight 11 to 14 hours, the
+Spellwright about 7: the Pentagram's fifth more health lands before any
+stone is
+owned) and the Blood Needle the shortest (1 to 5). Next: set the
 towers' `hp`, `power` and `rise` so the shape rises, the first two shorter
 and the last two longer, and check the Knight's Blood Fangs (Brood in
 stacking venom was a wall once).
@@ -28,6 +29,11 @@ monster's wind-up held. The design page gave each a third rig form
 sound of its own (`MOON_ATTACK`); a summon walks in with its kind's
 entrance. Next: those, a monster at a time, with a test that every moon
 move has them.
+
+With the Pentagram and the pacts (seed 1): the Knight 30.5 hours (the Blood
+Needle 1.7), the Spellwright 35.6. Both systems give power the towers were
+not sized for; the bot binds Covenant or Noon as soon as it can and
+recuts dark lines with all its dust. Retune with the moon moves in.
 
 ## Navigation is unintuitive in places (UI audit)
 

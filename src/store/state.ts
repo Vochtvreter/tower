@@ -55,6 +55,8 @@ export interface UpgradesView {
   /** The Pentagram page: the place picked on the board, and the stone picked in the pouch (null for none). */
   place: number;
   stone: number | null;
+  /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
+  pentaTab: 'stones' | 'pacts';
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };

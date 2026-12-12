@@ -48,7 +48,7 @@ import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
-import { bleedSeconds, dropStone, stonePowers } from './pentagram';
+import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pentagram';
 import { hasKeystone, perkVs } from './perks';
 import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
@@ -76,6 +76,9 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
     pushFx(run, 'enemy', 'big', 'Reaped');
   }
   e.hp -= dmg;
+  // Bloodthorn: the blow bleeds on.
+  const thorn = pactPowers(c).bloodthorn;
+  if (thorn > 0 && e.hp > 0) addBurn(run, e, dmg * thorn, 3);
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
   // Mirror: a crit on a moon-touched shard throws a shard back.
@@ -100,7 +103,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number): { dmg: numbe
   const edge = perkVs(c, e);
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c));
+  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   return { dmg, crit };
@@ -146,7 +149,7 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
       if (e.stun <= 0) e.steady = STUN_GUARD;
       continue;
     }
-    e.timer -= dt * paceOf(run, e);
+    e.timer -= dt * paceOf(run, e) * (1 - pactPowers(hero(g)).snare);
     if (e.timer <= 0) {
       e.timer += e.interval;
       enemyHits(g, run, stats, e);
@@ -346,6 +349,11 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   }
   const stone = dropStone(g, run, e.elite, e.boss);
   if (stone) pushLog(run, `Stone · ${STONES[stone.kind].name}, tier ${stone.tier} (${e.name})`, 'good');
+  gainSoul(g, run, e.boss);
+  const pact = pactPowers(hero(g));
+  // Hunger heals on a kill; Requiem quickens.
+  if (pact.hunger > 0) healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * pact.hunger));
+  if (pact.requiem[0] > 0) run.requiem = pact.requiem[1];
   const stones = stonePowers(hero(g));
   // The Soulstone grows with every elite and boss slain this climb.
   if ((e.elite || e.boss) && stones.soul > 0) run.souls = (run.souls ?? 0) + 1;
@@ -525,7 +533,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1) * (1 - stones.hour));
   // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
   const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
-  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * big * moonMore(run, e, moon === 'marked'));
+  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * (1 - pactPowers(c).dread) * big * moonMore(run, e, moon === 'marked'));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
   const heft = e.heft ?? HIT_SIZE;
@@ -592,6 +600,51 @@ function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
 /** The Soulstone: what the elites and bosses slain this climb add to the climber's blows, and take off the blows it is dealt. */
 function soulOf(run: Run | null, stones: { soul: number }): number {
   return 1 + stones.soul * (run?.souls ?? 0);
+}
+
+/** Pressure, Noon and Tidebound: what the bound pact adds to a blow on `e`. */
+function pactEdge(run: Run | null, c: Character, e: Enemy): number {
+  const pact = pactPowers(c);
+  let m = 1;
+  if (pact.pressure > 0 && e.hp < e.maxHp / 2) m *= 1 + pact.pressure;
+  if (pact.noon > 0 && (e.elite || e.boss)) m *= 1 + pact.noon;
+  if (pact.tidebound > 0) m *= 1 + pact.tidebound * (run?.tide ?? 0);
+  return m;
+}
+
+/**
+ * The bound pact's clock in a fight: Dirge stuns, Undertow hits the whole room, Judgement takes a share of the
+ * enemy's health, Stillness freezes, each every so many seconds; and Requiem's quickening runs down.
+ */
+export function tickPact(g: Game, run: Run, stats: HeroStats, dt: number) {
+  if ((run.requiem ?? 0) > 0) run.requiem = Math.max(0, run.requiem! - dt);
+  const pact = pactPowers(hero(g));
+  const every = pact.dirge[0] || pact.undertow[0] || pact.judgement[0] || pact.stillness[0];
+  const e = run.enemy;
+  if (!every || !e) return;
+  run.pactClock = (run.pactClock ?? 0) + dt;
+  if (run.pactClock < every) return;
+  run.pactClock -= every;
+  if (pact.dirge[0]) {
+    if (stunFor(e, pact.dirge[1])) pushFx(run, 'enemy', 'big', 'Dirge');
+  } else if (pact.stillness[0]) {
+    if (stunFor(e, pact.stillness[1])) {
+      e.frozen = Math.max(e.frozen, pact.stillness[1]);
+      pushFx(run, 'enemy', 'big', 'Stillness');
+    }
+  } else if (pact.judgement[0]) {
+    const share = pact.judgement[1] * (e.boss || e.final ? 0.5 : 1);
+    const dmg = Math.max(1, Math.floor(e.hp * share));
+    e.hp -= dmg;
+    run.enemyHurtSeq++;
+    pushFx(run, 'enemy', 'big', `${dmg}`);
+    pushLog(run, `Judgement ${dmg} · ${e.name}`);
+    if (e.final) notePhase(g, run, e);
+    if (e.hp <= 0) enemyDies(g, run);
+  } else if (pact.undertow[0]) {
+    sweep(g, run, stats, pact.undertow[1]);
+    heroDeals(g, run, stats, pact.undertow[1], 'Undertow');
+  }
 }
 
 /** The Bloodstone's debt bleeds out a second at a time; it can finish a climber like poison. */
