@@ -12,7 +12,7 @@ import { hero } from './character';
 import { perkVs } from './perks';
 import { skillCooldown } from './stats';
 import { healHero, pageWard, pushAct, pushFx, pushLog } from './run';
-import { addBurn, chill, echoLater, heroDeals, stunFor } from './combat';
+import { addBurn, chill, echoLater, heroDeals, stunFor, sweep } from './combat';
 
 /** What a skill going off works with: the climb, the climber and their stats this tick. */
 interface Cast {
@@ -71,6 +71,8 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       // Rending Light holds that off, or the glyph alone answered phase 3 for the Spellwright (round 5).
       if (!e.final) e.sear = SEAR_TIME;
       pushAct(k.run, 'ember');
+      // Its ring burns the pack standing behind too (blood-moon.md, B9).
+      sweep(k.g, k.run, k.stats, ranked(k.stats.ranks, 'ember') * k.spell * k.n.emberReach);
       catchFire(k, e, heroDeals(k.g, k.run, k.stats, ranked(k.stats.ranks, 'ember') * k.spell, 'Ember Glyph'));
     },
     echo: (k, e, share) => {
@@ -83,6 +85,8 @@ const SKILL_MOVES: Record<CooldownSkillId, {
     ready: () => true,
     fire: ({ g, run, c, stats, n, spell }) => {
       pushAct(run, 'meteor');
+      // The star splashes onto the pack behind.
+      sweep(g, run, stats, ranked(stats.ranks, 'meteor') * spell * n.meteorReach);
       heroDeals(g, run, stats, ranked(stats.ranks, 'meteor') * spell, 'Meteor Verse');
       if (uses(c, 'quicken')) run.quick = n.quickenTime;
     },

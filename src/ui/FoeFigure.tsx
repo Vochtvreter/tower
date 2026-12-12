@@ -25,6 +25,8 @@ interface FoeFigureProps {
   actId?: number;
   /** Changes every time the enemy is hurt. */
   hurtId?: number;
+  /** Its place in a pack, 0 in front: those behind are drawn behind it, and measured again as they step up. */
+  slot?: number;
 }
 
 /**
@@ -38,7 +40,7 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0 }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0 }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (!windup) look.windupAt = null;
   const dying = words.includes('dying');
   if (dying && look.dyingAt === null) look.dyingAt = now;
-  s.fig.depth = dying ? 0 : 1;
+  s.fig.depth = dying ? 0 : 1 - slot / 10;
   const stunned = words.includes('stunned');
   if (stunned && !look.stunned) look.pausedSince = now;
   if (!stunned && look.stunned && look.pausedSince !== null) {
@@ -105,7 +107,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     }
     s.fig.x = x;
     s.fig.y = y;
-  }, [size]);
+  }, [size, slot]);
 
   useLayoutEffect(() => scene?.add(s.fig), [scene]);
 

@@ -21,6 +21,7 @@ import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
 import { ActionBar, Feed, Minimap, highlightsOf } from './room/RoomHud';
+import { enemiesDown, foesOf } from './climbView';
 import { GateBar, GateNews } from './room/Gate';
 
 /**
@@ -49,7 +50,7 @@ export function RoomView() {
   const e = run.enemy;
   const hasLadder = run.room === floor.rooms.length - 1 && run.floor < tower.floors.length - 1;
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
-  const defeated = run.roomTotal - ((e ? 1 : 0) + run.queue.length);
+  const defeated = enemiesDown(run);
   const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;
   const attempt = isAttempt(run);
@@ -61,7 +62,7 @@ export function RoomView() {
         {attempt ? (
           <BossPlate />
         ) : (
-          <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, !!run.dying, e ? e.type : '', run.queue.map((q) => q.type).join(), changeCount()]}>
+          <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, !!run.dying, e ? e.type : '', run.pack?.length ?? 0, run.queue.map((q) => q.type).join(), changeCount()]}>
             <RoomPlate run={run} />
           </Keep>
         )}
@@ -75,7 +76,8 @@ export function RoomView() {
                     <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />
                   </Keep>
                   {/* A new key for every enemy, so each one arrives afresh. */}
-                  {e && <FoeSpot key={`${sceneKey}-${run.roomIndex}`} />}
+                  {/* A pack's members are keyed by their own number, so one keeps its figure as it steps up to the front. */}
+                  {foesOf(run).map((x) => (x.uid === undefined ? <FoeSpot key={`${sceneKey}-${run.roomIndex}`} /> : <FoeSpot key={`${sceneKey}-u${x.uid}`} uid={x.uid} />))}
                   {CROWD > 0 && <Crowd />}
                   {run.dying && <DyingFoe key={`d${run.dying.id}`} foe={run.dying} />}
                 </div>

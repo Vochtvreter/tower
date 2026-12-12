@@ -14,10 +14,11 @@ import { phaseIcon } from '../huntArt';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { iconOf } from '../sprites';
+import { enemiesDown, foesOf, lineupOf } from '../climbView';
 
 /** What the room is up to, in a few words: under the pips. */
 function statusOf(run: Run, defeated: number): string {
-  const cleared = run.roomTotal > 0 && !run.enemy && run.queue.length === 0;
+  const cleared = run.roomTotal > 0 && lineupOf(run).length === 0;
   if (run.phase === 'gate') return 'Waiting at the gate';
   if (run.phase === 'intro') return 'Setting off';
   if (run.phase === 'climb') return `Climbing to floor ${run.floor + 2}`;
@@ -27,6 +28,9 @@ function statusOf(run: Run, defeated: number): string {
   if (cleared) return 'Room cleared';
   // The boss between the climber and the tower's first clear is named (round 4 ux T6).
   if (firstBossFight(run)) return `${run.enemy!.name} · for the first clear`;
+  // A pack is named as one: its members fight at once (blood-moon.md, B9).
+  const pack = run.pack?.length ?? 0;
+  if (pack > 0) return `A pack of ${pack + 1}`;
   // While the last one still falls, the count is still its own: the next has not come in (round 4, Sam).
   if (run.roomTotal > 0) return `Enemy ${Math.min(defeated + (run.dying ? 0 : 1), run.roomTotal) || 1} of ${run.roomTotal}`;
   return '';
@@ -36,8 +40,9 @@ export function RoomPlate({ run }: { run: Run }) {
   const tower = TOWERS[run.towerId];
   const floor = tower.floors[run.floor];
   const room = currentRoom(run);
-  const e = run.enemy;
-  const defeated = run.roomTotal - ((e ? 1 : 0) + run.queue.length);
+  const defeated = enemiesDown(run);
+  const lineup = lineupOf(run);
+  const fighting = foesOf(run).length;
   const top = run.floor === tower.floors.length - 1;
   return (
     <div class="room-plate">
@@ -56,10 +61,10 @@ export function RoomPlate({ run }: { run: Run }) {
         {run.roomTotal > 0 &&
           Array.from({ length: run.roomTotal }, (_, i) => {
             const done = i < defeated;
-            // The next enemy's pip lights once the one before has finished falling.
-            const now = !done && i === defeated && !!e && !run.dying;
-            const upcoming = !done && !now ? run.queue[i - defeated - (e ? 1 : 0)] : undefined;
-            const type = !done && i === defeated && e ? e.type : upcoming ? upcoming.type : 'skull';
+            // The next enemy's pip lights once the one before has finished falling; a pack's light together.
+            const now = !done && i < defeated + fighting && !run.dying;
+            const foe = done ? undefined : lineup[i - defeated];
+            const type = foe ? foe.type : 'skull';
             return (
               <div key={i} class={`pip ${done ? 'done' : ''} ${now ? 'now' : ''}`}>
                 <Sprite name={done ? 'skull' : iconOf(type)} size={done ? 16 : 32} />

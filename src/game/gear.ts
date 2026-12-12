@@ -728,7 +728,7 @@ export function dropsOf(towerId: string, type: string): [common?: string, rare?:
  * as often), and always by the `rareEvery`th kill without one. Chances grow
  * with the floor and with luck (`boonOf`). Returns what dropped.
  */
-export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean): Record<string, number> {
+export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean, part = 1): Record<string, number> {
   const c = hero(g);
   const out: Record<string, number> = {};
   const [common, rare] = dropsOf(run.towerId, type);
@@ -747,17 +747,18 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   }
   const floors = TOWERS[run.towerId].floors.length;
   // Luck makes commons and rares come more often (not the boss's drop, nor the rare's pity).
-  const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck'));
+  // A pack member (`part` under 1) drops as often as its part of a lone monster.
+  const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck')) * part;
   // A hunt brings trophies in place of common materials (perks.md, P11); rares and boss drops still drop.
   if (run.hunt) void 0;
   else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
   else if (rand(g) < w / DROP_COMMON) add(common, 1);
   if (rare) {
-    c.dry[type] = (c.dry[type] ?? 0) + 1;
+    c.dry[type] = (c.dry[type] ?? 0) + part;
     const every = rareEvery(type);
     const chance = elite ? Math.min(1, (ELITE_RARE * w) / every) : w / every;
     const odds = ((run.odds ??= {})[type] ??= [0, 0]);
-    odds[0]++;
+    odds[0] += part;
     odds[1] += chance;
     if (rand(g) < chance || c.dry[type] >= every) {
       add(rare, 1);

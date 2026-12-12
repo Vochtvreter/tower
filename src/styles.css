@@ -1755,6 +1755,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .room-board { height: calc(var(--stage-h) - 12px); }
 /* The scene is drawn at half size: its name plates are drawn larger than the scene, so their words stay readable. */
 .portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(1.45); transform-origin: 50% 100%; }
+/* A pack's members behind the one in front (Blood Moon) stand a box apart: there their plates are health alone, unscaled, or they would run into each other. */
+.portrait .enemy-wrap.behind > .plate { transform: translateX(-50%); }
+.portrait .enemy-wrap.behind > .plate > .plate-text { display: none; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }
