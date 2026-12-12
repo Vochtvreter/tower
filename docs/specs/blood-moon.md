@@ -231,27 +231,27 @@ by the red moon, climbed by the same climber with everything it has.
 
 ## Pacing
 
-`node scripts/blood.cjs`, from each class's game at the win (seed 1, the
-bot having cleared set one and beaten the Unsealed at level 35). Game hours
-per tower, targets 3 / 4.5 / 7.5 / 15 / 22.5 (52.5 in all):
+`node scripts/blood.cjs --seeds 3`, from each class's game at the win (the
+bot having cleared set one and beaten the Unsealed), with every system of
+set two in: packs (B9), moon moves (B8), the Pentagram (B16), the pacts
+(B20) and the Demon Hunter (B17). Game hours per tower, targets 3 / 4.5 /
+7.5 / 15 / 22.5 (52.5 in all), after the pacing pass of 2026-12-12:
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight, seed 1 | 11.2 | 7.3 | 9.5 | 6.1 | 1.5 | 35.6 |
-| Knight, seed 2 | 14.3 | 7.5 | 5.1 | 7.9 | 2.9 | 37.7 |
-| Knight, seed 3 | 13.6 | 7.5 | 5.2 | 7.8 | 1.2 | 35.4 |
-| Spellwright, seed 1 | 7.0 | 6.2 | 5.3 | 5.9 | 4.3 | 28.7 |
-| Spellwright, seed 2 | 7.5 | 7.1 | 6.5 | 5.1 | 3.9 | 30.0 |
-| Spellwright, seed 3 | 6.9 | 5.1 | 9.2 | 4.8 | 5.1 | 31.2 |
+| Knight, seeds 1-3 | 4.8 / 6.7 / 6.5 | 6.4 / 6.3 / 6.5 | 8.9 / 6.4 / 7.2 | 24.4 / 15.0 / 15.1 | 30.0 / 20.0 / 12.9 | 74.5 / 54.4 / 48.2 |
+| Spellwright, seeds 1-3 | 3.4 / 3.0 / 3.6 | 5.5 / 6.2 / 4.8 | 8.6 / 8.5 / 9.2 | 8.6 / 10.3 / 8.3 | 28.3 / 22.6 / 25.4 | 54.4 / 50.6 / 51.3 |
+| Demon Hunter, seeds 1-3 | 3.3 / 2.7 / 2.6 | 4.7 / 4.7 / 5.0 | 6.7 / 6.6 / 5.0 | 3.5 / 4.6 / 3.8 | 27.5 / 16.6 / 20.7 | 45.7 / 35.2 / 37.1 |
+| Average | 4.1 | 5.6 | 7.5 | 10.4 | 22.7 | 50.3 |
 
-With packs (B9), moon moves (B8), the Pentagram (B16, its fifth more health on every blood tower) and the pacts (B20), from the saves at the win of
-`--seeds 3`. Before packs seed 1 took 53.5 and 32.9 hours (the Knight's
-Beacon, Ziggurat and Needle over 15 hours each); packs brought the classes
-closer, since a pack is many short kills and both now buy most of each
-band. Every seed of both classes clears all five. Set two is under its
-52.5 hours, and its towers do not grow longer one after another (the
-Blood Fangs is the longest for both: `ISSUES.md`); tune further with the
-owner's QA.
+Before the pass, set two was 24 to 38 hours and shrank tower by tower (the
+Blood Spire 6 to 14 hours, the Needle 1 to 9): the level cap comes in the
+Ziggurat, and by then the board's stones and the pacts carry a climber. The
+pass took health off the first three (`hp` 2.6, 2.8, 5.5) and put it on the
+last two (7 and 11), with softer blows in the Ziggurat (0.9; at 6.5 times
+health and the old blows it walled the Knight) and the Needle (1.2). Every
+seed of every class clears all five. The class gap and the Needle's luck
+are in `ISSUES.md`; tune further with the owner's QA.
 
 ## Open questions for the owner
 
@@ -324,3 +324,6 @@ owner's QA.
   room's canvas (`src/render/moonFx.ts`), with a charge's red ring, Petrify's
   gray and the marks on the climber; the rig poses and a sound per move
   are still open (`ISSUES.md`).
+- 2026-12-12: moon move effects live (PR 23). Pacing pass with all three
+  classes on three seeds: set two 50 hours on average, each tower longer
+  than the one before (see "Pacing").

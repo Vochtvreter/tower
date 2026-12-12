@@ -505,12 +505,18 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // the moon (`MOON_LEVEL_CAP`) comes in the last towers, not the first. Packs (B9) land more blows a second, so
   // the first two hit softer than they did when monsters came alone (the Blood Spire took both classes 10 to 12
   // hours with packs at the old power), and with moon moves (B8) they have less health too: the Knight's Blood Spire
-  // and Fangs were 13 hours each on three seeds. Health went up a fifth with the Pentagram (B16).
-  bloodspire: { hp: 4.3, power: 1.6, xp: 0.6 },
-  bloodfangs: { hp: 3.5, power: 2.3, xp: 0.55 },
-  bloodbeacon: { hp: 5.4, power: 1.8, xp: 0.5 },
-  bloodziggurat: { hp: 3.1, power: 1.35, xp: 0.45 },
-  bloodneedle: { hp: 3.6, power: 1.5, xp: 0.35 },
+  // and Fangs were 13 hours each on three seeds. Health went up a fifth with the Pentagram (B16). With every system
+  // of set two in (packs, moon moves, the Pentagram, the pacts, the Demon Hunter), set two ran 24 to 38 hours and
+  // shrank tower by tower (the Blood Spire the longest, the Needle 2 to 9 hours: the level cap comes in the
+  // Ziggurat and the board's stones keep growing). The pacing pass (2026-12-12; three classes, three seeds each) put
+  // the length in the last two: the first three have less health, the Ziggurat more health and softer blows (its
+  // health alone walled the Knight, who lives by blocks there), the Needle much more health. The towers now take
+  // about 4, 6, 7.5, 10 and 23 hours on average, 50 in all (target 52.5).
+  bloodspire: { hp: 2.6, power: 1.6, xp: 0.6 },
+  bloodfangs: { hp: 2.8, power: 2.3, xp: 0.55 },
+  bloodbeacon: { hp: 5.5, power: 1.8, xp: 0.5 },
+  bloodziggurat: { hp: 7, power: 0.9, xp: 0.45 },
+  bloodneedle: { hp: 11, power: 1.2, xp: 0.35 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
