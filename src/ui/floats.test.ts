@@ -3,7 +3,7 @@ import type { Fx } from '../game/types';
 import { FLOAT_PEAK, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
 import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText } from './floats';
 import { ROOM_W } from './stage';
-import { ENEMY_MID, HERO_X } from './climbView';
+import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf } from './climbView';
 import css from '../styles.css?raw';
 import type { Float, Floats } from './floats';
 
@@ -272,5 +272,48 @@ describe('floating numbers', () => {
     const wide = newFloats();
     addFloats(wide, [fx('hero', 'block', 'Blocked 14811')], SKELETON, 1000, 1);
     expect(live(s, 'heroWord')[0].left).toBeLessThan(live(wide, 'heroWord')[0].left - 20);
+  });
+
+  it('raise a kill’s words and gold beside the one of its pack that steps up, not on it (playtest round 3, Ada)', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'big', 'Reaped'), fx('enemy', 'gold', '+120')], SLIME, 1000, 1, false, { pack: true, steppedUp: true });
+    for (const f of s.list) expect(f.left + (1 - f.align) * floatWidth(f.kind, f.text), f.text).toBeLessThanOrEqual(ENEMY_MID - 64);
+  });
+
+  it('keep a word on the enemy’s body under its plate while it fades (playtest round 3, Pia: "SPLIT" on the status line)', () => {
+    const s = newFloats();
+    let now = 1000;
+    addFloats(s, [fx('enemy', 'status', 'Split')], SLIME, now, 1, false, { portrait: true });
+    const word = s.list[0];
+    for (let frame = 0; frame < 200; frame++) {
+      now += 1000 / 60;
+      // more words push it out of the stack, so it fades rising
+      if (frame % 9 === 0) addFloats(s, [fx('enemy', 'status', `W${frame}`)], SLIME, now, 1, false, { portrait: true });
+      settleFloats(s, now);
+      if ((now - word.at) / 1000 < word.life) expect(word.top + floatRise(word.kind, (now - word.at) / 1000) - word.lift, `frame ${frame}`).toBeGreaterThanOrEqual(word.ceiling - 0.01);
+    }
+  });
+
+  it('start the numbers higher on a phone when the status line wraps (playtest round 3, Pia)', () => {
+    const at = (status: number) => {
+      const s = newFloats();
+      addFloats(s, [fx('enemy', 'crit', '25610!')], { type: 'skeleton', boss: false, elite: false } as never, 1000, 1, false, { portrait: true, status });
+      return s.list[0];
+    };
+    // higher over the plate, or (with too little room there) beside the enemy
+    const [one, three] = [at(1), at(3)];
+    expect(three.top < one.top || three.left > ENEMY_MID + 64).toBe(true);
+  });
+});
+
+describe('a pack in the room', () => {
+  it('stands inside the room with its plates, however many it is (playtest round 3, Nico: the Eclipse’s shards)', () => {
+    for (let count = 1; count <= 5; count++) {
+      const last = enemyLeftOf({}, count - 1, count) + 64;
+      expect(last + 60, `a pack of ${count}`).toBeLessThanOrEqual(ROOM_W);
+      if (count > 1) expect(enemyLeftOf({}, 1, count) - enemyLeftOf({}, 0, count), `a pack of ${count}`).toBeGreaterThanOrEqual(64);
+    }
+    // a pair or a trio stands as it did
+    expect(enemyLeftOf({}, 2, 3) - enemyLeftOf({}, 0, 3)).toBe(2 * PACK_GAP);
   });
 });

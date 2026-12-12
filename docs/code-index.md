@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `pentaBind`, `pentaGraft`, `pentaGraftAll`, `pentaGrind`, `pentaJunk`, `pentaJunkSpare`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaSet`, `pentaTab`, `pentaTakeOut`, `showPentagram`, `pentaTap`, `pentaTransmute`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playEnding`, `passEnding`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (2113 lines): every style in the game. Sections, in order:
+- **styles.css** (2129 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -381,7 +381,7 @@ Each later tower's enemy rigs and attack effects.
   - Exports: `NEEDLE_RIGS`, `NEEDLE_FOE_FX`
 - **summit.ts** (45 lines): How the Unsealed, the final boss, moves and strikes: the Eclipse's rig in its own art, with the five broken seals turning slowly about it.
   - Exports: `SUMMIT_RIGS`, `SUMMIT_FOE_FX`
-- **ziggurat.ts** (425 lines): The Hanging Ziggurat's enemy rigs and attack effects.
+- **ziggurat.ts** (426 lines): The Hanging Ziggurat's enemy rigs and attack effects.
   - Exports: `ZIGGURAT_RIGS`, `ZIGGURAT_FOE_FX`
 
 ## src/ui/
@@ -405,7 +405,7 @@ Preact components and the pixel art of figures and icons.
 - **ForecastView.tsx** (387 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
   - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (371 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (377 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`
@@ -423,7 +423,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Panel`
 - **PathMark.tsx** (61 lines): The mark the Upgrades window puts beside the next step of the path the player follows from meditation (docs/specs/meditation-path.md), and nothing when there is no path, it is done, or the climber left it.
   - Exports: `nextOnPathIs`, `PathMark`, `TrainMark`
-- **Progress.tsx** (498 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
+- **Progress.tsx** (504 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
   - Exports: `floorPos`, `ProgressView`
 - **RoomView.tsx** (131 lines): The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes, plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap.
   - Exports: `RoomView`
@@ -454,15 +454,15 @@ Preact components and the pixel art of figures and icons.
 - **chores.ts** (52 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
   - Exports: `choreCount`, `chores`
   - Types: `Chore`
-- **climbView.ts** (140 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
-  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `enemyLeftOf`, `foesOf`, `lineupOf`, `enemiesDown`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
+- **climbView.ts** (154 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
+  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `PACK_RIGHT`, `packGap`, `enemyLeftOf`, `foesOf`, `lineupOf`, `enemiesDown`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
   - Types: `HeroView`
-- **common.tsx** (267 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
+- **common.tsx** (286 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
   - Exports: `fmt`, `compact`, `clock`, `Bar`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`
-- **floats.ts** (466 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
-  - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `shownText`, `fitLeft`, `plateBand`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
+- **floats.ts** (487 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
+  - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `shownText`, `fitLeft`, `plateBand`, `statusRowsOnPhone`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
   - Types: `FloatPlace`, `Float`, `Floats`
 - **gate.tsx** (347 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with auto-climb's countdown, Meditate, auto-climb's switch, and the last climb's result in a few words.
   - Exports: `resultTitle`, `awayNews`, `resultLine`, `ClimbButton`, `MeditateButton`, `AutoClimbRow`, `HuntRow`, `BossButton`, `clearShown`, `ClearNews`, `LeaveAsk`, `PanelClear`, `nextTowerOf`, `clearOpened`
@@ -505,7 +505,7 @@ Tests:
 
 - **ForecastView.test.ts**: the forecast headline
 - **averages.test.ts**: the chart rolling average
-- **floats.test.ts**: floating numbers
+- **floats.test.ts**: floating numbers; a pack in the room
 - **gate.test.ts**: the gate after time away; the gate under the Blood Moon (playtest Blood Moon round 1)
 - **stage.test.ts**: computeLayout; the portrait layout
 

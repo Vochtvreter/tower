@@ -1260,3 +1260,13 @@ step up (`upgradesOf`, kind 'penta'). Left:
 - The answer's kind filters wrap onto a second line at 1420x800 and
   1920x1080 once Pentagram (and the Hunt's Perks) are among them: "Pentagram
   8" sits alone under the row. A shorter word or a row that scrolls would do.
+
+## A word about a pack member behind floats over the one in front
+
+The room's floats know an enemy's words only as `run.fx` entries aimed at "the
+enemy", with no member named (`pushFx` in `combat.ts`), so a word from a blow
+on a member behind the one in front (Reaped from the Gravestone when Cleave or
+a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
+The front's own kill is placed right since playtest round 3 (its words and
+gold rise beside the member that steps up, `steppedUp`). Naming the member on
+the `Fx` would let the floats stand it over its own plate.

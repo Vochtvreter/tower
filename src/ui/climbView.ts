@@ -43,10 +43,24 @@ export function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
  * to the right, a box's width apart, so their plates sit side by side.
  */
 export const PACK_GAP = 128;
+/**
+ * The furthest right the middle of a pack's last member stands: its plate (about 120 wide) inside the room's 840. A
+ * pack too long for `PACK_GAP` stands closer (playtest round 3, Nico: the Eclipse's third shard's plate cut at the
+ * room's edge); the raised plates of every other member keep neighbours' plates apart.
+ */
+export const PACK_RIGHT = 840 - 66;
 
-/** Left edge of an enemy's box in the room (`.enemy-wrap` in styles.css says the same); `slot` is its place in a pack, 0 in front. */
-export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0): number {
-  return ENEMY_MID + slot * PACK_GAP - enemySizeOf(e) / 2;
+/** How far apart the members of a pack of `count` (the one in front counted) stand. */
+export function packGap(count: number): number {
+  return count > 2 ? Math.min(PACK_GAP, Math.floor((PACK_RIGHT - ENEMY_MID) / (count - 1))) : PACK_GAP;
+}
+
+/**
+ * Left edge of an enemy's box in the room (`.enemy-wrap` in styles.css says the same); `slot` is its place in a pack,
+ * 0 in front, of `count` standing.
+ */
+export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0, count = slot + 1): number {
+  return ENEMY_MID + slot * packGap(count) - enemySizeOf(e) / 2;
 }
 
 /** The enemies standing in the room, front first: the one being fought and the pack behind it. */
@@ -111,8 +125,8 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
 }
 
 /** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */
-export function foePlace(e: Enemy | null, slot = 0): { left: number; feet: number } {
-  const left = 200 + ((e ? enemyLeftOf(e, slot) : ENEMY_X) - HERO_X) * AUTHORED;
+export function foePlace(e: Enemy | null, slot = 0, count = slot + 1): { left: number; feet: number } {
+  const left = 200 + ((e ? enemyLeftOf(e, slot, count) : ENEMY_X) - HERO_X) * AUTHORED;
   const feet = 150 + (e ? foeLook(e.type).lift ?? 0 : 0) * AUTHORED;
   return { left, feet };
 }

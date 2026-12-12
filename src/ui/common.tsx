@@ -5,6 +5,7 @@
 
 import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
+import { Fragment } from 'preact';
 import type { Ref } from 'preact';
 import type { ClassId, HeroStats, Run } from '../game/types';
 import { useRef } from 'preact/hooks';
@@ -24,6 +25,22 @@ export function fmt(n: number): string {
 }
 
 /** A large number to three figures: 20,349 as 20.3k. */
+/**
+ * A tip's title, broken only between its parts (" · "), never inside one: "Moon-touched" broke at its hyphen
+ * (playtest round 3, Ada: "MOON- / TOUCHED · DRINK").
+ */
+function tipTitle(title: string) {
+  const parts = title.split(' · ');
+  return parts.length < 2 && !title.includes('-')
+    ? title
+    : parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' · '}
+          <span class="tip-part">{p}</span>
+        </Fragment>
+      ));
+}
+
 export function compact(n: number): string {
   const a = Math.abs(Math.round(n));
   if (a < 10000) return fmt(a);
@@ -228,7 +245,7 @@ export function Tooltip() {
     const at = under ? { top: Math.round(tip.y + tip.h + 8) } : { bottom: Math.round(viewH - tip.y + 8) };
     return (
       <div class="tip" style={css({ left: 8, width: viewW - 16, ...at })} role="tooltip">
-        <div class="tip-title">{tip.title}</div>
+        <div class="tip-title">{tipTitle(tip.title)}</div>
         <div class="tip-body">{tip.body}</div>
       </div>
     );
@@ -243,7 +260,7 @@ export function Tooltip() {
 
   return (
     <div class="tip" style={css({ left, width, ...pos })} role="tooltip">
-      <div class="tip-title">{tip.title}</div>
+      <div class="tip-title">{tipTitle(tip.title)}</div>
       <div class="tip-body">{tip.body}</div>
     </div>
   );

@@ -37,6 +37,15 @@ export interface FloatPlace {
   numbers?: DamageNumbers;
   /** The one that just fell, if any: a kill's gold rises from it, never from the one that comes next (Blood Moon round 2, Dana). */
   dying?: Dying | null;
+  /**
+   * The one in front fell and one of its pack stepped up into its place this frame: the kill's words and gold rise
+   * beside the newcomer, on the climber's side, not on it (playtest round 3, Ada: "REAPED" and the coin on the next).
+   */
+  steppedUp?: boolean;
+  /** How many stand in the room, the one in front and its pack (where a pack's members stand, `enemyLeftOf`). */
+  count?: number;
+  /** How many words the status line of the one in front says (`foeStatusWords`): on a phone it wraps, and the plate grows. */
+  status?: number;
 }
 
 
@@ -132,8 +141,6 @@ const heroPlateRight = (portrait?: boolean) => HERO_MID + HERO_PLATE_HALF * (por
  * name.
  */
 const PACK_EDGE = ENEMY_MID + 56;
-/** How far apart a pack's members stand (`enemyLeftOf`). */
-const PACK_STEP = enemyLeftOf({}, 1) - enemyLeftOf({}, 0);
 const PACK_LOWEST = TITLE_BOTTOM + 24;
 /** How far the climber's numbers stand left of its middle in a pack, clear of the enemy's column. */
 const HERO_PACK_STEP = 16;
@@ -221,7 +228,16 @@ const PLATE_CLEAR = 4;
 
 /** An enemy's name plate's height as drawn: larger on a phone, a row taller in a pack. */
 function plateHeight(place: FloatPlace): number {
-  return PLATE_H * (place.portrait ? PORTRAIT_FOE_PLATE : 1);
+  // on a phone the status line wraps, and the plate grows up by a row each time (playtest round 3, Pia: crits over
+  // the Bone Guard's name with "Stunned · Wounded · Cowed" on two rows)
+  return place.portrait ? (PLATE_H + STATUS_ROW * statusRowsOnPhone(place.status ?? 0)) * PORTRAIT_FOE_PLATE : PLATE_H;
+}
+
+/** A status row's height on an enemy's plate, room pixels before the phone's scale. */
+const STATUS_ROW = 12;
+/** The rows beyond the first that an enemy's status line takes on a phone, where it wraps: two words a row. */
+export function statusRowsOnPhone(words: number): number {
+  return Math.max(0, Math.ceil(words / 2) - 1);
 }
 
 /** Whether the enemy's numbers rise over its plate (`top`: where a crit would start there), or stand beside it. */
@@ -251,9 +267,11 @@ function anchor(group: Group, e: Enemy | Dying | null, kind = 'dmg', place: Floa
   const plateBottom = feet - size * share - gap;
   // on its upper body, but low enough under a low plate (the slime's) to rise a while before it meets it and fades
   // (Blood Moon round 1, Max: "SPLIT" over "FROZEN · BURNING")
+  // a kill in front whose pack stepped up: beside the newcomer, growing toward the climber
+  if (place.steppedUp && (group === 'foeWord' || group === 'loot')) return [ENEMY_MID - size / 2 - 10, group === 'loot' ? feet - 40 : feet - size * 0.62, 1];
   if (group === 'foeWord') return [ENEMY_MID, Math.max(feet - size * 0.62, plateBottom + PLATE_CLEAR + WORD_ROOM), 0.5];
   // from its coin, a little left of the enemy's middle, low on its body (where it stood in a pack)
-  if (group === 'loot') return [ENEMY_MID - 6 + PACK_STEP * (('slot' in e ? e.slot : 0) ?? 0), feet - Math.min(size * 0.35, 60), 0];
+  if (group === 'loot') return [enemyLeftOf({}, ('slot' in e ? e.slot : 0) ?? 0, place.count) + 64 - 6, feet - Math.min(size * 0.35, 60), 0];
   const plateTop = plateBottom - plateHeight(place);
   // Too little room over the plate (a boss, a tall elite, a flyer): beside the enemy, at its chest; on the climber's
   // side when a pack stands behind it, whose plates fill the other.
@@ -431,7 +449,10 @@ export function settleFloats(s: Floats, now: number) {
     // column's height (playtest round 3: four and five deep with the fading one holding its place).
     if (f.fading) {
       f.lift += (f.liftTo - f.lift) * k;
-      if (f.top + rise - f.lift < FADE_TOP - FADE_RISE && overFoe(f.group)) f.liftTo = f.lift = f.top + rise - (FADE_TOP - FADE_RISE);
+      // a word on the enemy's body fades under its plate, never on its status line (playtest round 3, Pia: "SPLIT"
+      // between "Wounded" and "Cowed")
+      const highest = f.group === 'foeWord' && f.ceiling > 0 ? f.ceiling : FADE_TOP - FADE_RISE;
+      if (f.top + rise - f.lift < highest && overFoe(f.group)) f.liftTo = f.lift = f.top + rise - highest;
       // The live column never prints over it: one that the newer ones reach is gone at once (Blood Moon round 2,
       // Pia: "1xxxx" over "4011").
       if (seen[f.group] && f.top + rise - f.lift > prevY[f.group] - gapOf(prevKind[f.group], f.kind)) f.life = Math.min(f.life, (now - f.at) / 1000 - 0.06);
