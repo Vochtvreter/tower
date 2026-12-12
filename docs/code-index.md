@@ -179,8 +179,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **forecast.ts** (346 lines): Forecasts: plays the next climb ahead of time on a plain-data copy of the save (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
   - Exports: `FORECAST_BATCH`, `FORECAST_CLIMBS`, `buildKey`, `placeAt`, `simulate`, `merge`, `summarize`, `forecast`, `compareOver`, `changed`, `differs`
   - Types: `Tally`, `ClimbFigures`, `Forecast`, `SimulateOptions`, `Change`, `Compared`
-- **gear.ts** (794 lines): Gear: what the three pieces give at their ranks and tiers, their looks, what ranks and tiers cost, what monsters drop, and buying.
-  - Exports: `noEffects`, `bandRanks`, `bandTop`, `bandStart`, `maxRank`, `bandOwned`, `bandOf`, `pastBand`, `stretchOf`, `scaleAt`, `lineOf`, `tierOf`, `tierMult`, `rankCap`, `pieceCap`, `tierCost`, `lineAt`, `tiersOf`, `looksOf`, `tierLook`, `moonTierOf`, `moonTiers`, `lookOf`, `lookName`, `gearTotals`, `isCapstone`, `rankCost`, `bandCost`, `gearNeeds`, `openRanksGold`, `goldNeeds`, `bandsOpen`, `upPays`, `paidWith`, `canPay`, `payableFor`, `payMats`, `rankAfter`, `nextRank`, `rankProblem`, `buyRank`, `tierProblem`, `tierWaitsOn`, `rareWaitsOn`, `bossWaits`, `tierUp`, `upgradesReady`, `pieceUpgradesReady`, `matInfo`, `isPrize`, `prizes`, `rareEvery`, `rareDraws`, `dropsOf`, `droppersOf`, `dropMaterials`
+- **gear.ts** (761 lines): Gear: what the three pieces give at their ranks and tiers, their looks, what ranks and tiers cost, what monsters drop, and buying.
+  - Exports: `noEffects`, `bandRanks`, `bandTop`, `bandStart`, `maxRank`, `bandOwned`, `bandOf`, `pastBand`, `stretchOf`, `scaleAt`, `lineOf`, `tierOf`, `tierMult`, `rankCap`, `pieceCap`, `tierCost`, `lineAt`, `tiersOf`, `looksOf`, `tierLook`, `moonTierOf`, `moonTiers`, `lookOf`, `lookName`, `gearTotals`, `isCapstone`, `rankCost`, `bandCost`, `gearNeeds`, `openRanksGold`, `goldNeeds`, `bandsOpen`, `upPays`, `paidWith`, `canPay`, `payableFor`, `payMats`, `rankAfter`, `nextRank`, `rankProblem`, `buyRank`, `tierProblem`, `tierWaitsOn`, `rareWaitsOn`, `bossWaits`, `tierUp`, `matInfo`, `isPrize`, `prizes`, `rareEvery`, `rareDraws`, `dropsOf`, `droppersOf`, `dropMaterials`
   - Types: `GearTotals`
 - **moves.ts** (285 lines): The timed skills in a fight: what each does when its cooldown runs out and its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops that fire and echo them every tick.
   - Exports: `fireSkills`, `landEchoes`
@@ -209,15 +209,15 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **skills.ts** (262 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `wardGrowth`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
   - Types: `RankedNumber`
-- **stats.ts** (351 lines): The climber's stats, with the gear and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
-  - Exports: `weighedStats`, `heroStats`, `lineCap`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `rankGain`, `skillText`, `packReach`
+- **stats.ts** (386 lines): The climber's stats, with the gear and the tower's rule, and what they make of each skill (timings and the descriptions the UI shows).
+  - Exports: `weighedStats`, `heroStats`, `lineCap`, `upgradesReady`, `pieceUpgradesReady`, `cleaveEvery`, `skillEvery`, `skillCooldown`, `rankGain`, `skillText`, `packReach`
 - **tuning.ts** (169 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
 - **types.ts** (600 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Stone`, `Penta`, `Pact`, `Craving`, `Rift`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Underway`, `Dying`, `Run`, `Game`, `HeroStats`
-- **upgrades.ts** (643 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
+- **upgrades.ts** (675 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
   - Exports: `WEIGH_KINDS`, `WEIGH_ALL`, `WEIGH_HUNT`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `waitAcross`, `outOfReachAcross`, `imagine`, `buyImagined`, `earn`, `pointsAfter`, `upgradeName`, `upgradeHome`, `boughtSince`, `changedSince`
   - Types: `Upgrade`, `WeighKind`, `WeighChoices`, `MatPrice`, `Cost`, `Holdings`, `Income`
 
@@ -243,7 +243,7 @@ Tests:
 - **splits.test.ts**: point splits
 - **stats.test.ts**: what each stat is for; the knight's answers to tower II; capped gear lines
 - **tuning.test.ts**: tuning dials
-- **upgrades.test.ts**: upgrades as data; where an upgrade is bought; since an answer; perks of the Hunt as upgrades
+- **upgrades.test.ts**: upgrades as data; where an upgrade is bought; since an answer; perks of the Hunt as upgrades; gear at a cap and past the moon's jump (playtest Blood Moon round 3)
 
 ## src/game/data/
 
@@ -411,7 +411,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (136 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (1656 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot; or as a path of the next steps, or a tree of the best first steps), kept for when it is opened again.
+- **Meditation.tsx** (1663 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, and the point moves and upgrades as one list, sorted and narrowed on the spot; or as a path of the next steps, or a tree of the best first steps), kept for when it is opened again.
   - Exports: `MeditationScreen`
 - **MoonWane.tsx** (79 lines): The act's ending (docs/specs/blood-moon.md, B22): after a climber's first clear of the Blood Needle the red drains from the moon over the Needle's broken tip, then a few closing words and what the climber's run came to.
   - Exports: `MoonWane`
@@ -439,7 +439,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `roomCenter`, `TowerView`
 - **Upgrades.tsx** (839 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
   - Exports: `Upgrades`
-- **UpgradesGear.tsx** (715 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
+- **UpgradesGear.tsx** (725 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
 - **UpgradesHunt.tsx** (208 lines): The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks against the tainted, the chosen perk in words with its price against the trophies held, and the trophies with where each is found.
   - Exports: `HuntPage`

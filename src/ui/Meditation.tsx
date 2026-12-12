@@ -891,9 +891,16 @@ const SORTS: Record<MeditationSort, (a: ListRow, b: ListRow) => number> = {
   big: (a, b) => b.gain - a.gain,
 };
 
-/** The list's order: what can be had before what cannot, the surely better before the rest, then the sort chosen. */
+/** A row luck says is worse than the climber now: its figure shows in red. */
+const surelyWorse = (r: ListRow) => !r.better && !r.unsure && r.gain + SURE * r.error < 0;
+
+/**
+ * The list's order: what can be had before what cannot, the surely worse after every row that is not (playtest
+ * Blood Moon round 3: binds at −10% stood 2nd and 3rd under Best value, above rows that might gain), the surely
+ * better before the rest, then the sort chosen.
+ */
 const sortRows = (rows: ListRow[], sort: MeditationSort) =>
-  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
+  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(surelyWorse(a)) - Number(surelyWorse(b)) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
 
 /**
  * The answer: the tower it was weighed in (and every tower compared, for
@@ -1069,7 +1076,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                         <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - SURE * r.error)} to ${pct(r.gain + SURE * r.error)} ${more}.`)}>
                           unclear
                         </b>
-                      ) : r.gain + SURE * r.error < 0 ? (
+                      ) : surelyWorse(r) ? (
                         <b class="med-worse" {...tipProps('Worse', `Surely worse than you are now, beyond luck, on ${fmtNum(r.climbs ?? 0)} climbs.`)}>
                           {pct(r.gain)}
                         </b>

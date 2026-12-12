@@ -1,6 +1,6 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
@@ -43,7 +43,7 @@ import {
   waitFor,
 } from './sim';
 import type { Income, Upgrade } from './sim';
-import { rankCost, upgradeHome } from './sim';
+import { bandStart, bandTop, lineCap, maxRank, pieceUpgradesReady, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
 import { CLASS_IDS, PERK_IDS } from './data';
 import { PIECES } from './types';
 import type { Game, Save } from './types';
@@ -494,5 +494,72 @@ describe('perks of the Hunt as upgrades', () => {
     const g = hunter();
     earn(g.save, { ...none, trophiesPerMinute: { bat: 0.5 } }, 4);
     expect(hero(g).trophies.bat).toBe(2);
+  });
+});
+
+describe("gear at a cap and past the moon's jump (playtest Blood Moon round 3)", () => {
+  /** A knight with every tower open, every piece at its last tier and plenty of everything. */
+  function late(): Game {
+    const g = atGate(40);
+    rich(g);
+    const c = hero(g);
+    for (const id of TOWER_ORDER) c.towers[id] = { ...c.towers[id], best: TOWERS[id].floors.length, cleared: true };
+    for (const p of PIECES) c.tiers[p] = tiersOf();
+    return g;
+  }
+
+  it('neither counts nor weighs a rank of a line whose stat stands at its cap, and ×N-style buying stops there', () => {
+    const g = late();
+    const c = hero(g);
+    const point = GEAR_LINES.knight.find((l) => l.id === 'point')!;
+    // Every other line at the top: what is left to buy is the crit line alone.
+    for (const l of GEAR_LINES.knight) c.ranks[l.id] = l.id === 'point' ? 0 : maxRank();
+    expect(lineCap(c, point)).toBeNull();
+    expect(upgradesReady(g)).toBe(1);
+    expect(upgradesOf(g.save).map(upgradeKey)).toContain('rank:point');
+    // Ranks the purse pays for together stop at the rank that reaches the cap.
+    const ranks = upgradesOf(g.save).find((u) => u.kind === 'ranks' && u.piece === 'weapon');
+    const n = ranks?.kind === 'ranks' ? (ranks.lines.point ?? 0) : 1;
+    const at = copy(g.save);
+    imagine(at, ranks ?? { kind: 'rank', line: 'point' });
+    const after = at.chars.knight;
+    expect(lineCap(after, point)).not.toBeNull();
+    after.ranks.point = ranks ? n - 1 : 0;
+    if (ranks) expect(lineCap(after, point)).toBeNull();
+    c.ranks.point = 110;
+    expect(lineCap(c, point)).not.toBeNull();
+    expect(upgradesReady(g)).toBe(0);
+    expect(PIECES.map((p) => pieceUpgradesReady(g, p))).toEqual([0, 0, 0]);
+    const keys = upgradesOf(g.save).map(upgradeKey);
+    expect(keys).not.toContain('rank:point');
+    expect(keys).not.toContain('ranks:weapon');
+  });
+
+  it('names and imagines ranks that pass the Ascended stretch under the moon as buying them does', () => {
+    const g = late();
+    const c = hero(g);
+    const k = SET_ONE_ORDER.length;
+    const lines = GEAR_LINES.knight.filter((l) => l.piece === 'armor');
+    for (const l of GEAR_LINES.knight) c.ranks[l.id] = l.piece === 'armor' ? bandTop(k) + 3 : maxRank();
+    const up = upgradesOf(g.save).find((u) => u.kind === 'ranks' && u.piece === 'armor')!;
+    expect(up?.kind).toBe('ranks');
+    const want = up.kind === 'ranks' ? up.lines : {};
+    const first = lines.find((l) => want[l.id])!;
+    expect(upgradeName(up, c).name).toContain(`${first.name} ${bandTop(k) + 3} → `);
+    expect(upgradeName({ kind: 'rank', line: first.id }, c).name).toBe(`${first.name} ${bandTop(k) + 3} → ${bandStart(k + 1) + 1}`);
+    const bought = copy(g.save);
+    const b: Game = { save: bought, run: null };
+    for (const l of lines) for (let i = 0; i < (want[l.id] ?? 0); i++) expect(buyRank(b, l.id)).toBe(true);
+    const imagined = copy(g.save);
+    imagine(imagined, up);
+    const paid = copy(g.save);
+    buyImagined(paid, up);
+    const state = (sv: Save, purse: boolean) => {
+      const x = sv.chars.knight;
+      return JSON.stringify([x.ranks, x.tiers, ...(purse ? [x.gold, x.mats] : [])]);
+    };
+    expect(state(imagined, false)).toBe(state(bought, false));
+    expect(state(paid, true)).toBe(state(bought, true));
+    expect(boughtSince(up, c, bought.chars.knight)).toBe(true);
   });
 });

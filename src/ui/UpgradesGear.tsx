@@ -150,7 +150,7 @@ function buyMax(c: Character, line: LineDef) {
   const from = c.ranks[line.id] ?? 0;
   act(() => {
     let n = 0;
-    while (n < MAX_AT_ONCE && !rankProblem(game, line.id) && buyRank(game, line.id)) n++;
+    while (n < MAX_AT_ONCE && worthBuying(game, line) && buyRank(game, line.id)) n++;
     const u = ui.upgrades;
     if (!n || !u) return;
     const to = from + n;
@@ -163,6 +163,14 @@ function buyMax(c: Character, line: LineDef) {
 /** The most ranks one press of Max buys: far more than a band holds, only a guard. */
 const MAX_AT_ONCE = 200;
 
+/**
+ * Whether ×N may buy a line's next rank: it can be bought, and its stat is not already at its cap (playtest Blood
+ * Moon round 3: ×N bought ranks 59 → 69 of a crit line at the 75% cap). The rank that reaches the cap still counts.
+ */
+function worthBuying(g: Game, line: LineDef): boolean {
+  return !rankProblem(g, line.id) && !lineCap(hero(g), line);
+}
+
 /** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
 function spendable(g: Game): Game {
   const id = g.save.classId!;
@@ -173,7 +181,8 @@ function spendable(g: Game): Game {
 function ranksPayable(g: Game, lineId: string, limit = MAX_AT_ONCE): number {
   const copy = spendable(g);
   let n = 0;
-  while (n < limit && !rankProblem(copy, lineId) && buyRank(copy, lineId)) n++;
+  const line = GEAR_LINES[copy.save.classId!].find((l) => l.id === lineId)!;
+  while (n < limit && worthBuying(copy, line) && buyRank(copy, lineId)) n++;
   return n;
 }
 
@@ -189,7 +198,7 @@ function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; to: n
   const copy = spendable(game);
   const own = nextRank(hero(game), line.id);
   let n = 0;
-  while (n < limit && !rankProblem(copy, line.id) && buyRank(copy, line.id)) n++;
+  while (n < limit && worthBuying(copy, line) && buyRank(copy, line.id)) n++;
   const after = copy.save.chars[id]!;
   const to = after.ranks[line.id] ?? 0;
   if (n < 2 || !own) return { n, to, starves: [] };
@@ -279,7 +288,8 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
           ×2
         </span>
       )}
-      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
+      {/* A line at its cap is no upgrade (playtest Blood Moon round 3): it can still be bought, but not in the bright button. */}
+      <button type="button" class={`upg-btn ${problem ? 'off' : cap ? 'capped' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
         Upgrade
       </button>
     </>

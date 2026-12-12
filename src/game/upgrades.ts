@@ -8,11 +8,13 @@
 import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PACTS, PERKS, PERK_IDS, STONES, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
 import type { EnemyType, MatKind, PactId, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
+import type { LineDef } from './data';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
 import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 import { levelCap } from './character';
+import { lineCap } from './stats';
 import { bind, bindCost, graft, graftCost, pactOf, pactText, stepUps, stoneById } from './pentagram';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -123,7 +125,7 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   if (w.gear)
     for (const line of GEAR_LINES[c.classId]) {
       const next = nextRank(c, line.id);
-      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
+      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id) && !lineCap(c, line)) out.push({ kind: 'rank', line: line.id });
     }
   // A piece's ranks the climber can pay now, together, when they are more than one (and not all one line's next).
   if (w.gear)
@@ -169,16 +171,18 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
  * as what the climber holds pays for after the tier, and at least one.
  */
 function tierRanks(c: Character, piece: Piece, have: Holdings): number {
-  const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const all = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const lines = tierLines(c, piece);
   const cap = pieceCap(c, piece);
   const tier = tierOf(c, piece) + 1;
-  if (!lines.length || lines.some((l) => (c.ranks[l.id] ?? 0) < cap) || bandOf(cap + 1) > bandsOpen(c)) return 0;
+  if (!lines.length || all.some((l) => (c.ranks[l.id] ?? 0) < cap) || bandOf(cap + 1) > bandsOpen(c)) return 0;
   const top = rankCap(tier);
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const t = tierCost(tier);
   payMats(wallet, tier, 'boss', Math.min(t.n, canPay(wallet, tier, 'boss')));
   let k = 0;
-  for (let rank = cap + 1; rank <= top; rank++) {
+  // Each rank in turn as buying steps (`rankAfter`: under the moon the Ascended ranks are passed in one step).
+  for (let rank = rankAfter(c, cap); rank <= top; rank = rankAfter(c, rank)) {
     for (const l of lines) {
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
@@ -193,6 +197,18 @@ function tierRanks(c: Character, piece: Piece, have: Holdings): number {
   return Math.max(1, k);
 }
 
+/** A piece's lines whose ranks a tier upgrade weighs: those whose stat is not at its cap (`lineCap`), whose ranks would add nothing. */
+function tierLines(c: Character, piece: Piece): LineDef[] {
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !lineCap(c, l));
+}
+
+/** The rank a line stands at after `n` more ranks bought from `from`, each as buying steps (`rankAfter`). */
+function ranksOn(c: Pick<Character, 'towers'>, from: number, n: number): number {
+  let rank = from;
+  for (let i = 0; i < n; i++) rank = rankAfter(c, rank);
+  return rank;
+}
+
 /**
  * How many ranks of each of a piece's lines what the climber holds pays for now, bought a rank of each line in
  * turn as far as the piece's tier and the open bands allow: the `ranks` upgrade. Lines with none are left out.
@@ -203,12 +219,15 @@ function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: s
   const cap = Math.min(pieceCap(c, piece), open >= tiersOf() ? maxRank() : bandTop(open));
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const out: Record<string, number> = {};
+  // The climber as the ranks so far leave it, so a line whose stat reaches its cap stops there (playtest Blood Moon
+  // round 3: "Margins 59" was offered with crit at 74.9% of 75%). The rank that reaches the cap still counts.
+  const now: Character = { ...c, ranks: { ...c.ranks } };
   let moved = true;
   while (moved) {
     moved = false;
     for (const l of lines) {
-      const rank = (c.ranks[l.id] ?? 0) + (out[l.id] ?? 0) + 1;
-      if (rank > cap) continue;
+      const rank = rankAfter(c, now.ranks[l.id] ?? 0);
+      if (rank > cap || lineCap(now, l)) continue;
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
       const up = upPays(rank);
@@ -217,6 +236,7 @@ function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: s
       payMats(wallet, band, l.role, r.n, up);
       if (r.rares > 0) payMats(wallet, band, 'rare', r.rares, up);
       out[l.id] = (out[l.id] ?? 0) + 1;
+      now.ranks[l.id] = rank;
       moved = true;
     }
   }
@@ -275,9 +295,8 @@ export function costOf(up: Upgrade, c: Character): Cost {
           same.up = same.up !== false && m.up !== false;
         } else cost.mats.push(m);
       };
-      for (const l of GEAR_LINES[c.classId].filter((x) => x.piece === up.piece))
-        for (let i = 1; i <= (up.kind === 'ranks' ? (up.lines[l.id] ?? 0) : (up.ranks ?? 0)); i++) {
-          const rank = (c.ranks[l.id] ?? 0) + i;
+      for (const l of up.kind === 'ranks' ? GEAR_LINES[c.classId].filter((x) => x.piece === up.piece) : tierLines(c, up.piece))
+        for (let i = 1, rank = rankAfter(c, c.ranks[l.id] ?? 0); i <= (up.kind === 'ranks' ? (up.lines[l.id] ?? 0) : (up.ranks ?? 0)); i++, rank = rankAfter(c, rank)) {
           const r = rankCost(c.classId, l, rank);
           cost.gold += r.gold;
           add({ kind: l.role, band: bandOf(rank), mat: r.mat, n: r.n, up: upPays(rank) });
@@ -427,11 +446,15 @@ export function imagine(save: Save, up: Upgrade): void {
       c.ranks = { ...c.ranks, [up.line]: rankAfter(c, c.ranks[up.line] ?? 0) };
       break;
     case 'ranks':
-      c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, (c.ranks[id] ?? 0) + n])) };
+      c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, ranksOn(c, c.ranks[id] ?? 0, n)])) };
       break;
     case 'tier':
-      c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
-      if (up.ranks) c.ranks = { ...c.ranks, ...Object.fromEntries(GEAR_LINES[c.classId].filter((l) => l.piece === up.piece).map((l) => [l.id, Math.min(pieceCap(c, up.piece), (c.ranks[l.id] ?? 0) + up.ranks!)])) };
+      if (up.ranks) {
+        // The lines its price counts: those not at their cap, asked before the tier changes anything.
+        const lines = tierLines(c, up.piece);
+        c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
+        c.ranks = { ...c.ranks, ...Object.fromEntries(lines.map((l) => [l.id, Math.min(pieceCap(c, up.piece), ranksOn(c, c.ranks[l.id] ?? 0, up.ranks!))])) };
+      } else c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
       break;
     case 'skill': {
       c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
@@ -531,6 +554,15 @@ export function pointsAfter(up: Upgrade | null, points: Record<PointId, number>)
   return out;
 }
 
+/**
+ * The rank a line reaches with `n` more ranks, in words: "39", or "37 → 50" when buying passes the Ascended ranks
+ * under the moon (`rankAfter`; playtest Blood Moon round 3: "Seals 39" bought 37 → 50).
+ */
+function rankSpan(c: Character, from: number, n: number): string {
+  const to = ranksOn(c, from, n);
+  return to === from + n ? `${to}` : `${from} → ${to}`;
+}
+
 /** An upgrade in words: what it is called once bought ("Edge 7", "Level 15", "Rend") and how many trainings it takes first. */
 export function upgradeName(up: Upgrade, c: Character): { name: string; trains: number } {
   const trains = pointsNeeded(c, up).trains;
@@ -538,9 +570,9 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
     case 'level':
       return { name: `Level ${c.level + 1}`, trains };
     case 'rank':
-      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${rankAfter(c, c.ranks[up.line] ?? 0)}`, trains };
+      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${rankSpan(c, c.ranks[up.line] ?? 0, 1)}`, trains };
     case 'ranks':
-      return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${(c.ranks[id] ?? 0) + n}`).join(', ')}`, trains };
+      return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${rankSpan(c, c.ranks[id] ?? 0, n)}`).join(', ')}`, trains };
     case 'tier':
       return { name: `${tierName(c, up.piece, tierOf(c, up.piece) + 1)}${up.ranks ? ` + ${up.ranks} rank${up.ranks === 1 ? '' : 's'} a line` : ''}`, trains };
     case 'skill':
@@ -601,7 +633,7 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
     case 'rank':
       return (now.ranks[up.line] ?? 0) > (then.ranks[up.line] ?? 0);
     case 'ranks':
-      return Object.entries(up.lines).every(([id, n]) => (now.ranks[id] ?? 0) >= (then.ranks[id] ?? 0) + n);
+      return Object.entries(up.lines).every(([id, n]) => (now.ranks[id] ?? 0) >= ranksOn(then, then.ranks[id] ?? 0, n));
     case 'tier':
       return tierOf(now, up.piece) > tierOf(then, up.piece);
     case 'skill':

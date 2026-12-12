@@ -5,12 +5,12 @@
 
 import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
-import type { Character, HeroStats, StatId } from './types';
+import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
-import { gearTotals } from './gear';
+import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
-import { moonRisen } from './character';
+import { hero, moonRisen } from './character';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -163,6 +163,41 @@ export function lineCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; 
   }
   if (line.fx?.id === 'haste') return gearTotals(c).fx.haste >= HASTE_CAP ? { what: 'haste', cap: HASTE_CAP } : null;
   return null;
+}
+
+/**
+ * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
+ * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
+ * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
+ * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A line at its
+ * cap (`lineCap`) is not counted. A count,
+ * ordered by price only: it never weighs one upgrade against another.
+ */
+function readyTogether(g: Game): Record<Piece, number> {
+  const c = hero(g);
+  const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
+  // A line whose stat stands at its cap is no upgrade: its next rank adds nothing (playtest Blood Moon round 3).
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id) && !lineCap(c, l));
+  const pieces = PIECES.filter((p) => !tierProblem(g, p));
+  if (lines.length + pieces.length === 0) return out;
+  // Buying touches only the climber: a copy of it alone will do.
+  const id = g.save.classId ?? c.classId;
+  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
+  const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
+  for (const p of pieces) if (tierUp(copy, p)) out[p]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && !lineCap(hero(copy), l) && buyRank(copy, l.id)) out[l.piece]++;
+  return out;
+}
+
+/** How many upgrades the climber can pay for together right now: ranks and tiers. */
+export function upgradesReady(g: Game): number {
+  const by = readyTogether(g);
+  return PIECES.reduce((n, p) => n + by[p], 0);
+}
+
+/** How many of the upgrades `upgradesReady` counts are this piece's: the tabs' counts add up to it. */
+export function pieceUpgradesReady(g: Game, piece: Piece): number {
+  return readyTogether(g)[piece];
 }
 
 /** How many hits apart Cleave swings. */
