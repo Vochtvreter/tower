@@ -929,7 +929,8 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
 - **The room's own text is small.** The scene is drawn at half size, so the
   floating numbers on the canvas are about 7-9 CSS pixels and the name
   plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
-  Bigger floats need `floats.ts` to lay them out larger in portrait.
+  `floats.ts` now lays floats out around those larger plates (`FloatPlace`,
+  Blood Moon round 1, T11), but draws them no larger.
 - **Upgrades' header is tall**: the purse and Close, a first clear's
   button, the climb's strip, the tabs, the forecast and Meditate take about
   220 of the 750 design pixels an iPhone 13 shows before the page starts.
@@ -954,7 +955,9 @@ a higher plate in their look (`plate` in `render/looks.ts`), or check the
 slime's entrance clip, which stretches it taller than its box. Round 4
 (ux T9b) moved the drop's start to the ceiling's lower edge and fades it
 in, so no slow frame holds it squashed on the ceiling; the stretch over the
-plate as it lands is not yet checked.
+plate as it lands is not yet checked. Blood Moon round 1 (room T10) raised
+the slime's plate to 0.8 of its box (from 0.72) and its stun stars under
+it; whether that clears the landing stretch is not yet checked.
 
 ## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
 

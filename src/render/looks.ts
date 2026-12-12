@@ -25,8 +25,8 @@ export interface FoeLook {
 }
 
 export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
-  slime: { plate: [0.72, 10], stars: 0.24 },
-  bat: { lift: 54, plate: [0.96, 6], stars: 0.06 },
+  slime: { plate: [0.8, 10], stars: 0.32 },
+  bat: { lift: 54, plate: [0.96, 6], stars: 0.2 },
   spider: { attackLike: 'bat' },
   serpent: { attackLike: 'bat' },
   matriarch: { attackLike: 'bat' },

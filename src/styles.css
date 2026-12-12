@@ -875,6 +875,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
+/* A pack (Blood Moon): the members behind stand under the one in front (z-index takes whole numbers only), and every
+   other one holds its plate a row higher, so a neighbour's name never shares a row with the front one's status line,
+   which may run wider than its plate. Each plate's name gives way before its number, and a member's status wraps. */
+.enemy-wrap.behind { z-index: 1; }
+.enemy-wrap.raised > .plate { margin-bottom: 30px; }
+.enemy-wrap > .plate > .row-between { gap: 6px; }
+.enemy-wrap > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
@@ -1815,6 +1823,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 /* A pack's members behind the one in front (Blood Moon) stand a box apart: there their plates are health alone, unscaled, or they would run into each other. */
 .portrait .enemy-wrap.behind > .plate { transform: translateX(-50%); }
 .portrait .enemy-wrap.behind > .plate > .plate-text { display: none; }
+/* The front plate drawn larger is wider than a pack's gap: the raised one's health stands over all of it. */
+.portrait .enemy-wrap.raised > .plate { margin-bottom: 66px; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }

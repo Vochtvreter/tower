@@ -22,11 +22,14 @@ export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: bool
 }
 
 /* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
-/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom), and behind the one in front in a pack. */
+/**
+ * Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom), and behind the one in
+ * front in a pack (which stands under the front one: `.behind` in styles.css).
+ */
 function liftStyle(type: string, e: { boss?: boolean; elite?: boolean }, slot = 0) {
   const lift = foeLook(type).lift;
   if (!lift && !slot) return undefined;
-  return css({ ...(lift ? { bottom: 60 + lift } : {}), ...(slot ? { left: enemyLeftOf(e, slot), zIndex: 2 - slot / 10 } : {}) });
+  return css({ ...(lift ? { bottom: 60 + lift } : {}), ...(slot ? { left: enemyLeftOf(e, slot) } : {}) });
 }
 /** Where its name plate sits, if not the usual 100% + 10px over it. */
 function plateStyle(type: string) {
@@ -76,7 +79,7 @@ export function FoeSpot({ uid }: { uid?: number }) {
   const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''}`} style={liftStyle(e.type, e, slot)}>
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''}`} style={liftStyle(e.type, e, slot)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (
