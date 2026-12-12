@@ -602,7 +602,7 @@ export function grindOf(tier: number): number {
 
 /**
  * A kill in a blood tower may drop a stone of the tower's tier (a boss always does), kept at the away rate like
- * any drop. With the pouch full it is ground to dust on the spot. Returns the stone kept, or null.
+ * any drop. With the pouch full, something is ground to make room (`findStone`). Returns the stone kept, or null.
  */
 export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean): Stone | null {
   const p = hero(g).penta;
@@ -612,28 +612,41 @@ export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean): Sto
   if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
-  return findStone(p, tier);
+  return findStone(p, tier).stone;
 }
 
-/** A stone of a tier found: into the pouch, or with the pouch full ground to dust on the spot (null). */
-function findStone(p: Penta, tier: number): Stone | null {
+/**
+ * A stone of a tier found goes into the pouch. With the pouch full, one stone is ground to dust on the spot to make
+ * room: a stone in the junk box (the lowest tier first), else, when the new stone is a step up, a spare one
+ * (`spareStones`: the lowest tier, the oldest first), else the new stone itself. The luck drawn is the same whatever
+ * is ground. Returns the stone kept (null when the new one was ground) and whether anything was ground.
+ */
+export function findStone(p: Penta, tier: number): { stone: Stone | null; ground: boolean } {
   const big = randOf(p) < STONE_BIG;
   const kinds = big ? BIG_STONES : SMALL_STONES;
   const stone = cutStone(p, kinds[Math.floor(randOf(p) * kinds.length)], tier);
   p.rev++;
-  if (pouchOf(p).length >= POUCH_CAP) {
-    p.dust += grindOf(tier);
-    return null;
+  if (pouchOf(p).length < POUCH_CAP) {
+    p.stones.push(stone);
+    return { stone, ground: false };
   }
+  const lowest = (from: Stone[]) => from.reduce<Stone | undefined>((a, b) => (!a || b.tier < a.tier || (b.tier === a.tier && b.id < a.id) ? b : a), undefined);
+  const out = lowest(pouchOf(p).filter((s) => s.junk)) ?? (isStepUp(p, stone) ? lowest(spareStones(p)) : undefined);
+  if (!out) {
+    p.dust += grindOf(tier);
+    return { stone: null, ground: true };
+  }
+  p.dust += grindOf(out.tier);
+  p.stones = p.stones.filter((s) => s !== out);
   p.stones.push(stone);
-  return stone;
+  return { stone, ground: true };
 }
 
 /**
  * Stones and soul from time the game did not play (`payAbsence`): `found` stones and `soul` power from the
  * ordinary kills (drawn from the chances the sample's kills had, elites and the Tithe counted, scaled to the stretch and the away
  * rate), and a stone and the boss's soul for each of `bosses` boss kills. Returns how many stones were found, and how
- * many of those were ground to dust because the pouch was full.
+ * many stones were ground to dust to make room, the pouch being full (`findStone`).
  */
 export function stonesAway(c: Character, towerId: string, found: number, soul: number, bosses: number): { found: number; ground: number } {
   const p = c.penta;
@@ -641,7 +654,7 @@ export function stonesAway(c: Character, towerId: string, found: number, soul: n
   if (!p || tier <= 0) return { found: 0, ground: 0 };
   p.soul = (p.soul ?? 0) + soul + Math.round(SOUL_PER_TIER * tier * bosses * SOUL_BOSS * (1 + pactPowers(c).tithe));
   let ground = 0;
-  for (let i = 0; i < found + bosses; i++) if (!findStone(p, tier)) ground++;
+  for (let i = 0; i < found + bosses; i++) if (findStone(p, tier).ground) ground++;
   return { found: found + bosses, ground };
 }
 

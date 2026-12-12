@@ -31,7 +31,7 @@ export interface AbsencePay {
   trophies: Record<string, number>;
   /** Stones for the Pentagram found in a blood tower (`stonesAway`). */
   stones?: number;
-  /** How many of those were ground to dust on the spot, the pouch being full. */
+  /** How many stones were ground to dust to make room, the pouch being full (spare ones first, `findStone`). */
   ground?: number;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;

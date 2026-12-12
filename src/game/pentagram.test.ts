@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { bestPlaceFor, graftProblem, junkSpare, litAfterSet, PLACE_LINES, spareStones } from './pentagram';
+import { bestPlaceFor, findStone, graftProblem, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -205,11 +205,45 @@ describe('the Pentagram', () => {
     const s = dropStone(g, g.run!, false, true)!;
     expect(s.tier).toBe(3);
     expect(pouchOf(c.penta!)).toContain(s);
-    // A full pouch grinds what is found.
+    // A full pouch grinds what is found when it is no step up anywhere (every set stone is of a higher tier).
     while (pouchOf(c.penta!).length < POUCH_CAP) c.penta!.stones.push({ ...s, id: c.penta!.next++ });
+    for (const id of c.penta!.board) c.penta!.stones.find((x) => x.id === id)!.tier = 5;
     const dust = c.penta!.dust;
     expect(dropStone(g, g.run!, false, true)).toBeNull();
     expect(c.penta!.dust).toBe(dust + grindOf(3));
+  });
+
+  it('with the pouch full, grinds a junk stone, then a spare one for a step up, and keeps the better stone', () => {
+    const g = climber(true);
+    const p = hero(g).penta!;
+    // The board is all tier I: a pouch full of tier I stones is all spare.
+    while (pouchOf(p).length < POUCH_CAP) p.stones.push({ id: p.next++, kind: 'heart', tier: 1, shards: [0, 1, 2, 3] });
+    expect(spareStones(p).length).toBe(POUCH_CAP);
+    const oldest = spareStones(p).reduce((a, b) => (b.id < a.id ? b : a));
+    let dust = p.dust;
+    const found = findStone(p, 2);
+    expect(found.ground).toBe(true);
+    expect(found.stone?.tier).toBe(2);
+    expect(pouchOf(p)).toContain(found.stone);
+    expect(pouchOf(p).length).toBe(POUCH_CAP);
+    expect(p.stones).not.toContain(oldest);
+    expect(p.dust).toBe(dust + grindOf(1));
+    // A junk stone goes before any spare, even a higher one.
+    const junk = pouchOf(p).find((x) => x.tier === 2)!;
+    junk.junk = true;
+    dust = p.dust;
+    const next = findStone(p, 2);
+    expect(next.stone).not.toBeNull();
+    expect(p.stones).not.toContain(junk);
+    expect(p.dust).toBe(dust + grindOf(2));
+    // A stone no better than the board's, with no junk, is ground itself.
+    dust = p.dust;
+    expect(findStone(p, 1)).toEqual({ stone: null, ground: true });
+    expect(p.dust).toBe(dust + grindOf(1));
+    // An away in the next tower keeps its stones: every one found is ground or kept, and the tier II stones stay.
+    const away = stonesAway(hero(g), SET_TWO_ORDER[1], 100, 0, 0);
+    expect(away.found).toBe(100);
+    expect(pouchOf(p).filter((x) => x.tier === 2).length).toBeGreaterThan(50);
   });
 
   it('grinds the junk box to dust and can undo it, and dust recuts, grafts and transmutes', () => {

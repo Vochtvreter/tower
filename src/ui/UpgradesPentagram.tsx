@@ -4,7 +4,7 @@
  * does to it, and the pouch with its junk box. Everything is done by the rules in `game/pentagram.ts`.
  */
 
-import { DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, STONE_BASE, STONE_LINE, STONES } from '../game/data';
+import { DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, STONE_BASE, STONE_DROP, STONE_LINE, STONES, TOWERS } from '../game/data';
 import type { PactId, StoneKind } from '../game/data';
 import {
   answered,
@@ -53,6 +53,12 @@ const short = (kind: StoneKind) => STONES[kind].name.replace(/stone$| Shard$/, '
 export function pentaCalls(p: Penta | undefined): boolean {
   if (!p) return false;
   return pouchOf(p).some((s) => !s.junk && isStepUp(p, s));
+}
+
+/** Where each tier of stone drops: "I in the Blood Spire, II in the Blood Fangs … V in the Blood Needle". */
+export function tierSource(): string {
+  const at = SET_TWO_ORDER.slice(0, TIER.length - 1).map((id, i) => `${TIER[i + 1]} in ${TOWERS[id].name.replace(/^The /, 'the ')}`);
+  return `A blood tower's stones are of its tier: ${at.join(', ')}.`;
 }
 
 /** The board's rule, for the tips on its title and its count of lines lit. */
@@ -318,7 +324,7 @@ function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; plac
   return (
     <div class="upg-card pg-pouch">
       <div class="row pg-pouchhead">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('The pouch', `Stones found in the blood towers wait here, up to ${POUCH_CAP} with the junk box. With the pouch full, what is found is ground to dust.`)}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('The pouch', `Stones found in the blood towers wait here, up to ${POUCH_CAP} with the junk box. With the pouch full, junk and spare stones are ground first to make room for a better one. ${tierSource()}`)}>
           Pouch · {keep.length}
           {junk.length > 0 && ` · junk ${junk.length}`}
         </span>
@@ -331,7 +337,7 @@ function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; plac
           {fmt(p.dust)} dust
         </span>
       </div>
-      {keep.length === 0 && <span class="dim fs16">Empty. Stones drop in the blood towers: one in twenty kills, more from elites, always from a boss.</span>}
+      {keep.length === 0 && <span class="dim fs16">Empty. Stones drop in the blood towers: one in {Math.round(1 / STONE_DROP)} kills, more from elites, always from a boss. {tierSource()}</span>}
       <div class="pg-chips">{keep.map((s) => chip(s, false))}</div>
       {(junk.length > 0 || p.ground) && (
         <div class="pg-junk">
