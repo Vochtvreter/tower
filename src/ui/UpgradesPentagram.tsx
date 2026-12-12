@@ -234,7 +234,13 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
   const risky = after < now || sleeps;
   const key = `penta-set:${where}:${s.id}`;
   const armed = ui.upgrades?.arm?.id === key;
-  const graftFirst = !!there && !graftWhy;
+  // A graft over another kind swaps one stat for another: it is never the default, and it asks first.
+  const swap = !!there && there.kind !== s.kind;
+  const graftKey = `penta-graft:${where}:${s.id}`;
+  const graftArmed = ui.upgrades?.arm?.id === graftKey;
+  const graftFirst = !!there && !graftWhy && !swap;
+  const burn = burnAt(p, where);
+  const swapWords = swap ? `${short(there.kind)} ${TIER[there.tier]} → ${short(s.kind)} ${TIER[s.tier]}: ${stoneText(there.kind, stoneValue(there.kind, there.tier, burn))} gone, ${stoneText(s.kind, stoneValue(s.kind, s.tier, burn))}` : '';
   const setWords = `Set: ${linesTo(now, after)}${sleeps ? ' · the pact would sleep' : ''}`;
   const setBtn = (
     <button
@@ -256,12 +262,19 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
     <button
       type="button"
       key="graft"
-      class={`upg-btn small ${graftWhy ? 'off' : 'amber'}`}
-      data-track="penta-graft"
-      {...guarded(graftWhy, () => pentaGraft(where, s.id))}
-      {...tipProps(`Graft · ${fmt(graftCost(s))} dust`, both(`It takes the place of the ${STONES[there.kind].name} and keeps that stone's shards, so the lines stay lit. The old stone is used up.`, graftWhy))}
+      class={`upg-btn small ${graftWhy ? 'off' : graftArmed ? 'armed' : swap ? '' : 'amber'}`}
+      data-track={graftArmed ? 'penta-graft-confirm' : 'penta-graft'}
+      {...guarded(graftWhy, () => pressTwice(graftKey, swap, () => pentaGraft(where, s.id)))}
+      {...tipProps(
+        `Graft · ${fmt(graftCost(s))} dust`,
+        both(
+          `It takes the place of the ${STONES[there.kind].name} and keeps that stone's shards, so the lines stay lit. The old stone is used up.` +
+            (swap ? ` ${swapWords}. ${graftArmed ? 'Press again to graft it.' : 'The first press asks, the second grafts it.'}` : ''),
+          graftWhy,
+        ),
+      )}
     >
-      Graft {fmt(graftCost(s))}
+      {graftArmed ? `Graft over ${short(there.kind)}?` : swap ? `Graft over ${short(there.kind)} ${fmt(graftCost(s))}` : `Graft ${fmt(graftCost(s))}`}
     </button>
   );
   return (
@@ -294,6 +307,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
         {there && !graftWhy ? `Graft: ${linesTo(now, now)} · ` : ''}
         {setWords}
       </span>
+      {swap && !graftWhy && <span class={`fs15 ${graftArmed ? 'amber' : 'dim'}`}>{swapWords}</span>}
     </div>
   );
 }

@@ -826,9 +826,11 @@ export function litAfterSet(p: Penta, place: number, id: number): number {
 }
 
 /**
- * Where a stone from the pouch is best put: a large stone on its own point; a small one on a crossing that holds the
- * same kind at a lower tier (the lowest first), else the first empty crossing, else the one with the lowest tier.
- * The bot and the page both ask this.
+ * Where a stone from the pouch is best put: a large stone on its own point; a small one, in this order, on a
+ * crossing that holds its own kind at a lower tier (the lowest first), on an empty crossing, on a crossing of its own
+ * kind at the same or a higher tier (so the card says "No gain"), and only when no crossing holds its kind, on the
+ * crossing with the lowest tier. It never aims a stone at another kind's place while its own kind is set: a graft
+ * there swaps one stat for another. The page asks this (the bot has its own rule, `botPenta`).
  */
 export function bestPlaceFor(p: Penta, id: number): number {
   const s = stoneById(p, id);
@@ -837,9 +839,12 @@ export function bestPlaceFor(p: Penta, id: number): number {
   if (STONES[s.kind].big) return places[0];
   const tierAt = (i: number) => stoneById(p, p.board[i])?.tier ?? 0;
   const lowest = (from: number[]) => from.reduce((a, b) => (tierAt(b) < tierAt(a) ? b : a), from[0]);
-  const same = places.filter((i) => stoneById(p, p.board[i])?.kind === s.kind && tierAt(i) < s.tier);
-  // An empty crossing counts as tier 0, so it comes before any set one.
-  return lowest(same.length ? same : places);
+  const own = places.filter((i) => stoneById(p, p.board[i])?.kind === s.kind);
+  const lower = own.filter((i) => tierAt(i) < s.tier);
+  if (lower.length) return lowest(lower);
+  const empty = places.find((i) => p.board[i] == null);
+  if (empty !== undefined) return empty;
+  return lowest(own.length ? own : places);
 }
 
 /** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier). */

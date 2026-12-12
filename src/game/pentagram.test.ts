@@ -277,6 +277,44 @@ describe('the Pentagram', () => {
     expect(p.stones).not.toContain(old);
   });
 
+  it('aims a small stone at its own kind, never sideways while its kind is set', () => {
+    const p = newPenta(9);
+    const kinds = ['keen', 'iron', 'heart', 'keen', 'quick'] as const;
+    kinds.forEach((kind, i) => Object.assign(p.stones.find((x) => x.id === p.board[5 + i])!, { kind, tier: 3 }));
+    p.rev++;
+    const add = (kind: Stone['kind'], tier: number) => {
+      const s = { id: p.next++, kind, tier, shards: [0, 1, 2, 3] };
+      p.stones.push(s);
+      return s.id;
+    };
+    // Same tier: its own place (and the card says "No gain"), not the first Keen.
+    expect(bestPlaceFor(p, add('heart', 3))).toBe(7);
+    expect(bestPlaceFor(p, add('iron', 3))).toBe(6);
+    expect(bestPlaceFor(p, add('quick', 3))).toBe(9);
+    expect(graftProblem(p, 7, add('heart', 3))).toMatch(/^No gain/);
+    // A step up goes to its own kind's lowest.
+    p.stones.find((x) => x.id === p.board[8])!.tier = 2;
+    p.rev++;
+    expect(bestPlaceFor(p, add('keen', 4))).toBe(8);
+    // An empty crossing before a set one of its kind at the same tier.
+    takeOut(p, 9);
+    expect(bestPlaceFor(p, add('heart', 3))).toBe(9);
+    // Only a kind set nowhere goes to the lowest crossing.
+    expect(bestPlaceFor(p, add('wrath', 3))).toBe(9);
+    setStone(p, 9, add('quick', 3));
+    expect(bestPlaceFor(p, add('wrath', 3))).toBe(8);
+    // Every crossing IV, Heart V stones: each Heart V goes to the Heart's place, the second there finds no gain.
+    for (const id of p.board.slice(5)) p.stones.find((x) => x.id === id)!.tier = 4;
+    p.rev++;
+    const first = add('heart', 5);
+    expect(bestPlaceFor(p, first)).toBe(7);
+    p.dust = 1e6;
+    expect(graft(p, 7, first)).toBe(true);
+    const second = add('heart', 5);
+    expect(bestPlaceFor(p, second)).toBe(7);
+    expect(graftProblem(p, 7, second)).toMatch(/^No gain/);
+  });
+
   it('refuses a graft that gains nothing, aims a stone where it is best put, and junks only the spare', () => {
     const p = newPenta(9);
     p.dust = 1000;
