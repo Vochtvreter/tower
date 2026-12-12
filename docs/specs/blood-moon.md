@@ -136,9 +136,21 @@ by the red moon, climbed by the same climber with everything it has.
   shards of the stone there, which is used up) three times, a transmute
   (another kind of its size) three times. Every number is a dial (family
   `moon`). Time away finds stones from the kills it pays (`stonesAway`).
-- **B20 (Later)** The demons' pacts and soul power, as the design page has
-  them. Owner, 2026-12-10: the five pact demons are pieces of the
-  Unsealed.
+- **B20** The demons' pacts and soul power, as the design page has them
+  (built). Owner, 2026-12-10: the five pact demons are pieces of the
+  Unsealed. Five demons, one for each tier of stone (Vesh, Merrow, Ossuar,
+  Sahn-Ka, Corvane): a demon answers the first time all twenty lines are
+  lit and every place holds a stone of its tier or higher, and offers its
+  three pacts with their figures rolled in the design page's ranges. One
+  pact is bound at a time and works only while all twenty lines are lit.
+  Soul power comes from every kill in a blood tower (1 to 5 by tower, a
+  boss twice that; Tithe adds to it), live and in time away; a reroll
+  costs 50 a tier of the demon, a bind 25 a tier, the first bind free
+  (the design page said only "the first pact is free"). Requiem's speed,
+  Tidebound's power and the Soulstone's growth last the climb (or the
+  seconds) and are kept on the run; the rest are in `pactPowers`. Dirge,
+  Undertow, Judgement and Stillness strike on the pact's own clock in a
+  fight. Numbers in `data/pacts.ts` (family `moon`).
 - **B17 (Later)** The Demon Hunter (see Q2).
 - **B18 (Later)** Moonlight in the rooms: the shaft through the window,
   its pool on the floor and the red rim on every figure standing in it.
@@ -265,3 +277,10 @@ another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
   4.9 / 7.7 / 4.2 = 37.2 hours and the Spellwright 15.3 / 6.8 / 2.7 / 4.9 /
   8.9 = 38.6. Next: the pacts (B20), moonlight (B18), then pacing on
   more seeds once everything is in (the shape still falls, `ISSUES.md`).
+- 2026-12-12: the pacts and soul power built (B20): demons answer the
+  board, pacts are bound and rerolled on the Pentagram page's Pacts tab,
+  the bot recuts dark lines and binds the pact it likes best. With them,
+  seed 1: the Knight 11.2 / 5.7 / 5.1 / 6.7 / 1.7 = 30.5 hours, the
+  Spellwright 8.2 / 6.0 / 5.5 / 6.4 / 9.5 = 35.6. Set two is now short
+  and its shape falls; the pacing pass on more seeds comes once moon moves
+  are in (`ISSUES.md`). Next: moonlight (B18).

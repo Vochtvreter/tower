@@ -19,6 +19,11 @@ moved the Blood Fangs from 6 to 15 hours. Next: run several seeds
 (`--seeds`), then set the towers' `hp`, `power` and `rise` so the shape
 rises, the first towers shorter and the last ones longer.
 
+With the Pentagram and the pacts (seed 1): the Knight 30.5 hours (the Blood
+Needle 1.7), the Spellwright 35.6. Both systems give power the towers were
+not sized for; the bot binds Covenant or Noon as soon as it can and
+recuts dark lines with all its dust. Retune with the moon moves in.
+
 ## Navigation is unintuitive in places (UI audit)
 
 `docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each

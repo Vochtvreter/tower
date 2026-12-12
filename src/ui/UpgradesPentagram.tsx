@@ -4,9 +4,16 @@
  * does to it, and the pouch with its junk box. Everything is done by the rules in `game/pentagram.ts`.
  */
 
-import { LINES, PLACES, PRISM, STONES } from '../game/data';
-import type { StoneKind } from '../game/data';
+import { DEMONS, LINES, PACTS, PLACES, PRISM, STONES } from '../game/data';
+import type { PactId, StoneKind } from '../game/data';
 import {
+  answered,
+  bindCost,
+  bindProblem,
+  pactOf,
+  pactText,
+  rerollCost,
+  rerollProblem,
   burnAt,
   fits,
   graftCost,
@@ -26,7 +33,7 @@ import {
   transmuteProblem,
 } from '../game/sim';
 import type { Penta, Stone } from '../game/types';
-import { game, pentaGraft, pentaGrind, pentaJunk, pentaRecut, pentaSet, pentaTakeOut, pentaTransmute, pentaUndo, tipProps, viewUpgrades } from '../store';
+import { game, pentaBind, pentaGraft, pentaGrind, pentaJunk, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTransmute, pentaUndo, tipProps, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 
@@ -289,6 +296,68 @@ function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; plac
   );
 }
 
+/** The demons that have answered, each with its three pacts (bind one, reroll any), and those still to answer. */
+function Pacts({ p }: { p: Penta }) {
+  const awake = litCount(p) >= LINES.length;
+  const asleep = p.bound && !awake;
+    const row = (id: PactId) => {
+    const pact = pactOf(p, id)!;
+    const on = p.bound === id;
+    const bindWhy = bindProblem(p, id);
+    const rollWhy = rerollProblem(p, id);
+    const cost = bindCost(p, id);
+    return (
+      <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
+        <div class="pg-pacttext">
+          <b>{PACTS[id].name}</b>
+          <span class="fs16">{pactText(pact)}.</span>
+        </div>
+        <div class="row pg-acts">
+          {on ? (
+            <span class="upg-lbl soft">{asleep ? 'Bound · asleep' : 'Bound'}</span>
+          ) : (
+            <button type="button" class={`upg-btn small ${bindWhy ? 'off' : 'amber'}`} disabled={!!bindWhy} data-track="pact-bind" onClick={() => pentaBind(id)} {...tipProps(`Bind ${PACTS[id].name}`, bindWhy ?? (p.bound ? `It takes the place of ${PACTS[p.bound].name}. ` : '') + (cost ? `Costs ${fmt(cost)} soul power.` : 'Your first pact is free.'))}>
+              Bind{cost ? ` ${fmt(cost)}` : ''}
+            </button>
+          )}
+          <button type="button" class={`upg-btn small ${rollWhy ? 'off' : ''}`} disabled={!!rollWhy} data-track="pact-reroll" onClick={() => pentaReroll(id)} {...tipProps('Reroll', rollWhy ?? `Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power.`)}>
+            Reroll {fmt(rerollCost(id))}
+          </button>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div class="upg-card pg-pacts">
+      <div class="row pg-pouchhead">
+        <span class="upg-lbl" tabIndex={0} {...tipProps('Pacts', 'A demon answers when all twenty lines are lit and every stone is at its tier. One pact is bound at a time, and it works only while all twenty lines are lit.')}>
+          Pacts
+        </span>
+        <span class="pg-dust" tabIndex={0} {...tipProps('Soul power', 'From every kill in the blood towers: more in the later ones, twice from a boss. It binds and rerolls pacts.')}>
+          {fmt(p.soul ?? 0)} soul
+        </span>
+      </div>
+      {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
+      {DEMONS.map((d, i) =>
+        i < answered(p) ? (
+          <div key={d.name} class="pg-demon">
+            <span class="pix16b" style={{ color: d.color }}>
+              {d.name} <span class="soft fs15">{d.title}</span>
+            </span>
+            {d.pacts.map(row)}
+          </div>
+        ) : (
+          <div key={d.name} class="pg-demon shut">
+            <span class="dim fs16">
+              {i === answered(p) ? `A demon answers when all twenty lines are lit and every stone is tier ${TIER[d.tier]} or higher.` : `A demon of tier ${TIER[d.tier]} stones.`}
+            </span>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
 export function PentagramPage({ u }: { u: UpgradesView }) {
   const p = hero(game).penta;
   if (!p) return null;
@@ -306,8 +375,21 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
         <Board p={p} u={u} picked={picked} />
       </div>
       <div class="pg-side">
-        {picked ? <PouchCard p={p} s={picked} place={place} /> : <PlaceCard p={p} place={place} />}
-        <Pouch p={p} picked={picked} place={place} />
+        <div class="row upg-tabs pg-tabs">
+          {(['stones', 'pacts'] as const).map((t) => (
+            <button type="button" key={t} class={`upg-tab ${u.pentaTab === t ? 'on' : ''}`} aria-pressed={u.pentaTab === t} data-track={`penta-tab-${t}`} onClick={() => viewUpgrades((v) => (v.pentaTab = t))}>
+              {t === 'stones' ? 'Stones' : `Pacts${answered(p) ? ` · ${answered(p)}` : ''}`}
+            </button>
+          ))}
+        </div>
+        {u.pentaTab === 'pacts' ? (
+          <Pacts p={p} />
+        ) : (
+          <>
+            {picked ? <PouchCard p={p} s={picked} place={place} /> : <PlaceCard p={p} place={place} />}
+            <Pouch p={p} picked={picked} place={place} />
+          </>
+        )}
       </div>
     </div>
   );

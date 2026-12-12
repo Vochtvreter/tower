@@ -3,7 +3,7 @@
  * (enemies, moves, effects, the log) and the game.
  */
 
-import type { AlteredMoveId, CooldownSkillId, NthSkillId, StoneKind } from './data';
+import type { AlteredMoveId, CooldownSkillId, NthSkillId, PactId, StoneKind } from './data';
 
 export type ClassId = 'knight' | 'spellwright';
 /** The four fighting stats: points, growth and gear all add to them. */
@@ -116,6 +116,19 @@ export interface Penta {
   rev: number;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
+  /** Soul power, from kills in the blood towers: it binds and rerolls pacts. Missing until the first. */
+  soul?: number;
+  /** The pacts offered by the demons that have answered, three each, with their rolls (0 the worst, 1 the best, per figure). */
+  pacts?: Pact[];
+  /** The pact bound now (one at a time), and how many binds have been made (the first is free). */
+  bound?: PactId;
+  binds?: number;
+}
+
+/** A pact a demon offers: which, and where each of its figures fell in its range. */
+export interface Pact {
+  id: PactId;
+  q: number[];
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -457,6 +470,11 @@ export interface Run {
   queue: Enemy[];
   /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared. */
   bleed?: { dps: number; time: number }[];
+  /** The bound pact's clock (Dirge, Undertow, Judgement, Stillness): seconds since it last struck. */
+  pactClock?: number;
+  /** Requiem's speed: seconds left of it. Tidebound: rooms cleared above half health this climb. */
+  requiem?: number;
+  tide?: number;
   /** The Soulstone: elites and bosses slain on this climb, each giving it health and power until the climb ends. */
   souls?: number;
   /** Stones of power found on this climb. */

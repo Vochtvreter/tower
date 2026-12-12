@@ -9,7 +9,7 @@ import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
-import { stonePowers } from './pentagram';
+import { leastStat, pactPowers, stonePowers } from './pentagram';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -126,6 +126,15 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   armor *= 1 + stones.armor;
   power *= 1 + stones.power;
   speed *= 1 + stones.speed;
+  // Balance: the stat given the fewest points is raised.
+  const balance = pactPowers(c).balance;
+  if (balance > 0) {
+    const low = leastStat(c.points);
+    if (low === 'health') health *= 1 + balance;
+    else if (low === 'armor') armor *= 1 + balance;
+    else if (low === 'power') power *= 1 + balance;
+    else speed *= 1 + balance;
+  }
   fx.haste = Math.min(HASTE_CAP, fx.haste);
   speed = Math.round(speed * 100) / 100;
   return {

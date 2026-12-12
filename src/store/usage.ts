@@ -145,6 +145,7 @@ export function buildData(c: Character): UsageData {
   if (c.penta) {
     const p = c.penta;
     out.penta_lit = litCount(p);
+    out.pact = p.bound ?? '';
     out.penta = p.board.map((id) => {
       const s = stoneById(p, id);
       return s ? `${s.kind}${s.tier}` : '-';
