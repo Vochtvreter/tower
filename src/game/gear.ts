@@ -721,6 +721,18 @@ export function dropsOf(towerId: string, type: string): [common?: string, rare?:
 }
 
 /**
+ * The monsters that drop a material in its own tower (its pools and its boss), as `dropsOf` has them: a blood
+ * material's are the pale monsters whose drop it twins (Blood Moon round 1: "Dropped by in The Blood Spire").
+ */
+export function droppersOf(mat: string): string[] {
+  const towerId = matInfo(mat)?.towerId;
+  const tower = towerId ? TOWERS[towerId] : undefined;
+  if (!tower) return [];
+  const types = new Set([...tower.pools.flatMap((p) => p.types), tower.boss]);
+  return [...types].filter((type) => dropsOf(tower.id, type).includes(mat));
+}
+
+/**
  * What a kill drops, added to the climber's materials and the climb's tally.
  * A boss always drops its own material; an elite drops `ELITE_COMMONS`
  * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster

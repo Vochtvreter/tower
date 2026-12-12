@@ -31,7 +31,7 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
-import { dropsOf, maxRank, rankCost } from './game/sim';
+import { droppersOf, dropsOf, maxRank, rankCost } from './game/sim';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
@@ -246,6 +246,10 @@ describe('gear', () => {
       // Everything a line, a band's last rank or a tier of this tower's asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
     }
+  });
+
+  it('names the monsters that drop every material, the Blood Moon\'s twins too (Blood Moon round 1)', () => {
+    for (const mat of Object.keys(MAT_NAME)) expect(droppersOf(mat).length, mat).toBeGreaterThan(0);
   });
 
   it('draws every material, in a shape that exists', () => {
