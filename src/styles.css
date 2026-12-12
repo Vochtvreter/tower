@@ -1894,12 +1894,14 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-purse { margin-left: 0; gap: 14px; font-size: 20px; }
 .portrait .upg-head > .upg-btn { margin-left: auto; min-height: 50px; padding: 0 16px; font-size: 12px; }
 .portrait .upg-nav { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 0 6px; border-right: 0; border-bottom: 2px solid var(--panel-2); }
-.portrait .upg-navbtn { width: auto; flex: 1 1 18%; min-width: 0; min-height: 66px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
+/* Six pages share one row as icons, their names kept for screen readers and the usage data (Blood Moon round 1, Pia:
+   the sixth wrapped, and the header took over a third of the screen); the forecast and Meditate share the next. */
+.portrait .upg-navbtn { position: relative; width: auto; flex: 1 1 15%; min-width: 0; min-height: 56px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
 .portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
-.portrait .upg-navname { flex: none; max-width: 100%; font-size: 10px; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
-.portrait .upg-fc { flex: 1 1 55%; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
-.portrait .upg-btn.upg-med { margin: 6px 8px 0 0; }
+.portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
+.portrait .upg-btn.upg-med { flex: none; margin: 6px 8px 0 0; }
 .portrait .upg-main { padding: 10px 8px 28px; overflow: hidden auto; overflow-x: clip; }
 .portrait .upg-main > * { height: auto; }
 /* Buttons a thumb presses: 54 design pixels, 44 CSS pixels on a 360 wide phone. */

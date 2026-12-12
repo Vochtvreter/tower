@@ -931,9 +931,11 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
   plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
   `floats.ts` now lays floats out around those larger plates (`FloatPlace`,
   Blood Moon round 1, T11), but draws them no larger.
-- **Upgrades' header is tall**: the purse and Close, a first clear's
-  button, the climb's strip, the tabs, the forecast and Meditate take about
-  220 of the 750 design pixels an iPhone 13 shows before the page starts.
+- **Upgrades' header**: since Blood Moon round 1 (T15) its pages are
+  icons on one row (names kept for screen readers) with the forecast and
+  Meditate on the next, about a quarter of an iPhone 13's screen (was a
+  third and more with six pages). A first clear's button and the climb's
+  strip, when they show, still add a row each.
 - **Not looked at on a phone yet**: the Hunt page, the final boss's
   face-off and the Blood Moon (no save at hand had them), the path and tree
   answers of meditation once weighed (the weighing screen is), and notices
