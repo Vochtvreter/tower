@@ -229,10 +229,15 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   const leaves = starves.length ? ` Leaves ${starves.join('; ')}.` : '';
   return (
     <>
-      {many > 1 && (
+      {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
+      {many > 1 ? (
         <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another, each at its own price, as far as your materials and gold go and its tier allows. For good.${leaves}`)}>
           ×{many}
         </button>
+      ) : (
+        <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+          ×2
+        </span>
       )}
       <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, problem ?? 'Raises it one rank, for good.')}>
         Upgrade
@@ -484,13 +489,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   {capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}
                 </span>
               </div>
-              {/* On a line of its own: in the value's row it squeezed "+30% → +31.3%" into four lines (round 4, Ada). */}
-              {rare && next && (
-                <div class="row upg-gochip-row">
-                  <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
-                </div>
-              )}
-              <div class="row upg-gap3">
+              <div class="row upg-gap3 upg-piprow">
                 {Array.from({ length: to - from }, (_, i) => (
                   <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
@@ -498,6 +497,12 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   ranks {from + 1}–{to}
                   {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
+                {/* In the pips' row, not a row of its own (in the value's row it squeezed "+30% → +31.3%" into four lines, round 4, Ada): coming and going, a row of its own moved every card under it (QA systems 2.11). */}
+                {rare && next && (
+                  <span class="ml-auto upg-gochip">
+                    <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
+                  </span>
+                )}
               </div>
               {rare && <GoAsk towerId={rare} from={line.id} />}
             </section>

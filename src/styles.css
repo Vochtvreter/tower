@@ -239,7 +239,6 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
 .bb-room.health i { background: #6fdc5c; }
 .bb-name.dim { opacity: 0.6; }
-.upg-gochip-row { justify-content: flex-end; }
 .upg-clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bb-reach .diff { flex: none; font-size: 11px; }
 .bb-rates { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; font-size: 17px; white-space: nowrap; }
@@ -500,7 +499,13 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-tips { cursor: help; white-space: nowrap; } .upg-tips.down { color: #ff8087; } .upg-tips.up { color: #a5ec7c; }
 .upg-fell { color: #ff8087; font-size: 18px; cursor: help; }
 .upg-wait { margin-left: 4px; white-space: nowrap; }
-.upg-btn.upg-max { padding: 7px 8px; letter-spacing: 1px; }
+.upg-btn.upg-max { padding: 7px 8px; letter-spacing: 1px; min-width: 52px; }
+.upg-max-none { visibility: hidden; }
+/* A line's pips, what they span and the way to a rare: one line that never wraps, so the cards under it keep their place. */
+.upg-piprow { flex-wrap: nowrap; min-width: 0; }
+.upg-piprow .upg-pipwhat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.upg-gochip { flex: 0 1 auto; min-width: 0; display: flex; }
+.upg-gochip .upg-go { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .upg-matc { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--night); border: 1px solid #262248; }
 .upg-matc.upg-here { border-color: var(--teal); }
 button.upg-matc { font: inherit; color: inherit; text-align: left; cursor: pointer; }
