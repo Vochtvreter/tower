@@ -108,6 +108,14 @@ function Corner({ start }: { start: Forecast | null }) {
           </i>
         )}
       </span>
+      {/* The change's line is always there, empty until something moves, so the header keeps its height and the page
+          under it does not slide as a buy brings it (playtest Blood Moon round 3, Pia: on a phone the next tap landed
+          on what slid under the thumb). */}
+      {!moved && (
+        <span class="fs16 upg-fc-diff" aria-hidden="true">
+          {'\u00a0'}
+        </span>
+      )}
       {moved && (
         <span class={`fs16 upg-fc-diff ${d.tone}`} {...tipProps('Since your last change', diffSentence(d.diff, now, before) + sinceOpen)}>
           {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, before!) : ''}`}
