@@ -12,7 +12,7 @@ import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, compact, fmt } from './common';
-import { figureStyle, fitScale, looksOf, moonTouch, pieceStyle } from './gearArt';
+import { figureStyle, fitScale, looksOf, moonMark, moonTouch, pieceStyle } from './gearArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
@@ -324,6 +324,16 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const art = (t: number) => tierLook(c.classId, piece, t);
   // past Ascended, the last look with the moon's touch, a step a tier
   const touch = (t: number) => moonTouch(moonTierOf(c.classId, piece, t));
+  // and its mark, I to V, so the tiers tell apart at a glance (Blood Moon round 2, R4)
+  const mark = (t: number) => {
+    const m = moonMark(moonTierOf(c.classId, piece, t));
+    return m ? (
+      <span class="moon-mark" aria-hidden="true">
+        <Sprite name="crescentPale" size={10} />
+        {m}
+      </span>
+    ) : null;
+  };
   const figureMoon = Math.max(...PIECES.map((p) => moonTierOf(c.classId, p, p === piece ? shown : tierOf(c, p))));
   const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: art(shown) };
   const name = (i: number) => lookName(c.classId, piece, i);
@@ -359,7 +369,10 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           <span class={`upg-lbl upg-showing ${shown > prog.tier ? 'peek' : ''}`}>{showing}</span>
           <i class="upg-halo" />
           <div class="row upg-onefigs">
-            <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={{ ...pieceStyle(c.classId, piece, art(shown), big), filter: touch(shown) || undefined }} />
+            <span class="upg-onepiece">
+              <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={{ ...pieceStyle(c.classId, piece, art(shown), big), filter: touch(shown) || undefined }} />
+              {mark(shown)}
+            </span>
             <GearFigure c={c} looks={looks} k={2} u={u} piece={piece} moon={figureMoon} label={`${c.name} with the ${name(shown)} ${def.short}`} />
           </div>
         </div>
@@ -378,6 +391,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 {...tipProps(name(i), i === 0 ? `Ranks up to ${rankCap(0)}.` : `${costOf(i).n} ${MAT_NAME[costOf(i).mat]} from the boss of ${TOWERS[TOWER_ORDER[i - 1]].name}. Ranks up to ${i >= all ? 'the last' : rankCap(i)}.`)}
               >
                 <span class="upg-lk">
+                  {mark(i)}
                   <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), filter: [touch(i), i > prog.tier ? 'grayscale(.6)' : ''].join(' ').trim() || undefined, ...(i > prog.tier ? { opacity: 0.45 } : {}) }} />
                 </span>
                 <span class="upg-lknm">{name(i)}</span>

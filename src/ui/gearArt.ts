@@ -112,17 +112,34 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
 
 /**
  * The Blood Moon's tiers (`moonTierOf`: 1 for Moonlit to 5 for Moonsworn) as a CSS filter on a piece or a climber
- * drawn in its last look: a red stain and a red rim one pixel wider a tier. No art of their own yet (an owner's
- * call); static, and never on anything the camera zooms.
+ * drawn in its last look: each tier its own cast of the piece's colours and its own rim, outside a thin red one
+ * (Blood Moon round 2, R4: a stain that grew 8% a tier and a red rim a pixel wider read as one look to five players).
+ * Moonlit is cold silver, Thorned deep crimson, Tidewrought sea-teal, Sun-eaten gold and Moonsworn white-hot. No art
+ * of their own yet (an owner's call, O3); static, and never on anything the camera zooms.
  */
 export function moonTouch(n: number): string {
-  if (n <= 0) return '';
-  const stain = `sepia(${(0.08 * n).toFixed(2)}) hue-rotate(-${6 * n}deg) saturate(${(1 + 0.1 * n).toFixed(1)})`;
-  const rim = `drop-shadow(0 0 ${n}px ${MOON_RIM}) drop-shadow(0 0 ${Math.ceil(n / 2)}px ${MOON_RIM})`;
-  return `${stain} ${rim}`;
+  const t = MOON_TIERS[Math.min(n, MOON_TIERS.length) - 1];
+  if (!t) return '';
+  return `${t.cast} drop-shadow(0 0 1px ${MOON_RED}) drop-shadow(0 0 ${t.glow}px ${t.rim})`;
 }
-/** The moon's red, as the moon monsters' outline and the climber's rim in moonlight wear it. */
-const MOON_RIM = '#d6304a';
+/** The moon's red, as the moon monsters' outline wears it. */
+const MOON_RED = '#d6304a';
+/** Each moon tier's cast (a filter on the piece's own colours), its rim's colour (`moonRim`, the room's too) and the rim's spread. */
+const MOON_TIERS: { cast: string; rim: string; glow: number }[] = [
+  { cast: 'saturate(.55) hue-rotate(-12deg) brightness(1.08)', rim: '#8fa8ff', glow: 2 },
+  { cast: 'sepia(.45) hue-rotate(-38deg) saturate(1.9) brightness(.85)', rim: '#8a0f24', glow: 3 },
+  { cast: 'sepia(.3) hue-rotate(140deg) saturate(1.2)', rim: '#3fd1c0', glow: 3 },
+  { cast: 'sepia(.65) saturate(1.8) hue-rotate(-8deg) brightness(1.08)', rim: '#ffb84a', glow: 3 },
+  { cast: 'brightness(1.2) contrast(1.15) saturate(.8)', rim: '#fff0f2', glow: 4 },
+];
+/** The rim a climber wears in the room at a moon tier (0: only the moon's light, red). */
+export function moonRim(n: number): string {
+  return MOON_TIERS[Math.min(n, MOON_TIERS.length) - 1]?.rim ?? MOON_RED;
+}
+/** A moon tier's mark (I to V), set on its thumbnail and the stage so the tiers tell apart at a glance. */
+export function moonMark(n: number): string {
+  return n > 0 ? ['I', 'II', 'III', 'IV', 'V'][Math.min(n, 5) - 1] : '';
+}
 
 /** The nav's icons: the class's Character and Skills icons, and Gear. */
 const NAV_CELL: Record<ClassId, { char: number; skills: number }> = { knight: { char: 0, skills: 2 }, spellwright: { char: 1, skills: 3 }, hunter: { char: 5, skills: 6 } };

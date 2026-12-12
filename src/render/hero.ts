@@ -659,6 +659,8 @@ export interface HeroLook {
   poisoned: boolean;
   /** Standing in a blood tower's moonlight: a red rim (blood-moon.md, B18). */
   moonlit: boolean;
+  /** The rim's colour when moonlit: the moon's red, or its gear's moon tier's own (`moonRim` in gearArt.ts, Blood Moon round 2, R4). */
+  moonRim?: string;
   /** When the current stance's loops began (they restart when the stance changes, as CSS animations do). */
   stanceAt: number;
   /** The look each piece of gear is at (`lookOf`): its parts are drawn in it. Null draws the parts as the class shows itself. */
@@ -759,7 +761,7 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
   if (l.ironwill) {
     drawBody(g, l, now, px, still, tint, STEEL);
   } else if (l.moonlit) {
-    drawBody(g, l, now, px, still, tint, MOON_RIM);
+    drawBody(g, l, now, px, still, tint, l.moonRim ?? MOON_RIM);
   }
   drawBody(g, l, now, px, still, tint, null);
   const hurtPose = rig.hurtBits ? run(rig.hurtBits.clip, since(l.hurtAt, now), speed) : null;

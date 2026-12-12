@@ -27,6 +27,7 @@ import type { Scene } from '../render/scene';
 import { aimAt, AUTHORED, enemySizeOf, foePlace, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
+import { moonRim } from './gearArt';
 
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
@@ -166,7 +167,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
   // in the Blood Moon's light, and wherever it goes once its gear is past Ascended (the moon's tiers)
-  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTiers(c) > 0;
+  const moonTier = moonTiers(c);
+  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTier > 0;
+  // each moon tier its own rim, baked like the red one (Blood Moon round 2, R4)
+  l.moonRim = moonTier > 0 ? moonRim(moonTier) : undefined;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;

@@ -477,7 +477,11 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .upg-look { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 3px; background: var(--night); border: 2px solid #262248; color: var(--muted); cursor: pointer; }
 .upg-look:hover { border-color: var(--line); }
-.upg-lk { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.upg-lk { position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+/* A moon tier's mark, I to V, in the corner of its look (Blood Moon round 2, R4) */
+.moon-mark { position: absolute; right: -2px; top: -2px; z-index: 1; display: flex; align-items: center; gap: 1px; padding: 0 2px; background: rgba(11, 10, 20, .8); color: #ffe1e5; font-family: var(--pix); font-size: 10px; line-height: 12px; box-shadow: 0 0 0 1px #8a1f33; }
+.upg-onepiece { position: relative; display: block; }
+.upg-onepiece > .moon-mark { right: -10px; top: -6px; font-size: 14px; line-height: 16px; }
 .upg-lknm { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upg-look em { font-style: normal; font-size: 12px; color: #6f6a93; }
 .upg-look.locked .upg-lknm { color: #6f6a93; }
