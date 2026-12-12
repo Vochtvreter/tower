@@ -17,6 +17,7 @@ import {
   DROPS,
   DROP_BOTTOM,
   DROP_COMMON,
+  REWIND_DROPS,
   DROP_TOP,
   ELITE_COMMONS,
   ELITE_RARE,
@@ -751,9 +752,11 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   // A pack member (`part` under 1) drops as often as its part of a lone monster.
   const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck')) * part;
   // A hunt brings trophies in place of common materials (perks.md, P11); rares and boss drops still drop.
+  // Back in time (a warp in the first set under the moon, `g.rewind`), commons come several at once.
+  const back = g.rewind ? REWIND_DROPS : 1;
   if (run.hunt) void 0;
-  else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
-  else if (rand(g) < w / DROP_COMMON) add(common, 1);
+  else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS * back);
+  else if (rand(g) < w / DROP_COMMON) add(common, back);
   if (rare) {
     c.dry[type] = (c.dry[type] ?? 0) + part;
     const every = rareEvery(type);

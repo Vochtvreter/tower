@@ -6,10 +6,10 @@
  * drops the stretch's climbs would bring, as a tab left open would.
  */
 
-import { TOWERS } from './data';
-import type { Game } from './types';
+import { POTION_IDS, TOWERS } from './data';
+import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { dropsOf, potionCover, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -89,11 +89,17 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
+  // The potions working cover only part of a long stretch: the rest is paid at what climbs without them bring
+  // (alchemy.md, A7). Progress comes from the first climbs, which have them, as an open tab's would.
+  const cover = potionShareOf(c, to - from);
+  const bare = cover < 1 ? simulate(withoutPotions(g.save), { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount }) : null;
   const climbs = Math.round(((to - from) * sample.climbs) / sample.elapsed);
   // A long stretch plays more of its climbs, so that how far they reach and how often they clear is the stretch's
   // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
   const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
   if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
+  // The potions run on through the stretch, the next drunk from the shelf as each runs out if kept up.
+  tickPotions(c, to - from);
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
   const rooms = totalRooms(towerId);
   const rate = clearRate(sample.clears, sample.climbs, sample.each ?? [], rooms, climbs);
@@ -129,8 +135,9 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     if (news && g.run?.towerId === towerId) g.run.beatenBefore = Math.max(g.run.beatenBefore, floorsBeaten(g, towerId));
   }
   if (earning <= 0) return pay;
-  pay.xp = Math.round(sample.xp[0] * share);
-  pay.gold = Math.round(sample.gold[0] * share);
+  const blend = (a: number, b: number | undefined) => (bare && b !== undefined ? a * cover + ((b * sample.elapsed) / bare.elapsed) * (1 - cover) : a);
+  pay.xp = Math.round(blend(sample.xp[0], bare?.xp[0]) * share);
+  pay.gold = Math.round(blend(sample.gold[0], bare?.gold[0]) * share);
   for (const [m, n] of Object.entries(sample.mats)) {
     // Rares are paid from the kills below, the boss's drop from its kills.
     const kind = matInfo(m)?.kind;
@@ -162,6 +169,22 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   if (stones > 0) pay.stones = stones;
   if (ground > 0) pay.ground = ground;
   return pay;
+}
+
+/** The share of a stretch of `seconds` the potions working now cover, on average over those working (1 with none). */
+function potionShareOf(c: Character, seconds: number): number {
+  const ids = POTION_IDS.filter((id) => (c.alchemy?.active[id] ?? 0) > 0);
+  if (!ids.length || seconds <= 0) return 1;
+  return ids.reduce((sum, id) => sum + Math.min(1, potionCover(c, id) / seconds), 0) / ids.length;
+}
+
+/** A copy of the save whose climber has no potion working. */
+function withoutPotions(save: Save): Save {
+  const copy: Save = { ...save, chars: { ...save.chars } };
+  const id = save.classId!;
+  const c = save.chars[id]!;
+  copy.chars[id] = { ...c, alchemy: c.alchemy ? { ...c.alchemy, active: {}, keep: {}, rev: c.alchemy.rev + 1 } : undefined };
+  return copy;
 }
 
 /**

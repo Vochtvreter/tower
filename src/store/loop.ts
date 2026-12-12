@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { firstBossFight, hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
+import { firstBossFight, hero, rewinding, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
 import { TOWERS } from '../game/data';
 import type { Run } from '../game/types';
 import { initAudio } from '../audio';
@@ -125,6 +125,7 @@ function advance() {
   const budgeted = !document.hidden;
   let steps = 0;
   let changed = false;
+  game.rewind = rewinding(game.save, hero(game), game.run.towerId);
   while (acc >= DT && game.run) {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;

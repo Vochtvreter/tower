@@ -90,8 +90,26 @@ export interface Character {
   newClear?: string;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
+  /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */
+  alchemy?: Alchemy;
   /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
   climbed?: number;
+}
+
+/** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
+export interface Alchemy {
+  /** Condensed knowledge held. */
+  know: number;
+  /** Potions on the shelf. */
+  shelf: Record<string, number>;
+  /** Game seconds of climbing each working potion has left. */
+  active: Record<string, number>;
+  /** Recipes kept up: the next is drunk when one runs out. */
+  keep: Record<string, boolean>;
+  /** Brews made of each recipe (its mastery). */
+  brewed: Record<string, number>;
+  /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
+  rev: number;
 }
 
 /** A stone of power: its kind, tier (1 to `STONE_TIERS`) and four shards, each a colour (0 to `COLOURS` - 1, or `PRISM`). */
@@ -582,6 +600,12 @@ export interface Game {
    * bot and tests leave it so. Earnings fall with it (`earnRate`).
    */
   away?: number;
+  /**
+   * Set by the game loop while a warp runs in a tower of the first set under the Blood Moon, with the player there
+   * (never saved; unset in forecasts, the bot, tests and time away): the warp goes back in time and kills drop
+   * `REWIND_DROPS` of their commons (`dropMaterials`).
+   */
+  rewind?: boolean;
 }
 
 export interface HeroStats {

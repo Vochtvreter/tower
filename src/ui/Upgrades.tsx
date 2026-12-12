@@ -32,6 +32,7 @@ import {
   unspentPoints,
   weighedStats,
   huntOpen,
+  alchemyOpen,
   levelsReady,
   perksReady,
   firstBossFight,
@@ -53,6 +54,7 @@ import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
 import { PentagramPage, PentaIcon, pentaCalls } from './UpgradesPentagram';
+import { AlchemyPage } from './UpgradesAlchemy';
 import { HuntPage } from './UpgradesHunt';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
@@ -271,6 +273,15 @@ function Body({ u }: { u: UpgradesView }) {
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
+        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
+        {alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
+            <span class="upg-ico">
+              <Sprite name="potionVoid" size={30} />
+            </span>
+            <b class="upg-navname">Alchemist</b>
+          </button>
+        )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
         {c.penta && (
           <button
@@ -323,6 +334,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'rift' && <RiftPage />}
         {u.page === 'hunt' && <HuntPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
+        {u.page === 'alchemy' && <AlchemyPage />}
       </main>
     </>
   );

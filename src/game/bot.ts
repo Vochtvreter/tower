@@ -8,6 +8,7 @@
 
 import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { PactId, PerkId, SkillId } from './data';
+import { POTION_IDS } from './data';
 import {
   activateWarp,
   allocate,
@@ -47,6 +48,16 @@ import {
   bind,
   bindProblem,
   charOf,
+  alchemyOpen,
+  brew,
+  brewCost,
+  brewProblem,
+  condense,
+  condensable,
+  gearNeeds,
+  goldNeeds,
+  knowPrice,
+  setKeep,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, Penta, Save, StatId } from './types';
 import { simulate } from './forecast';
@@ -296,9 +307,36 @@ export function manage(g: Game) {
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
+  brewSpare(c);
   if (c.penta) {
     botPenta(c.penta);
     pickPact(g);
+  }
+}
+
+/** Potions the bot keeps on the shelf of each recipe before it stops brewing it. */
+const BOT_SHELF = 4;
+
+/**
+ * The bot's alchemy (docs/specs/alchemy.md): it brews only from what nothing else of its wants: experience once every
+ * level and training is bought, gold beyond what the gear and training still take (`goldNeeds`), and materials
+ * beyond what the gear still takes (`gearNeeds`). In the first set that is nothing, so its pacing is as before; at
+ * the moon's cap it is the pile. It keeps every recipe it has up.
+ */
+function brewSpare(c: Character) {
+  if (!alchemyOpen(c)) return;
+  const xpLeft = c.level < levelCap(c) || c.trained < skillPointsInAll(c.classId);
+  const price = knowPrice(c);
+  const gold = c.gold - goldNeeds(c);
+  if (!xpLeft) {
+    const n = Math.min(condensable(c), Math.floor(Math.max(0, gold) / price.gold));
+    if (n > 0) condense(c, n);
+  }
+  const needs = gearNeeds(c);
+  for (const id of POTION_IDS) {
+    const cost = brewCost(id);
+    while ((c.alchemy?.shelf[id] ?? 0) < BOT_SHELF && (c.mats[cost.mat] ?? 0) - (needs[cost.mat] ?? 0) >= cost.n && !brewProblem(c, id)) brew(c, id);
+    if ((c.alchemy?.shelf[id] ?? 0) > 0 && !c.alchemy?.keep[id]) setKeep(c, id, true);
   }
 }
 

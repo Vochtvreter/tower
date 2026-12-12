@@ -7,8 +7,8 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { CRAVINGS, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
-import { GOLD, cravingName, cravingProblem, heldOf, hero, matInfo, riftNeeds, spareOf, trophyOf, trophySource, warpProblem } from '../game/sim';
+import { CRAVINGS, REWIND_DROPS, SET_ONE_ORDER, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
+import { GOLD, moonRisen, rewinding, cravingName, cravingProblem, heldOf, hero, matInfo, riftNeeds, spareOf, trophyOf, trophySource, warpProblem } from '../game/sim';
 import { iconOf } from './sprites';
 import { Sprite } from './Sprite';
 import type { Character, Craving } from '../game/types';
@@ -120,6 +120,14 @@ function WarpRunning({ c }: { c: Character }) {
       <div class="tw-run-bar" aria-hidden="true">
         <span style={css({ transform: `scaleX(${Math.max(0, Math.min(1, left / WARP_GAIN))})` })} />
       </div>
+      {rewinding(game.save, c, game.run?.towerId ?? c.towerId) && (
+        <span class="fs15 tw-teal" {...tipProps('Back in time', `Under the Blood Moon a warp spent in one of the first five towers goes back in time: its monsters drop ${REWIND_DROPS} of their materials at once, for the alchemist's potions.`)} tabIndex={0}>
+          Back in time: drops ×{REWIND_DROPS}
+        </span>
+      )}
+      {!rewinding(game.save, c, game.run?.towerId ?? c.towerId) && moonRisen(c) && !SET_ONE_ORDER.includes(game.run?.towerId ?? c.towerId) && (
+        <span class="fs15 dim">In the first five towers a warp goes back in time: drops ×{REWIND_DROPS}</span>
+      )}
       <div class="row upg-gap6">
         <span class="fs18 tw-pale">{speed > 1 ? `${clockText(left / (speed - 1))} at ${speed}x` : 'Paused'}</span>
         <span class="ml-auto row upg-gap4">

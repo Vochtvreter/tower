@@ -253,8 +253,15 @@ export function statText(stat: BonusStat, value: number): string {
  */
 export function xpToNext(level: number): number {
   if (level === 1) return FIRST_LEVEL_XP;
-  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER) * Math.min(1, level / XP_EASE_LEVELS));
+  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER) * Math.min(1, level / XP_EASE_LEVELS) * (level >= LEVEL_CAP ? MOON_XP_STEP : 1));
 }
+/**
+ * The step between the sets (the owner's unification pass, Blood Moon options paper, question 1, option C): every
+ * level past the first set's cap costs this many times the curve. Set two pays about four times what its levels
+ * cost on the plain curve, so levels ran out in its fourth tower and half its hours were spent at the cap; a pile
+ * carried over from set one, or farmed at a door, buys a few levels and never a set's worth.
+ */
+export let MOON_XP_STEP = 2.5;
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
 export let XP_CURVE_BASE = 110;
 export let XP_CURVE_POWER = 3.1;
@@ -336,6 +343,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
   LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
   MOON_LEVEL_CAP: { family: 'levels', get: () => MOON_LEVEL_CAP, set: (v) => (MOON_LEVEL_CAP = v) },
+  MOON_XP_STEP: { family: 'levels', get: () => MOON_XP_STEP, set: (v) => (MOON_XP_STEP = v) },
   WISDOM_MAX: { family: 'levels', get: () => WISDOM_MAX, set: (v) => (WISDOM_MAX = v) },
   WISDOM_KNEE: { family: 'levels', get: () => WISDOM_KNEE, set: (v) => (WISDOM_KNEE = v) },
   LUCK_MAX: { family: 'levels', get: () => LUCK_MAX, set: (v) => (LUCK_MAX = v) },

@@ -10,6 +10,7 @@ import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
+import { potionPowers } from './alchemy';
 import { hero, moonRisen } from './character';
 
 /**
@@ -66,6 +67,7 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
   out.push(c.penta?.rev ?? 0);
+  out.push(c.alchemy?.rev ?? 0);
   return out;
 }
 
@@ -75,10 +77,10 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   let i = 3;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
-  if (kept.length !== i + lines.length + PIECES.length + 1) return false;
+  if (kept.length !== i + lines.length + PIECES.length + 2) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
   for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
-  return kept[i] === (c.penta?.rev ?? 0);
+  return kept[i] === (c.penta?.rev ?? 0) && kept[i + 1] === (c.alchemy?.rev ?? 0);
 }
 
 /** The climber's stats worked out from scratch (`heroStats` keeps them). */
@@ -127,6 +129,12 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   armor *= 1 + stones.armor;
   power *= 1 + stones.power;
   speed *= 1 + stones.speed;
+  // The potions working now: a share of what each gives, like the stones.
+  const brews = potionPowers(c);
+  health *= 1 + brews.health;
+  armor *= 1 + brews.armor;
+  power *= 1 + brews.power;
+  speed *= 1 + brews.speed;
   // Balance: the stat given the fewest points is raised.
   const balance = pactPowers(c).balance;
   if (balance > 0) {
@@ -137,7 +145,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     else speed *= 1 + balance;
   }
   // Past their caps, crit makes crits harder and haste makes skills hit harder (owner's call, Blood Moon options).
-  const fxOut = { ...fx, haste: Math.min(HASTE_CAP, fx.haste), spellPower: fx.spellPower + Math.max(0, fx.haste - HASTE_CAP) * HASTE_OVER };
+  const fxOut = { ...fx, haste: Math.min(HASTE_CAP, fx.haste), spellPower: fx.spellPower + brews.skills + Math.max(0, fx.haste - HASTE_CAP) * HASTE_OVER };
   const critAll = Math.round(crit * 10) / 10;
   speed = Math.round(speed * 100) / 100;
   return {

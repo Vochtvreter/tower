@@ -331,6 +331,13 @@ export function noteRift(what: 'fed' | 'warp' | 'spent', data: UsageData = {}) {
   noteUsage('rift', { what, warps: r.warps, ...data, ...progress() });
 }
 
+/** The alchemist: knowledge condensed, a potion brewed or drunk, a recipe kept up or let go. */
+export function noteAlchemy(what: 'condense' | 'brew' | 'drink' | 'keep' | 'unkeep', data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const c = hero(game);
+  noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });
+}
+
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */
 export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
   const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);

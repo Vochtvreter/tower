@@ -96,6 +96,14 @@ export const ART: Record<string, Art> = {
   crit: { size: 12, layers: [['#ffd166', 'M5 0h2v4h-2zM5 8h2v4h-2zM0 5h4v2h-4zM8 5h4v2h-4zM4 4h4v4h-4zM2 2h2v2h-2zM8 2h2v2h-2zM2 8h2v2h-2zM8 8h2v2h-2z'], ['#fff3c4', 'M5 5h2v2h-2z']] },
   regen: { size: 12, layers: [['#3fe0c5', 'M5 2h2v8h-2zM2 5h8v2h-8z'], ['#9ff7e6', 'M5 2h1v3h-1zM2 5h3v1h-3z']] },
 
+  /* the alchemist's potions (src/ui/UpgradesAlchemy.tsx), one per recipe in `POTIONS`, and condensed knowledge */
+  potionVigor: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#e0584f', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#ffb0a8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionFury: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#f0a040', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#ffe0a8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionShell: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#4f9ad0', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#bfe4ff', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionSun: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#e8c440', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#fff3b8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionVoid: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#9a68e0', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#e2ccff', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  knowledge: { size: 12, layers: [['#3d6fb0', 'M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM2 3h8v5h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z'], ['#9fd8ff', 'M4 3h4v4h-4zM5 2h2v1h-2z'], ['#ffffff', 'M4 3h1v2h-1z'], ['#ffe9a8', 'M6 5h1v1h-1z']] },
+
   /* items */
   sword: { size: 12, layers: [['#eef3fa', 'M5 0h1v8h-1z'], ['#9fb0c9', 'M6 1h1v7h-1z'], ['#ffc94a', 'M3 8h6v1h-6zM5 11h2v1h-2z'], ['#8a5a3c', 'M5 9h2v2h-2z']] },
   shield: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffc94a', 'M5 2h2v7h-2zM2 4h8v1h-8z']] },

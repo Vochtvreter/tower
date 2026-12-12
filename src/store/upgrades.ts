@@ -11,6 +11,9 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { brew, condense, condensable, drink, setKeep } from '../game/sim';
+import { POTIONS } from '../game/data';
+import type { PotionId } from '../game/data';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -18,7 +21,7 @@ import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
-import { notePenta, noteRift } from './usage';
+import { noteAlchemy, notePenta, noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
@@ -145,6 +148,51 @@ export function buyTrainings(all: boolean) {
   act(() => {
     if (!game.save.classId) return;
     while (!train(game)) if (!all) break;
+  });
+}
+
+/** Condense `n` knowledge (or as many as the experience, gold and shelf allow). */
+export function alchemyCondense(n: number | 'all') {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    const k = n === 'all' ? condensable(c) : n;
+    if (k > 0 && condense(c, k)) noteAlchemy('condense', { n: k });
+  });
+}
+
+/** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
+export function alchemyBrew(id: PotionId, n: number) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    let made = 0;
+    while (made < n && brew(c, id)) made++;
+    if (made > 0) {
+      noteAlchemy('brew', { id, n: made });
+      play('levelup');
+      toast(made > 1 ? `${POTIONS[id].name} ×${made} brewed` : `${POTIONS[id].name} brewed`);
+    }
+  });
+}
+
+/** Drink a potion of a recipe now. */
+export function alchemyDrink(id: PotionId) {
+  act(() => {
+    if (!game.save.classId) return;
+    if (drink(hero(game), id)) {
+      noteAlchemy('drink', { id });
+      toast(`${POTIONS[id].name}: working`);
+    }
+  });
+}
+
+/** Keep a recipe up (the next is drunk when one runs out), or let it go. */
+export function alchemyKeep(id: PotionId, on: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    setKeep(hero(game), id, on);
+    noteAlchemy(on ? 'keep' : 'unkeep', { id });
   });
 }
 

@@ -12,11 +12,13 @@ import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
+import { tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
+export * from './alchemy';
 export * from './rift';
 export * from './pentagram';
 export * from './perks';
@@ -157,6 +159,8 @@ export function step(g: Game, dt: number) {
 
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
+    // The potions working run on while the climber climbs (never at the gate).
+    if (hero(g).alchemy) tickPotions(hero(g), dt);
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.

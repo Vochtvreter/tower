@@ -6,10 +6,11 @@
  * any of this: speed changes no outcome, only how soon it comes.
  */
 
-import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, SUMMIT, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, SET_ONE_ORDER, SUMMIT, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
 import type { Character, Craving, Rift, Save } from './types';
 import type { EnemyType } from './data';
 import { randOf } from './random';
+import { moonRisen } from './character';
 import { bandCost, gearNeeds, goldNeeds, matInfo } from './gear';
 import { huntOpen, perkGoldLeft, perkTrophiesLeft } from './perks';
 
@@ -286,6 +287,15 @@ export function spendWarp(save: Save, c: Character, gameSeconds: number): boolea
   r.running = null;
   save.speed = 1;
   return true;
+}
+
+/**
+ * Whether the running warp goes back in time (the owner's call, docs/specs/alchemy.md): under the Blood Moon, a warp
+ * spent in a tower of the first set multiplies its commons (`REWIND_DROPS`), so the potions' reagents are gathered
+ * in the past. The game loop sets `g.rewind` from this; the climb reads only that.
+ */
+export function rewinding(save: Save, c: Character, towerId: string): boolean {
+  return c.rift.running !== null && save.speed > 1 && moonRisen(c) && SET_ONE_ORDER.includes(towerId);
 }
 
 /** Real seconds the running warp lasts at `speed`, or at the speed it runs at. */

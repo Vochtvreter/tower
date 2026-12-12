@@ -1792,6 +1792,18 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }
 
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */
+.upg-main > .alc { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 16px; }
+/* The Alchemist page: knowledge on the left, the five recipes beside it (src/ui/UpgradesAlchemy.tsx). */
+.alc-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.alc-recipes { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; }
+.alc-recipe { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--night); border: 2px solid #262248; border-left: 6px solid var(--alc, #262248); }
+.alc-recipe.kept { border-color: var(--alc); }
+.alc-recipe.shut { flex-direction: row; align-items: center; gap: 10px; opacity: 0.7; }
+.alc-name { display: flex; flex-direction: column; min-width: 0; }
+.alc-shelf { font-size: 22px; font-weight: 700; }
+.alc-time { font-size: 15px; color: var(--dim, #8f89b3); }
+.alc-time.on { color: var(--alc); font-weight: 700; }
+.alc-recipe .warn { color: #ff8a7a; }
 .upg-main > .hunt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
 .hunt-tree { min-height: 0; }
@@ -2000,6 +2012,9 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
 /* The Pentagram: the board, then the stone and the pouch. */
 .portrait .upg-main > .pg { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .alc-recipes { overflow: visible; }
+.portrait .alc-acts .upg-btn { min-height: 54px; }
 .portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 .portrait .pg-board { flex: none; width: 100%; }
 .portrait .pg-chip { width: 54px; height: 54px; }
