@@ -443,9 +443,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   piece's next tier (with
   the ranks of the band it opens that the climber can pay, once every line
   of the piece stands at its tier's top: `tierRanks`),
-  a skill rank or alteration with the training it takes, and a rank of a
+  a skill rank or alteration with the training it takes, a rank of a
   perk of the Hunt when the climb meets the tainted: the boss goal, or a
-  hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
+  hunt switched on, `WEIGH_HUNT`; and, once the Blood Moon gives a board,
+  binding each pact a demon has offered and grafting each stone that is
+  surely a step up (`stepUps`: its own kind, a higher tier, the shards
+  kept), priced in soul power and dust, which a climb's forecast does not
+  count, so a row short of them is out of reach; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
   paid (`costOf`, `waitFor` from what a climb brings) plus a climb

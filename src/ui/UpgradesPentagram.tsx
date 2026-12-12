@@ -46,6 +46,7 @@ import type { Penta, Stone } from '../game/types';
 import { game, pentaBind, pentaTab, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
+import { PathMark } from './PathMark';
 
 /** The shards' colours on the page: five, and the prismatic one that matches any. */
 export const SHARD_COLOURS = ['#ff4d5e', '#ffb84a', '#8be05c', '#5fb0ff', '#c07cff'];
@@ -366,6 +367,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
       </span>
       <div class="row pg-acts">
         {graftFirst ? [graftBtn, setBtn] : [setBtn, graftBtn]}
+        <PathMark up={{ kind: 'graft', place: where, id: s.id }} small />
         <button
           type="button"
           class={`upg-btn small ${transWhy ? 'off' : ''}`}
@@ -490,6 +492,7 @@ function Pacts({ p }: { p: Penta }) {
           <span class="fs16">{pactText(pact)}.</span>
         </div>
         <div class="row pg-acts">
+          <PathMark up={{ kind: 'pact', pact: id }} small />
           {on ? (
             <span class="upg-lbl soft">{asleep ? 'Bound · asleep' : 'Bound'}</span>
           ) : (

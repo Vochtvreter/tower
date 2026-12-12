@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, shortOf, trophyHome, upgradeName } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, shortOf, trophyHome, upgradeName, weighKindOf } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -116,6 +116,7 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
   tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
   perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
+  penta: { name: 'Pentagram', text: 'Binding each pact a demon has offered (for soul power), and grafting each stone of the pouch onto the place of its own kind it betters (for dust).' },
 };
 
 const SORT_WORDS: { id: MeditationSort; name: string; text: string }[] = [
@@ -209,6 +210,10 @@ function upIcon(up: Upgrade, c: Character): string {
       return up.skill;
     case 'perk':
       return PERK_ICON[up.perk];
+    case 'pact':
+      return 'crescent';
+    case 'graft':
+      return 'shard';
   }
 }
 
@@ -852,7 +857,7 @@ const minutesAgo = (at: number) => {
 };
 
 /** Which kind of row an upgrade is, as the list narrows. */
-const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' || up.kind === 'ranks' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
+const kindOf = (up: Upgrade): WeighKind => weighKindOf(up);
 
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {
@@ -1008,7 +1013,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                 <Chip on={show === 'all'} onClick={() => showMeditationKind('all')}>
                   All <small>{rows.length}</small>
                 </Chip>
-                {(['points', 'level', 'skills', 'gear', 'tier', 'perks'] as WeighKind[])
+                {(['points', 'level', 'skills', 'gear', 'tier', 'perks', 'penta'] as WeighKind[])
                   .filter((k) => counts.has(k))
                   .map((k) => (
                     <Chip key={k} on={show === k} onClick={() => showMeditationKind(k)} tip={[KIND_WORDS[k].name, KIND_WORDS[k].text]}>
