@@ -48,6 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
+import { PLACE_LINES } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -115,6 +116,46 @@ describe('the Pentagram', () => {
     p.rev++;
     expect(litCount(p)).toBe(19);
     expect(settle(p).lit.filter((x) => !x).length).toBe(1);
+  });
+
+  it('lights as many lines as any turn of the shards could', () => {
+    // Every turn of every stone, tried: four stones set, the other six places empty.
+    for (let seed = 1; seed <= 5; seed++) {
+      const p = newPenta(seed * 7919);
+      const keep = [0, 5, 6, 1].map((i) => p.board[i]);
+      p.board = p.board.map((id) => (keep.includes(id) ? id : null));
+      p.rev++;
+      const shards = p.board.map((id) => p.stones.find((s) => s.id === id)?.shards ?? null);
+      expect(litCount(p)).toBe(bruteForce(shards));
+    }
+  });
+
+  it('lights no fewer lines than a search from many random starts', () => {
+    let more = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const p = newPenta(seed * 104729);
+      const shards = p.board.map((id) => p.stones.find((s) => s.id === id)!.shards);
+      const local = restarts(shards, seed);
+      expect(litCount(p)).toBeGreaterThanOrEqual(local);
+      if (litCount(p) > local) more++;
+    }
+    expect(more).toBeGreaterThan(0);
+  });
+
+  it('lights the same lines whatever was done before (no path to it), and a copy does not search again', () => {
+    const p = newPenta(11);
+    const before = litCount(p);
+    const lit = settle(p).lit.slice();
+    const spare = { id: p.next++, kind: 'heart' as const, tier: 1, shards: [0, 1, 2, 3] };
+    p.stones.push(spare);
+    setStone(p, 5, spare.id);
+    const was = p.stones.find((s) => s.id !== spare.id && pouchOf(p).includes(s))!;
+    setStone(p, 5, was.id);
+    expect(litCount(p)).toBe(before);
+    expect(settle(p).lit).toEqual(lit);
+    const copy = JSON.parse(JSON.stringify(p)) as Penta;
+    expect(copy.turns).toEqual(p.turns);
+    expect(settle(copy).lit).toEqual(lit);
   });
 
   it('gives its small stones as shares of the stats, and its large stones their powers', () => {
@@ -334,3 +375,64 @@ describe('the Pentagram', () => {
     expect(c.penta).toBeUndefined();
   });
 });
+
+/* Searches to hold the board's own against. */
+
+const TURNS: number[][] = [];
+const walkTurns = (left: number[], had: number[]): void => {
+  if (!left.length) TURNS.push(had);
+  else left.forEach((x, i) => walkTurns([...left.slice(0, i), ...left.slice(i + 1)], [...had, x]));
+};
+walkTurns([0, 1, 2, 3], []);
+
+function litWith(shards: (number[] | null)[], turn: number[]): number {
+  const at = (q: number, line: number) => {
+    const s = shards[q];
+    return s ? s[TURNS[turn[q]][PLACE_LINES[q].indexOf(line)]] : null;
+  };
+  return LINES.filter(([a, b], line) => {
+    const x = at(a, line);
+    const y = at(b, line);
+    return x !== null && y !== null && (x === y || x === PRISM || y === PRISM);
+  }).length;
+}
+
+/** Every turn of every set stone. */
+function bruteForce(shards: (number[] | null)[]): number {
+  const set = shards.flatMap((s, q) => (s ? [q] : []));
+  const turn = shards.map(() => 0);
+  let best = 0;
+  const go = (i: number) => {
+    if (i === set.length) return void (best = Math.max(best, litWith(shards, turn)));
+    for (let k = 0; k < 24; k++) {
+      turn[set[i]] = k;
+      go(i + 1);
+    }
+  };
+  go(0);
+  return best;
+}
+
+/** Turning one stone at a time to light more, from five random starts. */
+function restarts(shards: number[][], seed: number): number {
+  let r = seed * 2654435761;
+  const rand = () => ((r = (Math.imul(r, 1103515245) + 12345) >>> 0) / 2 ** 32);
+  let best = 0;
+  for (let start = 0; start < 5; start++) {
+    const turn = shards.map(() => Math.floor(rand() * 24));
+    let now = litWith(shards, turn);
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (let q = 0; q < shards.length; q++)
+        for (let k = 0; k < 24; k++) {
+          const was = turn[q];
+          turn[q] = k;
+          const n = litWith(shards, turn);
+          if (n > now) [now, moved] = [n, true];
+          else turn[q] = was;
+        }
+    }
+    best = Math.max(best, now);
+  }
+  return best;
+}

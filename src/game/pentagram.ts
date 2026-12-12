@@ -114,6 +114,8 @@ export function repairPenta(c: Character) {
   p.seed = Number.isFinite(p.seed) ? p.seed! >>> 0 : 1;
   p.rev = Number.isInteger(p.rev) ? p.rev! : 1;
   if (!Array.isArray(p.ground)) delete p.ground;
+  const turns = p.turns as Penta['turns'] | undefined;
+  if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
   p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
   p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
   // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
@@ -166,45 +168,171 @@ function matches(a: number | null, b: number | null): boolean {
   return a !== null && b !== null && (a === b || a === PRISM || b === PRISM);
 }
 
+
+
+/** The lines in the order the search decides them: those that close as the places are taken one by one, each next place the one that closes the most. */
+const SEARCH_LINES: number[] = (() => {
+  const taken = [0];
+  const out: number[] = [];
+  while (taken.length < PLACES.length) {
+    let best = -1;
+    let most = -1;
+    for (let q = 0; q < PLACES.length; q++) {
+      if (taken.includes(q)) continue;
+      const n = LINES.filter(([a, b]) => (a === q && taken.includes(b)) || (b === q && taken.includes(a))).length;
+      if (n > most) [best, most] = [q, n];
+    }
+    taken.push(best);
+    LINES.forEach(([a, b], line) => {
+      if ((a === best || b === best) && taken.includes(a) && taken.includes(b)) out.push(line);
+    });
+  }
+  return out;
+})();
+
+/** What the shards' turns were worked out for: every place's shards, in order (an empty place is "-"). */
+function turnsKey(stones: (Stone | undefined)[]): string {
+  return stones.map((s) => (s ? s.shards.join('') : '-')).join('|');
+}
+
 /**
- * Shards have no fixed places: each stone turns its four shards onto its four lines to light the most, and the
- * stones around it turn again with it, until no stone can light more by turning (each in turn, from the top).
+ * The turn of every stone (an index into `ORDERS`, 0 for an empty place) that lights the most lines. An exact
+ * search: line by line (`SEARCH_LINES`), each dark or lit in a colour both its places still have a shard for (a
+ * prismatic shard stands in for any colour, used only when the colour itself is gone), cut short where what is lit
+ * plus every line still undecided that could light cannot beat the best found. Ties go to the first found, so the
+ * answer is the same for the same shards. The shards left over at a place face its dark lines in order.
+ */
+function bestTurns(stones: (Stone | undefined)[]): number[] {
+  const left = stones.map((s) => {
+    const c = new Array<number>(PRISM + 1).fill(0);
+    s?.shards.forEach((x) => c[x]++);
+    return c;
+  });
+  const total = left.map((c) => c.reduce((a, b) => a + b, 0));
+  const could = (line: number) => {
+    const [a, b] = LINES[line];
+    const ca = left[a];
+    const cb = left[b];
+    if (!total[a] || !total[b]) return false;
+    if (ca[PRISM] || cb[PRISM]) return true;
+    for (let c = 0; c < PRISM; c++) if (ca[c] && cb[c]) return true;
+    return false;
+  };
+  const undecidedAt = PLACES.map((_, q) => PLACE_LINES[q].map((line) => SEARCH_LINES.indexOf(line)));
+  // The most of a place's lines undecided at step `k` its shards left could light, one shard each (a small matching).
+  const reach = (q: number, k: number) => {
+    if (!total[q]) return 0;
+    const wants: number[] = [];
+    PLACE_LINES[q].forEach((line, j) => {
+      if (undecidedAt[q][j] < k) return;
+      const [a, b] = LINES[line];
+      const o = a === q ? b : a;
+      if (!total[o]) return;
+      // The colours of q's shards that could face this line: those the other place still has, or any if it has a prismatic one.
+      let mask = 0;
+      for (let c = 0; c < PRISM; c++) if (left[o][PRISM] || left[o][c]) mask |= 1 << c;
+      if (mask) mask |= 1 << PRISM;
+      wants.push(mask);
+    });
+    if (!wants.length) return 0;
+    const shards: number[] = [];
+    left[q].forEach((n, c) => {
+      for (let i = 0; i < n; i++) shards.push(c);
+    });
+    const owner = new Array<number>(shards.length).fill(-1);
+    const fits = (x: number, mask: number) => (mask & (1 << x)) !== 0 || (x === PRISM && mask !== 0);
+    const tryLine = (w: number, seen: boolean[]): boolean => {
+      for (let i = 0; i < shards.length; i++) {
+        if (seen[i] || !fits(shards[i], wants[w])) continue;
+        seen[i] = true;
+        if (owner[i] < 0 || tryLine(owner[i], seen)) {
+          owner[i] = w;
+          return true;
+        }
+      }
+      return false;
+    };
+    let n = 0;
+    for (let w = 0; w < wants.length; w++) if (tryLine(w, [])) n++;
+    return n;
+  };
+  const colour = new Array<number>(LINES.length).fill(-1);
+  let bestColour = colour.slice();
+  let best = -1;
+  const go = (k: number, lit: number) => {
+    if (k === SEARCH_LINES.length) {
+      if (lit > best) {
+        best = lit;
+        bestColour = colour.slice();
+      }
+      return;
+    }
+    let open = 0;
+    for (let j = k; j < SEARCH_LINES.length; j++) if (could(SEARCH_LINES[j])) open++;
+    if (lit + open <= best) return;
+    // Tighter, near the top of the search where a cut saves the most: at each place, the lines still open that its
+    // shards left could light, one shard a line; every line is counted at both its places.
+    if (k < 10) {
+      let ends = 0;
+      for (let q = 0; q < PLACES.length; q++) ends += reach(q, k);
+      if (lit + (ends >> 1) <= best) return;
+    }
+    const line = SEARCH_LINES[k];
+    const [a, b] = LINES[line];
+    let wild = false;
+    for (let c = 0; c < PRISM && best < LINES.length; c++) {
+      const ra = left[a][c] > 0;
+      const rb = left[b][c] > 0;
+      if (!(ra || left[a][PRISM]) || !(rb || left[b][PRISM])) continue;
+      // Lit by prismatic shards at both ends: one colour stands for every other.
+      if (!ra && !rb) {
+        if (wild) continue;
+        wild = true;
+      }
+      const ua = ra ? c : PRISM;
+      const ub = rb ? c : PRISM;
+      left[a][ua]--, left[b][ub]--, total[a]--, total[b]--;
+      colour[line] = c;
+      go(k + 1, lit + 1);
+      left[a][ua]++, left[b][ub]++, total[a]++, total[b]++;
+      colour[line] = -1;
+    }
+    if (best < LINES.length) go(k + 1, lit);
+  };
+  go(0, 0);
+  // Turn each stone so its shards face the colours chosen: the colour's own shard first, then a prismatic one, and
+  // the rest onto the dark lines.
+  return stones.map((s, place) => {
+    if (!s) return 0;
+    const free = s.shards.map((_, i) => i);
+    const face = PLACE_LINES[place].map((line) => {
+      const c = bestColour[line];
+      if (c < 0) return -1;
+      const own = free.findIndex((i) => s.shards[i] === c);
+      const at = own >= 0 ? own : free.findIndex((i) => s.shards[i] === PRISM);
+      return free.splice(at, 1)[0];
+    });
+    const turn = face.map((i) => (i >= 0 ? i : free.shift()!));
+    return ORDERS.findIndex((o) => o.every((x, j) => x === turn[j]));
+  });
+}
+
+/**
+ * Shards have no fixed places: the stones turn their four shards onto their four lines together so that the most
+ * lines light (`bestTurns`). The turns are kept on the board (`p.turns`, plain data, so a copy of the save in a
+ * forecast worker does not search again) with the shards they were found for, and searched again when those change.
  */
 export function settle(p: Penta): Settled {
   const kept = SETTLED.get(p);
   if (kept && kept.rev === p.rev) return kept.settled;
   const stones = p.board.map((id) => stoneById(p, id));
-  const order = PLACES.map(() => 0);
+  const key = turnsKey(stones);
+  if (!p.turns || p.turns.key !== key) p.turns = { key, order: bestTurns(stones) };
+  const order = p.turns.order;
   const shardAt = (place: number, j: number): number | null => {
     const s = stones[place];
     return s ? s.shards[ORDERS[order[place]][j]] : null;
   };
-  const other = (line: number, place: number) => (LINES[line][0] === place ? LINES[line][1] : LINES[line][0]);
-  const score = (place: number) =>
-    PLACE_LINES[place].reduce((n, line, j) => {
-      const o = other(line, place);
-      return n + (matches(shardAt(place, j), shardAt(o, PLACE_LINES[o].indexOf(line))) ? 1 : 0);
-    }, 0);
-  for (let round = 0; round < 12; round++) {
-    let moved = false;
-    for (let place = 0; place < PLACES.length; place++) {
-      if (!stones[place]) continue;
-      const was = order[place];
-      let best = was;
-      let top = score(place);
-      for (let k = 0; k < ORDERS.length; k++) {
-        order[place] = k;
-        const s = score(place);
-        if (s > top) {
-          top = s;
-          best = k;
-        }
-      }
-      order[place] = best;
-      if (best !== was) moved = true;
-    }
-    if (!moved) break;
-  }
   const shard = PLACES.map((_, place) => PLACE_LINES[place].map((_, j) => shardAt(place, j)));
   const lit = LINES.map(([a, b], line) => matches(shard[a][PLACE_LINES[a].indexOf(line)], shard[b][PLACE_LINES[b].indexOf(line)]));
   const settled = { shard, lit };

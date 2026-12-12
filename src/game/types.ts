@@ -116,6 +116,9 @@ export interface Penta {
   rev: number;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
+  /** How the shards are turned to light the most (`settle`): an index into the turns of four shards per place,
+   * kept with the shards they were worked out for, so they are searched for again only when those change. */
+  turns?: { key: string; order: number[] };
   /** Soul power, from kills in the blood towers: it binds and rerolls pacts. Missing until the first. */
   soul?: number;
   /** The pacts offered by the demons that have answered, three each, with their rolls (0 the worst, 1 the best, per figure). */
