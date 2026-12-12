@@ -67,7 +67,7 @@ import { boonOf, hero, moonRisen } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
-import { givePenta } from './pentagram';
+import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
@@ -721,8 +721,9 @@ export function enterRoom(g: Game, run: Run) {
 }
 
 export function roomCleared(g: Game, run: Run, heal: boolean) {
-  // The Bloodstone's debt is forgiven once the room is won.
+  // The Bloodstone's debt is forgiven once the room is won; Tidebound counts a room won above half health.
   run.bleed = undefined;
+  tideAfter(run, statsAt(g).maxHp, hero(g));
   const tower = TOWERS[run.towerId];
   const floor = tower.floors[run.floor];
   if (heal) {

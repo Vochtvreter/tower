@@ -11,8 +11,9 @@ import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
+import { pactPowers } from './pentagram';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPoison } from './combat';
+import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -56,10 +57,13 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (!held) fireSkills(g, run, stats, dt);
   landEchoes(g, run, stats);
   if (run.phase !== 'fight' || !run.enemy) return;
+  tickPact(g, run, stats, dt);
+  if (run.phase !== 'fight' || !run.enemy) return;
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
   const n = skillNumbers();
-  if (!held) run.swing += dt * stats.speed;
+  // Requiem quickens the climber for a while after a kill.
+  if (!held) run.swing += dt * stats.speed * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1);
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
@@ -111,7 +115,7 @@ function stepFight(g: Game, run: Run, dt: number) {
     echoBlow(g, run, stats);
     if (run.phase !== 'fight' || run.enemy !== e) return;
   }
-  e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1);
+  e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1) * (1 - pactPowers(c).snare);
   if (e.timer <= 0) {
     // The Toll's blows come slowly.
     e.timer += e.interval * (e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'toll' ? TOLL_SLOW : 1);

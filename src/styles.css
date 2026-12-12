@@ -1680,6 +1680,14 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-chip { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: var(--night); border: 2px solid #262248; cursor: pointer; }
 .pg-chip.fits { border-color: #4a4580; }
 .pg-chip.on { border-color: var(--amber); }
+.pg-tabs { display: flex; gap: 6px; }
+.pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; }
+.pg-demon { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid #262248; }
+.pg-demon.shut { padding: 8px 0 0; }
+.pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--night); border: 2px solid #262248; }
+.pg-pact.on { border-color: var(--amber); }
+.pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
+.pg-pacttext b { font-weight: normal; color: #e8e4ff; font-size: 17px; }
 .pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }
 
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */

@@ -29,11 +29,14 @@ import {
   TRANSMUTE_COST,
   tuningChanges,
 } from './data';
-import type { BigStone, StoneKind } from './data';
-import type { Character, Game, Penta, Run, Stone } from './types';
+import { DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX } from './data';
+import type { BigStone, PactId, StoneKind } from './data';
+import type { Character, Game, Pact, Penta, Run, Stone } from './types';
+import { STAT_IDS } from './types';
+import type { StatId } from './types';
 import { randOf } from './random';
 import { hero, moonRisen } from './character';
-import { keep } from './away';
+import { earn, keep } from './away';
 
 /* ------------------------------------------------------------------ */
 /* The board and its stones                                            */
@@ -70,6 +73,7 @@ export function newPenta(seed: number): Penta {
     p.stones.push(stone);
     p.board[i] = stone.id;
   });
+  answer(p);
   return p;
 }
 
@@ -110,6 +114,19 @@ export function repairPenta(c: Character) {
   p.seed = Number.isFinite(p.seed) ? p.seed! >>> 0 : 1;
   p.rev = Number.isInteger(p.rev) ? p.rev! : 1;
   if (!Array.isArray(p.ground)) delete p.ground;
+  p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
+  p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
+  // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
+  const pacts = Array.isArray(p.pacts) ? p.pacts : [];
+  const kept: Pact[] = [];
+  for (const demon of DEMONS) {
+    const mine = demon.pacts.map((id) => pacts.find((x) => x && x.id === id));
+    if (mine.some((x) => !x)) break;
+    kept.push(...mine.map((x) => ({ id: x!.id, q: PACTS[x!.id].rolls.map((_, i) => Math.min(1, Math.max(0, Number(x!.q?.[i]) || 0))) })));
+  }
+  p.pacts = kept;
+  if (!kept.some((x) => x.id === p.bound)) delete p.bound;
+  answer(p as Penta);
 }
 
 export function stoneById(p: Penta, id: number | null | undefined): Stone | undefined {
@@ -226,6 +243,167 @@ function round1(v: number): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* The demons and their pacts                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The highest demon that answers the board now: every place set, all twenty lines lit, and the lowest tier set
+ * is the demon's (0 for none).
+ */
+export function calling(p: Penta): number {
+  if (litCount(p) < LINES.length) return 0;
+  let low = STONE_TIERS;
+  for (const id of p.board) {
+    const s = stoneById(p, id);
+    if (!s) return 0;
+    low = Math.min(low, s.tier);
+  }
+  return low;
+}
+
+/** The demons that have answered (once answered, a demon's pacts stay offered). */
+export function answered(p: Penta): number {
+  return (p.pacts?.length ?? 0) / 3;
+}
+
+/** A demon answers the first time the board calls it: its three pacts are offered, their figures rolled. */
+function answer(p: Penta) {
+  const tier = calling(p);
+  while (answered(p) < tier) {
+    const demon = DEMONS[answered(p)];
+    p.pacts = [...(p.pacts ?? []), ...demon.pacts.map((id) => ({ id, q: PACTS[id].rolls.map(() => randOf(p)) }))];
+  }
+}
+
+export function demonOf(id: PactId): (typeof DEMONS)[number] {
+  return DEMONS.find((d) => d.pacts.includes(id))!;
+}
+
+export function pactOf(p: Penta, id: PactId | undefined): Pact | undefined {
+  return id ? p.pacts?.find((x) => x.id === id) : undefined;
+}
+
+/** A pact's figure `i`, where its roll fell in its range. */
+export function pactFigure(pact: Pact, i: number): number {
+  const [lo, hi] = PACTS[pact.id].rolls[i];
+  return lo + (hi - lo) * (pact.q[i] ?? 0);
+}
+
+/** A pact in words, with its figures put in. */
+export function pactText(pact: Pact): string {
+  const def = PACTS[pact.id];
+  return def.text.replace(/\{(\d)\}/g, (_, d: string) => {
+    const i = Number(d);
+    const v = pactFigure(pact, i);
+    const kind = def.kinds[i];
+    return kind === '%' ? `${round1(v * 100)}%` : kind === 's' ? `${round1(v)} seconds` : round1(v);
+  });
+}
+
+export function bindCost(p: Penta, id: PactId): number {
+  return (p.binds ?? 0) > 0 ? PACT_BIND * demonOf(id).tier : 0;
+}
+
+export function bindProblem(p: Penta, id: PactId): string | null {
+  if (!pactOf(p, id)) return 'Its demon has not answered.';
+  if (p.bound === id) return 'It is bound already.';
+  if ((p.soul ?? 0) < bindCost(p, id)) return `Binding it takes ${bindCost(p, id)} soul power.`;
+  return null;
+}
+
+/** Bind a pact (one at a time: it takes the place of the one bound). The first is free. */
+export function bind(p: Penta, id: PactId): boolean {
+  if (bindProblem(p, id)) return false;
+  p.soul = (p.soul ?? 0) - bindCost(p, id);
+  p.bound = id;
+  p.binds = (p.binds ?? 0) + 1;
+  changed(p);
+  return true;
+}
+
+export function rerollCost(id: PactId): number {
+  return PACT_REROLL * demonOf(id).tier;
+}
+
+export function rerollProblem(p: Penta, id: PactId): string | null {
+  if (!pactOf(p, id)) return 'Its demon has not answered.';
+  if ((p.soul ?? 0) < rerollCost(id)) return `Rerolling it takes ${rerollCost(id)} soul power.`;
+  return null;
+}
+
+/** Roll a pact's figures anew (they may come out worse). */
+export function reroll(p: Penta, id: PactId): boolean {
+  if (rerollProblem(p, id)) return false;
+  p.soul = (p.soul ?? 0) - rerollCost(id);
+  const pact = pactOf(p, id)!;
+  pact.q = PACTS[id].rolls.map(() => randOf(p));
+  changed(p);
+  return true;
+}
+
+/** What the bound pact does now: nothing unless all twenty lines are lit. Every figure is 0 when it does nothing. */
+export interface PactPowers {
+  dirge: [every: number, secs: number];
+  dread: number;
+  requiem: [speed: number, secs: number];
+  bloodthorn: number;
+  snare: number;
+  tithe: number;
+  undertow: [every: number, mult: number];
+  pressure: number;
+  tidebound: number;
+  balance: number;
+  judgement: [every: number, share: number];
+  noon: number;
+  stillness: [every: number, secs: number];
+  covenant: number;
+  hunger: number;
+}
+
+export const NO_PACT: PactPowers = {
+  dirge: [0, 0], dread: 0, requiem: [0, 0], bloodthorn: 0, snare: 0, tithe: 0, undertow: [0, 0], pressure: 0, tidebound: 0,
+  balance: 0, judgement: [0, 0], noon: 0, stillness: [0, 0], covenant: 0, hunger: 0,
+};
+const PACT_POWERS = new WeakMap<Penta, { rev: number; tuning: number; powers: PactPowers }>();
+
+/** The bound pact's powers, kept until the board or a dial changes; never change the answer. */
+export function pactPowers(c: Pick<Character, 'penta'>): PactPowers {
+  const p = c.penta;
+  const pact = p && pactOf(p, p.bound);
+  if (!p || !pact) return NO_PACT;
+  const kept = PACT_POWERS.get(p);
+  if (kept && kept.rev === p.rev && kept.tuning === tuningChanges()) return kept.powers;
+  let powers = NO_PACT;
+  if (litCount(p) >= LINES.length) {
+    const f = (i: number) => pactFigure(pact, i);
+    const two = PACTS[pact.id].rolls.length > 1;
+    powers = { ...NO_PACT, [pact.id]: two ? [f(0), f(1)] : f(0) } as PactPowers;
+  }
+  PACT_POWERS.set(p, { rev: p.rev, tuning: tuningChanges(), powers });
+  return powers;
+}
+
+/** Balance: the stat the climber gave the fewest points (the first of them, in the stats' order). */
+export function leastStat(points: Record<StatId, number>): StatId {
+  return STAT_IDS.reduce((low, s) => (points[s] < points[low] ? s : low), STAT_IDS[0]);
+}
+
+/** Soul power from a kill in a blood tower (none elsewhere), at the away rate like any earning. */
+export function gainSoul(g: Game, run: Run, boss: boolean) {
+  const c = hero(g);
+  const p = c.penta;
+  const tier = stoneTierOf(run.towerId);
+  if (!p || tier <= 0) return;
+  const n = earn(g, Math.round(SOUL_PER_TIER * tier * (boss ? SOUL_BOSS : 1) * (1 + pactPowers(c).tithe)));
+  if (n > 0) p.soul = (p.soul ?? 0) + n;
+}
+
+/** Tidebound counts a room won above half health, up to its cap. */
+export function tideAfter(run: Run, maxHp: number, c: Pick<Character, 'penta'>) {
+  if (pactPowers(c).tidebound > 0 && run.hp > maxHp / 2) run.tide = Math.min(TIDE_MAX, (run.tide ?? 0) + 1);
+}
+
+/* ------------------------------------------------------------------ */
 /* What the stones give                                                */
 /* ------------------------------------------------------------------ */
 
@@ -254,11 +432,13 @@ export function stonePowers(c: Pick<Character, 'penta'>): StonePowers {
   const kept = POWERS.get(p);
   if (kept && kept.rev === p.rev && kept.tuning === tuningChanges()) return kept.powers;
   const out = { ...NO_STONES };
+  const covenant = pactPowers(c).covenant;
   p.board.forEach((id, place) => {
     const s = stoneById(p, id);
     if (!s) return;
-    const key = STONES[s.kind].big ? (s.kind as keyof StonePowers) : SMALL_STAT[s.kind];
-    out[key] += stoneValue(s.kind, s.tier, burnAt(p, place));
+    const big = STONES[s.kind].big;
+    const key = big ? (s.kind as keyof StonePowers) : SMALL_STAT[s.kind];
+    out[key] += stoneValue(s.kind, s.tier, burnAt(p, place), big ? 1 + covenant : 1);
   });
   POWERS.set(p, { rev: p.rev, tuning: tuningChanges(), powers: out });
   return out;
@@ -321,6 +501,8 @@ export function stonesAway(c: Character, towerId: string, kills: number, bosses:
   const p = c.penta;
   const tier = stoneTierOf(towerId);
   if (!p || tier <= 0) return 0;
+  // Soul power comes with the kills, as live kills bring it (the away rate is already in `kills`).
+  p.soul = (p.soul ?? 0) + Math.round(SOUL_PER_TIER * tier * (kills + bosses * SOUL_BOSS) * (1 + pactPowers(c).tithe));
   let found = 0;
   for (let i = 0; i < kills + bosses; i++) {
     if (i < kills && randOf(p) >= STONE_DROP) continue;
@@ -336,6 +518,7 @@ export function stonesAway(c: Character, towerId: string, kills: number, bosses:
 
 function changed(p: Penta) {
   p.rev++;
+  answer(p);
 }
 
 /** Why a stone cannot be set in a place, or null. Setting and moving are free; a set stone goes back to the pouch. */
@@ -488,6 +671,8 @@ export function transmute(p: Penta, id: number): boolean {
  * The bot sets in each place the highest-tier stone that fits it, grafting when it has the dust (so the colours
  * stay), and grinds the pouch's stones under the lowest tier set once the pouch is half full.
  */
+const BOT_PACTS: PactId[] = ['covenant', 'noon', 'pressure', 'balance', 'undertow', 'judgement', 'dread', 'snare', 'hunger', 'tidebound', 'requiem', 'bloodthorn', 'dirge', 'stillness', 'tithe'];
+
 export function botPenta(p: Penta) {
   for (let place = 0; place < PLACES.length; place++) {
     const now = stoneById(p, p.board[place]);
@@ -498,6 +683,22 @@ export function botPenta(p: Penta) {
     if (now && !graftProblem(p, place, best.id)) graft(p, place, best.id);
     else setStone(p, place, best.id);
   }
+  // Light what is dark: recut a shard on a dark line, the cheaper stone's, while the dust lasts (a few tries a gate).
+  for (let tries = 0; tries < 12 && litCount(p) < LINES.length; tries++) {
+    const { lit, shard } = settle(p);
+    const line = lit.indexOf(false);
+    const [a, b] = LINES[line];
+    const sa = stoneById(p, p.board[a]);
+    const sb = stoneById(p, p.board[b]);
+    if (!sa || !sb) break;
+    const [s, place] = sa.tier <= sb.tier ? [sa, a] : [sb, b];
+    const colour = shard[place][PLACE_LINES[place].indexOf(line)];
+    const i = Math.max(0, s.shards.indexOf(colour ?? -1));
+    if (!recut(p, s.id, i)) break;
+  }
+  // Bind the pact it likes best of those offered, when it can pay.
+  const best = BOT_PACTS.find((id) => pactOf(p, id));
+  if (best && p.bound !== best) bind(p, best);
   if (pouchOf(p).length > POUCH_CAP / 2) {
     const low = Math.min(...p.board.map((id) => stoneById(p, id)?.tier ?? 0));
     for (const s of pouchOf(p)) if (s.tier < Math.max(1, low) || s.tier <= low) s.junk = true;

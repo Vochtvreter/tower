@@ -1,7 +1,7 @@
 // The Pentagram (docs/specs/blood-moon.md, B16): the board the win gives, how shards light lines, what the stones
 // give in stats and in a fight, stones found in the blood towers, dust and what it buys, and mending a saved board.
 import { describe, expect, it } from 'vitest';
-import { LINES, PLACES, POUCH_CAP, PRISM, SET_ONE_ORDER, SET_TWO_ORDER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
+import { LINES, PLACES, POUCH_CAP, PRISM, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
 import {
   burnAt,
   chooseClass,
@@ -32,6 +32,17 @@ import {
   takeOut,
   transmute,
   undoGrind,
+  answered,
+  bind,
+  bindCost,
+  bindProblem,
+  calling,
+  gainSoul,
+  pactFigure,
+  pactOf,
+  pactPowers,
+  pactText,
+  reroll,
   statsAt,
   step,
 } from './sim';
@@ -228,6 +239,78 @@ describe('the Pentagram', () => {
     expect(run.enemy === null || e.hp <= 0).toBe(true);
   });
 
+  it('calls a demon when every line is lit and every stone is at its tier, and only then', () => {
+    const p = newPenta(4);
+    const lit = litCount(p) === 20;
+    expect(answered(p)).toBe(lit ? 1 : 0);
+    allLit(p);
+    // Lighting it by hand does not answer until the board changes through a rule: set a stone again.
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    expect(calling(p)).toBe(1);
+    expect(answered(p)).toBe(1);
+    expect(p.pacts!.map((x) => x.id)).toEqual(['dirge', 'dread', 'requiem']);
+    for (const s of p.stones) s.tier = 3;
+    takeOut(p, 6);
+    setStone(p, 6, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    expect(answered(p)).toBe(3);
+    expect(p.pacts!.length).toBe(9);
+  });
+
+  it('binds one pact at a time (the first free), rerolls for soul power, and works only with every line lit', () => {
+    const g = climber(true);
+    const c = hero(g);
+    const p = c.penta!;
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    expect(answered(p)).toBe(1);
+    expect(bindCost(p, 'dread')).toBe(0);
+    expect(bind(p, 'dread')).toBe(true);
+    expect(pactPowers(c).dread).toBeCloseTo(pactFigure(pactOf(p, 'dread')!, 0));
+    expect(bindProblem(p, 'dirge')).toMatch(/soul power/);
+    p.soul = 1000;
+    expect(bind(p, 'dirge')).toBe(true);
+    expect(p.soul).toBe(1000 - bindCost(p, 'dirge'));
+    expect(pactPowers(c).dread).toBe(0);
+    expect(pactPowers(c).dirge[0]).toBeGreaterThanOrEqual(14);
+    const before = [...pactOf(p, 'dirge')!.q];
+    expect(reroll(p, 'dirge')).toBe(true);
+    expect(pactOf(p, 'dirge')!.q).not.toEqual(before);
+    expect(pactText(pactOf(p, 'dirge')!)).toMatch(/^Every \d+(\.\d)? seconds, the enemy in front is stunned for/);
+    // A dark line puts the pact to sleep.
+    p.stones.find((s) => s.id === p.board[0])!.shards = [1, 2, 3, 4];
+    p.rev++;
+    expect(pactPowers(c).dirge[0]).toBe(0);
+  });
+
+  it('makes the large stones stronger with Covenant, and Dread softens the blows taken', () => {
+    const g = climber(true);
+    const c = hero(g);
+    const p = c.penta!;
+    for (const s of p.stones) s.tier = 5;
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    expect(answered(p)).toBe(5);
+    const soul = stonePowers(c).soul;
+    p.soul = 1e6;
+    bind(p, 'covenant');
+    expect(stonePowers(c).soul).toBeCloseTo(soul * (1 + pactPowers(c).covenant));
+    expect(stonePowers(c).hour).toBeLessThanOrEqual(STONES.hour.cap);
+  });
+
+  it('gains soul power from kills in the blood towers, twice from a boss', () => {
+    const g = climber(true);
+    const c = hero(g);
+    expect(enterTower(g, SET_TWO_ORDER[0])).toBe(true);
+    beginClimb(g);
+    gainSoul(g, g.run!, false);
+    expect(c.penta!.soul).toBe(SOUL_PER_TIER);
+    gainSoul(g, g.run!, true);
+    expect(c.penta!.soul).toBe(SOUL_PER_TIER * (1 + SOUL_BOSS));
+  });
+
   it('mends a saved board: unknown stones go and the board keeps only stones that fit', () => {
     const g = climber(true);
     const c = hero(g);
@@ -240,6 +323,12 @@ describe('the Pentagram', () => {
     expect(p.board[0]).toBeNull();
     expect(p.dust).toBe(0);
     expect(p.next).toBeGreaterThan(Math.max(...p.stones.map((s) => s.id)));
+    p.pacts = [{ id: 'dread', q: [2] }, { id: 'dirge', q: [0.5, 0.5] }, { id: 'requiem', q: [0, 1] }, { id: 'snare', q: [0] }];
+    p.bound = 'snare';
+    repairPenta(c);
+    expect(p.pacts.map((x) => x.id)).toEqual(['dirge', 'dread', 'requiem']);
+    expect(p.pacts[1].q).toEqual([1]);
+    expect(p.bound).toBeUndefined();
     c.penta = 'broken' as never;
     repairPenta(c);
     expect(c.penta).toBeUndefined();
