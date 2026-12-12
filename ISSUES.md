@@ -6,6 +6,21 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The blood towers are paced on one seed, and the classes differ by tower
+
+`node scripts/blood.cjs` (seed 1 each, docs/specs/blood-moon.md, "Pacing"):
+the Knight takes 52.7 game hours over the five blood towers and the
+Spellwright 35.8 (target 52.5). The Knight's Blood Beacon is 18.4 hours
+(target 7.5) and the Spellwright's 3.4; the Spellwright's Blood Spire is
+6.8 (target 3) and the Knight's 1.9. Power moves the Spellwright's climb
+much more than the Knight's, and the Knight buys far fewer ranks of each
+blood band (8 to 43% of a band by its tower's end against the
+Spellwright's 17 to 100%): his band prices (`MAT_YIELD` twins at 1.3x the
+pale yields) may be dear for what he gathers. Next: run several seeds,
+compare what each class gathers of the twins with what its bands cost, and
+set the twins' yields per class before turning the towers' dials again.
+Gold at the end of the Blood Needle: Knight 4.2M, Spellwright 37.9M.
+
 ## Navigation is unintuitive in places (UI audit)
 
 `docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each

@@ -3,7 +3,7 @@
  * on the climber (`c.firsts`): each climber is shown its own firsts once.
  */
 
-import { FINAL_BOSS, SUMMIT, TOWERS, TOWER_ORDER } from './game/data';
+import { FINAL_BOSS, SUMMIT, TOWERS } from './game/data';
 import type { Character, RunResult } from './game/types';
 
 /** A first worth a line on the gate card, shown once to each climber. */
@@ -52,7 +52,7 @@ export function newMilestones(result: RunResult, towerId: string, levels: number
   const attempt = towerId === SUMMIT.id;
   const earned: Record<string, boolean> = {
     final: attempt && result.outcome === 'cleared',
-    beneath: towerId === TOWER_ORDER[TOWER_ORDER.length - 1] && result.outcome === 'cleared',
+    beneath: towerId === SUMMIT.requires && result.outcome === 'cleared',
     trophy: Object.keys(result.trophies ?? {}).length > 0,
     cleared: !attempt && result.outcome === 'cleared',
     elite: passed.has('elite'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, ECHO_DELAY, LEVEL_CAP, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
+import { CLASS_IDS, ECHO_DELAY, LEVEL_CAP, MEND_RATE, TOWERS, SET_ONE_ORDER, VENOM_STACKS, WEIGH } from './data';
 import { forecast, placeAt } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, statsAt, step, weighedStats } from './sim';
 import type { Act, ClassId, Game } from './types';
@@ -8,7 +8,7 @@ import type { Act, ClassId, Game } from './types';
 function at(towerId: string, classId: ClassId = 'knight', seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) if (id !== towerId) hero(g).towers[id].cleared = true;
+  for (const id of SET_ONE_ORDER) if (id !== towerId) hero(g).towers[id].cleared = true;
   enterTower(g, towerId);
   return g;
 }
@@ -33,7 +33,7 @@ function standoff(g: Game) {
 describe('the first tower', () => {
   it('has no rule, and every later tower has one of its own', () => {
     expect(TOWERS.crooked.rule).toBeUndefined();
-    const rules = TOWER_ORDER.slice(1).map((id) => TOWERS[id].rule);
+    const rules = SET_ONE_ORDER.slice(1).map((id) => TOWERS[id].rule);
     expect(rules.every(Boolean)).toBe(true);
     expect(new Set(rules).size).toBe(rules.length);
   });
@@ -181,7 +181,7 @@ describe('echoes (the Starless Needle)', () => {
 
 describe('the forecast', () => {
   it('plays every tower rule exactly as a real climb does', () => {
-    for (const id of TOWER_ORDER.slice(1)) {
+    for (const id of SET_ONE_ORDER.slice(1)) {
       for (const classId of CLASS_IDS) {
         const g = at(id, classId, 7);
         const c = hero(g);
@@ -202,7 +202,7 @@ describe('the forecast', () => {
   });
 
   it('counts each rule: taking a rule away changes the forecast for the same build', () => {
-    for (const id of TOWER_ORDER.slice(1)) {
+    for (const id of SET_ONE_ORDER.slice(1)) {
       // Strong enough to get some way in with no gear at all, so the rule has time to matter.
       const g = at(id, 'spellwright', 7);
       const c = hero(g);

@@ -1,6 +1,6 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
@@ -365,7 +365,7 @@ describe('perks of the Hunt as upgrades', () => {
   /** A climber with every tower cleared, who holds the root perk. */
   function hunter(): Game {
     const g = atGate(40);
-    for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+    for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
     hero(g).perks = { eye: 1 };
     return g;
   }

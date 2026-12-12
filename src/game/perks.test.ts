@@ -1,6 +1,6 @@
 import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TAINT_EVERY, TOWERS, TOWER_ORDER, TROPHIES } from './data';
+import { ENEMIES, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TAINT_EVERY, TOWERS, SET_ONE_ORDER, TROPHIES } from './data';
 import type { EnemyType, PerkId } from './data';
 import { simulate } from './forecast';
 import {
@@ -35,7 +35,7 @@ import type { ClassId, Enemy, Game } from './types';
 function cleared(towerId = 'crooked', classId: ClassId = 'knight', seed = 7): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+  for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
   const c = hero(g);
   c.level = 60;
   c.points = { health: 20, armor: 10, power: 19, speed: 10, wisdom: 0, luck: 0 };
@@ -291,6 +291,6 @@ describe('saves', () => {
     expect(read.chars.knight.perks).toEqual({ bane: PERKS.bane.max });
     expect(read.chars.knight.trophies).toEqual({ bat: 4 });
     expect(read.chars.knight.hunt).toEqual({ crooked: true });
-    expect(read.chars.knight.towerId).toBe(TOWER_ORDER[0]);
+    expect(read.chars.knight.towerId).toBe(SET_ONE_ORDER[0]);
   });
 });

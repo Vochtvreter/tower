@@ -456,7 +456,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           // The tower whose rare this line's next rank waits on, when the climber stands elsewhere.
           const rare = rareFrom(c, line, here);
           // The band of ranks the next one falls in (the last one's, at the top of the tier).
-          const { from, to } = stretchOf(capped ? rank : rank + 1);
+          const { from, to } = stretchOf(capped ? rank : (next?.rank ?? rank + 1));
           return (
             <section class="upg-card upg-gap8" key={line.id}>
               <div class="row upg-gap10">

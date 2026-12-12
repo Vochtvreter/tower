@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FARM_SECONDS, autoplay } from './bot';
 import type { BotResult } from './bot';
-import { CLASS_IDS, GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './data';
+import { CLASS_IDS, GEAR_LINES, LEVEL_CAP, TOWER_MATS, SET_ONE_ORDER } from './data';
 import { bandTop, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, rareEvery, step, tierOf } from './sim';
 import type { ClassId, Game } from './types';
 import { PIECES } from './types';
@@ -119,9 +119,9 @@ describe('pacing', () => {
     // Every tower after the first has a rule that favours some builds (data.ts, TOWER_RULES), and a
     // rule can suit one class better than the other, so it is the two classes together that must take
     // longer tower by tower. One class can find a later tower about as quick as the one before.
-    const minutes: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
+    const minutes: Record<string, number[]> = Object.fromEntries(SET_ONE_ORDER.map((id) => [id, []]));
     // Minutes farming each tower's boss after the clear, until its drops have raised every piece a tier.
-    const farms: Record<string, number[]> = Object.fromEntries(TOWER_ORDER.map((id) => [id, []]));
+    const farms: Record<string, number[]> = Object.fromEntries(SET_ONE_ORDER.map((id) => [id, []]));
     const steps: number[] = [];
     let level = 0;
     // Climbs it took to reach floor 3 of each later tower, by class and tower.
@@ -131,7 +131,7 @@ describe('pacing', () => {
     for (const classId of CLASS_IDS) {
       for (const seed of [1, 2, 3]) {
         const g = fresh(classId, seed * 7919);
-        for (const id of TOWER_ORDER) {
+        for (const id of SET_ONE_ORDER) {
           const r = autoplay(g, 30 * 3600, id);
           if (id !== 'crooked') report(`${classId} seed ${seed} ${id}`, g, r);
           expect(r.cleared, `${classId} ${seed} ${id}`).toBe(true);
@@ -141,10 +141,10 @@ describe('pacing', () => {
           farms[id].push(r.farmSeconds / 60);
           // Every piece leaves a tower (but the last) at the tier its boss's drops buy, so the next band is
           // open, unless the bot gave up farming at its limit, counted below.
-          const index = TOWER_ORDER.indexOf(id);
+          const index = SET_ONE_ORDER.indexOf(id);
           if (r.farmSeconds >= FARM_SECONDS) (outOfTime[`${classId} ${id}`] ??= []).push(seed);
-          else if (index < TOWER_ORDER.length - 1) for (const p of PIECES) expect(tierOf(hero(g), p), `${classId} ${seed} ${id} ${p}`).toBe(index + 1);
-          if (TOWER_ORDER.indexOf(id) >= 2) steps.push(biggestStep(r, 12));
+          else if (index < SET_ONE_ORDER.length - 1) for (const p of PIECES) expect(tierOf(hero(g), p), `${classId} ${seed} ${id} ${p}`).toBe(index + 1);
+          if (SET_ONE_ORDER.indexOf(id) >= 2) steps.push(biggestStep(r, 12));
         }
         level = Math.max(level, hero(g).level);
       }
@@ -159,11 +159,11 @@ describe('pacing', () => {
     }
     // The boss farm is a stretch after the climb, not a second climb: on average it takes less time than
     // getting to the top did, and the last tower has no next tier to farm for.
-    for (const id of TOWER_ORDER) expect(mean(farms[id]), `${id} farm`).toBeLessThan(mean(minutes[id]));
-    expect(mean(farms[TOWER_ORDER[TOWER_ORDER.length - 1]])).toBe(0);
+    for (const id of SET_ONE_ORDER) expect(mean(farms[id]), `${id} farm`).toBeLessThan(mean(minutes[id]));
+    expect(mean(farms[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]])).toBe(0);
     // Each tower's climb takes longer than the one before it.
-    for (let i = 1; i < TOWER_ORDER.length; i++) {
-      expect(mean(minutes[TOWER_ORDER[i]]), TOWER_ORDER[i]).toBeGreaterThan(mean(minutes[TOWER_ORDER[i - 1]]));
+    for (let i = 1; i < SET_ONE_ORDER.length; i++) {
+      expect(mean(minutes[SET_ONE_ORDER[i]]), SET_ONE_ORDER[i]).toBeGreaterThan(mean(minutes[SET_ONE_ORDER[i - 1]]));
     }
     // ...within bounds, not a wall and not a stroll: with their boss farms the towers are meant to take
     // about 5, 10 and 15 game hours (docs/specs/pacing.md), and the climb to the clear is most of that.

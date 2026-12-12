@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWER_ORDER } from './data';
+import { SET_ONE_ORDER } from './data';
 import { CLASS_IDS, checkpointFloors, dumpSplits, journeySeed, playJourney, progressionChecks, sweepSplits } from './progression';
 import type { Split } from './progression';
 
@@ -14,7 +14,7 @@ describe('point splits', () => {
   for (const classId of CLASS_IDS) {
     it(`no single stat does every job for the ${classId}`, () => {
       const journey = playJourney(classId, journeySeed(0));
-      const expected = TOWER_ORDER.flatMap((t) => checkpointFloors(t).map((f) => `${t} F${f}`));
+      const expected = SET_ONE_ORDER.flatMap((t) => checkpointFloors(t).map((f) => `${t} F${f}`));
       expect(journey.checkpoints.map((cp) => `${cp.towerId} F${cp.floor}`)).toEqual(expected);
       // 30 climbs a split, as `npm run balance` plays: at 15 a forecast is off by half a room in the later
       // towers, which is more than the rule's own margin, and a dump won or lost a checkpoint on luck.

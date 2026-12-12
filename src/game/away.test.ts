@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER } from './data';
 import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
@@ -98,8 +98,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('lengthens the window an hour for each tower cleared', () => {
     const save = fresh().save;
     const before = awayWindow(save);
-    save.chars[save.classId!].towers[TOWER_ORDER[0]].cleared = true;
-    save.chars[save.classId!].towers[TOWER_ORDER[1]].cleared = true;
+    save.chars[save.classId!].towers[SET_ONE_ORDER[0]].cleared = true;
+    save.chars[save.classId!].towers[SET_ONE_ORDER[1]].cleared = true;
     const after = awayWindow(save);
     expect(after.full - before.full).toBe(2 * AWAY_TOWER_HOURS * h);
     expect(after.cap - before.cap).toBe(2 * AWAY_TOWER_HOURS * h);
@@ -147,15 +147,15 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('credits the deepest of the first climbs the stretch holds, never more than the sample', () => {
     const g = fresh();
     g.save.runCount = 1;
-    const sample = simulate(g.save, { towerId: TOWER_ORDER[0], climbs: 32, from: 1 });
+    const sample = simulate(g.save, { towerId: SET_ONE_ORDER[0], climbs: 32, from: 1 });
     const paid = payAbsence(g, 0, 2 * h)!;
     const n = Math.min(paid.climbs, 32);
     const reach = Math.max(...sample.each!.slice(0, n).map((e) => e[1]));
-    expect(hero(g).towers[TOWER_ORDER[0]].best).toBe(placeAt(TOWER_ORDER[0], reach).floor);
-    expect(paid.reached).toBe(placeAt(TOWER_ORDER[0], reach).floor);
+    expect(hero(g).towers[SET_ONE_ORDER[0]].best).toBe(placeAt(SET_ONE_ORDER[0], reach).floor);
+    expect(paid.reached).toBe(placeAt(SET_ONE_ORDER[0], reach).floor);
     // The climbs it was credited from, for the climb history (R2 ux T2).
     expect(paid.played.map((p) => p.depth)).toEqual(sample.each!.slice(0, n).map((e) => e[1]));
-    expect(paid.towerId).toBe(TOWER_ORDER[0]);
+    expect(paid.towerId).toBe(SET_ONE_ORDER[0]);
     // A stretch too short for a climb reaches nothing.
     const short = fresh();
     short.save.runCount = 1;
@@ -163,7 +163,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(none.climbs).toBe(0);
     expect(none.reached).toBeUndefined();
     expect(none.played).toEqual([]);
-    expect(hero(short).towers[TOWER_ORDER[0]].best).toBe(0);
+    expect(hero(short).towers[SET_ONE_ORDER[0]].best).toBe(0);
   });
 
   it('clears a tower its climbs clear, as a live clear does, and the gate shows it', () => {
@@ -172,9 +172,9 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     hero(g).level = 40;
     const paid = payAbsence(g, 0, 3 * h)!;
     expect(paid.cleared).toBe(true);
-    expect(hero(g).towers[TOWER_ORDER[0]].cleared).toBe(true);
-    expect(g.save.cleared[TOWER_ORDER[0]]).toContain('knight');
-    expect(hero(g).newClear).toBe(TOWER_ORDER[0]);
+    expect(hero(g).towers[SET_ONE_ORDER[0]].cleared).toBe(true);
+    expect(g.save.cleared[SET_ONE_ORDER[0]]).toContain('knight');
+    expect(hero(g).newClear).toBe(SET_ONE_ORDER[0]);
     // Cleared already, nothing new to say.
     expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
   });
@@ -200,11 +200,11 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
     const hunter = (hunt: boolean) => {
       const g = fresh();
-      for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+      for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
       hero(g).level = 80;
       hero(g).points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
-      enterTower(g, TOWER_ORDER[0]);
-      if (hunt) hero(g).hunt = { [TOWER_ORDER[0]]: true };
+      enterTower(g, SET_ONE_ORDER[0]);
+      if (hunt) hero(g).hunt = { [SET_ONE_ORDER[0]]: true };
       g.save.runCount = 1;
       return g;
     };

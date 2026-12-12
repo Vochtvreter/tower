@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWERS, TOWER_ORDER } from '../../game/data';
+import { TOWERS, SET_ONE_ORDER } from '../../game/data';
 import { sceneryCss, sceneryPics } from './install';
 import { SCENERY } from './themes';
 import { CHAIN, LIGHT_PICS, ROOM_SETS, dressFor } from './sets';
@@ -12,14 +12,14 @@ describe('scenery', () => {
     const lights = new Set([...Object.values(LIGHT_PICS).map((l) => l.pic), CHAIN.pic]);
     const used = new Set([...css.matchAll(/var\(--sc-([\w-]+)\)/g)].map((m) => m[1]).filter((n) => !lights.has(n)));
     expect(used.size).toBeGreaterThan(10);
-    for (const id of TOWER_ORDER) {
+    for (const id of SET_ONE_ORDER) {
       const pics = sceneryPics(SCENERY[TOWERS[id].theme]);
       for (const name of used) expect(pics[name], `${id}: --sc-${name}`).toBeDefined();
     }
   });
 
   it('paints every piece that dresses a tower’s rooms, at three design pixels to a pixel', () => {
-    for (const id of TOWER_ORDER) {
+    for (const id of SET_ONE_ORDER) {
       const theme = TOWERS[id].theme;
       const set = ROOM_SETS[theme];
       const pics = sceneryPics(SCENERY[theme]);
@@ -51,7 +51,7 @@ describe('scenery', () => {
   });
 
   it('builds each tower its own way, not the same room in other colours', () => {
-    const themes = TOWER_ORDER.map((id) => TOWERS[id].theme);
+    const themes = SET_ONE_ORDER.map((id) => TOWERS[id].theme);
     const props = themes.map((th) => new Set(ROOM_SETS[th].hall.props.map((p) => p.pic)));
     for (let i = 0; i < themes.length; i++)
       for (let j = i + 1; j < themes.length; j++) {
@@ -81,7 +81,7 @@ describe('scenery', () => {
 
   it('hands every theme its pictures, and the first tower’s to the rest of the page', () => {
     const out = sceneryCss(() => 'x');
-    for (const id of TOWER_ORDER) expect(out).toContain(`.theme-${TOWERS[id].theme} {`);
+    for (const id of SET_ONE_ORDER) expect(out).toContain(`.theme-${TOWERS[id].theme} {`);
     expect(out).toContain(':root, .theme-spire');
   });
 });

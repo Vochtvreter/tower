@@ -3,7 +3,7 @@
 // reached, against the grind rule (docs/specs/pacing.md, L4; docs/specs/perks.md): something to buy or reach
 // about every 20 minutes, a boss phase about every 5 hours, about 25 earning hours in all.
 import { applyTuning, type Tuning } from '../src/game/tuning';
-import { TOWER_ORDER, TROPHIES } from '../src/game/data';
+import { SET_ONE_ORDER, TROPHIES } from '../src/game/data';
 import { chooseClass, hero, newGame } from '../src/game/sim';
 import { autohunt, autoplay } from '../src/game/bot';
 import type { HuntEvent } from '../src/game/bot';
@@ -18,8 +18,8 @@ export function huntReport(set: Tuning, classId: ClassId, seed: number, budgetHo
   applyTuning(set);
   const g = newGame(seed * SEED_STEP);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
-  if (!hero(g).towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}, seed ${seed}: did not clear the towers`;
+  for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
+  if (!hero(g).towers[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]].cleared) return `${classId}, seed ${seed}: did not clear the towers`;
   const level = hero(g).level;
   const r = autohunt(g, budgetHours * 3600);
   const ev = r.events;

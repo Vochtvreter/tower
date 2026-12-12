@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
+import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, SET_ONE_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
 import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
@@ -9,7 +9,7 @@ import type { ClassId, Enemy, Game } from './types';
 function after(classId: ClassId = 'knight', seed = 5): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+  for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
   const c = hero(g);
   c.level = 80;
   c.points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
@@ -41,7 +41,7 @@ describe('reaching the final boss', () => {
     enterTower(g);
     expect(finalOpen(g)).toBe(false);
     expect(attemptFinal(g)).toBe(false);
-    for (const id of TOWER_ORDER.slice(0, -1)) hero(g).towers[id].cleared = true;
+    for (const id of SET_ONE_ORDER.slice(0, -1)) hero(g).towers[id].cleared = true;
     expect(finalOpen(g)).toBe(false);
     hero(g).towers.needle.cleared = true;
     expect(finalOpen(g)).toBe(true);

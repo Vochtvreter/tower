@@ -18,7 +18,9 @@ import type { TowerTheme } from './game/data';
  */
 
 /** A tune for the gate, one per tower theme (so a new theme without a tune does not compile), the boss fight and meditating. */
-export type TuneId = 'gate' | TowerTheme | 'boss' | 'meditation';
+export type TuneId = 'gate' | TowerTheme | 'boss' | 'meditation' | MoonTuneId;
+/** A blood tower's tune, and the boss's under the Blood Moon: the pale tune a step lower and slower (`moonTune`). */
+export type MoonTuneId = `moon-${TowerTheme | 'boss'}`;
 
 export const STEPS = 16;
 
@@ -41,7 +43,7 @@ export interface Tune {
   drums: string;
 }
 
-export const TUNES: Record<TuneId, Tune> = {
+const PALE_TUNES: Record<Exclude<TuneId, MoonTuneId>, Tune> = {
   // At the gate and on the menus: slow and settled, no drums.
   gate: {
     bpm: 84,
@@ -325,9 +327,9 @@ export function tuneFor(screen: string, run: Run | null, meditating = false): Tu
   if (run.phase === 'dead' || run.phase === 'victory') return null;
   const tower = TOWERS[run.towerId];
   const room = tower?.floors[run.floor]?.rooms[run.room];
-  if (run.enemy?.boss || (room?.type === 'boss' && run.phase !== 'intro')) return 'boss';
-  // Every tower has its own theme, named like the tower's look.
-  return tower?.theme ?? 'spire';
+  const theme = run.enemy?.boss || (room?.type === 'boss' && run.phase !== 'intro') ? 'boss' : (tower?.theme ?? 'spire');
+  // Every tower has its own theme, named like the tower's look; a blood tower plays it under the moon.
+  return tower?.moon ? `moon-${theme}` : theme;
 }
 
 /** Loudest the music bus ever gets, with the slider at 100. */
@@ -339,3 +341,41 @@ export function musicGain(on: boolean, volume: number): number {
   const v = Math.max(0, Math.min(100, volume)) / 100;
   return v * v * MUSIC_TOP;
 }
+
+/* ------------------------------------------------------------------ */
+/* The Blood Moon's tunes (after the note helpers they use)           */
+/* ------------------------------------------------------------------ */
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** How far the Blood Moon lowers a tower's tune, in semitones, and how much slower it plays. */
+const MOON_SHIFT = -2;
+const MOON_PACE = 0.9;
+/** The lowest note a lead plays (E4). */
+const LEAD_LOW = 64;
+
+/** A note name (`A4`, `C#5`) or a bare pitch class (`F`, `Bb`) moved by `shift` semitones. */
+function moved(note: string, shift: number): string {
+  const octave = /\d$/.test(note);
+  if (!octave) return NOTE_NAMES[(pitchClass(note) + shift + 120) % 12];
+  const m = midi(note) + shift;
+  return `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
+}
+
+/** A tower's tune under the Blood Moon (docs/specs/blood-moon.md, B15): the same tune a step lower and slower. */
+export function moonTune(t: Tune): Tune {
+  return {
+    ...t,
+    bpm: Math.round(t.bpm * MOON_PACE),
+    scale: t.scale.split(' ').map((n) => moved(n, MOON_SHIFT)).join(' '),
+    chords: t.chords.map((c) => (c.endsWith('m') ? `${moved(c.slice(0, -1), MOON_SHIFT)}m` : moved(c, MOON_SHIFT))),
+    // A note the step takes under the lead's range (E4) goes up an octave: the same note of the key.
+    lead: t.lead.map((bar) => bar.trim().split(/\s+/).map((n) => (n === '-' || n === '.' ? n : moved(n, midi(n) + MOON_SHIFT < LEAD_LOW ? MOON_SHIFT + 12 : MOON_SHIFT))).join(' ')),
+  };
+}
+
+const THEMES = ['spire', 'fangs', 'beacon', 'ziggurat', 'needle', 'boss'] as const satisfies readonly (TowerTheme | 'boss')[];
+
+export const TUNES: Record<TuneId, Tune> = {
+  ...PALE_TUNES,
+  ...(Object.fromEntries(THEMES.map((t) => [`moon-${t}`, moonTune(PALE_TUNES[t])])) as Record<MoonTuneId, Tune>),
+};

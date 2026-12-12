@@ -1,10 +1,10 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
 import { bloodMoon, climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
+import { act, attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -26,14 +26,16 @@ function Lock({ top = '50%' }: { top?: string }) {
 interface ShapeProps {
   open: boolean;
   best: number;
+  /** A Blood Moon tower: its pale tower's shape, stained red. */
+  moon?: boolean;
 }
 
-function CrookedSpire({ best }: ShapeProps) {
+function CrookedSpire({ best, moon }: ShapeProps) {
   const tower = CROOKED_SPIRE;
   const count = tower.floors.length;
   const { colors, eaves } = THEME_LOOKS.spire.roof;
   return (
-    <div class="t-shape theme-spire" role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
+    <div class={`t-shape theme-spire ${moon ? 'moonlit' : ''}`} role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
       <div class="t-glow" />
       <div class="outline t-stack" style={css({ width: tower.columns * 24 })}>
         {tower.floors
@@ -61,14 +63,14 @@ function CrookedSpire({ best }: ShapeProps) {
   );
 }
 
-function TwinFangs({ open }: ShapeProps) {
+function TwinFangs({ open, moon }: ShapeProps) {
   const cells: [string, string, boolean?][] = [
     ['2/3', '1/3'], ['1/4', '3/7'], ['2/4', '7/8'], ['1/4', '8/13'],
     ['7/8', '2/4'], ['6/9', '4/7'], ['6/8', '7/8'], ['6/9', '8/13'],
     ['4/6', '5/6', true], ['4/6', '10/11', true], ['1/9', '13/14'],
   ];
   return (
-    <div class="t-shape theme-fangs" role="img" aria-label={`The Twin Fangs: two thin spires joined by bridges${open ? '' : ', locked'}`}>
+    <div class={`t-shape theme-fangs ${moon ? 'moonlit' : ''}`} role="img" aria-label={`The Twin Fangs: two thin spires joined by bridges${open ? '' : ', locked'}`}>
       {open && <div class="t-glow cold" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
         {cells.map(([col, row, bridge], i) => (
@@ -80,9 +82,9 @@ function TwinFangs({ open }: ShapeProps) {
   );
 }
 
-function DrownedBeacon({ open }: ShapeProps) {
+function DrownedBeacon({ open, moon }: ShapeProps) {
   return (
-    <div class="t-shape theme-beacon" role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
+    <div class={`t-shape theme-beacon ${moon ? 'moonlit' : ''}`} role="img" aria-label={`The Drowned Beacon: a lighthouse half under water${open ? '' : ', locked'}`}>
       {open && <div class="t-glow lamp" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(8,24px)', gridTemplateRows: 'repeat(13,28px)' })}>
         <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '4/6', gridRow: '1/2' })} />
@@ -97,10 +99,10 @@ function DrownedBeacon({ open }: ShapeProps) {
   );
 }
 
-function HangingZiggurat({ open }: ShapeProps) {
+function HangingZiggurat({ open, moon }: ShapeProps) {
   const cls = `sil ${open ? 'open-sand' : ''}`;
   return (
-    <div class="t-shape theme-ziggurat" role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
+    <div class={`t-shape theme-ziggurat ${moon ? 'moonlit' : ''}`} role="img" aria-label={`The Hanging Ziggurat: an upside-down pyramid hung from chains${open ? '' : ', locked'}`}>
       {open && <div class="t-glow dusk" />}
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(14,28px)' })}>
         <div class="chain" style={css({ gridColumn: '2/3', gridRow: '1/4' })} />
@@ -117,11 +119,11 @@ function HangingZiggurat({ open }: ShapeProps) {
   );
 }
 
-function StarlessNeedle({ open }: ShapeProps) {
+function StarlessNeedle({ open, moon }: ShapeProps) {
   const cls = `sil ${open ? 'open-glass' : ''}`;
   const isle = `sil isle ${open ? 'open-glass' : ''}`;
   return (
-    <div class="t-shape theme-needle" role="img" aria-label={`The Starless Needle: a needle of black glass with a caged star at its tip${open ? '' : ', locked'}`}>
+    <div class={`t-shape theme-needle ${moon ? 'moonlit' : ''}`} role="img" aria-label={`The Starless Needle: a needle of black glass with a caged star at its tip${open ? '' : ', locked'}`}>
       {open && <div class="t-glow void" />}
       <div class={`needle-star ${open ? 'twinkle' : 'out'}`} />
       <div class="outline t-grid" style={css({ gridTemplateColumns: 'repeat(9,24px)', gridTemplateRows: 'repeat(15,28px)' })}>
@@ -231,6 +233,11 @@ export function TowerSelect() {
   const where = game.run?.towerId ?? hero(game).towerId;
   // The newest tower open to the climber: the way on.
   const newest = [...TOWER_ORDER].reverse().find((id) => towerOpen(game, id));
+  // Once the Blood Moon has risen the screen shows one set of five at a time: the blood towers, unless the
+  // climber stands in the first five after the blood towers were entered (docs/specs/blood-moon.md, B14).
+  const moon = bloodMoon(game);
+  const set = !moon ? 1 : (ui.towersSet ?? (SET_TWO_ORDER.includes(where) || c.towers[SET_TWO_ORDER[0]].best === 0 ? 2 : 1));
+  const shown = set === 2 ? SET_TWO_ORDER : SET_ONE_ORDER;
   // Escape goes back, as it closes the windows; the settings window, when it is open over this screen, closes first.
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && back();
@@ -254,28 +261,34 @@ export function TowerSelect() {
             <div>
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
-            {/* Beating the final boss ends the game for now (the owner's call, round 5): a closing word under the
-                red moon, and everything still there to play. */}
-            {bloodMoon(game) && (
-              <p class="game-done" role="note">
-                <span class="blood-word">{c.name} has finished the game.</span> Thank you for playing: every tower stays open.
-              </p>
-            )}
           </div>
 
-          {finalOpen(game) && <FinalCard />}
+          {/* Once the final boss has fallen, the five towers again under the Blood Moon, and a switch between the sets. */}
+          {moon && (
+            <div class="t-sets" role="tablist">
+              {[
+                [1, 'Towers I–V'],
+                [2, 'Blood Moon VI–X'],
+              ].map(([n, label]) => (
+                <button type="button" role="tab" aria-selected={set === n} class={`btn small ${set === n ? 'on' : ''} ${n === 2 ? 'blood' : ''}`} data-track={`towers-set-${n}`} onClick={() => act(() => (ui.towersSet = n as number))} key={n}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {finalOpen(game) && set === 1 && <FinalCard />}
 
           <div class="t-row">
-            {TOWER_ORDER.map((id) => {
+            {shown.map((id) => {
               const tower = TOWERS[id];
               const progress = hero(game).towers[id];
               const Shape = SHAPES[tower.theme];
-              return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} />;
+              return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} moon={!!tower.moon} />;
             })}
           </div>
 
           <div class="t-plates">
-            {TOWER_ORDER.map((id) => {
+            {shown.map((id) => {
               const tower = TOWERS[id];
               const progress = hero(game).towers[id];
               const count = tower.floors.length;

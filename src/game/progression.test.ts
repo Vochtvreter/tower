@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botGaps } from './bot';
-import { CLASS_SKILLS, GEAR_LINES, SKILLS, SKILL_MAX_RANK, TOWER_ORDER, classSkills } from './data';
+import { CLASS_SKILLS, GEAR_LINES, SKILLS, SKILL_MAX_RANK, SET_ONE_ORDER, classSkills } from './data';
 import type { Journey, SkillSweep, Sweep, TowerLeg } from './progression';
 import {
   CLASS_IDS,
@@ -44,7 +44,7 @@ const smooth = Array(12).fill(1 / 12);
 function fine(minutes: Partial<Record<ClassId, number>> = {}): Journey[] {
   return CLASS_IDS.flatMap((classId) =>
     // Tower n takes 1.7 times as long as the one before, inside the pacing targets.
-    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: TOWER_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.7 ** i * (1 + n / 50), smooth)) })),
+    [1, 2, 3, 4].map((n) => ({ classId, seed: n, checkpoints: [], entries: [], legs: SET_ONE_ORDER.map((t, i) => leg(t, (minutes[classId] ?? 120) * 1.7 ** i * (1 + n / 50), smooth)) })),
   );
 }
 
@@ -93,7 +93,7 @@ describe('the checks catch what they are for', () => {
 
   it('fails a seed that cannot clear', () => {
     const js = fine();
-    js[0].legs[0] = leg(TOWER_ORDER[0], 720, smooth, false);
+    js[0].legs[0] = leg(SET_ONE_ORDER[0], 720, smooth, false);
     js[0].legs.length = 1;
     expect(fails(js).map((f) => f.topic)).toContain('clear');
   });
@@ -101,7 +101,7 @@ describe('the checks catch what they are for', () => {
   it('fails a wall: one floor eating half the climb on a typical seed', () => {
     const js = fine();
     const wall = [...Array(11).fill(0.5 / 11), 0.5];
-    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0] = leg(TOWER_ORDER[0], 100, wall);
+    for (const j of js.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0] = leg(SET_ONE_ORDER[0], 100, wall);
     const found = fails(js).filter((f) => f.topic === 'wall');
     expect(found).toHaveLength(1);
     expect(found[0].classId).toBe(CLASS_IDS[0]);
@@ -110,7 +110,7 @@ describe('the checks catch what they are for', () => {
   it('fails a class that takes far longer than another', () => {
     if (CLASS_IDS.length < 2) return;
     const found = fails(fine({ [CLASS_IDS[1]]: 120 * (RULES.parityFail + 0.2) })).filter((f) => f.topic === 'parity');
-    expect(found.length).toBe(TOWER_ORDER.length);
+    expect(found.length).toBe(SET_ONE_ORDER.length);
     expect(found[0].classId).toBe(CLASS_IDS[1]);
   });
 
@@ -144,7 +144,7 @@ describe('wisdom and luck checks', () => {
   });
 
   it('play none, a sixth, a third and every point in each, the rest in the best of a few shapes', () => {
-    const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
+    const journey = playJourney('knight', journeySeed(0), [SET_ONE_ORDER[0]]);
     const cp = journey.checkpoints[journey.checkpoints.length - 1];
     const sw = sweepBoons(cp, 6);
     for (const b of ['wisdom', 'luck'] as const) {
@@ -166,7 +166,7 @@ describe('progression', () => {
   // The first two towers, which these rules were set on. Towers III to V break the wall rule on main's own
   // tuning (ISSUES.md, "The Knight's Beacon spends 41% of its climb on one floor"); balance.test.ts pins them with wider limits.
   it('every class climbs the first two towers on several seeds with no rule broken', () => {
-    const towers = TOWER_ORDER.slice(0, 2);
+    const towers = SET_ONE_ORDER.slice(0, 2);
     const journeys = CLASS_IDS.flatMap((classId) => [0, 1, 2, 3, 4].map((n) => playJourney(classId, journeySeed(n), towers)));
     const findings = progressionChecks(journeys);
     const broken = findings.filter((f) => f.level === 'fail');
@@ -178,7 +178,7 @@ describe('progression', () => {
 
 describe('split sweeps', () => {
   it('share out the points the climber has spent, so the bot is compared like for like', () => {
-    const journey = playJourney(CLASS_IDS[0], journeySeed(0), [TOWER_ORDER[0]]);
+    const journey = playJourney(CLASS_IDS[0], journeySeed(0), [SET_ONE_ORDER[0]]);
     const cp = journey.checkpoints[0];
     const save = JSON.parse(cp.save);
     const c = save.chars[save.classId];
@@ -249,7 +249,7 @@ describe('skill checks', () => {
   });
 
   it('try one more of everything the climber could spend a skill point on', () => {
-    const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
+    const journey = playJourney('knight', journeySeed(0), [SET_ONE_ORDER[0]]);
     const cp = journey.checkpoints[0];
     const c = JSON.parse(cp.save).chars.knight;
     const sw = sweepSkills(cp, 2);
@@ -266,7 +266,7 @@ describe('skill checks', () => {
   });
 
   it('leave out a skill at its top rank and an alteration already learned', () => {
-    const journey = playJourney('knight', journeySeed(0), [TOWER_ORDER[0]]);
+    const journey = playJourney('knight', journeySeed(0), [SET_ONE_ORDER[0]]);
     const cp = journey.checkpoints[0];
     const save = JSON.parse(cp.save);
     const c = save.chars.knight;
@@ -290,7 +290,7 @@ describe('pacing and gold checks', () => {
   it('warn when nothing new happens for too long, or a floor takes too long to come', () => {
     const quiet = fine();
     for (const j of quiet.filter((j) => j.classId === CLASS_IDS[0])) j.legs[0].quiet = RULES.quietMinutes + 5;
-    expect(found(quiet, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['warn', CLASS_IDS[0], TOWER_ORDER[0]]]);
+    expect(found(quiet, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['warn', CLASS_IDS[0], SET_ONE_ORDER[0]]]);
     const dry = fine();
     for (const j of dry.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].dry = RULES.dryMinutes + 10;
     expect(found(dry, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('wait for a new floor')]);
@@ -299,7 +299,7 @@ describe('pacing and gold checks', () => {
   it('fail when a tower is left with much of the next band already bought, and warn at a long boss farm', () => {
     const ahead = fine();
     for (const j of ahead.filter((j) => j.classId === CLASS_IDS[0])) j.legs[1].ahead = RULES.aheadShare + 0.1;
-    expect(found(ahead, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['fail', CLASS_IDS[0], TOWER_ORDER[1]]]);
+    expect(found(ahead, 'pace').map((f) => [f.level, f.classId, f.towerId])).toEqual([['fail', CLASS_IDS[0], SET_ONE_ORDER[1]]]);
     const farm = fine();
     for (const j of farm.filter((j) => j.classId === CLASS_IDS[0])) j.legs[2].farm = RULES.farmMinutes + 5;
     expect(found(farm, 'pace').map((f) => f.text)).toEqual([expect.stringContaining('boss farm')]);
@@ -329,7 +329,7 @@ describe('pacing and gold checks', () => {
   });
 
   it('measure a real journey consistently', () => {
-    const [leg1] = playJourney(CLASS_IDS[0], journeySeed(0), [TOWER_ORDER[0]]).legs;
+    const [leg1] = playJourney(CLASS_IDS[0], journeySeed(0), [SET_ONE_ORDER[0]]).legs;
     const { start, earned, spent, end } = leg1.gold;
     expect(end).toBe(start + earned - spent);
     expect(spent).toBeGreaterThanOrEqual(0);
@@ -363,9 +363,9 @@ describe('power checks', () => {
 
   it('play a journey that raises its gear with what it gathers', () => {
     const classId = CLASS_IDS[0];
-    const j = playJourney(classId, journeySeed(1), [TOWER_ORDER[0]]);
+    const j = playJourney(classId, journeySeed(1), [SET_ONE_ORDER[0]]);
     expect(j.legs[0].cleared).toBe(true);
-    expect(j.entries.map((e) => [e.towerId, e.floor])).toEqual([[TOWER_ORDER[0], 0]]);
+    expect(j.entries.map((e) => [e.towerId, e.floor])).toEqual([[SET_ONE_ORDER[0], 0]]);
     const ranks = (save: string) => {
       const c = (JSON.parse(save) as Save).chars[classId];
       return GEAR_LINES[classId].reduce((n, l) => n + (c.ranks[l.id] ?? 0), 0);

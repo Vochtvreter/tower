@@ -8,7 +8,7 @@ import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
 import type { Character, Game, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
-import { GEAR_LINES, TOWER_MATS, TOWER_ORDER, xpToNext } from './data';
+import { GEAR_LINES, TOWER_MATS, SET_ONE_ORDER, xpToNext } from './data';
 
 const sum = (p: Points) => POINT_IDS.reduce((n, s) => n + p[s], 0);
 
@@ -146,11 +146,11 @@ describe('point search', () => {
 
   it('looks for experience and gold in every tower unlocked, and deeper in the newest', () => {
     const g = atGate(1);
-    expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[0]]);
-    expect(meditationTowers(g, 'gold')).toEqual([TOWER_ORDER[0]]);
-    hero(g).towers[TOWER_ORDER[0]].cleared = true;
-    expect(meditationTowers(g, 'depth')).toEqual([TOWER_ORDER[1]]);
-    expect(meditationTowers(g, 'xp')).toEqual(TOWER_ORDER.slice(0, 2));
+    expect(meditationTowers(g, 'depth')).toEqual([SET_ONE_ORDER[0]]);
+    expect(meditationTowers(g, 'gold')).toEqual([SET_ONE_ORDER[0]]);
+    hero(g).towers[SET_ONE_ORDER[0]].cleared = true;
+    expect(meditationTowers(g, 'depth')).toEqual([SET_ONE_ORDER[1]]);
+    expect(meditationTowers(g, 'xp')).toEqual(SET_ONE_ORDER.slice(0, 2));
   });
 
   it('says why each build is played', () => {

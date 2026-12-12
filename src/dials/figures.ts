@@ -30,6 +30,7 @@ import {
   GOLD_ROLL_MIN,
   GOLD_ROLL_SPAN,
   LEVEL_CAP,
+  MOON_LEVEL_CAP,
   MAT_NAME,
   PERKS,
   PERK_BRANCHES,
@@ -66,7 +67,7 @@ const round = Math.round;
 function levels(): Figure {
   const rows: (string | number)[][] = [];
   let total = 0;
-  for (let lv = 1; lv < LEVEL_CAP; lv++) {
+  for (let lv = 1; lv < Math.max(LEVEL_CAP, MOON_LEVEL_CAP); lv++) {
     const next = xpToNext(lv);
     total += next;
     rows.push([`${lv} → ${lv + 1}`, next, total]);

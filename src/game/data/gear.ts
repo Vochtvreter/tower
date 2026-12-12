@@ -31,21 +31,24 @@ export interface PieceDef {
   icon: string;
 }
 
+/** The names of a piece's tiers past Ascended: one for each tower of the Blood Moon whose boss raises it. */
+export const MOON_TIERS = ['Moonlit', 'Thorned', 'Tidewrought', 'Sun-eaten', 'Moonsworn'];
+
 /** Roman numerals for towers and their bands of ranks. */
-export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
+export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /**
  * How big gear is at the top of each tower's band (index 0 is the first
  * tower's), before the class's `BAND_SIZE`. Speed, crit and the lines that
  * strengthen skills multiply everything else, so they grow on the gentler
  * scale.
  */
-export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
+export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7, 30, 55, 100, 185, 340];
 /**
  * Every soft band ends `BAND_GROWTH_MIN_SOFT` times the one before: at [1, 1.25, 1.55, 1.9, 2.3] the late bands
  * grew 1.21x and a late soft rank changed no climb at all (Sigil and Wards, playtest round 3, B2). A late rank
  * is now about 40% bigger; growing them faster still (1.3x a band) took 11% off the Spellwright's Needle.
  */
-export const TIER_SCALE_SOFT = [1, 1.25, 1.6, 2.05, 2.6];
+export const TIER_SCALE_SOFT = [1, 1.25, 1.6, 2.05, 2.6, 6, 7.6, 9.6, 12.2, 15.4];
 export const BAND_GROWTH_MIN_SOFT = 1.25;
 
 /** What a material is for. Every tower has one material for each. */
@@ -69,12 +72,32 @@ export const TOWER_MATS: Record<string, Record<MatKind, string>> = {
   needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember' },
 };
 
+/**
+ * Every material's twin under the Blood Moon (docs/specs/blood-moon.md, B10): in a blood tower a monster drops the
+ * twin of what it drops in a pale one, so each blood tower's band is paid in its own materials, as in the first set.
+ */
+export const TWINS: Record<string, string> = {
+  iron: 'bloodiron', hide: 'nighthide', gel: 'clotgel', wick: 'redwick', lantern: 'moonlantern', glyph: 'weepglyph',
+  fang: 'thornfang', granite: 'veingranite', sinew: 'blacksinew', heartstone: 'bloodheart', broodsilk: 'eggsilk',
+  pearl: 'redpearl', shell: 'barnacle', stormgel: 'tidegel', locket: 'moonlocket', lens: 'eyelens',
+  scarab: 'redgold', linen: 'stainlinen', sunstone: 'eclipsestone', sundisc: 'blackdisc', crown: 'burntcrown',
+  glass: 'redglass', stariron: 'moonsteel', voidsilk: 'bloodsilk', fallenstar: 'bloodstar', ember: 'moonember',
+};
+for (const [blood, pale] of [['bloodspire', 'crooked'], ['bloodfangs', 'fangs'], ['bloodbeacon', 'beacon'], ['bloodziggurat', 'ziggurat'], ['bloodneedle', 'needle']] as const) {
+  TOWER_MATS[blood] = Object.fromEntries(Object.entries(TOWER_MATS[pale]).map(([kind, mat]) => [kind, TWINS[mat]])) as Record<MatKind, string>;
+}
+
 export const MAT_NAME: Record<string, string> = {
   iron: 'Iron', hide: 'Hide', gel: 'Gloom Gel', wick: 'Ghost Wick', lantern: 'Wraith Lantern', glyph: 'Bell Glyph',
   fang: 'Fang', granite: 'Granite Chip', sinew: 'Sinew', heartstone: 'Heartstone', broodsilk: 'Brood Silk',
   pearl: 'Pearl', shell: 'Shell', stormgel: 'Storm Gel', locket: 'Drowned Locket', lens: 'Beacon Lens',
   scarab: 'Scarab Gold', linen: 'Grave Linen', sunstone: 'Sunstone', sundisc: 'Sun Disc', crown: 'Crown Shard',
   glass: 'Black Glass', stariron: 'Star Iron', voidsilk: 'Void Silk', fallenstar: 'Fallen Star', ember: 'Corona Ember',
+  bloodiron: 'Blood Iron', nighthide: 'Night Hide', clotgel: 'Clot Gel', redwick: 'Red Wick', moonlantern: 'Moon Lantern', weepglyph: 'Weeping Glyph',
+  thornfang: 'Thorn Fang', veingranite: 'Veined Granite', blacksinew: 'Black Sinew', bloodheart: 'Bloodheart', eggsilk: 'Egg-sac Silk',
+  redpearl: 'Red Pearl', barnacle: 'Barnacle', tidegel: 'Tide Gel', moonlocket: 'Moonlit Locket', eyelens: 'Beacon Eye',
+  redgold: 'Red Gold', stainlinen: 'Stained Linen', eclipsestone: 'Eclipse Stone', blackdisc: 'Black Disc', burntcrown: 'Burnt Crown',
+  redglass: 'Red Glass', moonsteel: 'Moonsteel', bloodsilk: 'Blood Silk', bloodstar: 'Blood Star', moonember: 'Moon Ember',
 };
 
 /** What every monster drops: its common, and its rare if it has one. A boss always drops its own. */
@@ -150,7 +173,7 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
  * ranks: with five, a band was bought up well before its tower's top and
  * the Ziggurat and the Needle went an hour with nothing new.
  */
-export const BAND_RANKS: number[] = [5, 5, 6, 8, 10];
+export const BAND_RANKS: number[] = [5, 5, 6, 8, 10, 10, 10, 12, 14, 16];
 /** A band's last rank costs this many times its first, however many ranks it has. */
 export let BAND_RISE = 1.81;
 /** The ranks past the last band come in stretches of this many, each ending in a capstone, and are priced as a band this long that keeps rising. */
@@ -182,8 +205,8 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   // Round 3 (B2): her Fangs band was 2.3, so it ended 1.70x her Spire band and its ranks were smaller than the
   // Spire's; both classes' Fangs bands now end about twice their Spire's (the Knight's Beacon band follows for
   // `BAND_GROWTH_MIN`), and her Needle band is smaller for her bigger soft lines and ranks.
-  knight: [2.73, 3.5, 2.66, 2.5, 2.85],
-  spellwright: [2.5, 2.65, 3.7, 2.88, 3.6],
+  knight: [2.73, 3.5, 2.66, 2.5, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
+  spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -196,8 +219,10 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * gold there).
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6],
-  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6],
+  // The Blood Moon's bands (VI to X): sized with scripts/blood.cjs so that each runs short somewhere in its tower
+  // (the Knight ran out in the Blood Ziggurat, the Spellwright in the Beacon), one seed each (blood-moon.md, B12).
+  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 12e6, 26e6, 55e6, 110e6, 240e6],
+  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 12e6, 26e6, 55e6, 120e6, 260e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
@@ -218,7 +243,14 @@ export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
     shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 235, glass: 336, voidsilk: 258, stariron: 340,
   },
 };
-/** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
+/** A first guess for the twins until the bot measures the blood towers: a third more than the pale material (each blood tower is longer). */
+export const TWIN_YIELD = 1.3;
+for (const yields of Object.values(MAT_YIELD)) for (const [pale, n] of Object.entries({ ...yields })) yields[TWINS[pale]] ??= Math.round(n * TWIN_YIELD);
+/**
+ * Ranks past the last band of a set (the Needle's, and the Blood Needle's), each this much bigger than the one
+ * before, paid in that tower's materials. The first set's stretch stays where it was: the Blood Moon's bands come
+ * after it (docs/specs/blood-moon.md, B11), so a rank a climber owns keeps its size.
+ */
 export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
 /**

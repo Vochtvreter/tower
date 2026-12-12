@@ -102,8 +102,10 @@ export function pointShareOf(classId: ClassId, stat: StatId): number {
 }
 /** How much more each level's growth is than the last: level n has given (n - 1) x (1 + this x (n - 1)) times the class's `growth`. */
 export let GROWTH_CURVE = 0.006;
-/** No climber passes this level in these towers; experience past it is kept for other uses. */
+/** No climber passes this level in the first five towers; experience past it is kept for other uses. */
 export let LEVEL_CAP = 35;
+/** The cap once the Blood Moon has risen (docs/specs/blood-moon.md, B19): the blood towers have levels in them again. */
+export let MOON_LEVEL_CAP = 60;
 
 /*
  * Wisdom and luck (docs/wisdom-luck.md): points that do not fight. Wisdom
@@ -295,6 +297,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   POINT_SHARE: { family: 'levels', get: () => POINT_SHARE, set: (v) => (POINT_SHARE = v) },
   GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
   LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
+  MOON_LEVEL_CAP: { family: 'levels', get: () => MOON_LEVEL_CAP, set: (v) => (MOON_LEVEL_CAP = v) },
   WISDOM_MAX: { family: 'levels', get: () => WISDOM_MAX, set: (v) => (WISDOM_MAX = v) },
   WISDOM_KNEE: { family: 'levels', get: () => WISDOM_KNEE, set: (v) => (WISDOM_KNEE = v) },
   LUCK_MAX: { family: 'levels', get: () => LUCK_MAX, set: (v) => (LUCK_MAX = v) },

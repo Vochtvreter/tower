@@ -852,13 +852,35 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   health is drawn the same way wherever it shows (`.boss-bar`: the fight's
   plate, the result card, the Towers screen's card).
 - The Blood Moon begins when the final boss falls, and `bloodMoon(g)`
-  (`run.ts`, passed on by `sim.ts`) is the one place that says so: whatever
-  the Blood Moon brings opens on it, never on the summit's record read
-  directly. Nothing is reset by it (the owner's call). The page's root has
-  `.blood-moon` from then on (a red moon and a red sky on the maps). Beating
-  the final boss ends the game for now (the owner's call, round 5): the
-  Blood Moon's Continue goes to the Towers screen, which says the climber
-  has finished the game; everything stays playable.
+  (`run.ts`, passed on by `sim.ts`, asking `moonRisen(c)` in
+  `character.ts`) is the one place that says so: whatever the Blood Moon
+  brings opens on it, never on the summit's record read directly. Nothing
+  is reset by it (the owner's call). The page's root has `.blood-moon` from
+  then on (a red moon and a red sky on the maps). It opens set two
+  (`docs/specs/blood-moon.md`): five blood towers, VI to X (`SET_TWO` in
+  `data/towers.ts`, made from the pale towers by `bloodTower`, with
+  `moon.pale` naming the pale one), so `TOWER_ORDER` is both sets and
+  `SET_ONE_ORDER` / `SET_TWO_ORDER` each set; code that means the first
+  five (the balance report, the Hunt, the final boss) says
+  `SET_ONE_ORDER`, and "the last tower of the first set" is
+  `SUMMIT.requires`. The Blood Spire requires the summit. A blood tower
+  wears its pale tower's theme with `.moonlit` (its scenery painted
+  stained red by `installMoonScenery` the first time the moon is seen), its
+  pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
+  and every monster in it is moon-touched (`Enemy.moon`: drawn half red with
+  a dark red outline, and the Hunt's perks count against it, `perkVs`; no
+  trophies, and no hunts there). Its monsters drop the twins of what they
+  drop in the pale tower (`TWINS`, `dropsOf`), which pay its band. The
+  gear ladder is bands I to V, the Ascended stretch, then bands VI to X and
+  a last stretch (`bandStart`, `bandTop`, `bandEnd`, `pastBand` in
+  `gear.ts`, worked out once per tuning); a rank keeps its number and size
+  in old saves. Under the moon a line in the Ascended stretch steps
+  straight into band VI (`rankAfter`): finishing the stretch took hundreds
+  of the Needle's materials a rank. The level cap is `MOON_LEVEL_CAP`
+  under the moon (`levelCap(c)`; `LEVEL_CAP` before it). The Towers screen
+  shows one set at a time with a switch (`ui.towersSet`).
+  `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
+  the win, `--from` it).
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted

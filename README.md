@@ -312,6 +312,15 @@ you shop.
   Rules are part of the simulation, so forecasts count them: the forecast in
   the Upgrades window shows what a change does in the tower ahead. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
+- **The Blood Moon.** Beating the final boss raises the Blood Moon, and
+  nothing is taken back. Five blood towers (VI to X) open one after another:
+  the Blood Spire, Fangs, Beacon, Ziggurat and Needle, the first five again
+  deeper, under red light, with their rules and their monsters, every one
+  moon-touched (drawn red; the Hunt's perks count against them all). Their
+  monsters drop red twins of the pale towers' materials, which buy five more
+  bands of gear ranks and tiers, and the level cap rises to 60. The Towers
+  screen switches between the two sets. Each blood tower plays its pale
+  tower's tune a step lower.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
   square for each climb at how far it got, gold for a new best, an amber line

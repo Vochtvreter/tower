@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -15,8 +15,8 @@ import type {
 } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
-import { newCharacter, newRift, riftSeed, unspentPoints } from './character';
-import { bandTop, maxRank } from './gear';
+import { newCharacter, newRift, riftSeed, unspentPoints, levelCap } from './character';
+import { bandStart, maxRank } from './gear';
 import { GOLD, trophyOf } from './rift';
 
 /**
@@ -175,10 +175,15 @@ function repairTowers(raw: unknown): Record<string, TowerProgress> {
 function repairProgress(c: Character) {
   c.gold = typeof c.gold === 'number' && Number.isFinite(c.gold) && c.gold > 0 ? c.gold : 0;
   c.towers = repairTowers(c.towers);
+  // The level cap rises with the Blood Moon: a climber past the cap it has now comes back to it.
+  if (c.level > levelCap(c)) {
+    c.level = levelCap(c);
+    if (unspentPoints(c) < 0) for (const p of POINT_IDS) c.points[p] = 0;
+  }
   // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
   // Nor at a tower that is not open to it.
-  const at = TOWER_ORDER.indexOf(c.towerId);
-  if (at < 0 || (at > 0 && !c.towers[TOWER_ORDER[at - 1]].cleared)) c.towerId = TOWER_ORDER[0];
+  const need = TOWER_ORDER.includes(c.towerId) ? TOWERS[c.towerId].requires : '';
+  if (need === '' || (need && !c.towers[need]?.cleared)) c.towerId = TOWER_ORDER[0];
   // The hunt is chosen tower by tower, and only in towers the climber has cleared.
   const hunt = Object.fromEntries(TOWER_ORDER.filter((id) => isObject(c.hunt) && c.hunt[id] === true && c.towers[id].cleared).map((id) => [id, true]));
   if (Object.keys(hunt).length) c.hunt = hunt;
@@ -196,7 +201,7 @@ function earned(c: Character, mine: ClimbRecord[]): { top: number; far: number }
   TOWER_ORDER.forEach((t, i) => {
     const mats = TOWER_MATS[t];
     // Entered: it carries something that drops there, climbed there, or bought a rank of the tower's band (which opens with the tower).
-    if (Object.values(mats).some((m) => (c.mats[m] ?? 0) > 0) || mine.some((r) => r.towerId === t) || Object.values(c.ranks).some((r) => r > bandTop(i))) far = i;
+    if (Object.values(mats).some((m) => (c.mats[m] ?? 0) > 0) || mine.some((r) => r.towerId === t) || Object.values(c.ranks).some((r) => r > bandStart(i + 1))) far = i;
     // Cleared: it carries the boss's drop, a climb of its own cleared it, or a piece wears the tier that drop buys.
     if ((c.mats[mats.boss] ?? 0) > 0 || mine.some((r) => r.towerId === t && r.outcome === 'cleared') || PIECES.some((p) => c.tiers[p] > i)) top = i;
   });
@@ -320,7 +325,7 @@ export function migrateSave(raw: unknown): Save | null {
   }
   save.chars = chars as Record<ClassId, Character>;
   for (const c of Object.values(save.chars)) {
-    c.level = Math.min(LEVEL_CAP, c.level);
+    c.level = Math.min(Math.max(LEVEL_CAP, MOON_LEVEL_CAP), c.level);
     // More points than the level gives (a broken save) go back to be placed again.
     if (unspentPoints(c) < 0) for (const p of POINT_IDS) c.points[p] = 0;
     c.skills = tidySkills(c.classId, Array.isArray(c.skills) ? c.skills : []);

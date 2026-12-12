@@ -53,6 +53,8 @@ import {
   TOP_EASE_FLOORS,
   TOWER_MATS,
   TOWER_ORDER,
+  SET_ONE_ORDER,
+  SUMMIT,
   TOWER_TUNE,
   TOWERS,
   TWIN_FANGS,
@@ -72,6 +74,7 @@ import {
   bandOwned,
   bandRanks,
   bandTop,
+  pastBand,
   bandsOpen,
   buyRank,
   canPay,
@@ -701,7 +704,10 @@ describe('gear', () => {
     // The last rank of every band, then every `ASCEND_BAND`th rank past the last band.
     const top = bandTop(TOWER_ORDER.length);
     const tops = new Set(TOWER_ORDER.map((_, i) => bandTop(i + 1)));
-    for (let rank = 1; rank <= maxRank(); rank++) expect(isCapstone(rank), `rank ${rank}`).toBe(rank <= top ? tops.has(rank) : (rank - top) % ASCEND_BAND === 0);
+    // The ranks past the first set's last band (before the Blood Moon's bands) and past the very last band alike.
+    for (let rank = 1; rank <= maxRank(); rank++) expect(isCapstone(rank), `rank ${rank}`).toBe(pastBand(rank) ? (rank - bandTop(bandOf(rank))) % ASCEND_BAND === 0 : tops.has(rank));
+    expect(pastBand(bandTop(SET_ONE_ORDER.length) + 1)).toBe(true);
+    expect(pastBand(top)).toBe(false);
     for (let rank = 1; rank <= maxRank(); rank++) {
       const { from, to } = stretchOf(rank);
       expect(rank > from && rank <= to, `rank ${rank}`).toBe(true);
@@ -711,8 +717,9 @@ describe('gear', () => {
     expect(rankCost('knight', edge, bandTop(1))).toMatchObject({ rare: 'lantern', rares: CAP_RARES });
     expect(rankCost('knight', edge, bandTop(1) - 1).rares).toBe(0);
     expect(rankCost('knight', edge, bandTop(2)).rare).toBe(TOWER_MATS.fangs.rare);
-    // Past the last band, every `ASCEND_BAND`th rank takes the last tower's rare.
-    expect(rankCost('knight', edge, maxRank())).toMatchObject({ rare: TOWER_MATS.needle.rare, rares: CAP_RARES });
+    // Past the last band of a set, every `ASCEND_BAND`th rank takes that tower's rare.
+    expect(rankCost('knight', edge, bandTop(SET_ONE_ORDER.length) + ASCEND_RANKS)).toMatchObject({ rare: TOWER_MATS.needle.rare, rares: CAP_RARES });
+    expect(rankCost('knight', edge, maxRank())).toMatchObject({ rare: TOWER_MATS.bloodneedle.rare, rares: CAP_RARES });
 
     const g = atGate();
     const c = hero(g);
@@ -1149,7 +1156,8 @@ describe('towers', () => {
     for (let i = 1; i < TOWER_ORDER.length; i++) {
       const tower = TOWERS[TOWER_ORDER[i]];
       const before = TOWERS[TOWER_ORDER[i - 1]];
-      expect(tower.requires).toBe(before.id);
+      // The Blood Moon's first tower opens when the final boss on the summit falls (blood-moon.md, B2).
+      expect(tower.requires).toBe(i === SET_ONE_ORDER.length ? SUMMIT.id : before.id);
       expect(floorDepth(tower, 1)).toBeGreaterThan(floorDepth(before, 1));
       // The first three overlap; the last two start where the one before ended, and their softer hits do the easing.
       expect(floorDepth(tower, 1)).toBeLessThanOrEqual(floorDepth(before, before.floors.length) + 2);

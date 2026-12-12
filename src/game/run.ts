@@ -54,7 +54,7 @@ import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
 import { ranked, skillNumbers, uses, wardGrowth } from './skills';
-import { boonOf, hero } from './character';
+import { boonOf, hero, moonRisen } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
@@ -157,7 +157,7 @@ export function finalOpen(g: Game): boolean {
  * place that says so: what the Blood Moon brings (its towers, the Pentagram) opens on this.
  */
 export function bloodMoon(g: Game): boolean {
-  return hero(g).towers[SUMMIT.id]?.cleared === true;
+  return moonRisen(hero(g));
 }
 
 /** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
@@ -216,7 +216,7 @@ export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: n
   const own = TOWER_TUNE[towerId] ?? NO_TUNE;
   const at = TOWER_ORDER.indexOf(towerId);
   if (at < 0) return { xp: own.xp, gold: own.gold, behind: false };
-  const later = TOWER_ORDER.slice(at + 1).filter((t, i) => (c.towers[t]?.best ?? 0) > 0 || (i === 0 && !!c.towers[towerId]?.cleared));
+  const later = TOWER_ORDER.slice(at + 1).filter((t, i) => (c.towers[t]?.best ?? 0) > 0 || (i === 0 && TOWERS[t].requires === towerId && !!c.towers[towerId]?.cleared));
   if (!later.length) return { xp: own.xp, gold: own.gold, behind: false };
   const low = (k: 'xp' | 'gold') => Math.min(own[k], ...later.map((t) => (TOWER_TUNE[t] ?? NO_TUNE)[k])) * BEHIND_PAY;
   return { xp: low('xp'), gold: low('gold'), behind: true };
@@ -244,6 +244,7 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const named = elite ? `Elite ${def.name}` : def.name;
   return {
     ...(tainted ? { tainted } : {}),
+    ...(TOWERS[g.run?.towerId ?? '']?.moon ? { moon: true } : {}),
     ...(as ? { final: true, phase: 1 } : {}),
     type,
     name: tainted && !as ? `Tainted ${named.replace(/^The /, '')}` : named,
@@ -369,6 +370,8 @@ export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
 export function huntProblem(g: Game, towerId: string): string | null {
   const tower = TOWERS[towerId];
   if (!tower || !TOWER_ORDER.includes(towerId)) return 'There is nothing to hunt here.';
+  // Under the Blood Moon every monster is moon-touched already (blood-moon.md, Q4).
+  if (tower.moon) return "Every monster here is moon-touched already: the Hunt's perks count against them all.";
   return hero(g).towers[towerId]?.cleared ? null : `Clear ${tower.name} first: the tainted only come up through a tower whose boss has fallen.`;
 }
 

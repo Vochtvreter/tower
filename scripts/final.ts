@@ -3,7 +3,7 @@
 // against the boss as it is, fully geared, with the Hunt's whole tree, and
 // with each keystone left out (docs/specs/final-boss.md, F16).
 import { applyTuning, type Tuning } from '../src/game/tuning';
-import { GEAR_LINES, PERKS, PERK_IDS, SUMMIT, TOWER_ORDER } from '../src/game/data';
+import { GEAR_LINES, PERKS, PERK_IDS, SUMMIT, SET_ONE_ORDER } from '../src/game/data';
 import { simulate } from '../src/game/forecast';
 import { chooseClass, hero, maxRank, newGame, tiersOf } from '../src/game/sim';
 import { autohunt, autoplay } from '../src/game/bot';
@@ -30,8 +30,8 @@ export function finalReport(set: Tuning, classId: ClassId, seeds: number, attemp
   for (let s = 1; s <= seeds; s++) {
     const g = newGame(s * SEED_STEP);
     chooseClass(g, classId);
-    for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
-    if (!hero(g).towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared) return `${classId}: seed ${s} did not clear the towers`;
+    for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
+    if (!hero(g).towers[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]].cleared) return `${classId}: seed ${s} did not clear the towers`;
     level += hero(g).level / seeds;
     note('as the Needle falls, no perks', g.save);
     // Fully geared: every piece at its last tier and every line at its last rank.
@@ -76,7 +76,7 @@ export function ladderReport(set: Tuning, classId: ClassId, seeds: number, attem
   for (let s = 1; s <= seeds; s++) {
     const g = newGame(s * SEED_STEP);
     chooseClass(g, classId);
-    for (const id of TOWER_ORDER) autoplay(g, GIVE_UP, id);
+    for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
     autohunt(g, hours * 3600, false);
     for (let k = 0; k <= keys.length; k++) {
       const save = copy(g.save);
