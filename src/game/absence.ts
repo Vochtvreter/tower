@@ -9,7 +9,7 @@
 import { TOWERS } from './data';
 import type { Game } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, totalRooms, towerOpen } from './sim';
+import { dropsOf, earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -29,6 +29,8 @@ export interface AbsencePay {
   mats: Record<string, number>;
   /** Trophies of the Hunt, when the climber was hunting: the sample's hunts paid by the same rule as the rest. */
   trophies: Record<string, number>;
+  /** Stones for the Pentagram found in a blood tower (`stonesAway`). */
+  stones?: number;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;
   /** The new best floor its climbs reached, if they beat the old one. */
@@ -141,12 +143,17 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
+  let killed = 0;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
+    killed += k;
     const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0, towerId);
     const m = dropsOf(towerId, type)[1];
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
+  // In a blood tower the kills find stones for the Pentagram, as live kills do.
+  const stones = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  if (stones > 0) pay.stones = stones;
   return pay;
 }
 

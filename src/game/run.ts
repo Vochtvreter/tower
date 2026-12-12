@@ -67,6 +67,7 @@ import { boonOf, hero, moonRisen } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
+import { givePenta } from './pentagram';
 import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
@@ -483,6 +484,8 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.
     noteCleared(g.save, towerId, hero(g).classId);
+    // The win raises the Blood Moon, and it brings the Pentagram.
+    givePenta(hero(g), g.save.seed);
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;
@@ -718,6 +721,8 @@ export function enterRoom(g: Game, run: Run) {
 }
 
 export function roomCleared(g: Game, run: Run, heal: boolean) {
+  // The Bloodstone's debt is forgiven once the room is won.
+  run.bleed = undefined;
   const tower = TOWERS[run.towerId];
   const floor = tower.floors[run.floor];
   if (heal) {

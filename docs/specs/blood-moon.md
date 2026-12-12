@@ -112,9 +112,33 @@ by the red moon, climbed by the same climber with everything it has.
 
 ### Later steps, each its own pull request
 
-- **B16 (Later)** The Pentagram, its stones, dust and the demons' pacts,
-  as the design page has them. Owner, 2026-12-10: the five pact demons are
-  pieces of the Unsealed.
+- **B16** The Pentagram, its stones and dust, as the design page has them
+  (built; the demons' pacts are B20). The win gives the board: ten places
+  (five points, each for its own large stone, and five crossings for any
+  small one), twenty lines, ten tier I stones with four shards each in five
+  colours (one in 25 prismatic, matching any). A line lights where the two
+  shards on it match; the shards turn by themselves to light the most. A
+  stone burns at 40%, and 15% more for every lit line it meets. Large
+  stones: Hourstone (fury builds 6% a tier slower, at most 60%), Pyrestone
+  (a fallen enemy bursts for 4% a tier of its health onto the others in
+  its room, its pack and those still to come; it never kills), Bloodstone (8% a tier of every blow
+  taken bleeds out over 4 s, forgiven when the room is cleared; at most
+  60%), Soulstone (every elite or boss slain this climb makes blows 0.5% a
+  tier harder and blows taken as much softer), Gravestone (an enemy under
+  2% a tier of its health falls, a boss under half that, never the final
+  boss). Small stones: 2% a tier of health, armor, power or speed, or 1
+  crit a tier. Stones drop in the blood towers at the tower's tier (I in
+  VI to V in X): 1 in 20 kills, four times that from elites, every boss;
+  40% are large. The pouch holds 60; past that a find is ground. Dust:
+  grinding gives 2, 4, 8, 16, 32 by tier (the junk box, Grind all, and
+  undo while the dust is unspent); a recut (one shard's colour anew) costs
+  twice a stone's grind, a graft (a pouch stone takes a place and keeps the
+  shards of the stone there, which is used up) three times, a transmute
+  (another kind of its size) three times. Every number is a dial (family
+  `moon`). Time away finds stones from the kills it pays (`stonesAway`).
+- **B20 (Later)** The demons' pacts and soul power, as the design page has
+  them. Owner, 2026-12-10: the five pact demons are pieces of the
+  Unsealed.
 - **B17 (Later)** The Demon Hunter (see Q2).
 - **B18 (Later)** Moonlight in the rooms: the shaft through the window,
   its pool on the floor and the red rim on every figure standing in it.
@@ -153,6 +177,15 @@ by the red moon, climbed by the same climber with everything it has.
   (`moonStain`) the first time the moon is seen; `moon` tone and
   `MOON_EDGE` in `render/`; the set switch on the Towers screen
   (`ui.towersSet`); `moon-<theme>` tunes (`moonTune`).
+- The Pentagram: numbers in `data/pentagram.ts`, every rule in
+  `pentagram.ts` (`newPenta`, `givePenta` at the win and for saves past
+  it, `settle`, `burnAt`, `stonePowers`, `dropStone`, `stonesAway`, the
+  dust actions, `repairPenta`, `botPenta`). It is the climber's own
+  (`c.penta`, with its own luck). The small stones are in `heroStats`
+  (the board's `rev` is one of its inputs); the large ones act in
+  `combat.ts` (`heroDeals`, `enemyHits`, `enemyDies`, `tickBleed`) and
+  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`; the store's
+  `penta*` actions note each change (`notePenta`).
 
 ## Checks
 
@@ -224,3 +257,11 @@ another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
   reach the pack; no floating numbers over the members behind (their bars
   show it). The Blood Spire and Fangs hit softer for it. Next: moon moves
   (B8).
+- 2026-12-12: the Pentagram (B16) built: board, stones, drops (live and
+  away), dust, the stones' powers (the Pyrestone burns the pack too, the
+  Soulstone counts in every blow, area ones included), its Upgrades page,
+  the bot's use, tests (`pentagram.test.ts`). Blood towers' health up a
+  fifth for it: with packs and stones, seed 1, the Knight takes 12.1 / 8.3 /
+  4.9 / 7.7 / 4.2 = 37.2 hours and the Spellwright 15.3 / 6.8 / 2.7 / 4.9 /
+  8.9 = 38.6. Next: the pacts (B20), moonlight (B18), then pacing on
+  more seeds once everything is in (the shape still falls, `ISSUES.md`).

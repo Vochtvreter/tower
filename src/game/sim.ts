@@ -12,11 +12,12 @@ import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, sweep, stepPack, tickEnemy, tickPoison } from './combat';
+import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
 export * from './rift';
+export * from './pentagram';
 export * from './perks';
 export * from './stats';
 export * from './skills';
@@ -139,6 +140,8 @@ export function step(g: Game, dt: number) {
     if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
+    if (run.hp <= 0) return;
+    tickBleed(g, run, stats, dt);
     if (run.hp <= 0) return;
   }
   if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);

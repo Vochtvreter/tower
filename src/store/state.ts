@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -52,6 +52,9 @@ export interface UpgradesView {
   skill: string;
   /** The perk the Hunt page describes. */
   perk: string;
+  /** The Pentagram page: the place picked on the board, and the stone picked in the pouch (null for none). */
+  place: number;
+  stone: number | null;
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
@@ -116,6 +119,8 @@ export interface AwayNotice {
   mats: [string, number][];
   /** Trophies of the Hunt brought home, most first. */
   trophies: [string, number][];
+  /** Stones for the Pentagram found in a blood tower. */
+  stones?: number;
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;
