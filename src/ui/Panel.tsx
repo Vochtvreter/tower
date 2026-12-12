@@ -10,7 +10,7 @@ import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
 import { BONUS_STATS } from '../game/types';
 import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
-import { Bar, fmt } from './common';
+import { Bar, compact, fmt } from './common';
 import { Keep } from './Hold';
 import { BuildBar, paceWait } from './ForecastView';
 import { ProgressView } from './Progress';
@@ -84,9 +84,9 @@ function StatChips() {
   const stats = heroStatsNow();
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
-    health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
+    health: `${fmt(stats.maxHp)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats.armor),
-    power: `Each hit deals about ${Math.round(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    power: `Each hit deals about ${fmt(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: `${statText('crit', stats.crit)} of hits deal double damage. Raise it with your gear.`,
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
@@ -99,7 +99,7 @@ function StatChips() {
       {BONUS_STATS.map((stat) => (
         <div class={`chip ${weighed(stat) > 0 ? 'heavy' : weighed(stat) < 0 ? 'light' : ''}`} key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, weighed(stat) ? `${detail[stat]} ${TOWER_RULES.weighing.name}: it counts ${Math.round(WEIGH * 100)}% ${weighed(stat) > 0 ? 'more' : 'less'} here (the line under it).` : detail[stat])}>
           <Sprite name={stat} size={20} />
-          <b>{statText(stat, values[stat])}</b>
+          <b>{chipText(stat, values[stat])}</b>
           <span>{STAT_INFO[stat].name}</span>
         </div>
       ))}
@@ -110,6 +110,14 @@ function StatChips() {
 /* ------------------------------------------------------------------ */
 /* What the stat chips say                                             */
 /* ------------------------------------------------------------------ */
+
+/**
+ * A stat as its chip shows it: from six figures on, to three (442k, 1.2M), or it runs into the next chip (Blood Moon
+ * round 1: "44250" for 442,502); the tip has it whole.
+ */
+function chipText(stat: BonusStat, value: number): string {
+  return value >= 100000 ? compact(value) : statText(stat, value);
+}
 
 /** What armor does against small, usual and big hits, in numbers. */
 function armorText(armor: number): string {
