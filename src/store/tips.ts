@@ -99,7 +99,9 @@ export function tipHandlers(show: (el: Element) => void) {
   };
   const tap = (e: PointerEvent) => {
     const el = e.currentTarget as Element;
-    if (e.pointerType !== 'touch' || el.tagName === 'BUTTON') return;
+    // A button's tap does its job, so it opens no tip; one that cannot (`aria-disabled`) has nothing else to do, so its
+    // tip is what a tap means (playtest Blood Moon round 2: Graft and Transmute explained nothing on a phone).
+    if (e.pointerType !== 'touch' || (el.tagName === 'BUTTON' && el.getAttribute('aria-disabled') !== 'true')) return;
     if (touchedTip === el && ui.tip) {
       touchedTip = null;
       hideTip();
@@ -114,7 +116,12 @@ export function tipHandlers(show: (el: Element) => void) {
       }, TOUCH_TIP_MS);
     }
   };
-  return { onMouseEnter: open, onFocus: open, onMouseLeave: leave, onBlur: hideTip, onPointerDown: tap };
+  // Only the element whose tip is open closes it on losing focus: a tap moves the focus after it has opened its own tip,
+  // and the button it leaves closed that one (playtest Blood Moon round 2: no tip opened on a phone after a tab's tap).
+  const blur = (e: Event) => {
+    if (anchor === e.currentTarget) hideTip();
+  };
+  return { onMouseEnter: open, onFocus: open, onMouseLeave: leave, onBlur: blur, onPointerDown: tap };
 }
 
 /**
@@ -143,7 +150,8 @@ export function watchTouches() {
   document.addEventListener(
     'click',
     (e) => {
-      if (ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]')) hideTip();
+      // A button that cannot act (`aria-disabled`) keeps the tip its tap opened.
+      if (ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]:not([aria-disabled="true"])')) hideTip();
     },
     true,
   );

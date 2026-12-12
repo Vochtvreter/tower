@@ -232,6 +232,9 @@ export function SettingsWindow() {
             Close
           </button>
         </header>
+        {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
+            round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
+        {newClassWaiting(game.save) && <Climber />}
         <Choice
           id="sound"
           title="Sound effects"
@@ -281,7 +284,7 @@ export function SettingsWindow() {
         />
         <Usage />
         <Progress />
-        <Climber />
+        {!newClassWaiting(game.save) && <Climber />}
         <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>
       </section>
     </div>
