@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_W, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout, isPortrait } from './stage';
+import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout, isPortrait, isSideways } from './stage';
 
 const WINDOWS: [number, number][] = [
   [900, 600],
@@ -24,8 +24,8 @@ describe('computeLayout', () => {
   });
 
   it('shrinks the minimum layout to fit a small window', () => {
-    const l = computeLayout(MIN_W / 2, MIN_H / 2);
-    expect(l.scale).toBe(0.5);
+    const l = computeLayout(MIN_W * 0.75, MIN_H * 0.75);
+    expect(l.scale).toBe(0.75);
     expect(l.width).toBe(MIN_W);
     expect(l.height).toBe(MIN_H);
   });
@@ -87,9 +87,9 @@ const PHONES: [number, number][] = [
 describe('the portrait layout', () => {
   it('is for a narrow window held upright only', () => {
     expect(isPortrait(390, 844)).toBe(true);
-    // a phone on its side, a tablet upright and a narrow desktop window keep the wide layout
+    // a tablet upright is held upright too; a phone on its side and a nearly square window are not
+    expect(isPortrait(768, 1024)).toBe(true);
     expect(isPortrait(844, 390)).toBe(false);
-    expect(isPortrait(768, 1024)).toBe(false);
     expect(isPortrait(700, 650)).toBe(false);
     expect(isPortrait(PORTRAIT_MAX_W, 1400)).toBe(false);
   });
@@ -128,5 +128,64 @@ describe('the portrait layout', () => {
   it('leaves room under the stage for the panel on a short phone', () => {
     const l = computeLayout(375, 553);
     expect(l.height - HUD_H - l.stageH).toBeGreaterThan(60);
+  });
+});
+
+/** Tablets held upright: Safari's page, bars taken off. */
+const TABLETS: [number, number][] = [
+  [768, 954],
+  [810, 1010],
+  [820, 1106],
+  [834, 1112],
+  [1024, 1292],
+];
+
+describe('a tablet held upright', () => {
+  it.each(TABLETS)('gets a wider column at %i x %i, not bigger type', (w, h) => {
+    const l = computeLayout(w, h);
+    expect(l.portrait).toBe(true);
+    expect(l.side).toBe(false);
+    expect(l.scale).toBeLessThanOrEqual(PORTRAIT_MAX_SCALE);
+    expect(l.width).toBeGreaterThanOrEqual(PORTRAIT_W);
+    expect(l.width * l.scale).toBeLessThanOrEqual(w + 0.01);
+    expect(l.width * l.scale).toBeGreaterThan(w - l.scale);
+    expect(l.panel).toBe(l.width);
+    expect(l.stageW).toBe(l.width);
+  });
+});
+
+/** Phones on their side (Safari with its bars, and full screen). */
+const SIDEWAYS: [number, number][] = [
+  [844, 390],
+  [750, 342],
+  [780, 360],
+  [640, 360],
+  [932, 430],
+  [568, 320],
+];
+
+describe('a phone on its side', () => {
+  it.each(SIDEWAYS)('puts the stage beside the panel at %i x %i', (w, h) => {
+    expect(isSideways(w, h)).toBe(true);
+    const l = computeLayout(w, h);
+    expect(l.portrait).toBe(true);
+    expect(l.side).toBe(true);
+    expect(l.height).toBe(SIDE_H);
+    expect(l.height * l.scale).toBeCloseTo(h, 6);
+    expect(l.width * l.scale).toBeLessThanOrEqual(w + 0.01);
+    // The stage is the portrait column's, whole under the top bar; the panel takes the rest.
+    expect(l.stageW).toBe(PORTRAIT_W);
+    expect(l.stageH).toBe(PORTRAIT_STAGE_H);
+    expect(50 + l.stageH).toBeLessThanOrEqual(l.height);
+    expect(l.panel).toBe(l.width - PORTRAIT_W);
+    expect(l.panel).toBeGreaterThanOrEqual(400);
+    // Its body text is bigger than the wide layout drew it there.
+    expect(20 * l.scale).toBeGreaterThan(20 * Math.min(w / MIN_W, h / MIN_H) * 1.25);
+  });
+
+  it('leaves windows of a laptop or a tablet on its side to the wide layout', () => {
+    expect(isSideways(1280, 650)).toBe(false);
+    expect(isSideways(1180, 820)).toBe(false);
+    expect(computeLayout(1024, 600).side).toBe(false);
   });
 });

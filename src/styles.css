@@ -30,6 +30,11 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: #07060d; overflow: hidden; }
+/* On phones and tablets the page itself must never move: pinned, it cannot be dragged or rubber-banded off the
+   game (iOS scrolled it under the game in landscape, leaving a band above or below); a double tap does not zoom;
+   and iOS does not enlarge text in landscape behind the layout's back. */
+html { position: fixed; inset: 0; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: fixed; inset: 0; overscroll-behavior: none; }
 /* The game's boxes clip rather than hide: a hidden box can still be scrolled (by find-in-page, focus or
    scrollIntoView), and at 1280x720 the page once slid 142 x 80 px under the game and stayed there (playtest round 3). */
 body { background: radial-gradient(ellipse at 50% 50%, #14112a 0, #07060d 75%); }
@@ -2021,3 +2026,32 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
+
+/* ------------------------------------------------------------------
+   A phone on its side (stage.ts, `side`): the portrait layout, with the
+   stage (PORTRAIT_W wide) on the left and the panel scrolling on its right.
+   ------------------------------------------------------------------ */
+.portrait.side .main-body { flex-direction: row; overflow: hidden; }
+.portrait.side .stage { flex: none; width: 440px; height: auto; }
+.portrait.side .panel { flex: 1; min-width: 0; overflow: hidden auto; overflow-x: clip; border-top: 0; border-left: 4px solid var(--ink); }
+/* The Upgrades window on its side: the systems down the left as in the wide layout, the page scrolling on the right. */
+.portrait.side .upg { grid-template-columns: 196px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.portrait.side .upg-nav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: 4px 0; border-bottom: 0; border-right: 2px solid var(--panel-2); overflow: hidden auto; }
+.portrait.side .upg-navbtn { width: 100%; flex: none; min-height: 50px; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 4px 10px; border-bottom: 0; border-left: 4px solid transparent; }
+.portrait.side .upg-navbtn.on { border-left-color: var(--amber); }
+.portrait.side .upg-navname { flex: 1; font-size: 11px; letter-spacing: 1px; text-align: left; }
+.portrait.side .upg-fc { flex: none; margin: 6px 8px 0; }
+.portrait.side .upg-btn.upg-med { margin: 6px 8px 4px; }
+/* Pages with two columns in the wide layout keep them: the window is wide enough. */
+.portrait.side .upg-main > .pg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.portrait.side .pg-board { width: 100%; max-width: 440px; }
+.portrait.side .upg-skills, .portrait.side .upg-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The Timewarp on its side: the scene behind and the gauge and cravings over its left, as in the wide layout. */
+.portrait.side .upg-main > .tw { position: absolute; inset: 0; display: block; overflow: hidden auto; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
+.portrait.side .tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; object-position: 100% 100%; }
+.portrait.side .tw-panels { position: absolute; left: 10px; top: 10px; bottom: auto; width: 420px; max-height: none; }
+/* Meditation's goals stand on the right of the scene, as in the wide layout. */
+.portrait.side .med-haze { background: radial-gradient(ellipse 600px 560px at calc(100% - 250px) 50%, rgba(9, 8, 18, .94) 40%, rgba(9, 8, 18, .6) 62%, rgba(9, 8, 18, 0) 80%); }
+.portrait.side .med-choices { left: auto; right: 24px; top: 50%; transform: translateY(-50%); width: 460px; }
+/* The Hunt held upright: the tree takes the column's whole width and its perk's card follows under it (its labels ran into each other at half width). */
+.portrait:not(.side) .upg-main > .hunt { grid-template-columns: minmax(0, 1fr); gap: 10px; }
