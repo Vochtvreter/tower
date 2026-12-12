@@ -36,6 +36,7 @@ import {
   TOLL_POWER,
   TOLL_STUN,
   TROPHIES,
+  STUN_GUARD,
 } from './data';
 import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
@@ -62,17 +63,8 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (!e) return 0;
   const c = hero(g);
   const n = skillNumbers();
-  const crit = rand(g) * 100 < stats.crit;
-  const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
-  const open = e.open > 0 ? 1 + n.rendOpen : 1;
-  // The Hunt's perks count against the tainted, and only them (`NO_EDGE` changes nothing).
-  const edge = perkVs(c, e);
-  // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
-  const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting;
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
+  const { dmg, crit } = strike(g, stats, e, mult);
   e.hp -= dmg;
-  if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
@@ -83,13 +75,78 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   return dmg;
 }
 
+/** What one hit of the climber's does to an enemy: its damage, and whether it was a crit. Sears it if the Hunt's perks do. */
+function strike(g: Game, stats: HeroStats, e: Enemy, mult: number): { dmg: number; crit: boolean } {
+  const c = hero(g);
+  const n = skillNumbers();
+  const crit = rand(g) * 100 < stats.crit;
+  const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
+  const open = e.open > 0 ? 1 + n.rendOpen : 1;
+  // The Hunt's perks count against the tainted, and only them (`NO_EDGE` changes nothing).
+  const edge = perkVs(c, e);
+  // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
+  const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
+  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting;
+  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
+  if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
+  return { dmg, crit };
+}
+
+/**
+ * A move that reaches past the enemy in front (blood-moon.md, B9): a hit at `mult` on each of the first `count` of
+ * the pack behind it (all of them by default), nearest first. Cleave sweeps, Ember Glyph's ring burns, Meteor Verse
+ * splashes and Storm Canto chains once. Nothing floats over them (their health bars show it) and nothing heals the
+ * climber. Returns the damage done.
+ */
+export function sweep(g: Game, run: Run, stats: HeroStats, mult: number, count = Infinity): number {
+  if (!run.pack?.length || mult <= 0) return 0;
+  let total = 0;
+  for (const e of run.pack.slice(0, count)) {
+    const { dmg } = strike(g, stats, e, mult);
+    e.hp -= dmg;
+    e.hurts = (e.hurts ?? 0) + 1;
+    total += dmg;
+    if (e.hp <= 0) enemyDies(g, run, e);
+  }
+  return total;
+}
+
+/**
+ * The pack behind the enemy in front, for one tick: each burns and mends, its stun, slow and wounds wear off, and it
+ * strikes on its own timer (`enemyHits`), as the one in front does in `step`. Returns true if the climb's fight ended.
+ */
+export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boolean {
+  const slowed = 1 - skillNumbers().frostSlow;
+  for (const e of [...(run.pack ?? [])]) {
+    if (run.phase !== 'fight') return true;
+    if (!run.pack?.includes(e)) continue;
+    if (tickEnemy(g, run, dt, e)) continue;
+    e.age = (e.age ?? 0) + dt;
+    if (e.slow > 0) e.slow -= dt;
+    if (e.weak > 0) e.weak -= dt;
+    if (e.frozen > 0) e.frozen -= dt;
+    if ((e.steady ?? 0) > 0) e.steady! -= dt;
+    if (e.stun > 0) {
+      e.stun -= dt;
+      if (e.stun <= 0) e.steady = STUN_GUARD;
+      continue;
+    }
+    e.timer -= dt * (e.slow > 0 ? slowed : 1);
+    if (e.timer <= 0) {
+      e.timer += e.interval;
+      enemyHits(g, run, stats, e);
+    }
+  }
+  return run.phase !== 'fight' || !run.enemy;
+}
+
 /**
  * Set the enemy burning: damage that lands once a second and ignores armor.
  * A new burn adds what the old one had left and starts the count again.
  */
 export function addBurn(run: Run, e: Enemy, total: number, ticks: number) {
   const now = e.burn;
-  if (!now) pushFx(run, 'enemy', 'status', 'Burning');
+  if (!now && e === run.enemy) pushFx(run, 'enemy', 'status', 'Burning');
   const left = now ? now.dmg * now.ticks : 0;
   e.burn = { dmg: Math.max(1, Math.round((left + total) / ticks)), ticks, next: now?.next ?? 1 };
 }
@@ -133,21 +190,22 @@ function notePhase(g: Game, run: Run, e: Enemy) {
 
 /** The sea mends an enemy (`seaMends`). What it regains shows as one number a second. */
 function mend(run: Run, e: Enemy, dt: number) {
+  const front = e === run.enemy;
   // The final boss's Tide rises with every blow it strikes, and never carries it back out of the phase.
   const top = e.final ? e.maxHp * (1 - ((e.phase ?? 1) - 1) / FINAL_PHASES.length) : e.maxHp;
   const gain = Math.max(0, Math.min(top - e.hp, e.maxHp * (e.final ? FINAL_MEND * (e.press ?? 0) : MEND_RATE * (e.boss ? 0.5 : 1)) * dt));
   e.hp += gain;
   e.mended = (e.mended ?? 0) + gain;
   if (Math.floor(run.time) !== Math.floor(run.time - dt) && e.mended >= 1) {
-    pushFx(run, 'enemy', 'heal', `+${Math.round(e.mended)}`);
+    if (front) pushFx(run, 'enemy', 'heal', `+${Math.round(e.mended)}`);
     e.mended = 0;
   }
 }
 
-/** The enemy in front burns, and its wounds close. Returns true if the burning finished it. */
-export function tickEnemy(g: Game, run: Run, dt: number): boolean {
-  const e = run.enemy;
+/** An enemy (the one in front unless named) burns, and its wounds close. Returns true if the burning finished it. */
+export function tickEnemy(g: Game, run: Run, dt: number, e: Enemy | null = run.enemy): boolean {
   if (!e) return false;
+  const front = e === run.enemy;
   if (e.open > 0) e.open -= dt;
   if ((e.sear ?? 0) > 0) e.sear! -= dt;
   if (seaMends(ruleOf(run), e)) mend(run, e, dt);
@@ -158,10 +216,10 @@ export function tickEnemy(g: Game, run: Run, dt: number): boolean {
     burn.next += 1;
     burn.ticks--;
     e.hp -= burn.dmg;
-    pushFx(run, 'enemy', 'burn', `${burn.dmg}`);
+    if (front) pushFx(run, 'enemy', 'burn', `${burn.dmg}`);
     if (e.final) notePhase(g, run, e);
     if (e.hp <= 0) {
-      enemyDies(g, run);
+      enemyDies(g, run, e);
       return true;
     }
   }
@@ -231,9 +289,9 @@ function heroFalls(g: Game, run: Run, killer: string) {
   pushLog(run, `${hero(g).name} falls to ${killer}.`, 'bad');
 }
 
-function enemyDies(g: Game, run: Run) {
-  const e = run.enemy;
+function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy) {
   if (!e) return;
+  const front = e === run.enemy;
   const room = currentRoom(run);
   if (e.final) {
     // The final boss pays and drops nothing (F5): the win is the reward.
@@ -248,11 +306,12 @@ function enemyDies(g: Game, run: Run) {
   run.kills++;
   hero(g).gold += gold;
   run.gold += gold;
-  run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
-  pushFx(run, 'enemy', 'gold', `+${gold}`);
+  const slot = front ? 0 : 1 + (run.pack?.indexOf(e) ?? 0);
+  run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time, ...(slot ? { slot } : {}) };
+  if (front) pushFx(run, 'enemy', 'gold', `+${gold}`);
   const xp = gainXp(g, run, e.xp);
   pushLog(run, `+${xp} XP, +${gold} gold · ${e.name} falls`, 'gold', !e.elite && !e.boss);
-  const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss));
+  const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss, e.part));
   if (dropped.length) {
     const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');
     // A common from an ordinary kill is routine; a rare, an elite's or a boss's is news.
@@ -272,8 +331,24 @@ function enemyDies(g: Game, run: Run) {
     }
   }
 
+  // A pack member falling behind the one in front leaves the fight going on.
+  if (!front) {
+    run.pack = run.pack?.filter((x) => x !== e);
+    if (!run.pack?.length) delete run.pack;
+    run.backKills = (run.backKills ?? 0) + 1;
+    return;
+  }
   run.enemy = null;
-  if (run.queue.length > 0) {
+  if (run.pack?.length) {
+    // The next of the pack steps up at once: it was already in the fight. Wildfire's flames spread to it.
+    const next = run.pack.shift()!;
+    if (!run.pack.length) delete run.pack;
+    if (e.burn && e.burn.ticks > 0 && uses(hero(g), 'wildfire')) addBurn(run, next, e.burn.dmg * e.burn.ticks, 3);
+    run.enemy = next;
+    run.roomIndex++;
+    run.enemyAttackSeq = 0;
+    run.enemyHurtSeq = 0;
+  } else if (run.queue.length > 0) {
     run.timer = T_NEXT_ENEMY;
   } else if (room.type === 'treasure') {
     setPhase(run, 'loot', T_LOOT);
@@ -340,20 +415,23 @@ function envenom(c: Character, run: Run, e: Enemy, edge: PerkEdge, maxHp: number
   } else run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
 }
 
-/** The enemy's blow. */
-export function enemyHits(g: Game, run: Run, stats: HeroStats) {
-  const e = run.enemy;
+/** An enemy's blow: the one in front, or one of the pack behind it. */
+export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null = run.enemy) {
   if (!e) return;
   const c = hero(g);
   const edge = perkVs(c, e);
   const phase = e.final ? FINAL_PHASES[(e.phase ?? 1) - 1] : undefined;
-  run.enemyAttackSeq++;
+  if (e === run.enemy) run.enemyAttackSeq++;
+  else {
+    e.swings = (e.swings ?? 0) + 1;
+    run.packSeq = (run.packSeq ?? 0) + 1;
+  }
   // The hard enrage: past ENRAGE_AFTER every swing hits twice as hard as the last, blocked and dodged ones counted.
   // The final boss keeps its own, longer clock; Patience holds the tainted off a little longer.
   if ((e.age ?? 0) >= (e.final ? FINAL_ENRAGE : ENRAGE_AFTER) * edge.patience) {
     e.rage = (e.rage ?? 0) + 1;
     if (e.rage === 1) {
-      pushFx(run, 'enemy', 'status', 'Enraged');
+      if (e === run.enemy) pushFx(run, 'enemy', 'status', 'Enraged');
       pushLog(run, `${e.name} flies into a rage: every blow hits twice as hard as the last.`, 'bad');
     }
   }

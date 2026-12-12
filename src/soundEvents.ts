@@ -97,6 +97,8 @@ export interface SoundSnap {
   foe: string;
   foeAttacks: number;
   foeHurts: number;
+  /** Blows struck by a pack behind the one in front (`Run.packSeq`). */
+  packBlows: number;
   heroHurts: number;
   kills: number;
   loot: number;
@@ -110,7 +112,7 @@ function foeKey(run: Run): string {
 
 export function soundSnap(g: Game): SoundSnap {
   const run = g.run;
-  if (!run) return { run: null, phase: '', actSeq: 0, fxSeq: 0, foe: '', foeAttacks: 0, foeHurts: 0, heroHurts: 0, kills: 0, loot: 0, leveledAt: 0, lastStand: false };
+  if (!run) return { run: null, phase: '', actSeq: 0, fxSeq: 0, foe: '', foeAttacks: 0, foeHurts: 0, packBlows: 0, heroHurts: 0, kills: 0, loot: 0, leveledAt: 0, lastStand: false };
   return {
     run,
     phase: run.phase,
@@ -119,6 +121,7 @@ export function soundSnap(g: Game): SoundSnap {
     foe: foeKey(run),
     foeAttacks: run.enemyAttackSeq,
     foeHurts: run.enemyHurtSeq,
+    packBlows: run.packSeq ?? 0,
     heroHurts: run.heroHurtSeq,
     kills: run.kills,
     loot: prizes(run.mats),
@@ -163,6 +166,9 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
     if (alt) out.push(alt[run.enemyAttackSeq % 2 ? 0 : 1]);
     else out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.enemy.type] ?? 'thump');
   }
+
+  // A pack behind the one in front: one sound for its blows this frame, the nearest one's.
+  if ((run.packSeq ?? 0) > prev.packBlows && run.pack?.length) out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.pack[0].type] ?? 'thump');
 
   if (run.kills > prev.kills) out.push(run.dying?.boss ? 'bosskill' : 'kill');
   else if (sameFoe && run.enemyHurtSeq > prev.foeHurts) out.push(run.fx.some((f) => f.id > prev.fxSeq && f.kind === 'crit') ? 'crit' : 'hit');

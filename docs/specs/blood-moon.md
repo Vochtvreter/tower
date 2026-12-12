@@ -64,8 +64,19 @@ by the red moon, climbed by the same climber with everything it has.
   and venom.
 - **B8 (Later)** A moon move for every monster and a third attack for every
   boss (the design page's bestiary).
-- **B9 (Later)** Packs: from the third floor a hall holds two or three
-  monsters at once (the design page's "Packs").
+- **B9 (Must, built)** Packs: from the third floor (`PACK_FROM`) a hall's
+  monster may come as a pair (30%), and from the seventh (`PACK_TRIO_FROM`)
+  as a pair (35%) or a trio (15%); an elite comes with an attendant. Members
+  split the health a lone monster has (0.6 each in a pair, 0.45 in a trio,
+  the attendant 0.45) and keep their full power and their own timers; each
+  pays and drops 1.1 times its share (`PACK_PAY`, `Enemy.part`), so many
+  kills are no flood of materials. Corridors, the first two floors and the
+  boss meet monsters alone. The climber fights the one in front; Cleave
+  sweeps the pack behind for 60% (`cleaveReach`), Ember Glyph's ring burns it
+  for 50%, Meteor Verse splashes onto it for 50% and Storm Canto chains to
+  the nearest for 60%; Wildfire's flames pass to the next one up. Shield
+  Bash, Glacial Tomb, Rend and the rest hit the one in front. Every number
+  is a dial (`data/moon.ts`, the `*Reach` skill numbers).
 
 ### Gear
 
@@ -128,6 +139,15 @@ by the red moon, climbed by the same climber with everything it has.
 - `run.ts`: a monster spawned in a blood tower is `moon`; `perkVs` counts
   it; it is not tainted, so it leaves no trophy, and there are no hunts in
   a blood tower (`huntProblem`).
+- Packs: `spawnRoom` in `run.ts` makes them (`pack`, `member`, `lead`): a
+  lead waits in the queue with the rest on `Enemy.with`, and `stepUp` stands
+  them behind it in `Run.pack` as it steps up. `stepPack` in `combat.ts`
+  ticks and swings them; `sweep` is what reaches them; `enemyDies` takes a
+  member out of the pack or steps the next up at once. Only a blood tower
+  draws luck for a pack, so set one plays exactly as before. The room draws
+  the pack behind the one in front a box apart (`PACK_GAP`, `foesOf`,
+  `lineupOf` in `climbView.ts`), each keyed by its `uid`, so a member keeps
+  its figure as it steps up.
 - UI: `.moonlit` on the room, the map and the Towers screen's shapes in a
   blood tower; `installMoonScenery` paints every theme's pictures stained
   (`moonStain`) the first time the moon is seen; `moon` tone and
@@ -152,13 +172,17 @@ per tower, targets 3 / 4.5 / 7.5 / 15 / 22.5 (52.5 in all):
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight | 1.9 | 3.6 | 18.4 | 17.4 | 11.3 | 52.7 |
-| Spellwright | 6.8 | 6.9 | 3.4 | 6.8 | 11.9 | 35.8 |
+| Knight | 9.8 | 6.3 | 7.5 | 6.9 | 7.2 | 37.7 |
+| Spellwright | 5.5 | 7.6 | 6.1 | 5.2 | 10.2 | 34.5 |
 
-Both reach level 60 in the last tower. A first pass on one seed: the two
-classes differ by tower (the Knight's Blood Beacon is long, the
-Spellwright's short), which the towers' dials cannot even out alone
-(`ISSUES.md`). Tune further on more seeds, and with the owner's QA.
+With packs (B9), and the Blood Spire's and Blood Fangs' power eased for
+them (2.0 to 1.6, 2.6 to 2.3). Before packs the same saves took 53.5 and
+32.9 hours (the Knight's Beacon, Ziggurat and Needle over 15 hours each).
+Packs brought the classes closer: a pack is many short kills, so both
+classes buy most of each band now (the Knight bought next to none of
+bands VII to X before). Both reach level 60 in the fourth tower. Set two
+is under its 52.5 hours, and its towers do not yet grow longer one after
+another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
 
 ## Open questions for the owner
 
@@ -192,3 +216,11 @@ Spellwright's short), which the towers' dials cannot even out alone
   Towers screen's switch and the tunes. Paced with `scripts/blood.cjs`
   (see "Pacing" below). Next: the Pentagram (B16), then packs (B9), moon
   moves (B8), the Demon Hunter (B17) and moonlight (B18).
+- 2026-12-12: packs built (B9): pairs from floor 3, trios from floor 7, an
+  elite's attendant; the area skills reach the pack; the room draws it.
+  Calls made where the design page was silent: a member's drops scale with
+  its share like its pay (full drops flooded the bands: the Knight bought
+  every band through); corridors stay single; echoes in the Needle do not
+  reach the pack; no floating numbers over the members behind (their bars
+  show it). The Blood Spire and Fangs hit softer for it. Next: moon moves
+  (B8).

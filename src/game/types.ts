@@ -237,6 +237,15 @@ export interface Enemy {
   echoAt?: number;
   /** The final boss: blows it has struck in its phase so far. A phase's own pressure grows with each, for a climber without its keystone. */
   press?: number;
+  /** A member of a pack (docs/specs/blood-moon.md, B9): its own number for the room's view, which follows it as it steps forward. Missing on a monster met alone. */
+  uid?: number;
+  /** A pack member's part of what a lone monster pays and drops: its share of health, times `PACK_PAY`. Missing means all of it. */
+  part?: number;
+  /** A pack's lead while it waits in the room's queue: the others that come in with it (`Run.pack` once it steps up). */
+  with?: Enemy[];
+  /** A pack member's blows struck, and times it was hurt, while it stood behind the one in front (the room replays them). */
+  swings?: number;
+  hurts?: number;
 }
 
 /** Damage that keeps landing once a second for a few seconds. */
@@ -366,6 +375,8 @@ export interface Dying {
   elite: boolean;
   boss: boolean;
   at: number;
+  /** Where it stood: 0 in front, 1 and 2 behind it in a pack. Missing means in front. */
+  slot?: number;
 }
 
 export interface Run {
@@ -405,6 +416,15 @@ export interface Run {
   /** Last Stand has saved the climber already on this climb. */
   lastStand: boolean;
   enemy: Enemy | null;
+  /**
+   * The rest of the pack fighting beside the enemy in front, nearest first (docs/specs/blood-moon.md, B9): each
+   * strikes on its own timer, and the next steps up when the one in front falls. Missing outside a pack.
+   */
+  pack?: Enemy[];
+  /** Pack members felled behind the one in front in this room (by a sweep or a burn): counted with `roomIndex`. */
+  backKills?: number;
+  /** Counts the blows struck by pack members behind the one in front, for the room's sounds. */
+  packSeq?: number;
   dying: Dying | null;
   queue: Enemy[];
   roomTotal: number;
