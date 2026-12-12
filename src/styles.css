@@ -971,8 +971,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    ------------------------------------------------------------------ */
 .towers-body { position: absolute; inset: 0; overflow: hidden; overflow: clip; font-size: 21px; background: linear-gradient(180deg, #12101f 0 14%, #161330 14% 28%, #1b1740 28% 42%, #221c4f 42% 54%, #2c2360 54% 65%, #3a2b6e 65% 100%); }
 .small-moon { left: 1120px; top: 30px; }
-/* Once the final boss has fallen the moon is red, on every map (App.tsx sets .blood-moon). */
+/* The summit's card stands where the moon is: the moon moves to the gap between it and the title. */
+.viewport:not(.portrait) .towers-inner:has(.final-card) .small-moon { left: 656px; top: 24px; }
+/* Once the final boss has fallen the moon is red, on every map (App.tsx sets .blood-moon), and so is the sky. */
 .blood-moon .moon { background-image: var(--sc-moon-blood); filter: drop-shadow(0 0 22px rgba(216, 52, 63, .55)); }
+.blood-moon .towers-body { background: linear-gradient(180deg, #170d18 0 14%, #22101e 14% 28%, #2e1424 28% 42%, #3c1a2c 42% 54%, #4a2032 54% 65%, #5a2638 65% 100%); }
+.blood-moon .tower-view, .blood-moon .tower-view[class] { background: linear-gradient(180deg, #170d18 0 18%, #22101e 18% 36%, #2e1424 36% 54%, #3c1a2c 54% 70%, #4a2032 70% 84%, #5a2638 84% 100%); }
+/* The closing word on the Towers screen once the game is finished (TowerSelect.tsx). */
+.game-done { max-width: 580px; margin: 4px 0 0; font-size: 17px; line-height: 1.4; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
 .hills.wide { left: -1280px; right: -1280px; height: 120px; bottom: auto; top: 424px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='120' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23342c5a' transform='translate(0 -4)' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3Cpolygon fill='%231c1740' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3C/svg%3E"); }
 .towers-ground { position: absolute; left: 0; right: 0; top: calc(50% + 172px); bottom: 0; background: var(--ink); border-top: 4px solid #24402f; }
 .t-row { position: absolute; left: 32px; top: 100px; width: 1216px; height: 444px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: end; justify-items: center; }
@@ -1119,7 +1125,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    the climber's colour (amber for the knight, teal for the spellwright).
    ------------------------------------------------------------------ */
 .main-wrap { position: absolute; inset: 0; }
-.main-wrap.behind { content-visibility: hidden; }
+/* Under a full-screen scene (meditation, the face-off, the Blood Moon): not painted. Not `content-visibility`: Chrome
+   could keep it computed as hidden after `.behind` came off, and the page stayed navy (round 5: Leo, after the Blood
+   Moon's Continue; earlier after meditation's Show). */
+.main-wrap.behind { visibility: hidden; }
 .meditation { position: absolute; inset: 0; z-index: 40; overflow: hidden; background: #07060d; color: var(--text); --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink); }
 .med-scene { position: absolute; image-rendering: pixelated; }
 /* The face-off before the final boss (FaceOff.tsx): one canvas and a few words over it; nothing here animates. */

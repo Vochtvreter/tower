@@ -931,21 +931,6 @@ tabs and the feed say it); the glow itself wants its opacity over the plate
 band lowered, or the plate lifted for the final boss alone (the Eclipse
 shares its look), checked on a summit save.
 
-## Chrome can keep a stale `content-visibility: hidden` on the main screen
-
-Found 2026-12-11 (playtest round 1, room-bugs T6: a player saw only the
-stage's navy after meditation's Show). Rising from meditation and opening
-the Upgrades window in the same task left `.main-wrap` computed as
-`content-visibility: hidden` with no rule matching it, not even an inline
-`visible` (Chrome in Playwright, reproduced every time with Show on the
-first row). The cause in Chrome is not known; `riseInto` in
-`src/meditating.ts` works round it by opening the window at the end of the
-frame the rising is drawn in, which fixed it every time. Anything else
-that takes `.behind` off the main screen and changes what is under it in
-the same task (the face-off, the Blood Moon) could meet it too: the error
-boundary now shows a "Something broke: reload" page rather than nothing,
-but this trap would draw navy with no error at all.
-
 ## The Twin Fangs' room costs a little more to draw than the Spire's
 
 Measured 2026-12-11 (playtest round 1, room-bugs T15) with

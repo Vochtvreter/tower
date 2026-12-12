@@ -269,3 +269,13 @@ describe('every enemy', () => {
     for (const def of Object.values(ENEMIES)) expect(pluralName(def), def.id).not.toMatch(/[^aeiou]ys$/);
   });
 });
+
+describe('the main screen under a full-screen scene', () => {
+  // Chrome could keep `.main-wrap` computed as `content-visibility: hidden` after `.behind` came off, and the page
+  // stayed navy until reload (playtest round 5: Leo, after the Blood Moon's Continue).
+  it('is hidden without content-visibility, which Chrome can leave stuck', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((r) => r.includes('.main-wrap'));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r).not.toMatch(/content-visibility/);
+  });
+});

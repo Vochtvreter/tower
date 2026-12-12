@@ -159,12 +159,15 @@ export function skipFaceoff() {
   });
 }
 
-/** A tap on the scene after a win: on to its last frame, and from there back to the gate. */
+/**
+ * A tap on the scene after a win: on to its last frame, and from there to the Towers screen under the red moon,
+ * where a closing word says the game is finished (the owner's call, round 5: the win ends the game for now).
+ */
 export function passBloodMoon() {
-  act(() => {
-    if (ui.bloodMoon?.done) ui.bloodMoon = null;
-    else if (ui.bloodMoon) ui.bloodMoon.done = true;
-  });
+  if (ui.bloodMoon?.done) {
+    act(() => (ui.bloodMoon = null));
+    go('towers');
+  } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
 }
 
 /** Turn back from the face-off: the game goes on as it was. */

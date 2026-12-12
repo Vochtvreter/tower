@@ -393,3 +393,9 @@ expect all of them. Instead:
   every rung (88% of its health at 20 h), Spellwright 0, 0, 0, 8%. The
   Unshaken rung is still skippable by a strong climber (it was before), and
   the no-keystone rung runs high at 20 h (Knight 35%, Spellwright 56%).
+- 2026-12-12 (playtest round 5): the win ends the game for now (the
+  owner's call). After the Blood Moon's Continue the page stayed navy (Leo:
+  Chrome kept the main screen's `content-visibility: hidden` after the
+  scene left; it is now `visibility: hidden`, and a test holds it). Continue
+  now goes to the Towers screen under a red sky and moon, which says the
+  climber has finished the game; every tower and the summit stay playable.

@@ -855,7 +855,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`run.ts`, passed on by `sim.ts`) is the one place that says so: whatever
   the Blood Moon brings opens on it, never on the summit's record read
   directly. Nothing is reset by it (the owner's call). The page's root has
-  `.blood-moon` from then on.
+  `.blood-moon` from then on (a red moon and a red sky on the maps). Beating
+  the final boss ends the game for now (the owner's call, round 5): the
+  Blood Moon's Continue goes to the Towers screen, which says the climber
+  has finished the game; everything stays playable.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted

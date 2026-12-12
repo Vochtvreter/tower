@@ -2,7 +2,7 @@
 
 import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
+import { bloodMoon, climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
@@ -254,6 +254,13 @@ export function TowerSelect() {
             <div>
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
+            {/* Beating the final boss ends the game for now (the owner's call, round 5): a closing word under the
+                red moon, and everything still there to play. */}
+            {bloodMoon(game) && (
+              <p class="game-done" role="note">
+                <span class="blood-word">{c.name} has finished the game.</span> Thank you for playing: every tower stays open.
+              </p>
+            )}
           </div>
 
           {finalOpen(game) && <FinalCard />}
