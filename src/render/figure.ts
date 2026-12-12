@@ -349,7 +349,7 @@ export const EDGE_OFFSETS: [number, number][] = [
  * colour, each part's outline is drawn instead (drawEdge), with no glow and
  * no light.
  */
-function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, edge: string | null) {
+function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, edge: string | null, mode: 'live' | 'parts' | 'held' = 'live'): boolean {
   const { rig, size, speed } = l;
   const dying = l.dyingAt !== null;
   const tint: Tint = { ...rootTint };
@@ -362,13 +362,13 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
 
   // enter: the death wins over the entrance; a stunned enemy leans over once neither plays
   const enterPivot = rig.enterPivot ?? rig.pivot;
-  const enter = dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
+  const enter = mode === 'parts' ? null : dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
   if (enter) apply(g, enter, enterPivot, size, tint);
-  else if (l.stunned) apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
+  else if (l.stunned && mode !== 'parts') apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
 
   // all: the wind-up wins over the last attack
-  let all = windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
-  if (!windup && l.reach !== undefined && l.actAt !== null) {
+  let all = mode === 'parts' ? null : windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
+  if (mode !== 'parts' && !windup && l.reach !== undefined && l.actAt !== null) {
     const x = attackShift(rig, l.actB, (since(l.actAt, now) ?? 0) * speed, all?.x ?? 0, l.reach);
     if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
   }
@@ -376,6 +376,15 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
 
   // idle: stops while dying, for reduced motion, and holds still (paused) while stunned
   if (!dying && !still) apply(g, run(rig.idle, idleAt, 1), rig.pivot, size, tint);
+
+  // held, with its parts at rest and nothing lighting it: the parts, outline and all, as one image under the moves of
+  // the whole figure (its flinch, entrance, attack and wind-up are transforms of it)
+  if (mode === 'held') {
+    const plain = tint.b >= 1 && tint.glow === 0 && tint.gray === 0;
+    if (plain) drawHeld(g, l, now, px, tone, edge, tint);
+    g.restore();
+    return plain;
+  }
 
   for (const part of rig.parts) {
     g.save();
@@ -393,6 +402,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     g.restore();
   }
   g.restore();
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -505,36 +515,50 @@ function playing(c: Slot | undefined, t: number | null, speed: number): boolean 
   return (Array.isArray(c) ? c : [c]).some((x) => x.loop || t * (x.scaled ? speed : 1) < x.delay + x.dur);
 }
 
-/** A figure with no move of its own playing: in, not dying, not winding up, done attacking and flinching. */
-function resting(l: FoeLook, now: number): boolean {
+/** A figure whose parts have no move of their own playing (flinch, attack, wind-up), alive: it can be drawn baked. */
+function partsAtRest(l: FoeLook, now: number): boolean {
+  if (l.dyingAt !== null) return false;
   const { rig, speed } = l;
-  if (l.dyingAt !== null || l.windupAt !== null) return false;
-  if (playing(rig.enter, since(l.enterAt, now), speed)) return false;
   const act = since(l.actAt, now);
   const hurt = since(l.hurtAt, now);
+  const wind = since(l.windupAt, now);
   const attack = (x: { attack?: Clip; attackB?: Clip }) => (l.actB && x.attackB ? x.attackB : x.attack);
-  if (playing(attack(rig), act, speed) || playing(rig.hurt, hurt, speed) || playing(rig.bits?.clip, hurt, speed)) return false;
-  return !rig.parts.some((p) => playing(attack(p), act, speed) || playing(p.hurt, hurt, speed));
+  const windupOf = (x: { windup?: Clip; windupB?: Clip }) => (l.alt && x.windupB ? x.windupB : x.windup);
+  return !rig.parts.some((p) => playing(p.hurt, hurt, speed) || (l.windupAt !== null ? playing(windupOf(p), wind, speed) : playing(attack(p), act, speed)));
 }
 
 /** Room round a held figure's box in its baked image, as a share of its size: its outline, glows and parts past the box. */
 const HELD_MARGIN = 0.3;
 
-/** A figure at rest, held still, drawn from one image of its body and outline (`resting`), painted once a size, look and sharpness. */
-function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, tone: Tone, edge: string | null, alpha: number) {
+/** A figure held still with its parts at rest, drawn from an image of its outline and one of its body, each painted once a size, look and sharpness. */
+function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, tone: Tone, edge: string | null, tint: Tint) {
+  const alpha = Math.min(1, tint.o);
   if (alpha <= 0) return;
   const m = l.size * HELD_MARGIN;
   const side = Math.ceil((l.size + 2 * m) * px);
-  const img = baked(`held:${l.type}:${l.size}:${px.toFixed(3)}:${tone}:${edge}`, side, side, (b) => {
+  const key = `held:${l.type}:${l.size}:${px.toFixed(3)}`;
+  const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
+  const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };
+  const paint = (paintEdge: string | null, paintTone: Tone) => (b: CanvasRenderingContext2D) => {
     b.setTransform(px, 0, 0, px, m * px, m * px);
-    const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
-    // nothing plays: every clip is asked for after its end
-    const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null, enterAt: -1e9 };
-    if (edge) drawBody(b, still, now, px, true, 'plain', rest, edge);
-    drawBody(b, still, now, px, true, tone, rest, null);
-  });
-  g.globalAlpha = Math.min(1, alpha);
-  g.drawImage(img, -m, -m, side / px, side / px);
+    drawBody(b, still, now, px, true, paintTone, rest, paintEdge, 'parts');
+  };
+  const at = (img: CanvasImageSource) => g.drawImage(img, -m, -m, side / px, side / px);
+  g.globalAlpha = alpha;
+  if (edge) at(baked(`${key}:edge:${edge}`, side, side, paint(edge, 'plain')));
+  const body = baked(`${key}:${tone}`, side, side, paint(null, tone));
+  at(body);
+  // a flash brightens the body as drawPart does, by adding it again
+  let extra = tint.b - 1;
+  if (extra > 0.01) {
+    g.globalCompositeOperation = 'lighter';
+    for (; extra > 0.01; extra -= 1) {
+      g.globalAlpha = alpha * Math.min(1, extra);
+      at(body);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
   g.globalAlpha = 1;
 }
 
@@ -563,14 +587,12 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   const own = l.elite || l.tainted || l.moon || frozen ? (frozen && !moonOnly ? ICE_EDGE : l.tainted ? TAINT_EDGE : l.elite ? ELITE_EDGE : MOON_EDGE) : null;
   const edge = own && chill && !frozen ? chilled(own) : own;
   const tone = frozen || (chill && !moonOnly) ? 'chill' : l.tainted ? 'taint' : l.moon ? 'moon' : 'plain';
-  if (l.behind && tint.gray === 0 && !l.stunned && resting(l, now)) {
-    // at rest behind the front: the whole figure, outline and all, as one image
-    drawHeld(g, l, now, px, tone, edge, tint.o);
-    g.restore();
-    return;
+  // behind the front, its parts at rest: the whole figure, outline and all, as one image
+  const baked = !!l.behind && partsAtRest(l, now) && drawBody(g, l, now, px, true, tone, tint, edge, 'held');
+  if (!baked) {
+    if (edge) drawBody(g, l, now, px, held, 'plain', tint, edge);
+    drawBody(g, l, now, px, held, tone, tint, null);
   }
-  if (edge) drawBody(g, l, now, px, held, 'plain', tint, edge);
-  drawBody(g, l, now, px, held, tone, tint, null);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;

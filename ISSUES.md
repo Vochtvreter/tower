@@ -31,8 +31,9 @@ kill speed, the Hunter's holy bonus: `skillnum.hallowedHoly`,
 ## Moon moves have no poses of their own in the rigs
 
 Each moon move (blood-moon.md, B8) now has an effect of its own on the
-room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a red crescent and
-ring over the monster, and a summoning circle, a throw at the climber,
+room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a pale crescent and
+ring over the monster, held 1.2 s, with the move's name written over a
+pack's member behind the front (round 2, R2), and a summoning circle, a throw at the climber,
 stone dust, bones knitting, a burst, the falling moon or a charged blow
 landing), a charge shows a red ring tightening round the monster, Petrify
 draws it gray, and Hex Flame, Web, Coil and the Red Beam show on the
@@ -1010,12 +1011,30 @@ is the same. The room stream of round 1 changed no drawing that costs
 (plates, floats' places, filters on static DOM): on the same save,
 interleaved runs gave 39-43 fps before and 39-43 after (canvas 85-102k
 against 83-100k device pixels, 30-38 draws a frame against 31-37), the
-same within the machine's noise. Not yet done: a run on the swiftshader
-GPU path and on a real GPU before cutting anything; then, in order, the
-members behind the front skipping their idle sub-part loops or baking the
-moon outline with the body, `moonMoveFx` bursts kept to `ON_FOE` sizes
-(Nico 025: one covered the climber), and checking `paceShare` steps the
-canvas budget down in a pack.
+same within the machine's noise.
+
+Round 2 (QA room, section 1a): a blood pack fight costs about twice a pale
+one a frame (script 32 against 17 ms, 139k device pixels and 90 draws a
+frame on Nico's Hunter); not a regression between builds. The room stream
+of round 2 (R12, items 1 and 2) has a pack's members behind the front
+hold still and, while none of their parts moves, drawn from two baked
+images (outline with the moon rim, and body) under the whole figure's
+flinch, attack and wind-up, instead of two images a part. Interleaved
+runs on `blood-needle-hunter.json` (`bench.cjs --only room --seconds 15
+--pixels`, 4x throttle, 4x speed, 1420x800, cloud, no GPU; load average
+5-8 on 4 cores, other agents' simulations running), median of four:
+24.4 fps before, 27.6 after; script 18.0 against 16.1 ms a frame; canvas
+204k against 190k device pixels; 92.5 against 93.5 draws a frame. Within
+the noise: about half of the members' frames are baked (the rest have a
+part attacking, winding up or flinching, which Hunter's sweeps make
+common), and their parts were a few draws of the ~93; most draws are the
+floats' glyphs and the effects. Not yet done (R12 items 3-5): Moonfall's
+full-room red fill replaced by a band round the climber with the hit at
+`ON_FOE` size (Nico 031: the burst hides the climber; the finale stream is
+changing the Eclipse's moves), "Light" also capping the canvas at the
+touch pixel budget and skipping idle sub-parts, and floats drawn at full
+resolution when `paceShare` halves the canvas (Nico 017b: smeared words).
+Also not yet done: a run on the swiftshader GPU path and on a real GPU.
 
 ## After playtest round 2's balance stream: what moved and what is left
 
