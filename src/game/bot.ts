@@ -11,6 +11,8 @@ import type { PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
+  bandsOpen,
+  canPay,
   attemptFinal,
   beginClimb,
   buyPerk,
@@ -20,8 +22,10 @@ import {
   hero,
   learn,
   levelUp,
+  nextRank,
   perkPrice,
   perkRank,
+  pieceCap,
   pointsOwned,
   rankUp,
   skillPoints,
@@ -33,6 +37,7 @@ import {
   step,
   tierOf,
   tierUp,
+  tierWaitsOn,
   topUpCravings,
   train,
   trophyHome,
@@ -176,7 +181,11 @@ function spendSkillPoints(g: Game) {
 /**
  * Spend materials and gold as a sensible player would: every tier the boss
  * drops pay for (it opens ranks), then the lowest line first, so the gear
- * rises evenly. Returns how many things were bought.
+ * rises evenly. A line that waits only on gold or on its material keeps
+ * them: the soft lines are cheaper (`LineDef.price`), and buying past it
+ * would let them run ahead of the big stats on what the big stats were
+ * waiting for (a cheap Point took every Black Glass Edge was saving for).
+ * Returns how many things were bought.
  */
 export function shop(g: Game): number {
   const c = hero(g);
@@ -186,16 +195,33 @@ export function shop(g: Game): number {
   }
   for (let again = true; again; ) {
     again = false;
-    const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0));
+    // The lowest first; at the same rank the dearer line (the big stats) first.
+    const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0) || b.price - a.price);
+    const kept = new Set<string>();
     for (const line of lines) {
+      const next = nextRank(c, line.id);
+      if (next && kept.has(next.mat)) continue;
       if (buyRank(g, line.id)) {
         bought++;
         again = true;
         break;
       }
+      const wait = waitsOn(c, line.id);
+      if (wait === 'gold') break;
+      if (wait) kept.add(wait);
     }
   }
   return bought;
+}
+
+/** What a line's next rank waits on when nothing else stands in its way: its gold, its material (by id), or null. */
+function waitsOn(c: Character, lineId: string): string | null {
+  const next = nextRank(c, lineId);
+  const line = GEAR_LINES[c.classId].find((l) => l.id === lineId);
+  if (!next || !line || next.band > bandsOpen(c) || next.rank > pieceCap(c, line.piece)) return null;
+  if (next.rares > 0 && canPay(c, next.band, 'rare', next.up) < next.rares) return null;
+  if (canPay(c, next.band, line.role, next.up) < next.n) return next.mat;
+  return c.gold < next.gold ? 'gold' : null;
 }
 
 /** What the rift has taken from the bot and given it, tallied as it plays (`feedRift`, `autoplay`). */
@@ -285,6 +311,30 @@ function tiered(c: Character, index: number): boolean {
 }
 
 /**
+ * The earlier tower a climber standing at tower `index` (from 0) should go back to: a piece with every line at its
+ * tier's top waits on that tower's boss drop (`tierWaitsOn`), so nothing more of it can be bought until the boss
+ * falls again. What a player is told on the Gear page ("Go there"). Null when nothing waits on an earlier tower.
+ */
+export function goBackFor(c: Character, index: number): string | null {
+  for (const piece of PIECES) {
+    const id = tierWaitsOn(c, piece);
+    if (!id || TOWER_ORDER.indexOf(id) >= index) continue;
+    if (GEAR_LINES[c.classId].filter((l) => l.piece === piece).every((l) => (c.ranks[l.id] ?? 0) >= pieceCap(c, piece))) return id;
+  }
+  return null;
+}
+
+/**
+ * At the gate, go back to an earlier tower for a tier a piece waits on (`goBackFor`), and come home once it is
+ * bought. The climb is the same bot either way; only the tower changes.
+ */
+export function wayBack(g: Game, home: string) {
+  const back = goBackFor(hero(g), TOWER_ORDER.indexOf(home));
+  const want = back ?? home;
+  if (g.run?.towerId !== want) enterTower(g, want);
+}
+
+/**
  * Play one tower until it is cleared or the time budget runs out, then (but
  * in the last tower) keep climbing it until every piece has been raised to
  * the tier its boss's drops buy, as a player must before the next tower's
@@ -318,6 +368,7 @@ export function autoplay(
     if (g.run!.phase === 'gate') {
       onGate?.(g, t, 'arrive');
       manage(g);
+      wayBack(g, towerId);
       if (feedsRift) feedRift(g, rift);
       if (activateWarp(g.save, hero(g))) rift.warps++;
       onGate?.(g, t, 'leave');

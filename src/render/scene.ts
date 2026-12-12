@@ -6,6 +6,8 @@ import { eliteEmbers, eliteRoar, foeStatusFx } from './effects';
 import { drawFx } from './fx';
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
+/** How long a dying enemy takes to fade once the climber walks on, ms. */
+const DYING_FADE_MS = 200;
 
 /**
  * Everything one canvas draws for a scene: figures, each with where its box
@@ -25,6 +27,11 @@ export class Scene {
   figures = new Set<SceneFigure>();
   /** Set when a figure arrives or leaves, so the canvas knows to repaint even if nothing moves. */
   dirty = true;
+  /**
+   * When the climber set off walking (performance.now() ms), or null: a dying enemy fades out over DYING_FADE_MS
+   * from then, so the climber does not walk through it (playtest round 3: a skeleton drawn inside the climber).
+   */
+  walkFrom: number | null = null;
 
   add(f: SceneFigure): () => void {
     this.figures.add(f);
@@ -46,13 +53,17 @@ export class Scene {
       const l = f.look;
       const alive = l.dyingAt === null;
       const t = (now - l.enterAt) / 1000;
+      // a dying enemy the climber walks past fades out
+      const fade = !alive && this.walkFrom !== null ? Math.max(0, 1 - (now - this.walkFrom) / DYING_FADE_MS) : 1;
+      if (fade <= 0) continue;
       g.save();
       g.translate(f.x, f.y);
       // an elite sheds embers behind it, and roars as it arrives
       if (alive && l.elite && !still) drawFx(g, eliteEmbers(l.size), t, 1, px, base, 'plain');
-      drawFoe(g, l, now, px, still, alpha);
+      drawFoe(g, l, now, px, still, alpha * fade);
       if (alive && l.elite) drawFx(g, eliteRoar(l.size), t, 1, px, base, 'plain');
-      if (alive) {
+      // its stars and frost wait for it to land, as its plate does
+      if (alive && (!l.rig.enter || t >= l.rig.enter.dur + l.rig.enter.delay)) {
         // what is being done to it, in its own space: the box scaled by 2/3 (.enemy-fx)
         const fxs = foeStatusFx(l.status, l.type, l.size * 1.5, still);
         if (fxs.length) {

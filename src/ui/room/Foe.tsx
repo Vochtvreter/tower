@@ -6,15 +6,20 @@
 
 import { useRef } from 'preact/hooks';
 import type { Enemy, Run } from '../../game/types';
-import { ruleOf, seaMends } from '../../game/sim';
 import { CROWD } from '../../render/flags';
+import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
 import { game, useFrame } from '../../store';
-import { WINDUP, enemySizeOf } from '../climbView';
+import { WINDUP, enemySizeOf, foeStatusWords } from '../climbView';
 import { Bar, compact } from '../common';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
 import { FOE_PARTS } from '../sprites';
+
+/** An enemy's health bar colour, as its plate shows it: the Upgrades window's live strip uses the same (ux T14g). */
+export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: boolean }): string {
+  return e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c';
+}
 
 /* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
 /** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom). */
@@ -47,16 +52,22 @@ function foeMoves(run: Run, e: Enemy) {
 /** The enemy being fought. Its parent gives it a new key for every enemy, so each one arrives afresh. */
 export function FoeSpot() {
   const box = useRef<HTMLDivElement>(null);
+  // Its parent keys it by enemy, so this is when this one arrived, as its figure's entrance counts it.
+  const born = useRef(performance.now());
   useFrame(box);
   const run = game.run!;
   const e = run.enemy;
   if (!e) return null;
+  // The plate waits for the figure to land (playtest round 3: a slime still on the ceiling with its plate and stars
+  // on the floor); entrances run in real time.
+  const enter = FOE_RIGS[e.type]?.enter;
+  const entering = !!enter && performance.now() - born.current < (enter.dur + enter.delay) * 1000;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
-  const status = [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''}`} style={liftStyle(e.type)}>
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''}`} style={liftStyle(e.type)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (
@@ -65,7 +76,7 @@ export function FoeSpot() {
               <span>{e.name}</span>
               <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
             </div>
-            <Bar value={e.hp} max={e.maxHp} color={e.tainted ? '#b054ff' : e.boss ? '#ffb84a' : e.elite ? '#ff5d6c' : '#6fdc5c'} class="hp" ghost />
+            <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
           </>
         )}
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}

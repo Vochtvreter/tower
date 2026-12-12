@@ -6,7 +6,9 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { hero, idleAtGate, restRift, settleSpeed, spendWarp, step } from '../game/sim';
+import { firstBossFight, hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
+import { TOWERS } from '../game/data';
+import type { Run } from '../game/types';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
 import { MOTION_FPS, drawGate } from '../frameRate';
@@ -16,14 +18,44 @@ import { claimTab } from '../tabLock';
 import { initSound, play } from '../sound';
 import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
-import { backAtGate, markClimbStart, warpSpent } from './actions';
+import { backAtGate, markClimbStart, settleUnderway, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
 import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
-import { watchTouches } from './tips';
+import { checkTip, watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway } from './away';
+
+/** A climb on its way out of its tower's first clear (not an attempt on the final boss). */
+function firstClear(run: Run): boolean {
+  return !isAttempt(run) && run.beatenBefore < TOWERS[run.towerId].floors.length;
+}
+
+/** Under this share of its health, a tower's boss on its first clear is fought in real seconds (`finishing`). */
+const FINISH_SHARE = 0.25;
+
+/**
+ * The last stretch of a tower's first clear: its boss under a quarter of its health and the climber further from
+ * falling than it is. It is played in real seconds at any speed, so the kill is seen (round 4 ux T6: four players
+ * never saw a boss die; at 4x the stretch was over in a glance). The climb takes the same game steps, so nothing in
+ * it changes; it only takes longer to watch, and no warp is spent on it.
+ */
+function finishing(run: Run): boolean {
+  const e = run.enemy;
+  if (game.save.speed <= 1 || !e || !firstBossFight(run) || run.phase !== 'fight') return false;
+  const share = Math.max(0, e.hp) / e.maxHp;
+  return share < FINISH_SHARE && run.hp / statsAt(game).maxHp > share;
+}
+
+/** The page's own title, and the title while a tower's boss is fought for its first clear (it reaches a player in another tab). */
+const BASE_TITLE = typeof document !== 'undefined' ? document.title : '';
+function titleFor(run: Run | null): string {
+  return run && firstBossFight(run) ? `⚔ ${run.enemy!.name} · ${BASE_TITLE}` : BASE_TITLE;
+}
+
+/** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
+const PRESENT_SECONDS = 20;
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -55,9 +87,12 @@ function advance() {
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
+  checkTip();
   watchUsage();
   // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
   // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
+  // A climb the game closed on ends where it stood (once, before the time it was closed is paid).
+  settleUnderway();
   const gapPaid = watchAway();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon) {
@@ -69,6 +104,11 @@ function advance() {
 
   // Faster than 1x only while the climber's warp runs (a class changed since, say).
   if (settleSpeed(game.save, hero(game))) notify();
+  // The player is busy in Settings or the Upgrades window: the gate's countdown waits for them.
+  if (ui.settingsOpen || ui.upgrades) touchGate(game);
+  // A first clear shown at its gate waits for a player who is there to answer it (playtest round 3: the countdown
+  // started a climb under the Stay / Travel card). A tab left alone farms on, as the owner wants (f2e96ae).
+  if (game.run.phase === 'gate' && hero(game).newClear === game.run.towerId && (game.away ?? 0) < PRESENT_SECONDS) touchGate(game);
   acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
@@ -80,13 +120,19 @@ function advance() {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
-    // Waiting at the gate a step changes nothing, so there is nothing to redraw.
-    const idle = idleAtGate(game);
-    if (!idle) changed = true;
-    step(game, dt);
-    acc -= dt;
+    // Waiting at the gate with no countdown a step changes nothing, so there is nothing to redraw.
+    if (!idleAtGate(game)) changed = true;
+    // The gate's countdown is in real seconds at every speed (time to reach Meditate at 4x), so it takes
+    // a step's real time; and the climb is not moving there, so the warp and the rift's rest wait too.
+    // A tower's first clear is held as long in real seconds at any speed, so the kill and the banner are seen at
+    // 4x too (playtest round 3: three players saw the banner and never the blow). Only the first: farming is not.
+    const gate = before === 'gate' || (before === 'victory' && firstClear(game.run));
+    // A first clear's last blows take the same step in game time, paid for in real time (`finishing`).
+    const finish = !gate && finishing(game.run);
+    step(game, gate ? dt / game.save.speed : dt);
+    acc -= finish ? dt * game.save.speed : dt;
     // A warp pays for what the climb gains beyond 1x while it moves, never while it waits at the gate.
-    if (!idle && game.save.speed > 1) {
+    if (!gate && !finish && game.save.speed > 1) {
       const speed = game.save.speed;
       if (spendWarp(game.save, hero(game), dt)) {
         // The rest of the time owed was counted at the warp's speed: at 1x it is that much less.
@@ -95,7 +141,7 @@ function advance() {
       }
     }
     // The rift's places rest in climbing time, warp or not; one that wakes may crave something.
-    if (!idle && restRift(hero(game), dt)) notifySoon();
+    if (!gate && restRift(hero(game), dt)) notifySoon();
     const after = game.run.phase;
     if (after !== before) {
       // Once a climb is under way the camera goes to the player's view (the last picked, or the default); the gate leaves it be.
@@ -114,6 +160,9 @@ function advance() {
     sinceSave = 0;
     saveNow();
   }
+  // The tab's title names a first clear's boss while it is fought, inside the game's frame like every other change.
+  const title = titleFor(game.run);
+  if (document.title !== title) document.title = title;
   // Sounds for what just happened, unless the tab was away and this was a long catch-up.
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);

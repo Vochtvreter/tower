@@ -25,6 +25,8 @@ import {
   STAT_CURVE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
+  FIRST_RANKS,
+  TROPHY_WEIGHT,
   TOWERS,
   TOWER_ORDER,
   TOWER_TUNE,
@@ -64,6 +66,7 @@ function build(): Dial[] {
 
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.base.${s}`, 'class', CLASSES[c].base, s));
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.growth.${s}`, 'class', CLASSES[c].growth, s));
+  for (const c of CLASS_IDS) for (const s of STAT_IDS) if (CLASSES[c].pointShare?.[s] !== undefined) out.push(field(`class.${c}.pointShare.${s}`, 'class', CLASSES[c].pointShare!, s));
   for (const s of STAT_IDS) {
     out.push(field(`curve.${s}.knee`, 'stats', STAT_CURVE[s], 'knee'));
     out.push(field(`curve.${s}.falloff`, 'stats', STAT_CURVE[s], 'falloff'));
@@ -93,6 +96,7 @@ function build(): Dial[] {
     for (const line of GEAR_LINES[c]) {
       for (const stat of Object.keys(line.stats ?? {})) out.push(field(`line.${c}.${line.id}`, 'gear', line.stats!, stat as keyof NonNullable<typeof line.stats>));
       if (line.fx) out.push(field(`line.${c}.${line.id}`, 'gear', line.fx, 'value'));
+      out.push(field(`line.${c}.${line.id}.price`, 'gear', line, 'price'));
     }
     BAND_SIZE[c].forEach((_, i) => out.push(field(`band.${c}.size.${i}`, 'gear', BAND_SIZE[c], i)));
     for (const m of Object.keys(MAT_YIELD[c])) out.push(field(`yield.${c}.${m}`, 'gear', MAT_YIELD[c], m));
@@ -101,11 +105,13 @@ function build(): Dial[] {
   for (const type of Object.keys(RARE_EVERY)) out.push(field(`rare.${type}`, 'gear', RARE_EVERY, type as keyof typeof RARE_EVERY));
   BAND_RANKS.forEach((_, i) => out.push(field(`band.ranks.${i}`, 'gear', BAND_RANKS, i)));
   for (const id of PERK_IDS) out.push(field(`perk.${id}`, 'perk', PERKS[id], 'step'));
+  for (const type of Object.keys(TROPHY_WEIGHT)) out.push(field(`trophy.${type}`, 'perk', TROPHY_WEIGHT, type as keyof typeof TROPHY_WEIGHT));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.boss.${k}`, 'final', FINAL_BOSS, k));
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
   for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
+  FIRST_RANKS.forEach((_, i) => out.push(field(`first.rank.${i + 1}`, 'gear', FIRST_RANKS, i)));
   return out;
 }
 

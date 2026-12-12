@@ -1,14 +1,15 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, floorExtent } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, finalOpen, hasKeystone, hero, towerOpen } from '../game/sim';
+import { bloodMoon, climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { attemptBoss, game, go, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
+import { LeaveAsk } from './gate';
 import { THEME_LOOKS } from './themes';
 import type { JSX } from 'preact';
 import type { TowerTheme } from '../game/data';
@@ -154,7 +155,7 @@ function back() {
  * Needle is cleared. Its phases with the keystones held, the best attempt,
  * the forecast of an attempt and the button that starts one.
  */
-function FinalCard() {
+export function FinalCard({ inPanel = false }: { inPanel?: boolean } = {}) {
   const c = hero(game);
   const progress = hero(game).towers[SUMMIT.id];
   const f = forecastFor(null, undefined, SUMMIT.id);
@@ -164,13 +165,13 @@ function FinalCard() {
   const count = FINAL_PHASES.length;
   const best = progress?.attempts ? `Attempt ${progress.attempts} · best ${Math.floor((progress.share ?? 0) * 100)}%` : 'Free to try';
   return (
-    <div class={`final-card ${progress?.cleared ? 'won' : ''}`}>
+    <div class={`final-card ${progress?.cleared ? 'won' : ''} ${inPanel ? 'in-panel' : ''}`}>
       <div class="row-between">
         <span class="pix16b" tabIndex={0} {...tipProps(FINAL_BOSS.name, "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.")}>
           {FINAL_BOSS.name}
         </span>
         {progress?.cleared ? (
-          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. What rises under the Blood Moon is still to come. It can be fought again.')}>
+          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. It can be fought again, and the rift takes whatever you can spare.')}>
             Beaten · the Blood Moon has begun
           </span>
         ) : (
@@ -194,20 +195,42 @@ function FinalCard() {
         })}
       </div>
       <div class="row-between">
-        <span class="soft fs14" tabIndex={0} {...tipProps('Forecast', 'From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.')}>
-          {f && usual !== null ? `A usual attempt takes ${Math.floor(usual * 100)}% · ${Math.round((f.clears / f.climbs) * 100)}% win` : 'Working out your chances…'}
+        {/* The win share is in the tip, not on the card: "100% win" before an attempt took the fight's suspense (round 3, B7). */}
+        <span
+          class="soft fs14"
+          tabIndex={0}
+          {...tipProps(
+            'Forecast',
+            `From many simulated attempts with the climber as it is now. The bar above is emptied as far as a usual attempt gets.${f ? ` ${Math.round((f.clears / f.climbs) * 100)}% of them won.` : ''}`,
+          )}
+        >
+          {f && usual !== null ? (usual >= 1 ? 'A usual attempt ends it' : usual < 0.01 ? 'A usual attempt barely marks it' : `A usual attempt takes ${Math.floor(usual * 100)}%`) : 'Working out your chances…'}
         </span>
-        <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
-          {progress?.attempts ? 'Attempt again' : 'Attempt'}
-        </button>
+        {/* In the panel during an attempt there is nothing to start. */}
+        {!inPanel && (
+          <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+            {progress?.attempts ? 'Attempt again' : 'Attempt'}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
+/** The tip on a tower the climber has cleared: what its kills pay now (`towerPay`, balance B8, round 3 B1). */
+function behindTip(id: string) {
+  const pay = towerPay(hero(game), id);
+  if (!pay.behind) return {};
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  return tipProps('Left behind', `You have cleared it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
+}
+
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
+  const where = game.run?.towerId ?? hero(game).towerId;
+  // The newest tower open to the climber: the way on.
+  const newest = [...TOWER_ORDER].reverse().find((id) => towerOpen(game, id));
   // Escape goes back, as it closes the windows; the settings window, when it is open over this screen, closes first.
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && back();
@@ -231,6 +254,13 @@ export function TowerSelect() {
             <div>
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
+            {/* Beating the final boss ends the game for now (the owner's call, round 5): a closing word under the
+                red moon, and everything still there to play. */}
+            {bloodMoon(game) && (
+              <p class="game-done" role="note">
+                <span class="blood-word">{c.name} has finished the game.</span> Thank you for playing: every tower stays open.
+              </p>
+            )}
           </div>
 
           {finalOpen(game) && <FinalCard />}
@@ -258,22 +288,28 @@ export function TowerSelect() {
                     {here ? ' · here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
-                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text) : {})}>
+                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId)) : {})}>
                     {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : 'No tower rule'}
                   </div>
                   {open ? (
                     <>
                       <div class="row10 center">
                         <Bar value={progress.cleared ? count : progress.best} max={count} color="#ffb84a" class="thin grow" />
-                        <span class="soft fs14">{progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}</span>
+                        <span class="soft fs14" {...behindTip(id)}>
+                          {progress.cleared ? 'Cleared' : progress.best ? `Best ${progress.best} / ${count}` : `${count} floors`}
+                        </span>
                       </div>
                       {here ? (
-                        <button type="button" class="btn" onClick={() => go('main')}>
-                          Back
-                        </button>
+                        // One way back is enough: the corner's (ux T14c).
+                        <div class="t-here">You are here</div>
+                      ) : out && ui.confirmTravel === id && !ui.confirmFrom ? (
+                        // The button filled the row: the question takes its place, the answers above it.
+                        <LeaveAsk towerId={id} track="travel" askBelow />
                       ) : (
-                        <button type="button" class="btn primary" onClick={() => travel(id)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
-                          Travel here
+                        // Named for the way it goes, and only the newest open tower is the bright one (playtest
+                        // round 3: two alike "Travel here" buttons sent a climber back to Tower I).
+                        <button type="button" class={`btn ${id === newest ? 'primary' : ''}`} data-track="travel" onClick={() => travel(id)} {...tipProps(`${TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? 'Go back' : 'Go on'} to ${tower.name}`, out ? 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.' : `You stand at its gate${TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? '; a tower left behind pays less' : ''}.`)}>
+                          {TOWER_ORDER.indexOf(id) < TOWER_ORDER.indexOf(where) ? 'Go back' : 'Go on'} to {tower.numeral}
                         </button>
                       )}
                     </>

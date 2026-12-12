@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
 import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
-import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, rateAfter, step } from './sim';
+import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 
 function fresh(classId: ClassId = 'knight', seed = 11): Game {
@@ -126,8 +127,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(paid.climbs).toBeGreaterThan(0);
     expect(hero(closed).xp).toBe(paid.xp);
     expect(Object.values(hero(closed).mats).reduce((a, b) => a + b, 0)).toBe(Object.values(paid.mats).reduce((a, b) => a + b, 0));
-    // The climber is where it was: floors are for a game that is running.
-    expect(hero(closed).towers[TOWER_ORDER[0]].best).toBe(hero(fresh()).towers[TOWER_ORDER[0]].best);
+    // No climb is counted as played, but the floors its climbs reach are the climber's (below).
     expect(closed.save.runCount).toBe(1);
     // A day gone is worth the window and no more.
     const day = fresh();
@@ -142,5 +142,99 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const none = payAbsence(late, AWAY_CAP_HOURS * h, AWAY_CAP_HOURS * h + 6000)!;
     expect(none).toMatchObject({ xp: 0, gold: 0, mats: {} });
     expect(hero(late).rift.resting).toEqual([]);
+  });
+
+  it('credits the deepest of the first climbs the stretch holds, never more than the sample', () => {
+    const g = fresh();
+    g.save.runCount = 1;
+    const sample = simulate(g.save, { towerId: TOWER_ORDER[0], climbs: 32, from: 1 });
+    const paid = payAbsence(g, 0, 2 * h)!;
+    const n = Math.min(paid.climbs, 32);
+    const reach = Math.max(...sample.each!.slice(0, n).map((e) => e[1]));
+    expect(hero(g).towers[TOWER_ORDER[0]].best).toBe(placeAt(TOWER_ORDER[0], reach).floor);
+    expect(paid.reached).toBe(placeAt(TOWER_ORDER[0], reach).floor);
+    // The climbs it was credited from, for the climb history (R2 ux T2).
+    expect(paid.played.map((p) => p.depth)).toEqual(sample.each!.slice(0, n).map((e) => e[1]));
+    expect(paid.towerId).toBe(TOWER_ORDER[0]);
+    // A stretch too short for a climb reaches nothing.
+    const short = fresh();
+    short.save.runCount = 1;
+    const none = payAbsence(short, 0, 5)!;
+    expect(none.climbs).toBe(0);
+    expect(none.reached).toBeUndefined();
+    expect(none.played).toEqual([]);
+    expect(hero(short).towers[TOWER_ORDER[0]].best).toBe(0);
+  });
+
+  it('clears a tower its climbs clear, as a live clear does, and the gate shows it', () => {
+    const g = fresh();
+    g.save.runCount = 1;
+    hero(g).level = 40;
+    const paid = payAbsence(g, 0, 3 * h)!;
+    expect(paid.cleared).toBe(true);
+    expect(hero(g).towers[TOWER_ORDER[0]].cleared).toBe(true);
+    expect(g.save.cleared[TOWER_ORDER[0]]).toContain('knight');
+    expect(hero(g).newClear).toBe(TOWER_ORDER[0]);
+    // Cleared already, nothing new to say.
+    expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
+  });
+
+  it('clears and pays boss drops over a long stretch as an open tab would, not from the first few climbs', () => {
+    // At about a one-in-seven clear, 41 climbs (about two hours) clear nearly always with the tab open
+    // (playtest round 4: eight sample climbs left it uncleared 43% of the time and paid no boss drop).
+    let clears = 0;
+    let drops = 0;
+    for (let k = 0; k < 10; k++) {
+      const g = fresh('knight', 100 + k);
+      hero(g).level = 11;
+      g.save.runCount = 1 + 40 * k;
+      const paid = payAbsence(g, 0, 2.1 * h)!;
+      expect(paid.climbs).toBeGreaterThan(30);
+      if (paid.cleared) clears++;
+      drops += paid.mats.glyph ?? 0;
+    }
+    expect(clears).toBeGreaterThanOrEqual(9);
+    expect(drops).toBeGreaterThanOrEqual(30);
+  });
+
+  it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
+    const hunter = (hunt: boolean) => {
+      const g = fresh();
+      for (const id of TOWER_ORDER) hero(g).towers[id].cleared = true;
+      hero(g).level = 80;
+      hero(g).points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
+      enterTower(g, TOWER_ORDER[0]);
+      if (hunt) hero(g).hunt = { [TOWER_ORDER[0]]: true };
+      g.save.runCount = 1;
+      return g;
+    };
+    const g = hunter(true);
+    const paid = payAbsence(g, 0, h)!;
+    const total = Object.values(paid.trophies).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(hero(g).trophies).toEqual(paid.trophies);
+    // Against a hunt played with the tab open for the same hour: about as many.
+    const open = hunter(true);
+    open.away = 1;
+    play(open, h);
+    const live = Object.values(hero(open).trophies).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(live * 0.5);
+    expect(total).toBeLessThan(live * 2);
+    expect(payAbsence(hunter(false), 0, h)!.trophies).toEqual({});
+  });
+
+  it('pays rares kill by kill with the pity counter running on (rareDraws)', () => {
+    const g = fresh();
+    const every = rareEvery('wraith');
+    hero(g).dry.wraith = 0;
+    expect(rareDraws(g, 'wraith', every - 1, 0)).toBe(0);
+    expect(hero(g).dry.wraith).toBe(every - 1);
+    expect(rareDraws(g, 'wraith', 1, 0)).toBe(1);
+    expect(hero(g).dry.wraith).toBe(0);
+    expect(hero(g).mats.lantern).toBe(1);
+    // About the chance a kill, over many kills.
+    const many = rareDraws(g, 'wraith', 10_000, 0.05);
+    expect(many).toBeGreaterThan(400);
+    expect(many).toBeLessThan(750);
   });
 });

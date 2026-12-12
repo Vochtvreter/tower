@@ -247,15 +247,20 @@ describe('how the game plays', () => {
     expect(buysBetween(was, was)).toEqual([]);
     const now = { ...was, level: 4, trained: 2, skillRanks: { bash: 3, cry: 2 }, skills: ['a', 'b', 'rend'], ranks: { edge: 3, guard: 1 }, tiers: { weapon: 1, offhand: 0, armor: 0 }, perks: { eye: 1 } };
     expect(buysBetween(was, now)).toEqual([
-      { what: 'level', id: 'level', to: 4 },
-      { what: 'train', id: 'train', to: 2 },
-      { what: 'skill', id: 'bash', to: 3 },
-      { what: 'skill', id: 'cry', to: 2 },
-      { what: 'alter', id: 'rend', to: 1 },
-      { what: 'gear', id: 'edge', to: 3 },
-      { what: 'gear', id: 'guard', to: 1 },
-      { what: 'tier', id: 'weapon', to: 1 },
-      { what: 'perk', id: 'eye', to: 1 },
+      { what: 'level', id: 'level', to: 4, n: 1 },
+      { what: 'train', id: 'train', to: 2, n: 1 },
+      { what: 'skill', id: 'bash', to: 3, n: 1 },
+      { what: 'skill', id: 'cry', to: 2, n: 1 },
+      { what: 'alter', id: 'rend', to: 1, n: 1 },
+      { what: 'gear', id: 'edge', to: 3, n: 1 },
+      { what: 'gear', id: 'guard', to: 1, n: 1 },
+      { what: 'tier', id: 'weapon', to: 1, n: 1 },
+      { what: 'perk', id: 'eye', to: 1, n: 1 },
+    ]);
+    // Several at once (Level up ×N, a line's Max) are one event each, saying how many.
+    expect(buysBetween(was, { ...was, level: 7, ranks: { edge: 6 } })).toEqual([
+      { what: 'level', id: 'level', to: 7, n: 4 },
+      { what: 'gear', id: 'edge', to: 6, n: 4 },
     ]);
   });
 });

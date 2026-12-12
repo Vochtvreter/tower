@@ -5,6 +5,7 @@
  */
 
 import type { ScalarDial } from './dials';
+import type { ClassId } from '../types';
 
 /**
  * Every tower after the first bends how a climber is best built, each a
@@ -21,6 +22,25 @@ export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
   weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. A tie for most tips nothing, and an even split is left as it is.' },
   echoes: { name: 'Echoes', text: 'Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (Cleave, Storm Canto) and skills that never fire do not.' },
 };
+
+/**
+ * A rule's words for a class: the mending and the echoes name the climber's own skills, never the other class's
+ * (R2 ux T10: the Needle named Storm Canto to a Knight). With no class, the words for every class.
+ */
+export function ruleText(rule: TowerRule, classId?: ClassId): string {
+  if (rule === 'mending' && classId)
+    return `Enemies regain 5% of their health every second, unless ${classId === 'knight' ? 'wounded by Rend' : 'seared by Ember Glyph or burning'}.`;
+  if (rule === 'echoes' && classId)
+    return `Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (${classId === 'knight' ? 'Cleave' : 'Storm Canto'}) and skills that never fire do not.`;
+  return TOWER_RULES[rule].text;
+}
+
+/** A rule's first sentence, for where it is shown in place (the rest goes in a tip: R2 ux T12). */
+export function ruleLead(rule: TowerRule, classId?: ClassId): string {
+  const text = ruleText(rule, classId);
+  const end = text.search(/\.(\s|$)/);
+  return end < 0 ? text : `${text.slice(0, end)}.`;
+}
 
 /** Stacking venom: most poisons running at once. */
 export let VENOM_STACKS = 3;

@@ -5,7 +5,7 @@
  * combat only and never touch `heroStats`.
  */
 
-import { ENEMIES, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES } from './data';
+import { ENEMIES, pluralName, PERKS, PERK_COUNT, PERK_GOLD, PERK_GROWTH, PERK_IDS, PERK_KEY_COUNT, PERK_KEY_RISE, PERK_SEALS, TAINT_BOSS, TAINT_CHANCE, TAINT_EVERY, TAINT_GROWTH, TOWERS, TOWER_ORDER, TROPHIES, TROPHY_WEIGHT } from './data';
 import type { EnemyType, PerkId } from './data';
 import type { Character, Enemy, Game } from './types';
 import { hero } from './character';
@@ -53,11 +53,14 @@ export function perkPrice(id: PerkId, rank: number): PerkPrice {
   const def = PERKS[id];
   const grown = Math.pow(PERK_GROWTH, Math.max(0, rank - 1));
   const [a, b] = def.takes;
-  const each = Math.ceil(PERK_COUNT * grown);
+  // Each trophy counts by how fast its monster is hunted (`TROPHY_WEIGHT`).
+  const of = (type: EnemyType, n: number): [EnemyType, number] => [type, Math.ceil(n * (TROPHY_WEIGHT[type] ?? 1))];
+  const each = PERK_COUNT * grown;
   // A capstone is priced like a keystone's heap of both: it is one rank at the top of a branch.
   // A keystone answers a phase of the final boss, and the later the phase the more it takes (`PERK_KEY_RISE`).
   const rung = 1 + PERK_KEY_RISE * ((def.phase ?? 1) - 1);
-  const trophies: [EnemyType, number][] = def.kind === 'keystone' ? [[a, Math.ceil(PERK_SEALS * rung)], [b, Math.ceil(PERK_KEY_COUNT * rung)]] : def.kind === 'capstone' ? [[a, PERK_KEY_COUNT], [b, PERK_KEY_COUNT]] : [[a, each], [b, each]];
+  const trophies: [EnemyType, number][] =
+    def.kind === 'keystone' ? [of(a, Math.ceil(PERK_SEALS * rung)), of(b, Math.ceil(PERK_KEY_COUNT * rung))] : def.kind === 'capstone' ? [of(a, PERK_KEY_COUNT), of(b, PERK_KEY_COUNT)] : [of(a, Math.ceil(each)), of(b, Math.ceil(each))];
   const gold = Math.round(PERK_GOLD * (def.kind === 'rank' ? grown : Math.pow(PERK_GROWTH, 9)));
   return { trophies, gold };
 }
@@ -86,7 +89,31 @@ export function trophySource(type: string): string {
   const home = trophyHome(type);
   const def = ENEMIES[type];
   if (!home || !def) return '';
-  return def.boss ? `a tainted ${def.name.replace(/^The /, '')} at the top of ${TOWERS[home.towerId].name}` : `tainted ${def.name}s in ${TOWERS[home.towerId].name}`;
+  return def.boss ? `a tainted ${def.name.replace(/^The /, '')} at the top of ${TOWERS[home.towerId].name}` : `tainted ${pluralName(def)} in ${TOWERS[home.towerId].name}`;
+}
+
+/**
+ * The perks still to buy on the way to `id`, from the foot of the tree up, `id` last: each unheld perk it stands
+ * on (all of them for a capstone, the nearest one for the rest). Empty when `id` is held. Its first entry is
+ * what can be bought next on the way (round 3, B5: a loss named the keystone, and the perk under it was in
+ * another tower).
+ */
+export function perkPath(c: Pick<Character, 'perks'>, id: PerkId): PerkId[] {
+  if (perkRank(c, id) > 0) return [];
+  const def = PERKS[id];
+  if (perkOpen(c, id)) return [id];
+  const ways = def.needs.map((n) => perkPath(c, n));
+  const below = def.kind === 'capstone' ? ways.flat() : ways.reduce((a, b) => (b.length < a.length ? b : a));
+  return [...new Set([...below, id])];
+}
+
+/** A perk's two trophies and where they come from, in words: "Black Claw (The Drowned Beacon) and Gilt Carapace (The Hanging Ziggurat)". */
+export function perkTrophyWords(id: PerkId): string {
+  const where = (t: EnemyType) => {
+    const home = trophyHome(t);
+    return home ? ` (${TOWERS[home.towerId].name})` : '';
+  };
+  return PERKS[id].takes.map((t) => `${TROPHIES[t]}${where(t)}`).join(' and ');
 }
 
 /** Why the next rank of a perk cannot be bought, or null when it can: its top, what it stands on, the trophies or the gold short. */
@@ -98,7 +125,10 @@ export function perkProblem(g: Game, id: PerkId): string | null {
   if (rank >= def.max) return `${def.name} is as high as it goes.`;
   if (!perkOpen(c, id)) {
     const names = def.needs.map((n) => PERKS[n].name);
-    return def.kind === 'capstone' ? `Needs ${names.join(' and ')} first.` : `Needs a rank of ${names.join(' or ')} first.`;
+    const first = perkPath(c, id)[0];
+    const need = def.kind === 'capstone' ? `Needs ${names.join(' and ')} first` : `Needs a rank of ${names.join(' or ')} first`;
+    if (!first) return `${need}.`;
+    return def.needs.includes(first) && def.kind !== 'capstone' ? `${need}: ${perkTrophyWords(first)}.` : `${need}; the way there starts with ${PERKS[first].name}: ${perkTrophyWords(first)}.`;
   }
   const price = perkPrice(id, rank + 1);
   for (const [type, n] of price.trophies) {
@@ -122,6 +152,20 @@ export function buyPerk(g: Game, id: PerkId): boolean {
   hero(g).gold -= price.gold;
   c.perks = { ...c.perks, [id]: rank };
   return true;
+}
+
+/** The gold every perk rank not yet held still takes, the whole tree to its tops: what the Hunt keeps from the rift (`riftNeeds`). */
+export function perkGoldLeft(c: Pick<Character, 'perks'>): number {
+  let sum = 0;
+  for (const id of PERK_IDS) for (let rank = perkRank(c, id) + 1; rank <= PERKS[id].max; rank++) sum += perkPrice(id, rank).gold;
+  return sum;
+}
+
+/** The trophies every perk rank not yet held still takes, by the monster kind that drops them (all of the tree's for a climber with none). */
+export function perkTrophiesLeft(c: Pick<Character, 'perks'>): Partial<Record<EnemyType, number>> {
+  const out: Partial<Record<EnemyType, number>> = {};
+  for (const id of PERK_IDS) for (let rank = perkRank(c, id) + 1; rank <= PERKS[id].max; rank++) for (const [type, n] of perkPrice(id, rank).trophies) out[type] = (out[type] ?? 0) + n;
+  return out;
 }
 
 /** How many perk ranks the climber can pay for right now. */

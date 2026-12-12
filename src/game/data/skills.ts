@@ -118,9 +118,21 @@ export let TRAIN_XP_POWER = 3.1;
 /** The gold a training costs, as a share of its experience. */
 export let TRAIN_GOLD_SHARE = 0.15;
 
+/**
+ * The first trainings, up to this many, rise in even steps from the first's price to the curve's at this
+ * one: on the curve alone the second cost 8.6 times the first (360 to 3,087), then 3.5, 2.4 and 2.0 times
+ * (playtest round 3, B10). At three they were 360, 1,508, 6,318, then the curve's 26,466: steps of 4.2 three
+ * times, then 2.0 (playtest round 4, T10). At four: 360, 1,253, 4,362, 15,185, then the curve's 52,858, each
+ * step 3.5 times the last. Five (steps of 3.0) played the same on 48 seeds, but one of the pacing test's
+ * seeds then took 464 minutes in the Beacon. 0 turns it off.
+ */
+export let TRAIN_EASE = 4;
+
 /** What the next training costs after `done` of them. */
 export function trainCost(done: number): { xp: number; gold: number } {
-  const xp = Math.round(TRAIN_XP_BASE * Math.pow(Math.max(0, done) + 1, TRAIN_XP_POWER));
+  const curve = (n: number) => TRAIN_XP_BASE * Math.pow(n + 1, TRAIN_XP_POWER);
+  const n = Math.max(0, done);
+  const xp = Math.round(n < TRAIN_EASE ? TRAIN_XP_BASE * Math.pow(curve(TRAIN_EASE) / TRAIN_XP_BASE, n / TRAIN_EASE) : curve(n));
   return { xp, gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE) / 10) * 10) };
 }
 
@@ -130,4 +142,5 @@ export const SKILL_DIALS: Record<string, ScalarDial> = {
   TRAIN_XP_BASE: { family: 'skills', get: () => TRAIN_XP_BASE, set: (v) => (TRAIN_XP_BASE = v) },
   TRAIN_XP_POWER: { family: 'skills', get: () => TRAIN_XP_POWER, set: (v) => (TRAIN_XP_POWER = v) },
   TRAIN_GOLD_SHARE: { family: 'skills', get: () => TRAIN_GOLD_SHARE, set: (v) => (TRAIN_GOLD_SHARE = v) },
+  TRAIN_EASE: { family: 'skills', get: () => TRAIN_EASE, set: (v) => (TRAIN_EASE = v) },
 };

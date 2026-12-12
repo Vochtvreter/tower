@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
+import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, TOWER_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
 import { attemptFinal, bloodMoon, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
@@ -216,7 +216,7 @@ describe('the five phases', () => {
   });
 
   /** Into a phase with blows that do no harm of their own, so that what hurts is the phase: every loss of health over 12 seconds, as shares of the climber's health. */
-  const pressure = (phase: number, perks: Record<string, number>, seconds = 12) => {
+  const pressure = (phase: number, perks: Record<string, number>, seconds = 12, shielded = false) => {
     const g = after();
     hero(g).perks = perks;
     hero(g).skills = [];
@@ -227,6 +227,8 @@ describe('the five phases', () => {
     const hurts: number[] = [];
     for (let t = 0; t < seconds; t += 0.05) {
       const before = g.run!.hp;
+      // Bulwark held up for good, turning every blow aside.
+      if (shielded) g.run!.bulwark = true;
       step(g, 0.05);
       // A harmless blow takes 1; anything more in a step is the phase's own.
       const lost = before - g.run!.hp;
@@ -250,6 +252,13 @@ describe('the five phases', () => {
     const still = pressure(5, { stillness: 1 });
     expect(still.length).toBeGreaterThanOrEqual(3);
     for (const x of still) expect(x).toBeCloseTo(FINAL_ECHO * PERKS.stillness.step, 2);
+  });
+
+  it('the Echo sounds again behind a shield: Bulwark turns the blow aside, not its echo', () => {
+    // Before round 3's fix a Knight whose Bulwark held every blow never heard the Echo and needed no Stillness.
+    const shielded = pressure(5, {}, 12, true);
+    expect(shielded.length).toBeGreaterThanOrEqual(3);
+    expect(shielded[0]).toBeCloseTo(FINAL_ECHO, 2);
   });
 
   it('a later phase without its keystone lets only part of the climber’s damage bite', () => {
@@ -281,6 +290,36 @@ describe('the five phases', () => {
     expect(rages({}, FINAL_ENRAGE - 5)).toBe(0);
     expect(rages({}, FINAL_ENRAGE + 1)).toBe(1);
     expect(rages({ patience: 5 }, FINAL_ENRAGE + 1)).toBe(0);
+  });
+
+  it('past its enrage, Bulwark and Last Vigil no longer turn a blow aside whole', () => {
+    const struck = (age: number, shielded: 'bulwark' | 'vigil') => {
+      const g = after();
+      hero(g).perks = { unshaken: 1 };
+      const e = standoff(g, 1);
+      e.age = age;
+      e.timer = 0.01;
+      if (shielded === 'bulwark') g.run!.bulwark = true;
+      else g.run!.safe = 5;
+      const hurt = g.run!.heroHurtSeq;
+      runUntil(g, (x) => x.run!.enemyAttackSeq > 0, 20);
+      return g.run!.heroHurtSeq > hurt;
+    };
+    for (const shield of ['bulwark', 'vigil'] as const) {
+      expect(struck(FINAL_ENRAGE - 30, shield)).toBe(false);
+      expect(struck(FINAL_ENRAGE + 1, shield)).toBe(true);
+    }
+  });
+
+  it('an attempt that outlasts every clock ends as a loss in the phase it stood in', () => {
+    const g = after();
+    const e = standoff(g, 3);
+    e.age = FINAL_TIMEOUT - 1;
+    // Nothing the boss does can fell the climber here, so only the seal can end it.
+    g.run!.hp = 1e30;
+    runUntil(g, (x) => x.run!.phase !== 'fight', 5);
+    expect(g.run!.phase).toBe('dead');
+    expect(e.phase).toBe(3);
   });
 
   it('Last Vigil saves the climber once a room', () => {

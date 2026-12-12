@@ -69,8 +69,9 @@ you shop.
   these towers, each costing more than the last. A level gives the class's
   growth in every stat (a little more every level; the Knight grows more
   health and armor, the Spellwright more power and speed) and one stat point.
-  A point adds 2% to its stat's whole total, growth and gear included, so
-  the points lean a build without making or breaking it. Points can be moved
+  A point adds 5% to its stat's whole total, growth and gear included, so
+  where the points go is a real choice, though an even split never ruins a
+  climber. Points can be moved
   around freely.
   - **Health**: you fall at 0. Every heal and ward is a share of it, and it is
     what carries you through big hits.
@@ -96,7 +97,8 @@ you shop.
   second it lasts, up to twice as hard, so ending fights
   quickly is a defense of its own, one that health cannot buy. A fight that
   runs past 40 seconds enrages the enemy: from then on every blow hits twice as
-  hard as the last, so no fight goes on forever. Gear can also
+  hard as the last, and after a few of those (from the first, against the
+  final boss) no shield turns it aside whole, so no fight goes on forever. Gear can also
   grant Crit (chance to deal double damage) and Regen (health per second).
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
@@ -210,12 +212,14 @@ you shop.
   gold and drops alike; new floors still count). Both grow an hour for
   every tower cleared, so with four towers down it is 6 hours and 8. Any
   input, or coming back to the tab, sets the clock back. Back after 10
-  minutes or more, a notice shows what the time away brought, and goes by
-  itself after 10 seconds. **With the game closed** (or frozen by the
+  minutes or more from another tab or window (or from long enough for
+  earnings to fade), a notice in the panel shows what the time away brought
+  until it is closed. **With the game closed** (or frozen by the
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as
-  if the tab had been open, but it reaches no new floor while the game is
-  not running, and a climber with auto-climb off earns nothing alone.
+  if the tab had been open, and reaches the floors and clears its climbs
+  would have reached (the notice says so); a climber with auto-climb off
+  earns nothing alone.
 - **Meditation.** At the gate, the climber can sit down on top of the tower
   and meditate, for free: thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or
@@ -262,7 +266,17 @@ you shop.
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing
   before the next climb, Climb again, Meditate and auto-climb), so the camera
-  stays where the player put it from one climb to the next.
+  stays where the player put it from one climb to the next. With auto-climb
+  on, the gate counts down to the next climb after every climb, and also
+  when the game is opened again (the climb it closed on ends where it stood;
+  when time away played climbs, the gate says what they did) or the climber
+  arrives at another tower; only a climber's very first climb waits for the
+  player. A tower's first clear holds nothing up for a tab left alone
+  (auto-climb farms on), but its gate's countdown waits while a player who
+  was seen in the last 20 seconds has the clear in front of them; both gate
+  views and the welcome-back card show it, with what it opened and a way
+  there, until the player puts it away or travels. Travelling asks first in
+  words (mid-climb the climb ends where it stood).
 - **The towers.** The view zooms from the whole tower into the room the climber
   is in, shown as a framed scene with the combat log, skills and a tower map
   around it. Toggle between the two views at any time. The Twin Fangs is two
@@ -329,7 +343,7 @@ you shop.
   are both generated in the browser, so there is nothing to download, and
   they only start after the first click, as browsers require. Music pauses
   while the tab is in the background. **Default view**, Tower or Room: the
-  view a climb opens on until the player picks one with the Tower and Room
+  view the game opens on and a climb opens on until the player picks one with the Tower and Room
   buttons; after that the camera stays where they put it, at the gate too.
   **Usage data**, on or off: which screens and buttons are used,
   to improve the layout, sent to the developer (anonymous: a random id for
@@ -338,8 +352,9 @@ you shop.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait unless "Climb again automatically" at
-  the gate is switched off.
+  starts by itself after a short wait (12 seconds at every speed, held while
+  Settings or the Upgrades window is open) unless "Climb again
+  automatically" at the gate is switched off.
 
 **Pacing.** The first climbs end on floor 2. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
@@ -392,6 +407,15 @@ for a given seed, and it has no DOM dependencies,
 so it runs headless in tests. `src/game/balance.test.ts` plays full games with
 the bot and checks that a first clear takes a sensible amount of time.
 
-## Not in the MVP
+## Phones
 
-Things left out on purpose: a phone layout.
+A phone held upright gets a layout of its own (`portrait` in
+`src/ui/stage.ts`): one column 440 design pixels wide, scaled to the phone's
+width. The room is drawn at half size across the top, with the gate or the
+fight's bar and the feed under it; the panel (the forecast and Upgrades
+first, then the climber and the chart) scrolls under the room. The Upgrades
+window has its pages as tabs along the top, each page one column, with
+buttons a thumb can press (44 CSS pixels and more). Meditation shows its
+scene as a band over the goals and the answer, and the Towers screen is a
+list. A phone on its side and a tablet keep the wide layout, where on a touch
+screen the small buttons have a slightly bigger hit area.

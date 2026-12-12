@@ -13,7 +13,6 @@ import {
   BAND_SHARE,
   BAND_SIZE,
   BAND_SIZE_SOFT,
-  BAND_START,
   CAP_RARES,
   DROPS,
   DROP_BOTTOM,
@@ -25,7 +24,7 @@ import {
   GEAR_LINES,
   MAT_NAME,
   MAT_YIELD,
-  FIRST_RANK_PRICE,
+  FIRST_RANKS,
   RARE_EVERY,
   TIER_BONUS,
   TIER_BOSS,
@@ -35,6 +34,8 @@ import {
   TOWER_MATS,
   TOWER_ORDER,
   UP_PAY,
+  UP_PAY_RANKS,
+  trainCost,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
@@ -49,7 +50,7 @@ const BANDS = TOWER_ORDER.length;
 const SOFT = new Set<BonusStat>(['speed', 'crit']);
 
 export function noEffects(): Effects {
-  return { spellPower: 0, haste: 0, roomWard: 0 };
+  return { spellPower: 0, haste: 0, wardBoost: 0 };
 }
 
 function roundStat(stat: BonusStat, value: number): number {
@@ -114,9 +115,11 @@ export function stretchOf(rank: number): { from: number; to: number } {
 
 /**
  * How big a line is at a rank, as a multiple of its first-band size: nothing
- * at rank 0, the band's top at its last rank, growing evenly (by the same
- * factor each rank) in between, and `ASCEND_STEP` more for each rank past
- * the last band.
+ * at rank 0, the band's top at its last rank, and `ASCEND_STEP` more for each
+ * rank past the last band. The first band rises in even steps from nothing,
+ * each rank a fifth of its top (rank 1 was 43% of the top for a quarter of
+ * the price, and rank 2 read as a rip-off: playtest round 2); every later
+ * band grows by the same factor each rank from the top of the one before.
  */
 export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   if (rank <= 0) return 0;
@@ -125,9 +128,10 @@ export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   const tiers = soft ? TIER_SCALE_SOFT : TIER_SCALE;
   // Per-class band sizes apply to the big stats only: speed, crit and the skill lines keep one rising curve.
   const size = (k: number) => (soft ? BAND_SIZE_SOFT : BAND_SIZE[classId][k - 1]);
-  const end = (k: number) => (k === 0 ? BAND_START * size(1) : size(k) * tiers[k - 1]);
+  const end = (k: number) => size(k) * tiers[k - 1];
   const k = bandOf(rank);
   const into = (rank - bandTop(k - 1)) / bandRanks(k);
+  if (k === 1) return end(1) * into;
   return end(k - 1) * Math.pow(end(k) / end(k - 1), into);
 }
 
@@ -236,12 +240,28 @@ export function isCapstone(rank: number): boolean {
   return rank > 0 && rank === stretchOf(rank).to;
 }
 
+/**
+ * What share of its plain price a rank of the first band costs: its first ranks come cheap (`FIRST_RANKS`),
+ * and the rest of the band pays for them, so the band costs what it would without.
+ */
+function firstBandShare(rise: number, ranks: number, into: number): number {
+  const cheap = Math.min(FIRST_RANKS.length, ranks - 1);
+  if (into <= cheap) return FIRST_RANKS[into - 1];
+  let paid = 0;
+  let rest = 0;
+  for (let i = 1; i <= ranks; i++) {
+    const plain = Math.pow(rise, i - 1);
+    if (i <= cheap) paid += plain * (1 - FIRST_RANKS[i - 1]);
+    else rest += plain;
+  }
+  return 1 + paid / rest;
+}
+
 /** The material, rares and gold a line's rank costs (ranks count from 1). `rare` is the band's rare and `rares` how many the rank takes (none but at a capstone). */
 export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: string; n: number; gold: number; rare: string; rares: number } {
   const k = bandOf(rank);
   const mat = TOWER_MATS[TOWER_ORDER[k - 1]][line.role];
   // Lines that are paid in the same material share what the class gathers of it.
-  const sharing = GEAR_LINES[classId].filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).length;
   // The band's prices rise evenly from its first rank to its last (`BAND_RISE`) and add up to the band's price.
   // The ranks past the last band are priced as a band of `ASCEND_BAND` that keeps rising.
   const past = rank > bandTop(BANDS);
@@ -249,11 +269,13 @@ export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: 
   const into = past ? ASCEND_BAND + rank - bandTop(BANDS) : rank - bandTop(k - 1);
   const rise = Math.pow(BAND_RISE, 1 / Math.max(1, ranks - 1));
   const sum = rise === 1 ? ranks : (Math.pow(rise, ranks) - 1) / (rise - 1);
-  // A line's first rank comes cheap, and the rest of its first band pays for that, so the band costs what it did.
-  const first = k > 1 ? 1 : rank === 1 ? FIRST_RANK_PRICE : (sum - FIRST_RANK_PRICE) / (sum - 1);
-  const step = Math.pow(rise, into - 1) * first;
-  const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0)) / (sum * sharing);
-  const gold = BAND_GOLD[classId][k - 1] / (GEAR_LINES[classId].length * sum);
+  const step = Math.pow(rise, into - 1) * (k > 1 || past ? 1 : firstBandShare(rise, ranks, into));
+  // Each line takes its price weight's share (`LineDef.price`) of the band's gold and of each material it is paid in.
+  const lines = GEAR_LINES[classId];
+  const weight = line.price;
+  const sharers = lines.filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).reduce((a, l) => a + l.price, 0);
+  const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0) * weight) / (sum * sharers);
+  const gold = (BAND_GOLD[classId][k - 1] * weight) / (lines.reduce((a, l) => a + l.price, 0) * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
   return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step), rare, rares: isCapstone(rank) ? CAP_RARES : 0 };
 }
@@ -303,6 +325,52 @@ export function gearNeeds(c: Character): Record<string, number> {
   return out;
 }
 
+/**
+ * The gold every rank its lines can still be raised to in the bands open costs (up to each piece's tier, or
+ * the next tier's top when its boss drop is held, never past the last band), whether or not the materials for
+ * them are held: what the open ranks will take in the end. The gold tips say it beside `goldNeeds`.
+ */
+export function openRanksGold(c: Character): number {
+  let sum = 0;
+  const open = Math.min(bandTop(bandsOpen(c)), bandTop(BANDS));
+  for (const line of GEAR_LINES[c.classId]) {
+    const tier = tierOf(c, line.piece);
+    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const cap = Math.min(open, rankCap(next));
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) sum += rankCost(c.classId, line, rank).gold;
+  }
+  return sum;
+}
+
+/**
+ * The gold the gear and training have a use for now: the next training, and for each line the ranks that what
+ * the climber holds pays for now (its materials and rares, taken line by line as buying would take them, within
+ * `openRanksGold`'s caps), and one rank more, the next it will buy when materials come. Gold held beyond this
+ * (and beyond the Hunt's, `perkGoldLeft`) is spare (`spareOf` in rift.ts). Reserving every open rank, as it
+ * once did, left no gold spare at any door: the ranks wait on materials, not gold (round 3, B3).
+ */
+export function goldNeeds(c: Character): number {
+  let sum = trainCost(c.trained).gold;
+  // Once every band is open, the ranks past the last band count too: they are where late gold goes.
+  const open = bandsOpen(c) >= BANDS ? maxRank() : bandTop(bandsOpen(c));
+  const wallet = { mats: { ...c.mats } };
+  for (const line of GEAR_LINES[c.classId]) {
+    const tier = tierOf(c, line.piece);
+    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const cap = Math.min(open, rankCap(next));
+    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) {
+      const cost = rankCost(c.classId, line, rank);
+      const band = bandOf(rank);
+      const up = upPays(rank);
+      sum += cost.gold;
+      if (canPay(wallet, band, line.role, up) < cost.n || (cost.rares > 0 && canPay(wallet, band, 'rare', up) < cost.rares)) break;
+      payMats(wallet, band, line.role, cost.n, up);
+      if (cost.rares > 0) payMats(wallet, band, 'rare', cost.rares, up);
+    }
+  }
+  return sum;
+}
+
 /** How many towers are open to a climber: a band's ranks can only be bought once its tower is. */
 export function bandsOpen(c: Character): number {
   return TOWER_ORDER.filter((id) => {
@@ -312,28 +380,49 @@ export function bandsOpen(c: Character): number {
 }
 
 /**
+ * Whether an earlier tower's material may pay for a rank (at `UP_PAY` to one): a line's first
+ * `UP_PAY_RANKS` ranks in a band, and every rank past the last band. The rest of a band is paid in its own
+ * tower's materials (or a later one's), so farming the tower before cannot buy it (round 3, B1).
+ */
+export function upPays(rank: number): boolean {
+  return rank > bandTop(BANDS) || rank - bandTop(bandOf(rank) - 1) <= UP_PAY_RANKS;
+}
+
+/**
  * The materials that can pay for something of band `k`, in the order they are
  * taken, each with how many of it count as one: the band's own, then later
- * towers' one for one, then (commons and rares, not boss drops) earlier
- * towers' at `UP_PAY` to one.
+ * towers' one for one, then (commons and rares, not boss drops, and only where
+ * `up` allows it: `upPays`) earlier towers' at `UP_PAY` to one.
  */
-export function paidWith(k: number, kind: MatKind): [mat: string, rate: number][] {
+export function paidWith(k: number, kind: MatKind, up = true): [mat: string, rate: number][] {
   const out: [string, number][] = [];
   for (const t of TOWER_ORDER.slice(k - 1)) out.push([TOWER_MATS[t][kind], 1]);
-  if (UP_PAY > 0 && kind !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
+  if (up && UP_PAY > 0 && kind !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
   const seen = new Set<string>();
   return out.filter(([m]) => (seen.has(m) ? false : (seen.add(m), true)));
 }
 
-/** How many units of band `k`'s material of a kind the climber can pay, counting what other towers' materials stand in for. */
-export function canPay(c: Pick<Character, 'mats'>, k: number, kind: MatKind): number {
-  return paidWith(k, kind).reduce((n, [m, rate]) => n + Math.floor((c.mats[m] ?? 0) / rate), 0);
+/** How many units of band `k`'s material of a kind the climber can pay, counting what other towers' materials stand in for (`up`: earlier towers' too). */
+export function canPay(c: Pick<Character, 'mats'>, k: number, kind: MatKind, up = true): number {
+  return paidWith(k, kind, up).reduce((n, [m, rate]) => n + Math.floor((c.mats[m] ?? 0) / rate), 0);
+}
+
+/**
+ * What the climber can show as paid toward one rank of a line (`nextRank`): the band's own material and later
+ * towers' in full, and earlier towers' only as far as this rank takes, since they pay a band's first
+ * `UP_PAY_RANKS` ranks of a line and no more (`upPays`). Round 4: "65/7" and "65 ⇄" promised a stock that bought
+ * one rank. Past the last band earlier materials pay every rank, so the whole figure stands.
+ */
+export function payableFor(c: Pick<Character, 'mats'>, next: { rank: number; band: number; up: boolean }, kind: MatKind, need: number): number {
+  const own = canPay(c, next.band, kind, false);
+  if (!next.up || next.rank > bandTop(BANDS)) return canPay(c, next.band, kind, next.up);
+  return Math.max(own, Math.min(canPay(c, next.band, kind, true), need));
 }
 
 /** Take `n` of band `k`'s material of a kind from what the climber carries, the band's own first, then what stands in for it (`paidWith`). */
-export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number): void {
+export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number, up = true): void {
   let left = n;
-  for (const [m, rate] of paidWith(k, kind)) {
+  for (const [m, rate] of paidWith(k, kind, up)) {
     const take = Math.min(left, Math.floor((c.mats[m] ?? 0) / rate));
     if (take <= 0) continue;
     c.mats[m] -= take * rate;
@@ -342,12 +431,12 @@ export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n:
 }
 
 /** The next rank of a line and what it costs, or null at the top. */
-export function nextRank(c: Character, lineId: string): { rank: number; band: number; mat: string; n: number; gold: number; rare: string; rares: number } | null {
+export function nextRank(c: Character, lineId: string): { rank: number; band: number; up: boolean; mat: string; n: number; gold: number; rare: string; rares: number } | null {
   const line = lineOf(c.classId, lineId);
   if (!line) return null;
   const rank = (c.ranks[lineId] ?? 0) + 1;
   if (rank > maxRank()) return null;
-  return { rank, band: bandOf(rank), ...rankCost(c.classId, line, rank) };
+  return { rank, band: bandOf(rank), up: upPays(rank), ...rankCost(c.classId, line, rank) };
 }
 
 /** Why a line's next rank cannot be bought right now, in words for the player, or null if it can. */
@@ -363,9 +452,9 @@ export function rankProblem(g: Game, lineId: string): string | null {
     const cost = tierCost(tier);
     return `${line.name} is at the top of its tier: raise the ${CLASSES[c.classId].pieces[line.piece].short} to ${lookName(c.classId, line.piece, tier)} first (${cost.n} ${MAT_NAME[cost.mat]}).`;
   }
-  if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
+  if (canPay(c, next.band, line.role, next.up) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (hero(g).gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
-  if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
+  if (next.rares > 0 && canPay(c, next.band, 'rare', next.up) < next.rares)
     return `Needs ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}: rank ${next.rank} is the last of ${line.name}'s band.`;
   return null;
 }
@@ -376,8 +465,8 @@ export function buyRank(g: Game, lineId: string): boolean {
   const c = hero(g);
   const line = lineOf(c.classId, lineId)!;
   const next = nextRank(c, lineId)!;
-  if (next.rares > 0) payMats(c, next.band, 'rare', next.rares);
-  payMats(c, next.band, line.role, next.n);
+  if (next.rares > 0) payMats(c, next.band, 'rare', next.rares, next.up);
+  payMats(c, next.band, line.role, next.n, next.up);
   hero(g).gold -= next.gold;
   c.ranks[lineId] = next.rank;
   return true;
@@ -399,6 +488,44 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   return null;
 }
 
+/** Whether a tower is open to a climber: the first, or one whose tower before it the climber has cleared (`towerOpen` in run.ts says the same of a game). */
+function openTo(c: Character, towerId: string): boolean {
+  const need = TOWERS[towerId]?.requires;
+  return !need || !!c.towers[need]?.cleared;
+}
+
+/**
+ * The tower whose boss a piece's next tier waits on: the climber cannot pay for it, and the tower is open to them,
+ * so going there and beating its boss is the way on. Null when it can be paid, it is as high as it goes, or its
+ * tower is not open yet.
+ */
+export function tierWaitsOn(c: Character, piece: Piece): string | null {
+  const tier = tierOf(c, piece) + 1;
+  if (tier > BANDS || canPay(c, tier, 'boss') >= tierCost(tier).n) return null;
+  const id = TOWER_ORDER[tier - 1];
+  return openTo(c, id) ? id : null;
+}
+
+/** The tower whose rare a line's next rank (a capstone) waits on, when the climber cannot pay for it and the tower is open to them; else null. */
+export function rareWaitsOn(c: Character, lineId: string): string | null {
+  const next = nextRank(c, lineId);
+  if (!next || next.rares <= 0 || canPay(c, next.band, 'rare', next.up) >= next.rares) return null;
+  const id = TOWER_ORDER[next.band - 1];
+  return openTo(c, id) ? id : null;
+}
+
+/**
+ * How the climber's pieces stand against a tower's boss drop: how many have been raised with it (or past it), and
+ * how many still wait on it beyond the drops held. What the first clear's card says.
+ */
+export function bossWaits(c: Character, towerId: string): { raised: number; waiting: number; pieces: number } {
+  const k = TOWER_ORDER.indexOf(towerId) + 1;
+  if (k < 1 || k > BANDS) return { raised: 0, waiting: 0, pieces: PIECES.length };
+  const raised = PIECES.filter((p) => tierOf(c, p) >= k).length;
+  const covered = Math.floor(canPay(c, k, 'boss') / tierCost(k).n);
+  return { raised, waiting: Math.max(0, PIECES.length - raised - covered), pieces: PIECES.length };
+}
+
 /** Raise a piece to its next tier with boss drops: a new look, its lines bigger, and the next band of ranks open. */
 export function tierUp(g: Game, piece: Piece): boolean {
   if (tierProblem(g, piece)) return false;
@@ -409,16 +536,37 @@ export function tierUp(g: Game, piece: Piece): boolean {
   return true;
 }
 
-/** How many upgrades the climber can pay for right now: ranks and tiers. */
-export function upgradesReady(g: Game): number {
+/**
+ * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
+ * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
+ * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
+ * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A count,
+ * ordered by price only: it never weighs one upgrade against another.
+ */
+function readyTogether(g: Game): Record<Piece, number> {
   const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id)).length + PIECES.filter((p) => !tierProblem(g, p)).length;
+  const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
+  const pieces = PIECES.filter((p) => !tierProblem(g, p));
+  if (lines.length + pieces.length === 0) return out;
+  // Buying touches only the climber: a copy of it alone will do.
+  const id = g.save.classId ?? c.classId;
+  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
+  const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
+  for (const p of pieces) if (tierUp(copy, p)) out[p]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
+  return out;
 }
 
-/** How many upgrades one piece can pay for right now. */
+/** How many upgrades the climber can pay for together right now: ranks and tiers. */
+export function upgradesReady(g: Game): number {
+  const by = readyTogether(g);
+  return PIECES.reduce((n, p) => n + by[p], 0);
+}
+
+/** How many of the upgrades `upgradesReady` counts are this piece's: the tabs' counts add up to it. */
 export function pieceUpgradesReady(g: Game, piece: Piece): number {
-  const c = hero(g);
-  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !rankProblem(g, l.id)).length + (tierProblem(g, piece) ? 0 : 1);
+  return readyTogether(g)[piece];
 }
 
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */
@@ -450,6 +598,37 @@ export function prizes(mats: Record<string, number>): number {
 /** How many kills of a monster bring its rare, on average and at the most (`RARE_EVERY`). */
 export function rareEvery(type: string): number {
   return RARE_EVERY[type as EnemyType] ?? Infinity;
+}
+
+/** The kills drawn one at a time for time away's rares (`rareDraws`); more are paid by their expectation. */
+const RARE_DRAWS_MAX = 100_000;
+
+/**
+ * A monster's rare over `kills` kills the game did not play (time away,
+ * `payAbsence`), at `chance` a kill (as `dropMaterials` works it out, luck
+ * counted), with the pity counter (`c.dry`) running on as in a live climb.
+ * Adds the rares to the climber's materials and returns how many.
+ */
+export function rareDraws(g: Game, type: string, kills: number, chance: number): number {
+  const c = hero(g);
+  const rare = DROPS[type as EnemyType]?.[1];
+  const every = rareEvery(type);
+  if (!rare || !(kills > 0) || !Number.isFinite(every)) return 0;
+  const drawn = Math.min(kills, RARE_DRAWS_MAX);
+  let dry = c.dry[type] ?? 0;
+  let n = 0;
+  for (let i = 0; i < drawn; i++) {
+    dry++;
+    if (rand(g) < chance || dry >= every) {
+      n++;
+      dry = 0;
+    }
+  }
+  // Past what is drawn, at the rate the drawn kills brought.
+  if (kills > drawn) n += Math.round((n * (kills - drawn)) / drawn);
+  c.dry[type] = dry;
+  if (n > 0) c.mats[rare] = (c.mats[rare] ?? 0) + n;
+  return n;
 }
 
 /**
@@ -488,6 +667,9 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
     c.dry[type] = (c.dry[type] ?? 0) + 1;
     const every = rareEvery(type);
     const chance = elite ? Math.min(1, (ELITE_RARE * w) / every) : w / every;
+    const odds = ((run.odds ??= {})[type] ??= [0, 0]);
+    odds[0]++;
+    odds[1] += chance;
     if (rand(g) < chance || c.dry[type] >= every) {
       add(rare, 1);
       c.dry[type] = 0;

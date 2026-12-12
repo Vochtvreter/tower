@@ -41,7 +41,9 @@ async function run() {
   await page.goto(url + query, { waitUntil: 'networkidle' });
   if (css) await page.addStyleTag({ content: css });
   await page.getByRole('button', { name: /Climb as knight/i }).click();
-  await page.getByRole('button', { name: 'Speed 4x' }).click({ timeout: 60000 });
+  // 4x needs a warp since speed is earned (the rift): a new climber has none and plays at 1x, where it waited forever.
+  const four = page.getByRole('button', { name: 'Speed 4x' });
+  if (await four.count()) await four.click();
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ state: 'attached', timeout: 30000 });
   // The mouse off the page, so no hover changes under it.

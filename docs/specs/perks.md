@@ -190,11 +190,25 @@ builds on that:
   its other trophy, and each later keystone (by the phase it answers)
   `PERK_KEY_RISE` of that more, so the ladder's rungs get further apart.
   As sized with the bot (2026-12-10): `PERK_COUNT` 4, `PERK_GROWTH` 1.35,
-  `PERK_SEALS` 8, `PERK_KEY_COUNT` 50, `PERK_KEY_RISE` 0.35. So Unshaken is
-  8 Bell Seals and 50 Graven Skulls, and Stillness 20 Star Seals and 120
+  `PERK_SEALS` 8, `PERK_KEY_COUNT` 50, `PERK_KEY_RISE` 0.35; `PERK_GOLD`
+  15,000 since playtest round 3 (it was 5,000, and the tree's 0.87M never
+  bound against the 14M to 34M a climber held after the Needle; the
+  whole tree now takes 2.6M, and the gold the Hunt has yet to take is kept
+  from the rift, `huntGold`). Each count is then multiplied by its
+  monster's `TROPHY_WEIGHT` (dials `trophy.<monster>`, rounded up), so a
+  tower hunted fast asks more of its trophies and the Ziggurat less
+  (playtest round 4, T5: 1,541 Graven Skulls in a night against a cost of
+  4): the Spire's 1.1 to 2.25, the Fangs' 1.1 to 2, the Beacon's 1 to 1.5,
+  the Ziggurat's mummy 0.5 and priest 0.3, the Needle's 1. So Unshaken is
+  14 Bell Seals and 100 Graven Skulls, and Stillness 20 Star Seals and 120
   Black Splinters.
 - **P19 (Must)** Only the named trophies pay; nothing stands in for them,
-  so the farm target stays clear.
+  so the farm target stays clear. The other way round is allowed: the
+  rift craves trophies held beyond what the perks not yet bought take
+  (playtest round 3, B6: a night's hunt brought hundreds against a need of
+  4 to 50 a rank, and the surplus had no use). A trophy is measured
+  against what the whole tree takes of it, as a material against its band,
+  under the same rest.
 - **P20 (Must)** It is sized by **the grind rule** ([endgame.md](endgame.md)):
   from the Needle to the boss's fall is about 25 earning hours, with
   something to buy or reach about every 20 minutes and a keystone, and
@@ -386,3 +400,28 @@ still pass.
   hour and a half in the last stretch (`ISSUES.md`). Bane and Warding are
   five ranks of 2%; keystones cost more the later their phase.
 - 2026-12-10: P25's first half built: meditation weighs a perk rank as an `Upgrade` (`kind: 'perk'`: its trophies and gold in `costOf`, `imagine` and `buyImagined` held equal to `buyPerk` by a test, trophies a minute in forecasts and `Income`). It is weighed under the boss goal and also when a hunt is switched on, since a hunt meets the tainted (`WEIGH_HUNT`); P25 says the boss goal only, so say if that should be cut back. The trophies goal is not built. The dials page lists every perk rank with its price and the taint chances by floor.
+- 2026-12-11 (playtest round 2, R2-B4): a hunt left alone with the game
+  closed brings its trophies home (`payAbsence`), as one left open does;
+  it paid none before. `scripts/hunt.cjs` plays live and does not move.
+- 2026-12-11 (playtest round 3): with the Echo sounding behind Bulwark
+  (final-boss.md's log), the Knight needs Stillness again and the boss
+  falls when it comes. `node scripts/hunt.cjs`, seed 1: Knight 19.8 h
+  (17.6 before the fix, when he won without Stillness), phases at 2.0, 4.1,
+  7.8 and 13.4 h; Spellwright 20.9 h, phases at 0.0, 4.4, 7.9, 12.2 h.
+  Something new every 12 / 11 minutes at the median, nine in ten under 25
+  / 31, longest 34 / 69.
+- 2026-12-11 (playtest round 4, T5): the trophies are weighed by how fast
+  their monsters are hunted (`TROPHY_WEIGHT`, P18). A first guess (the
+  Spire's 3 to 3.5, the Fangs' 2 to 3) took the grind to 25 to 30 hours
+  with the first phase 4 to 7 hours in; at half of it, `node
+  scripts/hunt.cjs --seeds 3`: the boss falls after 24.3 / 23.3 / 25.4 h
+  (Knight) and 22.9 / 21.8 / 22.6 h (Spellwright), was 19.8 / 21.9 / 22.9
+  and 20.9 / 20.6 / 21.3. The Knight's phases at 3.3, 7.6, 12.3 and 15.2 h
+  (was 2.0, 4.1, 7.8, 13.4), the last rung 7 to 9 hours. Something new
+  every 11 to 13 minutes at the median, the longest wait 75 to 94 minutes
+  (was 34 to 92). `scripts/final.cjs --ladder 0.1,3,10,20`: the first k
+  keystones take the same share of the boss as before, within a few
+  points; all five win 85% (Knight) and 60% (Spellwright) of attempts
+  three hours into the hunt (was 98% and 95%: three hours buy fewer ranks
+  now), 100% from ten as before. The tree is the end of the
+  game for now: after the win there is nothing more to buy (the owner).

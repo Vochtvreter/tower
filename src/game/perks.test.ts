@@ -18,6 +18,7 @@ import {
   newGame,
   perkOpen,
   perkPrice,
+  perkPath,
   perkProblem,
   perkText,
   perkVs,
@@ -165,7 +166,7 @@ describe('the tree', () => {
   it('takes exactly its price, in its own trophies and gold, and stops at its top', () => {
     const g = cleared();
     const c = hero(g);
-    expect(perkProblem(g, 'eye')).toMatch(/Needs 4 Graven Skull.*tainted Bone Guards in The Crooked Spire/);
+    expect(perkProblem(g, 'eye')).toMatch(new RegExp(`Needs ${perkPrice('eye', 1).trophies[0][1]} Graven Skull.*tainted Bone Guards in The Crooked Spire`));
     const price = perkPrice('eye', 1);
     for (const [type, n] of price.trophies) c.trophies[type] = n + 1;
     c.trophies.slime = 9;
@@ -182,6 +183,17 @@ describe('the tree', () => {
     expect(perkProblem(g, 'eye')).toMatch(/as high as it goes/);
     expect(buyPerk(g, 'eye')).toBe(false);
     expect(perkProblem(g, 'killing')).toMatch(/Rending Light and Hexbreaker/);
+  });
+
+  it('names the way to a perk from the foot of the tree, and where its first step\'s trophies come from', () => {
+    expect(perkPath({ perks: {} }, 'rending')).toEqual(['eye', 'bane', 'sundering', 'rending']);
+    expect(perkPath({ perks: { eye: 1, bane: 1 } }, 'rending')).toEqual(['sundering', 'rending']);
+    expect(perkPath({ perks: { rending: 1 } }, 'rending')).toEqual([]);
+    // A capstone needs every perk it names, each by its own way.
+    expect(perkPath({ perks: { eye: 1, bane: 1, sundering: 1 } }, 'killing')).toEqual(['rending', 'hexbreaker', 'killing']);
+    const g = cleared();
+    hero(g).perks = { eye: 1, bane: 1 };
+    expect(perkProblem(g, 'rending')).toMatch(/Needs a rank of Sundering first: Black Claw \(The Drowned Beacon\) and Gilt Carapace \(The Hanging Ziggurat\)/);
   });
 
   it('costs more each rank, and a keystone takes seal shards', () => {

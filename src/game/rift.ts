@@ -1,15 +1,36 @@
 /**
  * The rift (docs/specs/time-magic.md): it craves what the climber's gear has
- * no more use for, each craving fed fills its gauge and then rests a while,
+ * no more use for (materials, and gold beyond what ranks and training take), each craving fed fills its gauge and then rests a while,
  * and a full gauge readies a warp, game time at 4x (or longer at 2x) that the
  * player starts when they choose. 1x is free. The climb itself never reads
  * any of this: speed changes no outcome, only how soon it comes.
  */
 
-import { CRAVINGS, MAT_NAME, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
 import type { Character, Craving, Rift, Save } from './types';
+import type { EnemyType } from './data';
 import { randOf } from './random';
-import { bandCost, gearNeeds, matInfo } from './gear';
+import { bandCost, gearNeeds, goldNeeds, matInfo } from './gear';
+import { huntOpen, perkGoldLeft, perkTrophiesLeft } from './perks';
+
+/** What the whole tree takes of each trophy, from none held: a trophy's measure in the gauge. */
+const TREE_TROPHIES = () => perkTrophiesLeft({ perks: {} });
+
+/** The craving of spare gold: its id among the materials' (R2-B6). */
+export const GOLD = 'gold';
+/** A craving of spare trophies of the Hunt is this and the monster kind (round 3, B6): `trophy:bones`. */
+export const TROPHY = 'trophy:';
+
+/** The monster kind a trophy craving's id names, or null for a material or gold. */
+export function trophyOf(id: string): EnemyType | null {
+  return id.startsWith(TROPHY) && id.slice(TROPHY.length) in TROPHIES ? (id.slice(TROPHY.length) as EnemyType) : null;
+}
+
+/** A craving's thing in words: a material's name, "gold", or a trophy's name. */
+export function cravingName(id: string): string {
+  const t = trophyOf(id);
+  return id === GOLD ? 'gold' : t ? TROPHIES[t] : (MAT_NAME[id] ?? id);
+}
 
 /** The speeds the game runs at: 1x always, 2x and 4x while a warp runs. */
 export const SPEEDS = [1, 2, 4] as const;
@@ -28,12 +49,38 @@ export function riftMats(): string[] {
 }
 
 /**
- * How much of a material the climber can spare: what is held beyond what
- * the gear still takes of it in its own band (`gearNeeds`). The rift craves
- * nothing else. Pass `needs` when asking about several materials at once.
+ * What the climber still has a use for, of every material (`gearNeeds`) and
+ * of gold (under `GOLD`): what the gear and training take now (`goldNeeds`:
+ * the ranks the materials held pay for, one more, the next training) and,
+ * once the Hunt has shown itself or the last tower is cleared, the gold of
+ * every perk rank not yet held (`perkGoldLeft`). It once kept all gold after
+ * the last tower and reserved every open rank before, and never craved gold
+ * (round 3, B3).
  */
-export function spareOf(c: Character, mat: string, needs: Record<string, number> = gearNeeds(c)): number {
-  return Math.max(0, Math.floor(c.mats[mat] ?? 0) - (needs[mat] ?? 0));
+export function riftNeeds(c: Character): Record<string, number> {
+  const trophies = Object.fromEntries(Object.entries(perkTrophiesLeft(c)).map(([t, n]) => [TROPHY + t, n]));
+  return { ...gearNeeds(c), ...trophies, [GOLD]: WARP_GOLD > 0 ? goldNeeds(c) + huntGold(c) : Infinity };
+}
+
+/** The gold the Hunt keeps from the rift: every perk rank's not yet held (`perkGoldLeft`), once the Hunt has shown itself or the last tower is cleared; else none. */
+export function huntGold(c: Character): number {
+  const last = TOWER_ORDER[TOWER_ORDER.length - 1];
+  return huntOpen(c) || c.towers[last]?.cleared ? perkGoldLeft(c) : 0;
+}
+
+/** How much the climber holds of a craving's material, or of gold. */
+export function heldOf(c: Character, id: string): number {
+  const t = trophyOf(id);
+  return Math.floor(id === GOLD ? c.gold : t ? (c.trophies?.[t] ?? 0) : (c.mats[id] ?? 0));
+}
+
+/**
+ * How much of a material (or of gold) the climber can spare: what is held
+ * beyond what the gear still takes of it (`riftNeeds`). The rift craves
+ * nothing else. Pass `needs` when asking about several at once.
+ */
+export function spareOf(c: Character, mat: string, needs: Record<string, number> = riftNeeds(c)): number {
+  return Math.max(0, heldOf(c, mat) - (needs[mat] ?? 0));
 }
 
 /** The place of the newest tower the climber has entered: what the rift measures every material against. */
@@ -51,6 +98,14 @@ function newestTower(c: Character): number {
  * entered counts `WARP_WORTH` times less for each tower back.
  */
 export function gaugeWorth(c: Character, mat: string): number {
+  // Gold is measured against the newest tower's band of gold, so it is never worth more than what that tower pays.
+  if (mat === GOLD) return WARP_GOLD > 0 ? (BAND_GOLD[c.classId][newestTower(c)] * 100) / (WARP_BAND_FILL * WARP_GOLD) : Infinity;
+  // A trophy is measured against what the whole tree takes of it, as a material against its band (round 3, B6).
+  const t = trophyOf(mat);
+  if (t) {
+    const tree = TREE_TROPHIES()[t] ?? 0;
+    return tree > 0 ? (tree * 100) / WARP_BAND_FILL : Infinity;
+  }
   const info = matInfo(mat);
   if (!info) return Infinity;
   const back = Math.max(0, newestTower(c) - TOWER_ORDER.indexOf(info.towerId));
@@ -80,12 +135,13 @@ function pickWeighted(r: Rift, list: string[], weight: (id: string) => number): 
  * fills the gauge (`gaugeWorth`). Never something already craved. Null
  * when nothing spare is worth a percent.
  */
-export function newCraving(c: Character, needs: Record<string, number> = gearNeeds(c)): Craving | null {
+export function newCraving(c: Character, needs: Record<string, number> = riftNeeds(c)): Craving | null {
   const r = c.rift;
   const taken = new Set(r.cravings.map((k) => k.id));
   // The percent of the gauge each material's spare stock is worth.
   const worth = (m: string) => Math.floor((spareOf(c, m, needs) * 100) / gaugeWorth(c, m));
-  const pool = riftMats().filter((m) => !taken.has(m) && worth(m) >= 1);
+  const trophies = Object.keys(c.trophies ?? {}).map((t) => TROPHY + t);
+  const pool = [...riftMats(), GOLD, ...trophies].filter((m) => !taken.has(m) && worth(m) >= 1);
   const m = pickWeighted(r, pool, (x) => worth(x) ** WARP_LEAN);
   if (!m) return null;
   const fill = Math.max(1, Math.min(worth(m), Math.round(WARP_FILL + (WARP_FILL_TOP - WARP_FILL) * randOf(r))));
@@ -106,7 +162,7 @@ function placesOpen(r: Rift): number {
  */
 export function topUpCravings(c: Character): boolean {
   const r = c.rift;
-  const needs = gearNeeds(c);
+  const needs = riftNeeds(c);
   const before = r.cravings.length;
   r.cravings = r.cravings.filter((k) => spareOf(c, k.id, needs) >= k.want);
   let changed = r.cravings.length !== before;
@@ -130,7 +186,7 @@ export function cravingProblem(c: Character, index: number): string | null {
   if (!k) return 'The rift craves nothing there.';
   if (riftSated(c)) return `Every warp is ready (${WARP_MAX} of ${WARP_MAX}): start one, and the rift can be fed again.`;
   const spare = spareOf(c, k.id);
-  if (spare < k.want) return `Your gear wants the ${MAT_NAME[k.id]} now: only ${spare.toLocaleString('en-US')} is spare.`;
+  if (spare < k.want) return `${trophyOf(k.id) ? 'The Hunt' : 'Your gear'} wants the ${cravingName(k.id)} now: only ${spare.toLocaleString('en-US')} is spare.`;
   return null;
 }
 
@@ -143,8 +199,16 @@ export function feedCraving(c: Character, index: number): number {
   if (cravingProblem(c, index)) return 0;
   const r = c.rift;
   const k = r.cravings[index];
-  c.mats[k.id] -= k.want;
-  if (c.mats[k.id] <= 0) delete c.mats[k.id];
+  const t = trophyOf(k.id);
+  if (k.id === GOLD) c.gold -= k.want;
+  else if (t) {
+    const trophies = { ...c.trophies, [t]: (c.trophies[t] ?? 0) - k.want };
+    if (trophies[t]! <= 0) delete trophies[t];
+    c.trophies = trophies;
+  } else {
+    c.mats[k.id] -= k.want;
+    if (c.mats[k.id] <= 0) delete c.mats[k.id];
+  }
   fillGauge(r, k.fill);
   r.cravings.splice(index, 1);
   r.resting.push(k.fill * WARP_REST);

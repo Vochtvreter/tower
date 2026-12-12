@@ -91,7 +91,7 @@ export function RoomScenery({ tower, room, floor, hasLadder, chestOpen }: Scener
       </>
     );
   }
-  const dress = dressFor(tower.theme, room.type);
+  const dress = dressFor(tower.theme, room.type, room.name);
   const set = ROOM_SETS[tower.theme];
   return (
     <>

@@ -5,10 +5,12 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { SUMMIT } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, enterTower, hero, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, towerOpen } from '../game/sim';
+import { AWAY_GRACE_MINUTES, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
+import type { AbsencePay } from '../game/absence';
+import { placeAt } from '../game/forecast';
 import { claimMilestones } from '../milestones';
 import { MOTION_FPS, drawGate } from '../frameRate';
 import { setMusic } from '../music';
@@ -17,7 +19,7 @@ import { play, setSoundEnabled } from '../sound';
 import { jumpCamera } from './camera';
 import { notify } from './redraw';
 import { act, saveNow } from './saving';
-import { SETTINGS_KEY, freshSave, game, settings, ui } from './state';
+import { SETTINGS_KEY, freshSave, game, live, settings, ui, underwayAtLoad } from './state';
 import { toast } from './tips';
 import { climbSetOff, followUsageSetting, noteClimb, noteFinal, noteRift } from './usage';
 import type { Screen } from './state';
@@ -58,6 +60,8 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    ui.confirmTravel = null;
+    ui.confirmFrom = null;
     ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
@@ -68,6 +72,7 @@ export function go(screen: Screen) {
 export function pickClass(classId: ClassId) {
   act(() => {
     if (game.save.classId !== classId || !game.run) {
+      leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
@@ -78,11 +83,51 @@ export function pickClass(classId: ClassId) {
   });
 }
 
-/** Go and stand at another tower's gate. A climb in progress ends as a retreat. */
-export function travel(towerId: string) {
+/** End the climb underway where it stands, and note it as any climb is noted at the gate (history, firsts, usage). */
+function leaveClimb() {
+  if (endClimb(game)) backAtGate();
+}
+
+/**
+ * Once, when this tab starts playing a loaded save: the climb that was
+ * underway when the game closed ends where it stood and is noted, so the
+ * gate has its result and auto-climb counts down from it.
+ */
+let underwayOwed = true;
+export function settleUnderway() {
+  if (!underwayOwed || !live()) return;
+  underwayOwed = false;
+  if (!underwayAtLoad || !game.save.classId || !resumeClimb(game, underwayAtLoad)) return;
+  ui.climbStart = { level: underwayAtLoad.level };
+  backAtGate();
+  saveNow();
+  notify();
+}
+
+/**
+ * Go and stand at another tower's gate. Mid-climb (or with `ask`, at the gate too) the first call only asks
+ * (`ui.confirmTravel`, and `ui.confirmFrom` names the control that asked); the second ends the climb as a retreat,
+ * and notes it. The Towers screen travels from the gate at once; the gear page's way back asks there as well
+ * (playtest round 3: a mashed Upgrade button landed on it and sent a climber back to Tower I).
+ */
+export function travel(towerId: string, opts: { ask?: boolean; from?: string } = {}) {
+  if ((opts.ask || climbing(game.run)) && (ui.confirmTravel !== towerId || ui.confirmFrom !== (opts.from ?? null))) {
+    act(() => {
+      ui.confirmTravel = towerId;
+      ui.confirmFrom = opts.from ?? null;
+    });
+    return;
+  }
   act(() => {
     if (!towerOpen(game, towerId)) return;
+    ui.confirmTravel = null;
+    ui.confirmFrom = null;
+    // Moving on: the welcome card has been read.
+    ui.away = null;
+    // Travelling is answering the first clear's strip, wherever to.
+    seeClear(game);
     if (game.run?.towerId !== towerId) {
+      leaveClimb();
       enterTower(game, towerId);
       jumpCamera('tower');
     }
@@ -114,12 +159,15 @@ export function skipFaceoff() {
   });
 }
 
-/** A tap on the scene after a win: on to its last frame, and from there back to the gate. */
+/**
+ * A tap on the scene after a win: on to its last frame, and from there to the Towers screen under the red moon,
+ * where a closing word says the game is finished (the owner's call, round 5: the win ends the game for now).
+ */
 export function passBloodMoon() {
-  act(() => {
-    if (ui.bloodMoon?.done) ui.bloodMoon = null;
-    else if (ui.bloodMoon) ui.bloodMoon.done = true;
-  });
+  if (ui.bloodMoon?.done) {
+    act(() => (ui.bloodMoon = null));
+    go('towers');
+  } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
 }
 
 /** Turn back from the face-off: the game goes on as it was. */
@@ -161,12 +209,40 @@ export function doRetreat() {
   });
 }
 
+/** What else happens when a climb is back at the gate (meditation asked for mid-climb registers here, from above the store). */
+const atGate: (() => void)[] = [];
+export function whenBackAtGate(then: () => void) {
+  atGate.push(then);
+}
+
+/** The least time the welcome card stays before a climb's end may put it away. */
+const AWAY_KEEP_MS = 60_000;
+
+/**
+ * The welcome card puts itself away once the player has clearly moved on (playtest round 3: seven of eight found
+ * it lingering across travel, boss fights and hours): a climb begun after it opened has ended, at least a minute
+ * after it opened, and the pointer is not on it. Travelling closes it too (`travel`). Called as a climb ends. An
+ * attempt on the final boss keeps the climb count (it counts on the summit), so any attempt's end puts it away too
+ * (round 4: the card came back after each of Leo's attempts).
+ */
+function awayDone(runNumber: number, attempt: boolean) {
+  const a = ui.away;
+  if (a && !a.hover && (attempt || runNumber > a.runAt) && Date.now() - a.openedAt >= AWAY_KEEP_MS) ui.away = null;
+}
+
 /** A climb just ended: work out which firsts it reached, once, for the gate card. */
 export function backAtGate() {
   const result = game.run?.result;
   if (!game.run || !result || !game.save.classId) return;
+  awayDone(result.runNumber, !!result.final);
   ui.milestones = claimMilestones(hero(game), result, result.towerId, levelsReady(hero(game)));
   const c = hero(game);
+  // A climb the game closed under before it got past its first room is no climb to remember: it read as a 0:02
+  // "walked back" dud in the list and pulled the average down (R2 ux T2).
+  if (result.left && result.depth < 1 && result.time < 15) {
+    noteClimb(result, c, ui.climbStart);
+    return;
+  }
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
     noteFinal(result, c);
@@ -192,10 +268,55 @@ export function backAtGate() {
     kills: result.kills,
     newBest: result.newBest,
     build: buildPrint(c),
+    ...(result.left ? { ended: 'closed' as const } : {}),
   });
   noteClimb(result, c, ui.climbStart);
+  // A tower's first clear made while the player is about gets a fanfare over the stage, wherever they are looking
+  // (R2 ux T1); the clear's card waits in the panel or at the gate until it is answered.
+  if (result.outcome === 'cleared' && c.newClear === result.towerId && !result.left && (game.away ?? 0) < AWAY_GRACE_MINUTES * 60) {
+    const next = TOWER_ORDER.find((id) => TOWERS[id].requires === result.towerId);
+    toast(`${TOWERS[result.towerId].name} cleared!${next ? ` ${TOWERS[next].name} is open.` : ''}`, 'good', 6000, true);
+  }
   // What the climber carries has changed: a rift that craved nothing may crave something now.
   topUpCravings(c);
+  for (const then of atGate) then();
+}
+
+/**
+ * The climbs time away with the game closed was paid from (`payAbsence`), into the climb history as made while
+ * away (R2 ux T2: a hundred climbs away left the chart empty). Each is numbered on from the save's count.
+ */
+export function recordAway(pay: AbsencePay) {
+  const c = hero(game);
+  const top = totalRooms(pay.towerId);
+  let best = pay.reached;
+  for (const p of pay.played) {
+    const cleared = p.depth >= top;
+    const at = placeAt(pay.towerId, p.depth);
+    const floor = cleared ? TOWERS[pay.towerId].floors.length : at.floor;
+    // The climb that set the new best is marked as one.
+    const newBest = best !== undefined && floor >= best;
+    if (newBest) best = undefined;
+    game.save.runCount++;
+    recordClimb(game.save, {
+      n: game.save.runCount,
+      classId: c.classId,
+      towerId: pay.towerId,
+      level: c.level,
+      outcome: cleared ? 'cleared' : 'fell',
+      depth: Math.round(p.depth * 1000) / 1000,
+      floor,
+      roomName: at.roomName,
+      foe: null,
+      time: Math.round(p.seconds * 10) / 10,
+      gold: Math.round(p.gold),
+      xp: Math.round(p.xp),
+      kills: 0,
+      newBest,
+      build: buildPrint(c),
+      ended: 'away',
+    });
+  }
 }
 
 /** A short fingerprint of what the player chose: points and alterations (a higher rank is not a change). */
@@ -204,6 +325,19 @@ function buildPrint(c: Character): string {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
+}
+
+/** The player has seen the first clear the gate shows, and stays: the strip goes. */
+export function dismissClear() {
+  act(() => seeClear(game));
+}
+
+/** The player thought better of travelling mid-climb. */
+export function cancelTravel() {
+  act(() => {
+    ui.confirmTravel = null;
+    ui.confirmFrom = null;
+  });
 }
 
 export function toggleLegend(open: boolean) {

@@ -61,7 +61,7 @@ export function RoomView() {
         {attempt ? (
           <BossPlate />
         ) : (
-          <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, e ? e.type : '', run.queue.map((q) => q.type).join(), changeCount()]}>
+          <Keep deps={[sceneKey, run.phase, run.roomTotal, defeated, !!run.dying, e ? e.type : '', run.queue.map((q) => q.type).join(), changeCount()]}>
             <RoomPlate run={run} />
           </Keep>
         )}

@@ -9,7 +9,7 @@ import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
 import type { WeighKind } from '../game/sim';
-import type { Game, HeroStats, Piece, Save, StatId } from '../game/types';
+import type { BoonId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { readSettings } from '../settings';
 import type { Settings, View } from '../settings';
@@ -57,11 +57,21 @@ export interface UpgradesView {
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
   /** The climber's stats when the window opened. */
   before: Record<StatId, number>;
+  /** What wisdom and luck gave when the window opened: they fall as levels add points elsewhere, and the rows say so. */
+  boonsBefore: Record<BoonId, number>;
   /** The climber's forecast key when the window opened, and its forecast once known. */
   startKey: string;
   startForecast: Forecast | null;
   /** The last gear bought here, which the figure lights up (`n` counts them, to restart the flash). */
-  lastBuy: { piece: Piece; n: number; text: string; look: string } | null;
+  lastBuy: { piece: Piece; n: number; text: string; look: string; same?: string } | null;
+  /** The rift's cravings in the order the Timewarp page first showed them: a fed one stays in its place (R2 ux T7). */
+  riftSlots: string[];
+  /** The cravings fed on this visit, which keep their place as sated rows. */
+  riftFed: string[];
+  /** The last levels bought here, which the Character page's figure marks (`n` counts them, to restart the pop). */
+  leveled: { n: number; to: number; count: number } | null;
+  /** An alteration whose Learn was pressed once (it cannot be undone, so it takes a second press: R2 ux T16b), and when. */
+  arm: { id: string; at: number } | null;
 }
 
 /** A floating hint shown next to whatever the pointer is over. */
@@ -104,7 +114,20 @@ export interface AwayNotice {
   gold: number;
   /** Materials earned, most first. */
   mats: [string, number][];
+  /** Trophies of the Hunt brought home, most first. */
+  trophies: [string, number][];
   climbs: number;
+  /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
+  best: { towerId: string; floor: number } | null;
+  /** Towers cleared for the first time meanwhile. */
+  cleared: string[];
+  /** When the card opened (ms since the epoch) and the number of the climb then underway or last: it puts itself away once a climb begun after it ends, a minute or more on (`awayDone`). */
+  openedAt: number;
+  runAt: number;
+  /** The pointer is over it: it stays. */
+  hover?: boolean;
+  /** "+N more" was pressed: every material shows. */
+  allMats?: boolean;
 }
 
 export type Notice =
@@ -153,6 +176,9 @@ export const settings: Settings = loadSettings();
 const loaded = load();
 
 export const game: Game = { save: loaded.save ?? freshSave(), run: null };
+/** The climb that was underway when the game last saved, if any: taken off the save, and ended once this tab plays (`settleUnderway`). */
+export const underwayAtLoad = game.save.underway;
+delete game.save.underway;
 if (game.save.classId) enterTower(game);
 
 /**
@@ -193,7 +219,8 @@ export function setTab(state: TabState) {
 
 export const ui = {
   screen: (game.save.classId ? 'main' : 'class') as Screen,
-  camera: 'tower' as Camera,
+  // A climber who has climbed before opens on the Default view setting; a first visit on the tower map, with how the game goes.
+  camera: (game.save.classId && game.save.runCount > 0 ? settings.defaultView : 'tower') as Camera,
   /** The view the player last picked with the Tower and Room buttons, or null: where each climb takes the camera (`viewAfter`). */
   view: null as Camera | null,
   /** Where the camera has been asked to move (moveCamera), or null. It moves once that layer has woken. */
@@ -207,10 +234,15 @@ export const ui = {
   /** The tower whose climbs the progress chart shows, or null for the one the climber is at. */
   progressTower: null as string | null,
   tip: null as Tip | null,
-  toast: null as { id: number; text: string; tone: 'good' | 'bad' } | null,
+  /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. */
+  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,
+  /** The tower the player asked to travel to, waiting for them to say yes (mid-climb the climb ends there), or null. */
+  confirmTravel: null as string | null,
+  /** Which control asked (`travel`'s `from`), so only that one shows the question when several lead to one tower. */
+  confirmFrom: null as string | null,
   /** The climber's level when the current (or last) climb set off, and what the usage data notes of that moment (store/usage.ts). */
   climbStart: null as { level: number; usage?: ClimbSetOff } | null,
   /** Firsts reached by the climb that just ended, for the gate card. */
@@ -233,6 +265,8 @@ export const ui = {
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
    */
   bloodMoon: null as { done: boolean; at: number } | null,
+  /** Meditation asked for mid-climb (from the Upgrades window, or the gate's button as the gate ended): it opens at the next gate (R2 ux T5). */
+  meditateNext: false,
   /**
    * The meditation screen, while it is open (src/meditating.ts): which part
    * shows and what to meditate on. The climb waits at the gate meanwhile.

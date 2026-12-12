@@ -6,7 +6,7 @@
 
 import { ENEMIES } from '../game/data';
 import type { ActKind, ClassId } from '../game/types';
-import { clip } from './anim';
+import { clip, play } from './anim';
 import { foeLook } from './looks';
 import type { FxNode } from './fx';
 import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
@@ -61,6 +61,12 @@ export interface MoveFxParams {
   drain: boolean;
   /** Less motion asked for: the storm's flash stays off. */
   still: boolean;
+  /**
+   * The enemy's name plate and the slot its newest number pops in, as the
+   * top and bottom of their span above and below its middle (authored, up is
+   * negative): the storm's bolt passes behind them, leaving them clear.
+   */
+  gap?: [number, number];
 }
 
 function knightSlash(p: MoveFxParams): FxNode {
@@ -213,7 +219,14 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
     onFoe(p.ey, [
       // wSeal, wSlab, wTombShard
       { box: [-100, -100, 200, 200], paint: { sprite: 'rune', ink: '#f4efe1' }, tone: 'iceseal', glow: ['#7fd4ff', 6], clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2, sy: 0.06, rot: 0 }], [0.3, { o: 1 }], [1, { o: 0, sx: 1.1, sy: 0.3, rot: 90 }]], 0, { scaleFirst: true }) },
-      { box: [-70, -90, 140, 170], paint: { fill: 'rgba(230, 247, 255, 0.28)', inset: [4, '#e6f7ff'], shadow: [12, '#7fd4ff'] }, clip: fx(0.5, 'ease-out', [[0, { o: 0, sx: 1.6, sy: 0.2 }], [0.4, { o: 1, sx: 1, sy: 1.05 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.05 }]], 0.12) },
+      // the tomb: ice bursting up round it (pixel crystals, not a box)
+      ...([[-84, 6, 66], [-36, -34, 96], [26, 14, 62]] as const).map(([x, y, size]) => ({
+        box: [x, y, size, size] as [number, number, number, number],
+        origin: [0.5, 1] as [number, number],
+        paint: { sprite: 'icicle' },
+        glow: ['#7fd4ff', 4] as [string, number],
+        clip: fx(0.5, 'ease-out', [[0, { o: 0, sy: 0.2 }], [0.4, { o: 1, sy: 1.08 }], [0.7, { o: 0.9, sy: 1 }], [1, { o: 0, sy: 1 }]], 0.12),
+      })),
       ...[[-110, -100], [110, -90], [-90, 80], [100, 70]].map(([sx, sy]) => ({
         box: [-18, -18, 36, 36] as [number, number, number, number],
         paint: { sprite: 'shard' },
@@ -243,11 +256,30 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
         box: [-68, -480, 120, 480],
         glow: ['#7fd4ff', 6],
         clip: fx(0.36, 'steps', [[0, { o: 1 }], [0.3, { o: 0.25 }], [0.45, { o: 1 }], [0.68, { o: 0.3 }], [0.82, { o: 0.9 }], [1, { o: 0 }]], 0.1),
-        kids: [0, 1, 2, 3].map((i) => ({ box: [0, i * 120, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
+        kids: boltTiles(p.gap).map((y) => ({ box: [0, y + 480, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
       },
       { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
     ]),
 };
+
+/** Height of one piece of the storm's bolt (the lightning sprite), authored pixels. */
+const BOLT_TILE = 120;
+/** How far above the enemy's middle the bolt starts: the ceiling. */
+const BOLT_TOP = -480;
+
+/**
+ * The tops of the lightning pieces of the storm's bolt, above the enemy's
+ * middle: a column from the ceiling down to it, or, with a `gap` for the
+ * plate and its number, the bolt from the ceiling down to the gap and the
+ * strike from under the gap into the enemy, so it passes behind them.
+ */
+function boltTiles(gap?: [number, number]): number[] {
+  if (!gap || gap[1] <= gap[0] || gap[1] >= 0 || gap[0] <= BOLT_TOP) return [0, 1, 2, 3].map((i) => BOLT_TOP + i * BOLT_TILE);
+  const out: number[] = [];
+  for (let y = gap[0] - BOLT_TILE; y + BOLT_TILE > BOLT_TOP; y -= BOLT_TILE) out.push(y);
+  for (let y = gap[1]; y < 0; y += BOLT_TILE) out.push(y);
+  return out;
+}
 
 /** Siphon Verse: red motes drawn out of the enemy and back to the caster (wDrain, wDrainArc). */
 function siphon(p: MoveFxParams): FxNode {
@@ -371,11 +403,21 @@ export function wardAura(still: boolean): FxNode {
 function makeWardAura(still: boolean): FxNode {
   return at(72, 144, [
     { box: [-105, -99, 210, 210], rest: { sy: 0.3 }, glow: ['#3fe0c5', 8], kids: [{ box: [0, 0, 210, 210], paint: { sprite: 'rune', ink: '#3fe0c5' }, clip: still ? undefined : loop(7, 'linear', [[0, { rot: 0 }], [1, { rot: 360 }]]) }] },
+    // a pixel dome over the caster, breathing, not a box
     {
-      box: [-84, -176, 168, 176],
-      paint: { fill: { angle: 0, stops: [[0, 'rgba(63, 224, 197, 0.3)'], [1, 'rgba(63, 224, 197, 0)']] }, sides: [4, 'rgba(159, 247, 230, 0.3)'] },
-      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 1 }], [0.5, { o: 0.55 }], [1, { o: 1 }]]),
+      box: [-80, -160, 160, 160],
+      rest: { o: 0.5 },
+      paint: { sprite: 'wardDome', ink: '#3fe0c5' },
+      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 0.6 }], [0.5, { o: 0.35 }], [1, { o: 0.6 }]]),
     },
+    // runes rising off the ring
+    ...(still
+      ? []
+      : [-64, 8, 56].map((x, i) => ({
+          box: [x - 12, -24, 24, 24] as [number, number, number, number],
+          paint: { sprite: 'runeMote', ink: '#3fe0c5' },
+          clip: loop(1.8, 'ease-out', [[0, { o: 0, y: 0 }], [0.2, { o: 0.8 }], [1, { o: 0, y: -110 }]], { delay: -i * 0.6 }),
+        }))),
   ], { clip: still ? undefined : clip(0.4, [0.2, 0.8, 0.2, 1], [[0, { o: 0 }], [1, { o: 1 }]], { scaled: false }) });
 }
 
@@ -402,11 +444,27 @@ export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolea
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
   const out: FxNode[] = [];
   if (s.frozen) {
-    // iceIn: held inside a block of ice
+    // held in ice: crystals grow from the floor at its feet and cling to its sides (the figure itself turns to frost, figure.ts)
+    const grow = (d: number) => clip(0.3, 'ease-out', [[0, { o: 0, sy: 0.2 }], [1, { o: 1, sy: 1 }]], { delay: d });
+    const ice = (x: number, size: number, d: number, flip = false) => ({
+      box: [x, w * 0.99 - size, size, size] as [number, number, number, number],
+      origin: [0.5, 1] as [number, number],
+      paint: { sprite: 'icicle' },
+      rest: flip ? { sx: -1 } : undefined,
+      clip: flip ? undefined : grow(d),
+    });
     out.push({
-      box: [w * 0.09, w * 0.08, w * 0.82, w * 0.92],
-      paint: { fill: { angle: 160, stops: [[0, 'rgba(230, 247, 255, 0.3)'], [0.4, 'rgba(127, 212, 255, 0.12)'], [1, 'rgba(59, 143, 196, 0.22)']] }, inset: [4, 'rgba(230, 247, 255, 0.55)'], shade: [6, 'rgba(255, 255, 255, 0.18)'], shadow: [10, 'rgba(127, 212, 255, 0.4)'] },
-      clip: clip(0.3, 'ease-out', [[0, { o: 0, s: 1.3 }], [1, { o: 1, s: 1 }]]),
+      box: [0, 0, w, w],
+      clip: clip(0.3, 'ease-out', [[0, { o: 0 }], [1, { o: 1 }]]),
+      kids: [
+        ice(w * 0.1, w * 0.2, 0),
+        ice(w * 0.34, w * 0.3, 0.05),
+        ice(w * 0.66, w * 0.22, 0.1, true),
+        // a few shards caught on its flanks
+        { box: [w * 0.16, w * 0.5, w * 0.08, w * 0.08], paint: { sprite: 'shard' }, rest: { rot: -20 } },
+        { box: [w * 0.78, w * 0.42, w * 0.07, w * 0.07], paint: { sprite: 'shard' }, rest: { rot: 25 } },
+        { box: [w * 0.7, w * 0.72, w * 0.06, w * 0.06], paint: { sprite: 'shard' }, rest: { rot: 10 } },
+      ],
     });
   }
   if (s.wounded) {
@@ -520,8 +578,50 @@ const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [numbe
 const RISE = clip(1.25, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.5, o: 0 }], [0.14, { y: 0, s: 1.18, o: 1 }], [0.28, { y: -4, s: 1 }], [0.75, { o: 1 }], [1, { y: -48, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 const CRIT_RISE = clip(1.3, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.4, rot: -6, o: 0 }], [0.14, { y: 0, s: 1.35, rot: 3, o: 1 }], [0.3, { y: -6, s: 1, rot: 0 }], [0.78, { o: 1 }], [1, { y: -58, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 
-/** A floating number at `left`, `top` in the room. */
-export function floatFx(kind: string, text: string, left: number, top: number): FxNode {
+/** The soft backing behind a floating number, so it reads over flames and lanterns. */
+const FLOAT_HALO = 'rgba(7, 6, 13, .55)';
+
+/** Seconds into its rise at which a floating number stands at its fullest (the pop). */
+export const FLOAT_POP = 0.14 * 1.25;
+
+/** A floating number at `left`, `top` in the room; `align` 0.5 centres it on `left`, 1 ends it there. */
+export function floatFx(kind: string, text: string, left: number, top: number, align = 0): FxNode {
   const st = FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg;
-  return { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'] } };
+  const node: FxNode = { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align, halo: FLOAT_HALO } };
+  // gold comes with its coin, before it, so it is never read as a heal
+  if (kind === 'gold') node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: 'coin' } }];
+  return node;
+}
+
+/** The text size of a floating number of `kind`, design pixels. */
+export function floatSize(kind: string): number {
+  return (FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg).size;
+}
+
+/** How far a floating number of `kind` has risen `t` seconds after it started (design pixels, up is negative). */
+/**
+ * How far under its anchor a floating number of `kind` reaches at most over its life, design pixels: its backing's
+ * bottom (the box is scaled about its middle) with the start's drop and the pop counted (round 4: a crit anchored
+ * by its top at a fixed height popped down over the enemy's name plate). Measured once a kind from its clip.
+ */
+export function floatReach(kind: string): number {
+  let r = reaches.get(kind);
+  if (r === undefined) {
+    const c = kind === 'crit' ? CRIT_RISE : RISE;
+    const h = floatSize(kind);
+    r = 0;
+    for (let t = 0; t <= c.dur; t += 0.01) {
+      const p = play(c, t, 1);
+      if (p) r = Math.max(r, p.y + h / 2 + p.sy * (h / 2 + FLOAT_BELOW));
+    }
+    reaches.set(kind, (r = Math.ceil(r)));
+  }
+  return r;
+}
+/** Design pixels a number's backing and ink reach under its text box (the halo's 5 and the glyph's drop shadow). */
+const FLOAT_BELOW = 6;
+const reaches = new Map<string, number>();
+
+export function floatRise(kind: string, t: number): number {
+  return play(kind === 'crit' ? CRIT_RISE : RISE, t, 1)?.y ?? 0;
 }

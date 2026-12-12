@@ -132,7 +132,9 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
 - **F13 (Must)** The fight is a race. Its own enrage clock (`FINAL_ENRAGE`,
   a dial, default 3 minutes) replaces the towers' `ENRAGE_AFTER`, so health
   alone cannot outlast it and damage alone cannot ignore the phases. Fury
-  (`furyOf`) applies as in every fight.
+  (`furyOf`) applies as in every fight. Past the enrage nothing turns a
+  blow aside whole (Bulwark, Last Vigil's moment), in every fight; and an
+  attempt still going at `FINAL_TIMEOUT` (600 s) ends as a loss.
 - **F14 (Must)** All luck from `rand(g)`, seeded like a room (`roomSeed`),
   so forecasts and meditation can set an imagined upgrade beside the climber
   attempt by attempt (`gainOver`).
@@ -362,4 +364,38 @@ expect all of them. Instead:
   boss's card says so. Nothing else changes and the boss can be fought
   again. Not here: the account record (`save.cleared.final`), which waits
   for per-character progress.
-
+- 2026-12-11 (playtest round 2, R2-B2): the fight could be stood off. A
+  Knight whose Bulwark came round before nearly every swing (speed shortens
+  its cooldown) and whose Shield Bash stunned between them was hurt once in
+  a whole attempt, and in the Tide or the Weighing, where the pressure is
+  on his damage, the boss mended as fast as it was hit: 8 of 80 random
+  Knight endgame builds never ended (4 attempts each at the forecast's
+  1,800 s cap). The enrage doubled only blows that landed. Now an enraged
+  blow passes Bulwark and Last Vigil (armor, wards and Iron Will still
+  soften it; in the towers from the fourth enraged swing, `RAGE_BREAKS`,
+  where a Bulwark Knight could stand off a mending Beacon enemy: from the
+  first, the Knight's Needle took 16.2 game hours, not 14.7), and `FINAL_TIMEOUT` ends an attempt as a
+  loss whatever else happens. The same 80 builds all end, the stalled ones
+  at 200 to 230 s with the share they held (0.40, 0.62 to 0.68); the rest
+  are unchanged.
+- 2026-12-11 (playtest round 3): after round 3's balance stream the Knight
+  could skip Stillness (fully geared with the whole tree but it he won
+  100%; 20 hours into the hunt with the first four keystones, 33 to 78%)
+  and nearly Clean Blood (85%). The cause was not his bigger soft lines'
+  damage but a hole in the Echo: it was set after Bulwark had turned a
+  blow aside, so a Knight whose Bulwark came round for every blow never
+  heard it. The Echo now sounds blocked or not, as the Toll and Venom do
+  (a test holds it). Venom's `guard` is 0.10 (was 0.15) and the Echo's
+  0.06 (was 0.08). `final.cjs`, 2 seeds x 20: whole tree but Stillness,
+  Knight 0% (was 100%), Spellwright 0% (was 30%); but Clean Blood, Knight
+  15% (was 85%), Spellwright 100% (unchanged: her wards soak the poison).
+  Ladder (`--ladder 0.1,3,10,20`), first four keystones: Knight 0% won at
+  every rung (88% of its health at 20 h), Spellwright 0, 0, 0, 8%. The
+  Unshaken rung is still skippable by a strong climber (it was before), and
+  the no-keystone rung runs high at 20 h (Knight 35%, Spellwright 56%).
+- 2026-12-12 (playtest round 5): the win ends the game for now (the
+  owner's call). After the Blood Moon's Continue the page stayed navy (Leo:
+  Chrome kept the main screen's `content-visibility: hidden` after the
+  scene left; it is now `visibility: hidden`, and a test holds it). Continue
+  now goes to the Towers screen under a red sky and moon, which says the
+  climber has finished the game; every tower and the summit stay playable.

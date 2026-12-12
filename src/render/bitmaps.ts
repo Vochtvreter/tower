@@ -129,16 +129,62 @@ function tonedNow(fill: string, tone: Tone): string {
 /* ------------------------------------------------------------------ */
 /* Painting                                                             */
 /* ------------------------------------------------------------------ */
-function paint(name: string, cell: number, tone: Tone, ink: string): Bitmap {
+/**
+ * Where a sprite's art lies on its grid, in cells: the box round every art
+ * pixel, widened by PAD all round, and never past the image `bitmap` paints
+ * (the grid and its PAD). A part's art fills about a third of its grid on
+ * average, so drawing only this box draws a third of the pixels.
+ */
+export interface ArtBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const boxes = new Map<string, ArtBox>();
+
+export function artBox(name: string): ArtBox {
+  let b = boxes.get(name);
+  if (!b) {
+    const art = spriteArt(name);
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [, d] of art.layers)
+      for (const m of d.matchAll(RECT)) {
+        x0 = Math.min(x0, +m[1]);
+        y0 = Math.min(y0, +m[2]);
+        x1 = Math.max(x1, +m[1] + +m[3]);
+        y1 = Math.max(y1, +m[2] + +m[4]);
+      }
+    if (x0 === Infinity) b = { x: 0, y: 0, w: 0, h: 0 };
+    else {
+      const lo = -PAD;
+      const hi = art.size + PAD;
+      x0 = Math.max(lo, x0 - PAD);
+      y0 = Math.max(lo, y0 - PAD);
+      x1 = Math.min(hi, x1 + PAD);
+      y1 = Math.min(hi, y1 + PAD);
+      b = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+    }
+    boxes.set(name, b);
+  }
+  return b;
+}
+
+/** Paint a sprite's cells inside `box` (grid cells) onto a canvas of the box's size. */
+function paint(name: string, cell: number, tone: Tone, ink: string, box: ArtBox): Bitmap {
   const art = spriteArt(name);
   const canvas = document.createElement('canvas');
-  canvas.width = (art.size + 2 * PAD) * cell;
-  canvas.height = (art.size + 2 * PAD) * cell;
+  canvas.width = Math.max(1, box.w * cell);
+  canvas.height = Math.max(1, box.h * cell);
   const g = canvas.getContext('2d')!;
   for (const [fill, d] of art.layers) {
     // effect sprites drawn in `currentColor` take the colour of the effect they are part of
     g.fillStyle = toned(fill === 'currentColor' ? ink : fill, tone);
-    for (const m of d.matchAll(RECT)) g.fillRect((+m[1] + PAD) * cell, (+m[2] + PAD) * cell, +m[3] * cell, +m[4] * cell);
+    for (const m of d.matchAll(RECT)) g.fillRect((+m[1] - box.x) * cell, (+m[2] - box.y) * cell, +m[3] * cell, +m[4] * cell);
   }
   return canvas;
 }
@@ -177,15 +223,60 @@ export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '
   const key = `${name}@${cell}:${tone}:${ink}`;
   let b = cached(key);
   if (!b) {
-    b = paint(name, cell, tone, ink);
+    const size = spriteArt(name).size + 2 * PAD;
+    b = paint(name, cell, tone, ink, { x: -PAD, y: -PAD, w: size, h: size });
     remember(key, b);
   }
   return b;
 }
 
 /**
+ * A sprite painted as `bitmap` paints it, but only its art's box (`artBox`):
+ * what the room draws, every part of every figure every frame. Its top-left
+ * is at `artBox(name).x, .y` on the grid. Null for a sprite with no art.
+ */
+export function trimmed(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap | null {
+  const box = artBox(name);
+  if (box.w === 0) return null;
+  const key = `${name}@${cell}:${tone}:${ink}:trim`;
+  let b = cached(key);
+  if (!b) {
+    b = paint(name, cell, tone, ink, box);
+    remember(key, b);
+  }
+  return b;
+}
+
+/**
+ * The outline of a sprite, baked: its silhouette in `color`, stamped at each
+ * of `offsets` (image pixels) with `alpha`, into one image, so an outline is
+ * drawn once a part instead of once an offset. Stamps of one colour add up
+ * the same in any order, so this is what drawing them one by one gave.
+ * `x`, `y` is the image's top-left on the grid, in cells.
+ */
+export function edgeBitmap(name: string, cell: number, color: string, offsets: readonly (readonly [number, number])[], alpha: number): { img: Bitmap; x: number; y: number } | null {
+  const src = trimmed(name, cell, color);
+  if (!src) return null;
+  const box = artBox(name);
+  const reach = Math.max(0, ...offsets.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy))));
+  const key = `${name}@${cell}:${color}:edge:${offsets.join(';')}:${alpha}`;
+  let b = cached(key);
+  if (!b) {
+    b = document.createElement('canvas');
+    b.width = src.width + 2 * reach;
+    b.height = src.height + 2 * reach;
+    const g = b.getContext('2d')!;
+    g.globalAlpha = alpha;
+    for (const [dx, dy] of offsets) g.drawImage(src, reach + dx, reach + dy);
+    remember(key, b);
+  }
+  return { img: b, x: box.x - reach / cell, y: box.y - reach / cell };
+}
+
+/**
  * A sprite's glow on its own: its shape blurred in a colour, as a CSS
- * drop-shadow draws it, painted once and drawn under the sprite. Blurring
+ * drop-shadow draws it, painted once and drawn under the sprite (round its
+ * `trimmed` image, which it reaches `margin` beyond). Blurring
  * live every frame is the costliest thing a canvas does, and it grows with
  * the screen's pixel density. `sigma` is the blur in image pixels, a whole
  * number, so a glow that swells and fades uses a handful of images. The image
@@ -196,7 +287,7 @@ export function glowBitmap(name: string, cell: number, tone: Tone, ink: string, 
   const key = `${name}@${cell}:${tone}:${ink}:glow:${color}:${sigma}`;
   let b = cached(key);
   if (!b) {
-    const src = bitmap(name, cell, tone, ink);
+    const src = trimmed(name, cell, tone, ink) ?? bitmap(name, cell, tone, ink);
     b = document.createElement('canvas');
     b.width = src.width + 2 * margin;
     b.height = src.height + 2 * margin;

@@ -40,7 +40,13 @@ export const TIER_NAME = ['I', 'II', 'III', 'IV', 'V'];
  * scale.
  */
 export const TIER_SCALE = [1, 1.85, 3.42, 6.33, 11.7];
-export const TIER_SCALE_SOFT = [1, 1.25, 1.55, 1.9, 2.3];
+/**
+ * Every soft band ends `BAND_GROWTH_MIN_SOFT` times the one before: at [1, 1.25, 1.55, 1.9, 2.3] the late bands
+ * grew 1.21x and a late soft rank changed no climb at all (Sigil and Wards, playtest round 3, B2). A late rank
+ * is now about 40% bigger; growing them faster still (1.3x a band) took 11% off the Spellwright's Needle.
+ */
+export const TIER_SCALE_SOFT = [1, 1.25, 1.6, 2.05, 2.6];
+export const BAND_GROWTH_MIN_SOFT = 1.25;
 
 /** What a material is for. Every tower has one material for each. */
 export type MatRole = 'offense' | 'defense' | 'swift' | 'arcane';
@@ -89,31 +95,53 @@ export interface LineDef {
   /** What the line gives at the size of a first-tower band's top (times `scaleAt`). */
   stats?: Partial<Record<BonusStat, number>>;
   fx?: { id: EffectId; value: number };
+  /**
+   * Its share of a band's price beside the class's other lines (`rankCost`; 1 for the big stats): a band's gold and
+   * each material still cost what they did, split by these. The soft lines (speed, crit, the skill lines) grow
+   * 1.25x a band where the big stats grow about 2x, so at an even price a whole band of them was worth 3 to 30
+   * times less a gold (playtest round 4, T3: "+0.03 speed for 6,129 gold").
+   */
+  price: number;
 }
+
+/** The price weight of a soft line (`LineDef.price`). */
+const SOFT_PRICE = 0.4;
 
 /** Speed and the skill lines are worth this much more than their plain size, so the materials for them buy something that counts. */
 const SWIFT_WORTH = 1.75;
+/**
+ * The speed lines are worth this much: at `SWIFT_WORTH` a whole speed line was about a tenth of the climber's
+ * speed and a rank +0.01 for up to 200k gold, a third of a power line's worth (balance B3). Now a speed line is
+ * worth a half to three quarters of the power line on its piece.
+ */
+const SPEED_WORTH = 2.8;
 /** Each class's seven lines over its three pieces. */
 export const GEAR_LINES: Record<ClassId, LineDef[]> = {
   // The knight's damage is in his blade (Edge) and his shield and mending are modest, for the same reason his
   // armor grows slowly (`CLASSES`): he should be worn down by a floor's fights, not only timed out by its boss.
+  // Point and Mending are priced lower still (`price`): a whole band of Point was worth a third of Edge's a gold,
+  // and Mending's a tenth of Padding's in the Needle, where a bigger Mending changed nothing either (round 4, T3).
   knight: [
-    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 } },
-    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SWIFT_WORTH } },
-    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 } },
-    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 } },
-    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH } },
-    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 } },
-    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 } },
+    { id: 'edge', name: 'Edge', piece: 'weapon', role: 'offense', stats: { power: 22.2 }, price: 1 },
+    { id: 'balance', name: 'Balance', piece: 'weapon', role: 'swift', stats: { speed: 0.11 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'point', name: 'Point', piece: 'weapon', role: 'offense', stats: { crit: 5 }, price: 0.3 },
+    { id: 'facing', name: 'Facing', piece: 'offhand', role: 'defense', stats: { armor: 12 }, price: 1 },
+    { id: 'sigil', name: 'Sigil', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'padding', name: 'Padding', piece: 'armor', role: 'defense', stats: { health: 80 }, price: 1 },
+    { id: 'mending', name: 'Mending', piece: 'armor', role: 'defense', stats: { regen: 0.56 }, price: 0.6 },
   ],
+  // Wards makes every ward of hers bigger (`wardBoost`: Ward Page's, Mirror Page's, Lifebind's). It once put up a ward
+  // of its own at the door, which only stood in for Ward Page's cast and was worth 0.04 to 0.2 rooms for the whole
+  // line; now 0.5 to 1.2, about Margins (playtest round 2). Twice that since round 4 (T3): a whole band of it was
+  // still worth a fifth of Seals' at the Needle's door.
   spellwright: [
-    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 } },
-    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SWIFT_WORTH } },
-    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 } },
-    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'roomWard', value: 0.03 * SWIFT_WORTH } },
-    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH } },
-    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 } },
-    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 } },
+    { id: 'ink', name: 'Ink', piece: 'weapon', role: 'offense', stats: { power: 15 }, price: 1 },
+    { id: 'binding', name: 'Binding', piece: 'weapon', role: 'swift', stats: { speed: 0.14 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'margins', name: 'Margins', piece: 'weapon', role: 'offense', stats: { crit: 6 }, price: SOFT_PRICE },
+    { id: 'wards', name: 'Wards', piece: 'offhand', role: 'arcane', fx: { id: 'wardBoost', value: 0.05 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'seals', name: 'Seals', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 }, price: 1 },
+    { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 }, price: 1 },
   ],
 };
 
@@ -130,26 +158,32 @@ export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
 /**
- * A line's very first rank costs this share of its price (materials and
+ * A line's first ranks cost these shares of their price (materials and
  * gold), so a new climber meets the gear in the first minutes: at the full
- * price the first rank came after ten. The other ranks of the first band
- * pay for it (`rankCost`), so the band costs what it would without.
+ * price the first rank came after ten. The rest of the first band pays for
+ * them (`rankCost`), so the band costs what it would without. Rank 1 alone
+ * at a quarter made rank 2 five times its price for the same gain (208 then
+ * 1,087 gold: playtest round 4, T6); a ramp keeps each step near twice.
  */
-export let FIRST_RANK_PRICE = 0.25;
-/** Gear before the first rank's band is done starts from this share of the first band's top. */
-export let BAND_START = 0.6;
+export const FIRST_RANKS = [0.25, 0.5, 0.75];
 /** The top of every band for speed, crit and the skill lines, as a multiple of `TIER_SCALE_SOFT`: one rising curve for both classes. */
 export let BAND_SIZE_SOFT = 1.4;
 /**
  * The top of each tower's band for the big stats, per class, as a multiple of
  * `TIER_SCALE`. Set so the two classes keep pace tower by tower
  * (docs/material-rework.md): they kill at very different rates. Each band
- * must still end above the one before it (size x tier), or gear would shrink
- * as it ranks up (a test checks).
+ * must end at least `BAND_GROWTH_MIN` times the one before it (size x tier):
+ * the Knight's Beacon band grew 1.37x and the Spellwright's Ziggurat band
+ * 1.25x, so their ranks were a few points each and levels carried those
+ * towers (balance B3; a test checks).
  */
+export const BAND_GROWTH_MIN = 1.4;
 export const BAND_SIZE: Record<ClassId, number[]> = {
-  knight: [2.73, 2.9, 2.15, 2.33, 2.95],
-  spellwright: [2.5, 2.3, 3.85, 2.6, 3.78],
+  // Round 3 (B2): her Fangs band was 2.3, so it ended 1.70x her Spire band and its ranks were smaller than the
+  // Spire's; both classes' Fangs bands now end about twice their Spire's (the Knight's Beacon band follows for
+  // `BAND_GROWTH_MIN`), and her Needle band is smaller for her bigger soft lines and ranks.
+  knight: [2.73, 3.5, 2.66, 2.5, 2.85],
+  spellwright: [2.5, 2.65, 3.7, 2.88, 3.6],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -173,13 +207,15 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
  * still.
  */
 export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
+  // Granite, Pearl, Sunstone and Star Iron drop from floor 3 since round 4 (T4), so the climb brings more of them:
+  // remeasured with the bot (8 seeds a class, the climbs up to each tower's clear).
   knight: {
-    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 137, pearl: 37,
-    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 96, glass: 225, voidsilk: 195, stariron: 116,
+    iron: 135, hide: 140, gel: 62, wick: 78, fang: 191, sinew: 208, granite: 167, pearl: 37,
+    shell: 62, stormgel: 40, scarab: 140, linen: 145, sunstone: 118, glass: 225, voidsilk: 195, stariron: 218,
   },
   spellwright: {
-    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 123, pearl: 47,
-    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 165, glass: 336, voidsilk: 258, stariron: 202,
+    iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 135, pearl: 85,
+    shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 235, glass: 336, voidsilk: 258, stariron: 340,
   },
 };
 /** Ranks past the last band, each this much bigger than the one before, paid in the last tower's materials. */
@@ -193,6 +229,14 @@ export let ASCEND_STEP = 0.04;
  * earlier tower leaves over is for the rift.
  */
 export let UP_PAY = 10;
+/**
+ * How many of each line's first ranks in a band an earlier tower's material may pay for (`upPays`). Past
+ * them a band's ranks take its own tower's materials or a later one's: at `UP_PAY` alone, a night farming
+ * the tower just cleared bought 86% to 93% of the next band before the climber set foot in it, which broke
+ * the owner's condition that a tier must not hand over the next band (round 3, B1). The ranks past the
+ * last band have no tower ahead to skip and take what an earlier tower left over as before.
+ */
+export let UP_PAY_RANKS = 1;
 /**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many
@@ -233,12 +277,11 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
   ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
-  FIRST_RANK_PRICE: { family: 'gear', get: () => FIRST_RANK_PRICE, set: (v) => (FIRST_RANK_PRICE = v) },
-  BAND_START: { family: 'gear', get: () => BAND_START, set: (v) => (BAND_START = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
   TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },

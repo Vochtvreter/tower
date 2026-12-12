@@ -14,9 +14,9 @@ import type { Tip } from './state';
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600) {
+export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600, big = false) {
   play(tone);
-  ui.toast = { id: ++toastId, text, tone };
+  ui.toast = { id: ++toastId, text, tone, ms, big };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     ui.toast = null;
@@ -30,8 +30,21 @@ if (retiredAtLoad) toast('The game has changed: progress starts over. Your old s
 // Speed is earned since the rift: the game is back at 1x, with a warp ready to try (docs/specs/time-magic.md, R16).
 else if (riftArrivedAtLoad) toast('Speed is earned now: the game runs at 1x, and 2x or 4x while a warp runs. You have a warp ready. Feed the rift in Upgrades > Timewarp for more.', 'good', 12000);
 
+/** The element the open tip belongs to: the tip goes when it leaves the page or the pointer leaves it (`checkTip`). */
+let anchor: Element | null = null;
+/**
+ * An element the pointer entered, waiting for the pointer to move in it. Browsers send "enter" when the page
+ * changes under a pointer that has not moved (a screen opens, a bar turns into another, the page loads): only a
+ * pointer that really moves opens a tip (playtest round 1, ux T1). A real move sends its "enter" just before.
+ */
+let entered: { el: Element; show: (el: Element) => void } | null = null;
+/** A tip opened by a touch closes by itself after this long (there is no "mouse leave" on a touch screen). */
+const TOUCH_TIP_MS = 6000;
+let touchTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
 export function showTip(el: Element, tip: { kind: 'text'; title: string; body: string }) {
+  anchor = el;
   const stage = document.querySelector('.viewport');
   if (!stage) return;
   const r = el.getBoundingClientRect();
@@ -45,6 +58,8 @@ export function showTip(el: Element, tip: { kind: 'text'; title: string; body: s
 }
 
 export function hideTip() {
+  anchor = null;
+  clearTimeout(touchTimer);
   if (!ui.tip) return;
   tipClosed();
   ui.tip = null;
@@ -68,10 +83,18 @@ let lastTouchAt = 0;
  */
 export function tipHandlers(show: (el: Element) => void) {
   const open = (e: Event) => {
-    if (usingTouch && e.type === 'mouseenter') return;
-    show(e.currentTarget as Element);
+    const el = e.currentTarget as Element;
+    if (e.type === 'mouseenter') {
+      if (!usingTouch) entered = { el, show };
+      return;
+    } else if (!el.matches(':focus-visible')) {
+      // Focus opens a tip for the keyboard only; a click's focus would leave it standing after the click.
+      return;
+    }
+    show(el);
   };
-  const leave = () => {
+  const leave = (e: Event) => {
+    if (entered?.el === e.currentTarget) entered = null;
     if (!usingTouch) hideTip();
   };
   const tap = (e: PointerEvent) => {
@@ -83,6 +106,12 @@ export function tipHandlers(show: (el: Element) => void) {
     } else {
       touchedTip = el;
       show(el);
+      clearTimeout(touchTimer);
+      touchTimer = setTimeout(() => {
+        if (touchedTip !== el) return;
+        touchedTip = null;
+        hideTip();
+      }, TOUCH_TIP_MS);
     }
   };
   return { onMouseEnter: open, onFocus: open, onMouseLeave: leave, onBlur: hideTip, onPointerDown: tap };
@@ -110,8 +139,32 @@ export function watchTouches() {
     },
     true,
   );
+  // A click on a button with a tip does its job: the tip goes (its words may be stale now: ux T1).
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]')) hideTip();
+    },
+    true,
+  );
   document.addEventListener('pointermove', (e) => {
+    // The pointer moved in the element it entered: now its tip opens.
+    if (entered && e.pointerType === 'mouse' && entered.el.isConnected && entered.el.contains(e.target as Node)) {
+      const { el, show } = entered;
+      entered = null;
+      show(el);
+    }
     // A mouse that moves well after the last touch is a real one; right after a tap it is the browser tidying up.
     if (e.pointerType === 'mouse' && performance.now() - lastTouchAt > 1000) usingTouch = false;
   });
+}
+
+/**
+ * Once a drawn frame (store/loop.ts): close a tip whose element is gone from the page (the action bar
+ * became the gate's, a screen changed) or that the pointer and focus have left without a "leave" (ux T1).
+ * A tip a touch opened stays until the next tap or its time is up.
+ */
+export function checkTip() {
+  if (!ui.tip || !anchor) return;
+  if (!anchor.isConnected || (touchedTip !== anchor && !anchor.matches(':hover') && !anchor.matches(':focus-visible'))) hideTip();
 }

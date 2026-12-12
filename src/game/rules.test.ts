@@ -86,6 +86,19 @@ describe('the sea mends (the Drowned Beacon)', () => {
     }
   });
 
+  it('cannot be stood off by a climber who turns every blow aside: past the enrage the blows land', () => {
+    const g = at('beacon');
+    const e = standoff(g);
+    e.hp = e.maxHp / 2;
+    // Bulwark up before every blow, and the enemy mending faster than the climber hurts it.
+    for (let t = 0; t < 600 && g.run!.phase === 'fight'; t += 0.05) {
+      g.run!.bulwark = true;
+      step(g, 0.05);
+    }
+    expect(g.run!.phase).toBe('dead');
+    expect(e.rage ?? 0).toBeGreaterThan(0);
+  });
+
   it('does not mend anything in other towers', () => {
     const g = at('fangs');
     const e = standoff(g);

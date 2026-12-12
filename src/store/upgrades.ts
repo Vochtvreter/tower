@@ -8,9 +8,10 @@ import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
-import { buyPerk, feedCraving, hero, topUpCravings } from '../game/sim';
-import type { HeroStats, StatId } from '../game/types';
-import { STAT_IDS } from '../game/types';
+import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { play } from '../sound';
+import type { BoonId, HeroStats, StatId } from '../game/types';
+import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
@@ -25,6 +26,17 @@ export function shownStat(stats: HeroStats, stat: StatId): number {
 /** The page and tab the window last showed, so it opens where the player left it. */
 let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye' };
 
+/** The page the Upgrades window was last left on, which it opens on unless asked for another. */
+export function lastUpgradesPage(): UpgradesPage {
+  return lastPage.page;
+}
+
+/** The gear tab to open on: the one last shown if something there can be bought, else the first piece where something can (ux T6). */
+function gearTab(): GearTab {
+  if (lastPage.gear !== 'bag' && pieceUpgradesReady(game, lastPage.gear) > 0) return lastPage.gear;
+  return PIECES.find((p) => pieceUpgradesReady(game, p) > 0) ?? lastPage.gear;
+}
+
 /** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
 export function openUpgrades(page?: UpgradesPage) {
   act(() => {
@@ -34,17 +46,23 @@ export function openUpgrades(page?: UpgradesPage) {
     const five = CLASS_SKILLS[c.classId] as string[];
     ui.upgrades = {
       page: page ?? lastPage.page,
-      gear: lastPage.gear,
+      gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
+      boonsBefore: Object.fromEntries(BOON_IDS.map((b) => [b, boonOf(c, b)])) as Record<BoonId, number>,
       startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId),
       startForecast: null,
       lastBuy: null,
+      riftSlots: [],
+      riftFed: [],
+      leveled: null,
+      arm: null,
     };
     topUpCravings(c);
+    ui.upgrades.riftSlots = c.rift.cravings.map((k) => k.id);
     ui.tip = null;
   });
 }
@@ -64,6 +82,24 @@ export function showRift() {
     if (!ui.upgrades || !game.save.classId) return;
     ui.upgrades.page = 'rift';
     topUpCravings(hero(game));
+    ui.upgrades.riftSlots = hero(game).rift.cravings.map((k) => k.id);
+    ui.upgrades.riftFed = [];
+  });
+}
+
+/**
+ * Buy levels on the Character page, one or as many as the experience pays for: the figure marks it with a pop and
+ * the level-up sound plays (R2 ux T13: the biggest purchase in the window was silent, and the room's own "Level up!"
+ * is under the window).
+ */
+export function buyLevels(all: boolean) {
+  act(() => {
+    const from = hero(game).level;
+    while (!levelProblem(hero(game)) && !levelUp(game)) if (!all) break;
+    const to = hero(game).level;
+    if (to === from || !ui.upgrades) return;
+    ui.upgrades.leveled = { n: (ui.upgrades.leveled?.n ?? 0) + 1, to, count: to - from };
+    play('levelup');
   });
 }
 
@@ -73,7 +109,10 @@ export function feedRift(index: number) {
     if (!game.save.classId) return;
     const c = hero(game);
     const craving = c.rift.cravings?.[index];
-    if (feedCraving(c, index) > 0 && craving) noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
+    if (feedCraving(c, index) > 0 && craving) {
+      noteRift('fed', { id: craving.id, want: craving.want, fill: craving.fill });
+      ui.upgrades?.riftFed.push(craving.id);
+    }
   });
 }
 

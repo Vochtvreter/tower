@@ -119,6 +119,10 @@ export const ART: Record<string, Art> = {
   bulwark: { size: 12, layers: [['#eef3fa', 'M1 1h10v1h-10z'], ['#8fa3c4', SHIELD], ['#dbe4f0', 'M2 2h2v4h-2z'], ['#4f5d80', 'M5 4h2v2h-2z']] },
   ember: { size: 12, layers: [['#ff7a3c', 'M6 1h1v1h-1zM5 2h2v2h-2zM4 4h4v2h-4zM3 6h6v3h-6zM4 9h4v1h-4z'], ['#ffe9a8', 'M5 6h2v3h-2z']] },
   ward: { size: 12, layers: [['#3fe0c5', 'M2 2h8v1h-8zM2 3h1v4h-1zM9 3h1v4h-1zM3 7h1v1h-1zM8 7h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM5 9h2v1h-2z'], ['#9ff7e6', 'M5 4h2v3h-2zM4 5h4v1h-4z']] },
+  /** The ward's dome over the caster: a pixel arc and a dotted inner one, in the ward's colour (`currentColor`). */
+  wardDome: { size: 32, layers: [['currentColor', 'M12 1h8v1h-8zM10 2h3v1h-3zM19 2h3v1h-3zM9 3h2v1h-2zM21 3h2v1h-2zM8 4h2v1h-2zM22 4h2v1h-2zM7 5h2v1h-2zM23 5h2v1h-2zM7 6h1v1h-1zM24 6h1v1h-1zM6 7h2v1h-2zM24 7h2v1h-2zM5 8h2v1h-2zM25 8h2v1h-2zM5 9h1v1h-1zM26 9h1v1h-1zM4 10h2v1h-2zM26 10h2v1h-2zM4 11h1v1h-1zM27 11h1v1h-1zM4 12h1v1h-1zM27 12h1v1h-1zM3 13h2v1h-2zM27 13h2v1h-2zM3 14h1v1h-1zM28 14h1v1h-1zM3 15h1v1h-1zM28 15h1v1h-1zM2 16h2v1h-2zM28 16h2v1h-2zM2 17h1v1h-1zM29 17h1v1h-1zM2 18h1v1h-1zM29 18h1v1h-1zM2 19h1v1h-1zM29 19h1v1h-1zM1 20h2v1h-2zM29 20h2v1h-2zM1 21h1v1h-1zM30 21h1v1h-1zM1 22h1v1h-1zM30 22h1v1h-1zM1 23h1v1h-1zM30 23h1v1h-1zM1 24h1v1h-1zM30 24h1v1h-1zM1 25h1v1h-1zM30 25h1v1h-1zM1 26h1v1h-1zM30 26h1v1h-1zM1 27h1v1h-1zM30 27h1v1h-1zM1 28h1v1h-1zM30 28h1v1h-1zM1 29h1v1h-1zM30 29h1v1h-1zM1 30h1v1h-1zM30 30h1v1h-1z'], ['#e8fffa', 'M13 5h1v1h-1zM16 5h1v1h-1zM19 5h1v1h-1zM12 6h1v1h-1zM11 7h1v1h-1zM20 7h1v1h-1zM10 8h1v1h-1zM22 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1zM23 10h1v1h-1zM7 11h1v1h-1zM24 12h1v1h-1zM25 14h1v1h-1zM6 15h1v1h-1zM5 16h1v1h-1zM26 16h1v1h-1zM5 19h1v1h-1zM26 19h1v1h-1zM4 20h1v1h-1zM27 21h1v1h-1zM4 23h1v1h-1zM27 24h1v1h-1zM4 26h1v1h-1zM27 27h1v1h-1zM4 29h1v1h-1zM27 30h1v1h-1z']] },
+  /** A rune that rises off the ward's ring. */
+  runeMote: { size: 12, layers: [['currentColor', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h2v1h-2zM7 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h2v1h-2zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h2v1h-2zM2 7h2v1h-2zM8 7h2v1h-2zM3 8h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4zM5 10h2v1h-2z'], ['#e8fffa', 'M5 3h2v1h-2zM5 4h2v1h-2zM3 5h6v1h-6zM5 7h2v1h-2z']] },
   frost: { size: 12, layers: [['#7fd4ff', 'M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v3h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z'], ['#e6f7ff', 'M4 3h2v1h-2zM3 4h2v1h-2z']] },
   siphon: { size: 12, layers: [['#e5484d', 'M5 1h2v2h-2zM4 3h4v2h-4zM3 5h6v4h-6zM4 9h4v1h-4z'], ['#ffb3ba', 'M4 5h1v2h-1z']] },
   storm: { size: 12, layers: [['#ffe9a8', BOLT], ['#7fd4ff', 'M1 2h2v1h-2zM9 8h2v1h-2z']] },
@@ -163,6 +167,16 @@ export const ART: Record<string, Art> = {
   },
   wisp: { size: 8, flat: true, layers: [['currentColor', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ffffff', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z']] },
   page: { size: 8, flat: true, layers: [['#fff3d6', 'M1 0h6v8h-6z'], ['#3fe0c5', 'M3 2h2v1h-2zM2 3h4v2h-4zM3 5h2v1h-2z']] },
+  // ice growing from the floor round a frozen enemy: three spikes on a base, lit from the left
+  icicle: {
+    size: 12,
+    flat: true,
+    layers: [
+      ['#7fd4ff', 'M5 0h1v1h-1zM5 1h2v1h-2zM1 2h1v1h-1zM5 2h2v1h-2zM1 3h2v1h-2zM4 3h3v1h-3zM10 3h1v1h-1zM1 4h2v1h-2zM4 4h4v1h-4zM9 4h2v1h-2zM0 5h3v1h-3zM4 5h4v1h-4zM9 5h2v1h-2zM0 6h12v1h-12zM0 7h12v2h-12zM1 9h10v1h-10z'],
+      ['#3b8fc4', 'M6 2h1v3h-1zM2 3h1v3h-1zM10 4h1v2h-1zM7 5h1v1h-1zM1 8h10v1h-10zM2 9h8v1h-8z'],
+      ['#e6f7ff', 'M5 1h1v4h-1zM1 3h1v2h-1zM9 4h1v1h-1zM0 6h3v1h-3zM4 6h2v1h-2z'],
+    ],
+  },
   shard: { size: 8, flat: true, layers: [['#7fd4ff', 'M3 0h2v1h-2zM2 1h4v4h-4zM3 5h2v2h-2zM3 7h1v1h-1z'], ['#e6f7ff', 'M3 1h1v3h-1z']] },
   lightning: {
     size: 16,

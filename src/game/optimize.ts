@@ -412,7 +412,7 @@ export const SMALL = 0.05;
  * more than the usual two (about one in a hundred, over the five looks, for an
  * upgrade that does nothing).
  */
-const SURE = 2.5;
+export const SURE = 2.5;
 
 /**
  * What an upgrade gains on the goal over the climber as they are, set side by side

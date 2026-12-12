@@ -37,24 +37,27 @@ after their own tower.
 | | The Bell Warden (boss) | Bell Glyph | | top |
 | II Twin Fangs | Fang Spider | Fang | | 1–7 |
 | | Spire Serpent | Sinew | | 3–11 |
-| | Stone Gargoyle | Granite Chip | Heartstone | 5–11 (also Ziggurat 8–9) |
+| | Stone Gargoyle | Granite Chip | Heartstone | 3–11 (also Ziggurat 8–9) |
 | | The Fang Matriarch (boss) | Brood Silk | | top |
 | III Drowned Beacon | Storm Jelly | Storm Gel | | 1–7 |
 | | Brine Crab | Shell | | 1–11 |
-| | Drowned Sailor | Pearl | Drowned Locket | 5–11 |
+| | Drowned Sailor | Pearl | Drowned Locket | 3–11 |
 | | The Lamp Keeper (boss) | Beacon Lens | | top |
 | IV Hanging Ziggurat | Gilded Scarab | Scarab Gold | | 1–11 |
 | | Chained Mummy | Grave Linen | | 3–11 |
-| | Sun Priest | Sunstone | Sun Disc | 5–11 |
+| | Sun Priest | Sunstone | Sun Disc | 3–11 |
 | | The Hanged King (boss) | Crown Shard | | top |
 | V Starless Needle | Glass Shard | Black Glass | | 1–11 |
 | | Void Eye | Void Silk | | 3–9 |
-| | Star Herald | Star Iron | Fallen Star | 5–11 |
+| | Star Herald | Star Iron | Fallen Star | 3–11 |
 | | The Eclipse (boss) | Corona Ember | | top |
 
 26 materials: 16 commons, 5 rares, 5 boss drops. The rares sit on monsters of
 the upper floors, so farming one means getting high in its tower. Floors are
-where the bot met each monster.
+where the bot met each monster. Since round 4 (T4) the gargoyle, the drowned
+sailor, the priest and the herald join their towers' floor-3 pools (they came
+from floor 5, and a climber held under it could not buy the lines paid in
+their commons); the kill counts below are from before that.
 
 ## How fast materials come in
 

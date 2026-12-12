@@ -46,12 +46,28 @@ often to spend is worth more. Later, upgrades will make the window longer.
   a second screen or a sleeping display is away too.
 - **A5 (Must)** Away less than `AWAY_GRACE_MINUTES` (10) is not idle: no
   notice (owner: otherwise every tab switch would pop one up). Earnings are
-  full then anyway.
+  full then anyway. *Revised 2026-12-11 (playtest round 1: a player who had
+  watched for 13 minutes was welcomed back):* the notice also needs a real
+  absence: the tab hidden, the window out of focus, the game closed or
+  frozen, or away past the full window (earnings faded). A visible, focused
+  tab with no input still counts as away for earnings (A4).
 - **A6 (Must)** Coming back after longer shows a notice that does not block
   play: how long the player was away, the experience, gold and materials
   earned meanwhile, and, if away longer than the full window, that earnings
   faded after `AWAY_FULL_HOURS` and stopped at `AWAY_CAP_HOURS`. It has a
-  close button and goes by itself after 10 seconds (owner).
+  close button and stays until closed (it went by itself after 10 seconds
+  while it covered the climber; in the panel's flow it covers nothing, and
+  players lost it before they could read it: playtest round 2, ux T8).
+  *Since playtest round 3* it also puts itself away once the player has
+  moved on: on travelling, and when a climb begun after it opened ends at
+  least a minute after it opened, unless the pointer is on it (seven of
+  eight players found it lingering for hours, through boss fights and
+  travel). "+N more" opens the rest of the materials in place, boss drops
+  and rares listed first. While it is up after time away played climbs, the
+  gate (room and map) says what those climbs did ("While away · 84 climbs ·
+  reached floor 11") in place of the climb the game closed on. A first clear
+  shown at its gate holds the countdown only while the player was seen in
+  the last 20 seconds; a tab left alone still farms on.
 - **A7 (Must)** The window is the climber's (`awayWindow(c)`), so upgrades
   that lengthen it can be added later without touching the earnings.
   *Since 2026-12-09* it is the save's (`awayWindow(save)`) and grows
@@ -63,9 +79,27 @@ often to spend is worth more. Later, upgrades will make the window longer.
   closed, and any gap of more than ten minutes between the loop's turns (a
   frozen tab, a sleeping computer). The climber is paid for the stretch by
   A1's rule (`earningSeconds`), at the rate a few climbs played on a copy
-  of the save earn (`payAbsence`): experience, gold and drops. It reaches no
-  new floor, a climber that never set out or has auto-climb off is paid
-  nothing, and the rift's places rest through it. A stamp beside the save
+  of the save earn (`payAbsence`): experience, gold and drops. A climber
+  that never set out or has auto-climb off is paid nothing, and the rift's
+  places rest through it. *Revised 2026-12-11 (playtest, round 1: all eight
+  players; the owner's rule that closing the game is never worse than
+  leaving it open):* it reaches floors and clears as an open tab would. Of
+  the sample climbs (eight, and up to 32 when the stretch holds more and
+  not all eight cleared), the first as many as the stretch holds are
+  looked at, and the deepest sets the best floor and, if it cleared, clears
+  the tower (`noteReached` in `run.ts`, the one writer of both, which live
+  climbs use too), after the window is counted. An open tab plays every
+  climb of the stretch and keeps the best. *Revised 2026-12-11 (playtest
+  round 4: eight climbs at a 10% clear left a closed tab uncleared 43% of
+  the time where an open tab's 41 climbs cleared 99%, and often paid no
+  boss drop):* the climbs past those played clear at the sample's rate
+  (half a kill over the stretch at least, once a sample climb reached the
+  boss), so the tower clears as often as with the tab open, and the boss
+  drops one a kill, kill by kill at that rate over the climbs the stretch
+  pays for. Rares are
+  paid from the kills the stretch is worth, each at its chance with the
+  pity counter running on (`rareDraws`), not in lumps of what the few
+  samples met. The notice (A6) says "New best: floor N" or "Cleared …". A stamp beside the save
   holds when the game last saved and last saw the player, so time alone
   before the game closed counts toward the window. The notice (A6) shows
   what it brought.
@@ -148,3 +182,28 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   45-minute sitting a day and the game closed otherwise clears the five
   towers in 5 days, where it took about 30; the same as one who leaves the
   tab open for three hours after an evening sitting.
+- 2026-12-11: A10 revised (playtest round 1): time with the game closed
+  reaches floors and clears, through `noteReached`; eight sample climbs, not
+  four; rares by expected kills with the pity counter (`rareDraws`); the
+  notice names a new best floor or a clear, and a clear made while away
+  is shown at the gate until the player has seen it (`Character.newClear`;
+  it held the gate at first, which cost an open tab left alone its boss
+  farm, so it no longer does). The notice shows only after a real absence
+  (A5, revised below). Calendar figures in [pacing.md](pacing.md).
+- 2026-12-11 (playtest round 2, R2-B4): time the game did not play
+  through pays a hunt's trophies too. `payAbsence` paid the sample's
+  experience, gold and drops but never read its trophies, so six hours
+  closed while hunting the Fangs paid none where its sample climbs took
+  93: the whole perk grind needed the tab open, against "closing the game
+  is never better or worse". Now they are paid by the same share as the
+  rest (`AbsencePay.trophies`), and the notice lists the trophies brought
+  home, from a closed game or an open one (`Holding.trophies`).
+- 2026-12-11: A10 revised again (playtest round 4: Nora's 41 climbs at a
+  10% clear brought no clear and no boss drop; closing the game was worse
+  than leaving it open): a long stretch plays up to 32 sample climbs, the
+  climbs past them clear at the sample's rate, and the boss's drop comes
+  kill by kill at that rate (`clearRate`, `binomial` in `absence.ts`). At a
+  one-in-seven clear, two hours closed now clear 10 times in 10 (7 before).
+  An eight-hour absence at a Needle-door save takes about 0.9 s to pay,
+  where eight climbs took 0.25 s; a stretch whose first eight climbs all
+  clear plays no more.

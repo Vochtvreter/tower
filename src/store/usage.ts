@@ -264,15 +264,16 @@ function boughtNow(c: Character): Bought {
  * `what` (level, train, skill, alter, gear, tier, perk), `id` and the rank
  * or level it is at now.
  */
-export function buysBetween(was: Omit<Bought, 'save'>, now: Omit<Bought, 'save'>): { what: string; id: string; to: number }[] {
-  const out: { what: string; id: string; to: number }[] = [];
-  if (now.level > was.level) out.push({ what: 'level', id: 'level', to: now.level });
-  if (now.trained > was.trained) out.push({ what: 'train', id: 'train', to: now.trained });
+export function buysBetween(was: Omit<Bought, 'save'>, now: Omit<Bought, 'save'>): { what: string; id: string; to: number; n: number }[] {
+  // `n` is how many were bought at once (Level up ×N, a line's Max: ux T7).
+  const out: { what: string; id: string; to: number; n: number }[] = [];
+  if (now.level > was.level) out.push({ what: 'level', id: 'level', to: now.level, n: now.level - was.level });
+  if (now.trained > was.trained) out.push({ what: 'train', id: 'train', to: now.trained, n: now.trained - was.trained });
   const raised = (what: string, a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>, from: number) => {
-    for (const id of Object.keys(b)) if (b[id] > (a[id] ?? from)) out.push({ what, id, to: b[id] });
+    for (const id of Object.keys(b)) if (b[id] > (a[id] ?? from)) out.push({ what, id, to: b[id], n: b[id] - (a[id] ?? from) });
   };
   raised('skill', was.skillRanks, now.skillRanks, 1);
-  for (const id of now.skills) if (!was.skills.includes(id)) out.push({ what: 'alter', id, to: 1 });
+  for (const id of now.skills) if (!was.skills.includes(id)) out.push({ what: 'alter', id, to: 1, n: 1 });
   raised('gear', was.ranks, now.ranks, 0);
   raised('tier', was.tiers, now.tiers, 0);
   raised('perk', was.perks, now.perks, 0);
@@ -313,8 +314,9 @@ export function noteRift(what: 'fed' | 'warp' | 'spent', data: UsageData = {}) {
 }
 
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */
-export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number }) {
-  noteUsage('back', { seconds: Math.round(seconds), closed, xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, ...progress() });
+export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
+  const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);
+  noteUsage('back', { seconds: Math.round(seconds), closed, xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, trophies, bestFloor: gains.best?.floor ?? 0, clears: gains.cleared?.length ?? 0, ...progress() });
 }
 
 export { usageLogText };

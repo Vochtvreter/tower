@@ -202,7 +202,7 @@ Each class has seven lines over three pieces:
 | | Weapon | Offhand | Armor |
 |---|---|---|---|
 | Knight | Edge (power), Balance (speed), Point (crit) | Facing (armor), Sigil (skill cooldowns) | Padding (health), Mending (regen) |
-| Spellwright | Ink (power), Binding (speed), Margins (crit) | Wards (room ward), Seals (spell power) | Lining (health), Weave (armor) |
+| Spellwright | Ink (power), Binding (speed), Margins (crit) | Wards (every ward bigger), Seals (spell power) | Lining (health), Weave (armor) |
 
 - **Five bands of five ranks.** Band *k* opens when tower *k* does and is paid
   in tower *k*'s material for the line's role, plus gold. Five bigger ranks

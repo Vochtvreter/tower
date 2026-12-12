@@ -7,7 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
-import { Toast } from './common';
+import { Toast, Tooltip } from './common';
 import { css } from './css';
 import { BloodMoon } from './BloodMoon';
 import { FaceOff } from './FaceOff';
@@ -39,8 +39,9 @@ export function App() {
   if (!game.save.classId || !game.run) screen = 'class';
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
   return (
-    <div class="fit" style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      <div class={`viewport ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px` })}>
+    // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
+    <div class="fit" onScroll={unscroll} style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
+      <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}
@@ -56,11 +57,19 @@ export function App() {
           {screen === 'main' && ui.faceoff && <FaceOff />}
           {screen === 'main' && ui.bloodMoon && <BloodMoon />}
           {screen !== 'main' && <SettingsButton label />}
-          {screen !== 'main' && <Toast />}
+          {/* Tips and toasts sit over every screen, not in the main screen, which is hidden while meditating (ux T1). */}
           <SettingsWindow />
+          <Tooltip />
+          <Toast />
         </ErrorBoundary>
         <NoticeLayer />
       </div>
     </div>
   );
+}
+
+/** Puts a box the browser scrolled back where it belongs: the game never scrolls under itself. */
+function unscroll(e: Event) {
+  const box = e.currentTarget as HTMLElement;
+  if (box.scrollLeft || box.scrollTop) box.scrollTo(0, 0);
 }

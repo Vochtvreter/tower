@@ -11,7 +11,7 @@ import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { perkVs } from './perks';
 import { skillCooldown } from './stats';
-import { healHero, pushAct, pushFx, pushLog } from './run';
+import { healHero, pageWard, pushAct, pushFx, pushLog } from './run';
 import { addBurn, chill, echoLater, heroDeals, stunFor } from './combat';
 
 /** What a skill going off works with: the climb, the climber and their stats this tick. */
@@ -105,12 +105,12 @@ const SKILL_MOVES: Record<CooldownSkillId, {
   ward: {
     ready: ({ run }) => run.ward <= 0,
     fire: ({ run, stats }) => {
-      run.ward = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
+      run.ward = Math.round(stats.maxHp * pageWard(stats));
       pushAct(run, 'ward');
       pushFx(run, 'hero', 'ward', 'Ward');
     },
     echo: ({ run, stats }, _e, share) => {
-      const full = Math.round(stats.maxHp * ranked(stats.ranks, 'ward'));
+      const full = Math.round(stats.maxHp * pageWard(stats));
       run.ward = Math.min(full, run.ward + Math.round(full * share));
       pushAct(run, 'ward', true);
       pushFx(run, 'hero', 'ward', 'Echo');

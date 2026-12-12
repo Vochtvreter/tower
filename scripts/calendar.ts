@@ -7,7 +7,7 @@
  */
 
 import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
-import { FARM_SECONDS, feedRift, manage, newRiftTally } from '../src/game/bot';
+import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
 import { TOWER_ORDER, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
@@ -155,6 +155,8 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   /** What the player does at a gate while at the game. False when the last tower is done. */
   const atGate = (): boolean => {
     manage(g);
+    // A piece a tier short of an earlier tower's boss drop: back there until it is raised, then home (R2-B3).
+    wayBack(g, TOWER_ORDER[index]);
     if (rift) {
       feedRift(g, tally);
       if (activateWarp(g.save, hero(g))) tally.warps++;
@@ -196,9 +198,9 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
             done = true;
             break;
           }
-          // The gate's countdown before the next climb.
-          now += T_GATE / g.save.speed;
-          if (present) active += T_GATE / g.save.speed;
+          // The gate's countdown before the next climb, in real seconds at every speed (store/loop.ts).
+          now += T_GATE;
+          if (present) active += T_GATE;
           beginClimb(g);
           climbs++;
         }

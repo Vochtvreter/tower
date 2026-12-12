@@ -20,6 +20,7 @@ import {
   blockShare,
   furyOf,
   ENRAGE_AFTER,
+  RAGE_BREAKS,
   ECHO_DELAY,
   MEND_RATE,
   VENOM_STACKS,
@@ -29,6 +30,7 @@ import {
   FINAL_MEND,
   FINAL_PHASES,
   FINAL_STACKS,
+  FINAL_TIMEOUT,
   FINAL_VENOM,
   FINAL_WEIGH,
   TOLL_SHOCK,
@@ -75,7 +77,8 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
-  if (label) pushLog(run, `${label} hits ${e.name} for ${dmg}${crit ? ' (crit)' : ''}.`);
+  // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
+  if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   if (e.hp <= 0) enemyDies(g, run);
   return dmg;
@@ -249,13 +252,13 @@ function enemyDies(g: Game, run: Run) {
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time };
   pushFx(run, 'enemy', 'gold', `+${gold}`);
   const xp = gainXp(g, run, e.xp);
-  pushLog(run, `${e.name} falls. +${xp} XP, +${gold} gold.`, 'gold', !e.elite && !e.boss);
+  pushLog(run, `+${xp} XP, +${gold} gold · ${e.name} falls`, 'gold', !e.elite && !e.boss);
   const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss));
   if (dropped.length) {
     const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');
     // A common from an ordinary kill is routine; a rare, an elite's or a boss's is news.
     const news = e.elite || e.boss || dropped.some(([m]) => m === DROPS[e.type as EnemyType]?.[1]);
-    pushLog(run, `${e.name} drops ${text}.`, news ? 'good' : 'plain', !news);
+    pushLog(run, `Drops ${text} · ${e.name}`, news ? 'good' : 'plain', !news);
   }
   // A tainted kill always leaves its kind's trophy (an elite two), kept at the away rate like any drop.
   const trophy = e.tainted ? (TROPHIES as Partial<Record<string, string>>)[e.type] : undefined;
@@ -266,7 +269,7 @@ function enemyDies(g: Game, run: Run) {
       c.trophies[e.type] = (c.trophies[e.type] ?? 0) + n;
       run.trophies[e.type] = (run.trophies[e.type] ?? 0) + n;
       // The trophy first: the feed shows one line and cuts what does not fit.
-      pushLog(run, `Trophy: ${n > 1 ? `${n} ` : ''}${trophy}, from a ${e.name}.`, 'good');
+      pushLog(run, `Trophy · ${n > 1 ? `${n} ` : ''}${trophy} (${e.name})`, 'good');
     }
   }
 
@@ -293,6 +296,18 @@ function shock(g: Game, run: Run, stats: HeroStats, e: Enemy, share: number, wha
   pushFx(run, 'hero', 'hurt', `${taken}`);
   if (run.hp > 0 || lastStand(g, run, stats) || lastVigil(g, run, e)) return false;
   pushLog(run, `${what} is more than ${hero(g).name} can bear.`, 'bad');
+  heroFalls(g, run, e.name);
+  return true;
+}
+
+/**
+ * The safety net under the final boss's enrage: an attempt still going after `FINAL_TIMEOUT` seconds ends as a loss,
+ * through the usual fall, so the result names the phase it stood in. Returns whether it ended.
+ */
+export function sealCloses(g: Game, run: Run): boolean {
+  const e = run.enemy;
+  if (!e?.final || (e.age ?? 0) < FINAL_TIMEOUT) return false;
+  pushLog(run, `The seal closes over ${hero(g).name}.`, 'bad');
   heroFalls(g, run, e.name);
   return true;
 }
@@ -346,14 +361,22 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const n = skillNumbers();
   if (e.final) e.press = (e.press ?? 0) + 1;
   // What a phase does whether or not the blow is turned aside (a shield stops the blow, not the bell or the spit),
-  // so that the keystone is the answer and not a block: the Toll stuns unless Unshaken, Venom lays on a stack.
+  // so that the keystone is the answer and not a block: the Toll stuns unless Unshaken, Venom lays on a stack, the Echo
+  // sounds again.
   if (phase?.id === 'toll' && !edge.unshaken) {
     if (!((run.stunned ?? 0) > 0)) pushFx(run, 'hero', 'status', 'Stunned');
     run.stunned = Math.max(run.stunned ?? 0, TOLL_STUN);
     if (shock(g, run, stats, e, TOLL_SHOCK * (e.press ?? 1), 'The toll')) return;
   }
   if (e.final && e.venom) envenom(c, run, e, edge, stats.maxHp);
-  if (run.bulwark) {
+  // The Echo: the final boss's blow sounds again a moment later, blocked or not (Stillness quiets it, not a shield).
+  if (phase?.id === 'echo') e.echoAt = run.time + ECHO_DELAY;
+  // Past the enrage nothing turns a blow aside whole for long: Bulwark and Last Vigil's moment give way (the final
+  // boss's from its first enraged swing, a tower's enemy's from its `RAGE_BREAKS`th), and armor, wards and Iron Will
+  // only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot push (a mending
+  // enemy, the final boss's Tide or Weighing) stands there for good.
+  const unstoppable = (e.rage ?? 0) >= (e.final ? 1 : RAGE_BREAKS);
+  if (run.bulwark && !unstoppable) {
     // A shield that holds more blows stays up, and its cooldown starts once it comes down.
     if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;
     else {
@@ -367,12 +390,10 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     return;
   }
   // Last Vigil's ward: for a moment nothing lands.
-  if ((run.safe ?? 0) > 0) {
+  if ((run.safe ?? 0) > 0 && !unstoppable) {
     pushFx(run, 'hero', 'ward', 'Warded');
     return;
   }
-  // The Echo: the final boss's blow lands again a moment later.
-  if (phase?.id === 'echo') e.echoAt = run.time + ECHO_DELAY;
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
@@ -417,7 +438,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
-  if (heavy) pushLog(run, `${e.name} lands a heavy blow for ${taken}.`, 'bad');
+  if (heavy) pushLog(run, `Heavy blow −${taken} · ${e.name}`, 'bad');
   if (parried) pushFx(run, 'hero', 'block', 'Parried');
   else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   // In the Fangs a parried bite leaves no poison (dodged, blocked and warded ones never do).

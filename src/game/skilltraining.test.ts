@@ -180,6 +180,13 @@ describe('training', () => {
     expect([c.xp, hero(g).gold, c.trained, skillPoints(c)]).toEqual([0, 0, 2, 2]);
   });
 
+  it('eases its first prices in even steps up to the curve', () => {
+    // Steps of 4.2 then 2.0 read as a cliff (playtest round 4, T10): each step is now about the same.
+    const steps = [1, 2, 3, 4, 5].map((n) => trainCost(n).xp / trainCost(n - 1).xp);
+    for (const step of steps.slice(0, 4)) expect(step).toBeLessThan(3.6);
+    expect(steps[4]).toBeLessThan(steps[0]);
+  });
+
   it('is refused, with nothing spent, when short of experience or of gold', () => {
     const g = atGate();
     const c = hero(g);
@@ -366,6 +373,12 @@ describe('a rank', () => {
     expect(skillText(wright, 'meteor')).toContain(pct(ranked({}, 'meteor')));
     // A timed skill's next rank names the shorter cooldown too.
     expect(rankGain(wright, 'meteor')).toMatch(/every .+s \(now .+s\)/);
+    // Ward Page's next rank counts the Wards gear in, as its Now text does (round 5: "30%" there, "now 19%" here).
+    const base = heroStats(wright);
+    const geared = { ...base, fx: { ...base.fx, wardBoost: 0.11 } };
+    const nowWard = pct(ranked({}, 'ward') + 0.11);
+    expect(skillText(wright, 'ward', geared)).toContain(nowWard);
+    expect(rankGain(wright, 'ward', geared)).toContain(`(now ${nowWard})`);
     // The alterations are described with their own numbers.
     const n = skillNumbers();
     expect(skillText(knight, 'executioner')).toContain(pct(n.execute));
@@ -696,7 +709,7 @@ describe('the alterations in a fight', () => {
     const e = run.enemy!;
     e.hp = e.maxHp = 1e9;
     runUntil(g, () => g.run!.ward <= 0, 10);
-    expect(run.log.some((l) => l.text.startsWith('Mirror Page hits'))).toBe(true);
+    expect(run.log.some((l) => l.text.startsWith('Mirror Page '))).toBe(true);
   });
 
   it('Mirror Page puts up a ward as every room begins', () => {
@@ -704,15 +717,15 @@ describe('the alterations in a fight', () => {
     hero(g).skills = ['ember', 'mirror'];
     // With an off hand that wards nothing yet, the ward is the page's alone.
     const stats = heroStats(hero(g));
-    expect(stats.fx.roomWard).toBe(0);
+    expect(stats.fx.wardBoost).toBe(0);
     expect(inFight(g).ward).toBe(Math.round(stats.maxHp * skillNumbers().mirrorWard));
-    // The codex's Wards line adds its own ward to the page's.
+    // The codex's Wards line makes it bigger, as it does every ward of hers.
     const h = leveled('spellwright', 40);
     hero(h).skills = ['ember', 'mirror'];
     hero(h).ranks = { wards: 3 };
     const warded = heroStats(hero(h));
-    expect(warded.fx.roomWard).toBeGreaterThan(0);
-    expect(inFight(h).ward).toBe(Math.round(warded.maxHp * (skillNumbers().mirrorWard + warded.fx.roomWard)));
+    expect(warded.fx.wardBoost).toBeGreaterThan(0);
+    expect(inFight(h).ward).toBe(Math.round(warded.maxHp * (skillNumbers().mirrorWard + warded.fx.wardBoost)));
   });
 
   it('Lifebind turns healing past full health into a ward', () => {

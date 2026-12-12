@@ -27,6 +27,7 @@ import {
   ROOM_HEAL,
   TOWERS,
   TOWER_ORDER,
+  BEHIND_PAY,
   T_CLIMB,
   T_GATE,
   T_INTRO,
@@ -50,7 +51,7 @@ import {
   TAINT_DEPTH,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
-import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult } from './types';
+import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
 import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero } from './character';
@@ -138,6 +139,14 @@ export function isAttempt(run: Run | null): boolean {
   return !!run && run.towerId === SUMMIT.id;
 }
 
+/**
+ * The fight with a tower's boss on the way to its first clear (not the final boss): what the game calls the
+ * player back for (round 4 ux T6: the tab's title, a sting, the room's plate, the Upgrades window's strip).
+ */
+export function firstBossFight(run: Run | null): boolean {
+  return !!run && !isAttempt(run) && !!run.enemy?.boss && run.beatenBefore < TOWERS[run.towerId].floors.length;
+}
+
 /** Whether the final boss shows itself: this climber has cleared the Needle. */
 export function finalOpen(g: Game): boolean {
   return towerOpen(g, SUMMIT.id);
@@ -196,6 +205,24 @@ export function runDepth(g: Game): number {
 const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
 
 /**
+ * What kills in a tower pay this climber, as multiples of what its enemies give: the tower's own `xp` and
+ * `gold` (`TOWER_TUNE`), or, once the climber has cleared it and a tower stands after it, the lowest of it,
+ * the next tower and every later tower entered, times `BEHIND_PAY`, so staying behind is never a pay rise
+ * (balance B8). It starts at the clear, not when the next tower is entered: the farm that mattered came
+ * between the two, where a night in the tower just cleared paid levels and gold enough to skip the next one
+ * (round 3, B1). The one rule; the UI states it from here.
+ */
+export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: number; gold: number; behind: boolean } {
+  const own = TOWER_TUNE[towerId] ?? NO_TUNE;
+  const at = TOWER_ORDER.indexOf(towerId);
+  if (at < 0) return { xp: own.xp, gold: own.gold, behind: false };
+  const later = TOWER_ORDER.slice(at + 1).filter((t, i) => (c.towers[t]?.best ?? 0) > 0 || (i === 0 && !!c.towers[towerId]?.cleared));
+  if (!later.length) return { xp: own.xp, gold: own.gold, behind: false };
+  const low = (k: 'xp' | 'gold') => Math.min(own[k], ...later.map((t) => (TOWER_TUNE[t] ?? NO_TUNE)[k])) * BEHIND_PAY;
+  return { xp: low('xp'), gold: low('gold'), behind: true };
+}
+
+/**
  * Build an enemy for a depth (difficulty counted across towers). A tainted
  * one is built `TAINT_DEPTH` deeper by its caller; `as` is the final boss's
  * own numbers, worn over the type whose figure it borrows.
@@ -207,10 +234,11 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
   const tune = TOWER_TUNE[g.run?.towerId ?? ''] ?? NO_TUNE;
+  const pay = towerPay(hero(g), g.run?.towerId ?? '');
   const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
-  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * tune.xp;
-  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * tune.gold;
+  const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * pay.xp;
+  const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * pay.gold;
   // The final boss pays nothing (F5): the grind is in the towers' tainted.
   const pays = as ? 0 : 1;
   const named = elite ? `Elite ${def.name}` : def.name;
@@ -325,7 +353,7 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
  */
 export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
-  retreat(g);
+  endClimb(g);
   // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
   if (towerId === SUMMIT.id) {
     g.run = freshRun(g, towerId, null);
@@ -366,6 +394,30 @@ export function attemptFinal(g: Game): boolean {
   return true;
 }
 
+/**
+ * The one writer of how far a climber has got in a tower: `floor` reached
+ * (1-based) raises the best floor, and `cleared` marks the tower cleared,
+ * with its top floor and the account record (`noteCleared`). A live climb
+ * writes through it as it climbs, and so does time the game did not play
+ * (`payAbsence`). Says what was new: a first clear, a new best floor, or null.
+ */
+export function noteReached(g: Game, towerId: string, floor: number, cleared = false): 'cleared' | 'best' | null {
+  const tower = TOWERS[towerId];
+  const progress = hero(g).towers[towerId];
+  if (!tower || !progress) return null;
+  const best = progress.best;
+  progress.best = Math.max(best, Math.min(tower.floors.length, floor));
+  if (cleared) {
+    const first = !progress.cleared;
+    progress.cleared = true;
+    progress.best = tower.floors.length;
+    // The account record: this class's climber has cleared the stage.
+    noteCleared(g.save, towerId, hero(g).classId);
+    if (first) return 'cleared';
+  }
+  return progress.best > best ? 'best' : null;
+}
+
 /** Leave the gate and start climbing. */
 export function beginClimb(g: Game) {
   const run = g.run;
@@ -374,7 +426,7 @@ export function beginClimb(g: Game) {
   // An attempt on the final boss is not a climb: it is counted on its own.
   if (isAttempt(run)) progress.attempts = (progress.attempts ?? 0) + 1;
   else g.save.runCount++;
-  progress.best = Math.max(progress.best, 1);
+  noteReached(g, run.towerId, 1);
   run.hunt = hunting(g, run.towerId) || undefined;
   run.hp = statsAt(g).maxHp;
   run.result = null;
@@ -384,20 +436,33 @@ export function beginClimb(g: Game) {
   pushLog(run, isAttempt(run) ? `${hero(g).name} climbs out onto the summit.` : `${hero(g).name} steps through the gate.`);
 }
 
+/** The player has seen the first clear the gate shows (`Character.newClear`). */
+export function seeClear(g: Game) {
+  if (g.save.classId) delete hero(g).newClear;
+}
+
 /** Give the player more time at the gate (called when they are busy building). */
 export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
 }
 
+/** Whether this climber has set out before, in any tower. */
+function climbedBefore(c: Character): boolean {
+  return Object.values(c.towers).some((p) => p.best > 0);
+}
+
 /**
  * True while a step changes nothing: waiting at the gate with no countdown
- * running. The gate only counts down once there is a finished climb to show
- * and auto-climb is on.
+ * running. With auto-climb on the gate counts down, after a climb and also
+ * when the game opens again or the climber arrives at another tower; but
+ * never before a climber's very first climb, nor before an attempt on the
+ * final boss. A first clear holds nothing up: the gate shows it until the
+ * player has seen it (`Character.newClear`), and auto-climb goes on farming.
  */
 export function idleAtGate(g: Game): boolean {
   const run = g.run;
-  // Auto-climb never starts an attempt on the final boss.
-  return !!run && run.phase === 'gate' && (isAttempt(run) || !(run.result && g.save.autoClimb));
+  if (!run || run.phase !== 'gate') return false;
+  return isAttempt(run) || !g.save.autoClimb || !(run.result || climbedBefore(hero(g)));
 }
 
 /** Walk back to the gate by choice. The floor reward is still paid. */
@@ -405,6 +470,78 @@ export function retreat(g: Game): boolean {
   const run = g.run;
   if (!run || run.phase === 'gate' || run.phase === 'dead' || run.phase === 'victory') return false;
   finishRun(g, 'retreated');
+  return true;
+}
+
+/**
+ * End the climb underway where it stands, with its result at the gate: a
+ * fall or a clear still being shown ends as one, anything else as a retreat.
+ * False when there was none.
+ */
+export function endClimb(g: Game): boolean {
+  const run = g.run;
+  if (!climbing(run)) return false;
+  finishRun(g, run!.phase === 'dead' ? 'fell' : run!.phase === 'victory' ? 'cleared' : 'retreated');
+  return true;
+}
+
+/**
+ * The climb underway as it stands, for the page to keep beside the save
+ * (`Underway`), or undefined at the gate and on an attempt on the final boss
+ * (not a climb). `level` is the climber's level when it set off.
+ */
+export function underwayOf(g: Game, level: number): Underway | undefined {
+  const run = g.run;
+  if (!run || !climbing(run) || isAttempt(run) || !g.save.classId) return undefined;
+  const outcome: Outcome = run.phase === 'dead' ? 'fell' : run.phase === 'victory' ? 'cleared' : 'retreated';
+  return {
+    towerId: run.towerId,
+    n: g.save.runCount,
+    outcome,
+    floor: run.floor,
+    room: run.room,
+    depth: outcome === 'cleared' ? totalRooms(run.towerId) : runDepth(g),
+    beatenBefore: run.beatenBefore,
+    level,
+    time: run.time,
+    kills: run.kills,
+    xp: run.xp,
+    gold: run.gold,
+    mats: { ...run.mats },
+    trophies: { ...run.trophies },
+    lastHit: outcome === 'fell' ? run.lastHit : null,
+  };
+}
+
+/**
+ * The game opens again on a climb that was underway when it closed (`note`):
+ * it ends where it stood, as `finishRun` ends any climb (the floor reward,
+ * the best floor), with its result at the gate. False when the note does not
+ * fit the gate the climber stands at.
+ */
+export function resumeClimb(g: Game, note: Underway): boolean {
+  const run = g.run;
+  const tower = TOWERS[note.towerId];
+  if (!run || run.phase !== 'gate' || run.towerId !== note.towerId || !tower || isAttempt(run)) return false;
+  if (!(note.floor >= 0 && note.floor < tower.floors.length && note.room >= 0 && note.room < tower.floors[note.floor].rooms.length)) return false;
+  Object.assign(run, {
+    floor: note.floor,
+    room: note.room,
+    beatenBefore: note.beatenBefore,
+    time: note.time,
+    kills: note.kills,
+    xp: note.xp,
+    gold: note.gold,
+    mats: { ...note.mats },
+    trophies: { ...note.trophies },
+    lastHit: note.lastHit,
+  });
+  setPhase(run, note.outcome === 'fell' ? 'dead' : note.outcome === 'cleared' ? 'victory' : 'walk', 0);
+  finishRun(g, note.outcome);
+  const result = g.run!.result!;
+  result.runNumber = note.n;
+  result.depth = note.depth;
+  result.left = true;
   return true;
 }
 
@@ -418,10 +555,15 @@ export function finishRun(g: Game, outcome: Outcome) {
   const floor = run.floor + 1;
   const attempt = isAttempt(run);
   // An attempt pays nothing (F5).
-  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * (1 + boonOf(hero(g), 'luck'))));
+  // A tower left behind pays its floor reward at the same rate as its kills (`towerPay`); the climb that
+  // clears it for the first time was paid as it climbed, before the clear, and so is its floor reward.
+  const first = run.beatenBefore < TOWERS[run.towerId].floors.length;
+  const behind = first ? { behind: false, gold: 0 } : towerPay(hero(g), run.towerId);
+  const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
+  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;
+  noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];
-  progress.best = Math.max(progress.best, floor);
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;
   if (final) {
     progress.share = Math.max(progress.share ?? 0, final.share);
@@ -444,11 +586,15 @@ export function finishRun(g: Game, outcome: Outcome) {
     towerId: run.towerId,
     ...(final ? { final } : {}),
     newBest: floorsBeaten(g, run.towerId) > run.beatenBefore,
+    ...(outcome === 'cleared' && !attempt ? { hpLeft: Math.max(0, Math.min(1, run.hp / statsAt(g).maxHp)) } : {}),
   };
   // An attempt ends back at the tower the climber came from, with the attempt's result to show.
   const next = run.backTo ?? run.towerId;
   if (next !== run.towerId) g.run = null;
   g.run = freshRun(g, next, result);
+  // A tower's first clear is a moment the player should not miss: the gate shows it until they have seen it
+  // (room-bugs T4). It does not hold the gate: an open tab left alone farms on (playtest round 1, the owner's call).
+  if (outcome === 'cleared' && !attempt && run.beatenBefore < TOWERS[run.towerId].floors.length) hero(g).newClear = run.towerId;
   // The attempt's result is what the player came for: the gate waits longer on it before auto-climb goes on
   // (it went on after the usual wait, and the result was gone before it was read: docs/ui-audit.md, A1).
   if (final) setPhase(g.run, 'gate', T_GATE * ATTEMPT_GATE);
@@ -491,7 +637,7 @@ export function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = statsAt(g);
-  // The Ward Codex and Mirror Page put up a ward as the room begins.
+  // Mirror Page puts up a ward as the room begins.
   const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
   pushLog(run, isAttempt(run) ? `${run.enemy?.name} rises through the glass.` : `Floor ${run.floor + 1} · ${room.name}.`, isAttempt(run) ? 'bad' : 'plain');
@@ -510,24 +656,34 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);
   else {
-    const progress = hero(g).towers[run.towerId];
-    progress.cleared = true;
-    progress.best = tower.floors.length;
-    // The account record: this class's climber has cleared the stage.
-    noteCleared(g.save, run.towerId, hero(g).classId);
+    noteReached(g, run.towerId, tower.floors.length, true);
     setPhase(run, 'victory', T_VICTORY);
     pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }
 }
 
-/** The ward a climber enters a room behind, as a share of their health: the gear's and Mirror Page's. */
+/**
+ * What every ward of the climber's grows by, as a share of their health: Ward Page's ranks (`wardGrowth`) and the
+ * Spellwright's Wards gear line (`wardBoost`). The line once put up a ward of its own at the door, which only stood
+ * in for Ward Page's cast (the page casts with no ward up) and was worth next to nothing (playtest round 2).
+ */
+export function wardMore(stats: HeroStats): number {
+  return wardGrowth(stats.ranks) + stats.fx.wardBoost;
+}
+
+/** Ward Page's ward, as a share of the climber's health. */
+export function pageWard(stats: HeroStats): number {
+  return ranked(stats.ranks, 'ward') + stats.fx.wardBoost;
+}
+
+/** The ward a climber enters a room behind, as a share of their health: Mirror Page's. */
 function doorWard(c: Character, stats: HeroStats): number {
-  return stats.fx.roomWard + (uses(c, 'mirror') ? skillNumbers().mirrorWard + wardGrowth(stats.ranks) : 0);
+  return uses(c, 'mirror') ? skillNumbers().mirrorWard + wardMore(stats) : 0;
 }
 
 /** The most ward Lifebind's healing past full health builds, as a share of the climber's health. */
 function bindWard(c: Character, stats: HeroStats): number {
-  return uses(c, 'lifebind') ? skillNumbers().lifebind + wardGrowth(stats.ranks) : 0;
+  return uses(c, 'lifebind') ? skillNumbers().lifebind + wardMore(stats) : 0;
 }
 
 /**
@@ -536,7 +692,7 @@ function bindWard(c: Character, stats: HeroStats): number {
  * to its own size). The room's ward bar is drawn against it. 0 with no ward at all.
  */
 export function wardTop(c: Character, stats: HeroStats): number {
-  const page = uses(c, 'ward') ? ranked(stats.ranks, 'ward') : 0;
+  const page = uses(c, 'ward') ? pageWard(stats) : 0;
   return stats.maxHp * Math.max(doorWard(c, stats), page, bindWard(c, stats));
 }
 

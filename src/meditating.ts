@@ -11,11 +11,12 @@ import { FORECAST_BATCH, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
-import type { Build, Character, Piece, Save } from './game/types';
-import { GEAR_LINES, TOWER_ORDER } from './game/data';
-import { act, game, notifySoon, openUpgrades, ui } from './store';
+import type { Build, Character, Save } from './game/types';
+import { TOWER_ORDER } from './game/data';
+import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
+import { atFrameEnd } from './drawnFrame';
 import type { MeditationSort } from './store';
 
 /**
@@ -270,6 +271,54 @@ function waitsFor(save: Save, incomes: Income[] | null = null) {
     waitOf: (up: Upgrade, income: Income) => waitFor(costOf(up, c), have, income),
     needOf: (up: Upgrade, income: Income) => outOfReach(costOf(up, c), have, income),
   };
+}
+
+/** Where the last meditation's real time is kept, by goal, apart from the save (a browser's speed is not progress). */
+const TIME_KEY = 'tower-meditation-time';
+/** The time guessed before this browser has meditated (measured round 4: 44 s and 61 s on door saves, 4 cores). */
+const FIRST_GUESS_SECONDS = 60;
+
+type Timed = { seconds: number; ups: number; towers: number };
+
+function readTimes(): Partial<Record<Goal, Timed>> {
+  try {
+    return JSON.parse(localStorage.getItem(TIME_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function noteTime(goal: Goal, t: Timed) {
+  try {
+    localStorage.setItem(TIME_KEY, JSON.stringify({ ...readTimes(), [goal]: t }));
+  } catch {
+    /* private mode: the guess stays the first one */
+  }
+}
+
+/**
+ * Roughly how long a meditation for `goal` takes here, in seconds (round 4: the picker said "≈ 20 s", a constant,
+ * and it took one to five minutes): the last one's real time in this browser, scaled by the upgrades and towers
+ * there are to weigh now. Never under the replay's own `SHOW_SECONDS`.
+ */
+export function meditationSeconds(goal: Goal): number {
+  const times = readTimes();
+  const last = times[goal] ?? Object.values(times)[0];
+  if (!last) return FIRST_GUESS_SECONDS;
+  const c = hero(game);
+  const ups = upgradesOf(game.save, goal === 'boss' || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL).length;
+  const towers = Math.max(1, meditationTowers(game, goal).length);
+  const scale = (Math.max(1, ups) / Math.max(1, last.ups)) * (0.5 + (0.5 * towers) / Math.max(1, last.towers));
+  return Math.max(SHOW_SECONDS, last.seconds * scale);
+}
+
+const timed = new WeakSet<Meditation>();
+
+/** The screen shows a meditation's answer: note how long the player waited for it (once; not when woken or hurried). */
+export function noteShown(m: Meditation) {
+  if (timed.has(m) || !m.result || m.result.early || m.hurried) return;
+  timed.add(m);
+  noteTime(m.config.goal, { seconds: (performance.now() - m.startedAt) / 1000, ups: m.ups, towers: Math.max(1, m.where.length) });
 }
 
 /** Keep an answer for after rising. */
@@ -662,13 +711,67 @@ export function keptHere(): Kept | null {
 
 /* ---- what the meditation screen's buttons do ---- */
 
+/** The mark in `Character.firsts` that a climber has meditated once. */
+export const MEDITATED = 'meditated';
+
+/**
+ * Whether the gate should point at meditation (ux T10: players bought before meditating, or never found it): until
+ * the climber has meditated once, or just back from time away, while two or more things wait to be bought.
+ */
+export function meditationInvites(choresWaiting: number): boolean {
+  if (!game.save.classId || choresWaiting < 2) return false;
+  return !hero(game).firsts?.includes(MEDITATED) || !!ui.away;
+}
+
+/**
+ * Meditate from the Upgrades window: at the gate, close it and sit down (a frame apart, as `riseInto`); mid-climb,
+ * ask for it at the next gate, or take that back (R2 ux T5: a refusal in a corner toast read as a dead button).
+ */
+export function meditateFromUpgrades(): void {
+  if (!game.run || game.run.phase !== 'gate') {
+    act(() => void (ui.meditateNext = !ui.meditateNext));
+    return;
+  }
+  closeUpgrades();
+  atFrameEnd(openMeditation);
+}
+
+// Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too; never over
+// the final boss's scenes, and not at an attempt's end (it waits for the next gate of a climb).
+whenBackAtGate(() => {
+  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || !game.run || game.run.phase !== 'gate') return;
+  ui.meditateNext = false;
+  atFrameEnd(() => {
+    closeUpgrades();
+    openMeditation();
+  });
+});
+
+/**
+ * Whether a kept answer is too old to open on (R2 ux T16a: a list 13 minutes old, for another tower, came up
+ * before the goals): weighed in another tower, or three or more things bought since. It stays one tap away.
+ */
+function stale(k: Kept): boolean {
+  return k.then.towerId !== hero(game).towerId || sinceKept(k).bought.length >= 3;
+}
+
 /** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals; auto-climb waits. */
 export function openMeditation(): void {
   act(() => {
-    if (!game.run || game.run.phase !== 'gate') return;
+    // Pressed just as the gate ended (the climb set off): it opens at the next gate.
+    if (game.run && game.run.phase !== 'gate') {
+      ui.meditateNext = true;
+      toast('You will meditate at the next gate.', 'good');
+      return;
+    }
+    if (!game.run) return;
+    ui.meditateNext = false;
     const last = ui.meditation;
     const k = keptHere();
-    ui.meditation = { screen: k ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
+    // Noted on the climber, so the gate stops pointing at it (ux T10: `meditationInvites`).
+    const c = hero(game);
+    if (!c.firsts?.includes(MEDITATED)) c.firsts = [...(c.firsts ?? []), MEDITATED];
+    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
     ui.tip = null;
   });
 }
@@ -805,6 +908,7 @@ export function riseFromMeditation(): void {
   act(() => {
     stopMeditation();
     ui.meditation = null;
+    ui.tip = null;
     touchGate(game);
   });
 }
@@ -817,31 +921,35 @@ export function riseFromMeditation(): void {
 export function useMeditationPoints(): void {
   const points = (meditation?.result ?? keptHere()?.answer)?.points;
   if (!points) return;
-  riseFromMeditation();
-  openUpgrades('char');
-  act(() => void applyBuild(game, { points: { ...points.points } }));
+  riseInto(() => {
+    openUpgrades('char');
+    act(() => void applyBuild(game, { points: { ...points.points } }));
+  });
 }
 
-/** Get up and open the Upgrades window where an upgrade is bought: the Character page for a level, the piece's page for gear, the skill for a skill. */
-export function showUpgrade(up: Upgrade): void {
+/**
+ * Rise, then open what `then` opens at the end of the frame the rising is drawn in, never in the same task:
+ * meditation's screen leaving and the Upgrades window arriving in one style pass left Chrome drawing nothing but
+ * the stage's navy (the main screen kept its old `content-visibility: hidden`, whatever its class said; room-bugs
+ * T6, reproduced with Show and fixed by this).
+ */
+function riseInto(then: () => void): void {
   riseFromMeditation();
-  if (up.kind === 'level') openUpgrades('char');
-  else if (up.kind === 'perk') {
-    openUpgrades('hunt');
+  atFrameEnd(then);
+}
+
+/** Get up and open the Upgrades window where an upgrade is bought (`upgradeHome`): the Character page for a level, the piece's page for gear, the skill for a skill or an alteration of it. */
+export function showUpgrade(up: Upgrade): void {
+  const home = upgradeHome(up, hero(game).classId);
+  riseInto(() => {
+    openUpgrades(home.page);
     act(() => {
-      if (ui.upgrades) ui.upgrades.perk = up.perk;
+      const u = ui.upgrades;
+      if (!u) return;
+      if (home.skill) u.skill = home.skill;
+      if (home.piece) u.gear = home.piece;
+      if (home.perk) u.perk = home.perk;
     });
-  } else if (up.kind === 'skill' || up.kind === 'alter') {
-    openUpgrades('skills');
-    act(() => {
-      if (ui.upgrades) ui.upgrades.skill = up.skill;
-    });
-  } else {
-    const piece: Piece = up.kind === 'tier' ? up.piece : (GEAR_LINES[hero(game).classId].find((l) => l.id === up.line)?.piece ?? 'weapon');
-    openUpgrades('gear');
-    act(() => {
-      if (ui.upgrades) ui.upgrades.gear = piece;
-    });
-  }
+  });
 }
 

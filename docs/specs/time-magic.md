@@ -61,8 +61,8 @@ be a dump for excess that builds toward a speed buff used occasionally; see
 [pacing.md](pacing.md), S2). R1 to R7 below are as first built and are kept
 for the record. What the game does now:
 
-- **R1b** Up to `CRAVINGS` cravings (3). Each names a material, how much it
-  wants and how much of the gauge it fills. There is no gold craving, no
+- **R1b** Up to `CRAVINGS` cravings (3). Each names a material (or gold,
+  R2c), how much it wants and how much of the gauge it fills. There is no
   hunger and no Soothe.
 - **R2b** The rift craves only what the gear can **spare**: what is held of
   a material beyond what the ranks and tiers of its own tower still cost
@@ -70,6 +70,27 @@ for the record. What the game does now:
   endgame the rift and those ranks compete for the Needle's materials).
   Feeding it never takes a rank away. A craving the gear has since taken
   the material of is dropped.
+- **R2c** Spare gold is craved too (playtest round 2, the owner's "a place
+  for what is left over"): gold held beyond what the gear and training take
+  now (`goldNeeds`: for each line, the ranks the materials held pay for and
+  one more, within the open bands and the piece's tier, or the next one's
+  top when its boss drop is held, the ranks past the last band once every
+  band is open; and the next training) and beyond what the Hunt's perks not
+  yet held take, once the Hunt has shown itself or the last tower is
+  cleared (`huntGold`). A band's gold (`BAND_GOLD`, the newest tower's)
+  counts as `WARP_GOLD` bands of a material (3; 0 turns it off; round 4:
+  at 1 a Needle gauge was 27M to 37M gold, and 2.8M spare filled 7%; the
+  gold tip says what the spare is worth to the gauge). It is
+  not a shop: it fills the same gauge under the same rest (R6b), so the cap
+  stands. Round 3 (B3): reserving every open rank whatever the materials
+  held, and all gold after the last tower, left no gold spare at any bot
+  door and 34M idle after the win, so it never craved gold; the gold tips
+  now say what the open ranks and the perks will take and what is spare.
+- **R2d** Spare trophies of the Hunt are craved too (playtest round 3,
+  B6): those held beyond what the perks not yet bought take
+  (`perkTrophiesLeft`), by the id `trophy:<monster>` (`TROPHY`). As much of
+  a trophy as the whole tree takes of it fills `WARP_BAND_FILL`. The same
+  rest caps the gauge.
 - **R4b** A craving's size is how far it fills the gauge: as much of a
   material as its tower's whole band costs fills `WARP_BAND_FILL` (30%),
   and a material of a tower behind the newest entered counts `WARP_WORTH`
@@ -78,7 +99,7 @@ for the record. What the game does now:
   spare piles come up most (`WARP_LEAN`). A craving is fed whole or not at
   all.
 - **R6b** A place whose craving was fed **rests**: `WARP_REST` game seconds
-  of climbing for each percent it filled (22.5 minutes). With three places
+  of play (climbing, with the tab open or closed: time away counts) for each percent it filled (22.5 minutes). With three places
   the gauge fills at most once in 12.5 hours of climbing, however much is
   fed. This is what keeps warps from being farmed: a quantity alone cannot
   be both payable from what is left over and too dear to farm.

@@ -1,17 +1,22 @@
 /**
  * The notice on coming back after a long absence (docs/specs/idle.md, A6):
  * how long the player was away and what the climber earned meanwhile, and
- * that earnings fade after the full window. It does not block play, closes
- * with its button and goes by itself after a few seconds.
+ * that earnings fade after the full window. It does not block play. It stays
+ * until closed or until the player has moved on: travelling, or a climb begun
+ * after it opened ending a minute or more later (R2 ux T8: it went by itself
+ * before its icons could be read; round 3: it then lingered for hours).
  */
 
-import { MAT_NAME } from '../game/data';
-import { closeAway, tipProps, ui } from '../store';
+import { MAT_NAME, TOWERS, TROPHIES } from '../game/data';
+import type { EnemyType } from '../game/data';
+import { act, closeAway, game, tipProps, ui } from '../store';
+import { hero, isAttempt, matInfo } from '../game/sim';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
+import { ClearNews, clearShown, nextTowerOf } from './gate';
 
 /** Materials shown by name before the rest are counted. */
-const MATS_SHOWN = 5;
+const MATS_SHOWN = 4;
 
 /** A stretch of time in hours and minutes: 5 h 12 min, 40 min. */
 export function awayTime(seconds: number): string {
@@ -21,14 +26,25 @@ export function awayTime(seconds: number): string {
   return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
 }
 
+/** How scarce a material is, for the order the card lists them in: boss drops, then rares, then the rest. */
+function scarce(mat: string): number {
+  const kind = matInfo(mat)?.kind;
+  return kind === 'boss' ? 2 : kind === 'rare' ? 1 : 0;
+}
+
 export function AwayNotice() {
   const a = ui.away;
-  if (!a) return null;
+  // Out of the way of an attempt on the final boss; it is back at the gate (Leo, playtest round 3).
+  if (!a || isAttempt(game.run)) return null;
   const faded = a.seconds > a.full;
-  const stopped = a.seconds >= a.cap;
-  const rest = a.mats.length - MATS_SHOWN;
+  // "the last 0 min brought nothing" said nothing: only a minute or more past the cap is worth saying (ux T8a).
+  const stopped = a.seconds - a.cap >= 60;
+  // Boss drops first, then rares: the scarce ones (Mia's "29 Crown Shard" hid behind "+4 more").
+  const mats = [...a.mats].sort(([x], [y]) => scarce(y) - scarce(x));
+  const shown = a.allMats ? mats : mats.slice(0, MATS_SHOWN);
+  const rest = mats.length - shown.length;
   return (
-    <div class="away-notice" key={a.id} role="status">
+    <div class="away-notice" key={a.id} role="status" onPointerEnter={() => (a.hover = true)} onPointerLeave={() => (a.hover = false)}>
       <div class="away-head">
         <span class="away-title">Welcome back</span>
         <span class="away-time">away {awayTime(a.seconds)}</span>
@@ -49,15 +65,45 @@ export function AwayNotice() {
           </span>
         )}
       </div>
+      {(a.cleared.length > 0 || a.best) && (
+        <div class="away-progress">
+          {/* A first clear not yet answered is the moment itself, with its way on (R2 ux T1); one answered is a line. */}
+          {a.cleared.map((id) =>
+            hero(game).newClear === id && game.run && !clearShown() ? (
+              <ClearNews key={id} id={id} panel />
+            ) : (
+              <span key={id} class="away-cleared">
+                Cleared {TOWERS[id].name}
+                {nextTowerOf(id) ? ` · ${TOWERS[nextTowerOf(id)!].name} is open` : ''}
+              </span>
+            ),
+          )}
+          {a.best && <span>New best: floor {a.best.floor}</span>}
+        </div>
+      )}
       {a.mats.length > 0 && (
         <div class="away-mats">
-          {a.mats.slice(0, MATS_SHOWN).map(([m, n]) => (
+          {shown.map(([m, n]) => (
             <span key={m} {...tipProps(MAT_NAME[m], `${fmt(n)} ${MAT_NAME[m]} dropped while you were away.`)}>
               <MatIcon mat={m} size={20} />
-              {fmt(n)}
+              {fmt(n)} <span class="away-matname">{MAT_NAME[m]}</span>
             </span>
           ))}
-          {rest > 0 && <span class="away-more">+{rest} more</span>}
+          {/* A button, so a tap lands on it and not on the × (round 3: "+1 more" closed the card on a phone). */}
+          {rest > 0 && (
+            <button type="button" class="away-more" data-track="away-more" onClick={() => act(() => (a.allMats = true))} {...tipProps(`${rest} more`, mats.slice(MATS_SHOWN).map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(', '))}>
+              +{rest} more
+            </button>
+          )}
+        </div>
+      )}
+      {a.trophies.length > 0 && (
+        <div class="away-trophies">
+          {a.trophies.map(([type, n]) => (
+            <span key={type} {...tipProps(TROPHIES[type as EnemyType], `${fmt(n)} ${TROPHIES[type as EnemyType]} from the hunt while you were away.`)}>
+              {fmt(n)} {TROPHIES[type as EnemyType]}
+            </span>
+          ))}
         </div>
       )}
       {faded && (

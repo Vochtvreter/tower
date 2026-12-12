@@ -4,10 +4,12 @@ import {
   ASCEND_RANKS,
   ASCEND_STEP,
   CAP_RARES,
+  BAND_GROWTH_MIN,
+  BAND_GROWTH_MIN_SOFT,
   BAND_SIZE,
   BAND_SIZE_SOFT,
-  BAND_START,
   blockShare,
+  BAND_GOLD,
   CLASS_IDS,
   CLASS_SKILLS,
   CLASSES,
@@ -55,6 +57,7 @@ import {
   TOWERS,
   TWIN_FANGS,
   UP_PAY,
+  UP_PAY_RANKS,
   VENOM_TIME,
 } from './data';
 import {
@@ -72,6 +75,7 @@ import {
   bandsOpen,
   buyRank,
   canPay,
+  payableFor,
   dropMaterials,
   gearTotals,
   isPrize,
@@ -95,6 +99,8 @@ import {
   tierLook,
   tierMult,
   tierProblem,
+  tierWaitsOn,
+  bossWaits,
   tierUp,
   tiersOf,
   scaleAt,
@@ -106,9 +112,14 @@ import {
   buildProblem,
   chooseClass,
   currentRoom,
+  endClimb,
   enterTower,
   floorsBeaten,
   hero,
+  idleAtGate,
+  seeClear,
+  resumeClimb,
+  underwayOf,
   heroStats,
   statsAt,
   wardTop,
@@ -118,11 +129,14 @@ import {
   step,
   towerOpen,
   unspentPoints,
+  towerPay,
   upgradesReady,
+  pieceUpgradesReady,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClimbRecord, Game } from './types';
 import { PIECES } from './types';
+import { goBackFor } from './bot';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
@@ -182,6 +196,91 @@ describe('the gate', () => {
     runUntil(h, () => false, T_GATE * 3);
     expect(h.run!.phase).toBe('gate');
   });
+
+  it('counts down at a gate with no result for a climber who has climbed before (the game opened again, another tower)', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    // As the page does on load: a fresh gate, no result.
+    enterTower(g);
+    expect(g.run!.result).toBeNull();
+    expect(idleAtGate(g)).toBe(false);
+    const runs = g.save.runCount;
+    runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(g.save.runCount).toBe(runs + 1);
+  });
+});
+
+describe('a first clear', () => {
+  it('is shown until the player has seen it, and holds nothing up; a later clear is not', () => {
+    const g = climbing();
+    g.run!.phase = 'victory';
+    expect(endClimb(g)).toBe(true);
+    expect(g.run!.result!.outcome).toBe('cleared');
+    expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
+    // Auto-climb counts down as after any climb, and the news stays through the climbs that follow.
+    expect(idleAtGate(g)).toBe(false);
+    runUntil(g, () => g.run!.phase !== 'gate', T_GATE * 3);
+    expect(g.run!.phase).not.toBe('gate');
+    expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
+    seeClear(g);
+    expect(hero(g).newClear).toBeUndefined();
+    // The tower is cleared now: its next clear is news to no one.
+    hero(g).towers[CROOKED_SPIRE.id].cleared = true;
+    hero(g).towers[CROOKED_SPIRE.id].best = CROOKED_SPIRE.floors.length;
+    g.run!.beatenBefore = CROOKED_SPIRE.floors.length;
+    g.run!.phase = 'victory';
+    endClimb(g);
+    expect(hero(g).newClear).toBeUndefined();
+  });
+});
+
+describe('a climb the game closed on', () => {
+  it('is noted as it stands, and ends there when the game opens again: best floor, floor reward and its own number', () => {
+    const g = climbing();
+    strengthen(g);
+    runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
+    const note = underwayOf(g, 3)!;
+    expect(note).toBeDefined();
+    expect(note.floor).toBe(g.run!.floor);
+    expect(note.level).toBe(3);
+    // The page closes and opens again: the save as written, a fresh gate.
+    const save = migrateSave(JSON.parse(JSON.stringify({ ...g.save, underway: note })))!;
+    expect(save.underway).toEqual(note);
+    const back: Game = { save, run: null };
+    delete back.save.underway;
+    hero(back).towers[CROOKED_SPIRE.id].best = 1;
+    enterTower(back);
+    const gold = hero(back).gold;
+    expect(resumeClimb(back, note)).toBe(true);
+    const r = back.run!.result!;
+    expect(r.left).toBe(true);
+    expect(r.outcome).toBe('retreated');
+    expect(r.runNumber).toBe(note.n);
+    expect(r.floor).toBe(note.floor + 1);
+    expect(r.kills).toBe(note.kills);
+    expect(r.depth).toBe(note.depth);
+    expect(hero(back).towers[CROOKED_SPIRE.id].best).toBe(note.floor + 1);
+    expect(hero(back).gold).toBe(gold + r.reward);
+    expect(back.run!.phase).toBe('gate');
+    expect(idleAtGate(back)).toBe(false);
+  });
+
+  it('is not noted at the gate or on an attempt, and a note for another tower is left alone', () => {
+    const g = atGate();
+    expect(underwayOf(g, 1)).toBeUndefined();
+    const h = climbing();
+    const note = { ...underwayOf(h, 1)!, towerId: 'fangs' };
+    expect(resumeClimb(atGate(), note)).toBe(false);
+    expect(migrateSave({ ...h.save, underway: { towerId: 'nowhere' } })!.underway).toBeUndefined();
+  });
+
+  it('a fall still being shown ends as a fall, not a retreat (endClimb)', () => {
+    const g = climbing();
+    runUntil(g, (x) => x.run!.phase === 'dead');
+    expect(endClimb(g)).toBe(true);
+    expect(g.run!.result!.outcome).toBe('fell');
+    expect(endClimb(g)).toBe(false);
+  });
 });
 
 describe('a climb', () => {
@@ -240,7 +339,9 @@ describe('a climb', () => {
     expect(retreat(g)).toBe(true);
     expect(g.run!.phase).toBe('gate');
     expect(g.run!.result!.outcome).toBe('retreated');
-    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    // The cleared tower pays as one left behind (`towerPay`).
+    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
     expect(retreat(g)).toBe(false);
   });
 
@@ -358,7 +459,12 @@ describe('gear', () => {
         expect(scaleAt(classId, bandTop(k), false)).toBeCloseTo(BAND_SIZE[classId][k - 1] * TIER_SCALE[k - 1]);
         expect(scaleAt(classId, bandTop(k), true)).toBeCloseTo(BAND_SIZE_SOFT * TIER_SCALE_SOFT[k - 1]);
       }
-      expect(scaleAt(classId, 1, false)).toBeGreaterThan(BAND_START * BAND_SIZE[classId][0]);
+      // Every band grows enough over the one before for its ranks to count (balance B3).
+      for (let k = 2; k <= TOWER_ORDER.length; k++) expect(scaleAt(classId, bandTop(k), false) / scaleAt(classId, bandTop(k - 1), false)).toBeGreaterThanOrEqual(BAND_GROWTH_MIN);
+      // The soft lines too, on their gentler floor (round 3, B2: their late ranks changed nothing).
+      for (let k = 2; k <= TOWER_ORDER.length; k++) expect(scaleAt(classId, bandTop(k), true) / scaleAt(classId, bandTop(k - 1), true)).toBeGreaterThanOrEqual(BAND_GROWTH_MIN_SOFT - 1e-9);
+      // The first band rises in even steps from nothing: rank 1 is one step of its band's top, each rank the same.
+      for (let r = 1; r <= bandTop(1); r++) expect(scaleAt(classId, r, false)).toBeCloseTo((scaleAt(classId, bandTop(1), false) * r) / bandTop(1));
       // Past the last band every rank adds the same small step.
       expect(scaleAt(classId, top + 3, false) / scaleAt(classId, top + 2, false)).toBeCloseTo(1 + ASCEND_STEP);
       const c = hero(atGate(classId));
@@ -426,7 +532,7 @@ describe('gear', () => {
     const c = hero(g);
     const line = lineOf('knight', 'edge')!;
     const next = nextRank(c, 'edge')!;
-    expect(next).toEqual({ rank: 1, band: 1, ...rankCost('knight', line, 1) });
+    expect(next).toEqual({ rank: 1, band: 1, up: true, ...rankCost('knight', line, 1) });
     expect(next.mat).toBe('iron');
     expect(next.n).toBeGreaterThan(0);
     expect(next.gold).toBeGreaterThan(0);
@@ -453,6 +559,30 @@ describe('gear', () => {
     c.ranks.edge = maxRank();
     expect(nextRank(c, 'edge')).toBeNull();
     expect(rankProblem(g, 'edge')).toMatch(/as high as it goes/);
+  });
+
+  it('eases a line into its first band in steps, and the band still costs what it did', () => {
+    // Rank 1 alone at a quarter made rank 2 five times its price for the same gain (playtest round 4, T6).
+    for (const classId of CLASS_IDS) {
+      for (const line of GEAR_LINES[classId]) {
+        for (let rank = 2; rank <= bandTop(1); rank++) expect(rankCost(classId, line, rank).gold).toBeLessThan(2.5 * rankCost(classId, line, rank - 1).gold);
+      }
+      for (let band = 1; band <= 2; band++) {
+        let gold = 0;
+        for (const line of GEAR_LINES[classId]) for (let rank = bandTop(band - 1) + 1; rank <= bandTop(band); rank++) gold += rankCost(classId, line, rank).gold;
+        expect(Math.abs(gold - BAND_GOLD[classId][band - 1])).toBeLessThan(GEAR_LINES[classId].length * bandTop(band));
+      }
+    }
+  });
+
+  it('prices a soft line by what it gives, and the band still costs what it did', () => {
+    // A whole band of speed, crit or a skill line was worth 3 to 30 times less a gold than a big stat's at an even
+    // price (playtest round 4, T3); the class's lines split the band's gold and each material by `price`.
+    const edge = lineOf('knight', 'edge')!;
+    const balance = lineOf('knight', 'balance')!;
+    const rank = bandTop(1) + 1;
+    expect(rankCost('knight', balance, rank).gold).toBeCloseTo((rankCost('knight', edge, rank).gold * balance.price) / edge.price, -1);
+    expect(rankCost('knight', balance, rank).gold).toBeLessThan(rankCost('knight', edge, rank).gold);
   });
 
   it('opens a band\'s ranks with its tower', () => {
@@ -501,8 +631,24 @@ describe('gear', () => {
     expect(canPay(c, 2, 'offense')).toBe(second.n - 1);
     expect(rankProblem(g, 'edge')).toMatch(/Fang/);
     c.mats.iron += 1 + 5;
+    // A big stock of the first tower's material shows as this one rank, never as a stock it will not pay (round 4).
+    const heap = { mats: { fang: 1, iron: 1e6 } };
+    expect(canPay(heap, 2, 'offense')).toBeGreaterThan(second.n);
+    expect(payableFor(heap, second, 'offense', second.n)).toBe(second.n);
+    expect(payableFor({ mats: { fang: 1e6 } }, second, 'offense', second.n)).toBe(1e6);
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.mats).toEqual({ fang: 0, iron: 5 });
+    // Past a line's first `UP_PAY_RANKS` ranks of a band, only its own tower's material (or a later one's) pays (round 3, B1).
+    c.ranks.edge = bandTop(1) + UP_PAY_RANKS;
+    const later = nextRank(c, 'edge')!;
+    expect(later.up).toBe(false);
+    c.mats = { iron: 1e6, fang: later.n - 1 };
+    expect(canPay(c, 2, 'offense', later.up)).toBe(later.n - 1);
+    expect(rankProblem(g, 'edge')).toMatch(/Fang/);
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.mats.fang += 1;
+    expect(buyRank(g, 'edge')).toBe(true);
+    expect(c.mats).toEqual({ iron: 1e6, fang: 0 });
   });
 
   it('wears its tier as its look: plain, then one a tier, the last look past the looks', () => {
@@ -617,9 +763,12 @@ describe('gear', () => {
     hero(g).towers.fangs.cleared = true;
     c.ranks.edge = bandTop(3) - 1;
     const third = nextRank(c, 'edge')!;
+    // A capstone is past the band's first rank, so an earlier tower's rare no longer stands in (round 3, B1).
     c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.mats[TOWER_MATS.beacon.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats.lantern).toBe(UP_PAY);
+    expect(c.mats.lantern).toBe(UP_PAY * 2);
   });
 
   it('raises a piece a tier with its tower\'s boss drops, making that piece\'s lines bigger', () => {
@@ -653,6 +802,28 @@ describe('gear', () => {
     expect(tierMult(c, 'weapon')).toBeCloseTo(Math.pow(1 + TIER_BONUS, TOWER_ORDER.length));
   });
 
+  it('names the tower whose boss a piece waits on, and how the pieces stand against a boss (the way back)', () => {
+    const g = atGate();
+    const c = hero(g);
+    // Its tower is open from the start: a plain piece waits on the Spire's boss.
+    expect(tierWaitsOn(c, 'weapon')).toBe('crooked');
+    expect(bossWaits(c, 'crooked')).toEqual({ raised: 0, waiting: PIECES.length, pieces: PIECES.length });
+    c.mats.glyph = TIER_BOSS;
+    expect(tierWaitsOn(c, 'weapon')).toBeNull();
+    expect(bossWaits(c, 'crooked').waiting).toBe(PIECES.length - 1);
+    expect(tierUp(g, 'weapon')).toBe(true);
+    expect(bossWaits(c, 'crooked')).toEqual({ raised: 1, waiting: PIECES.length - 1, pieces: PIECES.length });
+    // The next tier is the Fangs', which is shut until the Spire is cleared.
+    expect(tierWaitsOn(c, 'weapon')).toBeNull();
+    c.towers.crooked.cleared = true;
+    expect(tierWaitsOn(c, 'weapon')).toBe('fangs');
+    // The bot goes back only for a piece with nothing left to buy below its tier's top, and only to an earlier tower.
+    expect(goBackFor(c, 1)).toBeNull();
+    for (const l of GEAR_LINES.knight) if (l.piece === 'offhand') c.ranks[l.id] = pieceCap(c, 'offhand');
+    expect(goBackFor(c, 1)).toBe('crooked');
+    expect(goBackFor(c, 0)).toBeNull();
+  });
+
   it('counts the upgrades that can be paid for', () => {
     const g = atGate();
     const c = hero(g);
@@ -661,8 +832,17 @@ describe('gear', () => {
     c.mats = { iron: 1e6 };
     // Iron pays for the knight's offense lines: Edge and Point.
     expect(upgradesReady(g)).toBe(GEAR_LINES.knight.filter((l) => l.role === 'offense').length);
-    // Each piece can be raised with the drops one tier takes.
+    // Iron for one offense line's next rank: each line alone could take it, but it pays for one of them.
+    const offense = GEAR_LINES.knight.filter((l) => l.role === 'offense');
+    c.mats = { iron: Math.max(...offense.map((l) => nextRank(c, l.id)!.n)) };
+    expect(offense.filter((l) => !rankProblem(g, l.id)).length).toBe(offense.length);
+    expect(upgradesReady(g)).toBe(1);
+    // The drops one tier takes raise one piece: the others count only once it is paid for (R2 ux T6).
     c.mats = { glyph: TIER_BOSS };
+    expect(upgradesReady(g)).toBe(1);
+    // ...and so do the tabs: a drop promised to one piece is not promised to another (playtest round 3).
+    expect(PIECES.reduce((n, p) => n + pieceUpgradesReady(g, p), 0)).toBe(1);
+    c.mats = { glyph: TIER_BOSS * PIECES.length };
     expect(upgradesReady(g)).toBe(PIECES.length);
     c.mats = { glyph: TIER_BOSS - 1 };
     expect(upgradesReady(g)).toBe(0);
@@ -734,7 +914,7 @@ describe('drops', () => {
     const [common] = DROPS[e.type as keyof typeof DROPS];
     expect(hero(k).mats[common]).toBe(ELITE_COMMONS);
     expect(k.run!.mats[common]).toBe(ELITE_COMMONS);
-    expect(k.run!.log.some((l) => l.text === `${e.name} drops ${ELITE_COMMONS} ${MAT_NAME[common]}.`)).toBe(true);
+    expect(k.run!.log.some((l) => l.text === `Drops ${ELITE_COMMONS} ${MAT_NAME[common]} · ${e.name}`)).toBe(true);
   });
 
   it('gives a rare seldom, more often from elites, and always by the kill the pity is due', () => {
@@ -820,17 +1000,21 @@ describe('what the gear\'s skill lines do', () => {
     expect(skillCooldown(heroStats(c), 'bash')).toBeCloseTo(before * (1 - haste));
   });
 
-  it('opens every fight behind a ward with the Wards line', () => {
+  it('makes Ward Page\'s ward bigger with the Wards line, and every other ward of the climber\'s', () => {
     const g = atGate('spellwright', 7);
     strengthen(g);
     const c = hero(g);
+    const plain = heroStats(c);
+    expect(wardTop(c, plain)).toBeCloseTo(plain.maxHp * skillNumbers().ward);
     c.ranks = { wards: 3 };
     const share = lineAt(c, lineOf('spellwright', 'wards')!, 3).fx!.value;
-    expect(heroStats(c).fx.roomWard).toBeCloseTo(share);
+    const stats = heroStats(c);
+    expect(stats.fx.wardBoost).toBeCloseTo(share);
+    expect(wardTop(c, stats)).toBeCloseTo(stats.maxHp * (skillNumbers().ward + share));
+    // The page casts it once the fight begins with no ward up.
     beginClimb(g);
-    runUntil(g, (x) => x.run!.phase === 'fight');
-    expect(g.run!.ward).toBe(Math.round(heroStats(c).maxHp * share));
-    expect(g.run!.ward).toBeGreaterThan(0);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.ward > 0, 30);
+    expect(g.run!.ward).toBe(Math.round(stats.maxHp * (skillNumbers().ward + share)));
   });
 
   it('knows the biggest ward a climber can stand behind, and no ward in a climb is bigger', () => {
@@ -942,14 +1126,15 @@ describe('towers', () => {
     }
   });
 
-  it("take a tower's way in off its first floor, half of it off its second and nothing off its third", () => {
+  it("take a tower's way in off its first floor, half of it off its second, a quarter off its third and nothing after", () => {
     for (const id of TOWER_ORDER) {
       const tower = TOWERS[id];
       const { rise, open } = TOWER_TUNE[id];
       const plain = (f: number) => depthSteps(floorDepth(tower, f)) + rise * (f - 1);
       expect(enemySteps(tower, 1)).toBeCloseTo(plain(1) - open, 9);
       expect(enemySteps(tower, 2)).toBeCloseTo(plain(2) - open / 2, 9);
-      expect(enemySteps(tower, 3)).toBeCloseTo(plain(3), 9);
+      expect(enemySteps(tower, 3)).toBeCloseTo(plain(3) - open / 4, 9);
+      expect(enemySteps(tower, 4)).toBeCloseTo(plain(4), 9);
     }
     expect(TOWER_TUNE.beacon.open).toBeGreaterThan(0);
   });
@@ -1045,7 +1230,9 @@ describe('towers', () => {
     runUntil(g, (x) => x.run!.floor >= 1 && x.run!.phase === 'fight');
     const gold = hero(g).gold;
     expect(enterTower(g, 'fangs')).toBe(true);
-    expect(hero(g).gold).toBe(gold + climbReward(CROOKED_SPIRE, 2, 'retreated'));
+    // The cleared tower pays as one left behind (`towerPay`).
+    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
     expect(g.run!.result).toBeNull();
   });
 
@@ -1354,5 +1541,44 @@ describe('applying a whole build', () => {
     expect(applyBuild(g, build)).toBe(true);
     expect(hero(g).points.power).toBe(2);
     expect(g.run!.hp).toBeLessThanOrEqual(heroStats(hero(g)).maxHp);
+  });
+});
+
+describe('a tower left behind', () => {
+  it('pays its own rates until it is cleared, then the lowest of it and the next times BEHIND_PAY', async () => {
+    const { towerPay } = await import('./sim');
+    const { BEHIND_PAY, TOWER_TUNE } = await import('./data');
+    const g = newGame(5);
+    chooseClass(g, 'knight');
+    const c = hero(g);
+    expect(towerPay(c, 'fangs')).toEqual({ xp: TOWER_TUNE.fangs.xp, gold: TOWER_TUNE.fangs.gold, behind: false });
+    // Cleared, the tower pays as one left behind before the next is entered (round 3, B1).
+    c.towers.fangs.cleared = true;
+    const cleared = towerPay(c, 'fangs');
+    expect(cleared.behind).toBe(true);
+    expect(cleared.xp).toBeCloseTo(Math.min(TOWER_TUNE.fangs.xp, TOWER_TUNE.beacon.xp) * BEHIND_PAY);
+    c.towers.beacon.best = 1;
+    const pay = towerPay(c, 'fangs');
+    expect(pay.behind).toBe(true);
+    expect(pay.xp).toBeCloseTo(Math.min(TOWER_TUNE.fangs.xp, TOWER_TUNE.beacon.xp) * BEHIND_PAY);
+    expect(pay.gold).toBeCloseTo(Math.min(TOWER_TUNE.fangs.gold, TOWER_TUNE.beacon.gold) * BEHIND_PAY);
+    // The newest tower entered pays as it always has.
+    expect(towerPay(c, 'beacon').behind).toBe(false);
+  });
+
+  it('pays less for the same kills once the climber has moved on', () => {
+    const play = (moved: boolean) => {
+      const g = newGame(11);
+      chooseClass(g, 'knight');
+      const c = hero(g);
+      c.level = 8;
+      if (moved) c.towers.fangs.best = 1;
+      enterTower(g, 'crooked');
+      beginClimb(g);
+      const xp0 = c.xp;
+      for (let t = 0; t < 600 && g.run!.phase !== 'gate'; t += 0.05) step(g, 0.05);
+      return hero(g).xp - xp0;
+    };
+    expect(play(true)).toBeLessThan(play(false) * 0.6);
   });
 });

@@ -18,7 +18,8 @@ interface ChoiceProps<K extends keyof Settings> {
   id: K;
   title: string;
   hint: string;
-  options: { value: Settings[K]; label: string }[];
+  /** Each choice, with a tip of its own where its label needs one. */
+  options: { value: Settings[K]; label: string; tip?: string }[];
 }
 
 /** One setting: what it is, and a row of buttons to pick its value. */
@@ -31,7 +32,7 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
       </div>
       <div class="seg" role="group" aria-labelledby={`setting-${id}`}>
         {options.map((option) => (
-          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)}>
+          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
             {option.label}
           </button>
         ))}
@@ -132,12 +133,10 @@ function Progress() {
  */
 function Usage() {
   return (
-    <div class="setting progress">
-      <div class="setting-text">
+    <div class="setting">
+      {/* One row like the others, its sentence in the tip (playtest round 3: Settings did not fit 720 px). */}
+      <div class="setting-text" tabIndex={0} {...tipProps('Usage data', "Anonymous: which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. A random id for this browser, no typed text, no names. Copy usage log copies what this browser has kept.")}>
         <h2 id="setting-usage">Usage data</h2>
-        <div class="muted" tabIndex={0} {...tipProps('Usage data', "Which screens and buttons are used and how your climbs go (where they end, their forecast, your climber's build and what you buy), sent to the developer to make the game easier to find your way around and to balance it. Anonymous: a random id for this browser, no typed text, no names. Copy usage log copies what this browser has kept.")}>
-          Anonymous: what is used and how climbs go.
-        </div>
       </div>
       <div class="setting-actions">
         <div class="seg" role="group" aria-labelledby="setting-usage">
@@ -177,7 +176,7 @@ function Climber() {
             <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with the other class. Each keeps its own levels and build.')}>
               Change class
             </button>
-            <button type="button" class="btn small" onClick={() => act(() => { ui.confirmReset = true; })}>
+            <button type="button" class="btn small danger-line" onClick={() => act(() => { ui.confirmReset = true; })}>
               Reset all progress
             </button>
           </>
@@ -250,8 +249,8 @@ export function SettingsWindow() {
           title="Motion"
           hint="How many frames the game draws a second: 60 when smooth, 30 when light. Light leaves more of the computer to videos and pages open beside it; the climb goes just as fast either way."
           options={[
-            { value: 'smooth', label: 'Smooth' },
-            { value: 'light', label: 'Light' },
+            { value: 'smooth', label: 'Smooth · 60', tip: 'The game draws 60 frames a second.' },
+            { value: 'light', label: 'Light · 30', tip: 'The game draws 30 frames a second: motion is a little less smooth, and more of the computer is left to videos and pages open beside it. The climb goes just as fast.' },
           ]}
         />
         <Choice

@@ -190,6 +190,11 @@ towers I–V  ──►  the grind: gear to the top, the Hunt  ──►  final 
   chances, and perk ranks are not refunded.
 - 2026-12-10: the grind from the Needle to the boss may take about 25
   earning hours, with things to do all the way (the grind rule above).
+- 2026-12-11 (playtest round 4, balance T9): for now, beating the final
+  boss is the end of the game. Nothing to spend experience, gold or
+  materials on after the win is built or planned yet (Leo held 120M
+  experience and 53M gold with nothing to buy); the Blood Moon's towers
+  come later.
 
 ## Progress log
 

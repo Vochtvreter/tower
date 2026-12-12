@@ -10,7 +10,7 @@ import type { EnemyType, MatKind, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandsOpen, canPay, lineOf, lookName, nextRank, paidWith, payMats, pieceCap, tierCost, tierOf, tiersOf } from './gear';
+import { bandOf, bandTop, bandsOpen, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 
 /**
@@ -21,7 +21,17 @@ export type Upgrade =
   /** A level; `point` is where its new point goes, when the weighing chose (meditation tries each). */
   | { kind: 'level'; point?: PointId }
   | { kind: 'rank'; line: string }
-  | { kind: 'tier'; piece: Piece }
+  /**
+   * Every rank of a piece's lines that what the climber holds pays for now (`lines`: how many of each), as one
+   * upgrade: one rank is a few points and never passes `SMALL`, so the gear was "no significant impact" row by
+   * row (playtest round 3, B2). It is weighed alone against the climber now, like every row.
+   */
+  | { kind: 'ranks'; piece: Piece; lines: Record<string, number> }
+  /**
+   * A piece's next tier, and with it `ranks` ranks of each of its lines past the old tier's top when every line
+   * stands there: the band a tier opens is what it is for, so it is weighed with what the climber can pay of it.
+   */
+  | { kind: 'tier'; piece: Piece; ranks?: number }
   | { kind: 'skill'; skill: string }
   | { kind: 'alter'; skill: string }
   /** The next rank of a perk of the Hunt, bought with trophies and gold. */
@@ -56,6 +66,8 @@ export function upgradeKey(up: Upgrade): string {
       return up.point ? `level:${up.point}` : 'level';
     case 'rank':
       return `rank:${up.line}`;
+    case 'ranks':
+      return `ranks:${up.piece}`;
     case 'tier':
       return `tier:${up.piece}`;
     case 'skill':
@@ -69,7 +81,7 @@ export function upgradeKey(up: Upgrade): string {
 
 /** Which of the player's Weigh tiles an upgrade falls under. */
 export function weighKindOf(up: Upgrade): WeighKind {
-  if (up.kind === 'rank') return 'gear';
+  if (up.kind === 'rank' || up.kind === 'ranks') return 'gear';
   if (up.kind === 'skill' || up.kind === 'alter') return 'skills';
   if (up.kind === 'perk') return 'perks';
   return up.kind;
@@ -99,10 +111,19 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
       const next = nextRank(c, line.id);
       if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
     }
+  // A piece's ranks the climber can pay now, together, when they are more than one (and not all one line's next).
+  if (w.gear)
+    for (const piece of PIECES) {
+      const lines = payableRanks(c, piece, holdings(save, choices), lineOk);
+      const n = Object.values(lines).reduce((a, b) => a + b, 0);
+      if (n > 1) out.push({ kind: 'ranks', piece, lines });
+    }
   if (w.tier)
     for (const piece of PIECES) {
       const tier = tierOf(c, piece) + 1;
-      if (tier <= tiersOf() && tier <= open) out.push({ kind: 'tier', piece });
+      if (tier > tiersOf() || tier > open) continue;
+      const ranks = tierRanks(c, piece, holdings(save, choices));
+      out.push(ranks > 0 ? { kind: 'tier', piece, ranks } : { kind: 'tier', piece });
     }
   if (w.skills) {
     const trainable = skillPointsInAll(c.classId) - (c.trained ?? 0);
@@ -121,12 +142,73 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   return out;
 }
 
-/** A price in materials: `n` of band `band`'s material of a kind (other towers' stand in, `paidWith`). */
+/**
+ * How many ranks of each of a piece's lines past its tier's top to weigh with its next tier: none unless every
+ * line stands at the top (the tier is then all that holds them back) and the band beyond is open; else as many
+ * as what the climber holds pays for after the tier, and at least one.
+ */
+function tierRanks(c: Character, piece: Piece, have: Holdings): number {
+  const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const cap = pieceCap(c, piece);
+  const tier = tierOf(c, piece) + 1;
+  if (!lines.length || lines.some((l) => (c.ranks[l.id] ?? 0) < cap) || bandOf(cap + 1) > bandsOpen(c)) return 0;
+  const top = rankCap(tier);
+  const wallet = { mats: { ...have.mats }, gold: have.gold };
+  const t = tierCost(tier);
+  payMats(wallet, tier, 'boss', Math.min(t.n, canPay(wallet, tier, 'boss')));
+  let k = 0;
+  for (let rank = cap + 1; rank <= top; rank++) {
+    for (const l of lines) {
+      const r = rankCost(c.classId, l, rank);
+      const band = bandOf(rank);
+      const up = upPays(rank);
+      if (wallet.gold < r.gold || canPay(wallet, band, l.role, up) < r.n || (r.rares > 0 && canPay(wallet, band, 'rare', up) < r.rares)) return Math.max(1, k);
+      wallet.gold -= r.gold;
+      payMats(wallet, band, l.role, r.n, up);
+      if (r.rares > 0) payMats(wallet, band, 'rare', r.rares, up);
+    }
+    k++;
+  }
+  return Math.max(1, k);
+}
+
+/**
+ * How many ranks of each of a piece's lines what the climber holds pays for now, bought a rank of each line in
+ * turn as far as the piece's tier and the open bands allow: the `ranks` upgrade. Lines with none are left out.
+ */
+function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: string) => boolean): Record<string, number> {
+  const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece && lineOk(l.id));
+  const open = bandsOpen(c);
+  const cap = Math.min(pieceCap(c, piece), open >= tiersOf() ? maxRank() : bandTop(open));
+  const wallet = { mats: { ...have.mats }, gold: have.gold };
+  const out: Record<string, number> = {};
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const l of lines) {
+      const rank = (c.ranks[l.id] ?? 0) + (out[l.id] ?? 0) + 1;
+      if (rank > cap) continue;
+      const r = rankCost(c.classId, l, rank);
+      const band = bandOf(rank);
+      const up = upPays(rank);
+      if (wallet.gold < r.gold || canPay(wallet, band, l.role, up) < r.n || (r.rares > 0 && canPay(wallet, band, 'rare', up) < r.rares)) continue;
+      wallet.gold -= r.gold;
+      payMats(wallet, band, l.role, r.n, up);
+      if (r.rares > 0) payMats(wallet, band, 'rare', r.rares, up);
+      out[l.id] = (out[l.id] ?? 0) + 1;
+      moved = true;
+    }
+  }
+  return out;
+}
+
+/** A price in materials: `n` of band `band`'s material of a kind (other towers' stand in, `paidWith`; earlier towers' only when `up` is not false: `upPays`). */
 export interface MatPrice {
   kind: MatKind;
   band: number;
   mat: string;
   n: number;
+  up?: boolean;
 }
 
 /** What an upgrade costs: experience, gold, materials, and how many trainings that includes. */
@@ -149,14 +231,34 @@ export function costOf(up: Upgrade, c: Character): Cost {
       const line = lineOf(c.classId, up.line)!;
       const next = nextRank(c, up.line)!;
       cost.gold = next.gold;
-      cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n });
-      if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares });
+      cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n, up: next.up });
+      if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares, up: next.up });
       break;
     }
+    case 'ranks':
     case 'tier': {
-      const tier = tierOf(c, up.piece) + 1;
-      const t = tierCost(tier);
-      cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
+      if (up.kind === 'tier') {
+        const tier = tierOf(c, up.piece) + 1;
+        const t = tierCost(tier);
+        cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
+      }
+      // The ranks weighed with it, each line's from where it stands.
+      const add = (m: MatPrice) => {
+        // Merged, a price takes an earlier tower's material only if each of its ranks does (`upPays`).
+        const same = cost.mats.find((x) => x.kind === m.kind && x.band === m.band && x.mat === m.mat);
+        if (same) {
+          same.n += m.n;
+          same.up = same.up !== false && m.up !== false;
+        } else cost.mats.push(m);
+      };
+      for (const l of GEAR_LINES[c.classId].filter((x) => x.piece === up.piece))
+        for (let i = 1; i <= (up.kind === 'ranks' ? (up.lines[l.id] ?? 0) : (up.ranks ?? 0)); i++) {
+          const rank = (c.ranks[l.id] ?? 0) + i;
+          const r = rankCost(c.classId, l, rank);
+          cost.gold += r.gold;
+          add({ kind: l.role, band: bandOf(rank), mat: r.mat, n: r.n, up: upPays(rank) });
+          if (r.rares > 0) add({ kind: 'rare', band: bandOf(rank), mat: r.rare, n: r.rares, up: upPays(rank) });
+        }
       break;
     }
     case 'skill':
@@ -205,13 +307,13 @@ export function shortOf(cost: Cost, have: Holdings): { xp: number; gold: number;
   return {
     xp: Math.max(0, cost.xp - have.xp),
     gold: Math.max(0, cost.gold - have.gold),
-    mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind)) })).filter((m) => m.n > 0),
+    mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind, m.up)) })).filter((m) => m.n > 0),
     trophies: (cost.trophies ?? []).map(([type, n]): [EnemyType, number] => [type, Math.max(0, n - (have.trophies?.[type] ?? 0))]).filter(([, n]) => n > 0),
   };
 }
 
 /** What a climb brings a minute of a material, counting the other towers' that pay for it (`paidWith`). */
-const matRate = (m: MatPrice, income: Income) => paidWith(m.band, m.kind).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
+const matRate = (m: MatPrice, income: Income) => paidWith(m.band, m.kind, m.up).reduce((r, [mat, per]) => r + (income.matsPerMinute[mat] ?? 0) / per, 0);
 
 /** Everything a cost is short of, each with what a climb brings of it a minute and its name. */
 function shortRates(cost: Cost, have: Holdings, income: Income): { missing: number; rate: number; need: string }[] {
@@ -287,8 +389,12 @@ export function imagine(save: Save, up: Upgrade): void {
     case 'rank':
       c.ranks = { ...c.ranks, [up.line]: (c.ranks[up.line] ?? 0) + 1 };
       break;
+    case 'ranks':
+      c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, (c.ranks[id] ?? 0) + n])) };
+      break;
     case 'tier':
       c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
+      if (up.ranks) c.ranks = { ...c.ranks, ...Object.fromEntries(GEAR_LINES[c.classId].filter((l) => l.piece === up.piece).map((l) => [l.id, Math.min(pieceCap(c, up.piece), (c.ranks[l.id] ?? 0) + up.ranks!)])) };
       break;
     case 'skill': {
       c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
@@ -319,7 +425,7 @@ export function buyImagined(save: Save, up: Upgrade): void {
   imagine(save, up);
   c.xp = Math.max(0, c.xp - cost.xp);
   c.gold = Math.max(0, c.gold - cost.gold);
-  for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind)));
+  for (const m of cost.mats) payMats(c, m.band, m.kind, Math.min(m.n, canPay(c, m.band, m.kind, m.up)), m.up);
   if (cost.trophies?.length) {
     const trophies = { ...c.trophies };
     for (const [type, n] of cost.trophies) {
@@ -374,14 +480,42 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
       return { name: `Level ${c.level + 1}`, trains };
     case 'rank':
       return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${(c.ranks[up.line] ?? 0) + 1}`, trains };
+    case 'ranks':
+      return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${(c.ranks[id] ?? 0) + n}`).join(', ')}`, trains };
     case 'tier':
-      return { name: tierName(c, up.piece, tierOf(c, up.piece) + 1), trains };
+      return { name: `${tierName(c, up.piece, tierOf(c, up.piece) + 1)}${up.ranks ? ` + ${up.ranks} rank${up.ranks === 1 ? '' : 's'} a line` : ''}`, trains };
     case 'skill':
       return { name: `${SKILLS[up.skill]?.name ?? up.skill} ${rankOf(c.skillRanks, up.skill) + 1}`, trains };
-    case 'alter':
-      return { name: SKILLS[up.skill]?.name ?? up.skill, trains };
+    case 'alter': {
+      // An alteration says whose skill it changes: "Unbroken (Second Wind)" (playtest round 1, ux T9).
+      const base = SKILLS[SKILLS[up.skill]?.alters ?? '']?.name;
+      return { name: `${SKILLS[up.skill]?.name ?? up.skill}${base ? ` (${base})` : ''}`, trains };
+    }
     case 'perk':
       return { name: PERKS[up.perk].max > 1 ? `${PERKS[up.perk].name} ${perkRank(c, up.perk) + 1}` : PERKS[up.perk].name, trains };
+  }
+}
+
+/**
+ * Where an upgrade is bought in the Upgrades window (meditation's Show opens it there): the page, and the skill,
+ * piece or perk it is on. An alteration is on its skill's page: it opened on the first skill once, which cost a
+ * player three skill points (ux T9, room-bugs T6).
+ */
+export function upgradeHome(up: Upgrade, classId: Character['classId']): { page: 'char' | 'skills' | 'gear' | 'hunt'; skill?: string; piece?: Piece; perk?: PerkId } {
+  switch (up.kind) {
+    case 'level':
+      return { page: 'char' };
+    case 'perk':
+      return { page: 'hunt', perk: up.perk };
+    case 'skill':
+      return { page: 'skills', skill: up.skill };
+    case 'alter':
+      return { page: 'skills', skill: SKILLS[up.skill]?.alters ?? up.skill };
+    case 'tier':
+    case 'ranks':
+      return { page: 'gear', piece: up.piece };
+    case 'rank':
+      return { page: 'gear', piece: lineOf(classId, up.line)?.piece ?? 'weapon' };
   }
 }
 
@@ -392,6 +526,8 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
       return now.level > then.level;
     case 'rank':
       return (now.ranks[up.line] ?? 0) > (then.ranks[up.line] ?? 0);
+    case 'ranks':
+      return Object.entries(up.lines).every(([id, n]) => (now.ranks[id] ?? 0) >= (then.ranks[id] ?? 0) + n);
     case 'tier':
       return tierOf(now, up.piece) > tierOf(then, up.piece);
     case 'skill':

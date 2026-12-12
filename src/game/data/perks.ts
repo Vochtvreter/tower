@@ -25,8 +25,12 @@ export let TAINT_EVERY = 15;
 /** Rank 1 of a perk takes this many of each trophy it names, and each rank after `PERK_GROWTH` times the last (rounded up). GUESS. */
 export let PERK_COUNT = 4;
 export let PERK_GROWTH = 1.35;
-/** Gold for rank 1 of a perk; it grows like the trophies. GUESS: sized by the economy pass (endgame.md, step 7). */
-export let PERK_GOLD = 5000;
+/**
+ * Gold for rank 1 of a perk; it grows like the trophies. At 5,000 the whole tree took 0.87M while a climber
+ * held 14M to 34M after the Needle, so it never bound (round 3, B3); at 15,000 (2.6M) `scripts/hunt.cjs`'s
+ * Knight ends the grind with about 0.17M left and the Spellwright with 2M, and the grind is as long.
+ */
+export let PERK_GOLD = 15000;
 /** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
 export let PERK_SEALS = 8;
 export let PERK_KEY_COUNT = 50;
@@ -40,6 +44,24 @@ export const TROPHIES: Record<EnemyType, string> = {
   crab: 'Black Claw', jelly: 'Stormglass', drowned: 'Rotted Compass', keeper: 'Tide Seal',
   scarab: 'Gilt Carapace', mummy: 'Broken Chain', priest: 'Ashen Mask', king: 'Sun Seal',
   glass: 'Black Splinter', eye: 'Lidless Eye', herald: "Herald's Tongue", eclipse: 'Star Seal',
+};
+
+/**
+ * How many times the plain count a perk takes of each trophy (`perkPrice`), so that each tower's share of the tree
+ * takes a more even share of the hunting for a climber fresh from the Needle. At one for every monster the first
+ * towers' shares took 25 to 150 minutes and the Ziggurat's up to 11 hours (playtest round 4, T5: 1,541 Graven
+ * Skulls in a night against a cost of 4). Sized with `scripts/hunt.cjs` against the grind rule (perks.md P20: about
+ * 25 hours, a phase about every 5): at the first guess (the Spire's 3 to 3.5, the Fangs' 2 to 3) the phases came
+ * 4 to 6 hours apart but the first, and the grind took 25 hours on one seed and up to 30 on others; at these,
+ * 22 to 25 hours on three seeds a class, the first phase at 3.3 to 4.2.
+ * Keyed by `EnemyType`, so a new monster without one does not compile. Dials `trophy.<monster>`.
+ */
+export const TROPHY_WEIGHT: Record<EnemyType, number> = {
+  slime: 1.1, bat: 2.25, bones: 2, wraith: 2, warden: 1.75,
+  spider: 1.1, serpent: 1.5, gargoyle: 2, matriarch: 1.5,
+  crab: 1.5, jelly: 1, drowned: 1.15, keeper: 1,
+  scarab: 1, mummy: 0.5, priest: 0.3, king: 1,
+  glass: 1, eye: 1, herald: 1, eclipse: 1,
 };
 
 export type PerkBranch = 'root' | 'strike' | 'endure' | 'rite';

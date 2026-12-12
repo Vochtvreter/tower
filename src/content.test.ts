@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BAND_GOLD,
+  ENEMIES,
+  pluralName,
   BAND_SIZE,
   CLASSES,
   CLASS_IDS,
@@ -24,6 +26,7 @@ import {
   classMoves,
   classSkills,
   towerTier,
+  ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
 import { maxRank, rankCost } from './game/sim';
@@ -128,6 +131,17 @@ describe('every skill', () => {
 });
 
 describe('every tower', () => {
+  it('states its rule to a class in its own skills, never the other class\'s (R2 ux T10)', () => {
+    for (const tower of Object.values(TOWERS)) {
+      if (!tower.rule) continue;
+      for (const classId of CLASS_IDS) {
+        const text = ruleText(tower.rule, classId);
+        for (const other of CLASS_IDS.filter((c) => c !== classId))
+          for (const skill of classSkills(other)) expect(text, `${tower.id} to a ${classId}`).not.toContain(skill.name);
+      }
+    }
+  });
+
   it('is in the order, opened by the tower before it', () => {
     // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
     expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());
@@ -247,5 +261,21 @@ describe('gear', () => {
         }
       }
     }
+  });
+});
+
+describe('every enemy', () => {
+  it('has a name for many that reads as English (round 4: "Chained Mummys")', () => {
+    for (const def of Object.values(ENEMIES)) expect(pluralName(def), def.id).not.toMatch(/[^aeiou]ys$/);
+  });
+});
+
+describe('the main screen under a full-screen scene', () => {
+  // Chrome could keep `.main-wrap` computed as `content-visibility: hidden` after `.behind` came off, and the page
+  // stayed navy until reload (playtest round 5: Leo, after the Blood Moon's Continue).
+  it('is hidden without content-visibility, which Chrome can leave stuck', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((r) => r.includes('.main-wrap'));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r).not.toMatch(/content-visibility/);
   });
 });

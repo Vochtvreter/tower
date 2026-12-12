@@ -688,3 +688,153 @@ with S2, not after it.
   left"). The numbers were first found in this spec's own session (commit
   da80c77, never merged) and hold on the day's `main`. The calendar was
   not run again.
+- 2026-12-11: playtest round 1, flow and time away (room-bugs T1, T2, T4,
+  T5; balance B1, B2, B9). The gate's countdown is 12 real seconds at every
+  speed and spends no warp; time with the game closed reaches floors and
+  clears (`noteReached`) and pays rares by kills with the pity; a first
+  clear holds the gate until the player has seen it (the calendar counts an
+  open tab left alone at a held gate as standing there). Days to clear
+  I / II / III / IV / V, `node scripts/calendar.cjs` (2 seeds a class, rift
+  fed), before and after:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.1 / 0.4 / 1.0 / 1.6 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.5 / 1.4 / 2.1 | 0.2 / 0.5 / 0.9 / 1.5 / 2.4 |
+  | engaged | spellwright | 0.2 / 0.4 / 0.6 / 1.4 / 2.0 | 0.2 / 0.5 / 0.5 / 1.3 / 1.9 |
+  | casual | knight | 0.5 / 1.3 / 2.0 / 3.3 / 4.3 | 0.5 / 1.5 / 2.5 / 4.0 / 4.5 |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 3.0 / 4.3 | 0.5 / 1.3 / 2.0 / 3.3 / 4.0 |
+  | evening | knight | 0.5 / 2.0 / 3.5 / 5.5 / 7.0 | 1.0 / 2.0 / 3.5 / 5.5 / 8.5 |
+  | evening | spellwright | 0.5 / 2.0 / 3.0 / 5.0 / 7.5 | 1.0 / 2.0 / 3.5 / 6.0 / 8.0 |
+  | sitdown | knight | 0.0 / 2.0 / 3.0 / 4.5 / 7.0 | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 |
+  | sitdown | spellwright | 0.0 / 1.5 / 2.5 / 4.5 / 6.5 | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 |
+
+  The closed-game player (sitdown) finishes half a day sooner. The players
+  who leave the tab open lost up to half a day to the held gate; the next
+  entry takes the hold away. Two seeds move single towers by half a day
+  either way.
+- 2026-12-11: playtest round 1, UI stream: a first clear no longer holds
+  the gate (an open tab left alone lost its boss farm to it); the gate and
+  the welcome-back card show the clear until the player puts it away or
+  travels (`Character.newClear`). Days to clear I / II / III / IV / V, same
+  run as above (2 seeds a class, rift fed):
+
+  | Player | Class | Held gate | Shown, not held |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.9 / 1.5 / 2.4 | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 |
+  | engaged | spellwright | 0.2 / 0.5 / 0.5 / 1.3 / 1.9 | 0.2 / 0.5 / 0.5 / 1.4 / 1.6 |
+  | casual | knight | 0.5 / 1.5 / 2.5 / 4.0 / 4.5 | 0.5 / 1.5 / 1.5 / 3.0 / 4.0 |
+  | casual | spellwright | 0.5 / 1.3 / 2.0 / 3.3 / 4.0 | 0.5 / 1.3 / 1.8 / 3.0 / 4.0 |
+  | evening | knight | 1.0 / 2.0 / 3.5 / 5.5 / 8.5 | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 6.0 / 8.0 | 1.0 / 2.0 / 3.5 / 5.0 / 8.0 |
+  | sitdown | knight | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 |
+  | sitdown | spellwright | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 |
+
+  The open-tab players get their half day back (casual 4.0 days, evening
+  7.5 to 8.0, engaged 1.6 to 2.2); the others are unchanged.
+- 2026-12-11: playtest round 1, balance and economy (balance B3, B4, B5,
+  B8). Gear ranks: the first rank is 43% of the first band's top (was 66%:
+  rank 2 then added a tenth of rank 1 for five times its price), every band
+  ends at least 1.4 times the one before (`BAND_GROWTH_MIN`; `BAND_SIZE`
+  Knight 2.73, 2.9, 2.35, 2.5, 2.85, Spellwright 2.5, 2.3, 3.7, 2.88, 4.0),
+  and the speed lines are worth 1.6 times what they were (`SPEED_WORTH`).
+  A stat point is 5% of its stat (was 2%), and the level growth's curve is
+  0.006 (was 0.032), so the towers keep their lengths; the Fangs', the
+  Beacon's and the Ziggurat's enemies have a little less health (`hp`
+  0.81, 2.19, 1.08). A tower left behind pays 40% of the newest tower's rate
+  (`BEHIND_PAY`, `towerPay`), which the bot never meets. Game hours by
+  tower, `node scripts/tune.cjs run --seeds 48`, medians:
+
+  | Class | Before | After |
+  | --- | --- | --- |
+  | Knight | 1.76 / 3.35 / 4.73 / 9.62 / 15.82 (35.3 h) | 1.81 / 3.28 / 4.76 / 9.85 / 15.29 (35.0 h) |
+  | Spellwright | 1.87 / 2.78 / 5.13 / 9.83 / 14.62 (34.2 h) | 1.79 / 2.83 / 5.36 / 9.38 / 14.45 (33.8 h) |
+
+  Days to clear I / II / III / IV / V, `node scripts/calendar.cjs` (2 seeds
+  a class, rift fed), against the entry above:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 | 0.0 / 0.1 / 0.4 / 1.0 / 1.5 |
+  | engaged | knight | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 |
+  | engaged | spellwright | 0.2 / 0.5 / 0.5 / 1.4 / 1.6 | 0.2 / 0.5 / 0.6 / 1.4 / 2.0 |
+  | casual | knight | 0.5 / 1.5 / 1.5 / 3.0 / 4.0 | 0.5 / 1.5 / 2.0 / 3.0 / 4.0 |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 3.0 / 4.0 | 0.5 / 1.3 / 1.8 / 2.8 / 12.0 |
+  | evening | knight | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 5.0 / 8.0 | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 |
+  | sitdown | knight | 0.0 / 2.0 / 2.5 / 5.0 / 6.5 | 0.0 / 2.0 / 2.0 / 4.0 / 6.5 |
+  | sitdown | spellwright | 0.5 / 2.0 / 2.5 / 4.5 / 6.0 | 0.0 / 1.5 / 3.0 / 4.5 / 7.0 |
+
+  The casual Spellwright's 12 days are one seed that left the Ziggurat a
+  tier short and then stood at the Needle's top at the level cap: levels
+  no longer carry a climber past a missing tier, and the calendar's player
+  never goes back for it (`ISSUES.md`). The rest moves by half a day either
+  way, as two seeds do.
+- 2026-12-11 (playtest round 2, R2-B3 and R2-B6): the calendar's player
+  (and the bot) goes back for a tier: when a piece has every line at its
+  tier's top and waits on an earlier tower's boss drop (`goBackFor`,
+  `wayBack` in `bot.ts`), it climbs that tower until the drop comes, then
+  returns. And spare gold feeds the rift (`goldNeeds`, `WARP_GOLD`).
+  `node scripts/calendar.cjs`, days to clear I to V (warps), before, with
+  the way back only (`WARP_GOLD` 0), and with both:
+
+  | Player | Class | Before | Way back | Both |
+  | --- | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 (2) | same (2) | same (2) |
+  | marathon | spellwright | 0.0 / 0.1 / 0.4 / 1.0 / 1.5 (2) | same (2) | same (2) |
+  | engaged | knight | 0.2 / 0.5 / 0.6 / 1.4 / 2.2 (3) | same (3) | same (3) |
+  | engaged | spellwright | 0.2 / 0.5 / 0.6 / 1.4 / 2.0 (3) | same (3) | same (3) |
+  | casual | knight | 0.5 / 1.5 / 2.0 / 3.0 / 4.0 (3) | 0.5 / 1.5 / 1.8 / 3.0 / 3.8 (3) | 0.5 / 1.5 / 1.5 / 3.0 / 4.3 (3) |
+  | casual | spellwright | 0.5 / 1.3 / 1.8 / 2.8 / **12.0** (9) | 0.5 / 1.3 / 1.8 / 2.8 / **4.3** (4) | 0.5 / 1.3 / 2.0 / 3.0 / 4.0 (4) |
+  | evening | knight | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 (3) | same (3) | 1.0 / 2.0 / 4.0 / 6.0 / 8.0 (3) |
+  | evening | spellwright | 1.0 / 2.0 / 3.5 / 5.5 / 7.5 (3) | same (3) | 1.0 / 2.0 / 4.0 / 5.5 / 8.5 (3) |
+  | sitdown | knight | 0.0 / 2.0 / 2.0 / 4.0 / 6.5 (2) | 0.0 / 2.0 / 2.0 / 4.0 / 7.0 (2) | 0.0 / 2.0 / 2.0 / 4.5 / 7.5 (3) |
+  | sitdown | spellwright | 0.0 / 1.5 / 3.0 / 4.5 / 7.0 (3) | same (3) | 0.0 / 1.5 / 3.0 / 5.0 / 7.0 (3) |
+
+  The casual Spellwright's twelve days are gone. Spare gold changes the
+  warps little (the rest caps them, as meant); the rest is the half day a
+  changed craving's luck moves.
+  After the whole round (also the Spire's way in, the linear first band,
+  the Wards line and `RAGE_BREAKS`): casual knight 0.5 / 1.5 / 1.5 / 3.0 /
+  4.0 (3), casual spellwright 0.5 / 1.3 / 1.8 / 2.8 / 4.0 (4), evening
+  knight 1.0 / 2.0 / 4.0 / 6.0 / 8.0, evening spellwright 1.0 / 2.0 / 3.5 /
+  5.5 / 7.5, sitdown knight 1.0 / 2.0 / 3.0 / 5.5 / 7.5 (3), sitdown
+  spellwright 0.5 / 2.0 / 3.0 / 4.5 / 6.5; marathon and engaged within a
+  tenth of a day of before.
+- 2026-12-11 (playtest round 4, balance T1 to T10): a closed tab credits
+  clears and boss drops from all its climbs (T1); spare gold fills the
+  rift three times as fast (T2, `WARP_GOLD` 3); soft gear lines cost what
+  they give (T3, `LineDef.price`); every tower's floor-5 common comes from
+  floor 3 (T4); the Hunt weighs its trophies by how fast they are hunted
+  (T5); a line's first band eases in over three ranks (T6,
+  `FIRST_RANKS`); the Knight's Beacon hits harder (T8); training's eased
+  start is four steps of 3.5 (T10, `TRAIN_EASE` 4). Beating the final
+  boss is the end of the game for now (the owner, T9). `npm run balance`
+  (12 seeds): 0 rules fail; game minutes Knight 113, 208, 320, 566, 898
+  (was 114, 206, 267, 586, 916), Spellwright 102, 169, 310, 518, 796 (was
+  117, 167, 323, 480, 872); on 48 seeds each journey within 1% of before.
+  `node scripts/calendar.cjs`, days to clear I to V (warps), before and
+  after:
+
+  | Player | Class | Before | After |
+  | --- | --- | --- | --- |
+  | marathon | knight | 0.0 / 0.2 / 0.4 / 1.0 / 1.5 (2) | same (2) |
+  | marathon | spellwright | 0.0 / 0.2 / 0.4 / 1.0 / 1.4 (2) | 0.0 / 0.1 / 0.4 / 1.0 / 1.4 (3) |
+  | engaged | knight | 0.2 / 0.5 / 1.0 / 1.5 / 2.3 (3) | 0.2 / 0.5 / 1.0 / 1.5 / 2.4 (4) |
+  | engaged | spellwright | 0.2 / 0.5 / 1.0 / 1.5 / 2.3 (3) | 0.2 / 0.5 / 1.0 / 1.5 / 2.2 (4) |
+  | casual | knight | 0.5 / 1.5 / 2.0 / 3.5 / 4.5 (4) | 0.5 / 1.5 / 2.5 / 3.8 / 5.3 (4) |
+  | casual | spellwright | 0.5 / 1.5 / 2.5 / 3.5 / 4.8 (4) | same (4) |
+  | evening | knight | 1.0 / 2.0 / 4.0 / 6.5 / 8.5 (3) | 1.0 / 2.5 / 3.5 / 6.5 / 9.5 (3) |
+  | evening | spellwright | 1.0 / 2.0 / 4.0 / 5.5 / 8.0 (3) | same (3) |
+  | sitdown | knight | 0.0 / 2.0 / 3.0 / 5.0 / 7.5 (3) | 0.0 / 2.0 / 3.0 / 5.0 / 7.0 (2) |
+  | sitdown | spellwright | 0.0 / 2.0 / 3.0 / 5.0 / 7.0 (3) | 0.0 / 1.0 / 3.0 / 4.5 / 7.0 (3) |
+
+  The Knight's Beacon no longer falls in one away for the casual Knight,
+  as meant; his Needle on the calendar is longer too (`ISSUES.md`). The
+  grind from the Needle to the final boss (`scripts/hunt.cjs --seeds 3`):
+  Knight 24.3 / 23.3 / 25.4 h, Spellwright 22.9 / 21.8 / 22.6 h (was 19.8
+  / 21.9 / 22.9 and 20.9 / 20.6 / 21.3).

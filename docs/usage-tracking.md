@@ -34,9 +34,9 @@ UI, worked out from the store's `ui` by `placeOf`:
 | `tip` | a tip closes after being open 0.7 s or more | its title, how long |
 | `climb` | a climb ends | see "A climb" below |
 | `final` | an attempt on the final boss ends | outcome, `share` of its health taken, `phase` reached, seconds, attempts so far, what struck last, the climber's standing and build |
-| `buy` | something is bought | `what` (`level`, `train`, `skill`, `alter`, `gear`, `tier`, `perk`), its `id`, the level or rank it is at now (`to`), gold and experience held after, the climb's phase |
+| `buy` | something is bought | `what` (`level`, `train`, `skill`, `alter`, `gear`, `tier`, `perk`), its `id`, the level or rank it is at now (`to`), how many were bought at once (`n`: Level up ×N, a line's Max), gold and experience held after, the climb's phase |
 | `rift` | the rift is used | `what`: `fed` (the material, how much, the gauge it filled), `warp` (one started) or `spent`; warps ready |
-| `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought |
+| `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought, the new best floor (`bestFloor`, 0 for none) and towers cleared (`clears`) |
 | `end` | the page is closed, or usage data switched off | how long the player was in the last place |
 
 Every event sent also names the `build` (the commit the page was built

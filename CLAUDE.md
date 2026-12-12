@@ -49,12 +49,17 @@ move its lasting rules into this file and `README.md`.
 - `node scripts/bench.cjs [url]` plays a climb in the built game (serve `dist/`
   first) and reports frame rate and main-thread work under a 4x CPU throttle.
   Compare against the previous build before and after anything that could
-  cost frames.
+  cost frames. On a new save it makes the save first and gives it a running
+  warp, since 4x needs one; `--save file.json` starts from a save instead.
   Cloud sessions have no GPU, so canvas drawing shows up there as a large
   "Commit" time that real graphics hardware mostly does not pay; add
   `--chrome "--disable-gpu"` to measure Chrome's plain software path, and check
   canvas work on a machine with a GPU before trusting a frame rate. `--dpr 3`
   emulates a dense screen; the canvas's cost grows with its pixel count.
+  The default scenario is the lightest: check a drawing change also on a
+  later tower at 1920x1080 (`--save`) and on the final boss (`--boss --save`
+  with a climber at the summit), and add `--pixels` for the device pixels
+  the room's canvas draws a frame (`docs/graphics-performance.md`, (8)).
 - `xvfb-run -a node scripts/frame-steps.cjs [url]` checks that the game's
   frames keep in step: it counts the frames presented one tick after the one
   before (a frame drawn outside the game's frames, or late), which on a
@@ -223,7 +228,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   seed, the speed, auto-climb, `runCount` and the climb history. The one
   thing that counts across climbers is the account record, `save.cleared`
   (for each stage in `STAGES`, the classes whose climber has cleared it):
-  `noteCleared` writes it where a clear is noticed (`roomCleared`), it is
+  `noteCleared` writes it where a clear is noticed (`noteReached`, for a live climb and for time away), it is
   never taken back, and an unlock that needs several climbers asks
   `clearedBy(save, stage)` and nothing else. A save from before `OWN_SINCE`
   held progress once for all climbers and does not say who earned what:
@@ -236,9 +241,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   off hand, armor; named in `pieces` on the class). Nothing is found and
   there are no weapon types to choose between: a piece's **lines** (`GEAR_LINES`, seven a
   class, one stat or one thing skills do) are raised a rank at a time with
-  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's very first
-  rank costs `FIRST_RANK_PRICE` of its price and the rest of the first band
-  pays for it, so the gear is met in the first minutes). Ranks come in
+  materials and gold (`rankCost`, `buyRank` in `gear.ts`; a line's first
+  three ranks cost `FIRST_RANKS` (a quarter, a half, three quarters) of
+  their price and the rest of the first band pays for them, so the gear is
+  met in the first minutes and no rank is five times the one before). Ranks come in
   bands, one band per tower, paid in that tower's material for the line's
   role (`TOWER_MATS`). A band has `BAND_RANKS` ranks a line, more in the
   long towers (`bandRanks`, `bandTop`, `bandOf`, `stretchOf` in `gear.ts`:
@@ -246,7 +252,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   way up; its prices rise evenly to `BAND_RISE` times the first rank's.
   `scaleAt` says how big a line is at a rank (`BAND_SIZE` per class,
   `TIER_SCALE`, then `ASCEND_RANKS` small ranks in stretches of
-  `ASCEND_BAND`).
+  `ASCEND_BAND`). Every band ends at least `BAND_GROWTH_MIN` times the one
+  before, the soft lines' (speed, crit, the skill lines: `TIER_SCALE_SOFT`)
+  at least `BAND_GROWTH_MIN_SOFT` (a test checks): a flat band's ranks were
+  a few points each and levels carried its tower, and a late soft rank
+  changed no climb at all (playtest round 3). The first band rises in even steps from nothing
+  (each rank a fifth of its top), so rank 2 is worth what rank 1 was:
+  starting it from a third of the top made rank 1 17 to 25 times the worth
+  of rank 2 a gold, and players called rank 2 a rip-off.
   Each piece has a tier (`c.tiers`; `tierOf`), which is its look (`looks` on
   the piece; `lookOf`, `lookName`; the last tier, Ascended, wears the last
   look): a piece's lines stop at the top of its tier's band (`rankCap`,
@@ -264,16 +277,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   owner's condition): the band is paid in its own tower's materials and
   its gold is what that tower pays, and the balance report fails when the
   bot leaves a tower owning more than `RULES.aheadShare` of the next band
-  (`bandOwned`). A
+  (`bandOwned`), or does after `RULES.farmAheadHours` farming the cleared
+  tower with the game closed (`farmAhead` in `progression.ts`: a player
+  farms where the bot leaves at once). A
   line's last rank in each band (and every `ASCEND_BAND`th past the last
   band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
   later tower's material or rare pays for an earlier band one for one, an
-  earlier tower's common or rare for a later band at `UP_PAY` to one (boss
-  drops only pay their own band or earlier; `paidWith`). `UP_PAY` is dear
-  on purpose: when it was cheap, a third of the next band was bought while
-  farming the boss before, the band ran out well before its tower's top and
-  nothing was left to buy there. Drops
+  earlier tower's common or rare for a later band at `UP_PAY` to one, and
+  only for a line's first `UP_PAY_RANKS` ranks of a band or a rank past the
+  last band (`upPays`; boss drops only pay their own band or earlier;
+  `paidWith`). `UP_PAY` is dear on purpose: when it was cheap, a third of
+  the next band was bought while farming the boss before, the band ran out
+  well before its tower's top and nothing was left to buy there; and even
+  at ten to one a night farming the tower just cleared bought nearly all of
+  the next band (playtest round 3), hence `UP_PAY_RANKS`. Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -290,7 +308,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   thumb (`shop` in `src/game/bot.ts`) and nothing in the UI may use it.
   Buying is done on the Upgrades window's Gear page (`src/ui/UpgradesGear.tsx`)
   and is immediate: materials are spent, not forecast. There is no shop for
-  gold alone and no tempering (the owner removed tempering as not fun). After
+  gold alone and no tempering (the owner removed tempering as not fun);
+  spare gold may go to the rift, as a craving under the rift's rest like
+  any other (playtest round 2: gold piled unused in the middle towers). After
   changing gear or stat numbers, run the pacing test and look at more than
   its three seeds: luck moves single floors a lot.
 - Stats: each of the four has a job (README "Stats"). Armor is weighed
@@ -310,7 +330,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
-  `(base + growth + gear) x (1 + POINT_SHARE x points)`. Skills do not grow
+  `(base + growth + gear) x (1 + POINT_SHARE x points)`; a class may give
+  a stat its own share (`pointShare` on the class, `pointShareOf`: the
+  Spellwright's armor, whose total is small, takes 7.5%, or Armor was in
+  none of her best splits, playtest round 3). Skills do not grow
   with where the points go (they grow with their ranks): with points this
   small, an all-in lean cost nothing. Keep the roles sharp: a
   change that makes one stat good at everything flattens the build choice
@@ -339,7 +362,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `data/rift.ts`, family 'rift'): it is a place for what is left over
   (the owner's call), so it craves only what the gear can spare (`spareOf`:
   held beyond `gearNeeds` in `gear.ts`, what the material's own band still
-  costs; `newCraving` is the craving rule's one owner, on the rift's own
+  costs, and gold held beyond `goldNeeds`, the ranks the materials held pay
+  for and one more and the next training, and beyond `huntGold`, the perks
+  not yet held once the Hunt shows itself; `WARP_GOLD`. The gold tips say
+  it, `src/ui/goldTip.ts`; and the Hunt's trophies held beyond what the
+  perks not yet bought take, `TROPHY`, `perkTrophiesLeft`, measured against
+  what the whole tree takes of each); `newCraving` is the craving rule's one owner, on the rift's own
   seed with `randOf`, so a reload brings the same cravings). A craving
   fills the gauge by the share of a band it is worth (`gaugeWorth`,
   `WARP_BAND_FILL`, `WARP_WORTH` less per tower back) and its place then
@@ -347,8 +375,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   caps the gauge at one fill in about twelve hours however much is fed:
   never make a warp something farming can loop. A full gauge readies
   a warp, at most `WARP_MAX`. A warp is `WARP_GAIN` game seconds gained
-  beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at an
-  idle gate or while the game is held); when spent, the game drops to 1x
+  beyond 1x, paid by the loop as the climb moves (`spendWarp`, never at the
+  gate, in a tower's first clear's victory, which the loop holds for its
+  real seconds at any speed so the moment is seen, in that clear's last
+  stretch (its boss under a quarter of its health and the climber further
+  from falling: `finishing` in `store/loop.ts` plays the same game steps in
+  real time, so the kill is seen), or while the game is held); when spent, the game drops to 1x
   with a toast. The climb never reads any of it: speed changes no outcome,
   so forecasts, meditation and the pacing test are in game time. The
   UI says why something cannot be done from the rift's `*Problem`s, never
@@ -371,14 +403,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   by `src/store/away.ts` each frame, and is unset in forecasts, meditation,
   the bot and tests, which therefore play exactly as before (`keep` draws
   luck only when the rate is under 1). The player is seen on any input and
-  when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES`, the
+  when the tab is shown or hidden; back after `AWAY_GRACE_MINUTES` from a
+  real absence (the tab hidden or the window unfocused, the game closed or
+  frozen, or earnings faded: a player watching is not greeted), the
   notice (`AwayNotice.tsx`, `ui.away`) says what the absence brought. Time
   the game did not play through (the page closed, or more than `MAX_AWAY`
   between the loop's turns: a frozen tab, a sleeping computer) is paid as
-  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays a
-  few climbs on a copy of the save and pays their earnings for
-  `earningSeconds` of the stretch, with no floor reached and nothing for a
-  climber that never set out or has auto-climb off. The store knows how
+  time away by the same rule: `payAbsence` in `src/game/absence.ts` plays
+  climbs on a copy of the save (8, up to 32 for a long stretch) and pays
+  their earnings for `earningSeconds` of the stretch (rares kill by kill
+  with the pity running on, `rareDraws`; the boss's drop kill by kill at
+  the sample's clear rate), and credits the deepest of the first climbs the
+  stretch holds, and a clear from the climbs past them at that rate, as an
+  open tab playing them all would, through
+  `noteReached` in `run.ts`, the one writer of the best floor and a clear;
+  nothing for a climber that never set out or has auto-climb off. The store knows how
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
   last saved and last saw the player; `settleClosed`, `settleGap` in
   `store/away.ts`). So closing the game is never better or worse than
@@ -398,7 +437,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
   every one unlocked for XP or gold, played first to pick the best a
-  minute). Every upgrade (`Upgrade`: a level, a gear rank, a piece's next tier,
+  minute). Every upgrade (`Upgrade`: a level, a gear rank, every rank of a
+  piece the climber can pay now as one (`ranks`, `payableRanks`: a single
+  rank is a few points and never passes `SMALL`, playtest round 3), a
+  piece's next tier (with
+  the ranks of the band it opens that the climber can pay, once every line
+  of the piece stands at its tier's top: `tierRanks`),
   a skill rank or alteration with the training it takes, and a rank of a
   perk of the Hunt when the climb meets the tainted: the boss goal, or a
   hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
@@ -423,7 +467,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   gain early. So every upgrade is set beside the climber on the same dice,
   climb by climb (`gainOver`), and played step by step (`STEPS`) until it
   is decided (surely better, or surely under `SMALL`); one luck still cannot
-  decide after the last step says "unclear". The most worth and the biggest
+  decide after the last step says "under +X%", its sure upper bound, when
+  that is under twice `SMALL`, and "unclear" otherwise; a figure is red only
+  when it is surely worse (by `SURE`, the bar "better" clears). The most worth and the biggest
   gains are played to the last step, and the finalists on fresh dice too.
   A level is weighed once for each place its new point could go
   (`levelPoints`; `point` on the level), every place still in the running
@@ -474,7 +520,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a re-render. Keep it to one canvas: every canvas costs the browser a
   full-size image each frame. Its backing store is capped at a pixel budget
   (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
-  pixelated above it, since a full redraw costs per pixel. Nothing animated
+  pixelated above it, since a full redraw costs per pixel; when its frames
+  come late it steps down further, to half at most, until the next tower
+  (`paceShare`). Nothing animated
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that
@@ -489,7 +537,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `moveFx` in `src/render/effects.ts`. A new skill needs an `ActKind`, a clip
   for its pose and an effect. Clips that run at the game speed are `scaled`.
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
-  climber's plate and shadow both read it.
+  climber's plate and shadow both read it. The ward and Bulwark auras are
+  drawn where the climber stands (`heroPlace` in `hero.ts`), so they walk,
+  climb and fall with it.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
   (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
   tower's, with the shared palette, rims and `Figure` shape in
@@ -516,7 +566,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
   moves the enemies with the room's slide-in. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
-  `effects.ts`; what an attack does to the climber is `foeFx`, from one table
+  `effects.ts` (a frozen enemy is held still in the frost tone with a rim of
+  frost, `drawFoe`, and pixel crystals at its feet: no boxes); an attack's
+  lunge stops where any part of its art, a swinging claw or leg included,
+  meets the climber's front (`reach` on the figure's look from `HERO_FRONT`;
+  `attackShift` in `figure.ts` measures each rig's attack once from its
+  parts' art boxes; a test checks every rig); what an attack does to the climber is `foeFx`, from one table
   per tower (`SPIRE_FOE_FX` in `effects.ts`, `<TOWER>_FOE_FX` in each later
   tower's file). A new enemy needs its art split into parts (in `lantern.ts`;
   `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack
@@ -545,7 +600,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   checks every piece in `ROOM_SETS`), two on the map; ceiling depths and each
   tower's light on its walls are in the stylesheet's "Each tower's rooms"
   section. All luck is from seeded `rng()`, so a wall looks the same on every
-  visit. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
+  visit. A tower's halls are not all dressed alike: `dressFor` picks one of
+  its halls (`hall` and `more`), mirrored or not, by a hash of the room's
+  name, and a room may have pieces of its own (`named`: nets in the Net
+  Loft); corridors are mirrored by name, the boss's hall never changes. A new tower needs a `SceneryTheme`, a `TowerSet` and its painters
   (a test checks every `var(--sc-…)` and every piece is painted, and that no
   two towers share most of their pieces). These are static
   backgrounds: nothing in them may animate.
@@ -571,8 +629,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`glowBitmap`), never blurred live; where a canvas blur is unavoidable its
   `shadowBlur` is twice the CSS radius. The art is unchanged: `bitmaps.ts`
   paints a sprite's text art into an image once and reuses it, also for
-  tinted versions (frost, gray, venom, the elite outline) and with an `ink`
-  for sprites drawn in `currentColor`. The cache keeps the most recently used
+  tinted versions (frost, gray, venom) and with an `ink` for sprites drawn in
+  `currentColor`. The room draws only a part's art (`trimmed`: the box
+  round its art, not its whole grid, which it fills a third of) and an
+  outline (elite, tainted, frozen, Iron Will) as one baked image a part
+  (`edgeBitmap`, `drawEdge`), never a pass of the figure per offset. The cache keeps the most recently used
   images and empties the ones it drops (iOS counts all canvases against one
   memory budget).
 - Effects (`src/render/fx.ts`) are small trees of boxes written the way the
@@ -582,18 +643,48 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `animation-fill-mode: both`. The climber's effects must not bury the
   monster they land on: anything drawn over an enemy goes in `onFoe` (in
   `effects.ts`, a little see-through, `ON_FOE`) and stays about the enemy's
-  size or smaller, with small glows. Numbers that float off an enemy rise
-  in a band above its name plate, at most `FOE_FLOATS` at once (older ones
-  fade), and the climber's above its own plate (`floatAt` in `FxLayer.tsx`),
-  so neither hides a figure or a health bar. Text is stamped from cached glyph images, as
-  setting a canvas font and drawing text are slow. Trees drawn every frame
+  size or smaller, with small glows. Floating numbers and words are laid
+  out in `src/ui/floats.ts`: an enemy's rise in a band above its name plate
+  (beside it, at its chest, when a boss or tall elite leaves no room above),
+  at most `FOE_FLOATS` (3; `FOE_FLOATS_FAST`, 2, at 4x) at once (older ones
+  fade, and a fading one leaves the stack so the column is never deeper), each
+  on a soft dark backing so it reads over flames, and the climber's above its
+  own plate; words about the climber end left of its plate; a kill's gold
+  rises with a coin low on the fallen enemy, apart from the hits. Each group
+  stacks, the newest at the bottom pushing the others up, so none crosses
+  another; hits on one target within `MERGE_S` (`MERGE_FAST_S` at 4x) add up
+  into one number at 2x and 4x (and in one frame at any speed); a word still
+  floating starts over rather than showing twice, the words of one blow
+  share a line (two at most), and a word the enemy's plate shows
+  (`PLATE_WORDS` in `climbView.ts`: Wounded, Cowed...) is never floated too.
+  Every float fades when the climber leaves the room or falls, when the
+  victory banner shows, and when the room changes, and one over the enemy that comes with no enemy there or as
+  the climber leaves fades at once. So neither hides a figure or a health
+  bar. Storm Canto's bolt passes behind the enemy's plate and its number
+  column (`plateBand` in `floats.ts`, `gap` in `MoveFxParams`), sized from
+  the real column (crits, their rise, and where a float fades; a test checks
+  no float stands above it). Text is
+  stamped from cached glyph images with an ink line all round, as setting a
+  canvas font and drawing text are slow. Trees drawn every frame
   (auras, status) are built once and reused; building clips costs.
 - `?crowd=40` adds 40 enemies of every kind to the room for measuring how
   drawing scales; run the bench with it before and after a drawing change.
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
-  1920x1080.
+  1920x1080. A phone held upright (`isPortrait`: narrower than
+  `PORTRAIT_MAX_W` and taller than wide) gets the portrait layout
+  (`layout.portrait`, `.portrait` on the viewport): one column `PORTRAIT_W`
+  (440) design pixels wide scaled to the phone's width, the stage
+  `PORTRAIT_STAGE_H` tall with the room at `PORTRAIT_ROOM_ZOOM` (half size)
+  and the panel scrolling under it. Its styles are all under `.portrait` in
+  the stylesheet's last section, so the wide layouts never see them; a new
+  screen or window needs its portrait rules there (one column, buttons a
+  thumb presses at least 54 design pixels, 44 CSS pixels on a 360 wide
+  phone, text at least 12 design pixels). Code that places things by the
+  layout's size (tips, meditation's answer and scene) asks
+  `ui.layout.portrait`. Check a change on a phone held upright too
+  (Playwright's `devices['iPhone 13']`, and 360x780).
 - The room scene is 840x440. The climber and its effects, and the enemies'
   attack effects, are authored 1.5x larger (144px climber, floor at 150 from
   the bottom of a 900x744 space) and drawn scaled by 2/3 (the canvas does
@@ -614,7 +705,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   health, power, XP and gold, `elite` on its elites' blows, `rise`, growth
   steps added per floor (over zero for a tower that starts gently and ends
   hard, under zero for a flat one), and `open`, steps taken off its first
-  floor and half as many off its second. The Beacon is flat with a way in:
+  floor, half as many off its second and a quarter off its third. The Beacon is flat with a way in:
   starting far under the climber, it was eight floors walked in twenty
   minutes and then one floor for 43% of the Knight's climb. The Spire is
   flat too, with its top about where it was and its first two floors eased:
@@ -627,6 +718,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   as hard, and the wraith ends no more climbs than its share. When a floor
   is a wall, look at where climbs end (`scripts/deaths.cjs`) before
   turning the tower's dials.
+  A tower left behind pays less: once a climber has cleared a tower with
+  another after it, kills and floor rewards there pay the lowest `xp` and
+  `gold` of it, the next tower and every later tower entered, times
+  `BEHIND_PAY` (`towerPay` in `run.ts`, the one rule; the Towers screen's
+  tip says it; the climb that clears it is paid in full).
+  Farming the tower just cleared paid two to three times the XP a minute of
+  pushing the new one, so moving up was a pay cut; counted from entering
+  the next tower, as it first was, a night in the tower just cleared still
+  levelled a climber past the next one (playtest round 3, B1). The bot's
+  boss farm after a clear is paid at that rate; it never goes further
+  back. Materials and trophies are not touched.
   They set its length (about 2, 3, 5, 10 and 15 game hours:
   `docs/specs/pacing.md`) and the shape of its fights. Watch that shape:
   past the second tower enemy power outgrows a climber's health, and when a
@@ -708,7 +810,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of the move for the Skills page (`src/ui/upgrades/loops/<id>.webp`; a test
   checks every skill has one). Skills are not part of a `Build` (a build is
   the stat points), and buying one cannot be undone, so the Skills page
-  says in words what a rank or alteration does now and next. Meditation may
+  says in words what a rank or alteration does now and next, and an
+  alteration's Learn takes two presses (the first arms it, names it on the
+  button and says what it will do; picking another skill disarms it; no dialog: playtest round 2, players asked twice). Meditation may
   imagine any upgrade, skill ranks and alterations included, to weigh them
   against each other (the owner lifted the old rule against forecasting
   skills, 2026-12-07); imagining is not buying. The bot's order of buying is `BOT_SKILLS` in `bot.ts`, and it splits
@@ -733,7 +837,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   forecast jobs and of `saveShown()` (which stands it in by the newest
   climb's number), since both copy the save often. Depth is in rooms, as
   forecasts count it (`runDepth`), so the chart can set the forecast beside
-  past climbs.
+  past climbs. A climb underway is written beside the save as it is stored
+  (`underwayOf`, `save.underway`, never on the save in play), and when the
+  game opens again it ends where it stood and is recorded like any other
+  (`resumeClimb`, `settleUnderway` in `store/actions.ts`), so closing the
+  game loses no climb; travelling or changing class mid-climb ends it the
+  same way (`endClimb`), after asking.
 - Words on screen (the owner's rule, `docs/ui-audit.md`, second pass): as
   little standing text as will do. A sentence read once (what a setting or a
   rule does, how a page works) goes in a tip on the thing it explains, and a
@@ -746,10 +855,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`run.ts`, passed on by `sim.ts`) is the one place that says so: whatever
   the Blood Moon brings opens on it, never on the summit's record read
   directly. Nothing is reset by it (the owner's call). The page's root has
-  `.blood-moon` from then on.
+  `.blood-moon` from then on (a red moon and a red sky on the maps). Beating
+  the final boss ends the game for now (the owner's call, round 5): the
+  Blood Moon's Continue goes to the Towers screen, which says the climber
+  has finished the game; everything stays playable.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
-  same information; do not wire `onMouseEnter` by hand.
+  same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted
+  in `App`, over every screen. A tip opens on hover only once the pointer has
+  moved in its element (browsers send "enter" when the page changes under a
+  still pointer), on focus only for the keyboard, and `checkTip` closes it in
+  the game loop's frame once its element is gone or left.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
   from the climb's result and remembered on the climber (`c.firsts`), so each
   climber is shown its own firsts. On the gate

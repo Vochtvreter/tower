@@ -8,6 +8,7 @@ import { game } from '../store';
 import { newLook } from '../render/figure';
 import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
+import { ENEMY_MID, HERO_FRONT } from './climbView';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
@@ -57,6 +58,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.rig = rig;
   look.size = size;
   look.speed = game.save.speed;
+  // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
+  look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
   if (actId !== s.actId) {
     s.actId = actId;
     look.actAt = act ? now : null;

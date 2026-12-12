@@ -66,9 +66,11 @@ const slime: FoeRig = {
     [0.5, { sx: 0.96, sy: 1.05 }],
     [1, { sx: 1.05, sy: 0.94 }],
   ]),
-  // slimeDrop: drops from the ceiling and splats
+  // slimeDrop: drops from the ceiling's lower edge and splats, fading in as it falls, so no slow frame holds it
+  // squashed against the ceiling (round 4: Sam, Nora)
   enter: entrance(0.55, 'linear', [
-    [0, { y: -3.3, sx: 0.8, sy: 1.3, ease: 'ease-in' }],
+    [0, { y: -1.6, sx: 0.8, sy: 1.3, o: 0, ease: 'ease-in' }],
+    [0.15, { o: 1 }],
     [0.52, { y: 0, sx: 0.82, sy: 1.25, ease: 'ease-out' }],
     [0.68, { sx: 1.38, sy: 0.58 }],
     [0.84, { sx: 0.94, sy: 1.08 }],

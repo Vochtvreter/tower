@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CLASSES, FINAL_BOSS, GEAR_LINES, STAT_INFO, SUMMIT, TOWERS, TROPHIES } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
-import { PATH_HORIZON, PATH_STEPS, SMALL, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
+import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
 import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
@@ -32,6 +32,8 @@ import {
   pickTreeNode,
   planAgain,
   planProblem,
+  meditationSeconds,
+  noteShown,
   planSeconds,
   planning,
   riseFromMeditation,
@@ -47,12 +49,13 @@ import {
 import type { Answer, Kept, Logged, Meditation, OnPath, PlanKind, Planning, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
 import { addPainter } from '../render/loop';
-import { act, game, tipProps, ui } from '../store';
+import { act, game, showTip, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
 import { css } from './css';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
 import { Sprite } from './Sprite';
+import { reachText } from './ForecastView';
 
 /**
  * The meditation screen: the climber sits on top of the tower with closed
@@ -86,8 +89,8 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
 
 const GOAL_WORDS: { id: Goal; name: string; icon: string; line: (newest: string) => string; text: string }[] = [
   { id: 'depth', name: 'Push floors', icon: 'pennant', line: (t) => `Further in ${towerIn(t)}`, text: 'Where the climb ends: the furthest climb, in the newest tower unlocked.' },
-  { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute, the wait at the gate counted, in whichever tower unlocked gives the most.' },
-  { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute, the wait at the gate counted, in whichever tower unlocked pays the most.' },
+  { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked gives the most.' },
+  { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked pays the most.' },
 ];
 /** The final boss as a goal: offered once it shows itself (`finalOpen`). */
 const bossName = FINAL_BOSS.name.replace(/^The /, 'the ');
@@ -117,6 +120,20 @@ const SHORT: Record<string, string> = { health: 'H', armor: 'A', power: 'P', spe
 /** The stats a build shows: the four that fight, and wisdom or luck when it holds some. */
 const shownIds = (...builds: Points[]) => POINT_IDS.filter((s) => (STAT_IDS as string[]).includes(s) || builds.some((p) => p[s] > 0));
 const splitText = (p: Points) => shownIds(p).map((s) => `${SHORT[s]}${p[s]}`).join(' ');
+/**
+ * A point spread as the moves from yours, in words: "Health → Power ×2", "Armor → Power + Speed" (playtest round 3:
+ * "H3 A0 P6 S7" read as a code).
+ */
+const movesText = (p: Points, from: Points | null) => {
+  if (!from) return splitText(p);
+  const ids = shownIds(p, from);
+  const name = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
+  const down = ids.filter((s) => p[s] < from[s]);
+  const up = ids.filter((s) => p[s] > from[s]);
+  if (!down.length || !up.length) return splitText(p);
+  const moved = up.reduce((n, s) => n + p[s] - from[s], 0);
+  return `${down.map(name).join('+')} → ${up.map(name).join('+')}${down.length === 1 && up.length === 1 && moved > 1 ? ` ×${moved}` : ''}`;
+};
 const mean = (t: Tally) => t.depth[0] / t.climbs;
 const fmtNum = (n: number) => n.toLocaleString('en');
 const shortNum = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${Math.round(n)}`);
@@ -125,7 +142,8 @@ const shortNum = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 
 function floorText(towerId: string, depth: number): string {
   const floors = TOWERS[towerId].floors;
   const rooms = floors.reduce((n, f) => n + f.rooms.length, 0);
-  if (depth >= rooms) return `Clear ${Math.round((depth - rooms) * 100)}%`;
+  // Past the top the figure is the health a clear keeps, not a share of climbs (round 4: "Clear 35%" beside "Clears 80%").
+  if (depth >= rooms) return `Cleared · ${Math.round((depth - rooms) * 100)}% health`;
   const at = placeAt(towerId, depth);
   let before = 0;
   for (let f = 0; f < at.floor - 1; f++) before += floors[f].rooms.length;
@@ -174,6 +192,8 @@ function upIcon(up: Upgrade, c: Character): string {
       const line = GEAR_LINES[c.classId].find((l) => l.id === up.line);
       return CLASSES[c.classId].pieces[line?.piece ?? 'weapon'].icon;
     }
+    case 'ranks':
+      return CLASSES[c.classId].pieces[up.piece].icon;
     case 'tier':
       return 'flame';
     case 'skill':
@@ -195,11 +215,36 @@ function upText(up: Upgrade, c: Character, alike: PointId[] = []): string {
   return trains === 0 ? named : trains === 1 ? `Train → ${named}` : `Train ×${trains} → ${named}`;
 }
 
+/**
+ * A row's name in two parts (R2 ux T4: "Train ×3 → Quickened Ink (Meteor V…" was cut): the upgrade itself, and a
+ * small second line with the skill an alteration changes and the training it takes first.
+ */
+function nameParts(name: string, trains: number, extra?: string): { main: string; sub: string } {
+  const m = /^(.*) \(([^)]+)\)$/.exec(name);
+  const sub = [m ? `alters ${m[2]}` : '', trains === 0 ? '' : trains === 1 ? 'train once first' : `train ×${trains} first`, extra ?? ''].filter(Boolean).join(' · ');
+  return { main: m ? m[1] : name, sub };
+}
+
+/** Two second lines in one, either may be empty. */
+const joinSub = (a?: string, b?: string): { sub?: string } => ({ sub: [a, b].filter(Boolean).join(' · ') || undefined });
+
+/** An upgrade's name in two parts, as the answer's rows show it. */
+function upParts(up: Upgrade, c: Character, alike: PointId[] = []): { main: string; sub: string } {
+  const { name, trains } = upgradeName(up, c);
+  // Every stat alike read as "points don't matter" (round 4, Pia and Max): it says the point may go anywhere.
+  const all = up.kind === 'level' && up.point && STAT_IDS.every((st) => [up.point, ...alike].includes(st));
+  const point = up.kind === 'level' && up.point ? (all ? 'the point: anywhere (all alike)' : `point → ${pointsText([up.point, ...alike])}`) : undefined;
+  return nameParts(name, trains, point);
+}
+
 /** Stats for a level's point, in words: one, a few, or any (all four alike). */
 function pointsText(ids: PointId[]): string {
   if (STAT_IDS.every((s) => ids.includes(s))) return 'any stat';
   return ids.map((p) => STAT_INFO[p].name).join(' / ');
 }
+
+/** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
+const aboutTime = (secs: number) => (secs < 50 ? `${Math.ceil(secs / 5) * 5} s` : `${Math.ceil(secs / 60)} min`);
 
 /** Minutes as the list says them. */
 const waitText = (min: number) => (min <= 0 ? 'now' : min < 90 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
@@ -219,13 +264,17 @@ function PointsIcon({ size }: { size: number }) {
 /** A "?" that explains what is beside it. */
 function Ask({ title, text }: { title: string; text: string }) {
   return (
-    <button type="button" class="med-q" aria-label={title} {...tipProps(title, text)}>
+    // Its job is its tip, so a press opens it: a tap on a button is otherwise left to the button (round 5: Pia's "?" did nothing).
+    <button type="button" class="med-q" aria-label={title} {...tipProps(title, text)} onClick={(e) => showTip(e.currentTarget, { kind: 'text', title, body: text })}>
       ?
     </button>
   );
 }
 
 /** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
+/** Held upright, how far down the answer starts: the scene shows as a band across the top. */
+const PORTRAIT_BAND = 150;
+
 function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);
@@ -239,8 +288,9 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
     const t0 = performance.now();
     return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current));
   }, [classId]);
-  const { width, height } = ui.layout;
-  const s = Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
+  const { width, height, portrait } = ui.layout;
+  // Wide, the scene covers the screen in whole steps; held upright, it is a band across the top (PORTRAIT_BAND).
+  const s = portrait ? width / ART_W : Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
   return (
     <canvas
       ref={ref}
@@ -252,7 +302,7 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
         width: ART_W * s,
         height: ART_H * s,
         left: Math.round((width - ART_W * s) / 2),
-        top: height - ART_H * s,
+        top: portrait ? 0 : height - ART_H * s,
       })}
     />
   );
@@ -378,6 +428,8 @@ export function MeditationScreen() {
   const failed = !plan && !!m?.failed && (u.screen === 'run' || u.screen === 'done');
   const running = !plan && !!m && !failed && (u.screen === 'run' || (u.screen === 'done' && !caughtUp));
   const done = !!m && u.screen === 'done' && caughtUp && !failed;
+  // What the player waited for it is what the next estimate is made from (round 4: "≈ 20 s" was a constant).
+  if (done) noteShown(m);
   const k = u.screen === 'kept' ? keptHere() : null;
   const vars = css({ '--acc': look.accent, '--acc-soft': look.soft, '--acc-hi': look.hi, '--acc-lo': look.lo });
   return (
@@ -453,7 +505,7 @@ function Start() {
           <p class="med-dim center">{problem}</p>
         ) : (
           <div class="med-head">
-            <span class="med-dim">≈ {SHOW_SECONDS} s · free</span>
+            <span class="med-dim">≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free</span>
             {k && (
               <button type="button" class="med-chip" onClick={() => showMeditationChoices(false)}>
                 Last list · {minutesAgo(k.at)} ›
@@ -478,14 +530,14 @@ function Chip({ on, icon, onClick, tip, children }: { on: boolean; icon?: Compon
 /** The stages of a meditation: which climbs belong to each, as (why, whether an upgrade is imagined, whether it is a tower being looked at). */
 function stageList(m: Meditation): { name: string; text: string; has: (kind: Why['kind'], up: boolean, where: boolean) => boolean }[] {
   const where = { name: m.config.goal === 'boss' ? 'Hunts' : 'Where', text: m.config.goal === 'boss' ? 'First: your climber as they are, on a climb and on a hunt in every tower, to see what each brings: an attempt pays nothing, so this is what every wait is counted from.' : 'First: your climber as they are, in every tower unlocked, to find where the goal is met best.', has: (_k: Why['kind'], _u: boolean, w: boolean) => w };
-  const yours = { name: 'Yours', text: 'Where your climber’s climbs end as they are.', has: (k: Why['kind'], _u: boolean, w: boolean) => !w && k === 'start' };
-  const sure = { name: 'Make sure', text: 'The best and yours again, on fresh climbs, so luck cannot fool it.', has: (k: Why['kind']) => k === 'final' };
+  const yours = { name: 'Your build', text: 'Where your climber’s climbs end as they are.', has: (k: Why['kind'], _u: boolean, w: boolean) => !w && k === 'start' };
+  const sure = { name: 'Checking', text: 'The best and yours again, on fresh climbs, so luck cannot fool it.', has: (k: Why['kind']) => k === 'final' };
   const first = m.where.length ? [where, yours] : [yours];
   if (m.ups) {
     const out = [
       ...first,
-      { name: 'Each one', text: 'Every upgrade imagined bought, on the same dice as yours, twenty climbs each.', has: (k: Why['kind'], up: boolean) => up && k === 'scan' },
-      { name: 'Until sure', text: 'More climbs for every upgrade luck has not yet decided (better than you, or surely small), and for the best: a few climbs can be lucky.', has: (k: Why['kind'], up: boolean) => up && k === 'close' },
+      { name: 'Each upgrade', text: 'Every upgrade imagined bought, on the same dice as yours, twenty climbs each.', has: (k: Why['kind'], up: boolean) => up && k === 'scan' },
+      { name: 'Narrowing', text: 'More climbs for every upgrade luck has not yet decided (better than you, or surely small), and for the best: a few climbs can be lucky.', has: (k: Why['kind'], up: boolean) => up && k === 'close' },
     ];
     if (m.budget > 0) out.push({ name: 'Points', text: 'Where your stat points go: very different splits, then moving points a few at a time.', has: (k: Why['kind'], up: boolean, w: boolean) => !w && !up && k !== 'start' && k !== 'final' });
     return [...out, sure];
@@ -493,7 +545,7 @@ function stageList(m: Meditation): { name: string; text: string; has: (kind: Why
   return [
     ...first,
     { name: 'Around', text: 'A spread of very different splits of your points.', has: (k: Why['kind']) => k === 'scan' },
-    { name: 'Closer', text: 'More climbs for the splits that looked best: a few climbs can be lucky.', has: (k: Why['kind']) => k === 'close' },
+    { name: 'Narrowing', text: 'More climbs for the splits that looked best: a few climbs can be lucky.', has: (k: Why['kind']) => k === 'close' },
     { name: 'Fine-tune', text: 'Moving points from the best, a few at a time, then one.', has: (k: Why['kind']) => k === 'move' },
     sure,
   ];
@@ -588,7 +640,8 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const searchLeft = m.result ? 0 : m.progress > 0.04 ? (elapsed * (1 - m.progress)) / m.progress : null;
   const left = searchLeft === null ? null : Math.max(searchLeft, pace - elapsed);
   const leftText = left === null ? '…' : left < 50 ? `≈ ${Math.max(5, Math.round(left / 5) * 5)} s` : `≈ ${Math.round(left / 60)} min`;
-  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? upText(t.up, c) : t.key === m.startKey ? 'Yours' : splitText(t.points));
+  // A level names its point's place, or one level read as listed four times (round 4, Nora and Ada).
+  const label = (t: Tried) => (t.where ? `${TOWERS[t.where].name.replace(/^The /, '')}${t.hunt ? ', hunt' : ''}` : t.up ? `${upParts(t.up, c).main}${t.up.kind === 'level' && t.up.point ? ` → ${STAT_INFO[t.up.point].name}` : ''}` : t.key === m.startKey ? 'Yours' : movesText(t.points, start?.points ?? null));
   const icon = (t: Tried, size: number) => (t.where ? <Sprite name="pennant" size={size} /> : t.up ? <Sprite name={upIcon(t.up, c)} size={size} /> : <PointsIcon size={size} />);
 
   return (
@@ -608,7 +661,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           const bw = Math.min(150, Math.round((topF[i] / maxB) * 340));
           return (
             <div key={i} class="med-floor" style={css({ top: towerBottom - (i + 1) * rowH, height: rowH })}>
-              <span class={curF[i] || topF[i] ? 'lit' : ''}>
+              <span class={curF[i] || topF[i] ? 'lit' : ''} {...tipProps(`Floor ${i + 1}`, f.rooms[f.rooms.length - 1].name)}>
                 F{i + 1} {f.rooms[f.rooms.length - 1].name}
               </span>
               <i class="bar cur" style={css({ width: cw, background: curColor, top: rowH / 2 - 9 })} />
@@ -697,7 +750,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           return (
             <div key={t.key} class={`med-wrow ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'cur' : ''}`}>
               {icon(t, 20)}
-              <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })}>
+              <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })} {...(t.up || t.where || isStart ? {} : tipProps(label(t), `The points as they would stand: ${splitText(t.points)} (health, armor, power, speed).`))}>
                 {label(t)}
               </span>
               <span class="med-bar">
@@ -782,7 +835,7 @@ const minutesAgo = (at: number) => {
 };
 
 /** Which kind of row an upgrade is, as the list narrows. */
-const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
+const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' || up.kind === 'ranks' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
 
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {
@@ -818,7 +871,7 @@ const SORTS: Record<MeditationSort, (a: ListRow, b: ListRow) => number> = {
 
 /** The list's order: what can be had before what cannot, the surely better before the rest, then the sort chosen. */
 const sortRows = (rows: ListRow[], sort: MeditationSort) =>
-  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || SORTS[sort](a, b));
+  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
 
 /**
  * The answer: the tower it was weighed in (and every tower compared, for
@@ -846,7 +899,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
     const gain = to - goalFigure(pts.start, goal)[0];
     rows.push({ key: 'points', kind: 'points', icon: <PointsIcon size={26} />, name: 'Move points', sub: pointsMoved(pts.points, named.points), figure: s0 + gain, gain, error: te, wait: 0, worth: gain / answer.climbMinutes, better: true, unsure: false, bought: !!since?.points, act: 'Use', use: useMeditationPoints });
   }
-  const upRow = (up: Upgrade) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upText(up, named), bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
+  const pointsDropped = !!pts && !rows.some((r) => r.kind === 'points');
+  const upRow = (up: Upgrade, alike: PointId[] = []) => ({ key: JSON.stringify(up), kind: kindOf(up), icon: <Sprite name={upIcon(up, named)} size={26} />, name: upParts(up, named, alike).main, sub: upParts(up, named, alike).sub || undefined, bought: kept ? boughtSince(up, kept.then, c) : false, act: 'Show', use: () => showUpgrade(up) });
   // A perk's row says what it is still short of and the tower to hunt in for it: the farming target.
   const have = holdings(kept ? kept.save : game.save);
   const perkSub = (up: Upgrade): { sub?: string } => {
@@ -854,7 +908,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
     const short = shortOf(costOf(up, named), have).trophies.map(([type, n]) => `${n} ${TROPHIES[type]} (${TOWERS[trophyHome(type)?.towerId ?? '']?.name.replace(/^The /, '') ?? '?'})`);
     return short.length ? { sub: `Hunt for ${short.join(' and ')}` } : {};
   };
-  for (const r of answer.rows) rows.push({ ...upRow(r.up), ...perkSub(r.up), name: upText(r.up, named, r.alike), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
+  for (const r of answer.rows) rows.push({ ...upRow(r.up, r.alike), ...joinSub(upParts(r.up, named, r.alike).sub, perkSub(r.up).sub), figure: r.figure, gain: r.figure - s0, error: r.error, wait: r.wait, worth: r.worth, better: r.better, unsure: r.unsure, climbs: r.climbs });
   for (const o of answer.out) rows.push({ ...upRow(o.up), figure: s0, gain: 0, error: 0, wait: null, need: o.need, worth: 0, better: false, unsure: false });
 
   const again = (solid: boolean) => (
@@ -870,15 +924,18 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const show = u.show !== 'all' && counts.has(u.show) ? u.show : 'all';
   const ordered = sortRows(show === 'all' ? rows : rows.filter((r) => r.kind === show), u.sort);
   // The rows surely too small to matter fold into one line under the rest: the answer is the rows above them (docs/ui-audit.md, B13).
-  const flatRow = (r: (typeof ordered)[number]) => !r.bought && r.wait !== null && !r.better && !r.unsure && r.gain >= -2 * r.error;
+  const flatRow = (r: (typeof ordered)[number]) => !r.bought && r.wait !== null && !r.better && !r.unsure && r.gain + SURE * r.error >= 0;
   const folded = u.flat ? 0 : ordered.filter(flatRow).length;
   const sorted = folded > 1 ? ordered.filter((r) => !flatRow(r)) : ordered;
   const live = rows.filter((r) => !r.bought && r.wait !== null);
   const maxGain = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.gain));
   const bestWorth = Math.max(1e-9, ...live.filter((r) => r.better).map((r) => r.worth));
   const anyBetter = live.some((r) => r.better);
-  const listW = Math.min(1250, width - 100);
-  const bar = listW >= 1150 ? 170 : 110;
+  const portrait = ui.layout.portrait;
+  // Held upright the list is the screen's width, under the scene's band (its rows take two lines: styles.css).
+  const listW = portrait ? width - 16 : Math.min(1250, width - 100);
+  const bar = portrait ? 64 : listW >= 1150 ? 170 : 110;
+  const top = portrait ? PORTRAIT_BAND : 24;
   const share = (v: number) => Math.max(0, Math.min(1, v / maxGain)) * bar;
   const goalName = goalWords(goal).name;
   /** A gain as a share of the climber now: +25%. */
@@ -896,11 +953,12 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   return (
     <>
       <div class="med-veil deep" />
-      <div class="med-answer" style={css({ left: Math.round((width - listW) / 2), top: 24, width: listW, height: height - 40 })}>
+      <div class="med-answer" style={css({ left: Math.round((width - listW) / 2), top, width: listW, height: height - 16 - top })}>
         <div class="med-top">
           <span class="med-head-small">{view === 'list' ? head : kept ? `${view === 'path' ? 'Your path' : 'The tree'} · ${minutesAgo(kept.at)} · ${goalName}` : head}</span>
-          <span class="med-where">
-            {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
+          <span class="med-where" {...(inDepth(goal) ? {} : tipProps(goal === 'xp' ? 'XP a minute' : 'Gold a minute', 'A minute of game time, as at 1x, the wait at the gate counted: the forecast in the corner says it per real minute at the speed you play.'))}>
+            {farm ? 'Farm' : goal === 'boss' ? 'On' : 'In'} <em>{towerIn(towerId)}</em> · {/* The corner's words for the same climbs (round 4: "now Clear 35%" read against the corner's "Clears 80%"). */}
+            {goal === 'depth' ? `now ${reachText(answer.start)}` : inDepth(goal) ? `now ${goalText(goal, towerId, s0)}` : goalText(goal, towerId, s0)}{goal === 'boss' ? ` · wins ${answer.start.clears} of ${answer.start.climbs} attempts` : ''}
           </span>
           {view === 'list' && stale && <span class="med-since">Since: {[...since!.bought, ...(since!.points ? ['points moved'] : [])].join(' · ')}</span>}
           {view === 'path' && pathShown && stale && <PathStatus on={pathShown} />}
@@ -948,7 +1006,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                 <span />
                 <span class="med-label">What</span>
                 <span class={`med-label ${u.sort === 'big' ? 'lit' : ''}`}>
-                  Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% is 25% ${more} than you are. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Unclear": luck could not tell even after the most climbs a row gets.`} />
+                  Impact <Ask title="Impact" text={`How much it adds, as a share of your climber now: +25% is 25% ${more} than you are. Every row is played until luck is ruled out either way. "No significant impact": surely under ${Math.round(SMALL * 100)}%, maybe nothing. "Under +7%": luck could not tell whether it adds anything, but surely no more than that. "Unclear": luck could not tell even after the most climbs a row gets. A figure in red is surely worse.`} />
                 </span>
                 <span class={`med-label ${u.sort === 'soon' ? 'lit' : ''}`}>
                   Wait <Ask title="Wait" text="How long until it can be had, climbing here at your pace: now, minutes of climbing, or what it needs when a climb here never brings it." />
@@ -980,12 +1038,19 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                           </span>
                           <b>{pct(r.gain)}</b>
                         </>
+                      ) : r.unsure && r.gain + SURE * r.error < 2 * SMALL * s0 ? (
+                        // A sure bound says more than "unclear" and nothing it is not sure of (R2-B5).
+                        <b class="med-luck" {...tipProps('Small', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything, but surely no more than ${pct(r.gain + SURE * r.error)} ${more}.`)}>
+                          under {pct(r.gain + SURE * r.error)}
+                        </b>
                       ) : r.unsure ? (
-                        <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - 2 * r.error)} to ${pct(r.gain + 2 * r.error)} ${more}.`)}>
+                        <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - SURE * r.error)} to ${pct(r.gain + SURE * r.error)} ${more}.`)}>
                           unclear
                         </b>
-                      ) : r.gain < -2 * r.error ? (
-                        <b class="med-worse">{pct(r.gain)}</b>
+                      ) : r.gain + SURE * r.error < 0 ? (
+                        <b class="med-worse" {...tipProps('Worse', `Surely worse than you are now, beyond luck, on ${fmtNum(r.climbs ?? 0)} climbs.`)}>
+                          {pct(r.gain)}
+                        </b>
                       ) : (
                         <b class="med-luck">no significant impact</b>
                       )}
@@ -993,7 +1058,9 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                     {r.bought ? (
                       <span />
                     ) : r.wait === null ? (
-                      <span class="med-wait never">{r.need}</span>
+                      <span class="med-wait never" {...tipProps('Not from a climb here', r.need ?? '')}>
+                        <span>{r.need}</span>
+                      </span>
                     ) : r.wait <= 0 ? (
                       <span class="med-wait now">
                         <i class="clock" />
@@ -1023,6 +1090,14 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   <span class="med-act">Show</span>
                 </button>
               )}
+              {/* Point spreads were weighed and none made it (playtest round 3: Leo saw them weighed, then gone). */}
+              {pointsDropped && (show === 'all' || show === 'points') && (
+                <div class="med-lrow med-fold med-none">
+                  <span class="n" />
+                  <span />
+                  <span class="what med-dim">Point moves: none surely better</span>
+                </div>
+              )}
             </div>
             <div class="med-foot">
               <span class="med-dim">
@@ -1049,7 +1124,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             ) : view === 'path' && pathShown ? (
               <PathView on={pathShown} kept={k!} goal={goal} width={listW} stale={stale} />
             ) : view === 'tree' ? (
-              <TreeView tree={plan} kept={k!} goal={goal} width={listW} height={height - 40 - 236} />
+              <TreeView tree={plan} kept={k!} goal={goal} width={listW} height={height - 16 - top - 236} />
             ) : null}
             <div class="med-foot">
               <span class="med-dim">
@@ -1112,8 +1187,16 @@ function nodeText(n: TreeNode): string {
   return n.trains === 0 ? named : n.trains === 1 ? `Train → ${named}` : `Train ×${n.trains} → ${named}`;
 }
 
-/** When a step can be had, in words: "now", "in 14 min". */
-const whenText = (min: number) => (min <= 0.5 ? 'now' : `in ${waitText(min)}`);
+/** A step's name in two parts, as the path's rows show it. */
+function nodeParts(n: TreeNode): { main: string; sub: string } {
+  return nameParts(n.name, n.trains, n.up?.kind === 'level' && n.up.point ? `point → ${pointsText([n.up.point, ...(n.alike ?? [])])}` : undefined);
+}
+
+/**
+ * When a step can be had, in words: "now", "in 14 min". "Now" only when it can be paid now: half a minute short read
+ * "now" while the List said 1 min (round 5: Nora, 34 XP short).
+ */
+const whenText = (min: number) => (min <= 0 ? 'now' : `in ${waitText(min)}`);
 
 /** The path in one line: steps, time and gain, or where the climber is on it. */
 function pathSummary(on: OnPath | null, plan: TreeResult, goal: Goal): string {
@@ -1203,7 +1286,8 @@ function PathView({ on, kept, goal, width, stale }: { on: OnPath; kept: Kept; go
                   </span>
                   {n.up ? <Sprite name={upIcon(n.up, c)} size={26} /> : <PointsIcon size={26} />}
                   <span class="what">
-                    {nodeText(n)}
+                    {n.up ? nodeParts(n).main : nodeText(n)}
+                    {n.up && nodeParts(n).sub && <small>{nodeParts(n).sub}</small>}
                     {!n.up && n.points && <small>{pointsMoved(n.points, kept.then.points)}</small>}
                   </span>
                   {isDone ? (
@@ -1413,8 +1497,8 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
             </button>
             <div class={`tlabel ${onBest(i) ? 'best' : ''} ${lit(i) ? '' : 'dimmed'}`} style={css({ left: p.x, top: p.y + r + 4, width: colW - 8 })}>
               {first && <span class="letter">{LETTERS[n.branch]}</span>}
-              {n.up ? n.name : 'Move points'}
-              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{n.when <= 0.5 ? 'now' : waitText(n.when)}</small>
+              {n.up ? nodeParts(n).main : 'Move points'}
+              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{waitText(n.when)}</small>
             </div>
           </Fragment>
         );

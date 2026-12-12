@@ -4,6 +4,11 @@
  * It gets a gently larger scale (so text and buttons do not balloon) and the
  * rest of the space goes to the layout itself: a wider panel, a bigger stage,
  * and the room and tower drawn at a larger zoom step.
+ *
+ * A phone held upright gets its own layout (`portrait`): PORTRAIT_W design
+ * pixels wide, scaled to the window's width, with the room on top at
+ * PORTRAIT_ROOM_ZOOM and the panel stacked under it (styles.css, "A phone held
+ * upright"). Everything else, a phone on its side included, is the wide layout.
  */
 export const MIN_W = 1420;
 export const MIN_H = 800;
@@ -22,8 +27,21 @@ export const TOWER_W = 506;
 export const TOWER_H = 664;
 /** Width kept free on the right of the tower for the gate card and legend. */
 export const TOWER_SIDE = 302;
+/** Design pixels kept clear between the tower's grid and the cards on its right. */
+export const TOWER_GAP = 28;
+
+/** Design width of the portrait layout: the room's 840 at half size, and a margin. */
+export const PORTRAIT_W = 440;
+/** A window narrower than this and taller than wide gets the portrait layout (a phone held upright; a tablet keeps the wide one). */
+export const PORTRAIT_MAX_W = 760;
+/** The room's zoom in portrait: the 840x440 scene drawn 420x220. */
+export const PORTRAIT_ROOM_ZOOM = 0.5;
+/** Height of the portrait stage: the room's plate, its scene and its readouts (two rows) under it. */
+export const PORTRAIT_STAGE_H = 530;
 
 export interface Layout {
+  /** The phone layout: one column, the stage on top and the panel under it. */
+  portrait: boolean;
   /** Screen pixels per design pixel. */
   scale: number;
   /** Size of the whole game in design pixels. */
@@ -52,7 +70,13 @@ function zoomStep(value: number): number {
   return clamp(Math.floor(value * 4 + 1e-6) / 4, 1, 2);
 }
 
+/** Whether a window gets the portrait layout. */
+export function isPortrait(windowW: number, windowH: number): boolean {
+  return windowW < PORTRAIT_MAX_W && windowH > windowW * 1.15;
+}
+
 export function computeLayout(windowW: number, windowH: number): Layout {
+  if (isPortrait(windowW, windowH)) return portraitLayout(windowW, windowH);
   const fit = Math.min(windowW / MIN_W, windowH / MIN_H);
   // Small windows shrink the minimum layout to fit. Larger ones grow the scale
   // only by the square root of the extra room, and hand the rest to the layout.
@@ -74,6 +98,23 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   const towerZoom = zoomStep(Math.min((stageW - TOWER_SIDE - 132) / TOWER_W, (stageH - 80) / TOWER_H));
   // The tower stands a little right of centre in the space left of the cards.
   const free = stageW - TOWER_SIDE;
-  const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 40, free - 12 - TOWER_W * towerZoom));
-  return { scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
+  // The roofs and ledges draw a little past the grid: keep TOWER_GAP clear before the cards (playtest round 3: the
+  // Ziggurat's roof touched the gate card while 80 px stood empty on its left).
+  const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 24, free - TOWER_GAP - TOWER_W * towerZoom));
+  return { portrait: false, scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
+}
+
+/**
+ * The phone held upright: one column PORTRAIT_W wide, scaled to the window's
+ * width. The stage (the room, or the tower map) is PORTRAIT_STAGE_H tall under
+ * the top bar; the panel takes the rest and scrolls.
+ */
+function portraitLayout(windowW: number, windowH: number): Layout {
+  const scale = windowW / PORTRAIT_W;
+  const width = PORTRAIT_W;
+  const height = Math.floor(windowH / scale);
+  const stageH = PORTRAIT_STAGE_H;
+  const towerZoom = Math.floor(Math.min((width - 24) / TOWER_W, (stageH - 96) / TOWER_H) * 20) / 20;
+  const towerLeft = Math.round((width - TOWER_W * towerZoom) / 2);
+  return { portrait: true, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom: PORTRAIT_ROOM_ZOOM, towerZoom, towerLeft };
 }

@@ -11,8 +11,8 @@ import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
-import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, openWound, tickEnemy, tickPoison } from './combat';
+import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
+import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -24,7 +24,7 @@ export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, retreat, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, huntProblem, hunting, setHunt, wardTop } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, wardTop } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
@@ -88,6 +88,7 @@ function stepFight(g: Game, run: Run, dt: number) {
 
   const e: Enemy = run.enemy;
   e.age = (e.age ?? 0) + dt;
+  if (sealCloses(g, run)) return;
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
@@ -157,8 +158,7 @@ export function step(g: Game, dt: number) {
         run.room = 0;
         // Last Stand is ready again on every floor.
         run.lastStand = false;
-        const progress = hero(g).towers[run.towerId];
-        progress.best = Math.max(progress.best, run.floor + 1);
+        noteReached(g, run.towerId, run.floor + 1);
         if (run.floor === run.beatenBefore + 1) pushLog(run, `New best: floor ${run.floor + 1}.`, 'gold');
         enterRoom(g, run);
       }

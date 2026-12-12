@@ -36,8 +36,8 @@ export interface Effects {
   spellPower: number;
   /** Share by which skill cooldowns are shortened. */
   haste: number;
-  /** Ward gained on entering a room with enemies, as a share of health. */
-  roomWard: number;
+  /** Share of health added to every ward the climber has: Ward Page's, Mirror Page's at the door and the most Lifebind builds. */
+  wardBoost: number;
 }
 
 export type EffectId = keyof Effects;
@@ -84,8 +84,10 @@ export interface Character {
   towers: Record<string, TowerProgress>;
   /** The cleared towers the player has chosen to hunt in with this climber (docs/specs/perks.md): the next climb there seeks out the tainted. */
   hunt?: Record<string, boolean>;
-  /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts). */
+  /** One-time milestones this climber has already been shown at the gate (see src/milestones.ts), and its other firsts: `meditated` once it has meditated (src/meditating.ts). */
   firsts?: string[];
+  /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
+  newClear?: string;
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -153,6 +155,12 @@ export interface ClimbRecord {
   newBest: boolean;
   /** A short fingerprint of the build it ended with, to mark where the build changed. */
   build: string;
+  /**
+   * A climb that did not end in play: the game closed under it (it ends where it stood, `resumeClimb`), or one of
+   * the climbs time away with the game closed was paid from (`payAbsence`). Shown as such, and a closed one is left
+   * out of the averages (R2 ux T2).
+   */
+  ended?: 'closed' | 'away';
 }
 
 export interface Save {
@@ -174,6 +182,8 @@ export interface Save {
   autoClimb: boolean;
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
+  /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
+  underway?: Underway;
 }
 
 export interface Enemy {
@@ -313,6 +323,38 @@ export interface RunResult {
   final?: { share: number; phase: number };
   /** This climb beat a floor no earlier climb had beaten. */
   newBest: boolean;
+  /** For a clear: the share of the climber's health left as the boss fell (the clear card names the moment). */
+  hpLeft?: number;
+  /** The climb was underway when the game closed, and ended where it stood when it opened again (`resumeClimb`). */
+  left?: boolean;
+}
+
+/**
+ * A climb underway, as it stood when the game last saved (`underwayOf`): the
+ * page writes it beside the save so that a climb the game closed on is not
+ * lost, and ends it where it stood when the game opens again (`resumeClimb`).
+ */
+export interface Underway {
+  towerId: string;
+  /** The climb's number (`save.runCount` when it set off). */
+  n: number;
+  /** How it ends: a fall or a clear the game closed on while it was shown, or else where it stood. */
+  outcome: Outcome;
+  /** Floor and room, 0-based, and the depth in rooms as forecasts count it. */
+  floor: number;
+  room: number;
+  depth: number;
+  /** Floors beaten before it set off. */
+  beatenBefore: number;
+  /** The climber's level when it set off. */
+  level: number;
+  time: number;
+  kills: number;
+  xp: number;
+  gold: number;
+  mats: Record<string, number>;
+  trophies: Record<string, number>;
+  lastHit: LastHit | null;
 }
 
 /** An enemy that just died, kept briefly so the room can play its death. */
@@ -396,6 +438,11 @@ export interface Run {
   lastHit: LastHit | null;
   /** The previous climb's summary while waiting at the gate. */
   result: RunResult | null;
+  /**
+   * For each monster kind with a rare that was killed on this climb: the kills, and the sum of the rare's chance
+   * at each (floor, elite and luck counted; `dropMaterials`). What time away pays rares by (`payAbsence`).
+   */
+  odds?: Record<string, [kills: number, chance: number]>;
   /** Counters the UI watches to replay attack / hurt animations. */
   heroHurtSeq: number;
   enemyAttackSeq: number;

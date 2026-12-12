@@ -7,7 +7,7 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../../game/data';
 import type { Run } from '../../game/types';
-import { hero, isAttempt } from '../../game/sim';
+import { hero, huntOpen, isAttempt } from '../../game/sim';
 import { game, setCamera, tipProps, useFrame } from '../../store';
 import { Bar, SkillTile, compact } from '../common';
 import { css } from '../css';
@@ -31,7 +31,7 @@ export function Feed({ run }: { run: Run }) {
       ) : (
         <div class="feed-tally">
           {run.hunt && (
-            <span class="pix12 hunt-tag" {...tipProps('A hunt', 'This climb seeks out the tainted. Each leaves a trophy for the perks of the Hunt; ordinary kills drop no common materials.')}>
+            <span class="pix12 hunt-tag" {...tipProps('A hunt', `This climb seeks out the tainted. Each leaves a trophy for the perks of the Hunt; ordinary kills drop no common materials. ${huntOpen(hero(game)) ? 'Trophies buy perks on the Hunt page in Upgrades.' : 'The Hunt page in Upgrades, where trophies buy perks, opens with your first trophy.'}`)}>
               Hunt
             </span>
           )}
@@ -57,15 +57,12 @@ export function Feed({ run }: { run: Run }) {
           )}
         </div>
       )}
-      {highlights.length > 0 ? (
-        highlights.map((line) => (
-          <div key={line.id} class={`feed-line log-${line.tone}`}>
-            {line.text}
-          </div>
-        ))
-      ) : (
-        <div class="feed-empty">Finds, level-ups and close calls will show here.</div>
-      )}
+      {/* With no moment worth a glance yet, the last plain lines, dimmed: no standing caption (ux T15). */}
+      {(highlights.length > 0 ? highlights : run.log.filter((line) => !line.minor).slice(-2)).map((line) => (
+        <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length ? '' : 'feed-quiet'}`}>
+          {line.text}
+        </div>
+      ))}
     </div>
   );
 }

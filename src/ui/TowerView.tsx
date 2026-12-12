@@ -6,7 +6,7 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, xpToNext } from '../game/data';
+import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, towerOpen } from '../game/sim';
@@ -16,12 +16,13 @@ import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, to
 import { Keep } from './Hold';
 import { Bar, Coin, MatChip, clock, fmt } from './common';
 import { Sprite } from './Sprite';
+import { meditationInvites, openMeditation } from '../meditating';
 import { iconOf } from './sprites';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { AutoClimbRow, BossButton, ClimbButton, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -395,17 +396,22 @@ function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; templa
   );
 }
 
-/** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
+/**
+ * The personal best before this climb: the floor reached, as the header counts it ("Best: floor 7"), a gold line
+ * over that floor's ceiling with its flag in the floor's own row (playtest round 3: it sat a floor low, by F6).
+ */
 function RecordLine({ tower, run }: { tower: TowerDef; run: Run }) {
   const n = tower.floors.length;
   const beaten = run.beatenBefore;
   if (beaten <= 0 || beaten >= n) return null;
-  // Sits in the 4px gap above the top beaten floor, which is grid row n - beaten + 1 counted from 0.
-  const top = (n - beaten + 1) * PITCH_Y - 4;
-  const passed = run.floor >= beaten;
+  const reached = beaten + 1;
+  // Sits in the 4px gap above the floor reached, which is grid row n - reached + 1 counted from 0.
+  const top = (n - reached + 1) * PITCH_Y - 4;
+  const passed = run.floor + 1 > reached;
   return (
     <div class={`record ${passed ? 'passed' : ''}`} style={css({ top })} aria-hidden="true">
-      <span class="record-tag">
+      {/* The best before this climb: it stays put while the climb passes it (R2 ux T16d). */}
+      <span class="record-tag" {...tipProps('Your best', `The highest floor reached before this climb: floor ${reached}. It moves once the climb is over.`)}>
         <Sprite name="pennant" size={16} />
         Best
       </span>
@@ -547,6 +553,13 @@ function ResultBody({ r }: { r: RunResult }) {
               <i aria-hidden="true">›</i>
             </button>
           ))}
+          {meditationInvites(todo.length) && (
+            <button type="button" class="chore chore-med" data-track="chore-meditate" onClick={openMeditation}>
+              <Sprite name="star" size={20} />
+              <span>Not sure what first? Meditate</span>
+              <i aria-hidden="true">›</i>
+            </button>
+          )}
         </div>
       )}
     </>
@@ -562,6 +575,23 @@ function FocusFoeBar() {
 }
 
 /** Shown while the climber waits at the gate: last climb's results and the start button. */
+/** The map's gate card after time away played climbs, as the room's gate says it (`awayNews`). */
+function AwayBody({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
+  return (
+    <>
+      <span class="pix12 muted">While away</span>
+      <span class={`gate-title ${news.best ? 'best' : ''}`}>{news.title}</span>
+      {news.best && (
+        <span class="new-best">
+          <Sprite name="pennant" size={16} />
+          New best
+        </span>
+      )}
+      <span class="soft">{news.line}</span>
+    </>
+  );
+}
+
 function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
@@ -574,7 +604,9 @@ function GateCard() {
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
       <div class="gate-body">
-        {r ? (
+        {awayNews(r) ? (
+          <AwayBody news={awayNews(r)!} />
+        ) : r ? (
           // The countdown below moves every frame; what the last climb brought does not.
           <Keep deps={[r, saveShown(), ui.milestones, changeCount()]}>
             <ResultBody r={r} />
@@ -604,8 +636,9 @@ function GateCard() {
                 {tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
                 {/* The rule in full on the first visit; after that its name, with the words in its tip (docs/ui-audit.md, B1). */}
                 {tower.rule && (
-                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, TOWER_RULES[tower.rule].text)}>
-                    <b>Rule: {TOWER_RULES[tower.rule].name}{hero(game).towers[tower.id].best === 0 ? '.' : ''}</b> {hero(game).towers[tower.id].best === 0 ? TOWER_RULES[tower.rule].text : ''}
+                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, ruleText(tower.rule, hero(game).classId))}>
+                    {/* Its first sentence in place; the rest in the tip (R2 ux T12). */}
+                    <b>Rule: {TOWER_RULES[tower.rule].name}{hero(game).towers[tower.id].best === 0 ? '.' : ''}</b> {hero(game).towers[tower.id].best === 0 ? ruleLead(tower.rule, hero(game).classId) : ''}
                   </span>
                 )}
               </>
@@ -616,7 +649,8 @@ function GateCard() {
       <ClimbButton big />
       <MeditateButton />
       <BossButton />
-      {nextTower && (
+      <ClearNews />
+      {nextTower && !clearShown() && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open
         </button>
@@ -715,7 +749,7 @@ export function TowerView() {
 
       <div class="legend-wrap">
         {tower.rule && run.phase !== 'gate' && (
-          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text)}>
+          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId))}>
             Tower rule: {TOWER_RULES[tower.rule].name}
           </div>
         )}

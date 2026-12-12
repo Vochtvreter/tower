@@ -17,6 +17,27 @@ towers not reached (I5); floors are counted three ways (W1). Usage tracking
 as it is fixed.
 
 
+## Dead space left in a few boxes (playtest round 3, ux T12)
+
+Eight players pointed at empty boxes. Done: the Spells page's alterations
+show in full (they fill part of the card). Left, each with why:
+- The Spells page's loop cannot simply grow into the free height: its art
+  (880x400) is width-bound, so a taller box only adds bands, and cropping
+  cuts the climber or the enemy. It wants the loops re-cut taller, or the
+  card's free height given to something else.
+- The progress chart in a tower with no climbs (I2): round 4 has it say
+  where the next climb should end and how the tower before went, over the
+  empty plot; the plot itself is still empty. Drawing the forecast's place
+  on the floors (and the rule) wants the panel laid out again for a new
+  tower.
+- The gear page's figure box and Meditation's Path view: the free height is
+  in the other column from the list that could use it.
+- During an attempt the panel shows the Towers screen's summit card
+  (round 4); the space under it is still empty. Attempts as bars (share
+  taken, phase reached) would fill it.
+- The gear page's right column for a piece with three lines or fewer, and
+  the Character page's figure (round 4, ux T8.3): not done.
+
 ## The game keeps the browser's compositor busy and makes other tabs stutter
 
 Found 2026-12-07 (the owner saw YouTube stutter beside it). Chrome draws
@@ -85,14 +106,15 @@ that leaves open:
   entries below: quiet stretches in the last three towers, levels carrying
   the middle towers, lumps on some seeds, an even split close to the best,
   and Ward Page's ranks.
-- A stat point is worth little. At 2% of a stat, where the points go moves a
-  forecast by about a room in most places (dump sweeps on one journey a
-  class: every split within 1.5 rooms of even outside the Ziggurat, where the
-  Weighing makes a lean worth 2 to 6 rooms). The rule that an even split must
-  beat every all-in lean no longer fits points this small and now fails only
-  when one stat wins that way at most of a class's checkpoints
-  (`RULES.dumpShare`). Whether 2% is enough for a point to feel like a reward
-  is the owner's call once it can be played.
+- A stat point is 5% of its stat now (`POINT_SHARE`, was 2%; balance B5,
+  2026-12-11, after the first playtest found 2% too small to feel), with
+  the level growth's curve cut to match (`GROWTH_CURVE` 0.006, was 0.032),
+  so the towers keep their lengths. The best split now beats even by 1.8
+  to 2.3 rooms in the Beacon (was 0.8 to 1.5) and by up to 6 in the
+  Ziggurat for the Knight, and a sixth in
+  wisdom or luck is their best share (was a fifth to a third). Elsewhere
+  an even split is still within a room of the best: see "An even split of
+  stat points is always close to the best one".
 - Skills no longer grow with the points' lean (`skillLean` in `stats.ts`
   gives every build what an even one had). With a point at 2%, putting every
   point in armor cost the Knight almost nothing and tripled Bulwark: it
@@ -193,6 +215,18 @@ longer runs (see the first entry).
 
 ## Where each resource runs short, and where it still piles up
 
+2026-12-11, after balance B3, B5 and B8 (`npm run balance`, 12 seeds,
+medians): gold spent of what each tower paid, Knight 64%, 100%, 77%, 95%,
+99%; Spellwright 66%, 103%, 87%, 94%, 99%. Held at each tower's end:
+Knight 22k, 25k, 205k, 447k, 578k; Spellwright 27k, 21k, 158k, 501k,
+705k. The bot holds about twice what it did at the end of the last three
+towers (bigger late bands buy more per gold, the band prices are as they
+were), still a few percent of what those towers pay. A tower left behind
+now pays 40% of the newest tower's XP and gold rate (`BEHIND_PAY`), so a
+player who farms an old tower for materials earns less gold there; the
+bot never does. Next band owned on leaving the Fangs is 18% to 20% (line
+25%; was 14% to 15%).
+
 2026-12-10: gold no longer piles up in the last two towers. `BAND_GOLD`
 for the Ziggurat and the Needle is about twice what it was (Knight 3.0 and
 8.2 million for 1.5 and 5.6; Spellwright 4.6 and 11.0 for 3.2 and 7.8).
@@ -226,8 +260,11 @@ Three things to know:
   in the Fangs. Its band was left alone: a dearer one puts the first rank
   later in the first minutes.
 
-After the Needle only the ranks past the last band take gold (they are
-priced from the Needle's band, so they are dearer now too). When the next
+After the Needle the ranks past the last band and the Hunt's perks take
+gold (they are priced from the Needle's band, so they are dearer now too;
+the perks' `PERK_GOLD` is 15,000 since playtest round 3, so the tree takes
+2.6M, and what the rift may take is what is beyond the ranks the materials
+held pay for and the perks not yet held: `goldNeeds`, `huntGold`). When the next
 set of towers comes, size its first band with the gold carried out of the
 Needle's farm counted in.
 
@@ -347,8 +384,8 @@ and 12 a line in the last two bands, 16 seeds), nor cheaper first ranks
 nor flatter drops (`DROP_BOTTOM` 0.7 or 0.8). Two things would: purchases
 that land evenly rather than by luck, and the first third of the Needle,
 where one material's monster (the Star Herald, Star Iron, three of the
-Knight's seven lines) only appears from floor 5 and a rank comes every
-half hour. The owner does not want more levels (2026-12-09), so levels
+Knight's seven lines) only appeared from floor 5 and a rank came every
+half hour (since round 4, T4, it comes from floor 3). The owner does not want more levels (2026-12-09), so levels
 are not the lever.
 
 ## The Knight's first ten minutes still have three-minute gaps
@@ -397,6 +434,19 @@ minutes is the third or fourth, where it was the fourth to sixth. The
 Knight is still short of R1, and the levers left are the same: what his
 first floors pay, or how fast he kills there (the owner keeps the Knight as
 he is).
+
+2026-12-11 (playtest round 2, R2-B8): the third floor was a wall (Sam died
+in the Mess Hall to the Bone Guard ten climbs running): it got the new
+monster and the end of `open` at once, and held 16% of the Knight's Spire
+deaths (`node scripts/deaths.cjs crooked --class knight --seeds 8`; F2 5%,
+F4 2%). `open` now runs out over three floors (all, a half, a quarter):
+F3 holds 8% and F4 8%, no early floor more, and a climber with nothing
+raised still almost never passes floor 2 (`balance.test.ts`). `tune.cjs
+run`, 24 seeds, median hours, before and after: the Spire 1.81 and 1.82
+(Knight), 1.79 and 1.80 (Spellwright); the Beacon, which has `open` 3 too,
+4.77 and 4.92, 5.47 and 5.27. (A third of it off the third floor, two
+thirds off the second, took F3 to 4% but let a raw climber past floor 2 on
+3 seeds of 30, and moved the wall to F4, 9%.)
 
 ## Luck does not speed the climb
 
@@ -502,9 +552,14 @@ in the Fangs, 6 in the Needle) and are left as they are:
   floor 7, where 21% and 23% of climbs end.
 - **The Needle's wraiths, floors 1 and 2.** They are nearly all that ends
   a climb there (92 of 100 falls), but only 6% to 7% of climbs end on
-  those floors at all. The Needle's step is floor 5, where the Star
-  Heralds come: 44% of the Knight's climbs and 53% of the Spellwright's
+  those floors at all. The Needle's step was floor 5, where the Star
+  Heralds came (from floor 3 since round 4, T4): 44% of the Knight's climbs and 53% of the Spellwright's
   end on floors 5 to 7. Its biggest floor is 32% and 33%.
+
+Round 3 (2026-12-11): the report's 12 seeds show no wall in his Beacon
+now (none of 12 at 40% or more; 5 before), with his Fangs band 3.5 and his
+Beacon band 2.66 (were 2.9 and 2.35) and the Beacon's health 2.32 (was
+2.19). Not yet measured on 96 seeds.
 
 ## An even split of stat points is always close to the best one
 
@@ -650,6 +705,41 @@ not measured yet. Levers: `BAND_SIZE` up with enemies to match, and the
 growth a level gives down (not more levels: the owner wants them as often
 as they come now).
 
+2026-12-11 (balance B3, B5): the bands grow at least 1.4x a tower
+(`BAND_GROWTH_MIN`; the Knight's Beacon band was 1.37x, the Spellwright's
+Ziggurat 1.25x), the first rank is 43% of the first band's top (was 66%),
+the speed lines are worth 1.6 times what they were, and a level's growth
+curve is flatter. Levels and gear share, `npm run balance` 12 seeds, before
+and after:
+
+| Class | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| Knight, before | 56%, 30% | 70%, 16% | 83%, 27% | 74%, 37% | 40%, 37% |
+| Knight, after | 52%, 32% | 71%, 38% | 79%, 47% | 64%, 50% | 44%, 47% |
+| Spellwright, before | 69%, 26% | 81%, 26% | 76%, 42% | 84%, 20% | 59%, 52% |
+| Spellwright, after | 68%, 27% | 76%, 21% | 68%, 56% | 73%, 38% | 43%, 63% |
+
+Six warnings where there were seven; gear's share rose most where the
+bands were flat. Levels still carry the Fangs for both classes (the Fangs'
+band was left alone, as the Spire's first minutes hang on it).
+
+2026-12-11 (playtest round 3, B2): the Fangs' bands end about twice the
+Spire's (Knight 3.5, Spellwright 2.65: hers ended 1.70x and its ranks were
+smaller than the Spire's), the Knight's Beacon band follows (2.66), the soft
+lines grow 1.25x a band at least (late ranks about 40% bigger), and
+meditation weighs every rank of a piece the climber can pay now as one row
+(`ranks`). `npm run balance`, 12 seeds, levels and gear share:
+
+| Class | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| Knight | 56%, 31% | 61%, 41% | 76%, 44% | 73%, 40% | 46%, 68% |
+| Spellwright | 65%, 28% | 70%, 33% | 76%, 51% | 67%, 47% | 52%, 55% |
+
+The Knight's Fangs no longer warns; his Beacon and Ziggurat and her Fangs,
+Beacon and Ziggurat still do (the left-behind pay of B1 makes the boss
+farms pay less, so levels come from the towers themselves). Not done:
+taking a level's growth down (`GROWTH_CURVE`), which moves every tower.
+
 ## The Needle's echoes lift every build more than they reshape it
 
 2026-12-09: echoes are at full strength now (`ECHO_SHARE` 1, was 0.5) and
@@ -704,6 +794,13 @@ be tried again.
 
 ## The Spellwright's damage ranks forecast no better than none late on
 
+Round 3 (B4, 2026-12-11): `emberRank`, `frostRank`, `stormRank` and
+`meteorRank` are 1.75 times what they were (0.35, 0.17, 0.27, 0.7). In the
+skill-point tables a rank now reads about +2% to +7% XP a minute and
+-0.6 to +1.4 rooms (it read -0.9 to +1.0 rooms and about 0% to 2%), still
+noisy cell by cell: read on more seeds before calling S6 met. The towers'
+dials took back what it sped up.
+
 `npm run balance`, 2026-12-09: a rank in Ember Glyph, Frost Script or Storm
 Canto forecasts a little worse than none at most checkpoints from the
 Ziggurat on (0.1 to 1.6 rooms, inside the forecast's error of 0.8). The
@@ -747,10 +844,11 @@ Built 2026-12-10 from `docs/specs/perks.md` and `final-boss.md`; their
 progress logs hold the figures. What is open:
 
 - **The last stretch of the grind is thin.** `node scripts/hunt.cjs
-  --seeds 3`: the boss falls after 20 to 24 game hours, and the wait
-  between things to buy or reach is 11 to 13 minutes at the median, but a
-  fifth to a quarter of the waits are over 20 minutes and the longest are
-  85 to 117. They fall between hours 14 and 23, when the tree's ranks are
+  --seeds 3` (round 4, with `TROPHY_WEIGHT`): the boss falls after 22 to
+  25 game hours, and the wait between things to buy or reach is 11 to 13
+  minutes at the median, but a quarter of the waits are over 20 minutes
+  and the longest are 75 to 94. The last phase still takes 7 to 9 hours
+  against about 3 to 5 for the others. They fall between hours 14 and 23, when the tree's ranks are
   mostly bought and the bot hunts the Needle's warden for the 20 Star
   Seals Stillness takes. Flat keystone prices and a bot working on two
   perks at once were tried: the keystones then came out of order and the
@@ -759,9 +857,12 @@ progress logs hold the figures. What is open:
   tree's top), or a shorter last rung.
 - **A strong Spellwright forces the early phases.** Twenty hours into the
   hunt with no keystone she takes 56% of the boss's health (the Knight
-  27%): her wards soak the poison, and her freezes hold the blows that
-  make a phase's pressure grow. With the keystones in order the classes
-  are within ten points.
+  35%): her wards soak the poison, and her freezes hold the blows that
+  make a phase's pressure grow. Fully geared with the whole tree she wins
+  without Unshaken, Clean Blood or Rending Light (the Knight without
+  Unshaken, and 5% without Clean Blood since round 4; it was 15%);
+  `TOLL_SHOCK` at 0.02 or 0.03 moved none of it. With the keystones in order the classes are within
+  ten points.
 - **A climber fresh from the Needle** lasts into the Toll for 5% (Knight)
   or 18% (Spellwright) of its health. The aim was 10 to 15% for both.
 - **One seed, few attempts.** The ladder and the grind were sized on one
@@ -786,6 +887,29 @@ progress logs hold the figures. What is open:
   up the time in each and does not count what the other hunts bring
   meanwhile, so it is a little long.
 
+## The phone held upright: what the portrait layout leaves (round 4)
+
+The portrait layout (`layout.portrait`, README "Phones") was built after
+playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
+(390x664 of page), 360x660 and 430x800. Left for the next round:
+- **The room's own text is small.** The scene is drawn at half size, so the
+  floating numbers on the canvas are about 7-9 CSS pixels and the name
+  plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
+  Bigger floats need `floats.ts` to lay them out larger in portrait.
+- **Upgrades' header is tall**: the purse and Close, a first clear's
+  button, the climb's strip, the tabs, the forecast and Meditate take about
+  220 of the 750 design pixels an iPhone 13 shows before the page starts.
+- **Not looked at on a phone yet**: the Hunt page, the final boss's
+  face-off and the Blood Moon (no save at hand had them), the path and tree
+  answers of meditation once weighed (the weighing screen is), and notices
+  other than none.
+- **A phone on its side** keeps the wide layout at about half size, with
+  the touch hit areas grown at most 6 design pixels (`styles.css`, "touch
+  screens"): the stat rows' − and + are 10 design pixels apart there.
+- The main screen scrolls as one page under the top bar (the room scrolls
+  away with the panel); a player who scrolled down to the chart has to
+  scroll back to see the room.
+
 ## A wide monster stands over its own name plate as it arrives (UI audit, A8)
 
 Seen 2026-12-10 on a new game's first fight: the Gloom Slime's figure covers
@@ -793,4 +917,211 @@ the left half of its plate ("OM SLIME 89") until its first flinch. The plate
 is DOM inside the scene and the figure is painted on the canvas above it, so
 the plate cannot simply be raised over the figure. Either give wide monsters
 a higher plate in their look (`plate` in `render/looks.ts`), or check the
-slime's entrance clip, which stretches it taller than its box.
+slime's entrance clip, which stretches it taller than its box. Round 4
+(ux T9b) moved the drop's start to the ceiling's lower edge and fades it
+in, so no slow frame holds it squashed on the ceiling; the stretch over the
+plate as it lands is not yet checked.
+
+## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
+
+Leo (041, 049, 057): the summit boss's blood glow (the Eclipse's rig,
+`render/towers/summit.ts`) is painted on the canvas over the DOM plate's
+status line. Round 4 stopped the phase's name floating at its chest (the
+tabs and the feed say it); the glow itself wants its opacity over the plate
+band lowered, or the plate lifted for the final boss alone (the Eclipse
+shares its look), checked on a summit save.
+
+## The Twin Fangs' room costs a little more to draw than the Spire's
+
+Measured 2026-12-11 (playtest round 1, room-bugs T15) with
+`scripts/bench.cjs` at 1420x800, 4x throttle, 4x speed, on the same Knight
+standing in each tower (`--save`; cloud, no GPU): about 38-43 frames a
+second in the Fangs against about 50 in the Spire, with the main thread
+saturated in both. A trace splits it: script per second is the same
+(~350 ms/s of animation frames), `Commit` is about 25% higher (388 against
+311 ms/s: the canvas handed to the compositor on the software path, which a
+GPU mostly does not pay) and `Layout` is 50% higher but small (22 against
+14 ms/s, likely the poisoned climber's plate text changing with each tick).
+No Fangs-only cliff and nothing cheap to cut on the main thread; QA's
+GPU-path figures (swiftshader) were equal, 44 and 43. Since each part's
+image is only as big as its art (2026-12-11, round 2), the canvas draws a
+third of the pixels it did (Fangs 177k to 60k device pixels a frame, Spire
+92k to 31k) and the same throttled runs (1366x768) give 45-48 in the Fangs
+against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
+on a machine with a GPU, and if the plate's text is the layout, keep its
+number in a box of fixed width (`contain: layout`).
+
+## After playtest round 2's balance stream: what moved and what is left
+
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round: 0 failed rules, 14 to look at (13 before). Game minutes: Knight
+114, 190, 289, 602, 923 (was 109, 195, 288, 600, 867); Spellwright 116,
+170, 281, 497, 898 (was 106, 163, 312, 543, 903). Left open:
+
+- **The Knight's Beacon is a wall on 5 of 12 seeds** (40%+ of the climb on
+  one floor, floors 7 to 12, worst 55%; a new warn). Look at where the
+  climbs end (`scripts/deaths.cjs beacon --class knight`) before turning
+  the tower's dials.
+- **The Knight's Needle has one seed with 259 minutes of nothing new**
+  (median 50, was 53; the worst was 112). The Needle's tower total is 7%
+  longer, mostly from the enraged rule (`RAGE_BREAKS`: from the first
+  enraged swing it was 16.2 game hours on 24 seeds, at the fourth 14.7,
+  the same as without the rule).
+- **The Seals line is still weak**: the Wards line is now worth 0.5 to 1.2
+  rooms for the whole line (it was 0.04 to 0.2), Margins 0.8 to 1.2, Seals
+  0.16 to 0.65 (`spellPower`, 0.06 x `SWIFT_WORTH`). Not changed here.
+- **A fresh Spellwright with every keystone** took 81% of the final boss's
+  health and won 15% of attempts (`final.cjs --ladder`, 2 seeds; was 97%
+  and 28%), and her hunt to the boss's fall took 23.0 game hours, not 21.8,
+  with a longest wait of 117 minutes (was 76). The Knight's went from 15.9
+  to 15.5 hours. Two seeds, so it may be luck; rerun on more.
+- **Time away pays a hunt's trophies at the hunt's own rate**: 6 hours
+  hunting the Fangs at level 24 brought 2,632 trophies. That is what an
+  open tab earns, but a climber far past a tower farms it very fast; check
+  the trophy prices against hunting an easy tower.
+- **Not done, the owner's call**: dropping the capstone rare from the first
+  band only (R2-B3 option 5: the Spire's rare comes from floor 7, so the
+  Plain lines wait at rank 4). The Meditation row that weighs all a
+  piece's affordable ranks as one (R2-B5 option 4) was built in round 3.
+- **The bot rarely feeds gold to the rift** (it spends all it has): the
+  balance report's "Gold fed" column was 0, as `goldNeeds` reserved every
+  open rank whether or not its materials were held. Round 3 (B3) reserves
+  only the ranks the materials held pay for and one more; the column now
+  shows gold fed in the late towers.
+
+## After playtest round 3's balance stream: what moved and what is left
+
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round: 0 failed rules, 22 to look at (14 before). Game minutes: Knight
+114, 206, 267, 586, 916 (was 114, 190, 289, 602, 923); Spellwright 117,
+167, 323, 480, 872 (was 116, 170, 281, 497, 898). On 48 seeds
+(`scripts/tune.cjs run`) the towers are within 5% of before but the
+Knight's Fangs (+5%) and Beacon (-9%) and her Beacon (+7%). Left open:
+
+- **The Knight's Beacon wall is gone from the report** (it warned on 5 of
+  12 seeds; none now): his Beacon band is bigger (2.66, for the bigger
+  Fangs band's growth). Check it on 96 seeds before calling it fixed (see
+  "The Knight's best floor waits on a lucky climb").
+- **Her Beacon is 15% longer on the report's 12 seeds** (7% on 48).
+- **Casual players take longer from the Beacon on** (`scripts/calendar.cjs`):
+  a few check-ins a day clear the Needle in 5.0 / 4.8 days (was 4.0 / 4.0),
+  the engaged player in 2.4 / 2.3 (was 2.2 / 2.1); the marathon and
+  one-sitting players are unchanged. Farming a cleared tower pays the
+  left-behind rate now (B1), and these players farm most. The hunt from the
+  Needle's fall to the boss's: Knight 19.8 h (was 15.5; 17.6 while he could
+  skip Stillness), Spellwright 20.9 h (was 23.0), something new about every
+  12 minutes for both (`scripts/hunt.cjs`, seed 1).
+
+
+## After playtest round 4's balance stream: what moved and what is left
+
+2026-12-11, `npm run balance` (12 seeds) against the report before the
+round (`before.json`, before T1): 0 failed rules, 12 to look at (22
+before). Game minutes: Knight 113, 208, 320, 566, 898 (was 114, 206, 267,
+586, 916); Spellwright 102, 169, 310, 518, 796 (was 117, 167, 323, 480,
+872). Gone: the Knight's Beacon under 1.4x his Fangs, the Ziggurat's
+boss farms over the hour, her Ziggurat under 8 game hours. On 48 seeds
+(`scripts/tune.cjs run`, with T3 to T10 against before them) each class's
+whole journey is within 1%, the Knight's Beacon +24%, his Ziggurat -7%,
+her Spire -7%. Beating the final boss is the end of the game for now (the
+owner, round 4 T9): nothing to spend after the win is planned, so the
+gold and experience a winner holds have no use, by decision. Left open:
+
+- **Levels still carry five tower/class cells** (65% line: the Knight's
+  Beacon 79% and Ziggurat 75%, her Fangs 71%, Beacon 70%, Ziggurat 67%),
+  and seven checkpoints still say the even point split is within a room
+  of the best (see "Levels carry most of the middle towers" and "An even
+  split of stat points is always close to the best one").
+- **The Knight's Mending is still the weakest line at the Needle**: a
+  whole band is worth 0.2% of depth per 100k gold against Padding's 1.1%,
+  at a price weight of 0.6 (round 4 T3 asked for a third of Padding's). A
+  bigger Mending changed nothing there; regeneration does little against
+  the Needle's blows. Point (0.5%) is next.
+- **The hunt has longer quiet stretches**: with the trophy weights (T5)
+  the longest wait between things bought or reached is 75 to 94 minutes
+  (it was 34 to 92), a quarter of the waits over 20 minutes as before
+  (`scripts/hunt.cjs --seeds 3`).
+- **The casual and evening Knights are slower on the calendar**: a few
+  check-ins a day clear the Needle in 5.3 days (was 4.5), one evening a
+  day in 9.5 (was 8.5); the Spellwright, the marathon, the engaged (2.4 /
+  2.2) and the one-sitting players are within half a day
+  (`scripts/calendar.cjs`, 2 seeds). The Knight's longer Beacon (T8) and
+  his Needle carry it; the 48-seed journeys are within 1%, so part of it
+  is luck in the away windows.
+- **A fully geared Spellwright with the whole tree still wins without
+  Rending Light or Clean Blood** (100%, and without Unshaken), as before
+  this round (`scripts/final.cjs`, measured again on the commit before
+  it: the same). The Knight needs every keystone but Unshaken (without
+  Clean Blood 5%, was 15%). See "The Hunt and the final boss".
+- **`TRAIN_EASE` 5** (steps of 3.0) played the same as 4 on 48 seeds but
+  took one pacing-test seed's Beacon to 464 minutes (the pin is 420); it
+  is 4 (steps of 3.5).
+
+## Meditation calls a clear gain near a tower's top "no significant impact" (playtest round 4, ux T3)
+
+The depth goal scores climbs in rooms (`goalScore`, `gainOver` in
+`optimize.ts`), and `SMALL` is 5% of the climber's rooms. At a tower's top,
+turning 35% clears into 100% adds well under a room against roughly 48, so a
+point move that made the corner read "Clears every climb" showed "+1%", and
+rows that lift the clear share are filed under "no significant impact"
+(Carl, Max). The fix wants a second unit for the depth goal once the start
+or a row clears at least a tenth of its climbs: judge and show the gain as
+clear-share points ("+65% clears", `SMALL` as 5 points), in `gainOver`'s
+depth branch, the points search and the rows' figures together, with
+CLAUDE.md's Meditation paragraph saying so. Left for now: it changes how
+every row and the points search are judged, which wants its own pass and a
+test at a tower's top. Round 4 did give the header the corner's words
+("now Clears 80% of climbs"), a time from this browser's last meditation,
+and a level's point in the live label.
+
+## The climber's wounds float where it fought (playtest round 4, ux T4.3)
+
+Max (008): a wound's number stays where the climber stood when it walks on.
+Round 4 kept the climber's words clear of its plate, but its floats do not
+follow `heroPlace` as it walks, nor fade when the walk starts; one of the
+two wants doing in `src/ui/floats.ts` (anchor or `fadeFloats` on a walk).
+
+## The first wisdom and luck point is worth nearly the cap early on (playtest round 5, Max)
+
+Not a display bug: the figures are `boonAt` as written. A boon point is a
+share of the points owned with the knee at a third, so at level 2 (one
+point owned) one point is past the knee and gives the whole 25%; at level 5
+(four owned) one point gives 23.4% and the second 1.6%; at level 30 one
+point gives about 4.9%. Max (L2 to L12): "1 Wisdom + 1 Luck is always
+right", each for 0.1 to 0.2 rooms. `sweepBoons` checks a dump never wins,
+not that the first point is not a free pick at low levels. Owner's call
+whether the curve should start from a floor of points owned
+(docs/wisdom-luck.md).
+
+Max also read every stat point as the same "+7.5 rooms" in the Upgrades
+footer: real, not a bug. The footer counts from the climber when the window
+opened (four levels bought), and points are 5% of a stat each. Forecast of
+the door-2 Knight (L6, Crooked Spire, 200 climbs) with 4 more points in one
+stat: depth 23.23 to 23.36-23.46 rooms (the Spire is nearly cleared), but
+clears 150 to 178-190 and XP a minute 643 to 687 (armor) - 772 (speed). The
+choice shows in clears and XP a minute, not in rooms near a tower's top.
+
+## The room sometimes shows only its back wall mid-climb (playtest round 5, Sam)
+
+Sam caught twice, at 4x, a room with only its brick wall: no floor,
+pillars, doors, climber or enemies, while the title said "Enemy 1 of 2"
+(r5 sam-skimmer shots/009 in the Spire, 054 in the Fangs at 1366x768; no
+page errors). Not reproduced in this pass. Everything missing is drawn
+inside the room's frame over the wall (scenery parts and the `FxLayer`
+canvas), so a candidate is a layer of the room kept hidden for a frame or
+more by the camera's sleep (`.layer.asleep` is `content-visibility:
+hidden`, which Chrome was seen to keep stale on `.main-wrap`, round 5 Leo);
+another is the room's slide-in between rooms. Repro idea: a 4x climb with a
+screenshot every 100 ms, checking the floor's pixels.
+
+## Meditation's red rows on gear and skill ranks are unexplained (playtest round 5, Mia)
+
+Mia (Spellwright, door-3 save, goal Push floors) saw "Ward Codex: Wards 16,
+Seals 16" at -7% and Storm Canto rank 2 at -18% in red, with no reason
+given; after buying the Ward Codex ranks anyway the forecast went from
+"Clears 95%" to "Clears every climb". A row is red only when surely worse
+on the same dice (`SURE`), so either the rows were real for that goal (a
+faster Storm Canto or bigger wards changing which room ends a climb) or the
+weighing is off. Not checked in this pass: replay her save
+(/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
+`gainOver` for those two upgrades, and if real, say why on the row.
