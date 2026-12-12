@@ -15,7 +15,7 @@ import type {
 } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
-import { newCharacter, newRift, riftSeed, unspentPoints, levelCap } from './character';
+import { newCharacter, newRift, riftSeed, unspentPoints, levelCap, moonRisen } from './character';
 import { bandStart, maxRank } from './gear';
 import { GOLD, trophyOf } from './rift';
 import { givePenta, repairPenta } from './pentagram';
@@ -190,9 +190,14 @@ function repairProgress(c: Character) {
   if (Object.keys(hunt).length) c.hunt = hunt;
   else delete c.hunt;
   const firsts = Array.isArray(c.firsts) ? [...new Set(c.firsts.filter((f) => typeof f === 'string'))] : [];
+  // A climber that has beaten the final boss has seen the moon rise: a save without the first (made before it was
+  // kept, or by a script) must not play the rising again at the next win (playtest Blood Moon round 1).
+  if (moonRisen(c) && !firsts.includes('final')) firsts.push('final');
   if (firsts.length) c.firsts = firsts;
   else delete c.firsts;
   if (typeof c.newClear !== 'string' || !c.towers[c.newClear]?.cleared) delete c.newClear;
+  // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
+  if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
 }
 
 /** How far a climber's own things show it came, as places in `TOWER_ORDER` (-1 for none): the last tower it cleared and the last it entered. */
