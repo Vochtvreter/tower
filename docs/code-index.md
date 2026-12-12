@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyLevels`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `pentaBind`, `pentaGraft`, `pentaGrind`, `pentaJunk`, `pentaJunkSpare`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaSet`, `pentaTakeOut`, `pentaTap`, `pentaTransmute`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (2033 lines): every style in the game. Sections, in order:
+- **styles.css** (2034 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -133,7 +133,7 @@ Tests:
 
 The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player's other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).
 
-- **actions.ts** (402 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
+- **actions.ts** (405 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed and auto-climb, settings and a progress reset.
   - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `pickClass`, `settleUnderway`, `travel`, `attemptBoss`, `skipFaceoff`, `passBloodMoon`, `leaveFaceoff`, `beginAttempt`, `toggleHunt`, `startClimb`, `doRetreat`, `whenBackAtGate`, `backAtGate`, `recordAway`, `dismissClear`, `cancelTravel`, `toggleLegend`, `setSpeed`, `startWarp`, `warpSpent`, `markClimbStart`, `toggleAuto`, `resetProgress`
 - **away.ts** (196 lines): Time away (docs/specs/idle.md): when the player was last seen (an input, or the tab shown or hidden), how long the climber has been left alone (`game.away`, which the simulation's earnings read), paying for time the game did not play through (the page closed, or frozen by the browser), and, on coming back after `AWAY_GRACE_MINUTES` or more from a real absence (the tab hidden or out of focus, the game closed or frozen, or earnings faded), a notice of what was earned meanwhile.
   - Exports: `MAX_AWAY`, `awayGains`, `settleClosed`, `seen`, `closeAway`, `watchAway`, `startAwayWatch`
@@ -162,8 +162,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **absence.ts** (173 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
   - Exports: `payAbsence`
   - Types: `AbsencePay`
-- **actions.ts** (122 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
-  - Exports: `levelUp`, `classProblem`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
+- **actions.ts** (136 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
+  - Exports: `levelUp`, `classProblem`, `newClassWaiting`, `seeClasses`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **away.ts** (65 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
   - Exports: `awayWindow`, `rateAfter`, `earningSeconds`, `earnRate`, `earn`, `keep`
 - **bot.ts** (567 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_SKILLS`, gear by `shop`, the rift by `feedRift`) for the balance and progression checks, and after the last tower hunts the tainted, buys the Hunt's perks by `BOT_PERKS` and tries the final boss (`autohunt`).
@@ -205,7 +205,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **save.ts** (422 lines): Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `OWN_SINCE`, `RIFT_SINCE`, `SPARE_SINCE`, `LONG_BANDS_SINCE`, `longBandRank`, `OLDEST_SAVE`, `newSave`, `clearedBy`, `noteCleared`, `migrateSave`, `isRetired`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
 - **sim.ts** (222 lines): The simulation's tick (`step`) and its public face.
-  - Exports: `step`, `awayWindow`, `earningSeconds`, `rateAfter`, `earnRate`, `rand`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `seeClear`, `retreat`, `endClimb`, `underwayOf`, `resumeClimb`, `noteReached`, `towerPay`, `ruleOf`, `attemptFinal`, `finalOpen`, `bloodMoon`, `isAttempt`, `firstBossFight`, `huntProblem`, `hunting`, `setHunt`, `wardTop`, `seaMends`, `levelUp`, `chooseClass`, `classProblem`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
+  - Exports: `step`, `awayWindow`, `earningSeconds`, `rateAfter`, `earnRate`, `rand`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `seeClear`, `retreat`, `endClimb`, `underwayOf`, `resumeClimb`, `noteReached`, `towerPay`, `ruleOf`, `attemptFinal`, `finalOpen`, `bloodMoon`, `isAttempt`, `firstBossFight`, `huntProblem`, `hunting`, `setHunt`, `wardTop`, `seaMends`, `levelUp`, `chooseClass`, `classProblem`, `newClassWaiting`, `seeClasses`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **skills.ts** (262 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `wardGrowth`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
   - Types: `RankedNumber`
@@ -214,7 +214,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **tuning.ts** (169 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
-- **types.ts** (579 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
+- **types.ts** (584 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Stone`, `Penta`, `Pact`, `Craving`, `Rift`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Underway`, `Dying`, `Run`, `Game`, `HeroStats`
 - **upgrades.ts** (566 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
@@ -229,7 +229,7 @@ Tests:
 - **boons.test.ts**: wisdom and luck
 - **final.test.ts**: reaching the final boss; the five phases; forecasting an attempt; meditating on the final boss
 - **forecast.test.ts**: forecast; differs; compareOver; placeAt; buildKey
-- **moonmoves.test.ts**: moon moves
+- **moonmoves.test.ts**: moon moves; a class that joins under the moon
 - **optimize.test.ts**: point search; upgrade search; the path and the tree
 - **own.test.ts**: each climber has its own progress; the account record; sharing out an old save
 - **packs.test.ts**: packs
@@ -392,9 +392,9 @@ Preact components and the pixel art of figures and icons.
   - Exports: `App`
 - **AwayNotice.tsx** (126 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
-- **BloodMoon.tsx** (56 lines): The scene after a climber's first win over the final boss (docs/specs/final-boss.md, F22): its power pours into the moon, the moon turns red and the climber is thrown off the summit; then the words that the Blood Moon has begun.
+- **BloodMoon.tsx** (57 lines): The scene after a climber's first win over the final boss (docs/specs/final-boss.md, F22): its power pours into the moon, the moon turns red and the climber is thrown off the summit; then the words that the Blood Moon has begun.
   - Exports: `BloodMoon`
-- **ClassSelect.tsx** (139 lines): The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far.
+- **ClassSelect.tsx** (142 lines): The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far.
   - Exports: `ownProgress`, `ClassSelect`
 - **FaceOff.tsx** (97 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
   - Exports: `FaceOff`
@@ -425,7 +425,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
-- **Settings.tsx** (273 lines): The settings window and the buttons that open it.
+- **Settings.tsx** (289 lines): The settings window and the buttons that open it.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **SpeedControl.tsx** (96 lines): The top bar's speed control (docs/specs/time-magic.md, R11): 1x is always free, 2x and 4x open only while a warp runs.
   - Exports: `clockText`, `Glass`, `SpeedControl`

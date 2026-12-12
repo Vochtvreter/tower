@@ -28,7 +28,7 @@ export { rand } from './random';
 export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, wardTop } from './run';
 export { seaMends } from './combat';
-export { levelUp, chooseClass, classProblem, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
+export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */

@@ -976,6 +976,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pips5 { display: flex; gap: 3px; }
 .pips5 i { width: 18px; height: 10px; }
 .gear-line { display: flex; align-items: center; gap: 10px; }
+.cs-skill { display: inline-flex; cursor: help; }
 
 /* ------------------------------------------------------------------
    Tower select

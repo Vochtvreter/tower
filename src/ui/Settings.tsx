@@ -4,6 +4,8 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
+import { CLASSES } from '../game/data';
+import { newClassWaiting } from '../game/sim';
 import { css } from './css';
 import { CopyButton } from './Notice';
 import { Sprite } from './Sprite';
@@ -173,7 +175,8 @@ function Climber() {
           </>
         ) : (
           <>
-            <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with another climber. Each keeps their own levels and build.')}>
+            <button type="button" class={`btn small ${newClassWaiting(game.save) ? 'has-news' : ''}`} onClick={() => go('class')} {...tipProps('Change class', `Climb with another climber. Each keeps their own levels and build.${newClassWaiting(game.save) ? ` ${CLASSES[newClassWaiting(game.save)!].name} has joined.` : ''}`)}>
+              {newClassWaiting(game.save) && <i class="upg-dot" aria-hidden="true" />}
               Change class
             </button>
             <button type="button" class="btn small danger-line" onClick={() => act(() => { ui.confirmReset = true; })}>
@@ -188,8 +191,21 @@ function Climber() {
 
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
+  // A class that has joined and not been seen yet marks the button, until the class select is opened (QA systems 2.14).
+  const joined = newClassWaiting(game.save);
   return (
-    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}>
+    <button
+      type="button"
+      class={`${label ? 'btn small corner-settings' : 'btn small icon'} ${joined ? 'has-news' : ''}`}
+      aria-label="Settings"
+      onClick={openSettings}
+      {...(joined
+        ? tipProps('Settings', `${CLASSES[joined].name} has joined: Settings › Change class.`)
+        : label
+          ? {}
+          : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
+    >
+      {joined && <i class="upg-dot" aria-hidden="true" />}
       <Sprite name="cog" size={label ? 16 : 20} />
       {label && 'Settings'}
     </button>

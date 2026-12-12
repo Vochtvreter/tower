@@ -6,7 +6,7 @@
  */
 
 import { AWAY_GRACE_MINUTES, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -60,6 +60,8 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    // The class select seen: a class that joined since is no longer news (the Settings button's mark).
+    if (screen === 'class') seeClasses(game.save);
     ui.confirmTravel = null;
     ui.confirmFrom = null;
     ui.upgrades = null;
@@ -79,6 +81,7 @@ export function pickClass(classId: ClassId) {
       ui.progressTower = null;
       jumpCamera('tower');
     }
+    seeClasses(game.save);
     ui.upgrades = null;
     ui.screen = 'main';
   });

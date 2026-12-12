@@ -5,7 +5,7 @@ import { CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps } from '../store';
-import { classProblem } from '../game/sim';
+import { classProblem, skillText } from '../game/sim';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './Sprite';
 import { fmt } from './common';
@@ -95,9 +95,12 @@ function ClassCard({ classId }: { classId: ClassId }) {
               </div>
             );
           })}
-          <div class="gear-line" {...tipProps(`Five ${cls.skillWord}s`, `${five.map((id) => SKILLS[id].name).join(', ')}: all in use from the first climb.`)}>
+          {/* One tip a skill, with this climber's own numbers (QA systems 2.14). */}
+          <div class="gear-line">
             {five.map((id) => (
-              <Sprite key={id} name={id} size={24} />
+              <span key={id} class="cs-skill" tabIndex={0} {...tipProps(SKILLS[id].name, skillText(char, id))}>
+                <Sprite name={id} size={24} />
+              </span>
             ))}
           </div>
         </div>

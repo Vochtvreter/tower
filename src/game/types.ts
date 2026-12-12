@@ -228,6 +228,11 @@ export interface Save {
   climbs: ClimbRecord[];
   /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
   underway?: Underway;
+  /**
+   * The classes that join later (`joins` on the class) whose card the player has seen on the class select since it
+   * opened to them (`newClassWaiting`). Missing until the first; no migration, since missing means none seen.
+   */
+  classesSeen?: ClassId[];
 }
 
 export interface Enemy {

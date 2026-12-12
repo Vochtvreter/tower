@@ -2,7 +2,7 @@
 // what its words say.
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, MOON_MOVES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
-import { beginClimb, chooseClass, enterTower, hero, newGame, skillText, statsAt } from './sim';
+import { beginClimb, chooseClass, enterTower, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
 import { enterRoom } from './run';
 import { enemyHits, heroDeals, moveOf, stunFor } from './combat';
 import type { Enemy, Game } from './types';
@@ -136,5 +136,17 @@ describe('moon moves', () => {
     hero(g).towers[SUMMIT.id].cleared = true;
     expect(skillText(hero(g), 'cleave')).toMatch(/In a pack, the swing also hits every one behind/);
     expect(skillText(hero(g), 'bash')).not.toMatch(/pack/);
+  });
+});
+
+describe('a class that joins under the moon', () => {
+  it('is news until the class select is seen', () => {
+    const g = newGame(11);
+    chooseClass(g, 'knight');
+    expect(newClassWaiting(g.save)).toBeNull();
+    g.save.cleared[SUMMIT.id] = ['knight'];
+    expect(newClassWaiting(g.save)).toBe('hunter');
+    seeClasses(g.save);
+    expect(newClassWaiting(g.save)).toBeNull();
   });
 });
