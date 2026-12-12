@@ -990,6 +990,35 @@ against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
 on a machine with a GPU, and if the plate's text is the layout, keep its
 number in a box of fixed width (`contain: layout`).
 
+## The Blood Needle's room costs more to draw than the pale Needle's (Blood Moon round 1, T14)
+
+QA measured (`scripts/bench.cjs --size 1366x768`, 4x throttle, 4x speed,
+Nico's Demon Hunter, the same save with its tower changed; cloud, no GPU)
+the Blood Needle at 45-50 frames a second against 48-57 in the pale
+Needle, with 2-2.5x the frames over 33 ms and 2.5-4.7x the canvas's device
+pixels a frame (78-103k against 22-32k): packs of three, each figure drawn
+twice for its moon outline, and the moon moves' effects. Script per frame
+is the same. The room stream of round 1 changed no drawing that costs
+(plates, floats' places, filters on static DOM): on the same save,
+interleaved runs gave 39-43 fps before and 39-43 after (canvas 85-102k
+against 83-100k device pixels, 30-38 draws a frame against 31-37), the
+same within the machine's noise. Not yet done: a run on the swiftshader
+GPU path and on a real GPU before cutting anything; then, in order, the
+members behind the front skipping their idle sub-part loops or baking the
+moon outline with the body, `moonMoveFx` bursts kept to `ON_FOE` sizes
+(Nico 025: one covered the climber), and checking `paceShare` steps the
+canvas budget down in a pack.
+
+## Floats at the Blood Moon's numbers are wide (Blood Moon round 1)
+
+Late in set two a crit is eight digits ("40762523!", about 220 room
+pixels at the crit's size). Round 1 (room T2) keeps the enemy's column off
+a pack's plates by ending it at the front plate's right edge and growing it
+toward the climber, whose own numbers step aside in a pack; with eight
+digits the two columns can still touch while both rise. Showing hits over
+a million to three figures (as the plates do) would answer it; it changes
+what every float says, so it is left for the owner.
+
 ## After playtest round 2's balance stream: what moved and what is left
 
 2026-12-11, `npm run balance` (12 seeds) against the report before the
