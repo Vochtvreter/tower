@@ -1017,16 +1017,6 @@ moon outline with the body, `moonMoveFx` bursts kept to `ON_FOE` sizes
 (Nico 025: one covered the climber), and checking `paceShare` steps the
 canvas budget down in a pack.
 
-## Floats at the Blood Moon's numbers are wide (Blood Moon round 1)
-
-Late in set two a crit is eight digits ("40762523!", about 220 room
-pixels at the crit's size). Round 1 (room T2) keeps the enemy's column off
-a pack's plates by ending it at the front plate's right edge and growing it
-toward the climber, whose own numbers step aside in a pack; with eight
-digits the two columns can still touch while both rise. Showing hits over
-a million to three figures (as the plates do) would answer it; it changes
-what every float says, so it is left for the owner.
-
 ## After playtest round 2's balance stream: what moved and what is left
 
 2026-12-11, `npm run balance` (12 seeds) against the report before the

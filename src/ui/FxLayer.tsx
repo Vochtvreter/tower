@@ -242,9 +242,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', floatPlace(run));
 }
 
-/** What the floats need to know of the room around the enemy: a pack behind it, and the phone's larger plates. */
+/** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
 function floatPlace(run: Run): FloatPlace {
-  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait };
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers };
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };

@@ -270,6 +270,16 @@ export function SettingsWindow() {
           ]}
         />
         <Choice
+          id="numbers"
+          title="Damage numbers"
+          hint="The numbers that rise over the enemy as it is hit: every hit, its critical hits only, or none. Words, gold and your own numbers still show."
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'crits', label: 'Crits only' },
+            { value: 'off', label: 'Off' },
+          ]}
+        />
+        <Choice
           id="faceoff"
           title="Final boss face-off"
           hint="The scene before an attempt on the final boss: in full every time, in full the first time and only its last frame after, or never."
