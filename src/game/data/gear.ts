@@ -217,7 +217,7 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   // `BAND_GROWTH_MIN`), and her Needle band is smaller for her bigger soft lines and ranks.
   knight: [2.73, 3.5, 2.66, 2.5, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
   spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
-  hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.3, 3.3, 3.3, 3.3, 3.3],
+  hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from

@@ -92,7 +92,7 @@ const SKILL_NUMBERS = {
   /** Hallowed Bolt: every third shot is blessed for this much power, and this much more again against the moon-touched and the tainted. */
   hallowed: 1.9,
   hallowedRank: 0.3,
-  hallowedHoly: 0.5,
+  hallowedHoly: 0.15,
   /** Last Rites: a blessed bolt fells an enemy below this share of its health (a boss or the final boss takes `ritesBoss` times the bolt instead). */
   ritesBelow: 0.15,
   ritesBoss: 2,
@@ -120,7 +120,7 @@ const SKILL_NUMBERS = {
   beadsBelow: 0.4,
   /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the moon-touched and the tainted. */
   tithe: 0.025,
-  titheHoly: 0.07,
+  titheHoly: 0.03,
   /**
    * Under the Blood Moon, where monsters come in packs (docs/specs/blood-moon.md, B9): the share of a move's hit that
    * also lands on the pack behind the one in front. Cleave sweeps them all, Ember Glyph's ring burns them all, Meteor
@@ -130,8 +130,8 @@ const SKILL_NUMBERS = {
   emberReach: 0.5,
   meteorReach: 0.5,
   stormReach: 0.6,
-  /** Hallowed Bolt pierces: this share of the blessed bolt also strikes every one of the pack behind (the design page's 60%). */
-  hallowedReach: 0.6,
+  /** Hallowed Bolt pierces: this share of the blessed bolt also strikes every one of the pack behind (the design page had 60%: with every blood monster unholy, he cleared set two in two thirds of the others' time). */
+  hallowedReach: 0.3,
 };
 
 /**

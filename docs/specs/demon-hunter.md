@@ -29,8 +29,8 @@ with ranks and alterations. This spec says how he fits the game as it is now.
   - **Hallowed Bolt** (every third shot): a blessed bolt for more damage, more
     again against the moon-touched and the tainted (`unholy`), and it sears,
     holding off the Beacon's mending as Ember Glyph does; under the Blood
-    Moon it pierces the pack behind for 60% (`hallowedReach`, the page's
-    figure). *Last Rites*: an
+    Moon it pierces the pack behind for 30% (`hallowedReach`; the page had
+    60%). *Last Rites*: an
     ordinary enemy under a share of its health is killed outright; a boss
     takes double instead.
   - **Pinning Bolt** (timer): damage and a slow. *Flash of the Cross*: a stun
@@ -66,3 +66,13 @@ with ranks and alterations. This spec says how he fits the game as it is now.
 - 2026-12-12: built H1 to H6 in one step (the class, skills, art, sounds,
   bot, unlock). Paced with the tuning suite on 8 seeds and `npm run balance`
   (figures below).
+- 2026-12-12: merged with the Pentagram and packs. `npm run balance`
+  (12 seeds): no failures; the first five towers take him 120 / 197 / 310 /
+  487 / 801 game minutes, 31.9 hours in all (Knight 35.1, Spellwright
+  31.6); the 1.25x parity warnings are gone after his Fangs band went to
+  3.4 and his Needle band to 2.85. Set two (`scripts/blood.cjs`, seed 1)
+  first took him 21.2 hours against the Knight's 36.0: every blood monster
+  is unholy, so his holy bonus counted on every blow. With the bonus at
+  15% (was 50%), Blood Tithe's at 3% (was 7%), the pierce at 30% and his
+  bands VI to X at 3.0, he takes 12.8 / 7.3 / 2.2 / 2.5 / 9.7 = 34.5
+  hours. One seed: check on more once the moon moves are in.
