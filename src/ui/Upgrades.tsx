@@ -41,7 +41,7 @@ import {
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, ui, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
@@ -565,7 +565,8 @@ function learnTwice(id: string) {
     if (!u) return;
     if (armed(id)) {
       u.arm = null;
-      learn(game, id);
+      // Said out loud, so an alteration learned on the wrong skill's page is not found two visits later (round 5).
+      if (!learn(game, id)) toast(`Learned ${SKILLS[id].name}`);
     } else u.arm = { id, at: Date.now() };
   });
 }
@@ -718,7 +719,8 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                       onClick={() => learnTwice(a.id)}
                       {...tipProps(`Learn ${a.name}`, have ? 'Learned: in use from now on.' : why ?? (armed(a.id) ? `Press again to learn it for good: ${skillText(c, a.id, stats, heft)} It cannot be undone.` : `Costs ${a.cost} of your ${pointsOf(points, word)}. It stays learned: the first press asks, the second learns it.`))}
                     >
-                      {have ? 'Learned' : armed(a.id) ? 'For good? Learn' : `Learn · ${a.cost} pts`}
+                      {/* The armed button names what it learns (round 5: "For good? Learn" was pressed on the wrong page). */}
+                      {have ? 'Learned' : armed(a.id) ? `Learn ${a.name}?` : `Learn · ${a.cost} pts`}
                     </button>
                   </span>
                   {/* In full: the card has the room, and "…" read as cut off (playtest round 3). */}
