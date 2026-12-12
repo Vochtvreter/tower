@@ -9,7 +9,7 @@ import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
 import type { WeighKind } from '../game/sim';
-import type { BoonId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
+import type { BoonId, ClassId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { readSettings } from '../settings';
 import type { Settings, View } from '../settings';
@@ -253,6 +253,10 @@ export const ui = {
   /** Which set of towers the Towers screen shows once the Blood Moon has risen (1 the first five, 2 the blood towers); null for the one the climber stands in. */
   towersSet: null as number | null,
   confirmTravel: null as string | null,
+  /** A class picked on the class select mid-climb: the first press asks, as travelling does (the climb would end). */
+  confirmClass: null as ClassId | null,
+  /** Each climber's last speed this session (the speed is the player's and one per save; a running warp keeps its own). */
+  speeds: {} as Partial<Record<ClassId, number>>,
   /** Which control asked (`travel`'s `from`), so only that one shows the question when several lead to one tower. */
   confirmFrom: null as string | null,
   /** The climber's level when the current (or last) climb set off, and what the usage data notes of that moment (store/usage.ts). */

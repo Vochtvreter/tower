@@ -64,6 +64,7 @@ export function go(screen: Screen) {
     if (screen === 'class') seeClasses(game.save);
     ui.confirmTravel = null;
     ui.confirmFrom = null;
+    ui.confirmClass = null;
     ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
@@ -71,15 +72,31 @@ export function go(screen: Screen) {
   });
 }
 
+/**
+ * Climb as another class. Mid-climb the first press only asks (`ui.confirmClass`), since the climb ends there, as
+ * travelling does (playtest Blood Moon round 2: it ended without asking). The climber left keeps its speed for this
+ * session, and the one picked gets its own back while its warp still runs.
+ */
 export function pickClass(classId: ClassId) {
   if (classProblem(game.save, classId)) return;
+  const other = game.save.classId !== classId;
+  if (other && climbing(game.run) && ui.confirmClass !== classId) {
+    act(() => {
+      ui.confirmClass = classId;
+    });
+    return;
+  }
   act(() => {
-    if (game.save.classId !== classId || !game.run) {
+    ui.confirmClass = null;
+    if (other || !game.run) {
+      if (game.save.classId) ui.speeds[game.save.classId] = game.save.speed;
       leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
       jumpCamera('tower');
+      const speed = ui.speeds[classId];
+      if (speed && !speedProblem(hero(game), speed)) game.save.speed = speed;
     }
     seeClasses(game.save);
     ui.upgrades = null;
