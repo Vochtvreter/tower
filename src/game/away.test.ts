@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT } from './data';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { PIECES } from './types';
 import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
@@ -176,6 +176,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(hero(g).towers[SET_ONE_ORDER[0]].cleared).toBe(true);
     expect(g.save.cleared[SET_ONE_ORDER[0]]).toContain('knight');
     expect(hero(g).newClear).toBe(SET_ONE_ORDER[0]);
+    // The climb underway counts it: its map flag moves, and its own clear will not be a second first (Blood Moon round 2, R11).
+    expect(g.run!.beatenBefore).toBe(TOWERS[SET_ONE_ORDER[0]].floors.length);
     // Cleared already, nothing new to say.
     expect(payAbsence(g, 0, h)!.cleared).toBeUndefined();
   });

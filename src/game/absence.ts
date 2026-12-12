@@ -9,7 +9,7 @@
 import { TOWERS } from './data';
 import type { Game } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { dropsOf, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -122,6 +122,9 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
       if (!(c.firsts ?? []).includes('cleared')) c.firsts = [...(c.firsts ?? []), 'cleared'];
     }
     if (news) pay.reached = hero(g).towers[towerId].best;
+    // The climb underway knows it too: the map's best flag stands where the header's best is, and a clear made away is
+    // never played again as a first clear (Blood Moon round 2, Ada: BEST at F4 under "Best: floor 8").
+    if (news && g.run?.towerId === towerId) g.run.beatenBefore = Math.max(g.run.beatenBefore, floorsBeaten(g, towerId));
   }
   if (earning <= 0) return pay;
   pay.xp = Math.round(sample.xp[0] * share);
