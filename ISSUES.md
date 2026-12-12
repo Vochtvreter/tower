@@ -9,13 +9,15 @@ climb's luck moves a result by about ±0.8 rooms.
 ## The blood towers do not grow longer tower by tower
 
 `node scripts/blood.cjs --seeds 3` (docs/specs/blood-moon.md, "Pacing"),
-with packs and moon moves: the Knight takes 42 to 45 game hours over the
-five blood towers and the Spellwright 33 to 37 (target 52.5, each tower
-longer than the one before: 3 / 4.5 / 7.5 / 15 / 22.5). Each tower takes 4
-to 12 hours, the Blood Fangs the longest for both, so the first towers are
-long and the last short. Next: set the towers' `hp`, `power` and `rise`
-so the shape rises, the first two shorter and the last two longer, and
-check the Knight's Blood Fangs (Brood in stacking venom was a wall once).
+with packs, moon moves and the Pentagram: the Knight takes 39 to 44 game
+hours over the five blood towers and the Spellwright 34 to 36 (target 52.5,
+each tower longer than the one before: 3 / 4.5 / 7.5 / 15 / 22.5). The
+Blood Spire is now the longest (the Knight 14 to 19 hours, the Spellwright
+8 to 12: the Pentagram's fifth more health lands before any stone is
+owned) and the Blood Needle among the shortest (3 to 7). Next: set the
+towers' `hp`, `power` and `rise` so the shape rises, the first two shorter
+and the last two longer, and check the Knight's Blood Fangs (Brood in
+stacking venom was a wall once).
 
 ## Moon moves have no moves of their own in the rigs
 

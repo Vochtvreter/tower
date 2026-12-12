@@ -12,9 +12,9 @@
  * game draws (docs/graphics-performance.md).
  */
 
-export type UsageKind = 'start' | 'view' | 'click' | 'tip' | 'climb' | 'final' | 'buy' | 'rift' | 'back' | 'end';
+export type UsageKind = 'start' | 'view' | 'click' | 'tip' | 'climb' | 'final' | 'buy' | 'rift' | 'pentagram' | 'back' | 'end';
 /** The kinds that say how the game plays (store/usage.ts), which `noteUsage` takes beside a click. */
-export type PlayKind = 'climb' | 'final' | 'buy' | 'rift' | 'back';
+export type PlayKind = 'climb' | 'final' | 'buy' | 'rift' | 'pentagram' | 'back';
 export type UsageData = Record<string, string | number | boolean>;
 
 export interface UsageEvent {

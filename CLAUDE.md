@@ -886,7 +886,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   monster needs one; `moveOf`). Only a blood tower draws luck for a pack
   or a move, so set one plays exactly as without them: keep it so.
   `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
-  the win, `--from` it).
+  the win, `--from` it). The win also gives the climber the Pentagram
+  (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
+  rule in `pentagram.ts`, which is the one owner of them (settling the
+  shards, `stonePowers`, drops live and away, dust, `repairPenta`,
+  `givePenta` at the win and for saves past it). Small stones are in
+  `heroStats` (the board's `rev` is an input); large stones act in
+  `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
+  move a climb's dice. The bot uses `botPenta`, never the UI.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted

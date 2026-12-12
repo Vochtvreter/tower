@@ -18,6 +18,7 @@ import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, newRift, riftSeed, unspentPoints, levelCap } from './character';
 import { bandStart, maxRank } from './gear';
 import { GOLD, trophyOf } from './rift';
+import { givePenta, repairPenta } from './pentagram';
 
 /**
  * The save format this code writes. Raise it (and `Save['version']`) with every migration.
@@ -343,7 +344,12 @@ export function migrateSave(raw: unknown): Save | null {
     shareOut(save.chars, save.climbs, save.classId, save);
     for (const key of ['gold', 'towerId', 'towers', 'hunt', 'firsts'] as const) delete save[key];
   }
-  for (const c of Object.values(save.chars)) repairProgress(c);
+  for (const c of Object.values(save.chars)) {
+    repairProgress(c);
+    // The Pentagram: mended, and given to a climber already under the Blood Moon (a save from before it was built).
+    repairPenta(c);
+    givePenta(c, save.seed);
+  }
   save.cleared = repairCleared(save.cleared, save.chars);
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
   // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
