@@ -59,6 +59,53 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'square', f: 980, to: 420, dur: 0.1, vol: 0.09 });
     v.tone({ wave: 'sine', f: 1960, to: 840, dur: 0.1, vol: 0.06 });
   },
+  shoot: (v) => {
+    // The crossbow: a dry snap of the string and the bolt's short hiss.
+    v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.2 });
+    v.tone({ wave: 'triangle', f: 520, to: 260, dur: 0.06, vol: 0.09 });
+    v.noise({ type: 'bandpass', f: 3200, to: 1800, q: 2, dur: 0.1, vol: 0.08, at: 0.02 });
+  },
+  hallowed: (v) => {
+    // The shot, and a bright bell as the blessing breaks on the enemy.
+    v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.2 });
+    v.tone({ wave: 'triangle', f: 520, to: 260, dur: 0.06, vol: 0.09 });
+    notes(v, [1319, 1976], 0.05, { wave: 'sine', dur: 0.35, vol: 0.07 }, 0.1);
+  },
+  pin: (v) => {
+    // A heavier snap and a thunk into the floor.
+    v.noise({ type: 'highpass', f: 2200, dur: 0.04, vol: 0.22 });
+    v.tone({ wave: 'square', f: 180, to: 70, dur: 0.1, vol: 0.12, at: 0.12 });
+    v.noise({ type: 'lowpass', f: 900, to: 200, dur: 0.1, vol: 0.18, at: 0.12 });
+  },
+  flash: (v) => {
+    // A rising shimmer and a burst of light.
+    v.tone({ wave: 'sine', f: 660, to: 1760, dur: 0.18, vol: 0.08 });
+    v.noise({ type: 'highpass', f: 5000, dur: 0.25, vol: 0.12, at: 0.15 });
+    notes(v, [1760, 2217, 2637], 0.04, { wave: 'triangle', dur: 0.3, vol: 0.05 }, 0.18);
+  },
+  ground: (v) => {
+    // A low hum rising into a chord.
+    v.tone({ wave: 'sine', f: 196, to: 262, dur: 0.6, vol: 0.12, attack: 0.1 });
+    notes(v, [523, 659, 784], 0.08, { wave: 'sine', dur: 0.5, vol: 0.06 }, 0.15);
+  },
+  volley: (v) => {
+    // Five snaps in a row.
+    for (const at of [0, 0.13, 0.26, 0.38, 0.51]) {
+      v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.16, at });
+      v.tone({ wave: 'triangle', f: 560, to: 280, dur: 0.05, vol: 0.06, at });
+    }
+  },
+  heartseeker: (v) => {
+    // The string creaking back, then one hard crack.
+    v.tone({ wave: 'sawtooth', f: 110, to: 180, dur: 0.4, vol: 0.04, attack: 0.1 });
+    v.noise({ type: 'highpass', f: 1800, dur: 0.05, vol: 0.3, at: 0.42 });
+    v.tone({ wave: 'square', f: 300, to: 80, dur: 0.18, vol: 0.12, at: 0.42 });
+  },
+  beads: (v) => {
+    // Beads clicking, and a soft rising prayer.
+    for (const at of [0, 0.06, 0.12, 0.18]) v.noise({ type: 'bandpass', f: 3500, q: 4, dur: 0.02, vol: 0.08, at });
+    notes(v, [392, 494, 587], 0.12, { wave: 'sine', dur: 0.35, vol: 0.08 }, 0.2);
+  },
   cleave: (v) => {
     v.noise({ type: 'bandpass', f: 2400, to: 300, q: 1, dur: 0.26, vol: 0.3 });
     v.tone({ wave: 'sawtooth', f: 330, to: 110, dur: 0.22, vol: 0.08, at: 0.05 });

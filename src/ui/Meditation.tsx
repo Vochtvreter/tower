@@ -54,6 +54,7 @@ import type { MeditationSort } from '../store';
 import { css } from './css';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
+import dhGhost from './meditation/dh-ghost.png';
 import { Sprite } from './Sprite';
 import { reachText } from './ForecastView';
 
@@ -84,6 +85,13 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
     hi: '#b8fff0',
     lo: '#2c8f85',
     ghost: swGhost,
+  },
+  hunter: {
+    accent: '#ff6a5a',
+    soft: 'rgba(255,106,90,.45)',
+    hi: '#ffe9a8',
+    lo: '#a01428',
+    ghost: dhGhost,
   },
 };
 

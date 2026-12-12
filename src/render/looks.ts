@@ -62,4 +62,11 @@ export const MOVE_LOOKS: Record<ActKind, MoveLook> = {
   warcry: {},
   meteor: { drains: true },
   tomb: { drains: true },
+  hallowed: { drains: true },
+  pin: { drains: true },
+  flash: {},
+  ground: {},
+  volley: { drains: true },
+  heartseeker: { drains: true },
+  beads: {},
 };

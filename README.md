@@ -6,7 +6,8 @@ you fall back to the gate, keep everything you earned, and climb again stronger.
 
 Five towers are playable, each 12 floors with a boss at the top and each
 opening when the one before it is cleared: The Crooked Spire, The Twin Fangs,
-The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes.
+The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes,
+and a third, the Demon Hunter, who joins once the Blood Moon has risen.
 
 ## Run it
 
@@ -38,6 +39,10 @@ you shop.
 
 - **Classes.** The **Knight** fights with sword and shield and leans on armor.
   The **Spellwright** casts from books: fragile, fast, hard-hitting.
+  The **Demon Hunter** shoots a hand crossbow and holds up a Holy Cross: the
+  quickest of the three, lightly armored, and his blessed bolts hurt the
+  moon-touched most. He joins when the Blood Moon rises (once any climber
+  has beaten the Unsealed) and starts at the first tower like the others.
   Each climber earns their own way up: gold, towers and gear are never shared.
   Each moves in their own way. The Knight stands planted, marches, chops and
   cuts with his sword and charges shield-first; the Spellwright hovers, glides,
@@ -110,6 +115,8 @@ you shop.
   - Knight: Cleave, Shield Bash, Iron Will, Second Wind, Bulwark.
   - Spellwright: Ember Glyph, Ward Page, Frost Script, Storm Canto, Meteor
     Verse.
+  - Demon Hunter: Hallowed Bolt (every third shot), Pinning Bolt, Hallowed
+    Ground, Volley, Prayer Beads.
 
   They grow with **skill points**, which come from **training** in the
   Upgrades window. A training costs experience and gold (the first 360 XP and 50
@@ -131,13 +138,20 @@ you shop.
     a ward); Glacial Tomb (Frost Script freezes solid instead of slowing);
     Siphon Verse (heal for a share of all damage dealt); Quickened Ink (after
     each star, the other spells come back sooner).
+  - Demon Hunter: Last Rites (a Hallowed Bolt kills an ordinary enemy low on
+    health outright, and hits a boss there twice as hard); Flash of the
+    Cross (Pinning Bolt stuns instead of slowing); Tumble (on Hallowed
+    Ground, some blows are dodged); Heartseeker (Volley becomes one great
+    bolt, a sure crit on an elite or a boss); Blood Tithe (every hit heals a
+    little, more against the moon-touched and the tainted).
 
   Nothing bought with skill points is taken back, and there is more to buy
   than the towers' training pays for, so the order is the build. The Upgrades button and the gate card say when there are skill
   points to spend or a training that can be paid for.
 - **Gear.** Every climber has three pieces for good: one weapon, one off hand
   and one armor (the Knight's Sword, Tower Shield and Plate; the
-  Spellwright's Grimoire, Ward Codex and Robe). Nothing is found and nothing is replaced: the pieces are raised
+  Spellwright's Grimoire, Ward Codex and Robe; the Demon Hunter's Hand
+  Crossbow, Holy Cross and Hunter's Coat). Nothing is found and nothing is replaced: the pieces are raised
   with what the monsters drop. Each piece has two or three **lines**, one stat
   each (the Knight's blade has Edge for power, Balance for speed and Point for
   crit), and a line goes up a **rank** at a time for a material and some
@@ -298,8 +312,9 @@ you shop.
     its own timer; a parried bite leaves none. Health, regen and Iron Will
     carry you.
   - **Drowned Beacon, the sea mends.** Enemies regain 5% of their health a
-    second unless seared by Ember Glyph, burning (Wildfire) or wounded
-    (Rend). A Knight without Rend or a Spellwright without Wildfire stalls.
+    second unless seared by Ember Glyph or a Hallowed Bolt, burning
+    (Wildfire) or wounded (Rend). A Knight without Rend or a Spellwright
+    without Wildfire stalls.
   - **Hanging Ziggurat, the Weighing.** The stat with the most points counts
     25% more, every stat with the fewest 25% less; an even split is left as
     it is. The Character page marks what the scales do. Which lean works differs

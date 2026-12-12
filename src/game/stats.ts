@@ -191,6 +191,11 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
     case 'frost': parts.push(step('frost', pct, 'power')); break;
     case 'storm': parts.push(step('storm', pct, 'power')); break;
     case 'meteor': parts.push(step('meteor', pct, 'power')); break;
+    case 'hallowed': parts.push(step('hallowed', pct, 'power')); break;
+    case 'pin': parts.push(step('pinTime', sec, 'slow')); break;
+    case 'ground': parts.push(step('ground', pct, 'less damage taken')); break;
+    case 'volley': parts.push(step('volley', pct, 'power a bolt')); break;
+    case 'beads': parts.push(step('beads', pct, 'of your health healed')); break;
   }
   if (skill.cooldownRank) {
     const now = sec(skillCooldown(stats, skillId, rank));
@@ -259,6 +264,26 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
       return `Every ${cd}: call down a falling star for ${pct(at('meteor'))} power.`;
     case 'quicken':
       return `After each star falls, your other spells come back ${pct(n.quicken)} sooner for ${sec(n.quickenTime)}.`;
+    case 'hallowed':
+      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the moon-touched and the tainted. Its holy fire sears: the sea cannot mend the enemy for a while.`;
+    case 'lastrites':
+      return `A blessed bolt fells an enemy below ${pct(n.ritesBelow)} of its health outright. A boss below it takes ${n.ritesBoss} times the bolt instead.`;
+    case 'pin':
+      return `Every ${cd}: a bolt for ${pct(n.pin)} power pins the enemy, slowing it by ${pct(n.frostSlow)} for ${sec(at('pinTime'))}.`;
+    case 'flash':
+      return `Pinning Bolt flashes with the Cross: it stuns the enemy for ${sec(n.flashStun)} instead of slowing it. An enemy still stunned or just out of a stun is slowed as before.`;
+    case 'ground':
+      return `Every ${cd}: hallow the ground for ${sec(n.groundTime)}. While it lasts you take ${pct(at('ground'))} less from every blow.`;
+    case 'tumble':
+      return `On hallowed ground, ${pct(n.tumble)} of blows miss you entirely (not a long-enraged enemy's).`;
+    case 'volley':
+      return `Every ${cd}: loose ${n.volleyBolts} bolts, each for ${pct(at('volley'))} power. Each can crit.`;
+    case 'heartseeker':
+      return `Volley looses one bolt instead, for ${pct(at('volley') * n.volleyBolts * n.heartseeker)} power: big enough to punch through armor, and a sure crit against elites and bosses.`;
+    case 'beads':
+      return `When below ${pct(n.beadsBelow)} health, heal ${pct(at('beads'))} of your health. Comes back after ${cd}.`;
+    case 'tithe':
+      return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the moon-touched and the tainted.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step } from './game/sim';
-import type { Game } from './game/types';
+import type { ClassId, Game } from './game/types';
 import { RECIPES } from './sound';
 import { soundSnap, soundsSince } from './soundEvents';
 import type { Sfx } from './soundEvents';
 
-function atGate(classId: 'knight' | 'spellwright', seed = 42): Game {
+function atGate(classId: ClassId, seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);

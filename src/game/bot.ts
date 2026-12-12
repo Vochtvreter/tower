@@ -70,6 +70,15 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
     // Speed up, armor given up: her spells come round fast enough to end fights before they turn.
     ziggurat: ['speed', 'power', 'health', 'speed', 'power', 'speed'],
   },
+  // Armor given up: he has little of it (checked with `scripts/tune.cjs leans`). Power first in the Spire, speed
+  // from the Fangs on, where his skills coming round sooner beat a bigger shot.
+  hunter: {
+    crooked: ['power', 'health', 'speed', 'power'],
+    fangs: ['speed', 'power', 'health', 'speed'],
+    beacon: ['speed', 'power', 'health', 'speed'],
+    ziggurat: ['speed', 'power', 'health', 'speed'],
+    needle: ['speed', 'power', 'health', 'speed'],
+  },
 };
 
 /** The first tower: what a tower not named in `ORDER` falls back to. */
@@ -118,6 +127,7 @@ function spreadOf(order: StatId[], total: number): Record<StatId, number> {
 export const BOT_SKILLS: Record<ClassId, SkillId[]> = {
   knight: ['rend', 'cleave', 'secondwind', 'bulwark', 'bash', 'warcry', 'ironwill', 'cleave', 'secondwind', 'riposte', 'bulwark', 'cleave', 'executioner'],
   spellwright: ['siphon', 'ember', 'tomb', 'meteor', 'lifebind', 'storm', 'wildfire', 'ember', 'meteor', 'quicken'],
+  hunter: ['tithe', 'hallowed', 'volley', 'flash', 'beads', 'hallowed', 'tumble', 'volley', 'ground', 'heartseeker', 'lastrites'],
 };
 
 /**

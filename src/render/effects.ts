@@ -39,6 +39,9 @@ const AT = {
   guard: [350, 520] as const,
   book: [319, 531] as const,
   head: [330, 482] as const,
+  /** The Demon Hunter's crossbow, where the bolt leaves it, and the Cross in his other hand. */
+  bow: [337, 511] as const,
+  cross: [229, 493] as const,
 };
 
 /**
@@ -94,6 +97,38 @@ function spellBolt(p: MoveFxParams): FxNode {
     onFoe(p.ey, [bit('burst', 88, { clip: fx(0.28, 'ease-out', [[0, { o: 0, s: 0.3, rot: 0 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.2, rot: 45 }]], 0.15) })]),
   ]);
 }
+
+/** A bolt from the hunter's crossbow to the enemy's middle, in `dur` seconds after `delay`: the bolt and a streak behind it. */
+function quarrel(p: MoveFxParams, opts: { dur?: number; delay?: number; size?: number; glow?: [string, number]; lift?: number; drop?: number; tint?: string } = {}): FxNode {
+  const dur = opts.dur ?? 0.12;
+  const delay = opts.delay ?? 0;
+  const size = opts.size ?? 54;
+  const dx = AT.enemy(p.ey)[0] - AT.bow[0];
+  const dy = AT.enemy(p.ey)[1] - AT.bow[1] + (opts.drop ?? 0);
+  const rot = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return at(...AT.bow, [
+    at(0, 0, [
+      { box: [-size * 1.6, -3, size * 1.6, 6], paint: { fill: streak(opts.tint ?? '#fff3d6', '#ffffff', 0.2) }, rest: { o: 0.7 } },
+      bit('quarrel', size, { glow: opts.glow }),
+    ], { rest: { rot } }),
+  ], {
+    clip: fx(dur, 'linear', [[0, { x: 0, y: opts.lift ?? 0, o: 1 }], [0.9, { o: 1 }], [1, { x: dx, y: dy, o: 0 }]], delay),
+  });
+}
+
+/** The hunter's plain shot: the bolt, and a small knock where it lands. */
+function hunterShot(p: MoveFxParams): FxNode {
+  return at(0, 0, [
+    quarrel(p, { drop: p.alt ? -14 : 8 }),
+    onFoe(p.ey, [{ box: [-34, -34, 68, 68], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.24, 'ease-out', POW, 0.1) }]),
+  ]);
+}
+
+/** Holy light breaking on the enemy: a cross of light and a gold ring. */
+const holyBurst = (delay: number, size = 120): FxNode[] => [
+  { box: [-size / 2, -size / 2, size, size], paint: { sprite: 'holy' }, glow: ['#ffe9a8', 10], clip: fx(0.45, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1, s: 1.1 }], [1, { o: 0, s: 1.35 }]], delay) },
+  { box: [-size / 2, -size / 2, size, size], paint: { ring: 5, color: '#ffc94a' }, clip: fx(0.45, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.15, { o: 0.9 }], [1, { o: 0, rot: 45, s: 1.3 }]], delay + 0.04) },
+];
 
 const ARC: Keys = [[0, { o: 0, sx: -0.7, sy: 0.7, rot: 70 }], [0.2, { o: 1 }], [0.55, { o: 1, sx: -1.15, sy: 1.15, rot: -10 }], [1, { o: 0, sx: -1.3, sy: 1.3, rot: -45 }]];
 const GASH = (m: number): Keys => [[0, { o: 0, sx: -0.5, sy: 0.5 * m, rot: 30 }], [0.3, { o: 1 }], [0.7, { o: 1, sx: -1, sy: m, rot: 0 }], [1, { o: 0, sx: -1.05, sy: 1.05 * m, rot: -6 }]];
@@ -161,6 +196,79 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
         box: [x, y, 40, 40] as [number, number, number, number],
         paint: { sprite: 'secondwind' },
         clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 24, s: 0.5 }], [0.2, { o: 1 }], [1, { o: 0, y: -110, s: 1 }]], d),
+      })),
+    ]),
+
+  /* ---- demon hunter ---- */
+  hallowed: (p) =>
+    at(0, 0, [
+      quarrel(p, { size: 64, glow: ['#ffe9a8', 8], tint: '#ffe9a8' }),
+      onFoe(p.ey, holyBurst(0.1)),
+    ]),
+  pin: (p) =>
+    at(0, 0, [
+      // aimed low, at the legs: the bolt goes in and holds
+      quarrel(p, { drop: 46 }),
+      onFoe(p.ey, [
+        at(0, 46, [bit('quarrel', 54, { rest: { rot: 24 }, clip: fx(0.9, 'ease-out', [[0, { o: 0 }], [0.05, { o: 1 }], [0.8, { o: 1 }], [1, { o: 0 }]], 0.12) })]),
+        { box: [-30, 16, 60, 60], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.3, 'ease-out', POW, 0.12) },
+      ]),
+    ]),
+  flash: (p) =>
+    at(0, 0, [
+      // the Cross flares in his hand and the light rolls out over the enemy
+      at(...AT.cross, [{ box: [-70, -70, 140, 140], paint: { sprite: 'holy' }, glow: ['#ffffff', 14], clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.25, { o: 1, s: 1.2 }], [1, { o: 0, s: 1.6 }]]) }]),
+      ...(p.still ? [] : [{ box: [-592, p.ey - 744, 900, 744] as [number, number, number, number], paint: { fill: '#fffbe8' }, clip: fx(0.32, 'ease-out', [[0, { o: 0 }], [0.2, { o: 0.12 }], [1, { o: 0 }]], 0.12) }]),
+      onFoe(p.ey, [
+        { box: [-70, -70, 140, 140], paint: { sprite: 'flash' }, glow: ['#ffe9a8', 10], clip: fx(0.45, 'ease-out', POW, 0.18) },
+        { box: [-60, -60, 120, 120], paint: { ring: 6, color: '#fffbe8' }, clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.15, { o: 0.9 }], [1, { o: 0, s: 1.7 }]], 0.2) },
+      ]),
+    ]),
+  ground: () =>
+    at(...AT.feet, [
+      // a gold rune burns into the floor under him, and light rises from it
+      at(0, 0, [{ box: [-115, -115, 230, 230], paint: { sprite: 'rune', ink: '#ffc94a' }, glow: ['#ffe9a8', 10], clip: fx(0.8, 'ease-out', [[0, { o: 0, s: 0.2, rot: -45 }], [0.25, { o: 1, s: 1.1, rot: 0 }], [0.7, { o: 1, s: 1, rot: 20 }], [1, { o: 0, s: 1.1, rot: 30 }]]) }], { rest: { sy: 0.3 } }),
+      ...[-60, -20, 24, 62].map((x, i) => ({
+        box: [x - 4, -150, 8, 150] as [number, number, number, number],
+        origin: [0.5, 1] as [number, number],
+        paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0)'], [0.5, 'rgba(255, 233, 168, 0.8)'], [1, 'rgba(255, 201, 74, 0)']] } as Grad },
+        clip: fx(0.6, 'ease-out', [[0, { o: 0, sy: 0.1 }], [0.3, { o: 1, sy: 1 }], [1, { o: 0, sy: 1.2, y: -20 }]], 0.12 + i * 0.06),
+      })),
+      bit('holy', 44, { box: [-22, -190, 44, 44], glow: ['#ffe9a8', 8], clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 40, s: 0.5 }], [0.3, { o: 1, y: 0, s: 1 }], [1, { o: 0, y: -40 }]], 0.2) }),
+    ]),
+  volley: (p) =>
+    at(0, 0, [
+      ...[0, 0.16, 0.32, 0.48, 0.64].map((d, i) => quarrel(p, { delay: d, drop: [-30, 14, -8, 30, -18][i] })),
+      ...[0.1, 0.26, 0.42, 0.58, 0.74].map((d, i) =>
+        onFoe(p.ey, [at([-16, 10, -4, 18, -10][i], [-30, 14, -8, 30, -18][i], [{ box: [-24, -24, 48, 48], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.22, 'ease-out', POW, d) }])]),
+      ),
+    ]),
+  heartseeker: (p) =>
+    at(0, 0, [
+      // a red glint as the string comes back, then the one bolt
+      at(...AT.bow, [{ box: [-14, -14, 28, 28], paint: { sprite: 'impact', ink: '#ff3446' }, clip: fx(0.45, 'ease-in', [[0, { o: 0, s: 0.3 }], [0.9, { o: 1, s: 1 }], [1, { o: 0, s: 1.2 }]]) }]),
+      quarrel(p, { delay: 0.45, dur: 0.1, size: 80, glow: ['#ff3446', 10], tint: '#ff8a7a' }),
+      onFoe(p.ey, [
+        { box: [-80, -80, 160, 160], paint: { sprite: 'impact', ink: '#ff3446' }, glow: ['#ff3446', 8], clip: fx(0.45, 'ease-out', POW, 0.55) },
+        {
+          box: [-3, -3, 6, 6],
+          paint: { squares: [[0, 0, '#ff5d6c'], [-60, -30, '#e5484d'], [54, -48, '#ff5d6c'], [-40, 40, '#e5484d'], [66, 24, '#ff5d6c']] },
+          clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.4 }]], 0.58),
+        },
+      ]),
+    ]),
+  beads: () =>
+    at(...AT.feet, [
+      // the beads circle him once, and the green light comes up
+      ...[0, -0.12, -0.24, -0.36, -0.48].map((d) =>
+        at(0, -84, [{ box: [-10, -10, 20, 20], paint: { sprite: 'bead' }, clip: fx(0.9, 'ease-out', [[0, { o: 0, s: 0.5 }], [0.2, { o: 1, s: 1 }], [0.8, { o: 1 }], [1, { o: 0 }]]) }], {
+          clip: loop(0.6, 'linear', [[0, { x: -80, y: 0 }], [0.25, { x: 0, y: 24 }], [0.5, { x: 80, y: 0 }], [0.75, { x: 0, y: -24 }], [1, { x: -80, y: 0 }]], { delay: d, scaled: true }),
+        }),
+      ),
+      ...[[-60, -70, 0.2], [-10, -110, 0.3], [40, -70, 0.4]].map(([x, y, d]) => ({
+        box: [x, y, 36, 36] as [number, number, number, number],
+        paint: { sprite: 'secondwind' },
+        clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 24, s: 0.5 }], [0.2, { o: 1 }], [1, { o: 0, y: -100, s: 1 }]], d),
       })),
     ]),
 
@@ -294,7 +402,7 @@ function siphon(p: MoveFxParams): FxNode {
 }
 
 /** Each class's plain attack. */
-const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt };
+const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt, hunter: hunterShot };
 
 /** The effect for one of the climber's moves, or null if it has none. */
 export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode | null {

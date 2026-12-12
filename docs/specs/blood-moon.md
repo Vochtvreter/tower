@@ -104,7 +104,7 @@ by the red moon, climbed by the same climber with everything it has.
 - **B16 (Later)** The Pentagram, its stones, dust and the demons' pacts,
   as the design page has them. Owner, 2026-12-10: the five pact demons are
   pieces of the Unsealed.
-- **B17 (Later)** The Demon Hunter (see Q2).
+- **B17 (Building)** The Demon Hunter: his own spec, `demon-hunter.md`.
 - **B18 (Later)** Moonlight in the rooms: the shaft through the window,
   its pool on the floor and the red rim on every figure standing in it.
 
@@ -165,10 +165,6 @@ Spellwright's short), which the towers' dials cannot even out alone
 - **Q1. Moonsworn.** The design page gave +50% experience and gold for
   good, to carry a climber reset to level 1. Nothing resets now.
   *Recommendation:* drop it.
-- **Q2. The Demon Hunter.** The page has a third climber who joins at the
-  Blood Moon; the owner's later word on set two names the towers and the
-  Pentagram only. *Recommendation:* keep him for a later step, after the
-  Pentagram.
 - **Q3. Gear in set two.** The page's stones were sized to carry a climber
   back from level 1 (a board "worth about a tier of gear"). Without a reset,
   gear goes on growing through bands VI to X (B10). *Recommendation:* that,
@@ -192,3 +188,6 @@ Spellwright's short), which the towers' dials cannot even out alone
   Towers screen's switch and the tunes. Paced with `scripts/blood.cjs`
   (see "Pacing" below). Next: the Pentagram (B16), then packs (B9), moon
   moves (B8), the Demon Hunter (B17) and moonlight (B18).
+- 2026-12-12: the Demon Hunter (B17) built, in its own spec
+  (`demon-hunter.md`). Owner, 2026-12-12: a fully working set two, so Q2's
+  "later" is now; he joins once any climber has beaten the Unsealed.

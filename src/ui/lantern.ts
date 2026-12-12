@@ -261,6 +261,71 @@ const CLIMBER_PARTS: Record<string, Part> = {
     palette: ROBE_RAMPS,
     rows: [...Array<string>(22).fill(''), ...tomeRows(2)],
   },
+  // The Demon Hunter, as the owner's Blood Moon page drew him: a wide hat, a long coat with a red scarf, a hand
+  // crossbow in the front hand and a Holy Cross held up in the other.
+  hunterBody: {
+    rim: WARM,
+    rows: [
+      '',
+      '..............kddk',
+      '.............kdmmdk',
+      '.............kdmmddk',
+      '.............RRRRRRk',
+      '..........kdddmmmmdddk',
+      '...........kkkkkkkkkk',
+      '.............KKKKKKk',
+      '.............KKKyKKy',
+      '.............rrrrrrd',
+      '............rrrrrRRd',
+      '..........dmmdrrRRdmmd',
+      '.........dmmmdmrRdmmmmd',
+      '.........dmdmmmmRdmmmmd',
+      '.........dmdmmmmmdmmmd',
+      '..........ddmmmmmdmmmd',
+      '..........dUUUoUUUUUd',
+      '..........dmmmmmmdmmd',
+      '..........dmmmmmmdmmmd',
+      '.........dmmmmmmmdmmmd',
+      '.........dmmmmmmmdmmmmd',
+      '........dmmRmmmmmdmmRmd',
+      '........dmRR.kdk.kdkRRmd',
+      '.......dmRR..kdk.kdk.RRmd',
+      '.......dRR...kdk.kdk..RRd',
+      '........R....kdk.kdk...R',
+      '.............kdk.kdk',
+      '.............kdk.kdk',
+      '.............uUu.uUu',
+      '.............uUu.uUu',
+      '.............uUuu.uUuu',
+      '............kkkkk.kkkkk',
+    ],
+  },
+  // The front arm, reaching to the crossbow.
+  hunterArm: {
+    rim: WARM,
+    rows: ['', '', '', '', '', '', '', '', '', '', '', '', '....................dmm', '....................dm', '.....................dll'],
+  },
+  // The Holy Cross, held up in the back hand: the one cold, white-gold light in a red room.
+  hunterCross: {
+    rim: null,
+    rows: ['', '', '', '', '', '', '......o', '......y', '......y', '....oyWyo', '......y', '......y', '......y', '.....lyllmd', '......o'],
+  },
+  // The hand crossbow: its stock (U, u), its limbs (l, L) and the string (c).
+  hunterBow: {
+    rim: null,
+    rows: [
+      '', '', '', '', '', '', '', '', '',
+      '............................l',
+      '...........................cl',
+      '..........................c.L',
+      '.........................c..l',
+      '......................UUUUUUUuL',
+      '.........................c..l',
+      '..........................c.L',
+      '...........................cl',
+      '............................l',
+    ],
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -370,6 +435,38 @@ const TOME: LookDef[] = [0, 1, 2, 3, 4].map((look) => ({
   patch: tomeRows(look).map((row, i): [number, number, string] => [0, 22 + i, row]),
 }));
 
+/** The hunter's coat (m, d) and scarf (r, R): worn leather, then waxed, studded, trimmed in gold, and the moon's own red. */
+const coat = (palette: Record<string, string>, patch: [number, number, string][] = []): LookDef => ({ palette, patch });
+const COAT_STUDS: [number, number, string][] = [[11, 12, 'L'], [11, 14, 'L'], [20, 12, 'L'], [20, 14, 'L'], [11, 19, 'L'], [20, 19, 'L']];
+const COAT_GOLD: [number, number, string][] = [...COAT_STUDS, [13, 5, 'oooooo'], [9, 21, 'o'], [21, 21, 'o']];
+const COAT: LookDef[] = [
+  coat({ m: '#5a4a3e', d: '#3a2e28', r: '#8a6a4a', R: '#5a4030' }),
+  coat({}),
+  coat({}, COAT_STUDS),
+  coat({ r: '#e8e2f4', R: '#a8a2c4' }, COAT_GOLD),
+  coat({ m: '#6a1a2a', d: '#3a0c16', r: '#ff3446', R: '#a01428' }, COAT_GOLD),
+];
+/** The coat's sleeve on the bow arm follows the coat. */
+const SLEEVE: LookDef[] = ([{ m: '#5a4a3e', d: '#3a2e28' }, {}, {}, {}, { m: '#6a1a2a', d: '#3a0c16' }] as Record<string, string>[]).map((palette) => ({ palette }));
+/** The crossbow's limbs are l and L, its stock U and u (row 13). */
+const limbs = (map: Record<string, string>) => (k: string) => map[k] ?? k;
+const BOW: LookDef[] = [
+  { recolor: limbs({ l: 'u', L: 'U', U: 'u', u: 'K' }) },
+  {},
+  { recolor: limbs({ l: 'L', L: 'W' }) },
+  { recolor: limbs({ l: 'o', L: 'y', U: 'o' }), patch: [[24, 13, 'y']] },
+  { recolor: limbs({ l: 'r', L: 'z', U: 'R' }), patch: [[24, 13, 'z']], glow: '#ff3446' },
+];
+/** The Cross: plain wood, gilt, haloed, a reliquary with a stone, and the sun's own white-gold. */
+const HALO: [number, number, string][] = [[5, 5, 'y.y'], [3, 7, 'y'], [9, 7, 'y'], [3, 11, 'y'], [9, 11, 'y']];
+const CROSS: LookDef[] = [
+  { recolor: (k) => ({ y: 'U', o: 'u', W: 'U' })[k] ?? k },
+  {},
+  { patch: HALO },
+  { patch: [...HALO, [6, 9, 'z']] },
+  { palette: { y: '#fffbe8', o: '#ffe9a8' }, patch: [...HALO, [6, 9, 'W'], [4, 6, 'o'], [8, 6, 'o']], glow: '#ffe9a8' },
+];
+
 /** Every part that wears a look: which piece's look it shows, and how each of the five looks it. */
 const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
   knightBody: { piece: 'armor', looks: PLATE },
@@ -380,12 +477,17 @@ const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
   spellwrightTome: { piece: 'weapon', looks: TOME },
   spellwrightBook: { piece: 'offhand', looks: CODEX },
   spellwrightSpark: { piece: 'offhand', looks: SPARK },
+  hunterBody: { piece: 'armor', looks: COAT },
+  hunterArm: { piece: 'armor', looks: SLEEVE },
+  hunterCross: { piece: 'offhand', looks: CROSS },
+  hunterBow: { piece: 'weapon', looks: BOW },
 };
 
 /** Each class's climber parts, back to front, as its rig draws them. */
 const CLIMBERS: Record<ClassId, string[]> = {
   knight: ['knightBody', 'knightArm', 'knightShield', 'knightSword'],
   spellwright: ['spellwrightBody', 'spellwrightTome', 'spellwrightBook', 'spellwrightSpark'],
+  hunter: ['hunterBody', 'hunterCross', 'hunterArm', 'hunterBow'],
 };
 
 /** How many looks a part has (the plain one and one for each of a piece's four). */
@@ -1412,6 +1514,7 @@ function build(): Record<string, LanternArt> {
   };
   const knight = climber('knight', CLIMBERS.knight);
   climber('spellwright', CLIMBERS.spellwright);
+  climber('hunter', CLIMBERS.hunter);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
   for (const name of Object.keys(PART_LOOKS)) for (let look = 0; look < LOOKS; look++) art[`${name}@${look}`] = toArt(CLIMBER_SIZE, lookGrid(name, look));
 

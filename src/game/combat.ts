@@ -56,13 +56,18 @@ function guardOf(c: Character, e: Enemy): number {
   return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
 }
 
-/** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). */
-export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null): number {
+/** Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted. */
+export function unholy(e: Enemy): boolean {
+  return !!(e.moon || e.tainted);
+}
+
+/** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
+export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null, sure = false): number {
   const e = run.enemy;
   if (!e) return 0;
   const c = hero(g);
   const n = skillNumbers();
-  const crit = rand(g) * 100 < stats.crit;
+  const crit = rand(g) * 100 < stats.crit || sure;
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
   const open = e.open > 0 ? 1 + n.rendOpen : 1;
   // The Hunt's perks count against the tainted, and only them (`NO_EDGE` changes nothing).
@@ -79,8 +84,24 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
+  // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(e) ? n.titheHoly : n.tithe))));
   if (e.hp <= 0) enemyDies(g, run);
   return dmg;
+}
+
+/** Last Rites: the enemy in front falls at once, to a blessed bolt. Returns what it had left. */
+export function lastRites(g: Game, run: Run): number {
+  const e = run.enemy;
+  if (!e) return 0;
+  const left = Math.max(1, Math.ceil(e.hp));
+  e.hp = 0;
+  run.enemyHurtSeq++;
+  pushFx(run, 'enemy', 'big', `${left}`);
+  pushFx(run, 'enemy', 'status', 'Last Rites');
+  pushLog(run, `Last Rites ${left} · ${e.name}`);
+  enemyDies(g, run);
+  return left;
 }
 
 /**
@@ -393,6 +414,11 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
     pushFx(run, 'hero', 'ward', 'Warded');
     return;
   }
+  // Tumble: on hallowed ground the hunter rolls clear of some blows.
+  if ((run.hallowed ?? 0) > 0 && uses(c, 'tumble') && !unstoppable && rand(g) < n.tumble) {
+    pushFx(run, 'hero', 'block', 'Dodged');
+    return;
+  }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
   let armor = stats.armor;
@@ -402,7 +428,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1));
   // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
   const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
-  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint);
+  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * ((run.hallowed ?? 0) > 0 ? 1 - ranked(stats.ranks, 'ground') : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
   const heft = e.heft ?? HIT_SIZE;
