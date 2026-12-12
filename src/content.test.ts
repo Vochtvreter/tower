@@ -31,7 +31,8 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
-import { droppersOf, dropsOf, maxRank, rankCost } from './game/sim';
+import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf } from './game/sim';
+import { moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
@@ -72,6 +73,18 @@ describe('every class', () => {
           if (look > 0) expect(drawn(looks), `${classId} ${piece} look ${look}`).not.toBe(drawn({ ...looks, [piece]: look - 1 }));
           expect(lanternLook(climberLook(classId, looks))?.layers.length, `${classId} portrait`).toBeGreaterThan(0);
         }
+      }
+    }
+  });
+
+  it('shows every tier past Ascended apart: the last look with the moon\'s touch, a step a tier (Blood Moon round 1)', () => {
+    for (const classId of CLASS_IDS) {
+      for (const piece of PIECES) {
+        const last = CLASSES[classId].pieces[piece].looks.length + 1;
+        const shown = (tier: number) => `${tierLook(classId, piece, tier)} ${moonTouch(moonTierOf(classId, piece, tier))}`;
+        expect(moonTierOf(classId, piece, last), `${classId} ${piece} Ascended`).toBe(0);
+        // (Ascended itself wears the last look as it is: it says what it gives instead)
+        for (let tier = 1; tier <= tiersOf(); tier++) if (tier !== last) expect(shown(tier), `${classId} ${piece} tier ${tier}`).not.toBe(shown(tier - 1));
       }
     }
   });

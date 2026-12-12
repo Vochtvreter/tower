@@ -5,7 +5,8 @@
 
 import { AwayNotice } from './AwayNotice';
 import { CLASSES, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
-import { hero, hitHere, levelCap, lookOf, weighedStats } from '../game/sim';
+import { hero, hitHere, levelCap, lookOf, moonTiers, weighedStats } from '../game/sim';
+import { moonTouch } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -58,7 +59,7 @@ function HeroId() {
   return (
     <div class="hero-row">
       <div class="portrait">
-        <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} />
+        <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} style={moonTiers(c) ? { filter: moonTouch(moonTiers(c)) } : undefined} />
       </div>
       <div class="hero-id">
         <div class="row-between">

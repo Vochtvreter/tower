@@ -246,6 +246,19 @@ export function tierLook(classId: ClassId, piece: Piece, tier: number): number {
   return Math.max(0, Math.min(looksOf(classId, piece), tier));
 }
 
+/**
+ * How far past Ascended a tier is: 1 for the Blood Moon's first tier (Moonlit) to 5 (Moonsworn), 0 before. Those
+ * tiers wear the last look with the moon's touch, growing a step a tier (Blood Moon round 1: they looked like Ascended).
+ */
+export function moonTierOf(classId: ClassId, piece: Piece, tier: number): number {
+  return Math.max(0, tier - looksOf(classId, piece) - 1);
+}
+
+/** The furthest past Ascended any of a climber's pieces is (`moonTierOf`). */
+export function moonTiers(c: Pick<Character, 'classId' | 'tiers'>): number {
+  return Math.max(...PIECES.map((p) => moonTierOf(c.classId, p, tierOf(c, p))));
+}
+
 /** The look a piece is at: its tier's (0 for plain). */
 export function lookOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): number {
   return tierLook(c.classId, piece, tierOf(c, piece));
