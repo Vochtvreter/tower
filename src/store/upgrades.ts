@@ -81,6 +81,8 @@ export function closeUpgrades() {
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
     ui.upgrades = null;
     ui.tip = null;
+    // what the window said goes with it, rather than hang over the room (Blood Moon round 2, Carl)
+    if (ui.toast?.upg) ui.toast = null;
   });
 }
 

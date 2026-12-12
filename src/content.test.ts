@@ -32,7 +32,7 @@ import {
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
 import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf } from './game/sim';
-import { moonTouch } from './ui/gearArt';
+import { moonMark, moonRim, moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
@@ -87,6 +87,14 @@ describe('every class', () => {
         for (let tier = 1; tier <= tiersOf(); tier++) if (tier !== last) expect(shown(tier), `${classId} ${piece} tier ${tier}`).not.toBe(shown(tier - 1));
       }
     }
+  });
+
+  it('gives each moon tier a rim of its own, far apart in colour (Blood Moon round 2, R4)', () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const rims = [1, 2, 3, 4, 5].map((n) => rgb(moonRim(n)));
+    for (let a = 0; a < rims.length; a++)
+      for (let b = a + 1; b < rims.length; b++) expect(Math.hypot(...rims[a].map((v, i) => v - rims[b][i])), `tiers ${a + 1} and ${b + 1}`).toBeGreaterThan(90);
+    expect(new Set([1, 2, 3, 4, 5].map(moonMark)).size).toBe(5);
   });
 });
 

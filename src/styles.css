@@ -480,7 +480,11 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .upg-look { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 3px; background: var(--night); border: 2px solid #262248; color: var(--muted); cursor: pointer; }
 .upg-look:hover { border-color: var(--line); }
-.upg-lk { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.upg-lk { position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+/* A moon tier's mark, I to V, in the corner of its look (Blood Moon round 2, R4) */
+.moon-mark { position: absolute; right: -2px; top: -2px; z-index: 1; display: flex; align-items: center; gap: 1px; padding: 0 2px; background: rgba(11, 10, 20, .8); color: #ffe1e5; font-family: var(--pix); font-size: 10px; line-height: 12px; box-shadow: 0 0 0 1px #8a1f33; }
+.upg-onepiece { position: relative; display: block; }
+.upg-onepiece > .moon-mark { right: -10px; top: -6px; font-size: 14px; line-height: 16px; }
 .upg-lknm { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upg-look em { font-style: normal; font-size: 12px; color: #6f6a93; }
 .upg-look.locked .upg-lknm { color: #6f6a93; }
@@ -883,6 +887,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
 .hero-wrap > .shadow { bottom: -12px; height: 9px; }
+/* The knight's raised sword reaches over his head, and the canvas draws over the plate: his plate stands higher
+   (Blood Moon round 2, Carl: the blade over his health number). */
+.hero-wrap.knight > .plate { bottom: calc(100% + 30px); }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
@@ -891,9 +898,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    which may run wider than its plate. In a pack each plate's name gives way before its number, and a member's status
    wraps. */
 .enemy-wrap.behind { z-index: 1; }
-.enemy-wrap.raised > .plate { margin-bottom: 30px; }
-.enemy-wrap.in-pack > .plate > .row-between { gap: 6px; }
+.enemy-wrap.raised > .plate { margin-bottom: 34px; }
 .enemy-wrap.in-pack > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* In a pack the health figure stands at the bar's right, inside it, and the name has the row (Blood Moon round 2, Ada). */
+.plate-hp { position: relative; }
+.plate-hp > .plate-text { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 9px; line-height: 1; color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
 .enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
@@ -1006,11 +1015,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .blood-moon .towers-body { background: linear-gradient(180deg, #170d18 0 14%, #22101e 14% 28%, #2e1424 28% 42%, #3c1a2c 42% 54%, #4a2032 54% 65%, #5a2638 65% 100%); }
 .blood-moon .tower-view, .blood-moon .tower-view[class] { background: linear-gradient(180deg, #170d18 0 18%, #22101e 18% 36%, #2e1424 36% 54%, #3c1a2c 54% 70%, #4a2032 70% 84%, #5a2638 84% 100%); }
 /* The closing word on the Towers screen once the game is finished (TowerSelect.tsx). */
-.t-sets { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 2; }
+.t-sets { position: absolute; left: 64px; top: 98px; display: flex; gap: 8px; z-index: 2; }
 .t-sets .btn.on { box-shadow: inset 0 0 0 2px var(--amber); }
 .t-sets .btn.blood { color: #ff9a8a; }
-/* Beside the summit's card the switch stands under the title, or the card covers it (Blood Moon round 1: Ada, Nico, Mia). */
-.viewport:not(.portrait) .towers-inner:has(.final-card) .t-sets { left: 64px; top: 98px; transform: none; }
+/* The switch stands under the title in both sets: beside the summit's card it must (Blood Moon round 1), and moving
+   between the sets it jumped (round 2: Ada, Mia). */
 .hills.wide { left: -1280px; right: -1280px; height: 120px; bottom: auto; top: 424px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='120' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23342c5a' transform='translate(0 -4)' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3Cpolygon fill='%231c1740' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3C/svg%3E"); }
 .towers-ground { position: absolute; left: 0; right: 0; top: calc(50% + 172px); bottom: 0; background: var(--ink); border-top: 4px solid #24402f; }
 .t-row { position: absolute; left: 32px; top: 100px; width: 1216px; height: 444px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: end; justify-items: center; }
@@ -1055,6 +1064,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .tower-view::before { content: ''; position: absolute; left: 0; top: 250px; width: 150px; height: 8px; background: #c2bedb; opacity: .1; pointer-events: none; box-shadow: 34px -8px 0 0 #c2bedb, 420px 90px 0 0 #c2bedb, 470px 82px 0 0 #c2bedb; animation: drift 300s linear -110s infinite; }
 .vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(7, 6, 13, .5) 100%); }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
+/* once fallen, the enemy's plate means nothing and the banner stands over it (Blood Moon round 2, Max) */
+.tolls.dead .enemy-wrap > .plate { visibility: hidden; }
 .banner-text.fallen { top: 124px; left: 50%; right: auto; transform: translateX(-50%); padding: 12px 22px 14px; background: rgba(11, 10, 20, .78); color: var(--soft); font-size: 30px; text-shadow: 3px 3px 0 var(--ink); white-space: nowrap; animation: none; }
 /* in a boss's hall the boss's plate stands where the banner would: the banner goes under it */
 .type-boss .banner-text.fallen { top: 214px; }
@@ -1671,6 +1682,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
 /* A partial stain, so the five keep their own colours under the red (Blood Moon round 1, Ada: five salmon bricks). */
 .t-shape.moonlit { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85); }
+/* The Fangs and the Beacon were cream-tan twins under one stain (Blood Moon round 2, Ada): the Fangs keep a dark green
+   cast, the Beacon stays pale over its sea. */
+.t-shape.theme-fangs.moonlit { filter: sepia(.3) hue-rotate(-30deg) saturate(1.3) brightness(.62); }
+.t-shape.theme-beacon.moonlit { filter: sepia(.5) hue-rotate(-28deg) saturate(1.5) brightness(1); }
 
 /* tower rules: the tag under the floor plate, the line on the gate card, the Weighing in Upgrades */
 .rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
@@ -1859,6 +1874,10 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 /* The front plate drawn larger is wider than a pack's gap: the raised one's health stands over all of it. */
 .portrait .enemy-wrap.raised > .plate { margin-bottom: 66px; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
+/* The front one's status wraps under its own plate, clear of the climber's larger plate beside it (Blood Moon round 2, Pia: "TUNNED"). */
+.portrait .enemy-wrap > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
+/* A quarter-width tile: its change drops to a line of its own rather than be cut ("▲0.!", Pia). */
+.portrait .pc-tile span { flex-wrap: wrap; row-gap: 0; }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }
 .portrait .room-plate { height: 58px; }
@@ -1927,6 +1946,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
 .portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
 .portrait .upg-btn.upg-med { flex: none; margin: 6px 8px 0 0; }
+/* mid-climb its words are longer: they wrap beside the forecast rather than take a row of their own (Blood Moon round 2, Pia: the header grew to 37%) */
+.portrait .upg-btn.upg-med[aria-pressed] { flex: 0 1 34%; min-height: 54px; white-space: normal; line-height: 1.25; }
 .portrait .upg-main { padding: 10px 8px 28px; overflow: hidden auto; overflow-x: clip; }
 .portrait .upg-main > * { height: auto; }
 /* Buttons a thumb presses: 54 design pixels, 44 CSS pixels on a 360 wide phone. */
@@ -2047,6 +2068,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .gate-news:has(.clear-news) > .gate-news-title, .portrait .gate-news:has(.clear-news) > .feed-line:not(.gate-news-more) { display: none; }
 /* Toasts over the room, across the screen; tips are as wide as the screen (common.tsx, Tooltip). */
 .portrait .toast { left: 12px; right: 12px; top: 110px; max-width: none; font-size: 19px; }
+/* over the Upgrades window the tab row is at that height: the toast goes to the foot (Blood Moon round 2, Pia) */
+.portrait .toast.on-upg:not(.big) { top: auto; bottom: 24px; }
 .portrait .toast.big { top: 30%; padding: 14px 16px; font-size: 16px; }
 .portrait .tip-body { font-size: 20px; line-height: 1.1; }
 /* Settings and notices: the width of the screen, each setting's choices under its name. */

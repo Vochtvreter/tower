@@ -6,7 +6,7 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, moonTiers, uses } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
-import { TOWERS } from '../game/data';
+import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -27,6 +27,7 @@ import type { Scene } from '../render/scene';
 import { aimAt, AUTHORED, enemySizeOf, foePlace, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
+import { moonRim } from './gearArt';
 
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
@@ -88,6 +89,8 @@ interface FxState {
   lastAct: number;
   lastFloat: number;
   foeKey: string;
+  /** The enemy in front when last seen. */
+  front: Enemy | null;
   /** The blows already seen of each of a pack's members behind the one in front, by its number. */
   packSwings: Map<number, number>;
   aim: number;
@@ -166,7 +169,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
   // in the Blood Moon's light, and wherever it goes once its gear is past Ascended (the moon's tiers)
-  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTiers(c) > 0;
+  const moonTier = moonTiers(c);
+  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTier > 0;
+  // each moon tier its own rim, baked like the red one (Blood Moon round 2, R4)
+  l.moonRim = moonTier > 0 ? moonRim(moonTier) : undefined;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
@@ -236,15 +242,22 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       const slot = foes.findIndex((x) => x.uid !== undefined && x.uid === by.uid);
       const who = slot >= 0 ? foes[slot] : run.dying ? { type: by.type, elite: run.dying.elite, boss: run.dying.boss } : (run.enemy ?? { type: by.type });
       const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0));
-      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed }), now, speed));
+      // one behind the one in front has its move named over it: the front one's floats as a word (floats.ts)
+      const name = slot > 0 && !by.landed ? (MOON_MOVES as Partial<Record<string, { name: string }>>)[by.type]?.name : undefined;
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name }), now, speed));
     }
   }
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', floatPlace(run));
+  // a new one in front (the next, or one of a pack stepping up): the gold of the kills before it goes, and stays off it
+  if (run.enemy !== s.front) {
+    s.front = run.enemy;
+    fadeFloats(s.floats, now, 'loot');
+  }
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying });
 }
 
-/** What the floats need to know of the room around the enemy: a pack behind it, and the phone's larger plates. */
+/** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
 function floatPlace(run: Run): FloatPlace {
-  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait };
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers };
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
@@ -273,6 +286,7 @@ export function FxLayer() {
     lastAct: 0,
     lastFloat: 0,
     foeKey: '',
+    front: null,
     packSwings: new Map(),
     aim: 222,
     wardAt: null,
