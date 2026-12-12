@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER } from './data';
-import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT } from './data';
+import { PIECES } from './types';
+import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 
@@ -221,6 +222,40 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(total).toBeGreaterThan(live * 0.5);
     expect(total).toBeLessThan(live * 2);
     expect(payAbsence(hunter(false), 0, h)!.trophies).toEqual({});
+  });
+
+  it('finds stones and soul away in a blood tower about as an open tab does, also where no monster carries a rare', () => {
+    // Playtest Blood Moon round 1: closed-tab stretches in the Blood Spire's first floors (slime, bat, bones) found
+    // no stone and no soul at all, as only kills of monsters with a rare were counted.
+    const moon = () => {
+      const g = fresh('knight', 21);
+      for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
+      noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+      // About as strong as a climber at the Blood Spire's door: its climbs end on the first two floors.
+      hero(g).level = 60;
+      hero(g).points = { health: 20, armor: 10, power: 10, speed: 5, wisdom: 0, luck: 0 };
+      for (const l of GEAR_LINES.knight) hero(g).ranks[l.id] = 45;
+      for (const piece of PIECES) hero(g).tiers[piece] = 5;
+      enterTower(g, SET_TWO_ORDER[0]);
+      g.save.runCount = 1;
+      return g;
+    };
+    const closed = moon();
+    const soulBefore = hero(closed).penta!.soul ?? 0;
+    const paid = payAbsence(closed, 0, h)!;
+    const soul = (hero(closed).penta!.soul ?? 0) - soulBefore;
+    const open = moon();
+    open.away = 1;
+    const p = hero(open).penta!;
+    const before = { next: p.next, soul: p.soul ?? 0 };
+    play(open, h);
+    const liveStones = p.next - before.next;
+    const liveSoul = (p.soul ?? 0) - before.soul;
+    expect(liveStones).toBeGreaterThan(5);
+    expect(paid.stones ?? 0).toBeGreaterThan(liveStones * 0.5);
+    expect(paid.stones ?? 0).toBeLessThan(liveStones * 2);
+    expect(soul).toBeGreaterThan(liveSoul * 0.5);
+    expect(soul).toBeLessThan(liveSoul * 2);
   });
 
   it('pays rares kill by kill with the pity counter running on (rareDraws)', () => {

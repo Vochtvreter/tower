@@ -143,16 +143,15 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
-  let killed = 0;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
-    killed += k;
     const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0, towerId);
     const m = dropsOf(towerId, type)[1];
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
-  // In a blood tower the kills find stones for the Pentagram, as live kills do.
-  const stones = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  // In a blood tower the kills find stones and soul for the Pentagram at the chances the sample's kills had (every
+  // kill, elites counted: playtest Blood Moon round 1 found none in the Blood Spire, whose first floors carry no rare).
+  const stones = stonesAway(c, towerId, whole(g, (sample.stones ?? 0) * share), Math.round((sample.soul ?? 0) * share), bossMat ? (pay.mats[bossMat] ?? 0) : 0);
   if (stones > 0) pay.stones = stones;
   return pay;
 }

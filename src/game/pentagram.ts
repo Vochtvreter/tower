@@ -395,7 +395,9 @@ export function gainSoul(g: Game, run: Run, boss: boolean) {
   const tier = stoneTierOf(run.towerId);
   if (!p || tier <= 0) return;
   const n = earn(g, Math.round(SOUL_PER_TIER * tier * (boss ? SOUL_BOSS : 1) * (1 + pactPowers(c).tithe)));
-  if (n > 0) p.soul = (p.soul ?? 0) + n;
+  if (n <= 0) return;
+  p.soul = (p.soul ?? 0) + n;
+  if (!boss) run.soul = (run.soul ?? 0) + n;
 }
 
 /** Tidebound counts a room won above half health, up to its cap. */
@@ -473,6 +475,7 @@ export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean): Sto
   const tier = stoneTierOf(run.towerId);
   if (!p || tier <= 0) return null;
   const chance = boss ? 1 : STONE_DROP * (elite ? STONE_ELITE : 1);
+  if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
   return findStone(p, tier);
@@ -493,23 +496,17 @@ function findStone(p: Penta, tier: number): Stone | null {
 }
 
 /**
- * Stones from time the game did not play (`payAbsence`): `kills` ordinary kills and `bosses` boss kills in a
- * tower, each at its chance on the Pentagram's own luck, as live kills would find them (elites are not told
- * apart). Returns how many were found.
+ * Stones and soul from time the game did not play (`payAbsence`): `found` stones and `soul` power from the
+ * ordinary kills (drawn from the chances the sample's kills had, elites and the Tithe counted, scaled to the stretch and the away
+ * rate), and a stone and the boss's soul for each of `bosses` boss kills. Returns how many stones were found.
  */
-export function stonesAway(c: Character, towerId: string, kills: number, bosses: number): number {
+export function stonesAway(c: Character, towerId: string, found: number, soul: number, bosses: number): number {
   const p = c.penta;
   const tier = stoneTierOf(towerId);
   if (!p || tier <= 0) return 0;
-  // Soul power comes with the kills, as live kills bring it (the away rate is already in `kills`).
-  p.soul = (p.soul ?? 0) + Math.round(SOUL_PER_TIER * tier * (kills + bosses * SOUL_BOSS) * (1 + pactPowers(c).tithe));
-  let found = 0;
-  for (let i = 0; i < kills + bosses; i++) {
-    if (i < kills && randOf(p) >= STONE_DROP) continue;
-    findStone(p, tier);
-    found++;
-  }
-  return found;
+  p.soul = (p.soul ?? 0) + soul + Math.round(SOUL_PER_TIER * tier * bosses * SOUL_BOSS * (1 + pactPowers(c).tithe));
+  for (let i = 0; i < found + bosses; i++) findStone(p, tier);
+  return found + bosses;
 }
 
 /* ------------------------------------------------------------------ */
