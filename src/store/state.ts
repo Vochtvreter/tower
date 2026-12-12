@@ -8,7 +8,7 @@
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
-import type { WeighKind } from '../game/sim';
+import type { Upgrade, WeighKind } from '../game/sim';
 import type { BoonId, ClassId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { readSettings } from '../settings';
@@ -77,6 +77,9 @@ export interface UpgradesView {
   riftFed: string[];
   /** The last levels bought here, which the Character page's figure marks (`n` counts them, to restart the pop). */
   leveled: { n: number; to: number; count: number } | null;
+  /** What meditation's Show opened the window on, marked on its page until something is bought or the page changes
+   * (`key`: the climber's forecast key then). */
+  mark?: { up: Upgrade; page: UpgradesPage; key: string } | null;
   /** An alteration whose Learn was pressed once (it cannot be undone, so it takes a second press: R2 ux T16b), and when. */
   arm: { id: string; at: number } | null;
 }

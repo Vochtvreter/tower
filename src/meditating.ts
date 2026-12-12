@@ -7,7 +7,7 @@
 
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
-import { FORECAST_BATCH, merge, summarize } from './game/forecast';
+import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
@@ -970,6 +970,9 @@ export function showUpgrade(up: Upgrade): void {
       if (home.skill) u.skill = home.skill;
       if (home.piece) u.gear = home.piece;
       if (home.perk) u.perk = home.perk;
+      // Marked on its page (`PathMark`) until something is bought or the page changes (playtest Blood Moon round 2:
+      // Show opened the Plate page and nothing on it said which line).
+      u.mark = { up, page: u.page, key: buildKey(hero(game), game.run?.towerId ?? hero(game).towerId) };
     });
   });
 }
