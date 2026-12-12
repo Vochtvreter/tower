@@ -786,7 +786,8 @@ function SkillsPage({ u }: { u: UpgradesView }) {
         <div class="upg-two">
           <div class="upg-well">
             <span class="upg-lbl soft">Now · rank {rank}</span>
-            <SkillWords cls="fs18 upg-clamp3" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} />
+            {/* In full, scrolling past six lines: one sentence and "…" left the box half empty (playtest Blood Moon round 2). */}
+            <SkillWords cls="fs18 upg-now" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} full />
           </div>
           <div class="upg-well upg-next">
             <span class="upg-lbl">{rank >= SKILL_MAX_RANK ? `Rank ${SKILL_MAX_RANK} is the highest` : `Next · rank ${rank + 1}`}</span>

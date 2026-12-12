@@ -239,6 +239,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
 .bb-room.health i { background: #6fdc5c; }
 .bb-name.dim { opacity: 0.6; }
+.upg-now { display: block; max-height: 6.6em; overflow-y: auto; line-height: 1.1; }
 .upg-clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bb-reach .diff { flex: none; font-size: 11px; }
 .bb-rates { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; font-size: 17px; white-space: nowrap; }
