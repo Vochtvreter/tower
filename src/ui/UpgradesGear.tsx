@@ -6,13 +6,14 @@
 
 import { CLASSES, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, lineCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, lineCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, compact, fmt } from './common';
-import { figureStyle, fitScale, looksOf, moonMark, moonTouch, pieceStyle } from './gearArt';
+import { fitScale, looksOf, moonMark, moonTouch, pieceStyle } from './gearArt';
+import { ClimberArt } from './ClimberArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
@@ -297,13 +298,13 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
 }
 
 /** The climber as the gear pages show it: what an upgrade just bought lights up on it. */
-function GearFigure({ c, looks, k, label, u, piece, moon = 0 }: { c: Character; looks: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece; moon?: number }) {
+function GearFigure({ c, worn, k, label, u, piece }: { c: Character; worn: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece }) {
   // What was just bought shows on its own piece's page only (ux T14b).
   const last = u.lastBuy?.piece === piece ? u.lastBuy : null;
   return (
     <div class="upg-figwrap" style={{ width: `${104 * k}px`, height: `${124 * k}px` }}>
-      <i role="img" aria-label={label} class="upg-idle" style={{ ...figureStyle(c.classId, looks, k), filter: moonTouch(moon) || undefined }} />
-      {last && <i key={`f${last.n}`} aria-hidden="true" class="upg-idle upg-flash" style={figureStyle(c.classId, looks, k, last.piece)} />}
+      <ClimberArt classId={c.classId} worn={worn} k={k} label={label} />
+      {last && <ClimberArt key={`f${last.n}`} classId={c.classId} worn={worn} k={k} class="upg-flash" flash={last.piece} />}
       {last && (
         <span key={`p${last.n}`} class="upg-pop" role="status">
           {last.text}
@@ -319,7 +320,7 @@ function GearFigure({ c, looks, k, label, u, piece, moon = 0 }: { c: Character; 
 }
 
 const TABS = (c: Character): { id: GearTab; name: string; ready: number; icon: preact.JSX.Element }[] => [
-  ...PIECES.map((p) => ({ id: p as GearTab, name: pieceDef(c, p).name, ready: pieceUpgradesReady(game, p), icon: <i style={pieceStyle(c.classId, p, lookOf(c, p), fitScale(c.classId, p, 28, 28))} /> })),
+  ...PIECES.map((p) => ({ id: p as GearTab, name: pieceDef(c, p).name, ready: pieceUpgradesReady(game, p), icon: <i style={{ ...pieceStyle(c.classId, p, lookOf(c, p), fitScale(c.classId, p, 28, 28)), filter: moonTouch(moonTierOf(c.classId, p, tierOf(c, p))) || undefined }} /> })),
   { id: 'bag', name: 'Material bag', ready: 0, icon: <MatIcon mat="hide" size={28} /> },
 ];
 
@@ -376,8 +377,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
       </span>
     ) : null;
   };
-  const figureMoon = Math.max(...PIECES.map((p) => moonTierOf(c.classId, p, p === piece ? shown : tierOf(c, p))));
-  const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: art(shown) };
+  // the climber as it stands, with this piece at the tier shown
+  const worn = { ...looksOf((p) => wornOf(c, p)), [piece]: art(shown) + moonTierOf(c.classId, piece, shown) };
   const name = (i: number) => lookName(c.classId, piece, i);
   const costOf = (i: number) => tierCost(i);
   const showing = shown === prog.tier ? `Wearing ${name(shown)}` : shown < prog.tier ? `Earlier tier · ${name(shown)}` : `Preview · ${name(shown)} for ${costOf(shown).n} ${MAT_NAME[costOf(shown).mat]}`;
@@ -415,7 +416,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={{ ...pieceStyle(c.classId, piece, art(shown), big), filter: touch(shown) || undefined }} />
               {mark(shown)}
             </span>
-            <GearFigure c={c} looks={looks} k={2} u={u} piece={piece} moon={figureMoon} label={`${c.name} with the ${name(shown)} ${def.short}`} />
+            <GearFigure c={c} worn={worn} k={2} u={u} piece={piece} label={`${c.name} with the ${name(shown)} ${def.short}`} />
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">

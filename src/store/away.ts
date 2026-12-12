@@ -156,6 +156,14 @@ function show(seconds: number, gains: Gains, closed = false) {
 }
 
 
+/**
+ * Whether the player may be watching though they have not touched anything for a while: the tab has stayed shown
+ * and its window in front since they were last seen (the act's ending after a live clear, blood-moon.md B22).
+ */
+export function watching(): boolean {
+  return !left && !document.hidden && document.hasFocus();
+}
+
 /** Close the notice of what the time away brought. */
 export function closeAway() {
   if (!ui.away) return;

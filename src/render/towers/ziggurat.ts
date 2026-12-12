@@ -371,9 +371,10 @@ export const ZIGGURAT_FOE_FX: Record<string, (p: FoeFxParams) => FxNode[]> = {
     { box: [-3, -3, 6, 6], paint: { squares: FLECKS }, clip: fx(0.4, 'ease-out', GOO_BURST, 0.16) },
   ],
 
-  // the chain whips down across the climber and the weight lands in a puff of sand
+  // the chain whips down across the climber and the weight lands in a puff of sand; it swings from chest height, under
+  // the climber's plate (playtest round 3, Ada: the weight over the health number, "9..478")
   mummy: () => [
-    ...chainSweep(150, -70, 12, 16, 50, -28, 0.1, { box: [-16, -14, 26, 26], paint: { fill: '#8a6424', outline: [3, '#33241f'], shade: [5, GOLD] } }),
+    ...chainSweep(150, -50, 12, 16, 8, -22, 0.1, { box: [-16, -14, 26, 26], paint: { fill: '#8a6424', outline: [3, '#33241f'], shade: [5, GOLD] } }),
     { box: [-60, -60, 120, 120], paint: { sprite: 'impact', ink: SAND }, clip: fx(0.34, 'ease-out', IMPACT, 0.26) },
     { box: [-4, -4, 8, 8], paint: { squares: [[0, 0, SAND], [-42, -26, '#a3825c'], [30, -40, SAND], [-50, 14, '#86664a'], [44, 20, '#a3825c'], [-6, -58, SAND]] }, clip: fx(0.42, 'ease-out', GOO_BURST, 0.26) },
   ],

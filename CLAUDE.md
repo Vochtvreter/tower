@@ -553,7 +553,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the looks of the gear they show: each look is the part's rows recoloured
   and patched (`PART_LOOKS` in `lantern.ts`, drawn as `<part>@<look>`;
   `lookPart` picks it, the room passes the climber's looks to its rig, and
-  `climberLook` names the whole figure for the panel's portrait). A test
+  `climberLook` names the whole figure for the panel's portrait). What a
+  piece shows is one number, `wornOf` in `gear.ts` (its look, and past
+  Ascended the last look plus its moon tier); the room, the portraits, the
+  scenes and the Upgrades window's figure (`ClimberArt`) all draw from it,
+  a moon tier as the last look in its cast (`src/ui/moonCast.ts`, baked into
+  the pixel art and the same filter on the painted pieces). A test
   checks every piece changes the figure at every look. Draw them at whole
   multiples of the grid so pixels stay square: the climber is 96px in the
   room, an enemy 128, an elite 160 and a boss 240 (`enemySizeOf` in

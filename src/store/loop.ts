@@ -25,7 +25,7 @@ import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { checkTip, watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
-import { MAX_AWAY, startAwayWatch, watchAway } from './away';
+import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
 
 /** A climb on its way out of its tower's first clear (not an attempt on the final boss). */
 function firstClear(run: Run): boolean {
@@ -56,6 +56,12 @@ function titleFor(run: Run | null): string {
 
 /** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
 const PRESENT_SECONDS = 20;
+/**
+ * A player seen this recently, whose tab has stayed shown and in front since, may be watching a boss fight without
+ * touching anything: the act's ending plays for them as the victory banner ends, with no click to wake it (playtest
+ * round 3, Nico: it waited for the OK on the clear's card). A fight on the Eclipse runs two to four minutes.
+ */
+const WATCHING_SECONDS = 300;
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -95,7 +101,8 @@ function advance() {
   settleUnderway();
   const gapPaid = watchAway();
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
-  if (live() && (game.away ?? 0) < PRESENT_SECONDS && endingDue()) playEnding();
+  const away = game.away ?? 0;
+  if (live() && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;

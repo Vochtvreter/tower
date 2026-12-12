@@ -154,8 +154,11 @@ by the red moon, climbed by the same climber with everything it has.
   (`moonfall`); the shards' breaking is the glass's `shatter`.
 - **B22 (Must, built)** The act's ending (owner, round 2). When a climber
   has cleared the Blood Needle and the player is there to see it (any
-  input in the last `PRESENT_SECONDS`, the tab live, no window or notice
-  over the game, a live clear's victory banner played out), a short scene
+  input in the last `PRESENT_SECONDS`, or in the last `WATCHING_SECONDS`
+  with the tab shown and in front since, `watching` in `store/away.ts`, so
+  a player who watched the fight without touching anything sees it as the
+  victory banner ends; the tab live, no window or notice over the game, a
+  live clear's victory banner played out), a short scene
   plays once for that climber (`c.firsts` holds `ending`; `endingDue`,
   `playEnding` in `store/actions.ts`): on the Needle's broken tip the red
   drains from the moon like a phase until a thin red rim is left, the sky
@@ -534,3 +537,11 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   king's attendants, the Needle's halls with the Eclipse's health kept):
   39.4 to 46.6 hours on the nine saves at the win, every seed under 60;
   `blood.cjs` reports when the top floor was reached (see "Pacing").
+- 2026-12-12: playtest Blood Moon round 3 (room and looks stream). The
+  ending plays as a live clear's victory banner ends for a player watching
+  without input (B22, `WATCHING_SECONDS`), not at their next click on the
+  clear's card, and the climber breathes in its resting frame. The climber
+  wears its moon tiers piece by piece everywhere, the ending included
+  (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
+  moonlit colours of their own on the Towers screen; a pack of four stands
+  inside the room (`packGap`).

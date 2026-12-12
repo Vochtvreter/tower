@@ -6,7 +6,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { DEMONS, SUMMIT, TOWER_ORDER } from '../game/data';
-import { answered, hero, lookOf } from '../game/sim';
+import { answered, hero, wornOf } from '../game/sim';
 import { game, passEnding, ui } from '../store';
 import { FACE_H, FACE_W, WANE_END, paintMoonwane } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
@@ -32,7 +32,7 @@ export function MoonWane() {
   const e = ui.ending;
   const canvas = useRef<HTMLCanvasElement>(null);
   const c = hero(game);
-  const climber = climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') });
+  const climber = climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') });
   const done = !!e && (e.done || reducedMotion());
   const at = e?.at ?? 0;
 
@@ -42,7 +42,7 @@ export function MoonWane() {
     const drawn = { shown: '' };
     return addPainter((now) => {
       const seconds = (now - at) / 1000;
-      paintMoonwane(ctx, { climber }, seconds, done, drawn);
+      paintMoonwane(ctx, { climber }, seconds, done, drawn, reducedMotion());
       // The words come by themselves when the scene has played.
       if (!done && seconds >= WANE_END) passEnding();
     });

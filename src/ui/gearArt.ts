@@ -12,6 +12,7 @@ import spellwrightSheet from './upgrades/hero-spellwright.png';
 import hunterSheet from './upgrades/hero-hunter.png';
 import piecesSheet from './upgrades/pieces.png';
 import navSheet from './upgrades/nav.png';
+import { castCss } from './moonCast';
 
 /** One frame of the big climber, in art pixels, and how many idle frames a row has. */
 export const FIGURE_W = 104;
@@ -57,30 +58,50 @@ const CELLS: Record<ClassId, Record<Piece, { w: number; h: number; y: number }>>
   hunter: { weapon: { w: 45, h: 45, y: 541 }, offhand: { w: 42, h: 60, y: 588 }, armor: { w: 54, h: 93, y: 650 } },
 };
 
-/** The climber at `looks`, `k` screen pixels to an art pixel; `only` draws one piece's layers alone (the flash when it is upgraded). */
-export function figureStyle(classId: ClassId, looks: Record<Piece, number>, k: number, only?: Piece): CSSProperties {
+/**
+ * The climber in what each piece is worn at (`wornOf`), `k` screen pixels to an art pixel, as the backgrounds of
+ * one or more stacked boxes: pieces in the same moon tier share a box, and each box wears its tier's cast
+ * (`castCss`), so a piece looks here as it does in the room. `only` draws one piece's layers alone (the flash when it
+ * is upgraded).
+ */
+export function figureLayers(classId: ClassId, worn: Record<Piece, number>, k: number, only?: Piece): CSSProperties[] {
   const art = FIGURES[classId];
   const fw = FIGURE_W * k;
   const fh = FIGURE_H * k;
-  // CSS draws the first background on top, so the layers go front to back.
-  const rows = [...art.layers]
-    .reverse()
-    .filter(([, piece]) => !only || piece === only)
-    .map(([name, piece]) => art.rows.indexOf(`${name}:${piece ? looks[piece] : 0}`));
-  const each = (v: string) => rows.map(() => v).join(',');
-  return {
-    display: 'block',
-    flex: 'none',
-    width: `${fw}px`,
-    height: `${fh}px`,
-    imageRendering: 'pixelated',
-    backgroundImage: each(`url(${art.sheet})`),
-    backgroundRepeat: 'no-repeat',
-    backgroundSize: each(`${fw * FRAMES}px ${fh * art.rows.length}px`),
-    backgroundPositionX: each('0px'),
-    backgroundPositionY: rows.map((r) => `${-r * fh}px`).join(','),
-  };
+  const look = (p: Piece) => Math.min(LAST_LOOK, worn[p]);
+  const moon = (p: Piece) => worn[p] - look(p);
+  // runs of layers, back to front, that share a moon tier (a part that never changes, the Spellwright's hat, goes
+  // with the armor, as the room draws it)
+  const runs: { moon: number; rows: number[] }[] = [];
+  for (const [name, piece] of art.layers) {
+    if (only && piece !== only) continue;
+    const row = art.rows.indexOf(`${name}:${piece ? look(piece) : 0}`);
+    const m = moon(piece ?? 'armor');
+    if (runs.at(-1)?.moon === m) runs.at(-1)!.rows.push(row);
+    else runs.push({ moon: m, rows: [row] });
+  }
+  return runs.map(({ moon: m, rows }) => {
+    // CSS draws the first background on top, so the layers go front to back.
+    const front = [...rows].reverse();
+    const each = (v: string) => front.map(() => v).join(',');
+    return {
+      display: 'block',
+      flex: 'none',
+      width: `${fw}px`,
+      height: `${fh}px`,
+      imageRendering: 'pixelated',
+      backgroundImage: each(`url(${art.sheet})`),
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: each(`${fw * FRAMES}px ${fh * art.rows.length}px`),
+      backgroundPositionX: each('0px'),
+      backgroundPositionY: front.map((r) => `${-r * fh}px`).join(','),
+      ...(m > 0 ? { filter: castCss(m) } : {}),
+    };
+  });
 }
+
+/** The last look a sheet has (Ascended's); past it, the moon's tiers are a cast of it. */
+export const LAST_LOOK = 4;
 
 /** The look each piece is at. */
 export type Looks = Record<Piece, number>;
@@ -118,19 +139,22 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
  * of their own yet (an owner's call, O3); static, and never on anything the camera zooms.
  */
 export function moonTouch(n: number): string {
+  return n > 0 ? `${castCss(n)} ${moonRimFilter(n)}` : '';
+}
+/** A moon tier's rim alone, for art that already wears its cast (the panel's portrait: `lookPart`). */
+export function moonRimFilter(n: number): string {
   const t = MOON_TIERS[Math.min(n, MOON_TIERS.length) - 1];
-  if (!t) return '';
-  return `${t.cast} drop-shadow(0 0 1px ${MOON_RED}) drop-shadow(0 0 ${t.glow}px ${t.rim})`;
+  return t ? `drop-shadow(0 0 1px ${MOON_RED}) drop-shadow(0 0 ${t.glow}px ${t.rim})` : '';
 }
 /** The moon's red, as the moon monsters' outline wears it. */
 const MOON_RED = '#d6304a';
-/** Each moon tier's cast (a filter on the piece's own colours), its rim's colour (`moonRim`, the room's too) and the rim's spread. */
-const MOON_TIERS: { cast: string; rim: string; glow: number }[] = [
-  { cast: 'saturate(.55) hue-rotate(-12deg) brightness(1.08)', rim: '#8fa8ff', glow: 2 },
-  { cast: 'sepia(.45) hue-rotate(-38deg) saturate(1.9) brightness(.85)', rim: '#8a0f24', glow: 3 },
-  { cast: 'sepia(.3) hue-rotate(140deg) saturate(1.2)', rim: '#3fd1c0', glow: 3 },
-  { cast: 'sepia(.65) saturate(1.8) hue-rotate(-8deg) brightness(1.08)', rim: '#ffb84a', glow: 3 },
-  { cast: 'brightness(1.2) contrast(1.15) saturate(.8)', rim: '#fff0f2', glow: 4 },
+/** Each moon tier's rim colour (`moonRim`, the room's too) and the rim's spread; its cast is `MOON_CASTS`. */
+const MOON_TIERS: { rim: string; glow: number }[] = [
+  { rim: '#8fa8ff', glow: 2 },
+  { rim: '#8a0f24', glow: 3 },
+  { rim: '#3fd1c0', glow: 3 },
+  { rim: '#ffb84a', glow: 3 },
+  { rim: '#fff0f2', glow: 4 },
 ];
 /** The rim a climber wears in the room at a moon tier (0: only the moon's light, red). */
 export function moonRim(n: number): string {
