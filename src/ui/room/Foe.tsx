@@ -48,7 +48,7 @@ function foeMoves(run: Run, e: Enemy) {
   // A charged blow (Anchor Throw, Stare) winds up the whole time it charges.
   const windup = run.phase === 'fight' && e.stun <= 0 && (!!e.charging || e.timer < Math.min(WINDUP, e.interval * 0.3));
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
-  const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.moon ? 'moon-touched' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
+  const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.moon ? 'moon-touched' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : '', e.charging ? 'charging' : '', (e.stone ?? 0) > 0 ? 'stone' : ''].join(' ');
   const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
   return { state, act, actId: attacks, hurtId: front ? run.enemyHurtSeq : (e.hurts ?? 0) };
 }

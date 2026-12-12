@@ -320,3 +320,7 @@ owner's QA.
 - 2026-12-12: the Demon Hunter (B17) built, in its own spec
   (`demon-hunter.md`). Owner, 2026-12-12: a fully working set two, so Q2's
   "later" is now; he joins once any climber has beaten the Unsealed.
+- 2026-12-12: moonlight live (PR 22). Each moon move has its effect on the
+  room's canvas (`src/render/moonFx.ts`), with a charge's red ring, Petrify's
+  gray and the marks on the climber; the rig poses and a sound per move
+  are still open (`ISSUES.md`).

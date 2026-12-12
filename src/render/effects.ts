@@ -538,6 +538,10 @@ export interface FoeStatus {
   slowed: boolean;
   burning: boolean;
   wounded: boolean;
+  /** Winding up a charged blow (Anchor Throw, Stare): a red ring tightening round it. */
+  charging?: boolean;
+  /** Turned to stone (Petrify): drawn gray (`drawFoe`). */
+  stone?: boolean;
 }
 
 /**
@@ -546,7 +550,7 @@ export interface FoeStatus {
  * is 1.5 times the enemy's size (`w`).
  */
 export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
-  return once(`status|${s.stunned}${s.frozen}${s.slowed}${s.burning}${s.wounded}|${type}|${w}|${still}`, () => makeFoeStatusFx(s, type, w, still));
+  return once(`status|${s.stunned}${s.frozen}${s.slowed}${s.burning}${s.wounded}${!!s.charging}|${type}|${w}|${still}`, () => makeFoeStatusFx(s, type, w, still));
 }
 
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
@@ -611,6 +615,11 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
         })),
       ),
     );
+  }
+  if (s.charging) {
+    // a moon move winding up: a red ring tightening round it, again and again, and red sparks drawn in
+    out.push({ box: [w * 0.1, w * 0.1, w * 0.8, w * 0.8], paint: { ring: 4, color: '#d6304a' }, clip: still ? undefined : loop(0.7, 'ease-in', [[0, { o: 0, s: 1.4, rot: 45 }], [0.3, { o: 0.9 }], [1, { o: 0, s: 0.5, rot: 45 }]]), rest: { o: 0.7, rot: 45 } });
+    if (!still) out.push({ box: [w * 0.5, w * 0.5, 6, 6], paint: { squares: [[0, 0, '#ff8a96'], [-60, -30, '#d6304a'], [56, -40, '#ff8a96'], [-48, 44, '#d6304a'], [52, 36, '#ff8a96']] }, clip: loop(0.7, 'ease-in', [[0, { o: 0, s: 1.3 }], [0.3, { o: 1 }], [1, { o: 0, s: 0.2 }]]) });
   }
   if (s.slowed && !still) {
     // chillDrift: flakes drifting off

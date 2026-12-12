@@ -482,6 +482,8 @@ export interface Run {
   packSeq?: number;
   /** Counts the moon moves made in the room (`MOON_MOVES`), for its sounds. */
   moonSeq?: number;
+  /** The last moon move made, for its effect: the monster's type and `uid`, and whether it was a charged blow landing. */
+  moonBy?: { type: string; uid?: number; landed?: boolean };
   /** Moon moves on the climber: Hex Flame's mark (the next blow lands harder), and seconds left of Web (slower swings), Coil (no swings) and the Red Beam's burn (a share of health a second). */
   hex?: boolean;
   web?: number;

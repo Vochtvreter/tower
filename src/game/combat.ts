@@ -744,8 +744,9 @@ export function moveOf(e: Enemy): MoonMove | undefined {
 }
 
 /** A moon move is made: named over the monster in front and in the feed, and counted for the room's sound. */
-function moonNote(run: Run, e: Enemy, move: MoonMove, text = `${e.name}: ${move.name}.`) {
+function moonNote(run: Run, e: Enemy, move: MoonMove, text = `${e.name}: ${move.name}.`, landed = false) {
   run.moonSeq = (run.moonSeq ?? 0) + 1;
+  run.moonBy = landed ? { type: e.type, uid: e.uid, landed } : { type: e.type, uid: e.uid };
   if (e === run.enemy) pushFx(run, 'enemy', 'status', move.name);
   pushLog(run, text, 'bad');
 }
@@ -791,7 +792,7 @@ function moonBlow(g: Game, run: Run, e: Enemy): 'instead' | 'charged' | 'marked'
   if (!move) return null;
   if (e.charging) {
     e.charging = false;
-    moonNote(run, e, move, `${e.name}'s ${move.name} lands.`);
+    moonNote(run, e, move, `${e.name}'s ${move.name} lands.`, true);
     return 'charged';
   }
   // Call: a herald alone calls a shard to its side, once.

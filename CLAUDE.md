@@ -885,7 +885,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the rest stand behind the one in front, strike on their own timers and
   step up when it falls; `sweep` is how a move reaches them), and every
   monster makes its moon move (`MOON_MOVES`, keyed by `EnemyType`, so a new
-  monster needs one; `moveOf`). Only a blood tower draws luck for a pack
+  monster needs one; `moveOf`). A move's effect is `moonMoveFx` and the marks it
+  leaves on the climber `heroMoonFx` (`src/render/moonFx.ts`), drawn from
+  `run.moonSeq` and `run.moonBy`. Only a blood tower draws luck for a pack
   or a move, so set one plays exactly as without them: keep it so.
   `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
   the win, `--from` it). The win also gives the climber the Pentagram
