@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import { bestPlaceFor, bind, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
-import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
@@ -135,6 +135,14 @@ export function buyLevels(all: boolean) {
     if (to === from || !ui.upgrades) return;
     ui.upgrades.leveled = { n: (ui.upgrades.leveled?.n ?? 0) + 1, to, count: to - from };
     play('levelup');
+  });
+}
+
+/** Train once, or (`all`) as many times as the experience and gold pay for, one after another. */
+export function buyTrainings(all: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    while (!train(game)) if (!all) break;
   });
 }
 

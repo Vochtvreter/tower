@@ -7,7 +7,7 @@
 import { CLASSES, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, droppersOf, hero, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
-import type { Character, EffectId, Piece } from '../game/types';
+import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
@@ -154,32 +154,53 @@ function buyMax(c: Character, line: LineDef) {
 /** The most ranks one press of Max buys: far more than a band holds, only a guard. */
 const MAX_AT_ONCE = 200;
 
+/** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
+function spendable(g: Game): Game {
+  const id = g.save.classId!;
+  return { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(g.save.chars[id]) } } };
+}
+
+/** How many ranks of a line `g`'s climber could buy one after another, up to `limit` (on a copy: nothing is spent). */
+function ranksPayable(g: Game, lineId: string, limit = MAX_AT_ONCE): number {
+  const copy = spendable(g);
+  let n = 0;
+  while (n < limit && !rankProblem(copy, lineId) && buyRank(copy, lineId)) n++;
+  return n;
+}
+
 /**
  * How many ranks of a line could be bought one after another now, up to `limit` (tried on a copy, nothing spent), and
- * what that leaves the class's other lines that pay with the same material: those that could pay their next rank
- * before and could not after (playtest round 3: ×N emptied a shared material into one line and stranded its sibling).
- * It only says so; nothing is picked between lines.
+ * what that leaves the class's other lines that pay with the same material: every one whose ranks the material pays
+ * for would fall (playtest Blood Moon round 2: Edge ×11 left Point one rank of twelve, and said nothing, since Point
+ * could still pay its next). It only says so; nothing is picked between lines.
  */
-function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; starves: string[] } {
-  if (rankProblem(game, line.id)) return { n: 0, starves: [] };
-  // Buying touches only the climber (its materials, ranks and gold): a copy of it alone will do.
+function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; to: number; starves: string[] } {
+  if (rankProblem(game, line.id)) return { n: 0, to: 0, starves: [] };
   const id = game.save.classId!;
-  const copy = { ...game, save: { ...game.save, chars: { ...game.save.chars, [id]: structuredClone(game.save.chars[id]) } } };
+  const copy = spendable(game);
   const own = nextRank(hero(game), line.id);
   let n = 0;
   while (n < limit && !rankProblem(copy, line.id) && buyRank(copy, line.id)) n++;
-  if (n < 2 || !own) return { n, starves: [] };
   const after = copy.save.chars[id]!;
+  const to = after.ranks[line.id] ?? 0;
+  if (n < 2 || !own) return { n, to, starves: [] };
   const starves: string[] = [];
   for (const other of GEAR_LINES[id]) {
     if (other.id === line.id) continue;
     const nr = nextRank(hero(game), other.id);
-    if (!nr || (nr.mat !== own.mat && nr.rare !== own.mat) || rankProblem(game, other.id) || !rankProblem(copy, other.id)) continue;
+    if (!nr || (nr.mat !== own.mat && nr.rare !== own.mat) || rankProblem(game, other.id)) continue;
+    const was = ranksPayable(game, other.id);
+    const left = ranksPayable(copy, other.id);
+    if (left >= was) continue;
+    if (left > 0) {
+      starves.push(`${other.name} ${left} ${left === 1 ? 'rank' : 'ranks'} (was ${was})`);
+      continue;
+    }
     const has = nr.mat === own.mat ? canPay(after, nr.band, other.role, nr.up) : canPay(after, nr.band, 'rare', nr.up);
     const needs = nr.mat === own.mat ? nr.n : nr.rares;
-    starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)})`);
+    starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)}; was ${was} ${was === 1 ? 'rank' : 'ranks'})`);
   }
-  return { n, starves };
+  return { n, to, starves };
 }
 
 /** Raise a piece to its next tier, and show its new look on the figure. */
@@ -230,7 +251,7 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   const problem = rankProblem(game, line.id);
   // Max shows only when more than one rank can be paid now (ux T7); it says how many, and what it leaves the lines
   // that share its material.
-  const { n: many, starves } = problem ? { n: 0, starves: [] } : affordableRanks(line);
+  const { n: many, to, starves } = problem ? { n: 0, to: 0, starves: [] } : affordableRanks(line);
   const leaves = starves.length ? ` Leaves ${starves.join('; ')}.` : '';
   // Under the moon a line in the Ascended ranks steps straight into the next set's first band (`rankAfter`): the one
   // rank is as big as the ranks it passes, so say so (playtest Blood Moon round 1: rank 39, then 50, at +59%).
@@ -240,7 +261,7 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
     <>
       {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
       {many > 1 ? (
-        <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another, each at its own price, as far as your materials and gold go and its tier allows. For good.${leaves}`)}>
+        <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another (ranks ${c.ranks[line.id] ?? 0} → ${to}), each at its own price, as far as your materials and gold go and its tier allows. For good.${skip}${leaves}`)}>
           ×{many}
         </button>
       ) : (

@@ -28,7 +28,6 @@ import {
   skillPointsInAll,
   skillRankProblem,
   skillText,
-  train,
   trainProblem,
   unspentPoints,
   weighedStats,
@@ -41,10 +40,10 @@ import {
   leastStat,
   pactPowers,
 } from '../game/sim';
-import type { PointId, StatId } from '../game/types';
+import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
-import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
@@ -400,7 +399,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   Level up
                 </button>
                 {ready > 1 && (
-                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.`)}>
+                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.${levelsLeave(c, ready)}`)}>
                     ×{ready}
                   </button>
                 )}
@@ -626,6 +625,43 @@ function pointsOf(n: number, word: string): string {
   return `${n} ${word} ${n === 1 ? 'point' : 'points'}`;
 }
 
+/** How many trainings the experience and gold held pay for, one after another, and the experience they leave. */
+function trainingsPaid(c: Character, n = Infinity): { n: number; xp: number } {
+  let xp = c.xp;
+  let gold = c.gold;
+  let done = c.trained ?? 0;
+  const all = skillPointsInAll(c.classId);
+  let k = 0;
+  while (k < n && done < all) {
+    const cost = trainCost(done);
+    if (xp < cost.xp || gold < cost.gold) break;
+    xp -= cost.xp;
+    gold -= cost.gold;
+    done++;
+    k++;
+  }
+  return { n: k, xp };
+}
+
+const trainingsReady = (c: Character) => trainingsPaid(c).n;
+
+/** What `n` trainings leave the levels, when a level can be bought now and could not after: experience is a choice, so it is said. */
+function trainingsLeave(c: Character, n: number): string {
+  if (levelProblem(c)) return '';
+  const { xp } = trainingsPaid(c, n);
+  const need = xpToNext(c.level);
+  return xp < need ? ` Leaves ${fmt(xp)} XP: the next level takes ${fmt(need)}.` : '';
+}
+
+/** What `n` levels leave the training, when a training can be paid now and could not after. */
+function levelsLeave(c: Character, n: number): string {
+  if (trainProblem(c, c.gold)) return '';
+  let xp = c.xp;
+  for (let i = 0; i < n; i++) xp -= xpToNext(c.level + i);
+  const need = trainCost(c.trained ?? 0).xp;
+  return xp < need ? ` Leaves ${fmt(Math.max(0, xp))} XP: the next training takes ${fmt(need)}.` : '';
+}
+
 function SkillsPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const points = skillPoints(c);
@@ -635,6 +671,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const problem = trainProblem(c, hero(game).gold);
   // Nothing left to train for: no price, no button (playtest Blood Moon round 1: "Train for 30.8M XP" with nothing to spend on).
   const allTrained = done >= skillPointsInAll(c.classId);
+  const trainings = trainingsReady(c);
   const stats = heroStatsNow();
   const heft = hitHere(game);
   const five = CLASS_SKILLS[c.classId] as string[];
@@ -670,11 +707,16 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               type="button"
               class={`upg-btn ${problem ? 'off' : 'amber'}`}
               disabled={!!problem}
-              onClick={() => act(() => void train(game))}
-              {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.`)}
+              onClick={() => buyTrainings(false)}
+              {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.${trainingsLeave(c, 1)}`)}
             >
               Train
             </button>
+            {trainings > 1 && (
+              <button type="button" class="upg-btn amber upg-max" data-track="train-max" onClick={() => buyTrainings(true)} {...tipProps(`Train ×${trainings}`, `Trains ${trainings} times, one after another, each at its own price: ${trainings} ${word} points.${trainingsLeave(c, trainings)}`)}>
+                ×{trainings}
+              </button>
+            )}
             </span>
           </div>
           )}
