@@ -2,7 +2,7 @@
 // what its words say.
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, MOON_MOVES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
-import { beginClimb, chooseClass, enterTower, hero, newGame, statsAt } from './sim';
+import { beginClimb, chooseClass, enterTower, hero, newGame, skillText, statsAt } from './sim';
 import { enterRoom } from './run';
 import { enemyHits, heroDeals, moveOf, stunFor } from './combat';
 import type { Enemy, Game } from './types';
@@ -127,5 +127,14 @@ describe('moon moves', () => {
       expect(a.summoned).toBe(true);
       expect(a.xp).toBe(0);
     }
+  });
+
+  it('are named in the words of the skills that reach the pack, once the moon has risen', () => {
+    const g = newGame(11);
+    chooseClass(g, 'knight');
+    expect(skillText(hero(g), 'cleave')).not.toMatch(/pack/);
+    hero(g).towers[SUMMIT.id].cleared = true;
+    expect(skillText(hero(g), 'cleave')).toMatch(/In a pack, the swing also hits every one behind/);
+    expect(skillText(hero(g), 'bash')).not.toMatch(/pack/);
   });
 });

@@ -22,6 +22,7 @@ import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
+import { moonIntro } from './moonWords';
 import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
@@ -633,7 +634,14 @@ function GateCard() {
               </ul>
             ) : (
               <>
-                {tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>}
+                {/* A blood tower says what the moon brings, with every monster's move in the tip (QA systems 2.6). */}
+                {moonIntro(tower.id) ? (
+                  <span class="muted fs14" tabIndex={0} {...tipProps('Under the Blood Moon', moonIntro(tower.id)!.tip)}>
+                    {hero(game).towers[tower.id].best === 0 ? moonIntro(tower.id)!.line : 'Under the Blood Moon: packs and moon moves.'}
+                  </span>
+                ) : (
+                  tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>
+                )}
                 {/* The rule in full on the first visit; after that its name, with the words in its tip (docs/ui-audit.md, B1). */}
                 {tower.rule && (
                   <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, ruleText(tower.rule, hero(game).classId))}>

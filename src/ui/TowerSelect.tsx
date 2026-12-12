@@ -11,6 +11,7 @@ import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { LeaveAsk } from './gate';
 import { THEME_LOOKS } from './themes';
+import { moonIntro } from './moonWords';
 import type { JSX } from 'preact';
 import type { TowerTheme } from '../game/data';
 
@@ -301,8 +302,8 @@ export function TowerSelect() {
                     {here ? ' · here' : ''}
                   </div>
                   <div class={`pix16b ${open ? '' : 'soft'}`}>{tower.name}</div>
-                  <div class="muted fs14" {...(tower.rule ? tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId)) : {})}>
-                    {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}` : 'No tower rule'}
+                  <div class="muted fs14" {...(tower.rule || moonIntro(id) ? tipProps(tower.rule ? TOWER_RULES[tower.rule].name : 'Under the Blood Moon', [tower.rule && ruleText(tower.rule, hero(game).classId), moonIntro(id) && `${moonIntro(id)!.line} ${moonIntro(id)!.tip}`].filter(Boolean).join('\n\n')) : {})}>
+                    {tower.rule ? `Rule: ${TOWER_RULES[tower.rule].name}${moonIntro(id) ? ' · packs' : ''}` : moonIntro(id) ? 'Packs and moon moves' : 'No tower rule'}
                   </div>
                   {open ? (
                     <>

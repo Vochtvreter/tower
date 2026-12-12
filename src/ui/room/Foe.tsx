@@ -9,7 +9,8 @@ import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
-import { game, useFrame } from '../../store';
+import { game, tipProps, useFrame } from '../../store';
+import { moonTip } from '../moonWords';
 import { WINDUP, enemyLeftOf, enemySizeOf, foeStatusWords, foesOf } from '../climbView';
 import { Bar, compact } from '../common';
 import { css } from '../css';
@@ -82,7 +83,8 @@ export function FoeSpot({ uid }: { uid?: number }) {
         {!e.final && (
           <>
             <div class="row-between plate-text shadowed">
-              <span>{e.name}</span>
+              {/* A moon-touched monster's name says its move (QA systems 2.6). */}
+              <span {...(moonTip(e) ? tipProps(moonTip(e)!.title, moonTip(e)!.body) : {})}>{e.name}</span>
               <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
             </div>
             <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />

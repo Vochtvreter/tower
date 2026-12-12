@@ -10,6 +10,7 @@ import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
+import { moonRisen } from './character';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -228,6 +229,35 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
  * buys it); an alteration has no ranks.
  */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE, rank = rankOf(stats.ranks, skillId)): string {
+  const text = skillWords(skillId, stats, heft, rank);
+  // Under the Blood Moon, monsters come in packs: a skill that reaches past the one in front says so (QA systems 2.7).
+  const reach = moonRisen(c) ? packReach(skillId) : '';
+  return reach ? `${text} ${reach}` : text;
+}
+
+/** How a skill reaches the pack behind the enemy in front (blood-moon.md, B9), in a sentence; empty for one that does not. */
+export function packReach(skillId: string): string {
+  const n = skillNumbers();
+  const id = skillId as SkillId;
+  switch (id) {
+    case 'cleave':
+      return `In a pack, the swing also hits every one behind for ${pct(n.cleaveReach)} of it.`;
+    case 'ember':
+      return `In a pack, the glyph also burns every one behind for ${pct(n.emberReach)} of it.`;
+    case 'meteor':
+      return `In a pack, the star also hits every one behind for ${pct(n.meteorReach)} of it.`;
+    case 'storm':
+      return `In a pack, the echo also chains to the nearest one behind for ${pct(n.stormReach)} of it.`;
+    case 'hallowed':
+      return `In a pack, a blessed shot also hits every one behind for ${pct(n.hallowedReach)} of it.`;
+    case 'wildfire':
+      return 'In a pack, a burning enemy that falls passes its fire to the next one up.';
+    default:
+      return '';
+  }
+}
+
+function skillWords(skillId: string, stats: HeroStats, heft: number, rank: number): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId, rank));
   const at = (name: Parameters<typeof ranked>[1]) => ranked(stats.ranks, name, rank);
@@ -282,7 +312,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'quicken':
       return `After each star falls, your other spells come back ${pct(n.quicken)} sooner for ${sec(n.quickenTime)}.`;
     case 'hallowed':
-      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the moon-touched and the tainted. Its holy fire sears: the sea cannot mend the enemy for a while.`;
+      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the moon-touched and the tainted. Its holy fire sears: an enemy that mends cannot, for a while.`;
     case 'lastrites':
       return `A blessed bolt fells an enemy below ${pct(n.ritesBelow)} of its health outright. A boss below it takes ${n.ritesBoss} times the bolt instead.`;
     case 'pin':

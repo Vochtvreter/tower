@@ -9,6 +9,7 @@ import { FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../../game/data';
 import type { Run } from '../../game/types';
 import { currentRoom, firstBossFight, hasKeystone, hero } from '../../game/sim';
 import { game, tipProps, useFrame } from '../../store';
+import { packTip } from '../moonWords';
 import { compact } from '../common';
 import { phaseIcon } from '../huntArt';
 import { css } from '../css';
@@ -71,7 +72,9 @@ export function RoomPlate({ run }: { run: Run }) {
               </div>
             );
           })}
-        <span class="soft">{statusOf(run, defeated)}</span>
+        <span class="soft" {...((run.pack?.length ?? 0) > 0 && !firstBossFight(run) ? tipProps(`A pack of ${run.pack!.length + 1}`, packTip(hero(game), run.pack!.length + 1, run.roomTotal)) : {})}>
+          {statusOf(run, defeated)}
+        </span>
       </div>
     </div>
   );

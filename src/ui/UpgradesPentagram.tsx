@@ -29,7 +29,7 @@ import {
   recutProblem,
   settle,
   spareStones,
-  stepUp,
+  isStepUp,
   stoneById,
   stoneText,
   stoneValue,
@@ -52,7 +52,7 @@ const short = (kind: StoneKind) => STONES[kind].name.replace(/stone$| Shard$/, '
 /** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier): the tab's dot. */
 export function pentaCalls(p: Penta | undefined): boolean {
   if (!p) return false;
-  return pouchOf(p).some((s) => !s.junk && stepUp(p, s));
+  return pouchOf(p).some((s) => !s.junk && isStepUp(p, s));
 }
 
 /** The board's rule, for the tips on its title and its count of lines lit. */

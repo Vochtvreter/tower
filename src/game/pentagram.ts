@@ -832,13 +832,13 @@ export function bestPlaceFor(p: Penta, id: number): number {
 }
 
 /** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier). */
-export function stepUp(p: Penta, s: Stone): boolean {
+export function isStepUp(p: Penta, s: Stone): boolean {
   return p.board.some((id, place) => fits(place, s.kind) && (stoneById(p, id)?.tier ?? 0) < s.tier);
 }
 
 /** The stones in the pouch, out of the junk box, that are no step up anywhere they fit: what "junk the spare" sends there. */
 export function spareStones(p: Penta): Stone[] {
-  return pouchOf(p).filter((s) => !s.junk && !stepUp(p, s));
+  return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s));
 }
 
 /** Send every spare stone to the junk box (nothing is ground: Grind all is its own press). Returns how many went. */
