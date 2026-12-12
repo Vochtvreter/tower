@@ -243,7 +243,8 @@ export const ui = {
   progressTower: null as string | null,
   tip: null as Tip | null,
   /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. */
-  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean } | null,
+  /** `upg`: said while the Upgrades window was open, so it goes when the window closes. */
+  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean; upg: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,

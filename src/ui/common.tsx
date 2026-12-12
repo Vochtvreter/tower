@@ -252,7 +252,7 @@ export function Toast() {
   if (!t) return null;
   return (
     // Its fade lasts as long as it stays.
-    <div class={`toast ${t.tone} ${t.big ? 'big' : ''}`} key={t.id} role="status" style={css({ animationDuration: `${t.ms}ms` })}>
+    <div class={`toast ${t.tone} ${t.big ? 'big' : ''} ${ui.upgrades ? 'on-upg' : ''}`} key={t.id} role="status" style={css({ animationDuration: `${t.ms}ms` })}>
       {t.text}
     </div>
   );
