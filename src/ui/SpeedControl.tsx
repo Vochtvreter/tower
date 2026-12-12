@@ -8,7 +8,7 @@
 import { useRef } from 'preact/hooks';
 import { WARP_GAIN } from '../game/data';
 import { SPEEDS, hero, speedProblem, warpRealSeconds } from '../game/sim';
-import { game, openUpgrades, setSpeed, startWarp, tipProps, useFrame } from '../store';
+import { game, openUpgrades, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
 import { css } from './css';
 
 /** "23m", "1h 05m", "40s": a real time, short. */
@@ -86,7 +86,8 @@ function WarpLeft() {
   const text = speed > 1 ? `${clockText(warpRealSeconds(c, speed))} left` : 'Paused';
   return (
     <button ref={box} type="button" class="speed-left" onClick={() => openUpgrades('rift')} {...tipProps('Time is warped', `${text} at ${speed}x. At 2x the warp lasts three times as long as at 4x; at 1x it waits. It burns only while the climb moves.`)}>
-      <span class="speed-left-text">{text}</span>
+      {/* On a phone the bar beside it says "left" (round 5: Pia's top bar lost Settings off its edge). */}
+      <span class="speed-left-text">{ui.layout.portrait && speed > 1 ? clockText(warpRealSeconds(c, speed)) : text}</span>
       <span class="speed-left-bar" aria-hidden="true">
         <span style={css({ transform: `scaleX(${Math.max(0, Math.min(1, left / WARP_GAIN))})` })} />
       </span>

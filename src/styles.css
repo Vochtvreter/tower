@@ -483,7 +483,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-look.now { border-color: var(--amber); }
 .upg-look.now em { color: var(--amber); }
 .upg-look.on { background: #221d40; box-shadow: inset 0 0 0 2px var(--amber-hi); }
-.upg-card.upg-uses { gap: 6px; padding: 8px 14px 10px; height: 84px; overflow: hidden; }
+/* At least its usual height, and taller for a chip with "after the raise" on a third line (round 5: Carl, Sam: it was cut off). */
+.upg-card.upg-uses { gap: 6px; padding: 8px 14px 10px; min-height: 84px; flex: none; overflow: hidden; }
 .upg-usesrow { flex-wrap: nowrap; }
 .upg-uses .fs19 { white-space: nowrap; }
 .upg-more { color: var(--teal); font-size: 16px; }
@@ -1732,7 +1733,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .speed-rift { padding: 0 8px; gap: 6px; }
 .portrait .speed-gauge { width: 34px; }
 .portrait .speed .seg button { height: 36px; min-width: 34px; padding: 0 5px; }
-.portrait .speed-left { min-width: 76px; font-size: 16px; }
+.portrait .speed-left { min-width: 0; padding: 0 6px; font-size: 16px; }
+/* Mid-climb with a warp running, Retreat, the speeds, the warp's time, Towers and Settings share 440 design pixels
+   with the gold: each gives up its padding (round 5: Pia's Settings went off the edge). */
+.portrait .hud { padding: 0 4px; gap: 4px; }
+.portrait .hud-right { gap: 4px; }
+.portrait .hud-gold { padding: 0 6px; }
+.portrait .hud .btn.small:not(.icon) { padding: 0 8px; }
+.portrait .speed .seg button { min-width: 30px; padding: 0 3px; }
 /* The room: its plate, the scene at half size, then its readouts in two rows (the bar, then the feed and the minimap). */
 .portrait .room-view { align-items: flex-start; padding-top: 6px; }
 /* The board fills the stage, so the readouts under the scene take what is left: more feed while climbing, the gate's news at the gate. */
@@ -1816,8 +1824,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .upg-well.upg-stat { gap: 8px; padding: 6px 8px; }
 .portrait .upg-statname { min-width: 0; }
 .portrait .upg-statname .dim { white-space: normal; }
-.portrait .upg-card.upg-figurecard { height: 300px; flex: none; }
-.portrait .upg-figure-big { transform: scale(.55); transform-origin: 50% 100%; }
+/* Tall enough for the whole figure under its caption (round 5: at 300 the figure, 273 tall, lost its head and covered the caption). */
+.portrait .upg-card.upg-figurecard { height: 400px; flex: none; }
+.portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
 /* Skills: the list, then the chosen skill. */
 .portrait .upg-skills { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-skrow { padding: 4px 6px 4px 0; }
@@ -1829,7 +1838,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .upg-tab { flex: 1 1 auto; min-height: 50px; justify-content: center; padding: 6px 8px; font-size: 10px; letter-spacing: 1px; }
 .portrait .upg-one { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-one > .upg-col { order: -1; overflow: visible; }
-.portrait .upg-one > .upg-card .upg-stage { height: 240px; flex: none; }
+.portrait .upg-one > .upg-card .upg-stage { height: 270px; flex: none; }
+/* The piece and the climber at two thirds, so they stand under the stage's captions (round 5: Pia's covered them). */
+.portrait .upg-onefigs { transform: scale(.66); transform-origin: 50% 100%; }
 .portrait .upg-looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .portrait .upg-card.upg-uses { height: auto; }
 .portrait .upg-usesrow { flex-wrap: wrap; }

@@ -8,7 +8,7 @@ import { FINAL_BOSS, TOWERS } from '../game/data';
 import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
-import { Coin, fmt } from './common';
+import { Coin, compact, fmt } from './common';
 import { goldTipProps } from './goldTip';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
@@ -39,7 +39,8 @@ function Hud() {
         <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
           <Coin size={18} />
           <span key={hero(game).gold} class="gold-pop">
-            {fmt(hero(game).gold)}
+            {/* Short on a phone, where the top bar has no room for millions (round 5: Pia's Settings went off its edge). */}
+            {ui.layout.portrait ? compact(hero(game).gold) : fmt(hero(game).gold)}
           </span>
         </div>
         {out && run.phase !== 'dead' && run.phase !== 'victory' && (

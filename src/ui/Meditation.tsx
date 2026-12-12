@@ -49,7 +49,7 @@ import {
 import type { Answer, Kept, Logged, Meditation, OnPath, PlanKind, Planning, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
 import { addPainter } from '../render/loop';
-import { act, game, tipProps, ui } from '../store';
+import { act, game, showTip, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
 import { css } from './css';
 import knGhost from './meditation/kn-ghost.png';
@@ -264,7 +264,8 @@ function PointsIcon({ size }: { size: number }) {
 /** A "?" that explains what is beside it. */
 function Ask({ title, text }: { title: string; text: string }) {
   return (
-    <button type="button" class="med-q" aria-label={title} {...tipProps(title, text)}>
+    // Its job is its tip, so a press opens it: a tap on a button is otherwise left to the button (round 5: Pia's "?" did nothing).
+    <button type="button" class="med-q" aria-label={title} {...tipProps(title, text)} onClick={(e) => showTip(e.currentTarget, { kind: 'text', title, body: text })}>
       ?
     </button>
   );
