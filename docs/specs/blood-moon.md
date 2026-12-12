@@ -375,6 +375,7 @@ aways", owner's call O1):
 | sitdown | none | knight | 2.0 / 3.0 / 4.0 / 6.0 / 8.0 | 6.2 | 6 | 0 |
 | sitdown | none | spellwright | 1.0 / 2.0 / 3.0 / 5.0 / 6.0 | 4.9 | 5 | 0 |
 | sitdown | none | hunter | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 4.0 | 4 | 0 |
+
 The act's last fight (B21), the Needle alone from each class's door to it
 (the nine doors played from the saves at the win; X's game hours, and the
 hours spent once the boss was first reached):
