@@ -937,10 +937,13 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
 - **The room's own text is small.** The scene is drawn at half size, so the
   floating numbers on the canvas are about 7-9 CSS pixels and the name
   plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
-  Bigger floats need `floats.ts` to lay them out larger in portrait.
-- **Upgrades' header is tall**: the purse and Close, a first clear's
-  button, the climb's strip, the tabs, the forecast and Meditate take about
-  220 of the 750 design pixels an iPhone 13 shows before the page starts.
+  `floats.ts` now lays floats out around those larger plates (`FloatPlace`,
+  Blood Moon round 1, T11), but draws them no larger.
+- **Upgrades' header**: since Blood Moon round 1 (T15) its pages are
+  icons on one row (names kept for screen readers) with the forecast and
+  Meditate on the next, about a quarter of an iPhone 13's screen (was a
+  third and more with six pages). A first clear's button and the climb's
+  strip, when they show, still add a row each.
 - **Not looked at on a phone yet**: the Hunt page, the final boss's
   face-off and the Blood Moon (no save at hand had them), the path and tree
   answers of meditation once weighed (the weighing screen is), and notices
@@ -962,7 +965,9 @@ a higher plate in their look (`plate` in `render/looks.ts`), or check the
 slime's entrance clip, which stretches it taller than its box. Round 4
 (ux T9b) moved the drop's start to the ceiling's lower edge and fades it
 in, so no slow frame holds it squashed on the ceiling; the stretch over the
-plate as it lands is not yet checked.
+plate as it lands is not yet checked. Blood Moon round 1 (room T10) raised
+the slime's plate to 0.8 of its box (from 0.72) and its stun stars under
+it; whether that clears the landing stretch is not yet checked.
 
 ## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
 
@@ -992,6 +997,35 @@ third of the pixels it did (Fangs 177k to 60k device pixels a frame, Spire
 against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
 on a machine with a GPU, and if the plate's text is the layout, keep its
 number in a box of fixed width (`contain: layout`).
+
+## The Blood Needle's room costs more to draw than the pale Needle's (Blood Moon round 1, T14)
+
+QA measured (`scripts/bench.cjs --size 1366x768`, 4x throttle, 4x speed,
+Nico's Demon Hunter, the same save with its tower changed; cloud, no GPU)
+the Blood Needle at 45-50 frames a second against 48-57 in the pale
+Needle, with 2-2.5x the frames over 33 ms and 2.5-4.7x the canvas's device
+pixels a frame (78-103k against 22-32k): packs of three, each figure drawn
+twice for its moon outline, and the moon moves' effects. Script per frame
+is the same. The room stream of round 1 changed no drawing that costs
+(plates, floats' places, filters on static DOM): on the same save,
+interleaved runs gave 39-43 fps before and 39-43 after (canvas 85-102k
+against 83-100k device pixels, 30-38 draws a frame against 31-37), the
+same within the machine's noise. Not yet done: a run on the swiftshader
+GPU path and on a real GPU before cutting anything; then, in order, the
+members behind the front skipping their idle sub-part loops or baking the
+moon outline with the body, `moonMoveFx` bursts kept to `ON_FOE` sizes
+(Nico 025: one covered the climber), and checking `paceShare` steps the
+canvas budget down in a pack.
+
+## Floats at the Blood Moon's numbers are wide (Blood Moon round 1)
+
+Late in set two a crit is eight digits ("40762523!", about 220 room
+pixels at the crit's size). Round 1 (room T2) keeps the enemy's column off
+a pack's plates by ending it at the front plate's right edge and growing it
+toward the climber, whose own numbers step aside in a pack; with eight
+digits the two columns can still touch while both rise. Showing hits over
+a million to three figures (as the plates do) would answer it; it changes
+what every float says, so it is left for the owner.
 
 ## After playtest round 2's balance stream: what moved and what is left
 

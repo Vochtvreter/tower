@@ -704,7 +704,8 @@ export const FLOAT_POP = 0.14 * 1.25;
 /** A floating number at `left`, `top` in the room; `align` 0.5 centres it on `left`, 1 ends it there. */
 export function floatFx(kind: string, text: string, left: number, top: number, align = 0): FxNode {
   const st = FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg;
-  const node: FxNode = { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align, halo: FLOAT_HALO } };
+  // it pops about the point it is aligned on, so one ending at `left` never grows past it
+  const node: FxNode = { box: [left, top, 0, 0], origin: [align, 0.5], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align, halo: FLOAT_HALO } };
   // gold comes with its coin, before it, so it is never read as a heal
   if (kind === 'gold') node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: 'coin' } }];
   return node;

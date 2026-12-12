@@ -31,7 +31,8 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
-import { dropsOf, maxRank, rankCost } from './game/sim';
+import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf } from './game/sim';
+import { moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
@@ -72,6 +73,18 @@ describe('every class', () => {
           if (look > 0) expect(drawn(looks), `${classId} ${piece} look ${look}`).not.toBe(drawn({ ...looks, [piece]: look - 1 }));
           expect(lanternLook(climberLook(classId, looks))?.layers.length, `${classId} portrait`).toBeGreaterThan(0);
         }
+      }
+    }
+  });
+
+  it('shows every tier past Ascended apart: the last look with the moon\'s touch, a step a tier (Blood Moon round 1)', () => {
+    for (const classId of CLASS_IDS) {
+      for (const piece of PIECES) {
+        const last = CLASSES[classId].pieces[piece].looks.length + 1;
+        const shown = (tier: number) => `${tierLook(classId, piece, tier)} ${moonTouch(moonTierOf(classId, piece, tier))}`;
+        expect(moonTierOf(classId, piece, last), `${classId} ${piece} Ascended`).toBe(0);
+        // (Ascended itself wears the last look as it is: it says what it gives instead)
+        for (let tier = 1; tier <= tiersOf(); tier++) if (tier !== last) expect(shown(tier), `${classId} ${piece} tier ${tier}`).not.toBe(shown(tier - 1));
       }
     }
   });
@@ -245,6 +258,17 @@ describe('gear', () => {
       const dropped = new Set(monstersOf(id).flatMap((type) => dropsOf(id, type) as string[]));
       // Everything a line, a band's last rank or a tier of this tower's asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
+    }
+  });
+
+  it('names the monsters that drop every material, the Blood Moon\'s twins too (Blood Moon round 1)', () => {
+    for (const mat of Object.keys(MAT_NAME)) expect(droppersOf(mat).length, mat).toBeGreaterThan(0);
+  });
+
+  it('draws no two materials of a tower alike (Blood Moon round 1: Eclipse Stone and Black Disc)', () => {
+    for (const id of TOWER_ORDER) {
+      const looks = [...new Set(MAT_KINDS.map((kind) => TOWER_MATS[id][kind]))].map((mat) => `${MAT_ART[mat].icon} ${MAT_ART[mat].filter ?? ''}`);
+      expect(new Set(looks).size, id).toBe(looks.length);
     }
   });
 

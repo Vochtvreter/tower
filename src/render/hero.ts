@@ -396,12 +396,14 @@ const spellwright: HeroRig = {
       acts: {
         attack: flip(-0.12, -16, 0.03),
         'attack-b': flip(0.05, 15, 0.04),
+        // Her book is lifted no higher than about 0.3 of her box on any move: higher, it rose over her plate's health
+        // number, as the canvas draws over the plate (Blood Moon round 1, Ada).
         // drawn up and back, then thrust out low; the rune is already turning
         ember: cast(0.6, { x: -0.07, y: -0.22, rot: -30, s: 1.12, b: 1.2, glow: 4 }, { x: 0.14, y: 0.12, rot: 32, s: 1.38, b: 1.7, glow: 12 }, '#ff7a3c'),
-        // lifted high, the shards called down from it. Lands at 0.26s.
-        frost: cast(0.6, { x: -0.21, y: -0.48, rot: -44, s: 1.28, b: 1.5, glow: 10 }, { x: 0.16, y: -0.03, rot: 24, s: 1.28, b: 1.6, glow: 10 }, '#7fd4ff', [0.3, 0.44]),
-        // raised right over her head, then brought down with the stone. Impact at 0.32s.
-        meteor: cast(0.7, { x: -0.1, y: -0.64, rot: -32, s: 1.32, b: 1.9, glow: 12 }, { x: 0.19, y: -0.05, rot: 36, s: 1.32, b: 1.7, glow: 10 }, '#ff7a3c', [0.3, 0.46]),
+        // lifted, the shards called down from it. Lands at 0.26s.
+        frost: cast(0.6, { x: -0.21, y: -0.3, rot: -44, s: 1.28, b: 1.5, glow: 10 }, { x: 0.16, y: -0.03, rot: 24, s: 1.28, b: 1.6, glow: 10 }, '#7fd4ff', [0.3, 0.44]),
+        // raised, then brought down with the stone. Impact at 0.32s.
+        meteor: cast(0.7, { x: -0.1, y: -0.3, rot: -32, s: 1.32, b: 1.9, glow: 12 }, { x: 0.19, y: -0.05, rot: 36, s: 1.32, b: 1.7, glow: 10 }, '#ff7a3c', [0.3, 0.46]),
         tomb: move(
           0.7,
           'ease-out',
@@ -411,13 +413,13 @@ const spellwright: HeroRig = {
         ward: move(
           0.7,
           'ease-out',
-          [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.42, s: 1.34, b: 1.6, glow: 10 }], [0.3, { x: -0.08, y: -0.4, s: 1.28, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.4, s: 1.3, b: 1.5, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.3, s: 1.34, b: 1.6, glow: 10 }], [0.3, { x: -0.08, y: -0.28, s: 1.28, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.28, s: 1.3, b: 1.5, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
           '#3fe0c5',
         ),
         storm: move(
           0.5,
           'ease-out',
-          [[0, { s: 1, ease: COIL }], [0.2, { x: -0.04, y: -0.56, rot: -24, s: 1.34, b: 2.2, glow: 12 }], [0.3, { x: -0.04, y: -0.5, rot: -20, s: 1.28, b: 1.8, glow: 10 }], [0.7, { x: -0.04, y: -0.52, rot: -22, s: 1.3, b: 2, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          [[0, { s: 1, ease: COIL }], [0.2, { x: -0.04, y: -0.3, rot: -24, s: 1.34, b: 2.2, glow: 12 }], [0.3, { x: -0.04, y: -0.27, rot: -20, s: 1.28, b: 1.8, glow: 10 }], [0.7, { x: -0.04, y: -0.28, rot: -22, s: 1.3, b: 2, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
           '#ffe9a8',
         ),
       },

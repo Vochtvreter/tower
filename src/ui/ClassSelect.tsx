@@ -110,8 +110,9 @@ function ClassCard({ classId }: { classId: ClassId }) {
           Joins under the Blood Moon
         </button>
       ) : (
-        <button type="button" class="btn big" style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
-          {started ? `Continue as ${cls.name} · level ${char.level}` : `Climb as ${cls.name}`}
+        // The card names the class, so the button need not: "Continue as Demon Hunter · level 8" was cut at both ends (Blood Moon round 1, Dana).
+        <button type="button" class="btn big" aria-label={started ? `Continue as ${cls.name} · level ${char.level}` : undefined} style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
+          {started ? `Continue · level ${char.level}` : `Climb as ${cls.name}`}
         </button>
       )}
     </section>

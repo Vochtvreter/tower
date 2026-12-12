@@ -23,6 +23,7 @@ import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
+import { moonStain } from './scenery/install';
 import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
@@ -156,9 +157,10 @@ function stoneworkInk(tower: TowerDef, fi: number, a: number, b: number, roofed 
   );
 }
 
-/** A stepped pixel roof sized to the block it sits on. */
-function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
-  const roof = THEME_LOOKS[theme].roof;
+/** A stepped pixel roof sized to the block it sits on; under the Blood Moon stained red like the rest of its tower (Blood Moon round 1: the Blood Fangs kept teal roofs). */
+function Roof({ width, theme, moon }: { width: number; theme: TowerDef['theme']; moon?: boolean }) {
+  const pale = THEME_LOOKS[theme].roof;
+  const roof = moon ? { ...pale, colors: pale.colors.map((c) => moonStain(c, false)) as [string, string], eaves: moonStain(pale.eaves, false) } : pale;
   const rows: number[] = [];
   for (let w = width + 24; w > 12; w -= roof.step) rows.unshift(w);
   return (
@@ -194,7 +196,7 @@ function SceneryCell({ tower, fi, si }: { tower: TowerDef; fi: number; si: numbe
   return (
     <div class="room solid" style={gridPlace(tower, fi, a, b)}>
       {stonework(tower, fi, a, b, block.roof)}
-      {block.roof && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+      {block.roof && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
     </div>
   );
 }
@@ -224,7 +226,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
     <>
       {stonework(tower, fi, a, b)}
       {ladder !== null && <span class="ladder" style={css({ left: ladder, opacity: lit ? 1 : 0.5 })} />}
-      {last && <Roof width={width} theme={tower.theme} />}
+      {last && <Roof width={width} theme={tower.theme} moon={!!tower.moon} />}
     </>
   );
 
@@ -287,7 +289,7 @@ class TowerGlow extends Component<{ tower: TowerDef; template: CSSProperties }> 
     const { tower, template } = this.props;
     const block = (key: string, fi: number, [a, b]: [number, number], roofed: boolean) => (
       <i key={key} style={gridPlace(tower, fi, a, b)}>
-        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
       </i>
     );
     const last = tower.floors.length - 1;
@@ -319,7 +321,7 @@ class TowerInk extends Component<{ tower: TowerDef; template: CSSProperties }> {
     const block = (key: string, fi: number, [a, b]: [number, number], kind: 'block' | 'bridge', roofed: boolean, stones: boolean) => (
       <i key={key} class={kind === 'bridge' ? 'bridge' : undefined} style={gridPlace(tower, fi, a, b)}>
         {stones && stoneworkInk(tower, fi, a, b, roofed)}
-        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
       </i>
     );
     return (

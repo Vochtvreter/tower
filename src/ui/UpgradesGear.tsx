@@ -4,15 +4,15 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
+import { CLASSES, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, hero, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, compact, fmt } from './common';
-import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
+import { figureStyle, fitScale, looksOf, moonTouch, pieceStyle } from './gearArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
@@ -39,11 +39,15 @@ export function MatIcon({ mat, size, dark }: { mat: string; size: number; dark?:
   return <Sprite name={art.icon} size={size} style={filter ? { filter, opacity: dark ? 0.5 : undefined } : undefined} />;
 }
 
-/** The monsters that drop a material. */
+/** The monsters that drop a material, by name. */
 function droppedBy(mat: string): string[] {
-  return Object.entries(DROPS)
-    .filter(([, drops]) => drops.includes(mat))
-    .map(([type]) => ENEMIES[type]?.name ?? type);
+  return droppersOf(mat).map((type) => ENEMIES[type]?.name ?? type);
+}
+
+/** Where a material drops, for its tip: who drops it, if any monster does, and in which tower. */
+function dropsWhere(mat: string): string {
+  const by = droppedBy(mat);
+  return by.length ? `Dropped by ${by.join(', ')} in ${towerOf(mat)}.` : `It drops in ${towerOf(mat)}.`;
 }
 
 /** The tower a material drops in, by name. */
@@ -187,7 +191,8 @@ function raise(c: Character, piece: Piece) {
     if (!u) return;
     const name = `${lookName(c.classId, piece, tier)} ${pieceDef(c, piece).short}`;
     // The last tier wears the last look (round 4: "New look" over a figure that had not changed): it says what it gives instead.
-    const same = tierLook(c.classId, piece, tier) === tierLook(c.classId, piece, tier - 1);
+    // (past Ascended, the moon's touch grows a step a tier: a new look)
+    const same = tierLook(c.classId, piece, tier) === tierLook(c.classId, piece, tier - 1) && moonTierOf(c.classId, piece, tier) === moonTierOf(c.classId, piece, tier - 1);
     u.lastBuy = { piece, n: (u.lastBuy?.n ?? 0) + 1, text: `Ranks up to ${rankCap(tier)} open`, look: same ? '' : name, same: same ? `${name} · +${Math.round(TIER_BONUS * 100)}% to all its ranks` : undefined };
     delete u.peek[piece];
   });
@@ -251,12 +256,12 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
 }
 
 /** The climber as the gear pages show it: what an upgrade just bought lights up on it. */
-function GearFigure({ c, looks, k, label, u, piece }: { c: Character; looks: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece }) {
+function GearFigure({ c, looks, k, label, u, piece, moon = 0 }: { c: Character; looks: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece; moon?: number }) {
   // What was just bought shows on its own piece's page only (ux T14b).
   const last = u.lastBuy?.piece === piece ? u.lastBuy : null;
   return (
     <div class="upg-figwrap" style={{ width: `${104 * k}px`, height: `${124 * k}px` }}>
-      <i role="img" aria-label={label} class="upg-idle" style={figureStyle(c.classId, looks, k)} />
+      <i role="img" aria-label={label} class="upg-idle" style={{ ...figureStyle(c.classId, looks, k), filter: moonTouch(moon) || undefined }} />
       {last && <i key={`f${last.n}`} aria-hidden="true" class="upg-idle upg-flash" style={figureStyle(c.classId, looks, k, last.piece)} />}
       {last && (
         <span key={`p${last.n}`} class="upg-pop" role="status">
@@ -317,6 +322,9 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const all = tiersOf();
   const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 380)));
   const art = (t: number) => tierLook(c.classId, piece, t);
+  // past Ascended, the last look with the moon's touch, a step a tier
+  const touch = (t: number) => moonTouch(moonTierOf(c.classId, piece, t));
+  const figureMoon = Math.max(...PIECES.map((p) => moonTierOf(c.classId, p, p === piece ? shown : tierOf(c, p))));
   const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: art(shown) };
   const name = (i: number) => lookName(c.classId, piece, i);
   const costOf = (i: number) => tierCost(i);
@@ -351,8 +359,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           <span class={`upg-lbl upg-showing ${shown > prog.tier ? 'peek' : ''}`}>{showing}</span>
           <i class="upg-halo" />
           <div class="row upg-onefigs">
-            <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={pieceStyle(c.classId, piece, art(shown), big)} />
-            <GearFigure c={c} looks={looks} k={2} u={u} piece={piece} label={`${c.name} with the ${name(shown)} ${def.short}`} />
+            <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={{ ...pieceStyle(c.classId, piece, art(shown), big), filter: touch(shown) || undefined }} />
+            <GearFigure c={c} looks={looks} k={2} u={u} piece={piece} moon={figureMoon} label={`${c.name} with the ${name(shown)} ${def.short}`} />
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">
@@ -370,7 +378,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 {...tipProps(name(i), i === 0 ? `Ranks up to ${rankCap(0)}.` : `${costOf(i).n} ${MAT_NAME[costOf(i).mat]} from the boss of ${TOWERS[TOWER_ORDER[i - 1]].name}. Ranks up to ${i >= all ? 'the last' : rankCap(i)}.`)}
               >
                 <span class="upg-lk">
-                  <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), ...(i > prog.tier ? { opacity: 0.45, filter: 'grayscale(.6)' } : {}) }} />
+                  <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), filter: [touch(i), i > prog.tier ? 'grayscale(.6)' : ''].join(' ').trim() || undefined, ...(i > prog.tier ? { opacity: 0.45 } : {}) }} />
                 </span>
                 <span class="upg-lknm">{name(i)}</span>
                 <em>{i === prog.tier ? 'now' : i < prog.tier ? 'had' : `boss ${TIER_NAME[i - 1]}`}</em>
@@ -405,7 +413,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
                   data-track="mat-source"
                   onClick={() => viewUpgrades((v) => ((v.gear = 'bag'), Object.assign(v.bag, { q: MAT_NAME[m] ?? m, tower: 'all', kind: 'all', used: false, held: false, page: 0 })))}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` ${fmt(more)} of it from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one and only toward a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${more > 0 ? ` ${fmt(more)} of it from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one and only toward a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">

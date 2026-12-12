@@ -110,6 +110,20 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
   };
 }
 
+/**
+ * The Blood Moon's tiers (`moonTierOf`: 1 for Moonlit to 5 for Moonsworn) as a CSS filter on a piece or a climber
+ * drawn in its last look: a red stain and a red rim one pixel wider a tier. No art of their own yet (an owner's
+ * call); static, and never on anything the camera zooms.
+ */
+export function moonTouch(n: number): string {
+  if (n <= 0) return '';
+  const stain = `sepia(${(0.08 * n).toFixed(2)}) hue-rotate(-${6 * n}deg) saturate(${(1 + 0.1 * n).toFixed(1)})`;
+  const rim = `drop-shadow(0 0 ${n}px ${MOON_RIM}) drop-shadow(0 0 ${Math.ceil(n / 2)}px ${MOON_RIM})`;
+  return `${stain} ${rim}`;
+}
+/** The moon's red, as the moon monsters' outline and the climber's rim in moonlight wear it. */
+const MOON_RIM = '#d6304a';
+
 /** The nav's icons: the class's Character and Skills icons, and Gear. */
 const NAV_CELL: Record<ClassId, { char: number; skills: number }> = { knight: { char: 0, skills: 2 }, spellwright: { char: 1, skills: 3 }, hunter: { char: 5, skills: 6 } };
 /** Icons in the nav sheet. */

@@ -30,27 +30,32 @@ for y in range(0, 130):
 for _ in range(260):
     x, y = R.randrange(W), R.randrange(140)
     put(sky, x, y, R.choice(['#5b5580', '#7d76a6', '#7d76a6', '#c2bedb']))
-# the moon, with halo rings
+# the moon, with halo rings (painted again in red for the sky after the Blood Moon, sc-sky-blood.png)
 MX, MY, MR = 282, 40, 17
-for y in range(MY-44, MY+44):
-    for x in range(MX-44, MX+44):
-        d = math.hypot(x-MX, y-MY)
-        if MR < d < 42:
-            t = (1 - (d - MR) / (42 - MR)) ** 1.8 * 0.6
-            if dith(x, y, t): put(sky, x, y, mix('#%02x%02x%02x' % sky.getpixel((x,y))[:3], '#7d76a6', 0.35))
 MOON = ['#8a86a6', '#aaa6c4', '#c9c5dc', '#e4e0ee', '#f4efe1', '#ffffff']
+# the Blood Moon's ramp (BLOOD_MOON in src/ui/scenery/install.ts), with a light at the top as the pale moon has
+BLOOD = ['#2a0a14', '#5a1020', '#8a2432', '#c22a3a', '#ff7a6a', '#ffb0a0']
 craters = [(-6, -4, 4), (5, 6, 5), (7, -7, 2.5), (-8, 7, 2.5), (0, 0, 2)]
-for y in range(MY-MR, MY+MR+1):
-    for x in range(MX-MR, MX+MR+1):
-        dx, dy = x-MX, y-MY
-        if dx*dx + dy*dy > MR*MR: continue
-        lit = 0.75 - (dx + dy) / (2.6 * MR)
-        for cx, cy, cr in craters:
-            cd = math.hypot(dx-cx, dy-cy)
-            if cd < cr: lit -= 0.28 if cd < cr - 1 else -0.1
-        v = max(0, min(5, lit * 5)); i = int(v)
-        if i < 5 and dith(x, y, v - i): i += 1
-        put(sky, x, y, MOON[i])
+unlit = sky.copy()
+def paint_moon(im, ramp, halo):
+    for y in range(MY-44, MY+44):
+        for x in range(MX-44, MX+44):
+            d = math.hypot(x-MX, y-MY)
+            if MR < d < 42:
+                t = (1 - (d - MR) / (42 - MR)) ** 1.8 * 0.6
+                if dith(x, y, t): put(im, x, y, mix('#%02x%02x%02x' % im.getpixel((x,y))[:3], halo, 0.35))
+    for y in range(MY-MR, MY+MR+1):
+        for x in range(MX-MR, MX+MR+1):
+            dx, dy = x-MX, y-MY
+            if dx*dx + dy*dy > MR*MR: continue
+            lit = 0.75 - (dx + dy) / (2.6 * MR)
+            for cx, cy, cr in craters:
+                cd = math.hypot(dx-cx, dy-cy)
+                if cd < cr: lit -= 0.28 if cd < cr - 1 else -0.1
+            v = max(0, min(5, lit * 5)); i = int(v)
+            if i < 5 and dith(x, y, v - i): i += 1
+            put(im, x, y, ramp[i])
+paint_moon(sky, MOON, '#7d76a6')
 # far mountains, moonlit on their right flanks
 def ridge(seed, base, amp, col, lit):
     rr = random.Random(seed); h = base; prev = []
@@ -110,6 +115,12 @@ for y in range(140, 170):
         t = (1 - abs(y - 156) / 16) * 0.5 * (0.6 + 0.4 * math.sin(x / 23))
         if t > 0 and dith(x, y, t): put(sky, x, y, mix('#%02x%02x%02x' % sky.getpixel((x,y))[:3], '#5b5580', 0.35))
 sky.save(f'{D}/sc-sky.png')
+# the same sky once the Blood Moon has risen: nothing else is painted in the moon's square, so it is put back unlit and
+# the moon painted again in red, with a faint red halo
+blood = sky.copy()
+blood.paste(unlit.crop((MX-44, MY-44, MX+44, MY+44)), (MX-44, MY-44))
+paint_moon(blood, BLOOD, '#8a2432')
+blood.save(f'{D}/sc-sky-blood.png')
 
 # ---- twinkling stars: two sets that take turns ----
 for name, seed in (('sc-twinkle-a', 21), ('sc-twinkle-b', 22)):

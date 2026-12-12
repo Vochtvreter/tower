@@ -43,8 +43,13 @@ export const MAT_ART: Record<string, MatArt> = {
   fallenstar: art('pearl', 'hue-rotate(180deg) brightness(1.4)'),
   ember: art('pearl', 'hue-rotate(-60deg) saturate(4)'),
 };
-/** The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. */
-const MOON_STAIN = 'sepia(1) hue-rotate(-50deg) saturate(3.2) brightness(.82)';
+/**
+ * The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. The
+ * stain is partial, so each keeps something of its own hue (a full sepia wiped every hue to one red, and a tower's
+ * twins in one shape came out alike: Blood Moon round 1, Ada, Eclipse Stone and Black Disc), with the dark red
+ * outline the moon's monsters wear.
+ */
+const MOON_STAIN = 'sepia(.55) hue-rotate(-30deg) saturate(1.8) brightness(.88) drop-shadow(1px 0 0 #a3142c) drop-shadow(-1px 0 0 #a3142c) drop-shadow(0 1px 0 #a3142c) drop-shadow(0 -1px 0 #a3142c)';
 for (const [pale, twin] of Object.entries(TWINS)) MAT_ART[twin] = art(MAT_ART[pale].icon.replace(/^mat_/, ''), `${MAT_ART[pale].filter} ${MOON_STAIN}`.trim());
 
 /** A material's art, falling back to a plain shape for an id with none. */

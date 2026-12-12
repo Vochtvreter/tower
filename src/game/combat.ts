@@ -358,7 +358,8 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   run.gold += gold;
   const slot = front ? 0 : 1 + (run.pack?.indexOf(e) ?? 0);
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time, ...(slot ? { slot } : {}) };
-  if (front) pushFx(run, 'enemy', 'gold', `+${gold}`);
+  // a summons (a split droplet, the Brood) pays nothing: no coin floats (Blood Moon round 1: "REAPED +0")
+  if (front && gold > 0) pushFx(run, 'enemy', 'gold', `+${gold}`);
   const xp = gainXp(g, run, e.xp);
   pushLog(run, `+${xp} XP, +${gold} gold · ${e.name} falls`, 'gold', !e.elite && !e.boss);
   const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss, e.part));

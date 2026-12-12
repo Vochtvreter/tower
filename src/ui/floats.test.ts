@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
 import { floatReach, floatRise, floatSize } from '../render/effects';
-import { addFloats, fadeFloats, newFloats, plateBand, settleFloats } from './floats';
+import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats } from './floats';
+import { ENEMY_MID, HERO_X } from './climbView';
+import css from '../styles.css?raw';
 import type { Float, Floats } from './floats';
 
 const SLIME = { type: 'slime', boss: false, elite: false } as never;
@@ -153,5 +155,54 @@ describe('floating numbers', () => {
     addFloats(s, [fx('enemy', 'dmg', '1'), fx('hero', 'heal', '+2'), fx('enemy', 'gold', '+3')], SLIME, 1000, 1);
     fadeFloats(s, 1200);
     expect(s.list.every((f) => f.fading)).toBe(true);
+  });
+
+  it('keep the column off the plates of a pack standing behind the enemy (Blood Moon round 1)', () => {
+    const BAT = { type: 'bat', boss: false, elite: false } as never;
+    const alone = newFloats();
+    addFloats(alone, [fx('enemy', 'crit', '106891!')], BAT, 1000, 1);
+    // alone, a flyer's column stands beside it, where the next of a pack would stand
+    expect(alone.list[0].left).toBeGreaterThan(ENEMY_MID + 64);
+    const pack = newFloats();
+    addFloats(pack, [fx('enemy', 'crit', '106891!')], BAT, 1000, 1, false, { pack: true });
+    // in a pack, over its own plate, ending inside its right edge and growing toward the climber
+    expect(pack.list[0].align).toBe(1);
+    expect(pack.list[0].left).toBeLessThanOrEqual(ENEMY_MID + 62);
+    expect(pack.list[0].top + floatReach('crit')).toBeLessThanOrEqual(plateBand(BAT, { pack: true })[1] - 4 - 32);
+    // a boss leaves no room over its plate: beside it, on the climber's side
+    const boss = newFloats();
+    addFloats(boss, [fx('enemy', 'crit', '106891!')], { type: 'warden', boss: true, elite: false } as never, 1000, 1, false, { pack: true });
+    expect(boss.list[0].align).toBe(1);
+    expect(boss.list[0].left).toBeLessThanOrEqual(ENEMY_MID - 120);
+    expect(boss.list[0].left).toBeGreaterThan(HERO_X + 90);
+  });
+
+  it('let a word on a low-plated enemy fade before it rises into its plate (Blood Moon round 1, Max)', () => {
+    const plateBottom = plateBand(SLIME)[1] - 4;
+    const s = newFloats();
+    let now = 1000;
+    for (let frame = 0; frame < 200; frame++) {
+      now += 1000 / 60;
+      if (frame % 20 === 0) addFloats(s, [fx('enemy', 'status', frame % 40 ? 'Split' : 'Frozen', frame)], SLIME, now, 1);
+      settleFloats(s, now);
+      s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+      for (const f of live(s, 'foeWord')) expect(f.top + floatRise(f.kind, (now - f.at) / 1000) - f.lift, `frame ${frame}`).toBeGreaterThanOrEqual(plateBottom);
+    }
+  });
+
+  it('lay out around the larger plates of the portrait layout, as the stylesheet draws them', () => {
+    expect(css).toContain(`.portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(${PORTRAIT_FOE_PLATE});`);
+    expect(css).toContain(`.portrait .hero-wrap > .plate { transform: translateX(-50%) scale(${PORTRAIT_HERO_PLATE * 1.5});`);
+    const SKELETON = { type: 'skeleton', boss: false, elite: false } as never;
+    const [, bottom] = plateBand(SKELETON, { portrait: true });
+    const plateTop = bottom - 4 - 32 * PORTRAIT_FOE_PLATE;
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'crit', '999!'), fx('hero', 'block', 'Blocked 14811')], SKELETON, 1000, 1, false, { portrait: true });
+    const crit = live(s, 'foe')[0];
+    expect(crit.top + floatReach('crit')).toBeLessThanOrEqual(plateTop);
+    // the climber's words end further left, clear of its wider plate
+    const wide = newFloats();
+    addFloats(wide, [fx('hero', 'block', 'Blocked 14811')], SKELETON, 1000, 1);
+    expect(live(s, 'heroWord')[0].left).toBeLessThan(live(wide, 'heroWord')[0].left - 20);
   });
 });

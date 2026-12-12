@@ -4,7 +4,7 @@
  */
 
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero, lookOf, uses } from '../game/sim';
+import { currentRoom, hero, lookOf, moonTiers, uses } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
 import { TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
@@ -14,7 +14,7 @@ import { heroMoonFx, moonMoveFx } from '../render/moonFx';
 import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
-import type { Floats } from './floats';
+import type { FloatPlace, Floats } from './floats';
 import type { FxNode, FxRun } from '../render/fx';
 import { drawHero, HERO_RIGS, heroPlace, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
@@ -165,7 +165,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.bulwark = v.bulwark;
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
-  l.moonlit = !!TOWERS[run.towerId]?.moon;
+  // in the Blood Moon's light, and wherever it goes once its gear is past Ascended (the moon's tiers)
+  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTiers(c) > 0;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
@@ -180,7 +181,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.aim = aimAt(target);
     // the plate's span, from the room into the authored space, about the enemy's middle
     const mid = AUTHORED_TOP + ((744 - s.aim) * 2) / 3;
-    const [top, bottom] = plateBand(target);
+    const [top, bottom] = plateBand(target, floatPlace(run));
     s.gap = [(top - mid) * AUTHORED, (bottom - mid) * AUTHORED];
   }
   const newActs = run.acts.filter((a) => a.id > s.lastAct);
@@ -238,7 +239,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed }), now, speed));
     }
   }
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen');
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', floatPlace(run));
+}
+
+/** What the floats need to know of the room around the enemy: a pack behind it, and the phone's larger plates. */
+function floatPlace(run: Run): FloatPlace {
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait };
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
