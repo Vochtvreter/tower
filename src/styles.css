@@ -995,6 +995,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .t-sets { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 2; }
 .t-sets .btn.on { box-shadow: inset 0 0 0 2px var(--amber); }
 .t-sets .btn.blood { color: #ff9a8a; }
+/* Beside the summit's card the switch stands under the title, or the card covers it (Blood Moon round 1: Ada, Nico, Mia). */
+.viewport:not(.portrait) .towers-inner:has(.final-card) .t-sets { left: 64px; top: 98px; transform: none; }
 .hills.wide { left: -1280px; right: -1280px; height: 120px; bottom: auto; top: 424px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='120' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23342c5a' transform='translate(0 -4)' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3Cpolygon fill='%231c1740' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3C/svg%3E"); }
 .towers-ground { position: absolute; left: 0; right: 0; top: calc(50% + 172px); bottom: 0; background: var(--ink); border-top: 4px solid #24402f; }
 .t-row { position: absolute; left: 32px; top: 100px; width: 1216px; height: 444px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: end; justify-items: center; }
@@ -1986,6 +1988,9 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .towers-ground, .portrait .towers-inner > .hills { display: none; }
 .portrait .towers-inner { position: relative; left: 0; top: 0; width: 100%; height: auto; padding: 70px 12px 24px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px 12px; }
 .portrait .towers-inner > .title-block, .portrait .towers-inner > .final-card { grid-column: 1 / -1; position: relative; inset: auto; width: auto; }
+/* The set switch takes its own row under the title, clear of the corner buttons (Blood Moon round 1, Pia). */
+.portrait .towers-inner > .t-sets { grid-column: 1 / -1; position: relative; top: auto; left: auto; transform: none; justify-content: center; }
+.portrait .t-sets .btn { min-height: 54px; flex: 1 1 0; }
 .portrait .small-moon { left: auto; right: 16px; top: 60px; }
 .portrait .t-row, .portrait .t-plates { position: relative; left: auto; top: auto; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 180px; gap: 14px; }
 .portrait .t-row { grid-column: 1; align-items: end; overflow: visible; }
