@@ -916,7 +916,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: none; }
 .gate-news .feed-line.gate-news-more { -webkit-line-clamp: 1; font-size: 15px; color: #c9f7a8; }
 .gate-news .feed-tally .pix12 { white-space: nowrap; }
-.gate-news-title { font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-news-title { flex: none; font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gate-news-title span { font-weight: 400; font-size: 11px; }
 .gate-news-title.best { color: #c9f7a8; }
 .gate-news-title.cleared { color: #ffc94a; }
@@ -1754,6 +1754,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .room-hud { flex: 1; min-height: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
 .portrait .room-hud > .action-bar { grid-column: 1 / 3; grid-row: 1; width: auto; padding: 8px 10px; }
 .portrait .room-hud > .climb-feed { grid-row: 2; padding: 8px 10px; font-size: 17px; gap: 3px; }
+/* The gate's headline must not be squeezed to a sliver (round 5: Pia's "Reached floor n" showed half its letters at every gate). */
+.portrait .gate-news .feed-tally { padding-bottom: 3px; margin-bottom: 0; }
+.portrait .gate-news .chore { padding: 1px 8px; }
 .portrait .room-hud > .minimap { grid-row: 2; width: auto; padding: 8px 0; }
 .portrait .minimap span { left: 6px; }
 .portrait .feed-tally { padding-bottom: 5px; gap: 10px; }

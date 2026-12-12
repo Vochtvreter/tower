@@ -206,7 +206,7 @@ export function clearShown(): string | null {
  * (store/loop.ts). Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
  * from time away) the panel shows it (`PanelClear`), so a clear made while the player looked elsewhere waits for them.
  */
-export function ClearNews({ small = false, id = clearShown(), panel = false }: { small?: boolean; id?: string | null; panel?: boolean }) {
+export function ClearNews({ small = false, id = clearShown(), panel = false, bare = false }: { small?: boolean; id?: string | null; panel?: boolean; bare?: boolean }) {
   if (!id) return null;
   // Already standing at the tower it opened (the Towers screen took them there), there is nowhere to travel.
   const opened = nextTowerOf(id);
@@ -240,9 +240,11 @@ export function ClearNews({ small = false, id = clearShown(), panel = false }: {
         {/* The room's gate names the tower just above. */}
         <b>{small ? 'Cleared.' : panel ? `${TOWERS[id].name} cleared!` : `${TOWERS[id].name} cleared.`}</b> {clearOpened(id)}
       </span>
-      {/* The moment itself, when it is the last climb (round 4 ux T6). */}
-      {fell && <span class="clear-news-how">{fell}</span>}
-      {waits.waiting > 0 && (
+      {/* The moment itself, when it is the last climb (round 4 ux T6). The room's gate has room for one line under the
+          news and none under time away's, or its buttons fell off the bottom (round 5: Carl, Nora, Mia): the pieces
+          waiting say why to stay, and the Stay button's tip says it too. */}
+      {fell && !bare && !(small && waits.waiting > 0) && <span class="clear-news-how">{fell}</span>}
+      {waits.waiting > 0 && !bare && (
         <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it${inHand > 0 ? `, ${inHand} more can be with the drops in hand` : ''}, and ${waits.waiting} wait${waits.waiting === 1 ? 's' : ''} on more wins.`)}>
           {small ? `${waits.waiting} more from ${boss}` : `Raised ${waits.raised} of ${waits.pieces}${inHand > 0 ? ` · ${inHand} drop${inHand === 1 ? '' : 's'} in hand` : ''} · ${waits.waiting} more from ${boss}`}
         </span>

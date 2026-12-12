@@ -52,10 +52,13 @@ export function GateNews() {
               </>
             )}
           </div>
-          <div class={`gate-news-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>
-            {resultTitle(r)}
-            {r.newBest && r.outcome !== 'cleared' && <span> · new best</span>}
-          </div>
+          {/* The clear's news says it, and the box has no room for both (round 5: Nora's buttons fell off its foot). */}
+          {!news && (
+            <div class={`gate-news-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>
+              {resultTitle(r)}
+              {r.newBest && r.outcome !== 'cleared' && <span> · new best</span>}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -92,6 +95,7 @@ export function GateNews() {
 
 /** The gate's news after time away played climbs (`awayNews`). */
 function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
+  const clear = clearShown();
   const todo = chores();
   const first = todo[0];
   return (
@@ -107,14 +111,16 @@ function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) 
           <b style={css({ color: '#c9f7a8' })}>+{compact(news.xp)}</b>
         </span>
       </div>
-      <div class={`gate-news-title ${news.best ? 'best' : ''}`}>
+      <div class={`gate-news-title ${news.best ? 'best' : ''}`} {...tipProps(news.title, news.line)}>
         {news.title}
         {news.best && <span> · new best</span>}
       </div>
-      <div class="feed-line">{news.line}</div>
+      {/* With a clear to answer, the line gives way so that Stay and Travel there stay in the box (round 5: Carl's
+          buttons sat under its edge after every clear); the title's tip keeps it. */}
+      {!clear && <div class="feed-line">{news.line}</div>}
       {/* A clear made while away still asks Stay or Travel here (round 4: Nora's Fangs clear had no way on). */}
-      {clearShown() ? (
-        <ClearNews small />
+      {clear ? (
+        <ClearNews small bare />
       ) : first && (
         <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
           <Sprite name={first.icon} size={16} />
