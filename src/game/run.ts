@@ -49,6 +49,15 @@ import {
   FINAL_WEARS,
   SUMMIT,
   TAINT_DEPTH,
+  PACK_ATTENDANT,
+  PACK_FROM,
+  PACK_HP_PAIR,
+  PACK_HP_TRIO,
+  PACK_PAIR,
+  PACK_PAIR_LATE,
+  PACK_PAY,
+  PACK_TRIO_FROM,
+  PACK_TRIO_LATE,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
@@ -58,6 +67,7 @@ import { boonOf, hero, moonRisen } from './character';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
+import { givePenta } from './pentagram';
 import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
@@ -195,7 +205,7 @@ function roomsBefore(towerId: string, floor: number, room: number): number {
 export function runDepth(g: Game): number {
   const run = g.run!;
   const e = run.enemy;
-  const beaten = run.roomIndex + (e ? 1 - Math.max(0, e.hp) / e.maxHp : 0);
+  const beaten = run.roomIndex + (run.backKills ?? 0) + (e ? 1 - Math.max(0, e.hp) / e.maxHp : 0);
   // Stay just short of the next room: the climber did not get there.
   const roomDone = run.roomTotal > 0 ? Math.min(0.99, Math.max(0, beaten / run.roomTotal)) : 0;
   return roomsBefore(run.towerId, run.floor, run.room) + roomDone;
@@ -287,22 +297,80 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     const deeper = depth + TAINT_DEPTH;
     return spawnEnemy(g, deeper, steps + depthSteps(deeper) - depthSteps(depth), type, elite, true);
   };
-  const normal = () => spawn(pick(g, pool), false);
+  const lone = () => spawn(pick(g, pool), false);
+  // Under the Blood Moon a hall's monster may come with others from `PACK_FROM` up (blood-moon.md, B9). Only a
+  // blood tower draws luck for it, so every other tower meets its rooms as it always did.
+  const packs = !!tower.moon && run.floor + 1 >= PACK_FROM;
+  const normal = packs ? () => pack(run, lone, packSize(g, run.floor + 1)) : lone;
   switch (room.type) {
     case 'gate':
     case 'bridge':
       return [];
     case 'corridor':
-      return [normal()];
+      return [lone()];
     case 'combat':
       return rand(g) < ROOM_THREE_CHANCE ? [normal(), normal(), normal()] : [normal(), normal()];
     case 'treasure':
       return [normal(), normal()];
-    case 'elite':
-      return [normal(), spawn(pick(g, pool), true)];
+    case 'elite': {
+      const first = normal();
+      const elite = spawn(pick(g, pool), true);
+      return [first, packs ? lead(run, elite, [member(run, lone(), PACK_ATTENDANT)]) : elite];
+    }
     case 'boss':
       return [spawn(tower.boss, false)];
   }
+}
+
+/** How many monsters a blood tower's hall slot holds on a floor (1-based): one, a pair or, higher up, a trio. */
+function packSize(g: Game, floor: number): number {
+  const roll = rand(g);
+  if (floor >= PACK_TRIO_FROM) return roll < PACK_TRIO_LATE ? 3 : roll < PACK_TRIO_LATE + PACK_PAIR_LATE ? 2 : 1;
+  return roll < PACK_PAIR ? 2 : 1;
+}
+
+/**
+ * A pack member: its health cut to `share` of the monster it is, its pay and its chance of a drop a little more than
+ * that (`PACK_PAY`), so a pack's many kills bring about what its health is worth and no flood of materials.
+ */
+function member(run: Run, e: Enemy, share: number): Enemy {
+  e.maxHp = Math.max(1, Math.round(e.maxHp * share));
+  e.hp = e.maxHp;
+  e.part = share * PACK_PAY;
+  e.xp = Math.max(1, Math.round(e.xp * e.part));
+  e.gold = Math.max(1, Math.round(e.gold * e.part));
+  e.uid = run.seq++;
+  return e;
+}
+
+/** The monster in front of a pack, with the others that come in with it. */
+function lead(run: Run, e: Enemy, others: Enemy[]): Enemy {
+  e.uid ??= run.seq++;
+  e.with = others;
+  return e;
+}
+
+/** A hall's slot under the Blood Moon: `size` monsters that fight at once, or one alone. */
+function pack(run: Run, make: () => Enemy, size: number): Enemy {
+  if (size <= 1) return make();
+  const share = size >= 3 ? PACK_HP_TRIO : PACK_HP_PAIR;
+  const all = Array.from({ length: size }, () => member(run, make(), share));
+  return lead(run, all[0], all.slice(1));
+}
+
+/** How many monsters stand in the room's queue, counting the packs that come in with them. */
+function counted(queue: Enemy[]): number {
+  return queue.reduce((n, e) => n + 1 + (e.with?.length ?? 0), 0);
+}
+
+/** The next monster in the room's queue steps up to the climber, and the pack that came with it stands behind it. */
+export function stepUp(run: Run): Enemy | null {
+  const e = run.queue.shift() ?? null;
+  if (e?.with) {
+    run.pack = e.with;
+    delete e.with;
+  }
+  return e;
 }
 
 function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
@@ -416,6 +484,8 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.
     noteCleared(g.save, towerId, hero(g).classId);
+    // The win raises the Blood Moon, and it brings the Pentagram.
+    givePenta(hero(g), g.save.seed);
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;
@@ -632,9 +702,13 @@ export function enterRoom(g: Game, run: Run) {
     return;
   }
   run.queue = enemies;
-  run.roomTotal = enemies.length;
+  run.roomTotal = counted(enemies);
   run.roomIndex = 0;
-  run.enemy = run.queue.shift() ?? null;
+  if (run.pack || run.backKills) {
+    delete run.pack;
+    delete run.backKills;
+  }
+  run.enemy = stepUp(run);
   run.enemyAttackSeq = 0;
   run.enemyHurtSeq = 0;
   run.phase = 'fight';
@@ -647,6 +721,8 @@ export function enterRoom(g: Game, run: Run) {
 }
 
 export function roomCleared(g: Game, run: Run, heal: boolean) {
+  // The Bloodstone's debt is forgiven once the room is won.
+  run.bleed = undefined;
   const tower = TOWERS[run.towerId];
   const floor = tower.floors[run.floor];
   if (heal) {
@@ -654,6 +730,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
     healHero(g, run, stats, Math.round(stats.maxHp * ROOM_HEAL));
   }
   run.enemy = null;
+  if (run.pack) delete run.pack;
   run.echoes = [];
   run.glassGuard = false;
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);

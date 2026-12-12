@@ -28,7 +28,9 @@ with ranks and alterations. This spec says how he fits the game as it is now.
   alteration, taken from the page's rows:
   - **Hallowed Bolt** (every third shot): a blessed bolt for more damage, more
     again against the moon-touched and the tainted (`unholy`), and it sears,
-    holding off the Beacon's mending as Ember Glyph does. *Last Rites*: an
+    holding off the Beacon's mending as Ember Glyph does; under the Blood
+    Moon it pierces the pack behind for 60% (`hallowedReach`, the page's
+    figure). *Last Rites*: an
     ordinary enemy under a share of its health is killed outright; a boss
     takes double instead.
   - **Pinning Bolt** (timer): damage and a slow. *Flash of the Cross*: a stun
@@ -48,9 +50,8 @@ with ranks and alterations. This spec says how he fits the game as it is now.
   Skills page (`scripts/upgrades-art/loops.cjs`).
 - **H6 (Must)** The balance bot plays him (`ORDER`, `BOT_SKILLS`) and
   `npm run balance` holds him to the same rules as the other two.
-- **H7 (Should)** The page's "pierces the pack" for Hallowed Bolt waits for
-  packs (B9). Brand of the Hunt (the page's sixth row) was left out: the game
-  has five skills a class.
+- **H7 (Should)** Brand of the Hunt (the page's sixth row) was left out: the
+  game has five skills a class.
 
 ## Calls made without the owner
 

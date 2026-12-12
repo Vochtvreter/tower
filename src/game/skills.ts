@@ -121,6 +121,17 @@ const SKILL_NUMBERS = {
   /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the moon-touched and the tainted. */
   tithe: 0.025,
   titheHoly: 0.07,
+  /**
+   * Under the Blood Moon, where monsters come in packs (docs/specs/blood-moon.md, B9): the share of a move's hit that
+   * also lands on the pack behind the one in front. Cleave sweeps them all, Ember Glyph's ring burns them all, Meteor
+   * Verse splashes onto them all and Storm Canto chains to the nearest. The rest of the moves hit the one in front.
+   */
+  cleaveReach: 0.6,
+  emberReach: 0.5,
+  meteorReach: 0.5,
+  stormReach: 0.6,
+  /** Hallowed Bolt pierces: this share of the blessed bolt also strikes every one of the pack behind (the design page's 60%). */
+  hallowedReach: 0.6,
 };
 
 /**

@@ -880,7 +880,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   under the moon (`levelCap(c)`; `LEVEL_CAP` before it). The Towers screen
   shows one set at a time with a switch (`ui.towersSet`).
   `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
-  the win, `--from` it).
+  the win, `--from` it). The win also gives the climber the Pentagram
+  (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
+  rule in `pentagram.ts`, which is the one owner of them (settling the
+  shards, `stonePowers`, drops live and away, dust, `repairPenta`,
+  `givePenta` at the win and for saves past it). Small stones are in
+  `heroStats` (the board's `rev` is an input); large stones act in
+  `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
+  move a climb's dice. The bot uses `botPenta`, never the UI.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the

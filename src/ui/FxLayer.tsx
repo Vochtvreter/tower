@@ -85,6 +85,8 @@ interface FxState {
   lastAct: number;
   lastFloat: number;
   foeKey: string;
+  /** The blows already seen of each of a pack's members behind the one in front, by its number. */
+  packSwings: Map<number, number>;
   aim: number;
   /** The target's plate and newest number, about its middle (authored): the bolt passes behind them. */
   gap?: [number, number];
@@ -181,6 +183,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
   if (sceneKey !== s.scene.key) {
     s.scene = { key: sceneKey, at: now };
+    s.packSwings.clear();
     // nothing floats on into the next room
     fadeFloats(s.floats, now);
   }
@@ -201,6 +204,16 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     const node = foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   }
+  // A pack's members behind the one in front strike from where they stand.
+  run.pack?.forEach((m, i) => {
+    const swings = m.swings ?? 0;
+    if (m.uid === undefined || swings <= (s.packSwings.get(m.uid) ?? 0)) return;
+    s.packSwings.set(m.uid, swings);
+    if (run.phase !== 'fight') return;
+    const { left, feet } = foePlace(m, i + 1);
+    const node = foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
+    if (node) s.foes.push(startFx(node, now, speed));
+  });
   if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen');
 }
 
@@ -225,6 +238,7 @@ export function FxLayer() {
     lastAct: 0,
     lastFloat: 0,
     foeKey: '',
+    packSwings: new Map(),
     aim: 222,
     wardAt: null,
     bulwarkAt: null,

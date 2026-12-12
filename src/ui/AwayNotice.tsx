@@ -106,6 +106,13 @@ export function AwayNotice() {
           ))}
         </div>
       )}
+      {(a.stones ?? 0) > 0 && (
+        <div class="away-trophies">
+          <span {...tipProps('Stones', 'Found for the Pentagram while you were away; with the pouch full they were ground to dust.')}>
+            {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
+          </span>
+        </div>
+      )}
       {faded && (
         <div class="away-fade">
           {stopped

@@ -3,7 +3,7 @@
  * (enemies, moves, effects, the log) and the game.
  */
 
-import type { AlteredMoveId, CooldownSkillId, NthSkillId } from './data';
+import type { AlteredMoveId, CooldownSkillId, NthSkillId, StoneKind } from './data';
 
 export type ClassId = 'knight' | 'spellwright' | 'hunter';
 /** The four fighting stats: points, growth and gear all add to them. */
@@ -88,6 +88,34 @@ export interface Character {
   firsts?: string[];
   /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
   newClear?: string;
+  /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
+  penta?: Penta;
+}
+
+/** A stone of power: its kind, tier (1 to `STONE_TIERS`) and four shards, each a colour (0 to `COLOURS` - 1, or `PRISM`). */
+export interface Stone {
+  id: number;
+  kind: StoneKind;
+  tier: number;
+  shards: number[];
+  /** In the junk box: it waits there, still in the pouch, until the junk is ground. */
+  junk?: boolean;
+}
+
+/** The Pentagram: every stone held, which is set in each of its ten places, and the dust ground from stones. */
+export interface Penta {
+  stones: Stone[];
+  /** The stone set in each place (`PLACES`), by id, or null. */
+  board: (number | null)[];
+  dust: number;
+  /** The next stone's id. */
+  next: number;
+  /** Its own luck (stones found, colours recut), stepped like the save's seed (`randOf`). */
+  seed: number;
+  /** Bumped on every change, so what is worked out from it (`stonePowers`, `heroStats`) can be kept until then. */
+  rev: number;
+  /** What the last grind took, until dust is next spent (`undoGrind`). */
+  ground?: Stone[];
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -237,6 +265,15 @@ export interface Enemy {
   echoAt?: number;
   /** The final boss: blows it has struck in its phase so far. A phase's own pressure grows with each, for a climber without its keystone. */
   press?: number;
+  /** A member of a pack (docs/specs/blood-moon.md, B9): its own number for the room's view, which follows it as it steps forward. Missing on a monster met alone. */
+  uid?: number;
+  /** A pack member's part of what a lone monster pays and drops: its share of health, times `PACK_PAY`. Missing means all of it. */
+  part?: number;
+  /** A pack's lead while it waits in the room's queue: the others that come in with it (`Run.pack` once it steps up). */
+  with?: Enemy[];
+  /** A pack member's blows struck, and times it was hurt, while it stood behind the one in front (the room replays them). */
+  swings?: number;
+  hurts?: number;
 }
 
 /** Damage that keeps landing once a second for a few seconds. */
@@ -366,6 +403,8 @@ export interface Dying {
   elite: boolean;
   boss: boolean;
   at: number;
+  /** Where it stood: 0 in front, 1 and 2 behind it in a pack. Missing means in front. */
+  slot?: number;
 }
 
 export interface Run {
@@ -407,8 +446,23 @@ export interface Run {
   /** Last Stand has saved the climber already on this climb. */
   lastStand: boolean;
   enemy: Enemy | null;
+  /**
+   * The rest of the pack fighting beside the enemy in front, nearest first (docs/specs/blood-moon.md, B9): each
+   * strikes on its own timer, and the next steps up when the one in front falls. Missing outside a pack.
+   */
+  pack?: Enemy[];
+  /** Pack members felled behind the one in front in this room (by a sweep or a burn): counted with `roomIndex`. */
+  backKills?: number;
+  /** Counts the blows struck by pack members behind the one in front, for the room's sounds. */
+  packSeq?: number;
   dying: Dying | null;
   queue: Enemy[];
+  /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared. */
+  bleed?: { dps: number; time: number }[];
+  /** The Soulstone: elites and bosses slain on this climb, each giving it health and power until the climb ends. */
+  souls?: number;
+  /** Stones of power found on this climb. */
+  stones?: number;
   roomTotal: number;
   roomIndex: number;
   time: number;

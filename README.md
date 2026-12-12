@@ -335,7 +335,15 @@ you shop.
   monsters drop red twins of the pale towers' materials, which buy five more
   bands of gear ranks and tiers, and the level cap rises to 60. The Towers
   screen switches between the two sets. Each blood tower plays its pale
-  tower's tune a step lower.
+  tower's tune a step lower. The win also gives the Pentagram (a page in
+  the Upgrades window): ten stones of power set on a star, each with four
+  coloured shards; a line lights where matching shards meet, and a stone
+  burns brighter for each lit line. Five large stones slow the enemies'
+  fury, burst the fallen onto the next, bleed out part of every blow,
+  grow with every elite slain and cut down the nearly dead; five small
+  ones add health, armor, power, speed or crit. Better stones drop in the
+  blood towers; spare ones grind to dust, which recuts a shard, grafts a
+  stone in place of another (keeping its colours) or transmutes one.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
   square for each climb at how far it got, gold for a new best, an amber line

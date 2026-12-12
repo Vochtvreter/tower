@@ -1648,6 +1648,45 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .weighed.up { color: #8be05c; }
 .weighed.down { color: #ff5d6c; }
 
+/* The Pentagram (ui/UpgradesPentagram.tsx): the board on the left, the stone picked and the pouch beside it */
+.upg-main > .pg { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.pg-boardcard { min-height: 0; }
+.pg-pouchhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pg-lit, .pg-dust { font-size: 17px; color: var(--soft); }
+.pg-board { position: relative; flex: 1 1 0; min-height: 0; aspect-ratio: 1; width: auto; max-width: 100%; align-self: center; }
+.pg-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pg-ring { fill: none; stroke: #3a2440; stroke-width: .03; }
+.pg-lines line { stroke: #2a2246; stroke-width: .025; stroke-linecap: round; }
+.pg-lines line.lit { stroke-width: .04; }
+.pg-place { position: absolute; width: 84px; margin: -21px 0 0 -42px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font: inherit; background: none; border: 0; cursor: pointer; color: var(--soft); }
+.pg-place.point { margin-top: -24px; }
+.pg-place.point b { margin-top: 6px; }
+.pg-place b { font-size: 14px; font-weight: normal; white-space: nowrap; text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
+.pg-place.on .pg-gem { outline: 2px solid #e8e4ff; outline-offset: 3px; }
+.pg-place.fits .pg-gem { box-shadow: 0 0 0 3px var(--night), 0 0 12px 3px rgba(255, 184, 74, .7); }
+.pg-gem { position: relative; display: grid; place-items: center; flex: none; background: var(--gem, #3a3566); border: 2px solid #0b0a14; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3), inset 0 4px 0 rgba(255, 255, 255, .25); }
+.pg-gem.small { border-radius: 50%; }
+.pg-gem.big { transform: rotate(45deg); }
+.pg-gem.big b { transform: rotate(-45deg); }
+.pg-gem b { font-family: var(--pix); font-size: 9px; font-weight: normal; color: #0b0a14; }
+.pg-gem.hollow { width: 34px; height: 34px; background: var(--night); border: 2px dashed #4a4580; box-shadow: none; }
+.pg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.pg-detail { flex: none; }
+.pg-shards { display: flex; gap: 8px; }
+.pg-shard { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; font: inherit; font-size: 14px; color: var(--soft); background: var(--night); border: 2px solid #262248; }
+button.pg-shard { cursor: pointer; }
+button.pg-shard:not(.off):hover { border-color: var(--amber); }
+.pg-shard.off { color: #8f89b3; cursor: default; }
+.pg-shard i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0b0a14; }
+.pg-shard i.prism { background: conic-gradient(#ff4d5e, #ffb84a, #8be05c, #5fb0ff, #c07cff, #ff4d5e) !important; }
+.pg-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-pouch { flex: 1; min-height: 0; overflow: auto; gap: 8px; }
+.pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-chip { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: var(--night); border: 2px solid #262248; cursor: pointer; }
+.pg-chip.fits { border-color: #4a4580; }
+.pg-chip.on { border-color: var(--amber); }
+.pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }
+
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */
 .upg-main > .hunt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
@@ -1760,6 +1799,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .portrait .room-board { height: calc(var(--stage-h) - 12px); }
 /* The scene is drawn at half size: its name plates are drawn larger than the scene, so their words stay readable. */
 .portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(1.45); transform-origin: 50% 100%; }
+/* A pack's members behind the one in front (Blood Moon) stand a box apart: there their plates are health alone, unscaled, or they would run into each other. */
+.portrait .enemy-wrap.behind > .plate { transform: translateX(-50%); }
+.portrait .enemy-wrap.behind > .plate > .plate-text { display: none; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }
@@ -1840,6 +1882,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Tall enough for the whole figure under its caption (round 5: at 300 the figure, 273 tall, lost its head and covered the caption). */
 .portrait .upg-card.upg-figurecard { height: 400px; flex: none; }
 .portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
+/* The Pentagram: the board, then the stone and the pouch. */
+.portrait .upg-main > .pg { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .pg-board { flex: none; width: 100%; }
+.portrait .pg-chip { width: 54px; height: 54px; }
 /* Skills: the list, then the chosen skill. */
 .portrait .upg-skills { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-skrow { padding: 4px 6px 4px 0; }

@@ -38,9 +38,30 @@ export function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
   return e.boss ? 240 : e.elite ? 160 : 128;
 }
 
-/** Left edge of an enemy's box in the room (`.enemy-wrap` in styles.css says the same). */
-export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }): number {
-  return ENEMY_MID - enemySizeOf(e) / 2;
+/**
+ * How far apart a pack stands (docs/specs/blood-moon.md, B9): the one in front at `ENEMY_MID`, the others behind it
+ * to the right, a box's width apart, so their plates sit side by side.
+ */
+export const PACK_GAP = 128;
+
+/** Left edge of an enemy's box in the room (`.enemy-wrap` in styles.css says the same); `slot` is its place in a pack, 0 in front. */
+export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0): number {
+  return ENEMY_MID + slot * PACK_GAP - enemySizeOf(e) / 2;
+}
+
+/** The enemies standing in the room, front first: the one being fought and the pack behind it. */
+export function foesOf(run: Run): Enemy[] {
+  return run.enemy ? [run.enemy, ...(run.pack ?? [])] : [];
+}
+
+/** Every enemy of the room still standing or still to come, in the order they will be met, packs counted whole. */
+export function lineupOf(run: Run): Enemy[] {
+  return [...foesOf(run), ...run.queue.flatMap((q) => [q, ...(q.with ?? [])])];
+}
+
+/** How many of the room's enemies are down. */
+export function enemiesDown(run: Run): number {
+  return run.roomTotal - lineupOf(run).length;
 }
 
 export interface HeroView {
@@ -90,8 +111,8 @@ export function heroView(run: Run, c: Character, stats: HeroStats): HeroView {
 }
 
 /** Where the enemy's attack effects come from, in the authored space: its left edge and the height of its feet. */
-export function foePlace(e: Enemy | null): { left: number; feet: number } {
-  const left = 200 + ((e ? enemyLeftOf(e) : ENEMY_X) - HERO_X) * AUTHORED;
+export function foePlace(e: Enemy | null, slot = 0): { left: number; feet: number } {
+  const left = 200 + ((e ? enemyLeftOf(e, slot) : ENEMY_X) - HERO_X) * AUTHORED;
   const feet = 150 + (e ? foeLook(e.type).lift ?? 0 : 0) * AUTHORED;
   return { left, feet };
 }

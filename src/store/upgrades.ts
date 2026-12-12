@@ -8,6 +8,8 @@ import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
+import { STONES } from '../game/data';
+import { graft, grindJunk, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -15,7 +17,7 @@ import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
-import { noteRift } from './usage';
+import { notePenta, noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
@@ -44,11 +46,15 @@ export function openUpgrades(page?: UpgradesPage) {
     const c = hero(game);
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
+    const want = page ?? lastPage.page;
     ui.upgrades = {
-      page: page ?? lastPage.page,
+      // The Pentagram is each climber's own: another climber may not have one.
+      page: want === 'pentagram' && !c.penta ? 'char' : want,
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
+      place: 0,
+      stone: null,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
@@ -130,4 +136,68 @@ export function viewUpgrades(change: (u: UpgradesView) => void) {
   act(() => {
     if (ui.upgrades) change(ui.upgrades);
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* The Pentagram                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Do something to the climber's Pentagram (each says itself why it cannot), and note it when it was done. */
+function onPenta(what: string, run: (p: NonNullable<ReturnType<typeof hero>['penta']>) => boolean | number, data: Record<string, string | number> = {}, said?: string | ((done: number | true) => string)) {
+  act(() => {
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (!p) return;
+    const done = run(p);
+    if (!done) return;
+    if (said) toast(typeof said === 'string' ? said : said(done));
+    notePenta(what, data);
+  });
+}
+
+/** Set a stone in a place (what sat there goes to the pouch). */
+export function pentaSet(place: number, id: number) {
+  onPenta('set', (p) => setStone(p, place, id), { place, id });
+  viewUpgrades((u) => {
+    u.place = place;
+    u.stone = null;
+  });
+}
+
+export function pentaTakeOut(place: number) {
+  onPenta('out', (p) => takeOut(p, place), { place });
+}
+
+/** Graft a stone from the pouch onto a place: it takes the place and the colours of the stone there, which is used up. */
+export function pentaGraft(place: number, id: number) {
+  const p = game.save.classId ? hero(game).penta : undefined;
+  const s = p && stoneById(p, id);
+  onPenta('graft', (q) => graft(q, place, id), { place, id }, s ? `${STONES[s.kind].name} grafted` : undefined);
+  viewUpgrades((u) => {
+    u.place = place;
+    u.stone = null;
+  });
+}
+
+export function pentaRecut(id: number, shard: number) {
+  onPenta('recut', (p) => recut(p, id, shard), { id, shard });
+}
+
+export function pentaTransmute(id: number) {
+  onPenta('transmute', (p) => transmute(p, id), { id });
+}
+
+export function pentaJunk(id: number, on: boolean) {
+  act(() => {
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (p) setJunk(p, id, on);
+    if (on && ui.upgrades?.stone === id) ui.upgrades.stone = null;
+  });
+}
+
+export function pentaGrind() {
+  onPenta('grind', (p) => grindJunk(p), {}, (dust) => `Ground to ${dust} dust`);
+}
+
+export function pentaUndo() {
+  onPenta('undo', (p) => undoGrind(p), {}, 'Stones back in the pouch');
 }

@@ -43,6 +43,7 @@ import {
   trophyHome,
   unspentPoints,
   levelCap,
+  botPenta,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -291,6 +292,7 @@ export function manage(g: Game) {
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
+  if (c.penta) botPenta(c.penta);
 }
 
 export interface BotResult {

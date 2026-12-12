@@ -64,8 +64,19 @@ by the red moon, climbed by the same climber with everything it has.
   and venom.
 - **B8 (Later)** A moon move for every monster and a third attack for every
   boss (the design page's bestiary).
-- **B9 (Later)** Packs: from the third floor a hall holds two or three
-  monsters at once (the design page's "Packs").
+- **B9 (Must, built)** Packs: from the third floor (`PACK_FROM`) a hall's
+  monster may come as a pair (30%), and from the seventh (`PACK_TRIO_FROM`)
+  as a pair (35%) or a trio (15%); an elite comes with an attendant. Members
+  split the health a lone monster has (0.6 each in a pair, 0.45 in a trio,
+  the attendant 0.45) and keep their full power and their own timers; each
+  pays and drops 1.1 times its share (`PACK_PAY`, `Enemy.part`), so many
+  kills are no flood of materials. Corridors, the first two floors and the
+  boss meet monsters alone. The climber fights the one in front; Cleave
+  sweeps the pack behind for 60% (`cleaveReach`), Ember Glyph's ring burns it
+  for 50%, Meteor Verse splashes onto it for 50% and Storm Canto chains to
+  the nearest for 60%; Wildfire's flames pass to the next one up. Shield
+  Bash, Glacial Tomb, Rend and the rest hit the one in front. Every number
+  is a dial (`data/moon.ts`, the `*Reach` skill numbers).
 
 ### Gear
 
@@ -101,9 +112,33 @@ by the red moon, climbed by the same climber with everything it has.
 
 ### Later steps, each its own pull request
 
-- **B16 (Later)** The Pentagram, its stones, dust and the demons' pacts,
-  as the design page has them. Owner, 2026-12-10: the five pact demons are
-  pieces of the Unsealed.
+- **B16** The Pentagram, its stones and dust, as the design page has them
+  (built; the demons' pacts are B20). The win gives the board: ten places
+  (five points, each for its own large stone, and five crossings for any
+  small one), twenty lines, ten tier I stones with four shards each in five
+  colours (one in 25 prismatic, matching any). A line lights where the two
+  shards on it match; the shards turn by themselves to light the most. A
+  stone burns at 40%, and 15% more for every lit line it meets. Large
+  stones: Hourstone (fury builds 6% a tier slower, at most 60%), Pyrestone
+  (a fallen enemy bursts for 4% a tier of its health onto the others in
+  its room, its pack and those still to come; it never kills), Bloodstone (8% a tier of every blow
+  taken bleeds out over 4 s, forgiven when the room is cleared; at most
+  60%), Soulstone (every elite or boss slain this climb makes blows 0.5% a
+  tier harder and blows taken as much softer), Gravestone (an enemy under
+  2% a tier of its health falls, a boss under half that, never the final
+  boss). Small stones: 2% a tier of health, armor, power or speed, or 1
+  crit a tier. Stones drop in the blood towers at the tower's tier (I in
+  VI to V in X): 1 in 20 kills, four times that from elites, every boss;
+  40% are large. The pouch holds 60; past that a find is ground. Dust:
+  grinding gives 2, 4, 8, 16, 32 by tier (the junk box, Grind all, and
+  undo while the dust is unspent); a recut (one shard's colour anew) costs
+  twice a stone's grind, a graft (a pouch stone takes a place and keeps the
+  shards of the stone there, which is used up) three times, a transmute
+  (another kind of its size) three times. Every number is a dial (family
+  `moon`). Time away finds stones from the kills it pays (`stonesAway`).
+- **B20 (Later)** The demons' pacts and soul power, as the design page has
+  them. Owner, 2026-12-10: the five pact demons are pieces of the
+  Unsealed.
 - **B17 (Building)** The Demon Hunter: his own spec, `demon-hunter.md`.
 - **B18 (Later)** Moonlight in the rooms: the shaft through the window,
   its pool on the floor and the red rim on every figure standing in it.
@@ -128,11 +163,29 @@ by the red moon, climbed by the same climber with everything it has.
 - `run.ts`: a monster spawned in a blood tower is `moon`; `perkVs` counts
   it; it is not tainted, so it leaves no trophy, and there are no hunts in
   a blood tower (`huntProblem`).
+- Packs: `spawnRoom` in `run.ts` makes them (`pack`, `member`, `lead`): a
+  lead waits in the queue with the rest on `Enemy.with`, and `stepUp` stands
+  them behind it in `Run.pack` as it steps up. `stepPack` in `combat.ts`
+  ticks and swings them; `sweep` is what reaches them; `enemyDies` takes a
+  member out of the pack or steps the next up at once. Only a blood tower
+  draws luck for a pack, so set one plays exactly as before. The room draws
+  the pack behind the one in front a box apart (`PACK_GAP`, `foesOf`,
+  `lineupOf` in `climbView.ts`), each keyed by its `uid`, so a member keeps
+  its figure as it steps up.
 - UI: `.moonlit` on the room, the map and the Towers screen's shapes in a
   blood tower; `installMoonScenery` paints every theme's pictures stained
   (`moonStain`) the first time the moon is seen; `moon` tone and
   `MOON_EDGE` in `render/`; the set switch on the Towers screen
   (`ui.towersSet`); `moon-<theme>` tunes (`moonTune`).
+- The Pentagram: numbers in `data/pentagram.ts`, every rule in
+  `pentagram.ts` (`newPenta`, `givePenta` at the win and for saves past
+  it, `settle`, `burnAt`, `stonePowers`, `dropStone`, `stonesAway`, the
+  dust actions, `repairPenta`, `botPenta`). It is the climber's own
+  (`c.penta`, with its own luck). The small stones are in `heroStats`
+  (the board's `rev` is one of its inputs); the large ones act in
+  `combat.ts` (`heroDeals`, `enemyHits`, `enemyDies`, `tickBleed`) and
+  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`; the store's
+  `penta*` actions note each change (`notePenta`).
 
 ## Checks
 
@@ -152,13 +205,17 @@ per tower, targets 3 / 4.5 / 7.5 / 15 / 22.5 (52.5 in all):
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight | 1.9 | 3.6 | 18.4 | 17.4 | 11.3 | 52.7 |
-| Spellwright | 6.8 | 6.9 | 3.4 | 6.8 | 11.9 | 35.8 |
+| Knight | 9.8 | 6.3 | 7.5 | 6.9 | 7.2 | 37.7 |
+| Spellwright | 5.5 | 7.6 | 6.1 | 5.2 | 10.2 | 34.5 |
 
-Both reach level 60 in the last tower. A first pass on one seed: the two
-classes differ by tower (the Knight's Blood Beacon is long, the
-Spellwright's short), which the towers' dials cannot even out alone
-(`ISSUES.md`). Tune further on more seeds, and with the owner's QA.
+With packs (B9), and the Blood Spire's and Blood Fangs' power eased for
+them (2.0 to 1.6, 2.6 to 2.3). Before packs the same saves took 53.5 and
+32.9 hours (the Knight's Beacon, Ziggurat and Needle over 15 hours each).
+Packs brought the classes closer: a pack is many short kills, so both
+classes buy most of each band now (the Knight bought next to none of
+bands VII to X before). Both reach level 60 in the fourth tower. Set two
+is under its 52.5 hours, and its towers do not yet grow longer one after
+another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
 
 ## Open questions for the owner
 
@@ -188,6 +245,22 @@ Spellwright's short), which the towers' dials cannot even out alone
   Towers screen's switch and the tunes. Paced with `scripts/blood.cjs`
   (see "Pacing" below). Next: the Pentagram (B16), then packs (B9), moon
   moves (B8), the Demon Hunter (B17) and moonlight (B18).
+- 2026-12-12: packs built (B9): pairs from floor 3, trios from floor 7, an
+  elite's attendant; the area skills reach the pack; the room draws it.
+  Calls made where the design page was silent: a member's drops scale with
+  its share like its pay (full drops flooded the bands: the Knight bought
+  every band through); corridors stay single; echoes in the Needle do not
+  reach the pack; no floating numbers over the members behind (their bars
+  show it). The Blood Spire and Fangs hit softer for it. Next: moon moves
+  (B8).
+- 2026-12-12: the Pentagram (B16) built: board, stones, drops (live and
+  away), dust, the stones' powers (the Pyrestone burns the pack too, the
+  Soulstone counts in every blow, area ones included), its Upgrades page,
+  the bot's use, tests (`pentagram.test.ts`). Blood towers' health up a
+  fifth for it: with packs and stones, seed 1, the Knight takes 12.1 / 8.3 /
+  4.9 / 7.7 / 4.2 = 37.2 hours and the Spellwright 15.3 / 6.8 / 2.7 / 4.9 /
+  8.9 = 38.6. Next: the pacts (B20), moonlight (B18), then pacing on
+  more seeds once everything is in (the shape still falls, `ISSUES.md`).
 - 2026-12-12: the Demon Hunter (B17) built, in its own spec
   (`demon-hunter.md`). Owner, 2026-12-12: a fully working set two, so Q2's
   "later" is now; he joins once any climber has beaten the Unsealed.

@@ -11,12 +11,13 @@ import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
-import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, lastRites, openWound, sealCloses, tickEnemy, tickPoison, unholy } from './combat';
+import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
+import { echoBlow, enemyHits, heroDeals, lastRites, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPoison, unholy } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
 export * from './rift';
+export * from './pentagram';
 export * from './perks';
 export * from './stats';
 export * from './skills';
@@ -36,7 +37,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (!run.enemy) {
     run.timer -= dt;
     if (run.timer <= 0) {
-      run.enemy = run.queue.shift() ?? null;
+      run.enemy = stepUp(run);
       run.enemyAttackSeq = 0;
       run.enemyHurtSeq = 0;
       run.roomIndex++;
@@ -90,15 +91,22 @@ function stepFight(g: Game, run: Run, dt: number) {
     // Rend: the wide swing is a cut that leaves the wound open.
     const rends = !!label && uses(c, 'rend');
     const struck = run.enemy;
-    pushAct(run, rends ? 'rend' : label === 'Cleave' ? 'cleave' : label ? 'hallowed' : 'attack');
+    const blessed = label === 'Hallowed Bolt';
+    pushAct(run, rends ? 'rend' : blessed ? 'hallowed' : label ? 'cleave' : 'attack');
+    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front); a Hallowed Bolt pierces it.
+    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach));
     heroDeals(g, run, stats, mult, label);
     if (rends) openWound(run, struck, n.rendTime);
     if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
+      // Storm Canto chains once, to the nearest of the pack behind.
+      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1);
       heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto');
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;
+  // The pack behind the one in front strikes on its own timers.
+  if (run.pack?.length && stepPack(g, run, stats, dt)) return;
 
   const e: Enemy = run.enemy;
   e.age = (e.age ?? 0) + dt;
@@ -147,6 +155,8 @@ export function step(g: Game, dt: number) {
     if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
     tickPoison(g, run, stats, dt);
+    if (run.hp <= 0) return;
+    tickBleed(g, run, stats, dt);
     if (run.hp <= 0) return;
   }
   if (run.fx.length && run.time - run.fx[0].at > 1.4) run.fx = run.fx.filter((f) => run.time - f.at <= 1.4);
