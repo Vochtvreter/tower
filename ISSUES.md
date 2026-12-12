@@ -6,19 +6,27 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Set two: the Knight is the slowest climber, and luck moves the Ziggurat and Needle a lot
+## Set two: the classes are far apart, the Needle is short of its target, and luck moves it a lot
 
-After the pacing pass (`node scripts/blood.cjs --seeds 3`, blood-moon.md,
-"Pacing"), set two takes 50 game hours on average and each tower is longer
-than the one before (4.1 / 5.6 / 7.5 / 10.4 / 22.7), but not for every
-class alike: the Knight 48 to 75 hours, the Spellwright 51 to 54, the Demon
-Hunter 35 to 46. The Knight's Blood Ziggurat is 15 to 24 hours where the
-others take 4 to 10 (his climbs end across floors 8 to 12, in long fights;
-its health alone walled him at 6.5 times, so it has softer blows instead),
-and the Demon Hunter's Ziggurat (about 4) is shorter than his Beacon
-(about 6). The Blood Needle is 11 to 30 hours on one seed or another. Next:
-the class gap under the moon (the Knight's kill speed, the Hunter's holy
-bonus: `skillnum.hallowedHoly`, `band.hunter.size.*`), on more seeds.
+After the pacing pass and playtest round 1's ways in (`node scripts/blood.cjs
+--seeds 3`, blood-moon.md, "Pacing"), set two takes 47 game hours on average
+(target 52.5) and each tower is longer than the one before (4.0 / 5.4 / 7.7
+/ 10.6 / 19.1), but not for every class alike: the Knight 53 to 59 hours,
+the Spellwright 47 to 62, the Demon Hunter 31 to 33. The Knight's Blood
+Ziggurat is 15 to 19 hours where the others take 4 to 11 (his climbs end
+across floors 8 to 12, in long fights), and the Demon Hunter's Ziggurat
+(about 5) is shorter than his Beacon (about 6). The Blood Needle is 12 to 37
+hours on one seed or another, the Spellwright's the longest (21 to 37): its
+halls are her wall (packs from F3; at the door a blow took 30 to 65% of the
+Hunter's health before `open` and the softer blows, playtest round 1, T7).
+More health in the Needle to bring it back to about 22 hours is steep (13.5
+times left one Knight's Needle at 52 hours, 15 times one uncleared in 60) and
+lengthens her halls first; a boss multiplier (owner's call O8: the last fight
+is now the easiest) may be the better place for the hours. The Pentagram's
+shard search is changing (systems stream), which moves all of this: retune
+after it, on more seeds. Next: the class gap under the moon (the Knight's
+kill speed, the Hunter's holy bonus: `skillnum.hallowedHoly`,
+`band.hunter.size.*`).
 
 ## Moon moves have no poses of their own in the rigs
 

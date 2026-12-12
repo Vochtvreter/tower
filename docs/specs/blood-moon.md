@@ -253,6 +253,25 @@ health and the old blows it walled the Knight) and the Needle (1.2). Every
 seed of every class clears all five. The class gap and the Needle's luck
 are in `ISSUES.md`; tune further with the owner's QA.
 
+After playtest round 1 (balance T2, T7; same saves at the win): the Blood
+Spire has the pale Spire's `open` (3), so a climber away straight after the
+win climbs past F2 (the Knight's first forecast 3 rooms, now 6.3), and the
+Blood Needle has `open` 2 with softer blows and more health (`power` 1.2 to
+1.05, `hp` 11 to 12.5), which takes the Hunter's and the Spellwright's first
+climb there from about 4 rooms to 6 and, played from the same doors, keeps
+its hours. The Spire's way in shortened the towers after it (the Beacon
+7.5 to 6.2 hours, the Needle 22.7 to 18): the Beacon has `hp` 6 (was 5.5)
+for it; more health in the Needle was steep (13.5 left one Knight's Needle
+at 52 hours, 15 one uncleared in 60) and made the Spellwright's halls longer,
+so it waits for the next pass:
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 5.3 / 5.4 / 6.2 | 6.2 / 6.4 / 6.2 | 9.7 / 8.8 / 8.1 | 15.3 / 18.9 / 19.0 | 16.9 / 17.4 / 19.1 | 53.3 / 56.8 / 58.6 |
+| Spellwright, seeds 1-3 | 3.4 / 3.5 / 2.8 | 5.2 / 5.4 / 5.4 | 8.7 / 7.5 / 7.4 | 7.7 / 8.6 / 10.5 | 37.1 / 21.6 / 21.5 | 62.1 / 46.6 / 47.7 |
+| Demon Hunter, seeds 1-3 | 3.4 / 3.1 / 2.7 | 4.1 / 4.2 / 5.1 | 7.2 / 6.6 / 5.0 | 4.2 / 5.5 / 5.6 | 13.0 / 13.4 / 12.3 | 31.9 / 32.8 / 30.6 |
+| Average | 4.0 | 5.4 | 7.7 | 10.6 | 19.1 | 46.7 |
+
 ## Open questions for the owner
 
 - **Q1. Moonsworn.** The design page gave +50% experience and gold for

@@ -512,11 +512,20 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // the length in the last two: the first three have less health, the Ziggurat more health and softer blows (its
   // health alone walled the Knight, who lives by blocks there), the Needle much more health. The towers now take
   // about 4, 6, 7.5, 10 and 23 hours on average, 50 in all (target 52.5).
-  bloodspire: { hp: 2.6, power: 1.6, xp: 0.6 },
+  // Playtest Blood Moon round 1 (balance T2, T7): a blood tower does not take its pale tower's `open`, and the
+  // Blood Spire opened as a wall for a player away straight after the win (climbs at the door end on F2 for the
+  // Knight, and a climber away buys nothing). Its `open` is the pale Spire's: the first forecast goes from about
+  // 3 rooms to 6.3 for the Knight and the tower keeps its hours (4.1 on average, then 4.0). The Blood Needle's
+  // halls (packs from F3, a blow at the door 30 to 65% of the Hunter's health) were the wall for the Hunter and the
+  // Spellwright: `open` 2, softer blows (1.2 to 1.05) and more health (11 to 12.5) take their first climb from
+  // about 4 rooms to 6 and keep the tower's hours (played from the same doors on three dice each: 18.3 then 18.5
+  // hours, the Hunter 15.5 to 14.1, the Spellwright 27.1 to 26.8, the Knight 12.3 to 14.5). The Spire's way in
+  // shortened the towers after it (the Beacon 7.5 to 6.2 hours on average): the Beacon's health is 6, was 5.5.
+  bloodspire: { hp: 2.6, power: 1.6, xp: 0.6, open: 3 },
   bloodfangs: { hp: 2.8, power: 2.3, xp: 0.55 },
-  bloodbeacon: { hp: 5.5, power: 1.8, xp: 0.5 },
+  bloodbeacon: { hp: 6, power: 1.8, xp: 0.5 },
   bloodziggurat: { hp: 7, power: 0.9, xp: 0.45 },
-  bloodneedle: { hp: 11, power: 1.2, xp: 0.35 },
+  bloodneedle: { hp: 12.5, power: 1.05, xp: 0.35, open: 2 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
