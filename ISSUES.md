@@ -1080,3 +1080,48 @@ Max (008): a wound's number stays where the climber stood when it walks on.
 Round 4 kept the climber's words clear of its plate, but its floats do not
 follow `heroPlace` as it walks, nor fade when the walk starts; one of the
 two wants doing in `src/ui/floats.ts` (anchor or `fadeFloats` on a walk).
+
+## The first wisdom and luck point is worth nearly the cap early on (playtest round 5, Max)
+
+Not a display bug: the figures are `boonAt` as written. A boon point is a
+share of the points owned with the knee at a third, so at level 2 (one
+point owned) one point is past the knee and gives the whole 25%; at level 5
+(four owned) one point gives 23.4% and the second 1.6%; at level 30 one
+point gives about 4.9%. Max (L2 to L12): "1 Wisdom + 1 Luck is always
+right", each for 0.1 to 0.2 rooms. `sweepBoons` checks a dump never wins,
+not that the first point is not a free pick at low levels. Owner's call
+whether the curve should start from a floor of points owned
+(docs/wisdom-luck.md).
+
+Max also read every stat point as the same "+7.5 rooms" in the Upgrades
+footer: real, not a bug. The footer counts from the climber when the window
+opened (four levels bought), and points are 5% of a stat each. Forecast of
+the door-2 Knight (L6, Crooked Spire, 200 climbs) with 4 more points in one
+stat: depth 23.23 to 23.36-23.46 rooms (the Spire is nearly cleared), but
+clears 150 to 178-190 and XP a minute 643 to 687 (armor) - 772 (speed). The
+choice shows in clears and XP a minute, not in rooms near a tower's top.
+
+## The room sometimes shows only its back wall mid-climb (playtest round 5, Sam)
+
+Sam caught twice, at 4x, a room with only its brick wall: no floor,
+pillars, doors, climber or enemies, while the title said "Enemy 1 of 2"
+(r5 sam-skimmer shots/009 in the Spire, 054 in the Fangs at 1366x768; no
+page errors). Not reproduced in this pass. Everything missing is drawn
+inside the room's frame over the wall (scenery parts and the `FxLayer`
+canvas), so a candidate is a layer of the room kept hidden for a frame or
+more by the camera's sleep (`.layer.asleep` is `content-visibility:
+hidden`, which Chrome was seen to keep stale on `.main-wrap`, round 5 Leo);
+another is the room's slide-in between rooms. Repro idea: a 4x climb with a
+screenshot every 100 ms, checking the floor's pixels.
+
+## Meditation's red rows on gear and skill ranks are unexplained (playtest round 5, Mia)
+
+Mia (Spellwright, door-3 save, goal Push floors) saw "Ward Codex: Wards 16,
+Seals 16" at -7% and Storm Canto rank 2 at -18% in red, with no reason
+given; after buying the Ward Codex ranks anyway the forecast went from
+"Clears 95%" to "Clears every climb". A row is red only when surely worse
+on the same dice (`SURE`), so either the rows were real for that goal (a
+faster Storm Canto or bigger wards changing which room ends a climb) or the
+weighing is off. Not checked in this pass: replay her save
+(/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
+`gainOver` for those two upgrades, and if real, say why on the row.
