@@ -14,7 +14,6 @@ import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
 import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 import { levelCap } from './character';
-import { lineCap } from './stats';
 import { bind, bindCost, graft, graftCost, pactOf, pactText, stepUps, stoneById } from './pentagram';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -125,7 +124,7 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   if (w.gear)
     for (const line of GEAR_LINES[c.classId]) {
       const next = nextRank(c, line.id);
-      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id) && !lineCap(c, line)) out.push({ kind: 'rank', line: line.id });
+      if (next && next.band <= open && next.rank <= pieceCap(c, line.piece) && lineOk(line.id)) out.push({ kind: 'rank', line: line.id });
     }
   // A piece's ranks the climber can pay now, together, when they are more than one (and not all one line's next).
   if (w.gear)
@@ -197,9 +196,9 @@ function tierRanks(c: Character, piece: Piece, have: Holdings): number {
   return Math.max(1, k);
 }
 
-/** A piece's lines whose ranks a tier upgrade weighs: those whose stat is not at its cap (`lineCap`), whose ranks would add nothing. */
+/** A piece's lines whose ranks a tier upgrade weighs: all of them (past a cap a rank still adds crit or skill damage). */
 function tierLines(c: Character, piece: Piece): LineDef[] {
-  return GEAR_LINES[c.classId].filter((l) => l.piece === piece && !lineCap(c, l));
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece);
 }
 
 /** The rank a line stands at after `n` more ranks bought from `from`, each as buying steps (`rankAfter`). */
@@ -219,15 +218,13 @@ function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: s
   const cap = Math.min(pieceCap(c, piece), open >= tiersOf() ? maxRank() : bandTop(open));
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const out: Record<string, number> = {};
-  // The climber as the ranks so far leave it, so a line whose stat reaches its cap stops there (playtest Blood Moon
-  // round 3: "Margins 59" was offered with crit at 74.9% of 75%). The rank that reaches the cap still counts.
   const now: Character = { ...c, ranks: { ...c.ranks } };
   let moved = true;
   while (moved) {
     moved = false;
     for (const l of lines) {
       const rank = rankAfter(c, now.ranks[l.id] ?? 0);
-      if (rank > cap || lineCap(now, l)) continue;
+      if (rank > cap) continue;
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
       const up = upPays(rank);

@@ -297,6 +297,13 @@ export function blockShare(armor: number, hit = HIT_SIZE): number {
 /** A crit's damage, as a multiple of a plain hit. */
 export let CRIT_MULT = 2;
 /**
+ * What each point of crit past `MAX_CRIT` adds to a crit's damage, as a share
+ * of a plain hit (owner's call, Blood Moon options paper, question 2, option
+ * A): the chance stops at the cap and the rest makes crits harder, so a crit
+ * rank or a Keen stone is never wasted. Added to the Hunt's Killing Blow too.
+ */
+export let CRIT_OVER = 0.005;
+/**
  * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
  * Knight kept Bulwark up nearly nonstop and cleared the Ziggurat in a fifth of
  * the time; stat points now strengthen skills instead (`bashArmor` and the
@@ -305,6 +312,11 @@ export let CRIT_MULT = 2;
 export let TEMPO_POWER = 0.25;
 /** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
+/**
+ * What haste past `HASTE_CAP` turns into: skill damage (`spellPower`), this
+ * much of it for each share of haste over the cap (crit's rule, done for haste).
+ */
+export let HASTE_OVER = 0.5;
 /**
  * Diminishing returns on a stat's total, off by default (knee 0). Above
  * `knee` times the class's base, the stat grows at the power `falloff` of the
@@ -336,10 +348,12 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   BASE_CRIT: { family: 'stats', get: () => BASE_CRIT, set: (v) => (BASE_CRIT = v) },
   MAX_CRIT: { family: 'stats', get: () => MAX_CRIT, set: (v) => (MAX_CRIT = v) },
   CRIT_MULT: { family: 'stats', get: () => CRIT_MULT, set: (v) => (CRIT_MULT = v) },
+  CRIT_OVER: { family: 'stats', get: () => CRIT_OVER, set: (v) => (CRIT_OVER = v) },
   TEMPO_POWER: { family: 'stats', get: () => TEMPO_POWER, set: (v) => (TEMPO_POWER = v) },
   HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  HASTE_OVER: { family: 'stats', get: () => HASTE_OVER, set: (v) => (HASTE_OVER = v) },
   HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
 
   ENEMY_HP_SPREAD: { family: 'enemy', get: () => ENEMY_HP_SPREAD, set: (v) => (ENEMY_HP_SPREAD = v) },

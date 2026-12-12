@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
-import { lineCap } from './sim';
+import { BASE_CRIT, CLASSES, CRIT_OVER, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, HASTE_OVER, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
+import { pastCap } from './sim';
 import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, levelProblem, levelUp, levelsReady, newGame, skillCooldown, step, unspentPoints, xpEarned } from './sim';
 import { STAT_IDS } from './types';
 import type { Game } from './types';
@@ -336,16 +336,30 @@ describe('capped gear lines', () => {
     const point = GEAR_LINES.knight.find((l) => l.id === 'point')!;
     const sigil = GEAR_LINES.knight.find((l) => l.id === 'sigil')!;
     const edge = GEAR_LINES.knight.find((l) => l.stats?.power !== undefined)!;
-    expect(lineCap(c, point)).toBeNull();
-    expect(lineCap(c, sigil)).toBeNull();
+    expect(pastCap(c, point)).toBeNull();
+    expect(pastCap(c, sigil)).toBeNull();
     for (const piece of ['weapon', 'offhand', 'armor'] as const) c.tiers[piece] = 9;
     c.ranks.point = 110;
     c.ranks.sigil = 110;
     c.ranks[edge.id] = 110;
     expect(gearTotals(c).fx.haste).toBeGreaterThanOrEqual(HASTE_CAP);
-    expect(lineCap(c, point)).toEqual({ what: 'crit', cap: MAX_CRIT });
-    expect(lineCap(c, sigil)).toEqual({ what: 'haste', cap: HASTE_CAP });
-    expect(lineCap(c, edge)).toBeNull();
+    expect(pastCap(c, point)).toEqual({ what: 'crit', cap: MAX_CRIT });
+    expect(pastCap(c, sigil)).toEqual({ what: 'haste', cap: HASTE_CAP });
+    expect(pastCap(c, edge)).toBeNull();
     expect(heroStats(c).crit).toBe(MAX_CRIT);
+  });
+
+  it('turns crit past its cap into crit damage and haste past its cap into skill damage', () => {
+    const g = knight();
+    const c = hero(g);
+    expect(heroStats(c).critOver).toBe(0);
+    for (const piece of ['weapon', 'offhand', 'armor'] as const) c.tiers[piece] = 9;
+    c.ranks.point = 110;
+    c.ranks.sigil = 110;
+    const s = heroStats(c);
+    const crit = BASE_CRIT + gearTotals(c).stats.crit;
+    expect(s.critOver).toBeCloseTo((crit - MAX_CRIT) * CRIT_OVER, 2);
+    expect(s.fx.haste).toBe(HASTE_CAP);
+    expect(s.fx.spellPower).toBeCloseTo(gearTotals(c).fx.spellPower + (gearTotals(c).fx.haste - HASTE_CAP) * HASTE_OVER, 5);
   });
 });

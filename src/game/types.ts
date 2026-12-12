@@ -136,6 +136,8 @@ export interface Penta {
 export interface Pact {
   id: PactId;
   q: number[];
+  /** A reroll's figures, waiting for the player to keep them or go back to `q` (`keepRoll`, `dropRoll`). */
+  offer?: number[];
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -591,6 +593,8 @@ export interface HeroStats {
   tempo: number;
   /** Chance in percent that a hit deals double damage. */
   crit: number;
+  /** What crit past its cap adds to a crit's multiple (`CRIT_OVER` a point over `MAX_CRIT`). */
+  critOver: number;
   /** Health restored per second while climbing. */
   regen: number;
   /** What the gear does beyond stats. */

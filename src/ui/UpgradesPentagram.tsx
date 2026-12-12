@@ -15,6 +15,7 @@ import {
   pactOf,
   pactRange,
   pactText,
+  offerOf,
   rerollCost,
   rerollProblem,
   burnAt,
@@ -43,7 +44,7 @@ import {
   transmuteProblem,
 } from '../game/sim';
 import type { Penta, Stone } from '../game/types';
-import { game, pentaBind, pentaTab, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
+import { game, pentaBind, pentaTab, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 import { PathMark } from './PathMark';
@@ -495,11 +496,7 @@ function Pacts({ p }: { p: Penta }) {
     const bindWhy = bindProblem(p, id);
     const rollWhy = rerollProblem(p, id);
     const cost = bindCost(p, id);
-    // A roll worth keeping (the bound pact's, or one at least halfway up its range) is lost to a reroll: it asks
-    // first, as Bind instead does (playtest Blood Moon round 3: a 29.5% Requiem and a 13.2% Snare rerolled away).
-    const keepRoll = on || pact.q.reduce((a, b) => a + b, 0) / Math.max(1, pact.q.length) >= 0.5;
-    const rollKey = `pact-reroll:${id}`;
-    const rollArmed = ui.upgrades?.arm?.id === rollKey;
+    const offer = offerOf(pact);
     return (
       <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
         <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
@@ -531,21 +528,35 @@ function Pacts({ p }: { p: Penta }) {
           )}
           <button
             type="button"
-            class={`upg-btn small ${rollWhy ? 'off' : rollArmed ? 'armed' : ''}`}
-            data-track={rollArmed ? 'pact-reroll-confirm' : 'pact-reroll'}
-            {...guarded(rollWhy, () => pressTwice(rollKey, keepRoll, () => pentaReroll(id)))}
+            class={`upg-btn small ${rollWhy ? 'off' : ''}`}
+            data-track="pact-reroll"
+            {...guarded(rollWhy, () => pentaReroll(id))}
             {...tipProps(
               'Reroll',
               both(
-                `Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power; the roll it has now is lost. ${pactRange(pact)}.` +
-                  (keepRoll ? (rollArmed ? ' Press again to reroll it.' : ` ${on ? 'It is bound' : 'This roll is at least halfway up its range'}: the first press asks, the second rerolls it.`) : ''),
+                `Rolls its figures anew for ${fmt(rerollCost(id))} soul power and shows the new roll beside this one: keep whichever you like. ${pactRange(pact)}.` +
+                  (offer ? ' Rerolling again replaces the roll on offer, not this one.' : ''),
                 rollWhy,
               ),
             )}
           >
-            {rollArmed ? 'Lose this roll?' : `Reroll ${fmt(rerollCost(id))}`}
+            {`Reroll ${fmt(rerollCost(id))}`}
           </button>
         </div>
+        {offer && (
+          <div class="row pg-offer">
+            <span class="fs16" tabIndex={0} {...tipProps('The new roll', `${pactText(offer)}. ${pactRange(offer)}. Keep it, or go back to the roll above; nothing changes until you choose.`)}>
+              <span class="soft">New roll: </span>
+              {pactText(offer)}.
+            </span>
+            <button type="button" class="upg-btn small amber" data-track="pact-keep-roll" onClick={() => pentaKeepRoll(id)}>
+              Keep new
+            </button>
+            <button type="button" class="upg-btn small" data-track="pact-drop-roll" onClick={() => pentaDropRoll(id)}>
+              Keep old
+            </button>
+          </div>
+        )}
       </div>
     );
   };

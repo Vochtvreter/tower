@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -136,7 +136,9 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     else if (low === 'power') power *= 1 + balance;
     else speed *= 1 + balance;
   }
-  fx.haste = Math.min(HASTE_CAP, fx.haste);
+  // Past their caps, crit makes crits harder and haste makes skills hit harder (owner's call, Blood Moon options).
+  const fxOut = { ...fx, haste: Math.min(HASTE_CAP, fx.haste), spellPower: fx.spellPower + Math.max(0, fx.haste - HASTE_CAP) * HASTE_OVER };
+  const critAll = Math.round(crit * 10) / 10;
   speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
@@ -145,18 +147,20 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     speed,
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
-    crit: Math.min(MAX_CRIT, Math.round(crit * 10) / 10),
+    crit: Math.min(MAX_CRIT, critAll),
+    critOver: Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000,
     regen: Math.round(regen * 10) / 10,
-    fx,
+    fx: fxOut,
     ranks: c.skillRanks ?? {},
   };
 }
 
 /**
  * A gear line whose stat already stands at its cap (crit at `MAX_CRIT`, cooldowns at `HASTE_CAP`), counted before
- * the cap: its next rank adds nothing now. The cap and what it caps, or null for a line still worth its figure.
+ * the cap: its next rank goes past the cap, into crit damage (`CRIT_OVER`) or skill damage (`HASTE_OVER`). The cap
+ * and what it caps, or null for a line still under it. Nothing past a cap is wasted, so this only changes words.
  */
-export function lineCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; cap: number } | null {
+export function pastCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; cap: number } | null {
   if (line.stats?.crit !== undefined) {
     const crit = BASE_CRIT + gearTotals(c).stats.crit + stonePowers(c).crit;
     return crit >= MAX_CRIT ? { what: 'crit', cap: MAX_CRIT } : null;
@@ -169,15 +173,13 @@ export function lineCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; 
  * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
  * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
  * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
- * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A line at its
- * cap (`lineCap`) is not counted. A count,
+ * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A count,
  * ordered by price only: it never weighs one upgrade against another.
  */
 function readyTogether(g: Game): Record<Piece, number> {
   const c = hero(g);
   const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
-  // A line whose stat stands at its cap is no upgrade: its next rank adds nothing (playtest Blood Moon round 3).
-  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id) && !lineCap(c, l));
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
   const pieces = PIECES.filter((p) => !tierProblem(g, p));
   if (lines.length + pieces.length === 0) return out;
   // Buying touches only the climber: a copy of it alone will do.
@@ -185,7 +187,7 @@ function readyTogether(g: Game): Record<Piece, number> {
   const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
   const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
   for (const p of pieces) if (tierUp(copy, p)) out[p]++;
-  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && !lineCap(hero(copy), l) && buyRank(copy, l.id)) out[l.piece]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
   return out;
 }
 

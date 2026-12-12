@@ -10,7 +10,7 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bestPlaceFor, bind, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -306,7 +306,17 @@ export function pentaBind(id: PactId) {
   onPenta('bind', (p) => bind(p, id), { id }, `${PACTS[id].name} bound`);
 }
 
-/** Roll a pact's figures anew with soul power. */
+/** Roll a pact's figures anew with soul power: the new roll waits to be kept or dropped. */
 export function pentaReroll(id: PactId) {
   onPenta('reroll', (p) => reroll(p, id), { id });
+}
+
+/** Keep the figures a reroll offered. */
+export function pentaKeepRoll(id: PactId) {
+  onPenta('keep-roll', (p) => keepRoll(p, id), { id }, `New ${PACTS[id].name} kept`);
+}
+
+/** Go back to the pact's figures from before the reroll. */
+export function pentaDropRoll(id: PactId) {
+  onPenta('drop-roll', (p) => dropRoll(p, id), { id }, `${PACTS[id].name} kept as it was`);
 }

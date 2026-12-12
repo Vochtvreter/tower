@@ -129,7 +129,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false)
   const edge = perkVs(c, e);
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
+  const raw = stats.power * execute * open * mult * (crit ? (edge.crit || CRIT_MULT) + stats.critOver : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   return { dmg, crit };

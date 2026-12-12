@@ -4,9 +4,9 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, lineCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -33,13 +33,14 @@ function lineFigure(c: Character, line: LineDef, rank: number): { value: string;
   return { value: `${fx.id === 'haste' ? '−' : '+'}${pct(fx.value)}`, label: FX_LABEL[fx.id] ?? fx.id, color: FX_COLOR };
 }
 
-/** What a line whose stat stands at its cap says (T3: "+146.5% crit" read as owned while the panel showed 75%). */
+/** What a line whose stat stands past its cap says (T3: "+146.5% crit" read as owned while the panel showed 75%). */
 function capWords(c: Character, line: LineDef): { note: string; tip: string; rank: string } | null {
-  const cap = lineCap(c, line);
+  const cap = pastCap(c, line);
   if (!cap) return null;
   const at = cap.what === 'crit' ? `${cap.cap}%` : pct(cap.cap);
-  const stop = cap.what === 'crit' ? `Crit chance stops at ${at} in all, and yours is there` : `Cooldowns stop at ${at} in all, and yours are there`;
-  return { note: `at the ${at} cap`, tip: `${stop}: more ranks of this line add nothing now.`, rank: `${stop}: this rank adds nothing now.` };
+  const stop = cap.what === 'crit' ? `Crit chance stops at ${at}, and yours is there` : `Cooldowns stop at ${at} shorter, and yours are there`;
+  const into = cap.what === 'crit' ? `each point past it makes your crits hit ${pct(CRIT_OVER)} of a hit harder` : `each 1% past it makes your skills hit ${pct(HASTE_OVER / 100)} harder`;
+  return { note: cap.what === 'crit' ? 'past the cap: crit damage' : 'past the cap: skill damage', tip: `${stop}: ${into}.`, rank: `${stop}: ${into}.` };
 }
 
 /** A material's icon at a size, in its tint (dark when not found yet). */
@@ -164,12 +165,9 @@ function buyMax(c: Character, line: LineDef) {
 /** The most ranks one press of Max buys: far more than a band holds, only a guard. */
 const MAX_AT_ONCE = 200;
 
-/**
- * Whether ×N may buy a line's next rank: it can be bought, and its stat is not already at its cap (playtest Blood
- * Moon round 3: ×N bought ranks 59 → 69 of a crit line at the 75% cap). The rank that reaches the cap still counts.
- */
+/** Whether ×N may buy a line's next rank (past a cap a rank still adds crit or skill damage). */
 function worthBuying(g: Game, line: LineDef): boolean {
-  return !rankProblem(g, line.id) && !lineCap(hero(g), line);
+  return !rankProblem(g, line.id);
 }
 
 /** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
@@ -289,8 +287,7 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
           ×2
         </span>
       )}
-      {/* A line at its cap is no upgrade (playtest Blood Moon round 3): it can still be bought, but not in the bright button. */}
-      <button type="button" class={`upg-btn ${problem ? 'off' : cap ? 'capped' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
+      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
         Upgrade
       </button>
     </>

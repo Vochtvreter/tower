@@ -1785,6 +1785,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-pacts > .pg-demon.shut { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: #171430; }
 .pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--night); border: 2px solid #262248; }
 .pg-pact.on { border-color: var(--amber); }
+.pg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 2px dashed var(--amber); }
+.pg-offer > span { flex: 1 1 60%; }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
 .pg-pacttext b { font-weight: normal; color: #e8e4ff; font-size: 17px; }
 .pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }

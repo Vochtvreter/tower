@@ -488,12 +488,40 @@ export function rerollProblem(p: Penta, id: PactId): string | null {
   return null;
 }
 
-/** Roll a pact's figures anew (they may come out worse). */
+/**
+ * Roll a pact's figures anew. The new roll is only offered (`offer`): the pact keeps its figures until the player
+ * keeps the new ones (`keepRoll`) or goes back (`dropRoll`), so a reroll can never lose a good roll (Blood Moon
+ * final report, open call 3: rerolls were a slot machine that could only lose). Rerolling again rolls a new offer.
+ */
 export function reroll(p: Penta, id: PactId): boolean {
   if (rerollProblem(p, id)) return false;
   p.soul = (p.soul ?? 0) - rerollCost(id);
   const pact = pactOf(p, id)!;
-  pact.q = PACTS[id].rolls.map(() => randOf(p));
+  pact.offer = PACTS[id].rolls.map(() => randOf(p));
+  changed(p);
+  return true;
+}
+
+/** The figures a reroll offered, as a pact of their own (for its words), or null when none waits. */
+export function offerOf(pact: Pact): Pact | null {
+  return pact.offer ? { id: pact.id, q: pact.offer } : null;
+}
+
+/** Take the figures a reroll offered in place of the pact's own. */
+export function keepRoll(p: Penta, id: PactId): boolean {
+  const pact = pactOf(p, id);
+  if (!pact?.offer) return false;
+  pact.q = pact.offer;
+  delete pact.offer;
+  changed(p);
+  return true;
+}
+
+/** Go back to the pact's own figures and let the reroll's offer go. */
+export function dropRoll(p: Penta, id: PactId): boolean {
+  const pact = pactOf(p, id);
+  if (!pact?.offer) return false;
+  delete pact.offer;
   changed(p);
   return true;
 }

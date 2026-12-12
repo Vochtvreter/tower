@@ -4,7 +4,7 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { CLASSES, CRIT_MULT, MAX_CRIT, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
 import { hero, hitHere, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -89,7 +89,9 @@ function StatChips() {
     armor: armorText(stats.armor),
     power: `Each hit deals about ${fmt(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
-    crit: `${statText('crit', stats.crit)} of hits deal double damage. Raise it with your gear.`,
+    crit: stats.critOver > 0
+      ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
+      : `${statText('crit', stats.crit)} of hits deal double damage, up to ${MAX_CRIT}%. Crit past that makes crits hit harder. Raise it with your gear.`,
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
   // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).

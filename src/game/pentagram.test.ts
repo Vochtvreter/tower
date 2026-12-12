@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { bestPlaceFor, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -536,8 +536,21 @@ describe('the Pentagram', () => {
     expect(pactPowers(c).dread).toBe(0);
     expect(pactPowers(c).dirge[0]).toBeGreaterThanOrEqual(14);
     const before = [...pactOf(p, 'dirge')!.q];
+    const powers = pactPowers(c).dirge;
     expect(reroll(p, 'dirge')).toBe(true);
-    expect(pactOf(p, 'dirge')!.q).not.toEqual(before);
+    // A reroll only offers its figures: the pact keeps its own until they are kept.
+    expect(pactOf(p, 'dirge')!.q).toEqual(before);
+    expect(pactPowers(c).dirge).toEqual(powers);
+    const offered = [...pactOf(p, 'dirge')!.offer!];
+    expect(offered).not.toEqual(before);
+    expect(dropRoll(p, 'dirge')).toBe(true);
+    expect(pactOf(p, 'dirge')!.q).toEqual(before);
+    expect(pactOf(p, 'dirge')!.offer).toBeUndefined();
+    expect(reroll(p, 'dirge')).toBe(true);
+    const kept = [...pactOf(p, 'dirge')!.offer!];
+    expect(keepRoll(p, 'dirge')).toBe(true);
+    expect(pactOf(p, 'dirge')!.q).toEqual(kept);
+    expect(keepRoll(p, 'dirge')).toBe(false);
     expect(pactText(pactOf(p, 'dirge')!)).toMatch(/^Every \d+(\.\d)? seconds, the enemy in front is stunned for/);
     // A dark line puts the pact to sleep.
     p.stones.find((s) => s.id === p.board[0])!.shards = [1, 2, 3, 4];

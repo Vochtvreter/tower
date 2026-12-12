@@ -43,7 +43,7 @@ import {
   waitFor,
 } from './sim';
 import type { Income, Upgrade } from './sim';
-import { bandStart, bandTop, lineCap, maxRank, pieceUpgradesReady, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
+import { bandStart, bandTop, heroStats, pastCap, maxRank, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
 import { CLASS_IDS, PERK_IDS } from './data';
 import { PIECES } from './types';
 import type { Game, Save } from './types';
@@ -508,31 +508,20 @@ describe("gear at a cap and past the moon's jump (playtest Blood Moon round 3)",
     return g;
   }
 
-  it('neither counts nor weighs a rank of a line whose stat stands at its cap, and ×N-style buying stops there', () => {
+  it('still counts and weighs a rank of a line whose stat stands past its cap: it adds crit damage now', () => {
     const g = late();
     const c = hero(g);
     const point = GEAR_LINES.knight.find((l) => l.id === 'point')!;
     // Every other line at the top: what is left to buy is the crit line alone.
     for (const l of GEAR_LINES.knight) c.ranks[l.id] = l.id === 'point' ? 0 : maxRank();
-    expect(lineCap(c, point)).toBeNull();
+    while (!pastCap(c, point)) c.ranks.point++;
+    c.ranks.point++;
     expect(upgradesReady(g)).toBe(1);
     expect(upgradesOf(g.save).map(upgradeKey)).toContain('rank:point');
-    // Ranks the purse pays for together stop at the rank that reaches the cap.
-    const ranks = upgradesOf(g.save).find((u) => u.kind === 'ranks' && u.piece === 'weapon');
-    const n = ranks?.kind === 'ranks' ? (ranks.lines.point ?? 0) : 1;
+    const before = heroStats(c).critOver;
     const at = copy(g.save);
-    imagine(at, ranks ?? { kind: 'rank', line: 'point' });
-    const after = at.chars.knight;
-    expect(lineCap(after, point)).not.toBeNull();
-    after.ranks.point = ranks ? n - 1 : 0;
-    if (ranks) expect(lineCap(after, point)).toBeNull();
-    c.ranks.point = 110;
-    expect(lineCap(c, point)).not.toBeNull();
-    expect(upgradesReady(g)).toBe(0);
-    expect(PIECES.map((p) => pieceUpgradesReady(g, p))).toEqual([0, 0, 0]);
-    const keys = upgradesOf(g.save).map(upgradeKey);
-    expect(keys).not.toContain('rank:point');
-    expect(keys).not.toContain('ranks:weapon');
+    imagine(at, { kind: 'rank', line: 'point' });
+    expect(heroStats(at.chars.knight).critOver).toBeGreaterThan(before);
   });
 
   it('names and imagines ranks that pass the Ascended stretch under the moon as buying them does', () => {
