@@ -489,7 +489,6 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-card.upg-uses { gap: 6px; padding: 8px 14px 10px; min-height: 84px; flex: none; overflow: hidden; }
 .upg-usesrow { flex-wrap: nowrap; }
 .upg-uses .fs19 { white-space: nowrap; }
-.upg-more { color: var(--teal); font-size: 16px; }
 .upg-swap { text-decoration: underline dotted; text-underline-offset: 4px; }
 .upg-matc.upg-later { opacity: .7; }
 /* ×N that would leave a line sharing its material short: a dashed mark, the tip says which. */
@@ -1711,7 +1710,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-gem b { font-family: var(--pix); font-size: 9px; font-weight: normal; color: #0b0a14; }
 .pg-gem.hollow { width: 34px; height: 34px; background: var(--night); border: 2px dashed #4a4580; box-shadow: none; }
 .pg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-.pg-detail { flex: none; }
+/* The place card and the pouch card swap after every graft or Set: one height for both, so the pouch below stays put. */
+.pg-detail { flex: none; min-height: 292px; }
 .pg-shards { display: flex; gap: 8px; }
 .pg-shard { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; font: inherit; font-size: 14px; color: var(--soft); background: var(--night); border: 2px solid #262248; }
 button.pg-shard { cursor: pointer; }

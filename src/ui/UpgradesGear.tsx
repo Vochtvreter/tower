@@ -417,15 +417,15 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">
-                    {/* What can be paid leads, as the rows count it; ⇄ when other towers' materials stand in (the tip says how many are held). */}
-                    <span class="fs19 clip">
-                      <span class={more > 0 ? 'upg-swap' : ''}>{compact(can)}</span>
-                      {more > 0 && <span class="upg-more"> ⇄</span>}
-                      {!later && mats.length < 3 && <span class="dim fs15"> {info?.towerId === here ? 'from here' : towerOf(m)}</span>}
-                    </span>
+                    {/* What can be paid leads, as the rows count it. Three lines on every chip, so the card keeps its height after a
+                        buy (playtest Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
+                    <span class="fs19 clip">{compact(can)}</span>
                     {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
-                    {later && <span class="dim fs15">after the raise</span>}
+                    {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
+                    <span class={`dim fs15 clip ${more > 0 && !later ? 'upg-swap' : ''}`}>
+                      {later ? 'after the raise' : more > 0 ? `${compact(held)} held + ${compact(more)} traded` : info?.towerId === here ? 'from here' : towerOf(m)}
+                    </span>
                   </span>
                 </button>
               );
