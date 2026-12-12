@@ -55,7 +55,7 @@ export function RoomView() {
   const attempt = isAttempt(run);
 
   return (
-    <div class={`room-view type-${room.type} theme-${tower.theme}`} style={css({ '--gs': String(game.save.speed) })}>
+    <div class={`room-view type-${room.type} theme-${tower.theme} ${tower.moon ? 'moonlit' : ''}`} style={css({ '--gs': String(game.save.speed) })}>
       <div class="room-board" style={css({ width: ROOM_W * zoom })}>
         {/* An attempt on the final boss has no floors, rooms or enemy count to show: its plate is the boss's health in five phases. */}
         {attempt ? (

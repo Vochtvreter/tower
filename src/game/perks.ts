@@ -218,11 +218,12 @@ export const NO_EDGE: PerkEdge = { dmg: 1, sunder: 0, quick: 1, crit: 0, soften:
 
 /**
  * What the climber's perks do against this enemy: everything for one of the
- * tainted (the final boss is their source, so it counts), nothing otherwise.
+ * tainted (the final boss is their source, so it counts) and for the
+ * moon-touched of the Blood Moon's towers, nothing otherwise.
  * The one place a perk's rank becomes a number in a fight.
  */
-export function perkVs(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted'> | null): PerkEdge {
-  if (!e?.tainted || !c.perks) return NO_EDGE;
+export function perkVs(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted' | 'moon'> | null): PerkEdge {
+  if (!(e?.tainted || e?.moon) || !c.perks) return NO_EDGE;
   const of = (id: PerkId) => perkRank(c, id) * PERKS[id].step;
   const has = (id: PerkId) => perkRank(c, id) > 0;
   return {

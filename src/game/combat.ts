@@ -5,7 +5,6 @@
  */
 
 import {
-  DROPS,
   MAT_NAME,
   CRIT_MULT,
   ENEMY_HEAVY_CHANCE,
@@ -38,13 +37,13 @@ import {
   TOLL_STUN,
   TROPHIES,
 } from './data';
-import type { EnemyType, TowerRule } from './data';
+import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn, keep } from './away';
-import { dropMaterials } from './gear';
+import { dropMaterials, dropsOf } from './gear';
 import { hasKeystone, perkVs } from './perks';
 import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
@@ -257,7 +256,7 @@ function enemyDies(g: Game, run: Run) {
   if (dropped.length) {
     const text = dropped.map(([m, n]) => (n > 1 ? `${n} ${MAT_NAME[m]}` : MAT_NAME[m])).join(' and ');
     // A common from an ordinary kill is routine; a rare, an elite's or a boss's is news.
-    const news = e.elite || e.boss || dropped.some(([m]) => m === DROPS[e.type as EnemyType]?.[1]);
+    const news = e.elite || e.boss || dropped.some(([m]) => m === dropsOf(run.towerId, e.type)[1]);
     pushLog(run, `Drops ${text} · ${e.name}`, news ? 'good' : 'plain', !news);
   }
   // A tainted kill always leaves its kind's trophy (an elite two), kept at the away rate like any drop.

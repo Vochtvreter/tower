@@ -6,10 +6,10 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { FINAL_PHASES, LEVEL_CAP, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
+import { FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hasKeystone, hero, huntOpen, isPrize, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hasKeystone, hero, levelCap, huntOpen, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
@@ -517,7 +517,7 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="gain">
           <Sprite name="star" size={20} />
           <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
-          <span>{c.level >= LEVEL_CAP ? 'XP' : c.xp >= need ? `XP · level ${c.level + 1} is ready to buy` : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
+          <span>{c.level >= levelCap(c) ? 'XP' : c.xp >= need ? `XP · level ${c.level + 1} is ready to buy` : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
         </div>
         <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
@@ -674,7 +674,7 @@ export function TowerView() {
   const template = css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` });
 
   return (
-    <div class={`tower-view theme-${tower.theme}`}>
+    <div class={`tower-view theme-${tower.theme} ${tower.moon ? 'moonlit' : ''}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
       <div class="moon" />
@@ -711,7 +711,7 @@ export function TowerView() {
           <div class="tower-body">
             <TowerGlow tower={tower} template={template} />
             <TowerInk tower={tower} template={template} />
-            <div class={`tower-grid theme-${tower.theme}`} style={template}>
+            <div class={`tower-grid theme-${tower.theme} ${tower.moon ? 'moonlit' : ''}`} style={template}>
               {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
               {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
             </div>

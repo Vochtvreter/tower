@@ -22,6 +22,8 @@ import {
   SUMMIT,
   TOWER_MATS,
   TOWER_ORDER,
+  SET_ONE_ORDER,
+  SET_TWO_ORDER,
   alterationsOf,
   classMoves,
   classSkills,
@@ -29,7 +31,7 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
-import { maxRank, rankCost } from './game/sim';
+import { dropsOf, maxRank, rankCost } from './game/sim';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
@@ -146,10 +148,12 @@ describe('every tower', () => {
     // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
     expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());
     expect(STAGES).toEqual([...TOWER_ORDER, SUMMIT.id]);
-    expect(SUMMIT.requires).toBe(TOWER_ORDER[TOWER_ORDER.length - 1]);
+    expect(SUMMIT.requires).toBe(SET_ONE_ORDER[SET_ONE_ORDER.length - 1]);
+    expect(TOWER_ORDER).toEqual([...SET_ONE_ORDER, ...SET_TWO_ORDER]);
     TOWER_ORDER.forEach((id, i) => {
       expect(TOWERS[id].id).toBe(id);
-      expect(TOWERS[id].requires, id).toBe(i === 0 ? undefined : TOWER_ORDER[i - 1]);
+      // The Blood Moon's first tower opens when the final boss falls (blood-moon.md, B2).
+      expect(TOWERS[id].requires, id).toBe(i === 0 ? undefined : id === SET_TWO_ORDER[0] ? SUMMIT.id : TOWER_ORDER[i - 1]);
       expect(towerTier(TOWERS[id])).toBe(i + 1);
     });
   });
@@ -164,9 +168,11 @@ describe('every tower', () => {
       const theme = TOWERS[id].theme;
       expect(TUNES[theme as TuneId], `tune for ${theme}`).toBeDefined();
       // The first tower's look is the default the others override.
-      if (id !== TOWER_ORDER[0]) expect(css.includes(`.theme-${theme}`), `styles for .theme-${theme}`).toBe(true);
+      if (TOWERS[id].theme !== TOWERS[TOWER_ORDER[0]].theme) expect(css.includes(`.theme-${theme}`), `styles for .theme-${theme}`).toBe(true);
     }
-    expect(new Set(TOWER_ORDER.map((id) => TOWERS[id].theme)).size, 'a theme per tower').toBe(TOWER_ORDER.length);
+    expect(new Set(SET_ONE_ORDER.map((id) => TOWERS[id].theme)).size, 'a theme per tower').toBe(SET_ONE_ORDER.length);
+    // A tower of the Blood Moon wears the theme of the tower it is built on, under the moon (blood-moon.md, B13).
+    for (const id of SET_TWO_ORDER) expect(TOWERS[id].theme, id).toBe(TOWERS[TOWERS[id].moon!.pale].theme);
   });
 });
 
@@ -224,10 +230,10 @@ describe('gear', () => {
     // A monster that also turns up in a later tower still drops what it drops at home.
     for (const type of Object.keys(DROPS) as EnemyType[]) {
       const [common, rare] = DROPS[type];
-      const home = TOWER_ORDER.find((id) => Object.values(TOWER_MATS[id]).includes(common));
+      const home = SET_ONE_ORDER.find((id) => Object.values(TOWER_MATS[id]).includes(common));
       expect(home, `${type} drops ${common}`).toBeDefined();
       const mats = TOWER_MATS[home!];
-      const boss = TOWER_ORDER.find((id) => TOWERS[id].boss === type);
+      const boss = SET_ONE_ORDER.find((id) => TOWERS[id].boss === type);
       if (boss) expect([boss, common], `${type} is a boss`).toEqual([home, mats.boss]);
       else expect([mats.rare, mats.boss], `${type} drops a common`).not.toContain(common);
       if (rare) expect(rare, `${type}'s rare`).toBe(mats.rare);
@@ -236,7 +242,7 @@ describe('gear', () => {
       if (rare) expect(RARE_EVERY[type]).toBeGreaterThan(1);
     }
     for (const id of TOWER_ORDER) {
-      const dropped = new Set(monstersOf(id).flatMap((type) => DROPS[type] as string[]));
+      const dropped = new Set(monstersOf(id).flatMap((type) => dropsOf(id, type) as string[]));
       // Everything a line, a band's last rank or a tier of this tower's asks for can be found here.
       for (const kind of MAT_KINDS) expect(dropped, `${id}: nothing drops its ${kind} material`).toContain(TOWER_MATS[id][kind]);
     }

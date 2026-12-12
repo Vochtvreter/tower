@@ -9,7 +9,7 @@
 import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
-import { TOWER_ORDER, T_GATE } from '../src/game/data';
+import { SET_ONE_ORDER, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
@@ -124,7 +124,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let done = false;
   let closed = false;
 
-  const progress = () => hero(g).towers[TOWER_ORDER[index]];
+  const progress = () => hero(g).towers[SET_ONE_ORDER[index]];
   const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > index);
 
   const leg = (): TowerLeg => {
@@ -156,12 +156,12 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   const atGate = (): boolean => {
     manage(g);
     // A piece a tier short of an earlier tower's boss drop: back there until it is raised, then home (R2-B3).
-    wayBack(g, TOWER_ORDER[index]);
+    wayBack(g, SET_ONE_ORDER[index]);
     if (rift) {
       feedRift(g, tally);
       if (activateWarp(g.save, hero(g))) tally.warps++;
     }
-    const last = index === TOWER_ORDER.length - 1;
+    const last = index === SET_ONE_ORDER.length - 1;
     if (progress().cleared && (last || tiered() || towerSeconds - clearedAt >= FARM_SECONDS)) {
       cleared.push(now / 86400 - start);
       towers.push(leg());
@@ -171,7 +171,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       clearedAt = Infinity;
       floorAt = {};
       climbs = 0;
-      enterTower(g, TOWER_ORDER[index]);
+      enterTower(g, SET_ONE_ORDER[index]);
       manage(g);
     }
     return true;

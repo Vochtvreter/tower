@@ -32,10 +32,13 @@ import {
   TIER_SCALE_SOFT,
   TOWERS,
   TOWER_MATS,
+  TWINS,
+  MOON_TIERS,
   TOWER_ORDER,
   UP_PAY,
   UP_PAY_RANKS,
   trainCost,
+  tuningChanges,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
@@ -69,16 +72,54 @@ export function bandRanks(k: number): number {
   return BAND_RANKS[Math.min(BANDS, Math.max(1, k)) - 1];
 }
 
-/** The last rank of band `k` (from 1): 0 for the band before the first. */
+/**
+ * Whether band `k` is the last of a set of towers (the Needle's, the Blood Needle's): the tower after it does not
+ * follow from it, or there is none. A stretch of `ASCEND_RANKS` ranks comes after it, paid in its materials.
+ */
+function endsSet(k: number): boolean {
+  if (k < 1 || k > BANDS) return false;
+  return k === BANDS || TOWERS[TOWER_ORDER[k]].requires !== TOWER_ORDER[k - 1];
+}
+
+/** The ranks past band `k` before the next band starts: the stretch after the last band of a set, else none. */
+function stretchAfter(k: number): number {
+  return endsSet(k) ? ASCEND_RANKS : 0;
+}
+
+/** Each band's last rank, the stretch after it left out (`top`), and the last rank before it (`start`), worked out once per tuning. */
+let ladder: { at: number; top: number[]; start: number[]; end: number[] } = { at: -1, top: [], start: [], end: [] };
+function ladderOf(): { top: number[]; start: number[]; end: number[] } {
+  if (ladder.at === tuningChanges() && ladder.top.length === BANDS + 1) return ladder;
+  const top = [0];
+  const start = [0];
+  const end = [0];
+  for (let k = 1; k <= BANDS; k++) {
+    start.push(k === 1 ? 0 : end[k - 1]);
+    top.push(start[k] + bandRanks(k));
+    end.push(top[k] + stretchAfter(k));
+  }
+  ladder = { at: tuningChanges(), top, start, end };
+  return ladder;
+}
+
+/** The last rank of band `k` (from 1), the stretch after it left out: 0 for the band before the first. */
 export function bandTop(k: number): number {
-  let top = 0;
-  for (let i = 1; i <= Math.min(BANDS, k); i++) top += bandRanks(i);
-  return top;
+  return ladderOf().top[Math.max(0, Math.min(BANDS, k))];
+}
+
+/** The last rank before band `k` (from 1): the top of the band before it, or of the stretch after it. */
+export function bandStart(k: number): number {
+  return k <= 1 ? 0 : k > BANDS ? bandEnd(BANDS) : ladderOf().start[k];
+}
+
+/** The last rank paid in band `k`'s materials: its top, or the end of the stretch after it. */
+function bandEnd(k: number): number {
+  return ladderOf().end[Math.max(0, Math.min(BANDS, k))];
 }
 
 /** The highest rank a line can reach: every band, then the ranks past the last. */
 export function maxRank(): number {
-  return bandTop(BANDS) + ASCEND_RANKS;
+  return bandEnd(BANDS);
 }
 
 /**
@@ -88,51 +129,58 @@ export function maxRank(): number {
  */
 export function bandOwned(c: Pick<Character, 'classId' | 'ranks'>, k: number): number {
   const lines = GEAR_LINES[c.classId];
-  const have = lines.reduce((n, l) => n + Math.max(0, Math.min(bandRanks(k), (c.ranks[l.id] ?? 0) - bandTop(k - 1))), 0);
+  const have = lines.reduce((n, l) => n + Math.max(0, Math.min(bandRanks(k), (c.ranks[l.id] ?? 0) - bandStart(k))), 0);
   return have / (lines.length * bandRanks(k));
 }
 
-/** The band a rank belongs to, from 1: the tower whose materials pay for it. Ranks past the last band belong to the last. */
+/** The band a rank belongs to, from 1: the tower whose materials pay for it. The ranks past the last band of a set belong to it. */
 export function bandOf(rank: number): number {
-  for (let k = 1; k < BANDS; k++) if (rank <= bandTop(k)) return k;
+  const { end } = ladderOf();
+  for (let k = 1; k < BANDS; k++) if (rank <= end[k]) return k;
   return BANDS;
 }
 
+/** Whether a rank is past the last band of a set, in the stretch of small ranks after it. */
+export function pastBand(rank: number): boolean {
+  return rank > bandTop(bandOf(rank));
+}
+
 /**
- * The stretch of ranks a rank is in: its band's, or past the last band its
- * `ASCEND_BAND` ranks. `from` is the last rank before it and `to` its last
- * rank, the capstone.
+ * The stretch of ranks a rank is in: its band's, or past the last band of a
+ * set its `ASCEND_BAND` ranks. `from` is the last rank before it and `to` its
+ * last rank, the capstone.
  */
 export function stretchOf(rank: number): { from: number; to: number } {
-  const top = bandTop(BANDS);
+  const k = bandOf(Math.max(1, rank));
+  const top = bandTop(k);
   if (rank > top) {
     const from = top + Math.floor((rank - top - 1) / ASCEND_BAND) * ASCEND_BAND;
     return { from, to: from + ASCEND_BAND };
   }
-  const k = bandOf(Math.max(1, rank));
-  return { from: bandTop(k - 1), to: bandTop(k) };
+  return { from: bandStart(k), to: top };
 }
 
 /**
  * How big a line is at a rank, as a multiple of its first-band size: nothing
  * at rank 0, the band's top at its last rank, and `ASCEND_STEP` more for each
- * rank past the last band. The first band rises in even steps from nothing,
+ * rank past the last band of a set. The first band rises in even steps from nothing,
  * each rank a fifth of its top (rank 1 was 43% of the top for a quarter of
  * the price, and rank 2 read as a rip-off: playtest round 2); every later
- * band grows by the same factor each rank from the top of the one before.
+ * band grows by the same factor each rank from where the one before ended.
  */
 export function scaleAt(classId: ClassId, rank: number, soft: boolean): number {
   if (rank <= 0) return 0;
-  const top = bandTop(BANDS);
+  const k = bandOf(rank);
+  const top = bandTop(k);
   if (rank > top) return scaleAt(classId, top, soft) * Math.pow(1 + ASCEND_STEP, rank - top);
   const tiers = soft ? TIER_SCALE_SOFT : TIER_SCALE;
   // Per-class band sizes apply to the big stats only: speed, crit and the skill lines keep one rising curve.
-  const size = (k: number) => (soft ? BAND_SIZE_SOFT : BAND_SIZE[classId][k - 1]);
-  const end = (k: number) => size(k) * tiers[k - 1];
-  const k = bandOf(rank);
-  const into = (rank - bandTop(k - 1)) / bandRanks(k);
+  const size = (b: number) => (soft ? BAND_SIZE_SOFT : BAND_SIZE[classId][b - 1]);
+  const end = (b: number) => size(b) * tiers[b - 1];
+  const into = (rank - bandStart(k)) / bandRanks(k);
   if (k === 1) return end(1) * into;
-  return end(k - 1) * Math.pow(end(k) / end(k - 1), into);
+  const from = end(k - 1) * Math.pow(1 + ASCEND_STEP, stretchAfter(k - 1));
+  return from * Math.pow(end(k) / from, into);
 }
 
 export function lineOf(classId: ClassId, lineId: string): LineDef | undefined {
@@ -203,11 +251,15 @@ export function lookOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): n
   return tierLook(c.classId, piece, tierOf(c, piece));
 }
 
-/** A tier's name: "Plain", then the piece's own words for its looks, then "Ascended" for a tier past the last look. */
+/**
+ * A tier's name: "Plain", then the piece's own words for its looks, then "Ascended" for the tier past the last
+ * look, then the Blood Moon's tiers by their towers (`MOON_TIERS`).
+ */
 export function lookName(classId: ClassId, piece: Piece, tier: number): string {
   if (tier <= 0) return 'Plain';
   const looks = CLASSES[classId].pieces[piece].looks;
-  return tier <= looks.length ? looks[tier - 1] : 'Ascended';
+  if (tier <= looks.length) return looks[tier - 1];
+  return tier === looks.length + 1 ? 'Ascended' : MOON_TIERS[Math.min(MOON_TIERS.length, tier - looks.length - 1) - 1];
 }
 
 /* ------------------------------------------------------------------ */
@@ -258,15 +310,27 @@ function firstBandShare(rise: number, ranks: number, into: number): number {
 }
 
 /** The material, rares and gold a line's rank costs (ranks count from 1). `rare` is the band's rare and `rares` how many the rank takes (none but at a capstone). */
-export function rankCost(classId: ClassId, line: LineDef, rank: number): { mat: string; n: number; gold: number; rare: string; rares: number } {
+export function rankCost(classId: ClassId, line: LineDef, rank: number): RankCost {
+  if (costs.at !== tuningChanges()) costs = { at: tuningChanges(), kept: new Map() };
+  const key = `${classId}|${line.id}|${rank}`;
+  let cost = costs.kept.get(key);
+  if (!cost) costs.kept.set(key, (cost = Object.freeze(priceRank(classId, line, rank))));
+  return cost;
+}
+
+type RankCost = { mat: string; n: number; gold: number; rare: string; rares: number };
+/** Every rank's price asked for since the tuning last changed: the rift and meditation ask for the same ranks many times. */
+let costs: { at: number; kept: Map<string, RankCost> } = { at: -1, kept: new Map() };
+
+function priceRank(classId: ClassId, line: LineDef, rank: number): RankCost {
   const k = bandOf(rank);
   const mat = TOWER_MATS[TOWER_ORDER[k - 1]][line.role];
   // Lines that are paid in the same material share what the class gathers of it.
   // The band's prices rise evenly from its first rank to its last (`BAND_RISE`) and add up to the band's price.
   // The ranks past the last band are priced as a band of `ASCEND_BAND` that keeps rising.
-  const past = rank > bandTop(BANDS);
+  const past = pastBand(rank);
   const ranks = past ? ASCEND_BAND : bandRanks(k);
-  const into = past ? ASCEND_BAND + rank - bandTop(BANDS) : rank - bandTop(k - 1);
+  const into = past ? ASCEND_BAND + rank - bandTop(k) : rank - bandStart(k);
   const rise = Math.pow(BAND_RISE, 1 / Math.max(1, ranks - 1));
   const sum = rise === 1 ? ranks : (Math.pow(rise, ranks) - 1) / (rise - 1);
   const step = Math.pow(rise, into - 1) * (k > 1 || past ? 1 : firstBandShare(rise, ranks, into));
@@ -293,7 +357,7 @@ export function bandCost(classId: ClassId, mat: string): number {
   const k = TOWER_ORDER.indexOf(info.towerId) + 1;
   let n = 0;
   for (const line of GEAR_LINES[classId]) {
-    for (let rank = bandTop(k - 1) + 1; rank <= bandTop(k); rank++) {
+    for (let rank = bandStart(k) + 1; rank <= bandTop(k); rank++) {
       const cost = rankCost(classId, line, rank);
       if (cost.mat === mat) n += cost.n;
     }
@@ -316,6 +380,7 @@ export function gearNeeds(c: Character): Record<string, number> {
   };
   for (const line of GEAR_LINES[c.classId]) {
     for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= bandTop(BANDS); rank++) {
+      if (pastBand(rank)) continue;
       const cost = rankCost(c.classId, line, rank);
       add(cost.mat, cost.n);
       add(cost.rare, cost.rares);
@@ -337,7 +402,7 @@ export function openRanksGold(c: Character): number {
     const tier = tierOf(c, line.piece);
     const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
     const cap = Math.min(open, rankCap(next));
-    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) sum += rankCost(c.classId, line, rank).gold;
+    for (let rank = rankAfter(c, c.ranks[line.id] ?? 0); rank <= cap; rank = rankAfter(c, rank)) sum += rankCost(c.classId, line, rank).gold;
   }
   return sum;
 }
@@ -352,13 +417,13 @@ export function openRanksGold(c: Character): number {
 export function goldNeeds(c: Character): number {
   let sum = trainCost(c.trained).gold;
   // Once every band is open, the ranks past the last band count too: they are where late gold goes.
-  const open = bandsOpen(c) >= BANDS ? maxRank() : bandTop(bandsOpen(c));
+  const open = bandEnd(bandsOpen(c));
   const wallet = { mats: { ...c.mats } };
   for (const line of GEAR_LINES[c.classId]) {
     const tier = tierOf(c, line.piece);
     const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
     const cap = Math.min(open, rankCap(next));
-    for (let rank = (c.ranks[line.id] ?? 0) + 1; rank <= cap; rank++) {
+    for (let rank = rankAfter(c, c.ranks[line.id] ?? 0); rank <= cap; rank = rankAfter(c, rank)) {
       const cost = rankCost(c.classId, line, rank);
       const band = bandOf(rank);
       const up = upPays(rank);
@@ -372,7 +437,7 @@ export function goldNeeds(c: Character): number {
 }
 
 /** How many towers are open to a climber: a band's ranks can only be bought once its tower is. */
-export function bandsOpen(c: Character): number {
+export function bandsOpen(c: Pick<Character, 'towers'>): number {
   return TOWER_ORDER.filter((id) => {
     const need = TOWERS[id].requires;
     return !need || !!c.towers[need]?.cleared;
@@ -385,7 +450,7 @@ export function bandsOpen(c: Character): number {
  * tower's materials (or a later one's), so farming the tower before cannot buy it (round 3, B1).
  */
 export function upPays(rank: number): boolean {
-  return rank > bandTop(BANDS) || rank - bandTop(bandOf(rank) - 1) <= UP_PAY_RANKS;
+  return pastBand(rank) || rank - bandStart(bandOf(rank)) <= UP_PAY_RANKS;
 }
 
 /**
@@ -415,7 +480,7 @@ export function canPay(c: Pick<Character, 'mats'>, k: number, kind: MatKind, up 
  */
 export function payableFor(c: Pick<Character, 'mats'>, next: { rank: number; band: number; up: boolean }, kind: MatKind, need: number): number {
   const own = canPay(c, next.band, kind, false);
-  if (!next.up || next.rank > bandTop(BANDS)) return canPay(c, next.band, kind, next.up);
+  if (!next.up || pastBand(next.rank)) return canPay(c, next.band, kind, next.up);
   return Math.max(own, Math.min(canPay(c, next.band, kind, true), need));
 }
 
@@ -430,11 +495,25 @@ export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n:
   }
 }
 
+/**
+ * The rank a line at `rank` buys next: the one after it, or, when that is in the Ascended ranks after a set's
+ * last band and the next set's first band is open, that band's first rank. The Blood Moon's bands follow the
+ * Ascended stretch (`stretchAfter`), whose prices keep rising; a climber under the moon steps from wherever it
+ * stands in the stretch straight into the Blood Spire's band rather than finishing the stretch first, which
+ * would take hundreds of the Needle's materials a rank (docs/specs/blood-moon.md, B11).
+ */
+export function rankAfter(c: Pick<Character, 'towers'>, rank: number): number {
+  const r = rank + 1;
+  const k = bandOf(r);
+  if (k < BANDS && pastBand(r) && bandsOpen(c) > k) return bandStart(k + 1) + 1;
+  return r;
+}
+
 /** The next rank of a line and what it costs, or null at the top. */
 export function nextRank(c: Character, lineId: string): { rank: number; band: number; up: boolean; mat: string; n: number; gold: number; rare: string; rares: number } | null {
   const line = lineOf(c.classId, lineId);
   if (!line) return null;
-  const rank = (c.ranks[lineId] ?? 0) + 1;
+  const rank = rankAfter(c, c.ranks[lineId] ?? 0);
   if (rank > maxRank()) return null;
   return { rank, band: bandOf(rank), up: upPays(rank), ...rankCost(c.classId, line, rank) };
 }
@@ -609,9 +688,9 @@ const RARE_DRAWS_MAX = 100_000;
  * counted), with the pity counter (`c.dry`) running on as in a live climb.
  * Adds the rares to the climber's materials and returns how many.
  */
-export function rareDraws(g: Game, type: string, kills: number, chance: number): number {
+export function rareDraws(g: Game, type: string, kills: number, chance: number, towerId = ''): number {
   const c = hero(g);
-  const rare = DROPS[type as EnemyType]?.[1];
+  const rare = dropsOf(towerId, type)[1];
   const every = rareEvery(type);
   if (!rare || !(kills > 0) || !Number.isFinite(every)) return 0;
   const drawn = Math.min(kills, RARE_DRAWS_MAX);
@@ -632,6 +711,16 @@ export function rareDraws(g: Game, type: string, kills: number, chance: number):
 }
 
 /**
+ * What a monster carries in a tower (`DROPS`): its common and its rare, or in a tower of the Blood Moon their
+ * twins (`TWINS`; docs/specs/blood-moon.md, B10).
+ */
+export function dropsOf(towerId: string, type: string): [common?: string, rare?: string] {
+  const [common, rare] = DROPS[type as EnemyType] ?? [];
+  if (!TOWERS[towerId]?.moon) return [common, rare];
+  return [common && TWINS[common], rare && TWINS[rare]];
+}
+
+/**
  * What a kill drops, added to the climber's materials and the climb's tally.
  * A boss always drops its own material; an elite drops `ELITE_COMMONS`
  * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
@@ -642,7 +731,7 @@ export function rareDraws(g: Game, type: string, kills: number, chance: number):
 export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean): Record<string, number> {
   const c = hero(g);
   const out: Record<string, number> = {};
-  const [common, rare] = DROPS[type as EnemyType] ?? [];
+  const [common, rare] = dropsOf(run.towerId, type);
   if (!common) return out;
   const add = (m: string, k: number) => {
     // Away past the full window, some of what drops is not kept (docs/specs/idle.md).

@@ -6,11 +6,10 @@
  * drops the stretch's climbs would bring, as a tab left open would.
  */
 
-import { DROPS, TOWERS } from './data';
-import type { EnemyType } from './data';
+import { TOWERS } from './data';
 import type { Game } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, totalRooms, towerOpen } from './sim';
+import { dropsOf, earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -130,7 +129,7 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   }
   // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
   const boss = TOWERS[towerId].boss;
-  const bossMat = DROPS[boss as EnemyType]?.[0];
+  const bossMat = dropsOf(towerId, boss)[0];
   if (bossMat) {
     const paid = Math.round(sample.climbs * share);
     let kills = binomial(g, paid, rate);
@@ -144,8 +143,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
-    const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0);
-    const m = DROPS[type as EnemyType]?.[1];
+    const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0, towerId);
+    const m = dropsOf(towerId, type)[1];
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
   return pay;

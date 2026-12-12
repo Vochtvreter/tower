@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beginClimb, chooseClass, enterTower, newGame, step } from './game/sim';
-import { TOWERS, TOWER_ORDER } from './game/data';
+import { TOWERS, SET_ONE_ORDER, SET_TWO_ORDER } from './game/data';
 import { STEPS, TUNES, chordTones, frequency, midi, musicGain, pitchClass, stepSeconds, tuneFor, tuneSteps } from './tunes';
 
 describe('notes', () => {
@@ -105,13 +105,21 @@ describe('the tune for the moment', () => {
     // So does every tower after it.
     const themes = new Set<string>();
     // (The summit wears the Needle's theme until it has a tune of its own.)
-    for (const id of TOWER_ORDER) {
+    for (const id of SET_ONE_ORDER) {
       other.run!.towerId = id;
       const tune = tuneFor('main', other.run)!;
       expect(TUNES[tune], id).toBeDefined();
       themes.add(tune);
     }
-    expect(themes.size).toBe(TOWER_ORDER.length);
+    expect(themes.size).toBe(SET_ONE_ORDER.length);
+    // A blood tower plays its pale tower's tune under the moon: a step lower and slower.
+    for (const id of SET_TWO_ORDER) {
+      other.run!.towerId = id;
+      const tune = tuneFor('main', other.run)!;
+      expect(tune, id).toBe(`moon-${TOWERS[id].theme}`);
+      expect(TUNES[tune].bpm).toBeLessThan(TUNES[TOWERS[id].theme].bpm);
+      expect(midi(TUNES[tune].lead[0].split(' ')[0])).toBe(midi(TUNES[TOWERS[id].theme].lead[0].split(' ')[0]) - 2);
+    }
   });
 
   it('is the meditation tune while the climber meditates', () => {

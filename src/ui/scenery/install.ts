@@ -120,6 +120,53 @@ export function sceneryCss(toUrl: (p: Pic) => string): string {
   return blocks.join('\n');
 }
 
+/**
+ * A colour as the Blood Moon stains it (docs/specs/blood-moon.md, B13): its brightness kept, its hue drawn most of
+ * the way to the moon's red, so every stone, plank and banner of a tower reads as the same tower in red light.
+ */
+export function moonStain(c: string): string {
+  const v = parseInt(c.slice(1, 7), 16);
+  const [r, g, b] = [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+  // The red the stain lays at that brightness: near black, then crimson, then a pale rose in the light.
+  const red = [Math.min(255, 40 + 420 * lum), Math.max(0, 255 * (lum * 1.25 - 0.32)), Math.max(0, 255 * (lum * 1.1 - 0.3))];
+  const mix = (a: number, b: number) => Math.round(a * (1 - MOON_STAIN) + b * MOON_STAIN);
+  const out = [mix(r, red[0]), mix(g, red[1]), mix(b, red[2])].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('');
+  return `#${out}${c.slice(7)}`;
+}
+
+/** How far the stain draws a colour to its red: 1 is all red. */
+const MOON_STAIN = 0.62;
+
+/** A picture under the Blood Moon: each colour stained (`moonStain`), each once. */
+export function moonPic(p: Pic): Pic {
+  const seen = new Map<string, string>();
+  return { w: p.w, h: p.h, px: p.px.map((c) => (c ? (seen.get(c) ?? seen.set(c, moonStain(c)).get(c)!) : null)) };
+}
+
+/**
+ * The stylesheet rules for the Blood Moon's towers: every tower's pictures stained red, on `.theme-<theme>.moonlit`
+ * (each blood tower wears its pale tower's theme and the `moonlit` class). Only painted once the moon has risen.
+ */
+export function moonSceneryCss(toUrl: (p: Pic) => string): string {
+  const blocks: string[] = [];
+  for (const [theme, t] of Object.entries(SCENERY)) {
+    const vars = Object.entries(sceneryPics(t)).map(([name, p]) => `--sc-${name}: url(${toUrl(moonPic(p))});`);
+    vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${moonStain(c)};`));
+    blocks.push(`.theme-${theme}.moonlit { ${vars.join(' ')} }`);
+  }
+  return blocks.join('\n');
+}
+
+/** Paint the Blood Moon's scenery and add it to the page, the first time a climber is under the moon. */
+export function installMoonScenery() {
+  if (typeof document === 'undefined' || document.getElementById('scenery-moon')) return;
+  const style = document.createElement('style');
+  style.id = 'scenery-moon';
+  style.textContent = moonSceneryCss(canvasUrl);
+  document.head.appendChild(style);
+}
+
 /** Paint the scenery once and add it to the page, before the first render. */
 export function installScenery() {
   if (typeof document === 'undefined' || document.getElementById('scenery')) return;

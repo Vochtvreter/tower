@@ -110,6 +110,8 @@ export interface FoeLook {
   elite: boolean;
   /** The tainted are drawn dark and violet, with a violet outline. Missing on any other. */
   tainted?: boolean;
+  /** Moon-touched, in a blood tower: drawn half red, with a dark red outline. Missing on any other. */
+  moon?: boolean;
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
   /**
@@ -298,6 +300,8 @@ const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
 /** The tainted's outline, in place of an elite's red. */
 const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
+/** The moon-touched's outline (an elite's red stays brighter). */
+const MOON_EDGE = 'rgba(160, 22, 44, 1)';
 /** Frozen: a rim of frost round the silhouette, over any other outline. */
 const ICE_EDGE = 'rgba(214, 242, 255, 1)';
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
@@ -486,12 +490,12 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   const frozen = l.status.frozen && l.dyingAt === null;
   const held = still || frozen;
   const chill = l.chilled || frozen;
-  if (l.elite || l.tainted || frozen) {
-    const own = frozen ? ICE_EDGE : l.tainted ? TAINT_EDGE : ELITE_EDGE;
+  if (l.elite || l.tainted || l.moon || frozen) {
+    const own = frozen ? ICE_EDGE : l.tainted ? TAINT_EDGE : l.elite ? ELITE_EDGE : MOON_EDGE;
     const edge = chill && !frozen ? chilled(own) : own;
     drawBody(g, l, now, px, held, 'plain', tint, edge);
   }
-  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : 'plain', tint, null);
+  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : l.moon ? 'moon' : 'plain', tint, null);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;

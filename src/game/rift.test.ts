@@ -1,6 +1,6 @@
 import { sharedSave } from '../testSaves';
 import { describe, expect, it } from 'vitest';
-import { BAND_GOLD, CRAVINGS, GEAR_LINES, PERKS, PERK_IDS, TOWER_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, GEAR_LINES, PERKS, PERK_IDS, SET_ONE_ORDER, trainCost, WARP_BAND_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_MAX, WARP_REST, WARP_START, WARP_WORTH } from './data';
 import {
   GOLD,
   SAVE_VERSION,
@@ -96,7 +96,7 @@ describe('the rift', () => {
     expect(c.gold).toBe(before - want);
     expect(c.gold).toBeGreaterThanOrEqual(needs);
     // The Hunt's perks keep their gold after the last tower, and what is beyond it is spare (round 3, B3).
-    c.towers[TOWER_ORDER[TOWER_ORDER.length - 1]].cleared = true;
+    c.towers[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]].cleared = true;
     const kept = goldNeeds(c) + perkGoldLeft(c);
     c.gold = kept + 700;
     expect(spareOf(c, GOLD)).toBe(700);

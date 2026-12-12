@@ -3,7 +3,7 @@
  * its own tint, as the Upgrades design drew them.
  */
 
-import { MAT_NAME } from '../game/data';
+import { MAT_NAME, TWINS } from '../game/data';
 
 export interface MatArt {
   /** The sprite drawn for it. */
@@ -43,6 +43,9 @@ export const MAT_ART: Record<string, MatArt> = {
   fallenstar: art('pearl', 'hue-rotate(180deg) brightness(1.4)'),
   ember: art('pearl', 'hue-rotate(-60deg) saturate(4)'),
 };
+/** The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. */
+const MOON_STAIN = 'sepia(1) hue-rotate(-50deg) saturate(3.2) brightness(.82)';
+for (const [pale, twin] of Object.entries(TWINS)) MAT_ART[twin] = art(MAT_ART[pale].icon.replace(/^mat_/, ''), `${MAT_ART[pale].filter} ${MOON_STAIN}`.trim());
 
 /** A material's art, falling back to a plain shape for an id with none. */
 export function matArt(mat: string): MatArt {

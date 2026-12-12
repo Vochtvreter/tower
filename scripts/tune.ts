@@ -5,7 +5,7 @@
 import { DIALS, applyTuning, matchDials, resetTuning } from '../src/game/tuning';
 import { overrideBotOrder, overrideBotSkills } from '../src/game/bot';
 import { journeyFrom } from '../src/game/progression';
-import { TOWER_ORDER } from '../src/game/data';
+import { SET_ONE_ORDER } from '../src/game/data';
 import { chooseClass, enterTower, newGame } from '../src/game/sim';
 import type { SkillId } from '../src/game/data';
 import type { Tuning } from '../src/game/tuning';
@@ -176,7 +176,7 @@ export function play(job: PlayJob): JourneyFigures {
       chooseClass(g, job.classId);
       enterTower(g);
     }
-    const j = journeyFrom(g, job.classId, job.seed, job.from?.towers ?? job.towers ?? TOWER_ORDER, (at) => {
+    const j = journeyFrom(g, job.classId, job.seed, job.from?.towers ?? job.towers ?? SET_ONE_ORDER, (at) => {
       climbs.watch(at);
       probe?.watch(at);
     });
@@ -197,5 +197,5 @@ export function play(job: PlayJob): JourneyFigures {
   }
 }
 
-export { CLASS_IDS, TOWER_ORDER } from '../src/game/data';
+export { CLASS_IDS, SET_ONE_ORDER as TOWER_ORDER } from '../src/game/data';
 export { journeySeed } from '../src/game/progression';

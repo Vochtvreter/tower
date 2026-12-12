@@ -228,6 +228,8 @@ export interface Enemy {
   gold: number;
   /** Touched by the thing beneath (docs/specs/perks.md): stronger, drops its kind's trophy, and the Hunt's perks act against it. Missing on an ordinary monster. */
   tainted?: boolean;
+  /** Met in a tower of the Blood Moon (docs/specs/blood-moon.md, B6): the Hunt's perks act against it as against the tainted, and it drops no trophy. Missing elsewhere. */
+  moon?: boolean;
   /** The final boss itself (docs/specs/final-boss.md), and the phase it is in, from 1. Missing on every other enemy. */
   final?: boolean;
   phase?: number;

@@ -8,7 +8,7 @@ import { payAbsence } from './absence';
 import { autoplay, botFeedsRift, botGaps, manage, shop } from './bot';
 import type { RiftTally } from './bot';
 export { overrideBotBoons } from './bot';
-import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, TOWER_ORDER, classSkills } from './data';
+import { CLASSES, CLASS_IDS, SKILLS, SKILL_MAX_RANK, TOWERS, SET_ONE_ORDER, classSkills } from './data';
 import { differs, simulate, summarize } from './forecast';
 import { GOLD, bandOwned, trophyOf, chooseClass, enterTower, hero, heroStats, newGame, pointsOwned } from './sim';
 import type { BoonId, Build, Character, ClassId, Game, Save, StatId } from './types';
@@ -21,7 +21,7 @@ import { BOON_IDS, STAT_IDS } from './types';
  * Two measurements, both played by the balance bot (`bot.ts`):
  *
  * - Journeys. A fresh climber of each class plays every tower in
- *   `TOWER_ORDER`, one after another, on many seeds. Each tower gives a curve:
+ *   `SET_ONE_ORDER`, one after another, on many seeds. Each tower gives a curve:
  *   the run, minute and level at which every floor was first reached.
  * - Split sweeps. At checkpoints along a journey (two thirds of the way up a
  *   tower and its top floor), the climber's points are spread in every split
@@ -92,7 +92,7 @@ export const RULES = {
   /** ...and every tower should take at least this many times as long as the one before it (L3). */
   towerGrowth: 1.4,
   /**
-   * How long each tower should take the bot, in game hours at 1x, in `TOWER_ORDER`: about 2, 3,
+   * How long each tower should take the bot, in game hours at 1x, in `SET_ONE_ORDER`: about 2, 3,
    * 5, 10 and 15 (docs/specs/pacing.md, L1), the first one sitting and all five about 35 hours.
    * Players are slower than the bot, which knows what it wants, so these are for an efficient
    * player. Towers past the end of the list are held to the growth rule only.
@@ -248,7 +248,7 @@ function steps(reached: Record<number, FloorMark>, floors: number, total: number
  * bot also feeds the rift (`feedRift`), which takes materials a later band
  * could still use: the report sets those journeys beside the plain ones.
  */
-export function playJourney(classId: ClassId, seed: number, towers: string[] = TOWER_ORDER, rift = false): Journey {
+export function playJourney(classId: ClassId, seed: number, towers: string[] = SET_ONE_ORDER, rift = false): Journey {
   botFeedsRift(rift);
   try {
     return journey(classId, seed, towers);
@@ -324,8 +324,8 @@ export function journeyFrom(g: Game, classId: ClassId, seed: number, towers: str
       quiet: longestGap([...news, ...floorsAt], minutes),
       dry: longestGap(floorsAt, climbing),
       gold,
-      ahead: TOWER_ORDER.indexOf(towerId) + 2 <= TOWER_ORDER.length ? bandOwned(hero(g), TOWER_ORDER.indexOf(towerId) + 2) : 0,
-      farmed: r.cleared && TOWER_ORDER.indexOf(towerId) + 2 <= TOWER_ORDER.length ? farmAhead(g, TOWER_ORDER.indexOf(towerId) + 2) : 0,
+      ahead: SET_ONE_ORDER.indexOf(towerId) + 2 <= SET_ONE_ORDER.length ? bandOwned(hero(g), SET_ONE_ORDER.indexOf(towerId) + 2) : 0,
+      farmed: r.cleared && SET_ONE_ORDER.indexOf(towerId) + 2 <= SET_ONE_ORDER.length ? farmAhead(g, SET_ONE_ORDER.indexOf(towerId) + 2) : 0,
       real: r.realSeconds / 60,
       rift: r.rift,
     });
@@ -692,7 +692,7 @@ export function summarizeLegs(journeys: Journey[]): LegSummary[] {
   const classes = [...new Set(journeys.map((j) => j.classId))];
   for (const classId of classes) {
     const mine = journeys.filter((j) => j.classId === classId);
-    for (const towerId of TOWER_ORDER) {
+    for (const towerId of SET_ONE_ORDER) {
       const legs = mine.flatMap((j) => j.legs.filter((l) => l.towerId === towerId).map((l) => ({ seed: j.seed, leg: l })));
       if (!legs.length) continue;
       const floors = TOWERS[towerId].floors.length;
@@ -812,7 +812,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ ...base, level: 'warn', topic: 'luck', text: `${who}: the slow tenth of seeds takes ${(leg.minutes.p90 / leg.minutes.p10).toFixed(1)}x as long as the fast tenth (${leg.minutes.p10.toFixed(0)} to ${leg.minutes.p90.toFixed(0)} min; line ${RULES.spread}x).` });
 
     // Pace: the first tower should not be rushed, later towers should not start at a standstill.
-    const first = leg.towerId === TOWER_ORDER[0];
+    const first = leg.towerId === SET_ONE_ORDER[0];
     if (first) {
       const middle = leg.floors[Math.floor(leg.floors.length / 2) - 1];
       if (middle && middle.run < RULES.earlyRuns)
@@ -827,7 +827,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
   }
 
   // Parity: every class should take about as long as the others for the same tower.
-  for (const towerId of TOWER_ORDER) {
+  for (const towerId of SET_ONE_ORDER) {
     const here = legs.filter((l) => l.towerId === towerId && l.cleared > 0);
     if (here.length < 2) continue;
     const slow = here.reduce((a, b) => (b.minutes.median > a.minutes.median ? b : a));
@@ -854,9 +854,9 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
       add({ ...base, level: 'warn', topic: 'pace', text: `${who}: the boss farm after the clear takes ${leg.farm.toFixed(0)} game minutes on a typical seed (line ${RULES.farmMinutes}): one fight, over and over.` });
   }
   for (const classId of classIds) {
-    const mine = TOWER_ORDER.map((t) => legs.find((l) => l.classId === classId && l.towerId === t)).filter((l): l is LegSummary => !!l && l.cleared > 0);
+    const mine = SET_ONE_ORDER.map((t) => legs.find((l) => l.classId === classId && l.towerId === t)).filter((l): l is LegSummary => !!l && l.cleared > 0);
     for (const leg of mine) {
-      const band = RULES.towerHours[TOWER_ORDER.indexOf(leg.towerId)];
+      const band = RULES.towerHours[SET_ONE_ORDER.indexOf(leg.towerId)];
       const hours = leg.minutes.median / 60;
       if (band && (hours < band[0] || hours > band[1]))
         add({ level: 'warn', topic: 'pace', classId, towerId: leg.towerId, text: `${className(classId)}: ${towerName(leg.towerId)} takes ${hours.toFixed(1)} game hours at 1x (${(hours / TOP_SPEED).toFixed(1)} at ${TOP_SPEED}x); the target is ${band[0]} to ${band[1]}. ${hours < band[0] ? 'Too quick: it can be blasted through.' : 'Too slow: it will drag.'}` });
@@ -875,7 +875,7 @@ export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], cla
 
   // Power: a tower's progress should not rest on one system.
   for (const classId of classIds) {
-    for (const towerId of TOWER_ORDER) {
+    for (const towerId of SET_ONE_ORDER) {
       const here = (extras.power ?? []).filter((p) => p.classId === classId && p.towerId === towerId).map(powerShares).filter((s) => !Number.isNaN(s.levels));
       if (!here.length) continue;
       const levels = median(here.map((s) => s.levels));
@@ -1062,7 +1062,7 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
   if (extras.rift?.length) out.push(...riftSection(legs, summarizeLegs(extras.rift)));
   for (const classId of [...new Set(legs.map((l) => l.classId))]) {
     const total = legs.filter((l) => l.classId === classId).reduce((n, l) => n + l.minutes.median, 0);
-    const targets = RULES.towerHours.slice(0, TOWER_ORDER.length);
+    const targets = RULES.towerHours.slice(0, SET_ONE_ORDER.length);
     out.push(
       `- ${className(classId)}, every tower: ${fmt(total)} game minutes (${fmt(total / 60, 1)} h), ${fmt(total / TOP_SPEED)} minutes at ${TOP_SPEED}x. Target for these ${targets.length}: ${fmt(targets.reduce((n, b) => n + b[0], 0), 1)} to ${fmt(targets.reduce((n, b) => n + b[1], 0), 1)} h; for all five planned: ${fmt(RULES.towerHours.reduce((n, b) => n + b[0], 0))} to ${fmt(RULES.towerHours.reduce((n, b) => n + b[1], 0))} h.`,
     );
@@ -1110,7 +1110,7 @@ export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings
     out.push(table(['Class', 'Checkpoint', 'Points', 'Wisdom (XP a minute)', 'Luck (gold a minute)'], extras.boons.map((b) => [className(b.classId), `${towerName(b.towerId)} F${b.floor}`, `${b.owned}`, show(b.rows.wisdom), show(b.rows.luck)])), '');
   }
 
-  for (const towerId of TOWER_ORDER) {
+  for (const towerId of SET_ONE_ORDER) {
     const here = legs.filter((l) => l.towerId === towerId);
     if (!here.length) continue;
     out.push(`## ${towerName(towerId)}: floor by floor`, '', 'When each floor is first reached (medians over seeds), and the share of the climb spent on it (median, worst seed).', '');

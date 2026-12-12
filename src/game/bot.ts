@@ -6,7 +6,7 @@
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { PerkId, SkillId } from './data';
 import {
   activateWarp,
@@ -42,6 +42,7 @@ import {
   train,
   trophyHome,
   unspentPoints,
+  levelCap,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -140,7 +141,7 @@ export function botGaps(classId: ClassId): string[] {
 function spendXp(g: Game) {
   const c = hero(g);
   for (;;) {
-    const level = c.level >= LEVEL_CAP ? Infinity : xpToNext(c.level);
+    const level = c.level >= levelCap(c) ? Infinity : xpToNext(c.level);
     const next = trainCost(c.trained);
     // A training the gold cannot pay for does not hold the levels up.
     const training = c.trained < skillPointsInAll(c.classId) && hero(g).gold >= next.gold ? next.xp : Infinity;
@@ -359,7 +360,8 @@ export function autoplay(
   const progress = hero(g).towers[towerId];
   const reached: BotResult['reached'] = {};
   const index = TOWER_ORDER.indexOf(towerId);
-  const farm = index < TOWER_ORDER.length - 1;
+  // The last tower of a set farms no tiers: the next set opens with the final boss, not with this boss's drops.
+  const farm = TOWERS[TOWER_ORDER[index + 1]]?.requires === towerId;
   let clearedAt = progress.cleared ? 0 : Infinity;
   const done = () => progress.cleared && (!farm || tiered(hero(g), index) || t - clearedAt >= FARM_SECONDS);
   const rift = newRiftTally();
@@ -455,7 +457,7 @@ const PLAIN_EVERY = 3;
 export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult {
   const dt = 0.05;
   const c = hero(g);
-  const last = TOWER_ORDER[TOWER_ORDER.length - 1];
+  const last = SUMMIT.requires!;
   const events: HuntEvent[] = [];
   const trophies: Record<string, number> = {};
   const climbs: Record<string, number> = {};
@@ -548,6 +550,6 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
     beginClimb(g);
     playOut();
   }
-  for (const id of TOWER_ORDER) setHunt(g, id, false);
+  for (const id of SET_ONE_ORDER) setHunt(g, id, false);
   return { won, seconds: t, events, phase, attempts, trophies, climbs };
 }

@@ -1,6 +1,6 @@
 /**
- * The five towers as data (floors, rooms in walking order, scenery, enemy
- * pools, boss, theme, rule), how a floor maps to a depth, the per-tower
+ * The towers as data, the first set and the Blood Moon's (floors, rooms in
+ * walking order, scenery, enemy pools, boss, theme, rule), how a floor maps to a depth, the per-tower
  * multipliers on enemies, the climb's phase timings and its end-of-climb gold.
  */
 
@@ -52,6 +52,11 @@ export interface TowerDef {
   rule?: TowerRule;
   /** Floors from the ground up. */
   floors: FloorDef[];
+  /**
+   * A tower of the Blood Moon (docs/specs/blood-moon.md): the tower it is built on (`pale`), whose floors,
+   * monsters, boss, rule and theme it keeps. Its monsters are moon-touched and drop the twins of their materials.
+   */
+  moon?: { pale: string };
 }
 
 export const CROOKED_SPIRE: TowerDef = {
@@ -257,8 +262,70 @@ export const SUMMIT: TowerDef = {
   floors: [{ rooms: [{ name: 'The Broken Cage', type: 'gate', cols: [1, 3] }, { name: 'The Summit', type: 'boss', cols: [4, 6] }] }],
 };
 
+/** The first set of towers, I to V: the summit's final boss stands on the last. */
+const SET_ONE: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGING_ZIGGURAT, STARLESS_NEEDLE];
+
+/**
+ * A tower of the Blood Moon, built on a tower of the first set (docs/specs/blood-moon.md, B1): the same floors,
+ * rooms, monsters, boss, rule and theme, under the red moon, deeper.
+ */
+function bloodTower(pale: TowerDef, own: Pick<TowerDef, 'id' | 'numeral' | 'name' | 'blurb' | 'baseDepth' | 'requires'>): TowerDef {
+  return { ...pale, ...own, moon: { pale: pale.id } };
+}
+
+/**
+ * The second set, VI to X (docs/specs/blood-moon.md): the first set rebuilt by the red moon. The Blood Spire opens
+ * when the final boss falls (it requires the summit, `bloodMoon`), and each starts about where the one before ended.
+ */
+const SET_TWO: TowerDef[] = [
+  bloodTower(CROOKED_SPIRE, {
+    id: 'bloodspire',
+    numeral: 'VI',
+    name: 'The Blood Spire',
+    blurb: 'The Crooked Spire, split by cracks of red light. An eye has opened in its wall and follows the climb.',
+    baseDepth: 52,
+    requires: SUMMIT.id,
+  }),
+  bloodTower(TWIN_FANGS, {
+    id: 'bloodfangs',
+    numeral: 'VII',
+    name: 'The Blood Fangs',
+    blurb: 'Thorns have grown out of both spires, and a web has eaten the bridges. Blood runs off the roofs.',
+    baseDepth: 62,
+    requires: 'bloodspire',
+  }),
+  bloodTower(DROWNED_BEACON, {
+    id: 'bloodbeacon',
+    numeral: 'VIII',
+    name: 'The Blood Beacon',
+    blurb: 'A lighthouse in a red sea. Its lamp has become an eye, and something wraps the tower.',
+    baseDepth: 72,
+    requires: 'bloodfangs',
+  }),
+  bloodTower(HANGING_ZIGGURAT, {
+    id: 'bloodziggurat',
+    numeral: 'IX',
+    name: 'The Blood Ziggurat',
+    blurb: 'Split into three by seams of red light, its pieces drifting apart. The throne burns.',
+    baseDepth: 84,
+    requires: 'bloodbeacon',
+  }),
+  bloodTower(STARLESS_NEEDLE, {
+    id: 'bloodneedle',
+    numeral: 'X',
+    name: 'The Blood Needle',
+    blurb: 'The Needle broken into floating pieces, red crystal in every break, a ring of shards at its tip.',
+    baseDepth: 96,
+    requires: 'bloodziggurat',
+  }),
+];
+
 /** Every tower, in the order they are climbed. A new tower goes in here once; `TOWERS` and `TOWER_ORDER` follow. */
-const TOWER_LIST: TowerDef[] = [CROOKED_SPIRE, TWIN_FANGS, DROWNED_BEACON, HANGING_ZIGGURAT, STARLESS_NEEDLE];
+const TOWER_LIST: TowerDef[] = [...SET_ONE, ...SET_TWO];
+/** The first set's towers, in order: the climb up to the final boss. Tools that play set one (the pacing test, the balance report, the final boss's scripts) play these. */
+export const SET_ONE_ORDER: string[] = SET_ONE.map((t) => t.id);
+/** The Blood Moon's towers, in order (docs/specs/blood-moon.md). */
+export const SET_TWO_ORDER: string[] = SET_TWO.map((t) => t.id);
 /** Every place a run can stand on, by id: the towers, and the summit (which `TOWER_ORDER` leaves out). */
 export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, SUMMIT].map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
@@ -432,6 +499,13 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // floors 3 to 6 harder; their health follows.
   ziggurat: { hp: 1.25, power: 0.95, xp: 0.65 },
   needle: { hp: 1.52, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
+  // The Blood Moon's towers (docs/specs/blood-moon.md, B3, B4): sized with the bot from a climber who has beaten
+  // the final boss (`scripts/blood.cjs`).
+  bloodspire: {},
+  bloodfangs: {},
+  bloodbeacon: {},
+  bloodziggurat: {},
+  bloodneedle: {},
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),

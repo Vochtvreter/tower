@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
+import { installMoonScenery } from './scenery/install';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Toast, Tooltip } from './common';
@@ -38,6 +39,8 @@ export function App() {
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
+  // The blood towers' red scenery is painted the first time it can be seen, never before the moon has risen.
+  if (game.save.classId && bloodMoon(game)) installMoonScenery();
   return (
     // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
     <div class="fit" onScroll={unscroll} style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>

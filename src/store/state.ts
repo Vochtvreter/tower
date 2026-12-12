@@ -240,6 +240,8 @@ export const ui = {
   away: null as AwayNotice | null,
   confirmReset: false,
   /** The tower the player asked to travel to, waiting for them to say yes (mid-climb the climb ends there), or null. */
+  /** Which set of towers the Towers screen shows once the Blood Moon has risen (1 the first five, 2 the blood towers); null for the one the climber stands in. */
+  towersSet: null as number | null,
   confirmTravel: null as string | null,
   /** Which control asked (`travel`'s `from`), so only that one shows the question when several lead to one tower. */
   confirmFrom: null as string | null,

@@ -5,7 +5,7 @@
 // earlier tower for half an hour, so the doc can say how fast a material
 // comes in while pushing, while farming, and when coming back stronger.
 import { manage } from '../src/game/bot';
-import { TOWER_ORDER } from '../src/game/data';
+import { SET_ONE_ORDER } from '../src/game/data';
 import { beginClimb, chooseClass, enterTower, hero, newGame, step } from '../src/game/sim';
 import type { ClassId, Game } from '../src/game/types';
 
@@ -72,13 +72,13 @@ export function journey(classId: ClassId, seed: number): { classId: ClassId; see
   chooseClass(g, classId);
   enterTower(g);
   const legs: Leg[] = [];
-  for (const towerId of TOWER_ORDER) {
+  for (const towerId of SET_ONE_ORDER) {
     const leg = play(g, towerId, 12 * 3600, true);
     const back: Record<string, Stretch> = {};
     let farm: Stretch | null = null;
     if (leg.cleared) {
       farm = play(structuredClone(g), towerId, 3600, false);
-      for (const earlier of TOWER_ORDER.slice(0, TOWER_ORDER.indexOf(towerId))) back[earlier] = play(structuredClone(g), earlier, 1800, false);
+      for (const earlier of SET_ONE_ORDER.slice(0, SET_ONE_ORDER.indexOf(towerId))) back[earlier] = play(structuredClone(g), earlier, 1800, false);
     }
     legs.push({ towerId, ...leg, farm, back });
     if (!leg.cleared) break;
@@ -87,4 +87,4 @@ export function journey(classId: ClassId, seed: number): { classId: ClassId; see
 }
 
 export { journeySeed } from '../src/game/progression';
-export { CLASS_IDS, ENEMIES, TOWERS, TOWER_ORDER } from '../src/game/data';
+export { CLASS_IDS, ENEMIES, TOWERS, SET_ONE_ORDER as TOWER_ORDER } from '../src/game/data';

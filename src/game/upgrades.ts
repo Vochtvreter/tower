@@ -5,13 +5,14 @@
  * imagining it bought on a copy of the save. Nothing here buys anything.
  */
 
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
 import type { EnemyType, MatKind, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandOf, bandTop, bandsOpen, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
+import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
+import { levelCap } from './character';
 
 /**
  * Something the climber could buy. A skill rank or an alteration includes
@@ -105,7 +106,7 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   const w = choices.weigh;
   const lineOk = (id: string) => !choices.lines || choices.lines.includes(id);
   const skillOk = (id: string) => !choices.skills || choices.skills.includes(id);
-  if (w.level && c.level < LEVEL_CAP) out.push({ kind: 'level' });
+  if (w.level && c.level < levelCap(c)) out.push({ kind: 'level' });
   if (w.gear)
     for (const line of GEAR_LINES[c.classId]) {
       const next = nextRank(c, line.id);
@@ -384,10 +385,10 @@ export function imagine(save: Save, up: Upgrade): void {
   const c = save.chars[save.classId!];
   switch (up.kind) {
     case 'level':
-      c.level = Math.min(LEVEL_CAP, c.level + 1);
+      c.level = Math.min(levelCap(c), c.level + 1);
       break;
     case 'rank':
-      c.ranks = { ...c.ranks, [up.line]: (c.ranks[up.line] ?? 0) + 1 };
+      c.ranks = { ...c.ranks, [up.line]: rankAfter(c, c.ranks[up.line] ?? 0) };
       break;
     case 'ranks':
       c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, (c.ranks[id] ?? 0) + n])) };
@@ -479,7 +480,7 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
     case 'level':
       return { name: `Level ${c.level + 1}`, trains };
     case 'rank':
-      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${(c.ranks[up.line] ?? 0) + 1}`, trains };
+      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${rankAfter(c, c.ranks[up.line] ?? 0)}`, trains };
     case 'ranks':
       return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${(c.ranks[id] ?? 0) + n}`).join(', ')}`, trains };
     case 'tier':

@@ -1,6 +1,6 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
-import { CLASSES, CLASS_IDS, STAGES, TOWER_ORDER, LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
+import { CLASSES, CLASS_IDS, STAGES, SUMMIT, TOWER_ORDER, LEVEL_CAP, MOON_LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
 import type { BoonId, Character, ClassId, Game, Rift, Save } from './types';
 import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
@@ -25,9 +25,19 @@ export function xpEarned(level: number, xp: number): number {
   return total;
 }
 
+/** Whether the Blood Moon has risen for this climber: it has beaten the final boss. `bloodMoon(g)` in run.ts asks this; nothing else does. */
+export function moonRisen(c: Pick<Character, 'towers'>): boolean {
+  return c.towers?.[SUMMIT.id]?.cleared === true;
+}
+
+/** The highest level the climber can reach now: `LEVEL_CAP`, or `MOON_LEVEL_CAP` once the Blood Moon has risen. */
+export function levelCap(c: Pick<Character, 'towers'>): number {
+  return moonRisen(c) ? Math.max(LEVEL_CAP, MOON_LEVEL_CAP) : LEVEL_CAP;
+}
+
 /** Why the climber cannot buy its next level, or null when it can: the cap, or the experience still missing. */
 export function levelProblem(c: Character): string | null {
-  if (c.level >= LEVEL_CAP) return `Level ${LEVEL_CAP} is the highest in these towers.`;
+  if (c.level >= levelCap(c)) return `Level ${levelCap(c)} is the highest ${moonRisen(c) ? 'under the Blood Moon' : 'in these towers'}.`;
   const short = xpToNext(c.level) - c.xp;
   return short > 0 ? `${Math.ceil(short).toLocaleString('en-US')} more XP to level ${c.level + 1}.` : null;
 }
@@ -35,7 +45,7 @@ export function levelProblem(c: Character): string | null {
 /** How many levels the banked experience would buy, one after another. */
 export function levelsReady(c: Character): number {
   let n = 0;
-  for (let xp = c.xp, l = c.level; l < LEVEL_CAP && xp >= xpToNext(l); l++, n++) xp -= xpToNext(l);
+  for (let xp = c.xp, l = c.level; l < levelCap(c) && xp >= xpToNext(l); l++, n++) xp -= xpToNext(l);
   return n;
 }
 

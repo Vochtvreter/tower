@@ -1,7 +1,7 @@
 import { sharedSave } from './testSaves';
 import { describe, expect, it } from 'vitest';
-import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER } from './game/data';
-import { LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
+import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER, SET_ONE_ORDER } from './game/data';
+import { LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -105,7 +105,8 @@ describe('reading the save', () => {
     expect(read.save.chars.knight.ranks).toEqual({ [a.id]: bandTop(1), [b.id]: bandTop(3), [c.id]: bandTop(4) + Math.ceil((3 * bandRanks(5)) / 5), [d.id]: bandTop(5) + 2, [e.id]: 1 });
     // No rank is lost, a later rank never lands under an earlier one, and a save of this version is left alone.
     for (let old = 1; old <= 40; old++) expect(longBandRank(old), `rank ${old}`).toBeGreaterThanOrEqual(Math.max(old, longBandRank(old - 1)));
-    expect(longBandRank(40)).toBe(maxRank());
+    // The old last rank is the end of the first set's ranks: the Blood Moon's bands come after it.
+    expect(longBandRank(40)).toBe(bandStart(SET_ONE_ORDER.length + 1));
     const again = parseSave(JSON.stringify(read.save));
     expect(again.kind === 'ok' && again.save.chars.knight.ranks).toEqual(read.save.chars.knight.ranks);
   });

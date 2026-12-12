@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, LEVEL_CAP, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -36,6 +36,7 @@ import {
   perksReady,
   firstBossFight,
   rankGain,
+  levelCap,
 } from '../game/sim';
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -314,7 +315,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const cls = CLASSES[c.classId];
   const stats = heroStatsNow();
-  const capped = c.level >= LEVEL_CAP;
+  const capped = c.level >= levelCap(c);
   const need = capped ? 0 : xpToNext(c.level);
   const problem = levelProblem(c);
   const left = unspentPoints(c);

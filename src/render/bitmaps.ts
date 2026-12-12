@@ -22,7 +22,7 @@ import { spriteArt } from '../ui/sprites';
  */
 /** A painted sprite. The image has one empty cell all round, for the outline refined sprites draw just outside their grid. */
 export type Bitmap = HTMLCanvasElement;
-export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | 'taint' | string;
+export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | 'taint' | 'moon' | string;
 /** Cells of margin round every bitmap. */
 export const PAD = 1;
 
@@ -65,6 +65,17 @@ const ICESEAL = [sepia(), hueRotate(160), saturate(3)];
 
 /** The tainted (docs/specs/perks.md, P10): darkened, half drained of colour and turned toward violet. GUESS at the look. */
 const TAINT = [saturate(0.55), brightness(0.6), hueRotate(-55), saturate(1.5)];
+
+/**
+ * Moon-touched (docs/specs/blood-moon.md, B7): a monster of a blood tower, its colours drawn most of the way to a red of
+ * the same brightness, so it reads as the pale tower's monster under the red moon.
+ */
+const MOON: Matrix = (() => {
+  const lum = [0.3, 0.59, 0.11];
+  const red = [1.2, 0.35, 0.35];
+  const keep = 0.35;
+  return [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => (r === c ? keep : 0) + (1 - keep) * red[r] * lum[c]));
+})();
 
 const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
 
@@ -121,6 +132,7 @@ function tonedNow(fill: string, tone: Tone): string {
   if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);
   if (tone === 'taint') return through(fill, TAINT);
+  if (tone === 'moon') return through(fill, [MOON]);
   if (tone === 'gray') return through(fill, [GRAY]);
   if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
   return tone;

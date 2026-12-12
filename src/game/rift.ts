@@ -6,7 +6,7 @@
  * any of this: speed changes no outcome, only how soon it comes.
  */
 
-import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
+import { BAND_GOLD, CRAVINGS, MAT_NAME, TROPHIES, TOWER_MATS, TOWER_ORDER, SUMMIT, WARP_BAND_FILL, WARP_FILL, WARP_FILL_TOP, WARP_GAIN, WARP_GOLD, WARP_LEAN, WARP_MAX, WARP_REST, WARP_WORTH } from './data';
 import type { Character, Craving, Rift, Save } from './types';
 import type { EnemyType } from './data';
 import { randOf } from './random';
@@ -64,7 +64,7 @@ export function riftNeeds(c: Character): Record<string, number> {
 
 /** The gold the Hunt keeps from the rift: every perk rank's not yet held (`perkGoldLeft`), once the Hunt has shown itself or the last tower is cleared; else none. */
 export function huntGold(c: Character): number {
-  const last = TOWER_ORDER[TOWER_ORDER.length - 1];
+  const last = SUMMIT.requires!;
   return huntOpen(c) || c.towers[last]?.cleared ? perkGoldLeft(c) : 0;
 }
 

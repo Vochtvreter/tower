@@ -1,0 +1,158 @@
+# The Blood Moon: set two
+
+**Status: Building** (first step, the five towers, started 2026-12-12; the
+owner picks how much a first pull request builds, see the progress log).
+
+The owner's design page, "The Blood Moon" (2026-12-04,
+https://claude.ai/artifact/5KveumNGs2F7EMFgCFQJ7L), is the reference for
+everything here. It was written as a prestige that reset the climbers; the
+owner has since ruled that **nothing is reset** (2026-12-10,
+[endgame.md](endgame.md)) and that **set two is the Blood Moon towers, with
+the Pentagram unlocked**. This spec is that page with the reset taken out.
+Where the two differ, the owner's later calls win; where taking the reset
+out leaves a question, it is under "Open questions" with a recommendation.
+
+## Why
+
+The Unsealed's fall ends set one. Since playtest round 4 it ends the game
+("Leo held 120M experience and 53M gold with nothing to buy"). The Blood
+Moon is what comes next: five more towers, each the tower below it rebuilt
+by the red moon, climbed by the same climber with everything it has.
+
+## Words used here
+
+- **Pale towers**: the first five (I to V), as they were.
+- **Blood towers**: the five of set two (VI to X): the Blood Spire, the
+  Blood Fangs, the Blood Beacon, the Blood Ziggurat and the Blood Needle.
+- **Moon-touched**: every monster met in a blood tower.
+- **Twin**: a blood tower's material that stands where a pale tower's
+  material stood (the Blood Spire's twin of Iron, and so on).
+
+## Requirements
+
+### The towers
+
+- **B1 (Must)** Five blood towers follow the Needle in the order of climb,
+  numbered VI to X. Each keeps its pale tower's floors, rooms, ladders,
+  monsters, boss and rule ("the towers keep their layout, rooms and rules"),
+  with the moon's own name and blurb.
+- **B2 (Must)** The Blood Spire opens for the climber whose final boss has
+  fallen (`bloodMoon`), and each later one when the one before is cleared
+  (`towerOpen`, `requires`). Nothing about the pale towers changes: their
+  pacing test and `npm run balance` figures stay as they are.
+- **B3 (Must)** Difficulty is counted in depth, as across set one: the
+  Blood Spire starts a little under the Needle's top and each blood tower
+  starts about where the one before ended (`baseDepth`). Each has its own
+  `TOWER_TUNE`.
+- **B4 (Should)** Set two takes about one and a half times set one in game
+  hours ([pacing.md](pacing.md), L5): about 3, 4.5, 7.5, 15 and 22.5 game
+  hours, each tower longer than the one before. Measured with the bot,
+  like set one.
+- **B5 (Must)** Nothing is reset and nothing is taken back: levels, gear,
+  gold, skills, perks, trophies and the pale towers' clears are all kept,
+  and the pale towers stay open.
+
+### Moon-touched monsters
+
+- **B6 (Must)** Every monster in a blood tower is moon-touched: the Hunt's
+  perks count against it as against the tainted ([endgame.md](endgame.md):
+  "every moon-touched monster counts as tainted"). It drops no trophy:
+  trophies stay what a hunt in a pale tower brings.
+- **B7 (Should)** A moon-touched monster keeps its own art and rig; its
+  glowing parts (eyes, lanterns, witch-light) burn red, as the design
+  page's bestiary shows. Baked once per sprite in `bitmaps.ts`, like frost
+  and venom.
+- **B8 (Later)** A moon move for every monster and a third attack for every
+  boss (the design page's bestiary).
+- **B9 (Later)** Packs: from the third floor a hall holds two or three
+  monsters at once (the design page's "Packs").
+
+### Gear
+
+- **B10 (Must)** Every blood tower has its band of gear ranks, paid in its
+  own materials (`TOWER_MATS`): the twins of its pale tower's commons, rare
+  and boss drop. In a blood tower a monster drops the twin of what it drops
+  in a pale one.
+- **B11 (Must)** The bands come after the ranks past the Needle's band
+  (the Ascended ranks the grind for the Unsealed buys): a rank a climber
+  owns keeps its number and its size. A piece's tier VI is bought with the
+  Blood Spire's boss drop, and so on to tier X.
+- **B12 (Must)** Every blood band follows set one's rules: a tier opens the
+  next band and does not hand it over (`RULES.aheadShare`), every resource
+  runs short somewhere, and every number is a dial.
+
+### How it looks and sounds
+
+- **B13 (Should)** A blood tower's rooms and its tower map are its pale
+  tower's, darker and red ("on top of darker red materials"). New pieces
+  for each blood tower (the design page's table: cracks and veins, thorns,
+  the flooded floor, the drifting stones, the broken glass) come later.
+- **B14 (Should)** The Towers screen shows the blood towers once the moon
+  has turned, and the pale ones a tap away.
+- **B15 (Should)** Each blood tower has its own tune: its pale tower's, a
+  step lower and in minor (the design page's "Music").
+
+### Later steps, each its own pull request
+
+- **B16 (Later)** The Pentagram, its stones, dust and the demons' pacts,
+  as the design page has them. Owner, 2026-12-10: the five pact demons are
+  pieces of the Unsealed.
+- **B17 (Later)** The Demon Hunter (see Q2).
+- **B18 (Later)** Moonlight in the rooms: the shaft through the window,
+  its pool on the floor and the red rim on every figure standing in it.
+
+## Where it goes in the code
+
+- `TOWER_LIST` in `data/towers.ts`: the blood towers are made from the
+  pale ones (`bloodTower`), with their own ids, numerals, names, depth and
+  `moon: true`. `TowerTheme` is the pale tower's, so its scenery painters,
+  room sets, roof and shape are reused; `moon` is what changes them.
+- `data/gear.ts`: every per-tower table gets five more entries. The twins
+  are named in `MAT_NAME`; `DROPS` stays keyed by monster and `dropMaterials`
+  turns a drop into its twin in a blood tower (`twinOf`).
+- `gear.ts`: the ladder of ranks is bands I to V, the Ascended stretch,
+  then bands VI to X. `bandTop`, `bandOf`, `stretchOf`, `scaleAt`,
+  `rankCap` and `maxRank` read one layout (`LADDER`).
+- `run.ts`: a monster spawned in a blood tower is `moon`; `perkVs` counts
+  it; no trophy for it in `combat.ts`.
+- UI: `.moon` on the room and the map in a blood tower; the scenery's red
+  materials in `ui/scenery/themes.ts`; the red-burning sprites in
+  `render/bitmaps.ts`; a set switch on the Towers screen.
+
+## Checks
+
+- The pacing test and the balance report for the pale towers are unchanged.
+- A test that a blood tower opens only after the final boss, that its
+  monsters are moon-touched and counted by the perks, that it drops twins,
+  and that a save with Ascended ranks keeps every rank's size.
+- The content tests cover the blood towers (scenery, sets, tunes).
+- `scripts/blood.cjs` plays the blood towers with the bot from a climber
+  who has beaten the Unsealed and reports each tower's game hours (B4).
+
+## Open questions for the owner
+
+- **Q1. Moonsworn.** The design page gave +50% experience and gold for
+  good, to carry a climber reset to level 1. Nothing resets now.
+  *Recommendation:* drop it.
+- **Q2. The Demon Hunter.** The page has a third climber who joins at the
+  Blood Moon; the owner's later word on set two names the towers and the
+  Pentagram only. *Recommendation:* keep him for a later step, after the
+  Pentagram.
+- **Q3. Gear in set two.** The page's stones were sized to carry a climber
+  back from level 1 (a board "worth about a tier of gear"). Without a reset,
+  gear goes on growing through bands VI to X (B10). *Recommendation:* that,
+  with the stones as a smaller, separate layer when the Pentagram comes.
+- **Q4. Hunts in the blood towers.** The tainted came up through towers
+  whose boss had fallen. *Recommendation:* no hunts in blood towers for
+  now: their monsters already count as tainted, and the Hunt's tree is
+  bought.
+- **Q5. Back to the pale towers.** The page's prestige made the moon a
+  one-way door. *Recommendation:* the pale towers stay open (B5), their
+  pay already falls behind (`BEHIND_PAY`).
+
+## Progress log
+
+- 2026-12-12: written from the design page and the owner's later calls
+  (endgame.md, pacing.md L5, the "Remaining work before Blood Moon" doc).
+  Built on the playtest branch (`claude/project-thread-0b9zsv`), to merge
+  after the playtest.

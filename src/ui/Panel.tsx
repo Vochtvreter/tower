@@ -4,8 +4,8 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, LEVEL_CAP, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
-import { hero, hitHere, lookOf, weighedStats } from '../game/sim';
+import { CLASSES, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { hero, hitHere, levelCap, lookOf, weighedStats } from '../game/sim';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
 import { BONUS_STATS } from '../game/types';
@@ -45,11 +45,11 @@ function HeroId() {
   // Name what the next level brings, so the bar is a reason to keep climbing.
   const nextLevel = c.level + 1;
   // A level is bought in the Upgrades window, so once the experience is there the bar says so.
-  const ready = c.level < LEVEL_CAP && c.xp >= need;
+  const ready = c.level < levelCap(c) && c.xp >= need;
   // How long the rest takes at the climber's pace: a big number read as a wall (balance B11).
-  const wait = ready || c.level >= LEVEL_CAP ? null : paceWait(need);
+  const wait = ready || c.level >= levelCap(c) ? null : paceWait(need);
   const nextUp =
-    c.level >= LEVEL_CAP
+    c.level >= levelCap(c)
       ? 'Highest level'
       : ready
         ? `Level ${nextLevel} ready · ${fmt(need)} XP`

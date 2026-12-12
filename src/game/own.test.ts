@@ -1,12 +1,12 @@
 /** Progress is each climber's own (docs/specs/character-progress.md): gold, towers, hunts and where it stands; the account record; and old saves that held them once for all. */
 
 import { describe, expect, it } from 'vitest';
-import { GEAR_LINES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, trainCost } from './data';
+import { GEAR_LINES, SUMMIT, TOWERS, TOWER_MATS, SET_ONE_ORDER, trainCost } from './data';
 import { OWN_SINCE, SAVE_VERSION, awayWindow, bandTop, bandsOpen, beginClimb, chooseClass, clearedBy, enterTower, hero, huntProblem, migrateSave, newGame, newSave, noteCleared, setHunt, step, towerOpen, train } from './sim';
 import type { Character, ClassId, ClimbRecord, Game } from './types';
 import { sharedSave } from '../testSaves';
 
-const [FIRST, SECOND] = TOWER_ORDER;
+const [FIRST, SECOND] = SET_ONE_ORDER;
 
 /** A knight far too strong for the first tower, at its gate. */
 function strongKnight(seed = 5): Game {
@@ -189,11 +189,11 @@ describe('sharing out an old save', () => {
   });
 
   it('never gives a climber more than the save held', () => {
-    const read = migrateSave(old((save) => (save.chars.spellwright.mats[TOWER_MATS[TOWER_ORDER[3]].boss] = 1)))!;
+    const read = migrateSave(old((save) => (save.chars.spellwright.mats[TOWER_MATS[SET_ONE_ORDER[3]].boss] = 1)))!;
     const { spellwright } = read.chars;
     expect(spellwright.towers[FIRST].cleared).toBe(true);
     expect(spellwright.towers[SECOND]).toEqual({ best: 3, cleared: false, lastDeath: null });
-    expect(spellwright.towers[TOWER_ORDER[2]].best).toBe(0);
+    expect(spellwright.towers[SET_ONE_ORDER[2]].best).toBe(0);
     expect(read.cleared[SECOND]).toBeUndefined();
   });
 
