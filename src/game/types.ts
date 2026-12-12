@@ -243,6 +243,18 @@ export interface Enemy {
   part?: number;
   /** A pack's lead while it waits in the room's queue: the others that come in with it (`Run.pack` once it steps up). */
   with?: Enemy[];
+  /** Blows a moon-touched monster has struck, which its moon move counts (`MOON_MOVES`). Missing until the first. */
+  blows?: number;
+  /** A moon-touched monster's charged blow (Anchor Throw, Stare) is under way and lands when its timer runs out. */
+  charging?: boolean;
+  /** Seconds left turned to stone (Petrify): its armor counts `n.armor` times. */
+  stone?: number;
+  /** How many times a moon move that comes once (or at a few marks of health) has come: Split, Reknit, the bosses'. */
+  moved?: number;
+  /** Mirror has thrown a shard back since this monster's last blow. */
+  mirrored?: boolean;
+  /** A monster's own summons (Toll for the Pack, Brood, Crown of Chains, Call): it pays and drops nothing. */
+  summoned?: boolean;
   /** A pack member's blows struck, and times it was hurt, while it stood behind the one in front (the room replays them). */
   swings?: number;
   hurts?: number;
@@ -425,6 +437,13 @@ export interface Run {
   backKills?: number;
   /** Counts the blows struck by pack members behind the one in front, for the room's sounds. */
   packSeq?: number;
+  /** Counts the moon moves made in the room (`MOON_MOVES`), for its sounds. */
+  moonSeq?: number;
+  /** Moon moves on the climber: Hex Flame's mark (the next blow lands harder), and seconds left of Web (slower swings), Coil (no swings) and the Red Beam's burn (a share of health a second). */
+  hex?: boolean;
+  web?: number;
+  coil?: number;
+  beam?: { share: number; time: number; from: string; fromType: string };
   dying: Dying | null;
   queue: Enemy[];
   roomTotal: number;

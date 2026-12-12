@@ -58,6 +58,7 @@ import {
   PACK_PAY,
   PACK_TRIO_FROM,
   PACK_TRIO_LATE,
+  MOON_MOVES,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
@@ -316,9 +317,39 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
       const elite = spawn(pick(g, pool), true);
       return [first, packs ? lead(run, elite, [member(run, lone(), PACK_ATTENDANT)]) : elite];
     }
-    case 'boss':
-      return [spawn(tower.boss, false)];
+    case 'boss': {
+      const boss = spawn(tower.boss, false);
+      // Crown of Chains: under the moon the Hanged King arrives with two attendants (blood-moon.md, B8).
+      if (!tower.moon || tower.boss !== 'king') return [boss];
+      const share = MOON_MOVES.king.n.share;
+      return [lead(run, boss, [summoned(run, lone(), share), summoned(run, lone(), share)])];
+    }
   }
+}
+
+/** One of a monster's own summons: `share` of its health, and it pays and drops nothing. */
+function summoned(run: Run, e: Enemy, share: number): Enemy {
+  member(run, e, share);
+  e.xp = 0;
+  e.gold = 0;
+  e.part = 0;
+  e.summoned = true;
+  return e;
+}
+
+/**
+ * A monster called into the fight under way (Split, Toll for the Pack, Brood, Call): one of `type` from the floor,
+ * with `share` of its health and no pay, standing behind the rest of the pack. Its own moon move that comes once has
+ * come (a droplet does not split again).
+ */
+export function summon(g: Game, run: Run, type: string, share: number): Enemy | null {
+  if (!run.enemy || !ENEMIES[type]) return null;
+  const tower = TOWERS[run.towerId];
+  const e = summoned(run, spawnEnemy(g, floorDepth(tower, run.floor + 1), enemySteps(tower, run.floor + 1), type, false), share);
+  e.moved = 1;
+  (run.pack ??= []).push(e);
+  run.roomTotal++;
+  return e;
 }
 
 /** How many monsters a blood tower's hall slot holds on a floor (1-based): one, a pair or, higher up, a trio. */
@@ -354,6 +385,8 @@ function pack(run: Run, make: () => Enemy, size: number): Enemy {
   if (size <= 1) return make();
   const share = size >= 3 ? PACK_HP_TRIO : PACK_HP_PAIR;
   const all = Array.from({ length: size }, () => member(run, make(), share));
+  // Shell Wall: a crab steps in front of the rest (blood-moon.md, B8).
+  all.sort((a, b) => +(b.type === 'crab') - +(a.type === 'crab'));
   return lead(run, all[0], all.slice(1));
 }
 
@@ -726,6 +759,13 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   }
   run.enemy = null;
   if (run.pack) delete run.pack;
+  // What the moon's monsters left on the climber ends with the room.
+  if (run.hex || run.web || run.coil || run.beam) {
+    delete run.hex;
+    delete run.web;
+    delete run.coil;
+    delete run.beam;
+  }
   run.echoes = [];
   run.glassGuard = false;
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);

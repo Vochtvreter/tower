@@ -504,9 +504,10 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // weaker kinds at depth, so they carry more health and power; experience is held back so that the cap under
   // the moon (`MOON_LEVEL_CAP`) comes in the last towers, not the first. Packs (B9) land more blows a second, so
   // the first two hit softer than they did when monsters came alone (the Blood Spire took both classes 10 to 12
-  // hours with packs at the old power).
-  bloodspire: { hp: 4.5, power: 1.6, xp: 0.6 },
-  bloodfangs: { hp: 3.4, power: 2.3, xp: 0.55 },
+  // hours with packs at the old power), and with moon moves (B8) they have less health too: the Knight's Blood Spire
+  // and Fangs were 13 hours each on three seeds.
+  bloodspire: { hp: 3.6, power: 1.6, xp: 0.6 },
+  bloodfangs: { hp: 2.9, power: 2.3, xp: 0.55 },
   bloodbeacon: { hp: 4.5, power: 1.8, xp: 0.5 },
   bloodziggurat: { hp: 2.6, power: 1.35, xp: 0.45 },
   bloodneedle: { hp: 3.0, power: 1.5, xp: 0.35 },
