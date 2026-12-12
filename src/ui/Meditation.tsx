@@ -513,7 +513,9 @@ function Start() {
           <p class="med-dim center">{problem}</p>
         ) : (
           <div class="med-head">
-            <span class="med-dim">≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free</span>
+            <span class="med-dim" tabIndex={0} {...tipProps('How long', 'A guess, from how long the last meditation took here and how much there is to weigh. "Wake ▸ best so far" stops it at any time and keeps the best found.')}>
+              ≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free
+            </span>
             {k && (
               <button type="button" class="med-chip" onClick={() => showMeditationChoices(false)}>
                 Last list · {minutesAgo(k.at)} ›

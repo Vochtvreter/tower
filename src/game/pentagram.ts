@@ -368,7 +368,7 @@ export function stoneValue(kind: StoneKind, tier: number, burn = 1, boost = 1): 
 /** A stone's power in words: its text with the figure put in. */
 export function stoneText(kind: StoneKind, value: number): string {
   const def = STONES[kind];
-  const figure = kind === 'keen' ? `+${round1(value)}` : def.big ? `${round1(value * 100)}%` : `+${round1(value * 100)}%`;
+  const figure = kind === 'keen' ? `+${round1(value)}%` : def.big ? `${round1(value * 100)}%` : `+${round1(value * 100)}%`;
   return def.text.replace('{v}', figure);
 }
 

@@ -275,8 +275,12 @@ function waitsFor(save: Save, incomes: Income[] | null = null) {
 
 /** Where the last meditation's real time is kept, by goal, apart from the save (a browser's speed is not progress). */
 const TIME_KEY = 'tower-meditation-time';
-/** The time guessed before this browser has meditated (measured round 4: 44 s and 61 s on door saves, 4 cores). */
-const FIRST_GUESS_SECONDS = 60;
+/**
+ * Before this browser has meditated, the guess is this many seconds an upgrade weighed in one tower (measured in
+ * the Blood Moon's playtest: 1.5 to 5 minutes for rows at about 4 to 6 seconds each; a flat minute promised too
+ * little, QA systems 2.16).
+ */
+const FIRST_ROW_SECONDS = 5;
 
 type Timed = { seconds: number; ups: number; towers: number };
 
@@ -303,11 +307,10 @@ function noteTime(goal: Goal, t: Timed) {
  */
 export function meditationSeconds(goal: Goal): number {
   const times = readTimes();
-  const last = times[goal] ?? Object.values(times)[0];
-  if (!last) return FIRST_GUESS_SECONDS;
   const c = hero(game);
   const ups = upgradesOf(game.save, goal === 'boss' || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL).length;
   const towers = Math.max(1, meditationTowers(game, goal).length);
+  const last = times[goal] ?? Object.values(times)[0] ?? { seconds: Math.max(1, ups) * FIRST_ROW_SECONDS, ups: Math.max(1, ups), towers: 1 };
   const scale = (Math.max(1, ups) / Math.max(1, last.ups)) * (0.5 + (0.5 * towers) / Math.max(1, last.towers));
   return Math.max(SHOW_SECONDS, last.seconds * scale);
 }

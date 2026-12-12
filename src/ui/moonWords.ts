@@ -28,9 +28,10 @@ export function moonIntro(towerId: string): { line: string; tip: string } | null
 
 /** The tip on "A pack of N": how a pack fights, which of the climber's skills reach past the one in front, and the room's count. */
 export function packTip(c: Character, size: number, inRoom: number): string {
-  const reach = [...CLASS_SKILLS[c.classId], ...c.skills].filter((id) => packReach(id)).map((id) => SKILLS[id].name);
-  const skills = reach.length ? ` Your ${list(reach)} also ${reach.length === 1 ? 'hits' : 'hit'} the ones behind.` : '';
-  return `They fight at once: the one in front strikes, and so do the ${size - 1 === 1 ? 'one' : `${size - 1}`} behind.${skills} ${inRoom} ${inRoom === 1 ? 'enemy' : 'enemies'} in this room.`;
+  const reach = [...new Set([...CLASS_SKILLS[c.classId], ...c.skills])].filter((id) => packReach(id)).map((id) => SKILLS[id].name);
+  const behind = size - 1 === 1 ? 'so does the one behind' : `so do the ${size - 1} behind`;
+  const skills = reach.length ? ` Your ${list(reach)} also ${reach.length === 1 ? 'reaches' : 'reach'} past the one in front.` : '';
+  return `They fight at once: the one in front strikes, and ${behind}.${skills} ${inRoom} ${inRoom === 1 ? 'enemy' : 'enemies'} in this room.`;
 }
 
 /** A moon-touched monster's move, for the tip on its name; null for one without. */

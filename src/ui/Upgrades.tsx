@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -37,6 +37,8 @@ import {
   firstBossFight,
   rankGain,
   levelCap,
+  leastStat,
+  pactPowers,
 } from '../game/sim';
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -172,8 +174,16 @@ function LiveStrip() {
   const max = heroStatsNow().maxHp;
   const head = run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
-  // At the gate there is no climb to follow, so the strip has nothing to say.
-  if (run.phase === 'gate') return <div ref={box} />;
+  // At the gate there is no climb to follow: the strip says the next one waits for the window (QA systems 2.15).
+  if (run.phase === 'gate')
+    return (
+      <div ref={box} class="upg-live gate" role="status">
+        <span class="upg-lbl">At the gate</span>
+        <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
+          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
+        </span>
+      </div>
+    );
   return (
     <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
       <span class="upg-lbl">{head}</span>
@@ -403,6 +413,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           </span>
         </div>
         {STAT_IDS.map((s) => {
+          const balance = pactPowers(c).balance;
           const info = STAT_INFO[s];
           const pts = c.points[s];
           const value = shownStat(stats, s);
@@ -421,6 +432,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                       {' '}
                       {weighed > 0 ? '+' : '−'}
                       {Math.round(WEIGH * 100)}%
+                    </span>
+                  )}
+                  {/* The Balance pact lifts the stat with the fewest points (QA systems 2.16). */}
+                  {balance > 0 && leastStat(c.points) === s && (
+                    <span class="upg-weighed up" {...tipProps(PACTS.balance.name, `Your bound pact: the stat you gave the fewest points counts ${Math.round(balance * 1000) / 10}% more, while all twenty lines are lit.`)}>
+                      {' '}+{Math.round(balance * 1000) / 10}%
                     </span>
                   )}
                 </span>

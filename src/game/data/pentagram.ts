@@ -37,7 +37,7 @@ export const STONES: Record<StoneKind, StoneDef> = {
   iron: { name: 'Iron Shard', big: false, text: '{v} armor', step: 0.02, cap: 0, color: '#6c9bf0' },
   wrath: { name: 'Wrath Shard', big: false, text: '{v} power', step: 0.02, cap: 0, color: '#ffb84a' },
   quick: { name: 'Quick Shard', big: false, text: '{v} speed', step: 0.02, cap: 0, color: '#8be05c' },
-  keen: { name: 'Keen Shard', big: false, text: '{v} crit', step: 1, cap: 0, color: '#b46cff' },
+  keen: { name: 'Keen Shard', big: false, text: '{v} crit chance', step: 1, cap: 0, color: '#b46cff' },
 };
 
 /**
