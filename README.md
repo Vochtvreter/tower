@@ -343,7 +343,11 @@ you shop.
   grow with every elite slain and cut down the nearly dead; five small
   ones add health, armor, power, speed or crit. Better stones drop in the
   blood towers; spare ones grind to dust, which recuts a shard, grafts a
-  stone in place of another (keeping its colours) or transmutes one.
+  stone in place of another (keeping its colours) or transmutes one. With
+  every line lit and every stone at a tier, a demon answers and offers
+  three pacts (stuns, slows, a wave over the room, more from the large
+  stones and more); one is bound at a time with soul power from kills in
+  the blood towers, which also rerolls a pact's figures.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
   square for each climb at how far it got, gold for a new best, an amber line

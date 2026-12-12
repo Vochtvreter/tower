@@ -887,7 +887,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI.
+  move a climb's dice. The bot uses `botPenta`, never the UI. A demon
+  (`DEMONS` in `data/pacts.ts`) answers when all twenty lines are lit and
+  every stone is at its tier (`calling`, `answer`, run on every change to
+  the board), offering three pacts with rolled figures (`Pact.q`); one is
+  bound (`bind`, `reroll` with soul power, `gainSoul`), and
+  `pactPowers(c)` is what it does, nothing unless every line is lit: read
+  it there, never the bound pact directly.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the

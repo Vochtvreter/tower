@@ -8,8 +8,9 @@ import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
-import { STONES } from '../game/data';
-import { graft, grindJunk, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { PACTS, STONES } from '../game/data';
+import type { PactId } from '../game/data';
+import { bind, reroll, graft, grindJunk, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -26,7 +27,7 @@ export function shownStat(stats: HeroStats, stat: StatId): number {
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
-let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye' };
+let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string; pentaTab: 'stones' | 'pacts' } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye', pentaTab: 'stones' };
 
 /** The page the Upgrades window was last left on, which it opens on unless asked for another. */
 export function lastUpgradesPage(): UpgradesPage {
@@ -55,6 +56,7 @@ export function openUpgrades(page?: UpgradesPage) {
       perk: lastPage.perk,
       place: 0,
       stone: null,
+      pentaTab: lastPage.pentaTab,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
@@ -76,7 +78,7 @@ export function openUpgrades(page?: UpgradesPage) {
 export function closeUpgrades() {
   act(() => {
     const u = ui.upgrades;
-    if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk };
+    if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
     ui.upgrades = null;
     ui.tip = null;
   });
@@ -200,4 +202,14 @@ export function pentaGrind() {
 
 export function pentaUndo() {
   onPenta('undo', (p) => undoGrind(p), {}, 'Stones back in the pouch');
+}
+
+/** Bind a demon's pact (it takes the place of the one bound). */
+export function pentaBind(id: PactId) {
+  onPenta('bind', (p) => bind(p, id), { id }, `${PACTS[id].name} bound`);
+}
+
+/** Roll a pact's figures anew with soul power. */
+export function pentaReroll(id: PactId) {
+  onPenta('reroll', (p) => reroll(p, id), { id });
 }
