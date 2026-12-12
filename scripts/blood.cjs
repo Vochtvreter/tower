@@ -6,39 +6,28 @@
 //   node scripts/blood.cjs --class knight --save win.json   # keep the game at the win
 //   node scripts/blood.cjs --from win.json --set '{"tower.bloodspire.hp":1.2}'
 const fs = require('node:fs');
-const path = require('node:path');
-
-function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i < 0 ? fallback : process.argv[i + 1];
-}
+const { opt, tuningSet, load, run, fromRoot } = require('./lib.cjs');
 
 async function main() {
-  const { runnerImport } = await import('vite');
-  const load = async (file) => (await runnerImport(path.join(__dirname, file))).module;
-  const { atTheWin, bloodReport } = await load('blood.ts');
-  const { CLASS_IDS } = await load('../src/game/data.ts');
-  const given = arg('set', '{}');
-  const set = JSON.parse(given.trim().startsWith('{') ? given : fs.readFileSync(given, 'utf8'));
-  const hours = Number(arg('hours', 60));
-  const from = arg('from', null);
+  const { atTheWin, bloodReport } = await load(fromRoot('scripts', 'blood.ts'));
+  const { CLASS_IDS } = await load(fromRoot('src', 'game', 'data.ts'));
+  const set = tuningSet();
+  const hours = Number(opt('hours', 60));
+  const from = opt('from', null);
   let saves = from ? JSON.parse(fs.readFileSync(from, 'utf8')) : null;
   if (!saves) {
     saves = [];
-    const classes = arg('class', CLASS_IDS.join(',')).split(',');
+    const classes = opt('class', CLASS_IDS.join(',')).split(',');
     for (const classId of classes)
-      for (let seed = 1; seed <= Number(arg('seeds', 1)); seed++) {
+      for (let seed = 1; seed <= Number(opt('seeds', 1)); seed++) {
         const save = atTheWin(set, classId, seed);
         if (save) saves.push(save);
         else console.log(`${classId}, seed ${seed}: the bot did not beat the final boss`);
       }
-    const keep = arg('save', null);
+    const keep = opt('save', null);
     if (keep) fs.writeFileSync(keep, JSON.stringify(saves));
   }
   for (const save of saves) console.log(`${bloodReport(set, save, hours)}\n`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+run(main, 1);

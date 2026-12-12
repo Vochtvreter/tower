@@ -3,23 +3,19 @@
 // reached, against the grind rule (docs/specs/pacing.md, L4; docs/specs/perks.md): something to buy or reach
 // about every 20 minutes, a boss phase about every 5 hours, about 25 earning hours in all.
 import { applyTuning, type Tuning } from '../src/game/tuning';
-import { SET_ONE_ORDER, TROPHIES } from '../src/game/data';
-import { chooseClass, hero, newGame } from '../src/game/sim';
-import { autohunt, autoplay } from '../src/game/bot';
+import { TROPHIES } from '../src/game/data';
+import { hero } from '../src/game/sim';
+import { autohunt } from '../src/game/bot';
+import { climbTowers, hours, newClimber } from './kit';
 import type { HuntEvent } from '../src/game/bot';
 import type { ClassId } from '../src/game/types';
 
-const SEED_STEP = 7919;
-const GIVE_UP = 60 * 3600;
-const hours = (s: number) => (s / 3600).toFixed(1);
 
 /** The report for one class and seed. `list` adds every event in order. */
 export function huntReport(set: Tuning, classId: ClassId, seed: number, budgetHours: number, list: boolean): string {
   applyTuning(set);
-  const g = newGame(seed * SEED_STEP);
-  chooseClass(g, classId);
-  for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
-  if (!hero(g).towers[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]].cleared) return `${classId}, seed ${seed}: did not clear the towers`;
+  const g = newClimber(classId, seed);
+  if (!climbTowers(g)) return `${classId}, seed ${seed}: did not clear the towers`;
   const level = hero(g).level;
   const r = autohunt(g, budgetHours * 3600);
   const ev = r.events;

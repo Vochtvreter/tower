@@ -3,15 +3,13 @@
 // against the boss as it is, fully geared, with the Hunt's whole tree, and
 // with each keystone left out (docs/specs/final-boss.md, F16).
 import { applyTuning, type Tuning } from '../src/game/tuning';
-import { GEAR_LINES, PERKS, PERK_IDS, SUMMIT, SET_ONE_ORDER } from '../src/game/data';
+import { GEAR_LINES, PERKS, PERK_IDS, SUMMIT } from '../src/game/data';
 import { simulate } from '../src/game/forecast';
-import { chooseClass, hero, maxRank, newGame, tiersOf } from '../src/game/sim';
-import { autohunt, autoplay } from '../src/game/bot';
+import { hero, maxRank, tiersOf } from '../src/game/sim';
+import { autohunt } from '../src/game/bot';
+import { climbTowers, newClimber } from './kit';
 import type { ClassId, Save } from '../src/game/types';
 import { PIECES } from '../src/game/types';
-
-const SEED_STEP = 7919;
-const GIVE_UP = 60 * 3600;
 
 /** Attempts won and the usual share of the boss's health taken, over `n` attempts. */
 function attempt(save: Save, n: number): { win: number; share: number } {
@@ -28,10 +26,8 @@ export function finalReport(set: Tuning, classId: ClassId, seeds: number, attemp
   const note = (name: string, save: Save) => (cases[name] ??= []).push(attempt(save, attempts));
   let level = 0;
   for (let s = 1; s <= seeds; s++) {
-    const g = newGame(s * SEED_STEP);
-    chooseClass(g, classId);
-    for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
-    if (!hero(g).towers[SET_ONE_ORDER[SET_ONE_ORDER.length - 1]].cleared) return `${classId}: seed ${s} did not clear the towers`;
+    const g = newClimber(classId, s);
+    if (!climbTowers(g)) return `${classId}: seed ${s} did not clear the towers`;
     level += hero(g).level / seeds;
     note('as the Needle falls, no perks', g.save);
     // Fully geared: every piece at its last tier and every line at its last rank.
@@ -74,9 +70,8 @@ export function ladderReport(set: Tuning, classId: ClassId, seeds: number, attem
   const rows: { win: number; share: number }[][] = keys.map(() => []);
   rows.push([]);
   for (let s = 1; s <= seeds; s++) {
-    const g = newGame(s * SEED_STEP);
-    chooseClass(g, classId);
-    for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
+    const g = newClimber(classId, s);
+    climbTowers(g);
     autohunt(g, hours * 3600, false);
     for (let k = 0; k <= keys.length; k++) {
       const save = copy(g.save);

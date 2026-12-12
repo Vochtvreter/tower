@@ -19,13 +19,10 @@
 // measured, not the CI box. Luck is pinned so every run plays the same climb.
 // Needs Playwright with Chromium (not a project dependency).
 const { chromium } = require('playwright');
+const { opt, pinLuck } = require('./lib.cjs');
 const fs = require('fs');
 
 const args = process.argv.slice(2);
-const opt = (name, dflt) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : dflt;
-};
 const url = args.find((a) => /^https?:/.test(a)) || 'http://localhost:4173/';
 const seconds = +opt('--seconds', 20);
 const throttle = +opt('--throttle', 4);
@@ -84,17 +81,6 @@ const pixelProbe = () => {
   window.__pixels = st;
 };
 
-// Pinned luck: the save seed comes from Date.now and Math.random, so both are fixed before the page loads.
-const pinLuck = () => {
-  let s = 12345;
-  Math.random = () => {
-    s = (s * 1103515245 + 12345) >>> 0;
-    return s / 4294967296;
-  };
-  const realNow = Date.now;
-  const start = realNow();
-  Date.now = () => 1_700_000_000_000 + (realNow() - start);
-};
 
 // Collects rAF deltas inside the page.
 const frameProbe = () => {

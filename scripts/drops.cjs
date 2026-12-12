@@ -18,12 +18,10 @@
 //
 // Times are climbing time at 1x (the gate is not counted), medians over every
 // journey. Takes about a minute on four cores for 12 seeds.
-const { Worker, isMainThread, parentPort } = require('node:worker_threads');
-const os = require('node:os');
 const fs = require('node:fs');
-const path = require('node:path');
+const { opt, WORKERS, load, workerScript, playAll, median: middle, table, fromRoot } = require('./lib.cjs');
 
-const MODULE = path.join(__dirname, 'drops.ts');
+const MODULE = fromRoot('scripts', 'drops.ts');
 
 // The drop table (docs/drop-economy.md, "The drop table"): one common per
 // monster, a rare on five, one guaranteed per boss. Not in the game yet.
@@ -35,71 +33,28 @@ const DROPS = {
   glass: ['Black Glass'], eye: ['Void Silk'], herald: ['Star Iron', 'Fallen Star'], eclipse: ['Corona Ember'],
 };
 
-async function load() {
-  const { runnerImport } = await import('vite');
-  return (await runnerImport(MODULE)).module;
-}
-
-if (!isMainThread) {
-  load().then((m) => {
-    parentPort.on('message', (job) => parentPort.postMessage(m.journey(job.classId, job.seed)));
-    parentPort.postMessage('ready');
-  });
-} else {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(2);
-  });
-}
+workerScript(MODULE, (m, job) => m.journey(job.classId, job.seed), main);
 
 function options() {
-  const args = process.argv.slice(2);
-  const opt = (name, dflt) => {
-    const i = args.indexOf(name);
-    return i >= 0 ? args[i + 1] : dflt;
-  };
   return {
     seeds: +opt('--seeds', 12),
     common: +opt('--common', 4),
     rare: +opt('--rare', 60),
     elite: +opt('--elite', 3),
-    workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
+    workers: WORKERS,
     json: opt('--json', null),
   };
 }
 
-const median = (xs) => {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
+const median = (xs) => middle(xs, 0);
 const fmt = (v) => (v === 0 ? '–' : v < 10 ? String(Math.round(v * 10) / 10) : String(Math.round(v)));
 const hours = (min) => (min < 60 ? `${Math.round(min)} min` : `${(min / 60).toFixed(1)} h`);
-const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
 async function main() {
   const o = options();
-  const p = await load();
+  const p = await load(MODULE);
   const jobs = p.CLASS_IDS.flatMap((classId) => Array.from({ length: o.seeds }, (_, n) => ({ classId, seed: p.journeySeed(n) })));
-  const n = Math.max(1, Math.min(o.workers, jobs.length));
-  const journeys = [];
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: n }, () => new Promise((resolve, reject) => {
-      const w = new Worker(__filename);
-      w.on('error', reject);
-      w.on('message', (msg) => {
-        if (msg !== 'ready') {
-          journeys.push(msg);
-          process.stderr.write(`\rjourneys ${journeys.length}/${jobs.length}`);
-        }
-        if (next < jobs.length) w.postMessage(jobs[next++]);
-        else w.terminate().then(resolve);
-      });
-    })),
-  );
-  process.stderr.write('\n');
+  const journeys = await playAll(__filename, jobs, 'journeys', o.workers);
   if (o.json) fs.writeFileSync(o.json, JSON.stringify(journeys));
 
   const towers = p.TOWER_ORDER;

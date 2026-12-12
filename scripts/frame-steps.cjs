@@ -20,11 +20,9 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
+const { opt } = require('./lib.cjs');
+
 const args = process.argv.slice(2);
-const opt = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const url = args.find((a) => /^https?:/.test(a)) ?? 'http://localhost:4173/';
 const seconds = Number(opt('seconds', 20));
 const runs = Number(opt('runs', 2));

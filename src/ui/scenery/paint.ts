@@ -38,15 +38,6 @@ export function rect(p: Pic, x: number, y: number, w: number, h: number, c: stri
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) put(p, xx, yy, c, wrap);
 }
 
-/** Copy `src` onto `dst` at x, y; clear pixels in `src` leave `dst` as it was. */
-export function stamp(dst: Pic, src: Pic, x: number, y: number, wrap = false) {
-  for (let yy = 0; yy < src.h; yy++)
-    for (let xx = 0; xx < src.w; xx++) {
-      const c = src.px[yy * src.w + xx];
-      if (c) put(dst, x + xx, y + yy, c, wrap);
-    }
-}
-
 export function mirror(p: Pic): Pic {
   const out = pic(p.w, p.h);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) out.px[y * p.w + (p.w - 1 - x)] = p.px[y * p.w + x];
@@ -274,9 +265,4 @@ export function edgeOf(p: Pic, x: number, y: number): boolean {
 /** A colour with an alpha channel, for see-through pixels: light shafts, mist, glow. */
 export function alpha(c: string, a: number): string {
   return c.slice(0, 7) + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
-}
-
-/** Paint a picture's pixels with a colour change: every pixel `from` becomes `to`. */
-export function recolor(p: Pic, map: Record<string, string>): Pic {
-  return { w: p.w, h: p.h, px: p.px.map((c) => (c && map[c] ? map[c] : c)) };
 }

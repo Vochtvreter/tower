@@ -3,12 +3,10 @@
 // counted by its room and by what struck last.
 import { applyTuning, type Tuning } from '../src/game/tuning';
 import { TOWER_ORDER, TOWERS } from '../src/game/data';
-import { chooseClass, newGame } from '../src/game/sim';
 import { autoplay } from '../src/game/bot';
+import { climbTowers, newClimber } from './kit';
 import type { ClassId } from '../src/game/types';
 
-/** The balance report's seeds: seed `n` of a class is `n * SEED_STEP`. */
-const SEED_STEP = 7919;
 /** Game seconds a tower may take before the bot gives up on it. */
 const GIVE_UP = 40 * 3600;
 
@@ -24,9 +22,8 @@ export function deaths(set: Tuning, classId: ClassId, seeds: number, tower: stri
   const ends: Record<string, Falls> = {};
   let climbs = 0;
   for (let s = 1; s <= seeds; s++) {
-    const g = newGame(s * SEED_STEP);
-    chooseClass(g, classId);
-    for (const id of TOWER_ORDER.slice(0, TOWER_ORDER.indexOf(tower))) autoplay(g, GIVE_UP, id);
+    const g = newClimber(classId, s);
+    climbTowers(g, TOWER_ORDER.slice(0, TOWER_ORDER.indexOf(tower)), GIVE_UP);
     let cleared = false;
     autoplay(g, GIVE_UP, tower, undefined, (at, _seconds, moment) => {
       const result = at.run?.result;

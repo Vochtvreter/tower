@@ -17,32 +17,23 @@
 //
 // One class at a time on one core: about ten seconds a seed for the Beacon,
 // a minute for the Needle.
-const fs = require('node:fs');
-const path = require('node:path');
-
-function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i < 0 ? fallback : process.argv[i + 1];
-}
+const { opt, tuningSet, load, run, fromRoot } = require('./lib.cjs');
 
 async function main() {
   const tower = process.argv[2];
-  const { runnerImport } = await import('vite');
-  const load = async (file) => (await runnerImport(path.join(__dirname, file))).module;
-  const { deaths } = await load('deaths.ts');
-  const { TOWER_ORDER, CLASS_IDS } = await load('../src/game/data.ts');
+  const { deaths } = await load(fromRoot('scripts', 'deaths.ts'));
+  const { TOWER_ORDER, CLASS_IDS } = await load(fromRoot('src', 'game', 'data.ts'));
   if (!TOWER_ORDER.includes(tower)) {
     console.error(`Name a tower: ${TOWER_ORDER.join(', ')}`);
     process.exit(2);
   }
-  const given = arg('set', '{}');
-  const set = JSON.parse(given.trim().startsWith('{') ? given : fs.readFileSync(given, 'utf8'));
-  const seeds = Number(arg('seeds', 6));
-  for (const classId of arg('class', CLASS_IDS.join(',')).split(',')) {
+  const set = tuningSet();
+  const seeds = Number(opt('seeds', 6));
+  for (const classId of opt('class', CLASS_IDS.join(',')).split(',')) {
     console.log(deaths(set, classId, seeds, tower));
     console.log();
   }
   process.exit(0);
 }
 
-main();
+run(main, 1);
