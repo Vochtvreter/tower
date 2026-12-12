@@ -655,6 +655,8 @@ export interface HeroLook {
   bulwark: boolean;
   ironwill: boolean;
   poisoned: boolean;
+  /** Standing in a blood tower's moonlight: a red rim (blood-moon.md, B18). */
+  moonlit: boolean;
   /** When the current stance's loops began (they restart when the stance changes, as CSS animations do). */
   stanceAt: number;
   /** The look each piece of gear is at (`lookOf`): its parts are drawn in it. Null draws the parts as the class shows itself. */
@@ -662,11 +664,13 @@ export interface HeroLook {
 }
 
 export function newHeroLook(rig: HeroRig, now: number): HeroLook {
-  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, stanceAt: now, looks: null };
+  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, moonlit: false, stanceAt: now, looks: null };
 }
 
 const POISON = 'rgba(139, 224, 92, 0.9)';
 const STEEL = '#dbe4f0';
+/** The moonlight's rim on the climber, softer than a moon-touched monster's outline. */
+const MOON_RIM = 'rgba(214, 48, 70, 0.75)';
 
 function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean, rootTint: Tint, edge: string | null) {
   const { rig, speed } = l;
@@ -752,6 +756,8 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
   }
   if (l.ironwill) {
     drawBody(g, l, now, px, still, tint, STEEL);
+  } else if (l.moonlit) {
+    drawBody(g, l, now, px, still, tint, MOON_RIM);
   }
   drawBody(g, l, now, px, still, tint, null);
   const hurtPose = rig.hurtBits ? run(rig.hurtBits.clip, since(l.hurtAt, now), speed) : null;
