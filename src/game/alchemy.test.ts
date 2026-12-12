@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
+import { LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
 import { alchemyOpen, brew, brewProblem, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import type { Game } from './types';
@@ -138,6 +138,15 @@ describe('the alchemist', () => {
     const pay = payAbsence(g, 0, 4 * 3600);
     expect(pay).not.toBeNull();
     expect(c.alchemy!.active.vigor ?? 0).toBe(0);
+  });
+});
+
+describe('the step between the sets', () => {
+  it('prices every level past the first set\'s cap at MOON_XP_STEP times the curve', () => {
+    const plain = (level: number) => Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER));
+    expect(xpToNext(LEVEL_CAP - 1)).toBe(plain(LEVEL_CAP - 1));
+    expect(xpToNext(LEVEL_CAP) / plain(LEVEL_CAP)).toBeCloseTo(MOON_XP_STEP, 5);
+    expect(MOON_XP_STEP).toBeGreaterThan(1);
   });
 });
 

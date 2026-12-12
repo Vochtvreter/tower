@@ -60,7 +60,7 @@ function PotionsWorking() {
         return (
           <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
             <Sprite name={POTION_ICON[id]} size={18} />
-            <b>{Math.ceil(left / 60)}m</b>
+            <b>{Math.ceil(left / 60)} min</b>
             {more > 0 && <i>+{more}</i>}
           </span>
         );
