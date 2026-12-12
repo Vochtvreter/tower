@@ -321,3 +321,7 @@ owner's QA.
 - 2026-12-12: the pacts live (PR 19). Moonlight built (B18). With it every
   step of the design page's set two is in; what is left is the pacing pass
   on more seeds (`ISSUES.md`) once moon moves land.
+- 2026-12-12: moonlight live (PR 22). Each moon move has its effect on the
+  room's canvas (`src/render/moonFx.ts`), with a charge's red ring, Petrify's
+  gray and the marks on the climber; the rig poses and a sound per move
+  are still open (`ISSUES.md`).

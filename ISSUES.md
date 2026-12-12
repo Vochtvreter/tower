@@ -20,15 +20,18 @@ towers' `hp`, `power` and `rise` so the shape rises, the first two shorter
 and the last two longer, and check the Knight's Blood Fangs (Brood in
 stacking venom was a wall once).
 
-## Moon moves have no moves of their own in the rigs
+## Moon moves have no poses of their own in the rigs
 
-The moon moves (blood-moon.md, B8) show as the move's name over the
-monster, a line in the feed, one shared sound and, for a charge, the
-monster's wind-up held. The design page gave each a third rig form
-(`attackM`, `windupM`), an effect in its tower's `FOE_FX` table and a
-sound of its own (`MOON_ATTACK`); a summon walks in with its kind's
-entrance. Next: those, a monster at a time, with a test that every moon
-move has them.
+Each moon move (blood-moon.md, B8) now has an effect of its own on the
+room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a red crescent and
+ring over the monster, and a summoning circle, a throw at the climber,
+stone dust, bones knitting, a burst, the falling moon or a charged blow
+landing), a charge shows a red ring tightening round the monster, Petrify
+draws it gray, and Hex Flame, Web, Coil and the Red Beam show on the
+climber while they last (`heroMoonFx`). Still missing from the design
+page: a third rig form for the monster's own pose (`attackM`, `windupM`;
+the charge holds the usual wind-up) and a sound per move (`MOON_ATTACK`;
+one shared sound now).
 
 With the Pentagram and the pacts (seed 1): the Knight 30.5 hours (the Blood
 Needle 1.7), the Spellwright 35.6. Both systems give power the towers were

@@ -5,11 +5,13 @@
 
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, uses } from '../game/sim';
-import type { Run } from '../game/types';
+import type { Enemy, Run } from '../game/types';
 import { TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { heroMoonFx, moonMoveFx } from '../render/moonFx';
+import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
 import type { Floats } from './floats';
@@ -22,7 +24,7 @@ import { MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, foePlace, heroView } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, foePlace, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 
@@ -93,6 +95,9 @@ interface FxState {
   gap?: [number, number];
   wardAt: number | null;
   bulwarkAt: number | null;
+  /** The moon moves already seen (`Run.moonSeq`), and what the moon's monsters have left on the climber, since when. */
+  moonSeq: number;
+  marks: { key: string; at: number };
   moves: FxRun[];
   foes: FxRun[];
   floats: Floats;
@@ -115,6 +120,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.moves = [];
     s.foes = [];
     s.floats = newFloats();
+    s.moonSeq = run.moonSeq ?? 0;
   }
   if (!s.look || s.lookClass !== c.classId) {
     s.look = newHeroLook(HERO_RIGS[c.classId], now);
@@ -164,6 +170,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
+  const marks = heroMoonOf(run);
+  const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
+  if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
 
   // effects aim at the middle of the enemy, and stay there while it dies
   const target = run.enemy ?? run.dying;
@@ -216,10 +225,28 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     const node = foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   });
+  // A moon move: its effect, from the monster that made it (one fallen as it moved stood where the dying one does).
+  const moonSeq = run.moonSeq ?? 0;
+  if (moonSeq !== s.moonSeq) {
+    s.moonSeq = moonSeq;
+    const by = run.moonBy;
+    if (by && moonSeq > 0) {
+      const foes = foesOf(run);
+      const slot = foes.findIndex((x) => x.uid !== undefined && x.uid === by.uid);
+      const who = slot >= 0 ? foes[slot] : run.dying ? { type: by.type, elite: run.dying.elite, boss: run.dying.boss } : (run.enemy ?? { type: by.type });
+      const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0));
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed }), now, speed));
+    }
+  }
   if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen');
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
+
+/** What the moon's monsters have left on the climber now (blood-moon.md, B8). */
+function heroMoonOf(run: Run): HeroMoon {
+  return { hex: !!run.hex, web: (run.web ?? 0) > 0, coil: (run.coil ?? 0) > 0, beam: !!run.beam };
+}
 
 /**
  * The room's one canvas, over the scenery: the enemies (the scene's figures,
@@ -243,6 +270,8 @@ export function FxLayer() {
     packSwings: new Map(),
     aim: 222,
     wardAt: null,
+    moonSeq: 0,
+    marks: { key: '', at: 0 },
     bulwarkAt: null,
     moves: [],
     foes: [],
@@ -310,6 +339,7 @@ export function FxLayer() {
       if (s.wardAt !== null) aura(wardAura(still), s.wardAt);
       drawHero(g, look, now, apx, still);
       if (s.bulwarkAt !== null) aura(bulwarkAura(still), s.bulwarkAt);
+      for (const n of heroMoonFx(heroMoonOf(run), still)) aura(n, s.marks.at);
       s.moves = s.moves.filter((f) => playFx(g, f, now, apx));
       s.foes = s.foes.filter((f) => playFx(g, f, now, apx));
       g.setTransform(px, 0, 0, px, 0, 0);

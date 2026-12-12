@@ -63,6 +63,9 @@ export const ART: Record<string, Art> = {
   grave: { size: 8, layers: [['#c2bedb', 'M2 0h4v1h-4zM1 1h6v6h-6zM0 7h8v1h-8z'], ['#4a4466', 'M3 2h2v4h-2zM2 3h4v1h-4z']] },
   pennant: { size: 8, layers: [['#c2bedb', 'M1 0h1v8h-1z'], ['#ffc94a', 'M2 0h5v1h-5zM2 1h4v1h-4zM2 2h5v1h-5zM2 3h3v1h-3z']] },
   crown: { size: 8, layers: [['#ffc94a', 'M0 2h1v2h-1zM3 1h2v3h-2zM7 2h1v2h-1zM0 4h8v3h-8z'], ['#e5484d', 'M3 5h2v1h-2z']] },
+  /* the Blood Moon's moves (render/moonFx.ts) */
+  crescent: { size: 8, layers: [['#d6304a', 'M2 0h4v1h-4zM1 1h3v1h-3zM0 2h3v1h-3zM0 3h2v2h-2zM0 5h3v1h-3zM1 6h3v1h-3zM2 7h4v1h-4z'], ['#ff8a96', 'M2 1h1v1h-1zM1 2h1v4h-1zM2 6h1v1h-1z']] },
+  hexFlame: { size: 8, layers: [['#b81f3c', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ff6a7c', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z'], ['#ffd0d6', 'M3 5h2v2h-2z']] },
   flame: { size: 8, layers: [['#ff7a3c', 'M3 0h1v1h-1zM3 1h2v1h-2zM2 2h4v2h-4zM1 4h6v3h-6zM2 7h4v1h-4z'], ['#ffe9a8', 'M3 3h2v1h-2zM2 4h4v2h-4zM3 6h2v2h-2z']] },
 
   /* ---- 12 grid icons ---- */

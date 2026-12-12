@@ -480,7 +480,8 @@ export function attackShift(rig: FoeRig, b: boolean, t: number, x: number, reach
  */
 export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, alpha = 1) {
   const { rig, size, speed } = l;
-  const tint: Tint = { o: alpha, b: 1, glow: 0, gray: 0 };
+  // turned to stone (Petrify): drawn gray
+  const tint: Tint = { o: alpha, b: 1, glow: 0, gray: l.status.stone && l.dyingAt === null ? 0.9 : 0 };
 
   g.save();
   // root: the flinch

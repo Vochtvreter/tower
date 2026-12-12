@@ -18,7 +18,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, and the moon's `charging` and `stone`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
@@ -91,7 +91,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.chilled = words.includes('slowed');
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;
-  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded') };
+  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded'), charging: words.includes('charging'), stone: words.includes('stone') };
 
   // Where the box sits in the scene. It does not move once placed (all motion is drawn),
   // so it is measured when it arrives or changes size, not every frame.
