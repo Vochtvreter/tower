@@ -383,7 +383,7 @@ export interface Run {
   hp: number;
   ward: number;
   /** Poison currently eating at the climber: damage per second and seconds left. */
-  poison: { dps: number; time: number; from: string; fromType: string; stacks?: { dps: number; time: number }[] } | null;
+  poison: { dps: number; time: number; from: string; fromType: string; stacks?: { dps: number; time: number }[]; /** The final boss's Venom: a phase's own harm, which no ward or Iron Will meets (only Clean Blood). */ final?: boolean; /** Laid on without Clean Blood: while it runs, no healing takes (`healHero`). */ sours?: boolean } | null;
   /** Skill echoes still to land (the Needle's rule). */
   echoes?: Echo[];
   /** The Needle's glass shield: Bulwark's echo, halving the next hit. */

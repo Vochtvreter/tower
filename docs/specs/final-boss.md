@@ -114,8 +114,8 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
   | Phase | Drawn through | What it does | Answered by (keystone) | Its seal shard from |
   | --- | --- | --- | --- | --- |
   | 1 · the Toll | the Crooked Spire | slow, very heavy blows that stun | Unshaken: no stun | the Bell Warden |
-  | 2 · Venom | the Twin Fangs (stacking venom) | every blow adds a stack of poison | Clean Blood: stacks half as high | the Fang Matriarch |
-  | 3 · the Tide | the Drowned Beacon (the sea mends) | it mends unless pressed | Rending Light: each hit stops the mending for 2 s | the Lamp Keeper |
+  | 2 · Venom | the Twin Fangs (stacking venom) | every blow adds a stack of poison, which no ward meets and while which nothing heals | Clean Blood: stacks a quarter as strong, healing works | the Fang Matriarch |
+  | 3 · the Tide | the Drowned Beacon (the sea mends) | it mends unless seared, and only Rending Light sears it (Ember Glyph does not) | Rending Light: each hit stops the mending for 2 s | the Lamp Keeper |
   | 4 · the Weighing | the Hanging Ziggurat (the Weighing) | the climber's stats are tipped | Unweighed: no tipping | the Hanged King |
   | 5 · the Echo | the Starless Needle (echoes) | its blows repeat | Stillness: echoes at half strength | the Eclipse |
 
@@ -399,3 +399,26 @@ expect all of them. Instead:
   scene left; it is now `visibility: hidden`, and a test holds it). Continue
   now goes to the Towers screen under a red sky and moon, which says the
   climber has finished the game; every tower and the summit stay playable.
+- 2026-12-12 (round 5, the owner's call: game-breaking): fully geared
+  with the whole tree the Spellwright won 100% without Clean Blood and
+  without Rending Light. Two holes, not her numbers: her own Ember Glyph
+  seared the boss, which held the Tide off as Rending Light does; and
+  Venom's poison was cut by Ward Page and soaked by her wards, while
+  Siphon healed (and Lifebind turned the overflow into more ward) faster
+  than the stacks grew, with Glacial Tomb holding the blows that grow
+  them. Now the glyph does not sear the final boss (only Rending Light
+  does), and Venom is a phase's own harm like the Toll and the Echo: no
+  ward or Iron Will meets it, and without Clean Blood nothing heals while
+  it runs (`sours` on the poison, `healHero`). Venom's `guard` is 0.08
+  (was 0.10). `final.cjs` (2 seeds x 20; the Spellwright's Clean Blood
+  row on 4): whole tree but Rending Light, Spellwright 0% (was 100%),
+  Knight 0% (unchanged); but Clean Blood, Spellwright 0% (was 100%),
+  Knight 0% (was 5%). Whole tree 100% for both; Unweighed 0 to 4% and
+  Stillness 0% as before; Unshaken still skippable by both (unchanged).
+  Ladder at 20 h, first k keystones, Spellwright 36, 36, 40, 74, 90%
+  (was 53, 54, 71, 74, 90%): the first keystone now carries her a phase
+  and no further. Knight's ladder unchanged within a point or two.
+  `hunt.cjs --seeds 3`: the boss falls after 23.8 / 24.3 / 23.4 h
+  (Knight; was 24.3 / 23.3 / 25.4) and 24.7 / 22.7 / 23.4 h
+  (Spellwright; was 22.9 / 21.8 / 22.6); her phase 4 now comes 4 to 5
+  hours after phase 3 (was under an hour). Median wait 11 to 12 minutes.

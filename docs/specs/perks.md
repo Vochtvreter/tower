@@ -156,12 +156,12 @@ builds on that:
   | Bane | Strike | 5 | they take 2% more damage | Black Wing, Venom Sac | the root |
   | Sundering | Strike | 5 | your hits ignore 3% of their armor | Black Claw, Gilt Carapace | Bane |
   | Hexbreaker | Strike | 3 | your skills come back 3% sooner | Ashen Mask, Herald's Tongue | Bane |
-  | Rending Light | Strike, keystone | 1 | each hit stops their mending for 2 s (phase 3, the Tide) | Tide Seal, Stormglass | Sundering |
+  | Rending Light | Strike, keystone | 1 | each hit stops their mending for 2 s (phase 3, the Tide; the only sear the final boss's Tide heeds) | Tide Seal, Stormglass | Sundering |
   | Killing Blow | Strike, capstone | 1 | your crits on them deal triple, not double | Lidless Eye, Guttered Flame | Rending Light and Hexbreaker |
   | Warding | Endure | 5 | they hit you 2% softer | Graven Skull, Weeping Stone | the root |
   | Unshaken | Endure, keystone | 1 | their tolling no longer stuns you or shakes your health loose (phase 1, the Toll) | Bell Seal, Graven Skull | Warding |
   | Thick Blood | Endure | 5 | their poison stacks 6% lower | Venom Sac, Shed Coil | Warding |
-  | Clean Blood | Endure, keystone | 1 | their poison is 75% weaker and no longer grows with every blow (phase 2, Venom) | Brood Seal, Shed Coil | Thick Blood |
+  | Clean Blood | Endure, keystone | 1 | their poison is 75% weaker, no longer grows with every blow and no longer stops your healing (phase 2, Venom) | Brood Seal, Shed Coil | Thick Blood |
   | Last Vigil | Endure, capstone | 1 | once a fight, a blow that would fell you leaves 1 health and a 2 s ward | Rotted Compass, Broken Chain | Unshaken and Clean Blood |
   | Patience | Rite | 5 | they enrage 4% later | Gloom Heart, Broken Chain | the root |
   | Steady Heart | Rite | 3 | their tipping moves your stats, and blunts your blows, 15% less | Gilt Carapace, Ashen Mask | Patience |
@@ -425,3 +425,11 @@ still pass.
   three hours into the hunt (was 98% and 95%: three hours buy fewer ranks
   now), 100% from ten as before. The tree is the end of the
   game for now: after the win there is nothing more to buy (the owner).
+- 2026-12-12 (round 5): Clean Blood and Rending Light are needed by the
+  Spellwright too. Her Ember Glyph no longer sears the final boss, and its
+  Venom passes through wards and, without Clean Blood, stops all healing
+  while it runs (final-boss.md's log has the figures). Without either
+  keystone, fully geared with the rest of the tree, both classes win 0%
+  (she won 100%). `hunt.cjs --seeds 3`: the boss falls after 23.4 to 24.3 h
+  (Knight) and 22.7 to 24.7 h (Spellwright); something every 11 to 12
+  minutes at the median.
