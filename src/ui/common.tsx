@@ -29,7 +29,9 @@ export function compact(n: number): string {
   if (a < 10000) return fmt(a);
   if (a < 99950) return `${(a / 1000).toFixed(1)}k`;
   if (a < 999500) return `${Math.round(a / 1000)}k`;
-  return `${(a / 1e6).toFixed(1)}M`;
+  if (a < 999.95e6) return `${(a / 1e6).toFixed(1)}M`;
+  // billions: "1684.0M" did not fit the gate's tally (playtest round 3, Nico)
+  return `${(a / 1e9).toFixed(1)}B`;
 }
 
 export function clock(seconds: number): string {

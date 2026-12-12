@@ -230,10 +230,16 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
   if (metric === 'floor') {
     const rowH = ph / floors;
     const every = Math.max(1, Math.ceil(13 / rowH));
+    // The boss's row and the best floor's are labelled first, then every `every`th, skipping one that would touch a
+    // label already placed (playtest round 3, Ada: F12 over F11 in a chart squeezed by the welcome card).
+    const labelled: number[] = [];
+    for (const f of [floors - 1, bestRow - 1, ...Array.from({ length: floors }, (_, i) => i).filter((i) => i % every === 0)]) {
+      if (f >= 0 && labelled.every((k) => Math.abs(k - f) * rowH >= 12)) labelled.push(f);
+    }
     for (let f = 0; f < floors; f++) {
       const boss = f === floors - 1;
       parts.push(<rect key={`r${f}`} x={L} y={y(f + 1)} width={pw} height={rowH + 0.5} fill={boss ? COLOR.boss : f % 2 ? COLOR.rowAlt : COLOR.row} />);
-      if (f % every === 0 || boss || f + 1 === bestRow)
+      if (labelled.includes(f))
         parts.push(
           <text key={`l${f}`} x={L - 5} y={y(f + 0.5) + 4} text-anchor="end" class="pc-axis" fill={f + 1 === bestRow ? COLOR.amber : boss ? COLOR.bossLabel : COLOR.label}>
             F{f + 1}
