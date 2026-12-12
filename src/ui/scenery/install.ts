@@ -69,8 +69,9 @@ export function sceneryPics(t: SceneryTheme): Record<string, Pic> {
     bricks: brickOverlay(),
     ground: groundTile(t),
     moon: moonPiece(t),
-    // The same moon once the final boss has fallen: stained red (a sun stays a sun).
-    'moon-blood': moonPiece(t.moon.kind === 'sun' ? t : { ...t, moon: { ...t.moon, ramp: BLOOD_MOON } }),
+    // The same moon once the final boss has fallen: stained red, the Ziggurat's sun too, a blood sun (Blood Moon
+    // round 1, O4: a gold sun on the Blood Ziggurat's map read as a missed layer).
+    'moon-blood': moonPiece({ ...t, moon: { ...t.moon, ramp: BLOOD_MOON } }),
     ...t.pics(t),
   };
 }
