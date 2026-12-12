@@ -380,7 +380,8 @@ function Pacts({ p }: { p: Penta }) {
           ) : (
             <button
               type="button"
-              class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : 'amber'}`}
+              // amber only for the first Bind: once a pact is bound, eight bright 'Bind instead' outshouted the pacts (Blood Moon round 2, Ada)
+              class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : p.bound ? '' : 'amber'}`}
               data-track={armedBind(id) ? 'pact-bind-confirm' : 'pact-bind'}
               {...guarded(bindWhy, () => pressTwice(`pact-bind:${id}`, !!p.bound, () => pentaBind(id)))}
               {...tipProps(
