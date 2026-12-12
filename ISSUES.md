@@ -26,7 +26,8 @@ recuts dark lines with all its dust. Retune with the moon moves in.
 
 The Demon Hunter, seed 1, after easing his holy bonus (every blood monster
 is unholy): 12.8 / 7.3 / 2.2 / 2.5 / 9.7 = 34.5 hours, the same shape
-(docs/specs/demon-hunter.md). Tune his `skillnum.hallowedHoly`,
+(docs/specs/demon-hunter.md). With the pacts too: 7.0 / 6.5 / 4.1 / 2.4 /
+4.4 = 24.4 hours (the Knight 30.5, the Spellwright 35.6). Tune his `skillnum.hallowedHoly`,
 `titheHoly`, `hallowedReach` and `band.hunter.size.5`-`9` with the towers.
 
 ## The Demon Hunter's Hanging Ziggurat has an hour of nothing new

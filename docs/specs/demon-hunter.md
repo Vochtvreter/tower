@@ -76,3 +76,6 @@ with ranks and alterations. This spec says how he fits the game as it is now.
   15% (was 50%), Blood Tithe's at 3% (was 7%), the pierce at 30% and his
   bands VI to X at 3.0, he takes 12.8 / 7.3 / 2.2 / 2.5 / 9.7 = 34.5
   hours. One seed: check on more once the moon moves are in.
+- 2026-12-12: with the pacts merged in, set two takes him 7.0 / 6.5 / 4.1 /
+  2.4 / 4.4 = 24.4 hours on seed 1 (the Knight 30.5, the Spellwright 35.6).
+  Left for the pass on more seeds once the moon moves are in.
