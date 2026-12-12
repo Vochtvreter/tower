@@ -4,7 +4,7 @@
  */
 
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, imagine, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, imagine, pactPowers, runDepth, statsAt, step, stonePowers, totalRooms, xpEarned } from './sim';
 import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -115,12 +115,24 @@ function climbSeed(n: number): number {
 /**
  * Identifies everything about a climber that changes a forecast. Experience
  * is left out on purpose so the forecast does not need redoing after every kill.
+ * The Pentagram counts by what it does (`stonePowers`, `pactPowers`), not by its
+ * `rev`: a stone dropped into the pouch changes no climb and must not restart one.
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
   // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c)]);
+}
+
+/** What the climber's board and bound pact do in a fight, or nothing before the Pentagram. */
+function pentaKey(c: Character): unknown[] {
+  if (!c.penta) return [];
+  return [Object.values(stonePowers(c)).map(round6), Object.values(pactPowers(c)).map((v) => (Array.isArray(v) ? v.map(round6) : round6(v)))];
+}
+
+function round6(v: number): number {
+  return Math.round(v * 1e6) / 1e6;
 }
 
 /** The room a depth falls in, and how much of that room is done. */
