@@ -33,6 +33,8 @@ export interface ClassDef {
   playStyle: string;
   /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
   showcase: string[];
+  /** When it joins: 'moon' once any climber has beaten the final boss and the Blood Moon has risen (`classProblem`). Always, when unset. */
+  joins?: 'moon';
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
@@ -81,6 +83,30 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     attackWord: 'cast',
     playStyle: 'Fast and fragile',
     showcase: ['attack', 'attack-b', 'frost', 'attack', 'storm', 'ward'],
+  },
+  // The Demon Hunter (docs/specs/demon-hunter.md): joins when the Blood Moon rises (`classProblem`). The fastest
+  // climber, with health between the other two and little armor: he lives by ending fights, and his Holy Cross
+  // holds the moon's monsters back.
+  hunter: {
+    id: 'hunter',
+    joins: 'moon',
+    name: 'Demon Hunter',
+    heroName: 'Corvin',
+    tagline: 'Crossbow and Holy Cross. Quick and light, and the moon-touched fear his blessed bolts.',
+    accent: '#e8283c',
+    base: { health: 175, armor: 6, power: 18, speed: 1.25 },
+    growth: { health: 104, armor: 9, power: 15, speed: 0.1 },
+    pips: { health: 3, armor: 2, power: 4, speed: 5 },
+    pieces: {
+      weapon: { name: 'Hand Crossbow', short: 'crossbow', looks: ['Oiled', 'Silvered', 'Blessed', 'Moonforged'], icon: 'crossbow' },
+      offhand: { name: 'Holy Cross', short: 'cross', looks: ['Gilt', 'Haloed', 'Reliquary', 'Sunlit'], icon: 'cross' },
+      armor: { name: "Hunter's Coat", short: 'coat', looks: ['Waxed', 'Studded', 'Consecrated', 'Bloodsworn'], icon: 'coat' },
+    },
+    attackVerb: 'shoots',
+    skillWord: 'skill',
+    attackWord: 'shot',
+    playStyle: 'Quick and holy',
+    showcase: ['attack', 'attack-b', 'hallowed', 'attack', 'volley', 'ground'],
   },
 };
 

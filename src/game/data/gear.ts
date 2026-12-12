@@ -166,6 +166,16 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
     { id: 'lining', name: 'Lining', piece: 'armor', role: 'defense', stats: { health: 64 }, price: 1 },
     { id: 'weave', name: 'Weave', piece: 'armor', role: 'defense', stats: { armor: 14 }, price: 1 },
   ],
+  // The Demon Hunter's damage is in his string and his speed; his Cross makes his skills bite and come round sooner.
+  hunter: [
+    { id: 'draw', name: 'Draw', piece: 'weapon', role: 'offense', stats: { power: 18 }, price: 1 },
+    { id: 'trigger', name: 'Trigger', piece: 'weapon', role: 'swift', stats: { speed: 0.13 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'sights', name: 'Sights', piece: 'weapon', role: 'offense', stats: { crit: 6 }, price: SOFT_PRICE },
+    { id: 'relic', name: 'Relic', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'rosary', name: 'Rosary', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'leather', name: 'Leather', piece: 'armor', role: 'defense', stats: { health: 72 }, price: 1 },
+    { id: 'studs', name: 'Studs', piece: 'armor', role: 'defense', stats: { armor: 13 }, price: 1 },
+  ],
 };
 
 /**
@@ -207,6 +217,7 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   // `BAND_GROWTH_MIN`), and her Needle band is smaller for her bigger soft lines and ranks.
   knight: [2.73, 3.5, 2.66, 2.5, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
   spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
+  hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -223,6 +234,7 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
   // (the Knight ran out in the Blood Ziggurat, the Spellwright in the Beacon), one seed each (blood-moon.md, B12).
   knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 12e6, 26e6, 55e6, 110e6, 240e6],
   spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 12e6, 26e6, 55e6, 120e6, 260e6],
+  hunter: [43e3, 308e3, 670e3, 3.8e6, 9.6e6, 12e6, 26e6, 55e6, 115e6, 250e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
@@ -241,6 +253,11 @@ export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
   spellwright: {
     iron: 151, hide: 143, gel: 66, wick: 93, fang: 182, sinew: 169, granite: 135, pearl: 85,
     shell: 74, stormgel: 50, scarab: 250, linen: 230, sunstone: 235, glass: 336, voidsilk: 258, stariron: 340,
+  },
+  // A first guess between the two until the bot measures him.
+  hunter: {
+    iron: 143, hide: 141, gel: 64, wick: 85, fang: 186, sinew: 188, granite: 151, pearl: 61,
+    shell: 68, stormgel: 45, scarab: 195, linen: 188, sunstone: 176, glass: 280, voidsilk: 226, stariron: 279,
   },
 };
 /** A first guess for the twins until the bot measures the blood towers: a third more than the pale material (each blood tower is longer). */

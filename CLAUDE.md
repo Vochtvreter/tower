@@ -904,6 +904,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
+  class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
+  refuses him until any climber has beaten the final boss (`clearedBy` the
+  summit), and the class select shows why; the bot and tests may choose him
+  at any time. He starts at the first tower like any climber. His Hallowed
+  Bolt sears (the Beacon) and hurts the unholy more (`unholy` in
+  `combat.ts`: moon-touched or tainted). The Skills page's loops of every
+  class are recorded from the game by `scripts/upgrades-art/loops.cjs`
+  (serve the dev build first); his Upgrades art is made from his parts by
+  `scripts/upgrades-art/make.sh`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted

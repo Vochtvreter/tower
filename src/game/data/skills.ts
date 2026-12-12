@@ -55,6 +55,18 @@ const SKILL_DEFS = {
   siphon: { id: 'siphon', classId: 'spellwright', name: 'Siphon Verse', kind: 'passive', alters: 'storm', cost: 2 },
   meteor: { id: 'meteor', classId: 'spellwright', name: 'Meteor Verse', kind: 'cooldown', cooldown: 12.5, cooldownRank: 0.5 },
   quicken: { id: 'quicken', classId: 'spellwright', name: 'Quickened Ink', kind: 'passive', alters: 'meteor', cost: 3 },
+
+  // The Demon Hunter (docs/specs/demon-hunter.md): a crossbow in the front hand and a Holy Cross in the other.
+  hallowed: { id: 'hallowed', classId: 'hunter', name: 'Hallowed Bolt', kind: 'nth', nth: 3 },
+  lastrites: { id: 'lastrites', classId: 'hunter', name: 'Last Rites', kind: 'passive', alters: 'hallowed', cost: 3 },
+  pin: { id: 'pin', classId: 'hunter', name: 'Pinning Bolt', kind: 'cooldown', cooldown: 8, cooldownRank: 0.4 },
+  flash: { id: 'flash', classId: 'hunter', name: 'Flash of the Cross', kind: 'passive', alters: 'pin', cost: 3, move: true },
+  ground: { id: 'ground', classId: 'hunter', name: 'Hallowed Ground', kind: 'cooldown', cooldown: 13, cooldownRank: 0.5 },
+  tumble: { id: 'tumble', classId: 'hunter', name: 'Tumble', kind: 'passive', alters: 'ground', cost: 2 },
+  volley: { id: 'volley', classId: 'hunter', name: 'Volley', kind: 'cooldown', cooldown: 11, cooldownRank: 0.5 },
+  heartseeker: { id: 'heartseeker', classId: 'hunter', name: 'Heartseeker', kind: 'passive', alters: 'volley', cost: 3, move: true },
+  beads: { id: 'beads', classId: 'hunter', name: 'Prayer Beads', kind: 'cooldown', cooldown: 24, cooldownRank: 2 },
+  tithe: { id: 'tithe', classId: 'hunter', name: 'Blood Tithe', kind: 'passive', alters: 'beads', cost: 2 },
 } satisfies Record<string, SkillDef>;
 
 /** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
@@ -74,6 +86,7 @@ export const SKILLS: Record<string, SkillDef> = SKILL_DEFS;
 export const CLASS_SKILLS: Record<ClassId, SkillId[]> = {
   knight: ['cleave', 'bash', 'ironwill', 'secondwind', 'bulwark'],
   spellwright: ['ember', 'ward', 'frost', 'storm', 'meteor'],
+  hunter: ['hallowed', 'pin', 'ground', 'volley', 'beads'],
 };
 
 /** The alterations of one of a class's five skills, in the order they are written above. */

@@ -36,6 +36,7 @@ const FOLDERS = [
   ['src/ui/upgrades/loops', 'A recorded loop of each skill (and each alteration that changes its move) in the climb, shown on the Upgrades window\'s Skills page.'],
   ['scripts', 'Tools run from the command line.'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
+  ['scripts/upgrades-art', 'Makers of the Upgrades window\'s art: the Demon Hunter\'s climber, pieces and nav icons from his Lantern-lit parts (`make.sh`), and every class\'s skill loops, recorded from the game (`loops.cjs`).'],
   ['scripts/rift-art', 'Python (Pillow) painters for the timewarp rift\'s pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec\'s canvas.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones also hold the retired rework sim).'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],

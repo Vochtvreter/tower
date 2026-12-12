@@ -88,6 +88,39 @@ const SKILL_NUMBERS = {
   /** Quickened Ink: after a star falls, the other spells come back this much sooner for `quickenTime` seconds. */
   quicken: 0.25,
   quickenTime: 6,
+
+  /** Hallowed Bolt: every third shot is blessed for this much power, and this much more again against the moon-touched and the tainted. */
+  hallowed: 1.9,
+  hallowedRank: 0.3,
+  hallowedHoly: 0.15,
+  /** Last Rites: a blessed bolt fells an enemy below this share of its health (a boss or the final boss takes `ritesBoss` times the bolt instead). */
+  ritesBelow: 0.15,
+  ritesBoss: 2,
+  /** Pinning Bolt: a bolt for this much power that slows the enemy for `pinTime` seconds. */
+  pin: 1.2,
+  pinTime: 3,
+  pinTimeRank: 0.4,
+  /** Flash of the Cross: the bolt stuns the enemy for this long instead of slowing it. */
+  flashStun: 1.6,
+  /** Hallowed Ground: for `groundTime` seconds the climber takes this share less from every blow. */
+  ground: 0.3,
+  groundRank: 0.04,
+  groundTime: 4.5,
+  /** Tumble: on hallowed ground, this share of blows miss. */
+  tumble: 0.35,
+  /** Volley: this many bolts, each for `volley` power. */
+  volleyBolts: 5,
+  volley: 0.62,
+  volleyRank: 0.09,
+  /** Heartseeker: one bolt for the whole volley times this, a sure crit against elites and bosses. */
+  heartseeker: 1.2,
+  /** Prayer Beads: below `beadsBelow` of health, heal this share of it. */
+  beads: 0.22,
+  beadsRank: 0.04,
+  beadsBelow: 0.4,
+  /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the moon-touched and the tainted. */
+  tithe: 0.025,
+  titheHoly: 0.03,
   /**
    * Under the Blood Moon, where monsters come in packs (docs/specs/blood-moon.md, B9): the share of a move's hit that
    * also lands on the pack behind the one in front. Cleave sweeps them all, Ember Glyph's ring burns them all, Meteor
@@ -97,6 +130,8 @@ const SKILL_NUMBERS = {
   emberReach: 0.5,
   meteorReach: 0.5,
   stormReach: 0.6,
+  /** Hallowed Bolt pierces: this share of the blessed bolt also strikes every one of the pack behind (the design page had 60%: with every blood monster unholy, he cleared set two in two thirds of the others' time). */
+  hallowedReach: 0.3,
 };
 
 /**
@@ -119,6 +154,11 @@ const RANKED = {
   frost: 'frost',
   storm: 'storm',
   meteor: 'meteor',
+  hallowed: 'hallowed',
+  pinTime: 'pin',
+  ground: 'ground',
+  volley: 'volley',
+  beads: 'beads',
 } as const satisfies Partial<Record<keyof typeof SKILL_NUMBERS, SkillId>>;
 export type RankedNumber = keyof typeof RANKED;
 

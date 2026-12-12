@@ -154,7 +154,80 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       pushAct(run, 'bulwark', true);
     },
   },
+  pin: {
+    ready: () => true,
+    fire: (k, e) => {
+      const flash = uses(k.c, 'flash');
+      pinDown(k, e, 1);
+      pushAct(k.run, flash ? 'flash' : 'pin');
+      heroDeals(k.g, k.run, k.stats, k.n.pin * k.spell, flash ? 'Flash of the Cross' : 'Pinning Bolt');
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      pinDown(k, e, share);
+      const flash = uses(k.c, 'flash');
+      echoStrike(k, k.n.pin * k.spell, share, flash ? 'flash' : 'pin', flash ? 'Flash of the Cross' : 'Pinning Bolt');
+    },
+  },
+  ground: {
+    ready: ({ run }) => !((run.hallowed ?? 0) > 0),
+    fire: ({ run, n }) => {
+      run.hallowed = n.groundTime;
+      pushAct(run, 'ground');
+      pushFx(run, 'hero', 'ward', 'Hallowed');
+    },
+    echo: ({ run, n }, _e, share) => {
+      run.hallowed = Math.max(run.hallowed ?? 0, n.groundTime * share);
+      pushAct(run, 'ground', true);
+      pushFx(run, 'hero', 'ward', 'Echo');
+    },
+  },
+  volley: {
+    ready: () => true,
+    fire: (k, e) => {
+      if (uses(k.c, 'heartseeker')) {
+        pushAct(k.run, 'heartseeker');
+        heroDeals(k.g, k.run, k.stats, heartseeker(k), 'Heartseeker', e.elite || e.boss);
+        return;
+      }
+      pushAct(k.run, 'volley');
+      const each = ranked(k.stats.ranks, 'volley') * k.spell;
+      for (let i = 0; i < k.n.volleyBolts && k.run.enemy === e && e.hp > 0; i++) heroDeals(k.g, k.run, k.stats, each, i === 0 ? 'Volley' : null);
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      if (uses(k.c, 'heartseeker')) echoStrike(k, heartseeker(k), share, 'heartseeker', 'Heartseeker');
+      else echoStrike(k, ranked(k.stats.ranks, 'volley') * k.n.volleyBolts * k.spell, share, 'volley', 'Volley');
+    },
+  },
+  beads: {
+    ready: ({ run, stats, n }) => run.hp < stats.maxHp * n.beadsBelow,
+    fire: ({ g, run, stats }) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'beads'));
+      healHero(g, run, stats, heal);
+      pushAct(run, 'beads');
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+      pushLog(run, `Prayer Beads restore ${heal} health.`, 'good');
+    },
+    echo: ({ g, run, stats }, _e, share) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'beads') * share);
+      healHero(g, run, stats, heal);
+      pushAct(run, 'beads', true);
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+    },
+  },
 };
+
+/** Pinning Bolt's hold: a slow, or with Flash of the Cross a stun (and the slow when the stun cannot land). `share` is 1, or an echo's part. */
+function pinDown(k: Cast, e: Enemy, share: number) {
+  if (uses(k.c, 'flash') && stunFor(e, k.n.flashStun * share)) return;
+  e.slow = Math.max(e.slow, ranked(k.stats.ranks, 'pinTime') * share);
+}
+
+/** Heartseeker's one bolt: the whole volley's power, and more. */
+function heartseeker(k: Cast): number {
+  return ranked(k.stats.ranks, 'volley') * k.n.volleyBolts * k.n.heartseeker * k.spell;
+}
 
 /** An echo's blow: the move again at `share` of `mult`, named as the echo. Returns the damage. */
 function echoStrike(k: Cast, mult: number, share: number, act: ActKind, name: string): number {
@@ -176,6 +249,7 @@ export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   const { c, n } = k;
   // Quickened Ink: for a while after a star falls, the other spells come back sooner.
   const quick = (run.quick ?? 0) > 0;
+  if ((run.hallowed ?? 0) > 0) run.hallowed = Math.max(0, run.hallowed! - dt);
   if (quick) run.quick = Math.max(0, run.quick! - dt);
   // Hexbreaker (the Hunt): against the tainted, skills come back sooner.
   const edge = perkVs(c, run.enemy).quick;

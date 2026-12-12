@@ -166,7 +166,7 @@ by the red moon, climbed by the same climber with everything it has.
   seconds) and are kept on the run; the rest are in `pactPowers`. Dirge,
   Undertow, Judgement and Stillness strike on the pact's own clock in a
   fight. Numbers in `data/pacts.ts` (family `moon`).
-- **B17 (Later)** The Demon Hunter (see Q2).
+- **B17 (Building)** The Demon Hunter: his own spec, `demon-hunter.md`.
 - **B18** Moonlight in the rooms: the shaft, its pool on the floor and the
   red rim on every figure standing in it (built). The shaft falls from high
   on the left onto the fight's floor in every blood room, since the rooms'
@@ -258,10 +258,6 @@ owner's QA.
 - **Q1. Moonsworn.** The design page gave +50% experience and gold for
   good, to carry a climber reset to level 1. Nothing resets now.
   *Recommendation:* drop it.
-- **Q2. The Demon Hunter.** The page has a third climber who joins at the
-  Blood Moon; the owner's later word on set two names the towers and the
-  Pentagram only. *Recommendation:* keep him for a later step, after the
-  Pentagram.
 - **Q3. Gear in set two.** The page's stones were sized to carry a climber
   back from level 1 (a board "worth about a tier of gear"). Without a reset,
   gear goes on growing through bands VI to X (B10). *Recommendation:* that,
@@ -321,6 +317,9 @@ owner's QA.
 - 2026-12-12: the pacts live (PR 19). Moonlight built (B18). With it every
   step of the design page's set two is in; what is left is the pacing pass
   on more seeds (`ISSUES.md`) once moon moves land.
+- 2026-12-12: the Demon Hunter (B17) built, in its own spec
+  (`demon-hunter.md`). Owner, 2026-12-12: a fully working set two, so Q2's
+  "later" is now; he joins once any climber has beaten the Unsealed.
 - 2026-12-12: moonlight live (PR 22). Each moon move has its effect on the
   room's canvas (`src/render/moonFx.ts`), with a charge's red ring, Petrify's
   gray and the marks on the climber; the rig poses and a sound per move

@@ -9,6 +9,7 @@ import { PIECES } from '../game/types';
 import type { CSSProperties } from 'preact';
 import knightSheet from './upgrades/hero-knight.png';
 import spellwrightSheet from './upgrades/hero-spellwright.png';
+import hunterSheet from './upgrades/hero-hunter.png';
 import piecesSheet from './upgrades/pieces.png';
 import navSheet from './upgrades/nav.png';
 
@@ -39,14 +40,21 @@ export const FIGURES: Record<ClassId, FigureArt> = {
     layers: [['robe', 'armor'], ['grimoire', 'weapon'], ['codex', 'offhand'], ['head', null]],
     rows: [...rowsOf(['robe', 'grimoire', 'codex']), 'head:0'],
   },
+  // Painted by scripts/upgrades-art/ from his parts in lantern.ts.
+  hunter: {
+    sheet: hunterSheet,
+    layers: [['coat', 'armor'], ['cross', 'offhand'], ['sleeve', 'armor'], ['crossbow', 'weapon']],
+    rows: rowsOf(['coat', 'cross', 'sleeve', 'crossbow']),
+  },
 };
 
 /** Where each class's pieces sit in the pieces sheet: one row a piece, five looks across, `w` wide each. */
 const SHEET_W = 490;
-const SHEET_H = 539;
+const SHEET_H = 745;
 const CELLS: Record<ClassId, Record<Piece, { w: number; h: number; y: number }>> = {
   knight: { weapon: { w: 31, h: 106, y: 0 }, offhand: { w: 67, h: 85, y: 108 }, armor: { w: 79, h: 90, y: 195 } },
   spellwright: { weapon: { w: 66, h: 80, y: 287 }, offhand: { w: 80, h: 74, y: 369 }, armor: { w: 67, h: 92, y: 445 } },
+  hunter: { weapon: { w: 45, h: 45, y: 541 }, offhand: { w: 42, h: 60, y: 588 }, armor: { w: 54, h: 93, y: 650 } },
 };
 
 /** The climber at `looks`, `k` screen pixels to an art pixel; `only` draws one piece's layers alone (the flash when it is upgraded). */
@@ -103,7 +111,9 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
 }
 
 /** The nav's icons: the class's Character and Skills icons, and Gear. */
-const NAV_CELL: Record<ClassId, { char: number; skills: number }> = { knight: { char: 0, skills: 2 }, spellwright: { char: 1, skills: 3 } };
+const NAV_CELL: Record<ClassId, { char: number; skills: number }> = { knight: { char: 0, skills: 2 }, spellwright: { char: 1, skills: 3 }, hunter: { char: 5, skills: 6 } };
+/** Icons in the nav sheet. */
+const NAV_ICONS = 7;
 
 export function navIconStyle(classId: ClassId, which: 'char' | 'skills' | 'gear', size = 40): CSSProperties {
   const i = which === 'gear' ? 4 : NAV_CELL[classId][which];
@@ -112,7 +122,7 @@ export function navIconStyle(classId: ClassId, which: 'char' | 'skills' | 'gear'
     width: `${size}px`,
     height: `${size}px`,
     background: `url(${navSheet}) no-repeat`,
-    backgroundSize: `${size * 5}px ${size}px`,
+    backgroundSize: `${size * NAV_ICONS}px ${size}px`,
     backgroundPosition: `-${i * size}px 0`,
     imageRendering: 'pixelated',
   };

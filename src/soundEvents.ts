@@ -12,6 +12,7 @@ export type Sfx =
   // the climber's moves: each class's plain attack, then every other move by its own name
   | 'swing'
   | 'cast'
+  | 'shoot'
   | Exclude<ActKind, 'attack'>
   | 'laststand'
   // enemy attacks
@@ -56,7 +57,7 @@ export type Sfx =
   | 'bad';
 
 /** The sound of each class's plain attack. */
-const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast' };
+const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', hunter: 'shoot' };
 
 /** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
 const FOE_ATTACK: Record<Exclude<EnemyType, BossType>, Sfx> = {

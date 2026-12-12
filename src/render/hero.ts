@@ -502,8 +502,135 @@ const spellwright: HeroRig = {
   },
 };
 
+/* ================================================================== */
+/* Demon Hunter: light on his feet, the crossbow kicks, the Cross burns */
+/* ================================================================== */
+/** The crossbow's kick as a bolt leaves (`up` raises the aim): snapped back, and settled. Bolt away at 0.03s. */
+const kick = (up: number, dur = 0.36) =>
+  move(dur, 'ease-out', [[0, { x: -0.06, rot: -10 + up, b: 1.8 }], [0.3, { x: 0.01, rot: up * 0.3, b: 1.1, ease: SETTLE }], [1, { x: 0, rot: 0, b: 1 }]]);
+/** Five bolts in quick succession, each a kick. */
+const VOLLEY_KICKS = move(0.8, 'ease-out', [
+  [0, { x: -0.05, rot: -8, b: 1.8 }],
+  [0.12, { x: 0, rot: -2 }],
+  [0.2, { x: -0.05, rot: -10, b: 1.8 }],
+  [0.32, { x: 0, rot: -2 }],
+  [0.4, { x: -0.05, rot: -6, b: 1.8 }],
+  [0.52, { x: 0, rot: 0 }],
+  [0.6, { x: -0.05, rot: -12, b: 1.8 }],
+  [0.72, { x: 0, rot: -2 }],
+  [0.8, { x: -0.05, rot: -8, b: 1.8 }],
+  [1, { x: 0, rot: 0, b: 1, ease: SETTLE }],
+]);
+/** The bow held steady while the string is drawn right back, then the one bolt and a hard kick. Bolt away at 0.5s. */
+const HEARTSEEK = move(
+  0.9,
+  'ease-out',
+  [[0, { x: 0, ease: COIL }], [0.5, { x: -0.08, rot: -2, b: 1.6, glow: 8, ease: SNAP }], [0.56, { x: -0.16, rot: -18, b: 2.4, glow: 12 }], [0.75, { x: -0.04, rot: -4, b: 1.2, glow: 4, ease: SETTLE }], [1, { x: 0, rot: 0 }]],
+  '#ff3446',
+);
+/** The Cross, held up and burning white-gold. */
+const crossUp = (dur: number, peak: Key, color = '#ffe9a8') =>
+  move(dur, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { ...peak, ease: SNAP }], [0.7, { ...peak, ease: SETTLE }], [1, { s: 1 }]], color);
+const hunter: HeroRig = {
+  parts: [
+    { art: 'hunterBody', pivot: [0.5, 0.5], stance: {} },
+    {
+      art: 'hunterCross',
+      pivot: [0.25, 0.42],
+      glow: { color: '#ffe9a8', radius: 3 },
+      stance: {
+        // held up before him, swaying a little with his breath
+        idle: loop(2.6, [[0, { y: 0, rot: -2 }], [0.5, { y: -0.02, rot: 3 }], [1, { y: 0, rot: -2 }]], { delay: -0.5 }),
+        moving: loop(0.42, [[0, { y: 0.02, rot: 4 }], [0.5, { y: -0.02, rot: -3 }], [1, { y: 0.02, rot: 4 }]], { scaled: true }),
+        cheer: loop(0.5, [[0, { y: -0.18, rot: -6, s: 1.1 }], [0.5, { y: -0.26, rot: 6, s: 1.15 }], [1, { y: -0.18, rot: -6, s: 1.1 }]]),
+      },
+      // knocked out of his hand, end over end
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.14, y: -0.5, rot: -200 }], [0.85, { x: -0.3, y: 0.3, rot: -330 }], [1, { x: -0.32, y: 0.34, rot: -350 }]]),
+      acts: {
+        // the blessed bolt: the Cross flares as the bolt leaves
+        hallowed: move(0.5, 'ease-out', [[0, { s: 1.2, b: 2.6, glow: 12 }], [0.4, { s: 1.05, b: 1.4, glow: 6, ease: SETTLE }], [1, { s: 1, b: 1 }]], '#ffe9a8'),
+        // thrust out at the enemy in a blinding flash. Flash at 0.2s.
+        flash: move(0.6, 'ease-out', [[0, { x: 0, ease: COIL }], [0.3, { x: 0.5, y: -0.06, s: 1.5, b: 3, glow: 16, ease: SNAP }], [0.6, { x: 0.45, s: 1.4, b: 1.8, glow: 10, ease: SETTLE }], [1, { x: 0, s: 1 }]], '#ffffff'),
+        // raised high over his head as the ground is hallowed
+        ground: crossUp(0.8, { x: 0.12, y: -0.36, s: 1.35, b: 2.2, glow: 14 }),
+        // pressed to his chest in prayer
+        beads: crossUp(0.9, { x: 0.18, y: 0.06, s: 1.15, b: 1.8, glow: 10 }, '#8be05c'),
+      },
+      front: { acts: ['flash', 'beads'], bulwark: false },
+    },
+    {
+      art: 'hunterArm',
+      pivot: [0.64, 0.39],
+      stance: {},
+      acts: { attack: kick(0), 'attack-b': kick(-6), hallowed: kick(0, 0.5), pin: kick(4, 0.5), volley: VOLLEY_KICKS, heartseeker: HEARTSEEK },
+    },
+    {
+      art: 'hunterBow',
+      pivot: [0.69, 0.42],
+      stance: {
+        idle: loop(2.6, [[0, { rot: 0 }], [0.5, { rot: -3, y: -0.006 }], [1, { rot: 0 }]], { delay: -1 }),
+        moving: loop(0.42, [[0, { rot: -14 }], [0.5, { rot: -20 }], [1, { rot: -14 }]], { scaled: true }),
+        cheer: loop(0.5, [[0, { y: -0.1, rot: -30 }], [0.5, { y: -0.2, rot: -40 }], [1, { y: -0.1, rot: -30 }]]),
+      },
+      // flung away, and it skids
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.5, { x: 0.12, y: -0.4, rot: 160 }], [0.85, { x: 0.3, y: 0.32, rot: 260 }], [1, { x: 0.32, y: 0.34, rot: 270 }]]),
+      acts: {
+        attack: kick(0),
+        'attack-b': kick(-6),
+        hallowed: move(0.5, 'ease-out', [[0, { x: -0.06, rot: -10, b: 2.4, glow: 10 }], [0.3, { x: 0.01, b: 1.3, glow: 4, ease: SETTLE }], [1, { x: 0, rot: 0, b: 1 }]], '#ffe9a8'),
+        // aimed low, at the legs, and loosed
+        pin: move(0.5, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.2, { rot: 14, ease: SNAP }], [0.28, { x: -0.06, rot: 6, b: 1.8 }], [0.6, { x: 0, rot: 4, ease: SETTLE }], [1, { rot: 0 }]]),
+        volley: VOLLEY_KICKS,
+        heartseeker: HEARTSEEK,
+      },
+    },
+  ],
+  pivot: [0.5, 1],
+  stance: {
+    // a light, ready breath, the coat stirring
+    idle: loop(2.6, [[0, { s: 1, skew: 0.6 }], [0.5, { sx: 1.01, sy: 1.025, skew: -0.6 }], [1, { s: 1, skew: 0.6 }]]),
+    // a quick, light stride
+    moving: loop(0.42, [[0, { y: 0, rot: -2, skew: 2 }], [0.25, { y: -0.05, rot: 0, skew: 1 }], [0.5, { y: 0, rot: 2, skew: 2 }], [0.75, { y: -0.05, rot: 0, skew: 1 }], [1, { y: 0, rot: -2, skew: 2 }]], { scaled: true, ease: 'ease-out' }),
+    cheer: loop(0.5, [[0, { y: 0, sx: 1.03, sy: 0.96 }], [0.5, { y: -0.12, sx: 0.98, sy: 1.04 }], [1, { y: 0, sx: 1.03, sy: 0.96 }]]),
+  },
+  acts: {
+    // the shot rocks him back on his heels
+    attack: move(0.36, 'ease-out', [[0, { x: -0.04, rot: -2, skew: 1.5 }], [0.3, { x: 0.005, rot: 0.5, ease: SETTLE }], [1, { x: 0 }]]),
+    'attack-b': move(0.36, 'ease-out', [[0, { x: -0.04, rot: -3, skew: 1.5 }], [0.3, { x: 0.005, ease: SETTLE }], [1, { x: 0 }]]),
+    hallowed: move(0.5, 'ease-out', [[0, { x: -0.06, rot: -3, skew: 2, b: 1.3 }], [0.35, { x: 0.01, b: 1, ease: SETTLE }], [1, { x: 0 }]]),
+    // a step in, crouched to aim low
+    pin: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.2, { x: 0.08, y: 0.02, sx: 1.04, sy: 0.93, ease: SNAP }], [0.3, { x: 0.04, sx: 1.03, sy: 0.95 }], [0.7, { x: 0.02, s: 1, ease: SETTLE }], [1, { x: 0 }]]),
+    // leaning in behind the Cross
+    flash: move(0.6, 'ease-out', [[0, { x: 0, ease: COIL }], [0.3, { x: 0.1, rot: 4, skew: -2, b: 1.4 }], [0.6, { x: 0.06, rot: 2, ease: SETTLE }], [1, { x: 0 }]], '#ffffff'),
+    // he sinks to one knee, and the light rises round him
+    ground: move(0.8, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { y: 0.02, sx: 1.06, sy: 0.9 }], [0.7, { y: 0.02, sx: 1.05, sy: 0.92, b: 1.4, glow: 10, ease: SETTLE }], [1, { s: 1 }]], '#ffe9a8'),
+    volley: move(0.8, 'ease-out', [[0, { x: -0.03, rot: -1, skew: 1 }], [0.2, { x: -0.05, rot: -2 }], [0.4, { x: -0.06, rot: -2 }], [0.6, { x: -0.07, rot: -3 }], [0.8, { x: -0.08, rot: -3 }], [1, { x: 0, rot: 0, ease: SETTLE }]]),
+    // braced and still for the long draw, then thrown back by the shot
+    heartseeker: move(0.9, 'ease-out', [[0, { s: 1, ease: COIL }], [0.5, { y: 0.01, sx: 1.04, sy: 0.95, ease: SNAP }], [0.56, { x: -0.12, rot: -5, skew: 3, b: 1.3 }], [0.8, { x: -0.03, rot: -1, ease: SETTLE }], [1, { x: 0 }]]),
+    // head bowed in prayer, and the green light comes
+    beads: move(0.9, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { y: 0.015, sx: 1.04, sy: 0.94 }], [0.55, { y: -0.04, sx: 0.98, sy: 1.04, b: 1.5, glow: 12 }], [1, { s: 1 }]], '#8be05c'),
+  },
+  // jolted back, the coat snapping, and a few red drops
+  hurt: move(0.36, 'ease-out', [[0, { b: 2.6, x: -0.08, rot: -5, skew: 3, sx: 0.97, sy: 1.03 }], [0.25, { x: 0.02, rot: 1, skew: -1 }], [0.55, { b: 1.1, x: -0.01 }], [1, { x: 0 }]]),
+  hurtBits: {
+    at: [0.5, 0.42],
+    size: 6,
+    squares: [[0, 0, '#ff3446'], [-18, -12, '#a01428'], [16, -20, '#ff3446'], [-22, 14, '#a01428'], [20, 12, '#ff6a5a']],
+    clip: clip(0.32, 'ease-out', [[0, { o: 1, s: 0.4 }], [1, { o: 0, s: 2, y: 14 }]], { hold: true }),
+  },
+  wrap: {
+    'walk-out': WALK_OUT,
+    'climb-up': CLIMB_UP,
+    // he darts in low and comes up ready
+    'arrive-a': arrive(0.5, EASE_OUT, [[0, { x: px(-180), y: px(6), o: 0 }], [0.45, { x: px(10), y: px(4), sx: 1.05, sy: 0.92, o: 1 }], [0.7, { x: px(2), sx: 0.98, sy: 1.03 }], [1, { x: 0, y: 0, o: 1 }]]),
+    'arrive-b': arrive(0.5, EASE_OUT, [[0, { x: px(-180), y: px(6), o: 0 }], [0.45, { x: px(10), y: px(4), sx: 1.05, sy: 0.92, o: 1 }], [0.7, { x: px(2), sx: 0.98, sy: 1.03 }], [1, { x: 0, y: 0, o: 1 }]]),
+    // spun round by the blow, and down on his face
+    fallen: once(0.8, FALL, [[0, { x: 0, b: 2.5 }], [0.3, { x: px(-12), y: px(-18), rot: 14, b: 1 }], [0.78, { x: px(-30), y: px(26), rot: 90, gray: 1, b: 0.6 }], [0.88, { x: px(-31), y: px(21), rot: 86 }], [1, { x: px(-32), y: px(26), rot: 90, gray: 1, b: 0.6 }]]),
+  },
+};
+
 /** Every class's climber. A new class missing here does not compile. */
-export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright };
+export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright, hunter };
 
 /** The bulwark shield's guard, held still when the player asks for less motion. */
 const GUARD_STILL = still({ x: 0.3, y: -0.06, s: 1.3 });

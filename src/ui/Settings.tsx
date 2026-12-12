@@ -173,7 +173,7 @@ function Climber() {
           </>
         ) : (
           <>
-            <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with the other class. Each keeps its own levels and build.')}>
+            <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with another climber. Each keeps their own levels and build.')}>
               Change class
             </button>
             <button type="button" class="btn small danger-line" onClick={() => act(() => { ui.confirmReset = true; })}>

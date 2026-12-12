@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE, GEAR_LINES } from './data';
 import { buildKey, changed, compareOver, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
-import type { Build, Game } from './types';
+import type { Build, ClassId, Game } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
 
-function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
+function atGate(classId: ClassId = 'knight', seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);

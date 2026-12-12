@@ -137,19 +137,19 @@ import {
   pieceUpgradesReady,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
-import type { Build, ClimbRecord, Game } from './types';
+import type { Build, ClassId, ClimbRecord, Game } from './types';
 import { PIECES } from './types';
 import { goBackFor } from './bot';
 
 /** A game standing at the gate, ready to climb. */
-function atGate(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
+function atGate(classId: ClassId = 'knight', seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
   return g;
 }
 
-function climbing(classId: 'knight' | 'spellwright' = 'knight', seed = 42): Game {
+function climbing(classId: ClassId = 'knight', seed = 42): Game {
   const g = atGate(classId, seed);
   beginClimb(g);
   return g;
@@ -1309,7 +1309,7 @@ describe('poison', () => {
 
 describe('moves', () => {
   /** Every kind of move the climber makes over a stretch of fighting. */
-  function movesOf(classId: 'knight' | 'spellwright', skills: string[]): Set<string> {
+  function movesOf(classId: ClassId, skills: string[]): Set<string> {
     const g = climbing(classId);
     strengthen(g);
     hero(g).skills = skills;
@@ -1376,7 +1376,7 @@ describe('moves', () => {
 });
 
 describe('climb history', () => {
-  const record = (n: number, towerId = 'crooked', classId: 'knight' | 'spellwright' = 'knight'): ClimbRecord => ({
+  const record = (n: number, towerId = 'crooked', classId: ClassId = 'knight'): ClimbRecord => ({
     n,
     classId,
     towerId,
