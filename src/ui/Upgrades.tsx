@@ -49,6 +49,7 @@ import { goldTipProps } from './goldTip';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
+import { PentagramPage, PentaIcon, pentaCalls } from './UpgradesPentagram';
 import { HuntPage } from './UpgradesHunt';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
@@ -242,6 +243,17 @@ function Body({ u }: { u: UpgradesView }) {
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
+        {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
+        {c.penta && (
+          <button type="button" class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`} aria-current={u.page === 'pentagram' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}>
+            <span class="upg-ico">
+              <PentaIcon size={34} lit={pentaCalls(c.penta)} />
+              {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">Pentagram</b>
+            {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
+          </button>
+        )}
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches than when you opened this window. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <Corner start={start} now={now ?? undefined} />
@@ -276,6 +288,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
         {u.page === 'hunt' && <HuntPage u={u} />}
+        {u.page === 'pentagram' && <PentagramPage u={u} />}
       </main>
     </>
   );

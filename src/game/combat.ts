@@ -6,6 +6,7 @@
 
 import {
   MAT_NAME,
+  STONES,
   CRIT_MULT,
   ENEMY_HEAVY_CHANCE,
   ENEMY_HEAVY_MULT,
@@ -44,6 +45,7 @@ import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero } from './character';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
+import { bleedSeconds, dropStone, stonePowers } from './pentagram';
 import { hasKeystone, perkVs } from './perks';
 import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
@@ -69,8 +71,15 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   const edge = perkVs(c, e);
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting;
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
+  const stones = stonePowers(c);
+  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(run, stones);
+  let dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
+  // The Gravestone: what is left under its line after the blow is cut down (a boss's line is half as high; never the final boss).
+  const grave = e.final ? 0 : stones.grave * (e.boss ? 0.5 : 1);
+  if (grave > 0 && e.hp - dmg > 0 && e.hp - dmg < e.maxHp * grave) {
+    dmg = Math.ceil(e.hp);
+    pushFx(run, 'enemy', 'big', 'Reaped');
+  }
   e.hp -= dmg;
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   if (e.final) notePhase(g, run, e);
@@ -259,6 +268,13 @@ function enemyDies(g: Game, run: Run) {
     const news = e.elite || e.boss || dropped.some(([m]) => m === dropsOf(run.towerId, e.type)[1]);
     pushLog(run, `Drops ${text} · ${e.name}`, news ? 'good' : 'plain', !news);
   }
+  const stone = dropStone(g, run, e.elite, e.boss);
+  if (stone) pushLog(run, `Stone · ${STONES[stone.kind].name}, tier ${stone.tier} (${e.name})`, 'good');
+  const stones = stonePowers(hero(g));
+  // The Soulstone grows with every elite and boss slain this climb.
+  if ((e.elite || e.boss) && stones.soul > 0) run.souls = (run.souls ?? 0) + 1;
+  // The Pyrestone: the fallen burn the ones still waiting in the room (it never kills).
+  if (stones.pyre > 0) for (const next of run.queue) next.hp = Math.max(1, Math.round(next.hp - e.maxHp * stones.pyre));
   // A tainted kill always leaves its kind's trophy (an elite two), kept at the away rate like any drop.
   const trophy = e.tainted ? (TROPHIES as Partial<Record<string, string>>)[e.type] : undefined;
   if (trophy) {
@@ -399,7 +415,9 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
-  const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1));
+  const stones = stonePowers(c);
+  // The Hourstone slows the fury's count.
+  const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1) * (1 - stones.hour));
   // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
   const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
   const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint);
@@ -409,7 +427,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
   let size = (heft * raw) / fury / (e.scale ?? e.power);
   // Iron Will: the knight's armor holds against big hits.
   if (uses(c, 'ironwill')) size = Math.min(size, heft * ranked(stats.ranks, 'ironwillMaxHit'));
-  let taken = Math.max(1, Math.round(raw * (1 - blockShare(armor, size))));
+  let taken = Math.max(1, Math.round((raw * (1 - blockShare(armor, size))) / soulOf(run, stones)));
   if (run.glassGuard) {
     run.glassGuard = false;
     taken = Math.max(1, Math.round(taken / 2));
@@ -429,7 +447,10 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
       return;
     }
   }
-  run.hp -= taken;
+  // The Bloodstone: a share of the blow is owed instead, bleeding out over a few seconds, and forgiven if the room is cleared first.
+  const owed = Math.floor(taken * stones.blood);
+  if (owed > 0) (run.bleed ??= []).push({ dps: owed / bleedSeconds(), time: bleedSeconds() });
+  run.hp -= taken - owed;
   // Second Wind comes back faster the harder the climber is pressed.
   if (c.skills.includes('secondwind') && run.cds.secondwind) {
     run.cds.secondwind = Math.max(0, run.cds.secondwind - n.secondwindRecharge * skillCooldown(stats, 'secondwind') * (taken / stats.maxHp));
@@ -458,6 +479,29 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats) {
 function mirrorBurst(g: Game, run: Run, stats: HeroStats) {
   if (!run.enemy || run.phase !== 'fight' || !uses(hero(g), 'mirror')) return;
   heroDeals(g, run, stats, skillNumbers().mirror, 'Mirror Page');
+}
+
+/** The Soulstone: what the elites and bosses slain this climb add to the climber's blows, and take off the blows it is dealt. */
+function soulOf(run: Run, stones: { soul: number }): number {
+  return 1 + stones.soul * (run.souls ?? 0);
+}
+
+/** The Bloodstone's debt bleeds out a second at a time; it can finish a climber like poison. */
+export function tickBleed(g: Game, run: Run, stats: HeroStats, dt: number) {
+  const bleed = run.bleed;
+  if (!bleed?.length) return;
+  let hurt = 0;
+  for (const b of bleed) {
+    const t = Math.min(dt, b.time);
+    hurt += b.dps * t;
+    b.time -= t;
+  }
+  run.bleed = bleed.filter((b) => b.time > 1e-9);
+  run.hp -= hurt;
+  if (run.hp <= 0 && !lastStand(g, run, stats)) {
+    run.lastHit = { enemy: 'bleeding', enemyType: run.enemy?.type ?? '', damage: Math.round(hurt), blocked: 0 };
+    heroFalls(g, run, 'bleeding');
+  }
 }
 
 /** Poison keeps hurting between hits, and can finish a climber after the fight is won. */

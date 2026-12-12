@@ -19,6 +19,14 @@ Spellwright's 17 to 100%): his band prices (`MAT_YIELD` twins at 1.3x the
 pale yields) may be dear for what he gathers. Next: run several seeds,
 compare what each class gathers of the twins with what its bands cost, and
 set the twins' yields per class before turning the towers' dials again.
+
+With the Pentagram (blood towers' health up a fifth for it), seed 1: the
+Knight 41.5 hours, the Spellwright 41.9, both short of 52.5, and the shape
+is still uneven (the Spellwright's Blood Spire 19.2 hours, the Knight's
+Blood Beacon 15.9). The pacts (B20) add more power still, so the full
+retune waits for them. Time away finds stones from the kills of monsters
+with a rare (`sample.odds`) and the boss's, without the elites' larger
+chance (`stonesAway`), so it finds a little fewer than an open tab.
 Gold at the end of the Blood Needle: Knight 4.2M, Spellwright 37.9M.
 
 ## Navigation is unintuitive in places (UI audit)

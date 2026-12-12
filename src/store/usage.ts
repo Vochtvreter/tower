@@ -11,7 +11,7 @@
 import { CLASS_SKILLS, GEAR_LINES } from '../game/data';
 import { placeAt } from '../game/forecast';
 import type { Forecast } from '../game/forecast';
-import { hero, levelsReady, unspentPoints } from '../game/sim';
+import { hero, levelsReady, litCount, stoneById, unspentPoints } from '../game/sim';
 import type { Character, RunResult, Save } from '../game/types';
 import { PIECES, POINT_IDS } from '../game/types';
 import { POSTHOG, clickTarget, currentPlace, flushUsage, leaveUsage, notePlace, noteUsage, setUsageOn, startUsage, usageLogText } from '../usage';
@@ -141,7 +141,23 @@ export function buildData(c: Character): UsageData {
   const perks = Object.entries(c.perks ?? {}).filter(([, n]) => n > 0);
   out.perk_ranks = perks.reduce((sum, [, n]) => sum + n, 0);
   out.perks = perks.map(([id, n]) => `${id}:${n}`).sort().join(',');
+  // The Pentagram: the lines lit and each place's stone, as kind and tier.
+  if (c.penta) {
+    const p = c.penta;
+    out.penta_lit = litCount(p);
+    out.penta = p.board.map((id) => {
+      const s = stoneById(p, id);
+      return s ? `${s.kind}${s.tier}` : '-';
+    }).join(',');
+  }
   return out;
+}
+
+/** The Pentagram: a stone set, taken out, grafted, recut, transmuted, or dust ground (`what`). */
+export function notePenta(what: string, data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const c = hero(game);
+  noteUsage('pentagram', { what, dust: c.penta?.dust ?? 0, ...data, ...progress(), ...buildData(c) });
 }
 
 /**

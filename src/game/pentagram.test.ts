@@ -1,0 +1,247 @@
+// The Pentagram (docs/specs/blood-moon.md, B16): the board the win gives, how shards light lines, what the stones
+// give in stats and in a fight, stones found in the blood towers, dust and what it buys, and mending a saved board.
+import { describe, expect, it } from 'vitest';
+import { LINES, PLACES, POUCH_CAP, PRISM, SET_ONE_ORDER, SET_TWO_ORDER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
+import {
+  burnAt,
+  chooseClass,
+  dropStone,
+  enterTower,
+  beginClimb,
+  fits,
+  givePenta,
+  graft,
+  grindJunk,
+  grindOf,
+  hero,
+  heroStats,
+  litCount,
+  newGame,
+  newPenta,
+  noteReached,
+  pouchOf,
+  recut,
+  recutCost,
+  repairPenta,
+  setJunk,
+  setProblem,
+  setStone,
+  settle,
+  stonePowers,
+  stoneValue,
+  takeOut,
+  transmute,
+  undoGrind,
+  statsAt,
+  step,
+} from './sim';
+import { roomCleared } from './run';
+import { enemyHits, heroDeals, tickBleed } from './combat';
+import type { Game, Penta, Stone } from './types';
+
+function climber(won: boolean): Game {
+  const g = newGame(7);
+  chooseClass(g, 'knight');
+  for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
+  if (won) noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+  return g;
+}
+
+/** A board whose every shard is one colour: every line lights. */
+function allLit(p: Penta) {
+  for (const id of p.board) p.stones.find((s) => s.id === id)!.shards = [0, 0, 0, 0];
+  p.rev++;
+}
+
+describe('the Pentagram', () => {
+  it('comes with the win, the same board for the same save, and not before', () => {
+    expect(hero(climber(false)).penta).toBeUndefined();
+    const a = hero(climber(true)).penta!;
+    const b = hero(climber(true)).penta!;
+    expect(a).toBeDefined();
+    expect(a).toEqual(b);
+    expect(a.board.every((id) => id !== null)).toBe(true);
+    a.board.forEach((id, place) => {
+      const s = a.stones.find((x) => x.id === id)!;
+      expect(s.tier).toBe(1);
+      expect(fits(place, s.kind)).toBe(true);
+    });
+    // A save from after the win that has none is given one when read.
+    const g = climber(true);
+    delete hero(g).penta;
+    givePenta(hero(g), g.save.seed);
+    expect(hero(g).penta).toEqual(a);
+  });
+
+  it('has twenty lines, four at every place', () => {
+    expect(LINES.length).toBe(20);
+    const count = PLACES.map((_, p) => LINES.filter(([a, b]) => a === p || b === p).length);
+    expect(count.every((n) => n === 4)).toBe(true);
+    expect(new Set(LINES.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`)).size).toBe(20);
+  });
+
+  it('lights a line where the shards that meet on it match, and a prismatic shard matches any', () => {
+    const p = newPenta(3);
+    allLit(p);
+    expect(litCount(p)).toBe(20);
+    expect(burnAt(p, 0)).toBeCloseTo(STONE_BASE + 4 * STONE_LINE);
+    // Every colour different at one place: its four lines go dark (its neighbours cannot match all of them).
+    const hour = p.stones.find((s) => s.id === p.board[0])!;
+    hour.shards = [1, 2, 3, 4];
+    p.rev++;
+    expect(litCount(p)).toBe(16);
+    hour.shards = [PRISM, PRISM, PRISM, PRISM];
+    p.rev++;
+    expect(litCount(p)).toBe(20);
+  });
+
+  it('turns shards to light the most it can', () => {
+    const p = newPenta(3);
+    allLit(p);
+    // One shard of a crossing goes to another colour: it turns it to face a dark line, and only one line goes out.
+    const s = p.stones.find((x) => x.id === p.board[5])!;
+    s.shards = [3, 0, 0, 0];
+    p.rev++;
+    expect(litCount(p)).toBe(19);
+    expect(settle(p).lit.filter((x) => !x).length).toBe(1);
+  });
+
+  it('gives its small stones as shares of the stats, and its large stones their powers', () => {
+    const g = climber(true);
+    const c = hero(g);
+    const p = c.penta!;
+    allLit(p);
+    const plain = { ...c, penta: undefined };
+    const powers = stonePowers(c);
+    expect(powers.hour).toBeCloseTo(stoneValue('hour', 1, 1));
+    expect(powers.grave).toBeGreaterThan(0);
+    const smalls = p.board.slice(5).map((id) => p.stones.find((s) => s.id === id)!);
+    const healthShare = smalls.filter((s) => s.kind === 'heart').reduce((t, s) => t + stoneValue(s.kind, s.tier, 1), 0);
+    expect(powers.health).toBeCloseTo(healthShare);
+    const crit = smalls.filter((s) => s.kind === 'keen').reduce((t, s) => t + stoneValue(s.kind, s.tier, 1), 0);
+    expect(heroStats(c).crit).toBeCloseTo(Math.min(heroStats(plain).crit + crit, 100), 0);
+    if (healthShare > 0) expect(heroStats(c).maxHp).toBeGreaterThan(heroStats(plain).maxHp);
+    // Taking a stone out changes the stats at once (the kept answer follows the board).
+    const before = heroStats(c);
+    for (let place = 5; place < 10; place++) takeOut(p, place);
+    expect(heroStats(c)).not.toBe(before);
+    expect(stonePowers(c).health).toBe(0);
+  });
+
+  it('only sets a stone where it fits: a point takes its own large stone, a crossing any small one', () => {
+    const p = newPenta(5);
+    const hour = p.stones.find((s) => s.kind === 'hour')!;
+    const small = p.stones.find((s) => !STONES[s.kind].big)!;
+    expect(setProblem(p, 1, hour.id)).toMatch(/Pyrestone/);
+    expect(setProblem(p, 5, hour.id)).toMatch(/crossing/);
+    expect(setProblem(p, 0, small.id)).toMatch(/Hourstone/);
+    takeOut(p, 0);
+    expect(pouchOf(p)).toContain(hour);
+    expect(setStone(p, 0, hour.id)).toBe(true);
+    expect(pouchOf(p)).not.toContain(hour);
+  });
+
+  it('drops stones of the tower tier in the blood towers only, and a boss always does', () => {
+    const g = climber(true);
+    const c = hero(g);
+    enterTower(g, SET_ONE_ORDER[0]);
+    beginClimb(g);
+    expect(dropStone(g, g.run!, false, true)).toBeNull();
+    for (const id of SET_TWO_ORDER.slice(0, 2)) c.towers[id].cleared = true;
+    expect(enterTower(g, SET_TWO_ORDER[2])).toBe(true);
+    beginClimb(g);
+    const s = dropStone(g, g.run!, false, true)!;
+    expect(s.tier).toBe(3);
+    expect(pouchOf(c.penta!)).toContain(s);
+    // A full pouch grinds what is found.
+    while (pouchOf(c.penta!).length < POUCH_CAP) c.penta!.stones.push({ ...s, id: c.penta!.next++ });
+    const dust = c.penta!.dust;
+    expect(dropStone(g, g.run!, false, true)).toBeNull();
+    expect(c.penta!.dust).toBe(dust + grindOf(3));
+  });
+
+  it('grinds the junk box to dust and can undo it, and dust recuts, grafts and transmutes', () => {
+    const p = newPenta(9);
+    const loose: Stone[] = [2, 2, 3].map((tier) => ({ id: p.next++, kind: 'heart', tier, shards: [0, 1, 2, 3] }));
+    p.stones.push(...loose);
+    setJunk(p, loose[0].id, true);
+    setJunk(p, loose[1].id, true);
+    expect(grindJunk(p)).toBe(2 * grindOf(2));
+    expect(p.dust).toBe(2 * grindOf(2));
+    expect(undoGrind(p)).toBe(true);
+    expect(p.dust).toBe(0);
+    expect(pouchOf(p).length).toBe(3);
+    grindJunk(p); // nothing marked now
+    p.dust = 100;
+    const s = loose[2];
+    expect(recut(p, s.id, 0)).toBe(true);
+    expect(p.dust).toBe(100 - recutCost(s));
+    const was = s.kind;
+    transmute(p, s.id);
+    expect(s.kind).not.toBe(was);
+    expect(STONES[s.kind].big).toBe(false);
+    // A graft puts a better stone in a place and keeps the colours that sat there.
+    const place = 5;
+    const old = p.stones.find((x) => x.id === p.board[place])!;
+    const colours = [...old.shards];
+    s.kind = old.kind;
+    expect(graft(p, place, s.id)).toBe(true);
+    expect(p.board[place]).toBe(s.id);
+    expect(s.shards).toEqual(colours);
+    expect(p.stones).not.toContain(old);
+  });
+
+  it('bleeds out what the Bloodstone owes, forgives it when the room is won, and reaps the nearly dead', () => {
+    const g = climber(true);
+    const c = hero(g);
+    c.towers[SET_TWO_ORDER[0]].cleared = false;
+    enterTower(g, SET_TWO_ORDER[0]);
+    beginClimb(g);
+    let run = g.run!;
+    // Step until a fight starts.
+    for (let i = 0; i < 4000 && !run.enemy; i++) step(g, 0.05);
+    run = g.run!;
+    const e = run.enemy!;
+    expect(e).toBeTruthy();
+    // The Bloodstone at its cap: most of a blow is owed, not taken at once.
+    const blood = c.penta!.stones.find((s) => s.kind === 'blood')!;
+    blood.tier = 5;
+    allLit(c.penta!);
+    run.hp = 1e6;
+    const hp = run.hp;
+    enemyHits(g, run, statsAt(g));
+    const owed = (run.bleed ?? []).reduce((t, b) => t + b.dps * b.time, 0);
+    expect(owed).toBeGreaterThan(0);
+    expect(owed / (owed + hp - run.hp)).toBeCloseTo(stonePowers(c).blood, 1);
+    tickBleed(g, run, statsAt(g), 1);
+    expect(run.bleed!.reduce((t, b) => t + b.dps * b.time, 0)).toBeCloseTo(owed * 0.75, 0);
+    roomCleared(g, run, false);
+    expect(run.bleed).toBeUndefined();
+    // The Gravestone cuts down an enemy left under its line.
+    const grave = stonePowers(c).grave;
+    e.boss = false;
+    e.final = false;
+    e.armor = 0;
+    e.hp = e.maxHp * grave + 0.5;
+    run.enemy = e;
+    heroDeals(g, run, statsAt(g), 1e-9, null);
+    expect(run.enemy === null || e.hp <= 0).toBe(true);
+  });
+
+  it('mends a saved board: unknown stones go and the board keeps only stones that fit', () => {
+    const g = climber(true);
+    const c = hero(g);
+    const p = c.penta!;
+    p.stones.push({ id: 999, kind: 'nonsense' as never, tier: 1, shards: [0, 0, 0, 0] });
+    p.board[0] = p.board[5]; // a small stone on a point, and twice on the board
+    p.dust = -4;
+    repairPenta(c);
+    expect(p.stones.some((s) => s.id === 999)).toBe(false);
+    expect(p.board[0]).toBeNull();
+    expect(p.dust).toBe(0);
+    expect(p.next).toBeGreaterThan(Math.max(...p.stones.map((s) => s.id)));
+    c.penta = 'broken' as never;
+    repairPenta(c);
+    expect(c.penta).toBeUndefined();
+  });
+});

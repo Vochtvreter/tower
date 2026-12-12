@@ -9,6 +9,7 @@ import type { Character, HeroStats, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
 import { gearTotals } from './gear';
+import { stonePowers } from './pentagram';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -63,6 +64,7 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   for (const stat of STAT_IDS) out.push(c.points[stat]);
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
+  out.push(c.penta?.rev ?? 0);
   return out;
 }
 
@@ -72,10 +74,10 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   let i = 3;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
-  if (kept.length !== i + lines.length + PIECES.length) return false;
+  if (kept.length !== i + lines.length + PIECES.length + 1) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
   for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
-  return true;
+  return kept[i] === (c.penta?.rev ?? 0);
 }
 
 /** The climber's stats worked out from scratch (`heroStats` keeps them). */
@@ -89,7 +91,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
   let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');
   let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
-  const crit = BASE_CRIT + gear.stats.crit;
+  const crit = BASE_CRIT + gear.stats.crit + stonePowers(c).crit;
   const regen = gear.stats.regen;
   const { fx } = gear;
   // The Weighing: the heaviest stat counts more and the lightest less, gear and all.
@@ -118,6 +120,12 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   armor = curved('armor', armor, cls.base.armor);
   power = curved('power', power, cls.base.power);
   speed = curved('speed', speed, cls.base.speed);
+  // The Pentagram's small stones: a share of each stat on top of the rest, and crit in points.
+  const stones = stonePowers(c);
+  health *= 1 + stones.health;
+  armor *= 1 + stones.armor;
+  power *= 1 + stones.power;
+  speed *= 1 + stones.speed;
   fx.haste = Math.min(HASTE_CAP, fx.haste);
   speed = Math.round(speed * 100) / 100;
   return {
