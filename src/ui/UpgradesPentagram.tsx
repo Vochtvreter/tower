@@ -392,6 +392,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
 function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; place: number }) {
   const held = pouchOf(p);
   const spare = spareStones(p).length;
+  const lit = litCount(p);
   const ups = stepUps(p).length;
   const upCost = stepUpCost(p);
   const keep = held.filter((s) => !s.junk).sort((a, b) => (STONES[a.kind].big === STONES[b.kind].big ? 0 : STONES[a.kind].big ? -1 : 1) || a.kind.localeCompare(b.kind) || b.tier - a.tier);
@@ -421,7 +422,7 @@ function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; plac
           {junk.length > 0 && ` · junk ${junk.length}`}
         </span>
         {spare > 0 && (
-          <button type="button" class="upg-btn small" data-track="penta-junk-spare" onClick={pentaJunkSpare} {...tipProps('Junk the spare', `Sends to the junk box the ${spare === 1 ? 'stone' : `${spare} stones`} that would be no step up anywhere they fit (a stone of the same or a higher tier is set in every such place). Nothing is ground until Grind all.`)}>
+          <button type="button" class="upg-btn small" data-track="penta-junk-spare" onClick={pentaJunkSpare} {...tipProps('Junk the spare', `Sends to the junk box the ${spare === 1 ? 'stone' : `${spare} stones`} that would be no step up anywhere they fit (a stone of the same or a higher tier is set in every such place). By tier: colours are not weighed, and a Set of a same-tier stone can still light a line${lit < LINES.length ? ' (a stone with a prismatic shard is kept while a line is dark)' : ''}. Nothing is ground until Grind all.`)}>
             Junk the spare · {spare}
           </button>
         )}

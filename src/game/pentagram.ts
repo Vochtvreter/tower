@@ -911,9 +911,15 @@ export function isStepUp(p: Penta, s: Stone): boolean {
   return p.board.some((id, place) => fits(place, s.kind) && (stoneById(p, id)?.tier ?? 0) < s.tier);
 }
 
-/** The stones in the pouch, out of the junk box, that are no step up anywhere they fit: what "junk the spare" sends there. */
+/**
+ * The stones in the pouch, out of the junk box, that are no step up anywhere they fit: what "junk the spare" sends
+ * there. While a line is dark a stone with a prismatic shard is kept out of it: it matches every colour, so it is the
+ * likeliest to light a line by a Set (weighing every stone's Set exactly is too slow for a page: playtest Blood Moon
+ * round 2).
+ */
 export function spareStones(p: Penta): Stone[] {
-  return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s));
+  const dark = litCount(p) < LINES.length;
+  return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s) && !(dark && s.shards.includes(PRISM)));
 }
 
 /**

@@ -328,6 +328,21 @@ describe('the Pentagram', () => {
     expect(p.board[5]).toBe(a);
   });
 
+  it('keeps a stone with a prismatic shard out of the spare while a line is dark', () => {
+    const p = newPenta(9);
+    allLit(p);
+    const plain: Stone = { id: p.next++, kind: 'heart', tier: 1, shards: [0, 1, 2, 3] };
+    const prism: Stone = { id: p.next++, kind: 'heart', tier: 1, shards: [0, PRISM, 2, 3] };
+    p.stones.push(plain, prism);
+    p.rev++;
+    expect(spareStones(p)).toEqual(expect.arrayContaining([plain, prism]));
+    p.stones.find((x) => x.id === p.board[0])!.shards = [1, 2, 3, 4];
+    p.rev++;
+    expect(litCount(p)).toBeLessThan(20);
+    expect(spareStones(p)).toContain(plain);
+    expect(spareStones(p)).not.toContain(prism);
+  });
+
   it('aims a small stone at its own kind, never sideways while its kind is set', () => {
     const p = newPenta(9);
     const kinds = ['keen', 'iron', 'heart', 'keen', 'quick'] as const;
