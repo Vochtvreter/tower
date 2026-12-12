@@ -72,7 +72,10 @@ import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
-  run.log.push(minor ? { id: run.seq++, text, tone, minor } : { id: run.seq++, text, tone });
+  const line: LogLine = { id: run.seq++, text, tone, at: run.time };
+  if (minor) line.minor = true;
+  if (run.enemy?.uid !== undefined) line.foe = run.enemy.uid;
+  run.log.push(line);
   if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
 }
 

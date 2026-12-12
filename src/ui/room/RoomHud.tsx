@@ -6,7 +6,7 @@
 
 import { useRef } from 'preact/hooks';
 import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../../game/data';
-import type { Run } from '../../game/types';
+import type { LogLine, Run } from '../../game/types';
 import { hero, huntOpen, isAttempt } from '../../game/sim';
 import { game, setCamera, tipProps, useFrame } from '../../store';
 import { Bar, SkillTile, compact } from '../common';
@@ -16,6 +16,17 @@ import { Sprite } from '../Sprite';
 /** The feed keeps the moments worth a glance; blows and ordinary kills are in the scene and the tallies. */
 export function highlightsOf(run: Run) {
   return run.log.filter((line) => line.tone !== 'plain' && !line.minor).slice(-3);
+}
+
+/** Game seconds after which a moment in the feed is past, and dimmed. */
+const FEED_FRESH_S = 8;
+/**
+ * A line of the feed that is no longer what is happening: said more than FEED_FRESH_S ago, or about an enemy that has
+ * since gone (Blood Moon round 2, Ada: a Red Rite line outlived its priest).
+ */
+export function pastLine(run: Run, line: LogLine): boolean {
+  if (line.at === undefined) return false;
+  return run.time - line.at > FEED_FRESH_S || (line.foe !== undefined && line.foe !== run.enemy?.uid);
 }
 
 export function Feed({ run }: { run: Run }) {
@@ -59,7 +70,7 @@ export function Feed({ run }: { run: Run }) {
       )}
       {/* With no moment worth a glance yet, the last plain lines, dimmed: no standing caption (ux T15). */}
       {(highlights.length > 0 ? highlights : run.log.filter((line) => !line.minor).slice(-2)).map((line) => (
-        <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length ? '' : 'feed-quiet'}`}>
+        <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length && !pastLine(run, line) ? '' : 'feed-quiet'}`}>
           {line.text}
         </div>
       ))}

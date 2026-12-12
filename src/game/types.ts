@@ -359,6 +359,9 @@ export interface LogLine {
   tone: 'plain' | 'good' | 'bad' | 'gold';
   /** A routine line (an ordinary kill) that only repeats what the scene and the tallies already show. */
   minor?: boolean;
+  /** Run time (seconds) it was said, and the number of the enemy in front then (`Enemy.uid`): the feed dims what is past. */
+  at?: number;
+  foe?: number;
 }
 
 export interface LastHit {
