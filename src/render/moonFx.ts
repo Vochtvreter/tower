@@ -21,7 +21,13 @@ export interface MoonFxParams {
   feet: number;
   /** A charged blow (Anchor Throw, Stare) landing, rather than the move starting. */
   landed: boolean;
+  /** The move's name, written over the monster when it stands behind the one in front (the front one's floats as a word). */
+  name?: string;
 }
+
+/** The sigil's moonlight and how long it is held: pale on the red walls, long enough to be seen (Blood Moon round 2, R2: "mostly log lines"). */
+const SIGIL = '#ffe1e5';
+const SIGIL_S = 1.2;
 
 /** How each monster's move shows, beyond the sigil every move raises. */
 type Style = 'call' | 'mend' | 'throw' | 'stone' | 'knit' | 'burst' | 'fall' | 'charge';
@@ -75,9 +81,11 @@ export function moonMoveFx(p: MoonFxParams): FxNode {
   if (style !== 'fall' && !p.landed) {
     // the sigil: a crescent rising over its head, and a diamond ring breaking out round it
     kids.push(
-      at(mx, my - p.size * 0.1, [{ box: [-28, -28, 56, 56], paint: { sprite: 'crescent' }, glow: [RED, 6], clip: fx(0.8, 'ease-out', [[0, { o: 0, y: 20, s: 0.5 }], [0.25, { o: 0.9, y: 0, s: 1.1 }], [0.7, { o: 0.9, y: -16, s: 1 }], [1, { o: 0, y: -30, s: 1 }]]) }]),
-      at(mx, my, [{ box: [-ring / 2, -ring / 2, ring, ring], paint: { ring: 5, color: RED }, clip: fx(0.55, 'ease-out', [[0, { o: 0, rot: 45, s: 0.4 }], [0.2, { o: 0.8 }], [1, { o: 0, rot: 45, s: 1.15 }]]) }]),
+      at(mx, my - p.size * 0.1, [{ box: [-28, -28, 56, 56], paint: { sprite: 'crescentPale' }, glow: [RED, 6], clip: fx(SIGIL_S, 'ease-out', [[0, { o: 0, y: 20, s: 0.5 }], [0.18, { o: 1, y: 0, s: 1.1 }], [0.8, { o: 1, y: -16, s: 1 }], [1, { o: 0, y: -30, s: 1 }]]) }]),
+      at(mx, my, [{ box: [-ring / 2, -ring / 2, ring, ring], paint: { ring: 5, color: SIGIL }, glow: [RED, 4], clip: fx(0.7, 'ease-out', [[0, { o: 0, rot: 45, s: 0.4 }], [0.2, { o: 0.9 }], [1, { o: 0, rot: 45, s: 1.15 }]]) }]),
     );
+    if (p.name)
+      kids.push(at(mx, my - p.size * 0.1 - 44, [{ box: [0, 0, 0, 0], paint: { text: p.name, font: '700 18px Silkscreen, ui-monospace, monospace', color: SIGIL, shadow: [2, 2, '#5a0c1c'], align: 0.5, halo: 'rgba(7, 6, 13, .55)' }, clip: fx(SIGIL_S, 'ease-out', [[0, { o: 0, y: 10 }], [0.15, { o: 1, y: 0 }], [0.8, { o: 1, y: -12 }], [1, { o: 0, y: -18 }]]) }]));
   }
   switch (style) {
     case 'call':

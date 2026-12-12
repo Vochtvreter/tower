@@ -6,7 +6,7 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, moonTiers, uses } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
-import { TOWERS } from '../game/data';
+import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -236,7 +236,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       const slot = foes.findIndex((x) => x.uid !== undefined && x.uid === by.uid);
       const who = slot >= 0 ? foes[slot] : run.dying ? { type: by.type, elite: run.dying.elite, boss: run.dying.boss } : (run.enemy ?? { type: by.type });
       const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0));
-      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed }), now, speed));
+      // one behind the one in front has its move named over it: the front one's floats as a word (floats.ts)
+      const name = slot > 0 && !by.landed ? (MOON_MOVES as Partial<Record<string, { name: string }>>)[by.type]?.name : undefined;
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name }), now, speed));
     }
   }
   if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', floatPlace(run));
