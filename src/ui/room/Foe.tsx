@@ -89,9 +89,17 @@ export function FoeSpot({ uid }: { uid?: number }) {
           <>
             <div class="row-between plate-text shadowed">
               <span>{e.name}</span>
-              <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+              {foes.length === 1 && <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>}
             </div>
-            <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+            {/* In a pack the health figure stands in the bar, so the name has the whole row (Blood Moon round 2, Ada: "CHAINED M…"). */}
+            {foes.length > 1 ? (
+              <div class="plate-hp">
+                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+                <span class="plate-text">{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+              </div>
+            ) : (
+              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+            )}
           </>
         )}
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}

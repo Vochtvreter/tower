@@ -885,6 +885,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
 .hero-wrap > .shadow { bottom: -12px; height: 9px; }
+/* The knight's raised sword reaches over his head, and the canvas draws over the plate: his plate stands higher
+   (Blood Moon round 2, Carl: the blade over his health number). */
+.hero-wrap.knight > .plate { bottom: calc(100% + 30px); }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
@@ -893,9 +896,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    which may run wider than its plate. In a pack each plate's name gives way before its number, and a member's status
    wraps. */
 .enemy-wrap.behind { z-index: 1; }
-.enemy-wrap.raised > .plate { margin-bottom: 30px; }
-.enemy-wrap.in-pack > .plate > .row-between { gap: 6px; }
+.enemy-wrap.raised > .plate { margin-bottom: 34px; }
 .enemy-wrap.in-pack > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* In a pack the health figure stands at the bar's right, inside it, and the name has the row (Blood Moon round 2, Ada). */
+.plate-hp { position: relative; }
+.plate-hp > .plate-text { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 9px; line-height: 1; color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
 .enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
@@ -1057,6 +1062,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .tower-view::before { content: ''; position: absolute; left: 0; top: 250px; width: 150px; height: 8px; background: #c2bedb; opacity: .1; pointer-events: none; box-shadow: 34px -8px 0 0 #c2bedb, 420px 90px 0 0 #c2bedb, 470px 82px 0 0 #c2bedb; animation: drift 300s linear -110s infinite; }
 .vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(7, 6, 13, .5) 100%); }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
+/* once fallen, the enemy's plate means nothing and the banner stands over it (Blood Moon round 2, Max) */
+.tolls.dead .enemy-wrap > .plate { visibility: hidden; }
 .banner-text.fallen { top: 124px; left: 50%; right: auto; transform: translateX(-50%); padding: 12px 22px 14px; background: rgba(11, 10, 20, .78); color: var(--soft); font-size: 30px; text-shadow: 3px 3px 0 var(--ink); white-space: nowrap; animation: none; }
 /* in a boss's hall the boss's plate stands where the banner would: the banner goes under it */
 .type-boss .banner-text.fallen { top: 214px; }
