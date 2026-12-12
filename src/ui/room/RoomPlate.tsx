@@ -28,13 +28,20 @@ function statusOf(run: Run, defeated: number): string {
   if (cleared) return 'Room cleared';
   // The boss between the climber and the tower's first clear is named (round 4 ux T6).
   if (firstBossFight(run)) return `${run.enemy!.name} · for the first clear`;
-  // A pack is named as one: its members fight at once (blood-moon.md, B9).
+  // A pack is named as one: its members fight at once (blood-moon.md, B9). The pips count the whole room, so the
+  // rest still to come are counted too (Blood Moon round 1, Pia: "A pack of 2" beside four pips).
   const pack = run.pack?.length ?? 0;
-  if (pack > 0) return `A pack of ${pack + 1}`;
+  if (pack > 0) {
+    const more = lineupOf(run).length - pack - 1;
+    return `A pack of ${pack + 1}${more > 0 ? ` · ${more} more` : ''}`;
+  }
   // While the last one still falls, the count is still its own: the next has not come in (round 4, Sam).
   if (run.roomTotal > 0) return `Enemy ${Math.min(defeated + (run.dying ? 0 : 1), run.roomTotal) || 1} of ${run.roomTotal}`;
   return '';
 }
+
+/** What a pack is, said once in a tip on its name: who is fought and what reaches the rest (blood-moon.md, B9). */
+const PACK_TIP = 'They fight at once: you strike the one in front, and the ones behind strike on their own timers and step up when it falls. Cleave, Ember Glyph’s ring, Meteor Verse, Storm Canto and Wildfire reach the ones behind.';
 
 export function RoomPlate({ run }: { run: Run }) {
   const tower = TOWERS[run.towerId];
@@ -71,7 +78,13 @@ export function RoomPlate({ run }: { run: Run }) {
               </div>
             );
           })}
-        <span class="soft">{statusOf(run, defeated)}</span>
+        {(run.pack?.length ?? 0) > 0 ? (
+          <span class="soft" tabIndex={0} {...tipProps('A pack', PACK_TIP)}>
+            {statusOf(run, defeated)}
+          </span>
+        ) : (
+          <span class="soft">{statusOf(run, defeated)}</span>
+        )}
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -283,7 +283,7 @@ function Ask({ title, text }: { title: string; text: string }) {
 /** Held upright, how far down the answer starts: the scene shows as a band across the top. */
 const PORTRAIT_BAND = 150;
 
-function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
+function SceneCanvas({ classId, deep, moon }: { classId: ClassId; deep: boolean; moon: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);
   useEffect(() => {
@@ -294,8 +294,8 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d')!;
     const t0 = performance.now();
-    return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current));
-  }, [classId]);
+    return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current, moon));
+  }, [classId, moon]);
   const { width, height, portrait } = ui.layout;
   // Wide, the scene covers the screen in whole steps; held upright, it is a band across the top (PORTRAIT_BAND).
   const s = portrait ? width / ART_W : Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
@@ -442,7 +442,7 @@ export function MeditationScreen() {
   const vars = css({ '--acc': look.accent, '--acc-soft': look.soft, '--acc-hi': look.hi, '--acc-lo': look.lo });
   return (
     <div class="meditation" style={vars} role="dialog" aria-label={`${c.name} meditates`}>
-      <SceneCanvas classId={c.classId} deep={running || done || failed || !!k || !!plan} />
+      <SceneCanvas classId={c.classId} moon={bloodMoon(game)} deep={running || done || failed || !!k || !!plan} />
       {(u.screen === 'config' || (u.screen === 'kept' && !k)) && <Start />}
       {running && <Vision m={m!} p={shown} />}
       {plan && <Weighing p={plan} />}
