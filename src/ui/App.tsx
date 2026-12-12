@@ -3,7 +3,7 @@
  * meditation over it) and lays the settings window and notices on top.
  */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
 import { installMoonScenery } from './scenery/install';
 import { game, ui, useGame } from '../store';
@@ -21,15 +21,53 @@ import { computeLayout } from './stage';
 import type { Layout } from './stage';
 import { TowerSelect } from './TowerSelect';
 
+/**
+ * The window's size in CSS pixels. `clientWidth` / `clientHeight` of the
+ * page's root are the layout viewport, which a pinch or a double tap's zoom
+ * does not shrink (`innerWidth` does, on iOS, and handed the game a phone's
+ * half width as its whole window).
+ */
+function windowSize(): { w: number; h: number } {
+  const root = document.documentElement;
+  return { w: root.clientWidth || window.innerWidth, h: root.clientHeight || window.innerHeight };
+}
+
+/**
+ * Turning a phone or tablet sends `resize` before the browser has its new
+ * size (iOS Safari reports the old one, or one with the bars half drawn), so
+ * the size is read again a few times after any change, until it settles.
+ */
+const SETTLE_MS = [60, 200, 450, 900];
+
 function useLayout(): Layout {
-  const measure = () => computeLayout(window.innerWidth, window.innerHeight);
-  const [layout, setLayout] = useState(measure);
+  const [size, setSize] = useState(windowSize);
   useEffect(() => {
-    const onResize = () => setLayout(measure());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    let timers: number[] = [];
+    const read = () => {
+      const next = windowSize();
+      setSize((was) => (was.w === next.w && was.h === next.h ? was : next));
+    };
+    const onChange = () => {
+      read();
+      for (const t of timers) clearTimeout(t);
+      timers = SETTLE_MS.map((ms) => window.setTimeout(read, ms));
+    };
+    const vv = window.visualViewport;
+    window.addEventListener('resize', onChange);
+    window.addEventListener('orientationchange', onChange);
+    window.addEventListener('pageshow', onChange);
+    vv?.addEventListener('resize', onChange);
+    screen.orientation?.addEventListener?.('change', onChange);
+    return () => {
+      for (const t of timers) clearTimeout(t);
+      window.removeEventListener('resize', onChange);
+      window.removeEventListener('orientationchange', onChange);
+      window.removeEventListener('pageshow', onChange);
+      vv?.removeEventListener('resize', onChange);
+      screen.orientation?.removeEventListener?.('change', onChange);
+    };
   }, []);
-  return layout;
+  return useMemo(() => computeLayout(size.w, size.h), [size]);
 }
 
 export function App() {
@@ -44,7 +82,7 @@ export function App() {
   return (
     // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
     <div class="fit" onScroll={unscroll} style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
+      <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${layout.side ? 'side' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}

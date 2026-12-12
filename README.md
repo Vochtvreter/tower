@@ -453,5 +453,14 @@ first, then the climber and the chart) scrolls under the room. The Upgrades
 window has its pages as tabs along the top, each page one column, with
 buttons a thumb can press (44 CSS pixels and more). Meditation shows its
 scene as a band over the goals and the answer, and the Towers screen is a
-list. A phone on its side and a tablet keep the wide layout, where on a touch
-screen the small buttons have a slightly bigger hit area.
+list. A tablet held upright gets the same column, wider rather than with
+bigger type (a design pixel is at most 1.5 CSS pixels there). A phone on its
+side (a window under 500 CSS pixels tall) gets the same parts side by side
+(`side`): the stage on the left at the column's width and the panel scrolling
+on its right, and the Upgrades window keeps its pages down the left. A tablet
+on its side keeps the wide layout, where on a touch screen the small buttons
+have a slightly bigger hit area.
+
+The page never moves under the game: it is pinned, a double tap does not
+zoom, and the window's size is read again a few times after it changes,
+since a phone that is turned reports its old size first.

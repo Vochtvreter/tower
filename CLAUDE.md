@@ -672,10 +672,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Layout: sizes in CSS are design pixels. `src/ui/stage.ts` works out the scale
   and layout for the window (stage and panel size, room and tower zoom); do
   not assume the stage is 900 wide. Check a change at a laptop size and at
-  1920x1080. A phone held upright (`isPortrait`: narrower than
+  1920x1080. A phone or tablet held upright (`isPortrait`: narrower than
   `PORTRAIT_MAX_W` and taller than wide) gets the portrait layout
   (`layout.portrait`, `.portrait` on the viewport): one column `PORTRAIT_W`
-  (440) design pixels wide scaled to the phone's width, the stage
+  (440) design pixels wide scaled to the phone's width (a tablet's column
+  is wider, its scale capped at `PORTRAIT_MAX_SCALE`), the stage
   `PORTRAIT_STAGE_H` tall with the room at `PORTRAIT_ROOM_ZOOM` (half size)
   and the panel scrolling under it. Its styles are all under `.portrait` in
   the stylesheet's last section, so the wide layouts never see them; a new
@@ -683,8 +684,19 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   thumb presses at least 54 design pixels, 44 CSS pixels on a 360 wide
   phone, text at least 12 design pixels). Code that places things by the
   layout's size (tips, meditation's answer and scene) asks
-  `ui.layout.portrait`. Check a change on a phone held upright too
-  (Playwright's `devices['iPhone 13']`, and 360x780).
+  `ui.layout.portrait`. A phone on its side (`isSideways`: under
+  `SIDE_MAX_H` tall) is the portrait layout too with `layout.side`
+  (`.portrait.side`, the last section of the stylesheet): `SIDE_H` design
+  pixels tall, the stage at the column's width beside the panel, which
+  scrolls, and the Upgrades window's pages down the left; a portrait rule
+  that does not suit it is undone there. The window's size is the root's
+  `clientWidth`/`clientHeight` (a zoom does not shrink them), read again a
+  few times after any change (`SETTLE_MS` in `App.tsx`: a turned phone
+  reports its old size first), and the page is pinned so it never slides
+  under the game. Check a change on a phone held upright too
+  (Playwright's `devices['iPhone 13']`, and 360x780), on its side
+  (`devices['iPhone 13 landscape']`) and on a tablet upright
+  (`devices['iPad (gen 7)']`).
 - The room scene is 840x440. The climber and its effects, and the enemies'
   attack effects, are authored 1.5x larger (144px climber, floor at 150 from
   the bottom of a 900x744 space) and drawn scaled by 2/3 (the canvas does
