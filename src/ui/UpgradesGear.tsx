@@ -33,12 +33,12 @@ function lineFigure(c: Character, line: LineDef, rank: number): { value: string;
 }
 
 /** What a line whose stat stands at its cap says (T3: "+146.5% crit" read as owned while the panel showed 75%). */
-function capWords(c: Character, line: LineDef): { note: string; tip: string } | null {
+function capWords(c: Character, line: LineDef): { note: string; tip: string; rank: string } | null {
   const cap = lineCap(c, line);
   if (!cap) return null;
   const at = cap.what === 'crit' ? `${cap.cap}%` : pct(cap.cap);
-  const what = cap.what === 'crit' ? 'Crit chance' : 'Cooldowns';
-  return { note: `at the ${at} cap`, tip: `${what} stop at ${at} in all, and yours are there: this rank adds nothing now.` };
+  const stop = cap.what === 'crit' ? `Crit chance stops at ${at} in all, and yours is there` : `Cooldowns stop at ${at} in all, and yours are there`;
+  return { note: `at the ${at} cap`, tip: `${stop}: more ranks of this line add nothing now.`, rank: `${stop}: this rank adds nothing now.` };
 }
 
 /** A material's icon at a size, in its tint (dark when not found yet). */
@@ -245,7 +245,7 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   // rank is as big as the ranks it passes, so say so (playtest Blood Moon round 1: rank 39, then 50, at +59%).
   const next = nextRank(c, line.id);
   const cap = capWords(c, line);
-  const skip = (cap ? ` ${cap.tip}` : '') + (next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '');
+  const skip = (cap ? ` ${cap.rank}` : '') + (next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '');
   return (
     <>
       {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
@@ -508,7 +508,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   )}{' '}
                   <span class="dim fs18">{now.label}</span>
                   {statCap && (
-                    <span class="dim fs17" {...tipProps('At the cap', statCap.tip)}>
+                    <span class="dim fs17 upg-capnote" {...tipProps('At the cap', statCap.tip)}>
                       {' '}
                       · {statCap.note}
                     </span>
