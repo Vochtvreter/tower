@@ -252,6 +252,13 @@ describe('gear', () => {
     for (const mat of Object.keys(MAT_NAME)) expect(droppersOf(mat).length, mat).toBeGreaterThan(0);
   });
 
+  it('draws no two materials of a tower alike (Blood Moon round 1: Eclipse Stone and Black Disc)', () => {
+    for (const id of TOWER_ORDER) {
+      const looks = [...new Set(MAT_KINDS.map((kind) => TOWER_MATS[id][kind]))].map((mat) => `${MAT_ART[mat].icon} ${MAT_ART[mat].filter ?? ''}`);
+      expect(new Set(looks).size, id).toBe(looks.length);
+    }
+  });
+
   it('draws every material, in a shape that exists', () => {
     for (const mat of Object.keys(MAT_NAME)) {
       expect(MAT_ART[mat], mat).toBeDefined();
