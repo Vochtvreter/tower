@@ -399,7 +399,10 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 <button type="button" class="upg-btn off" disabled {...tipProps('Level cap', `Level ${c.level} is the highest in these towers.`)}>
                   Level up
                 </button>
-                <span class="dim fs16">The highest level in these towers.</span>
+                <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+                  ×2
+                </span>
+                <span class="dim fs16 upg-lvlnote">The highest level in these towers.</span>
               </div>
             </>
           ) : (
@@ -423,13 +426,19 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 >
                   Level up
                 </button>
+                {/* The ×N slot stays when there is nothing to buy in bulk, so the row keeps its shape under the pointer. */}
+                {ready <= 1 && (
+                  <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+                    ×2
+                  </span>
+                )}
                 {ready > 1 && (
                   <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.${levelsLeave(c, ready)}`)}>
                     ×{ready}
                   </button>
                 )}
                 <PathMark up={{ kind: 'level' }} />
-                <span class="dim fs16">
+                <span class="dim fs16 upg-lvlnote">
                   Level {c.level + 1} gives {growthWords(c.classId, c.level)} and 1 point.
                 </span>
               </div>

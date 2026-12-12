@@ -402,6 +402,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-char { display: grid; grid-template-columns: 600px minmax(0, 1fr); gap: 16px; }
 .upg-char > .upg-card:first-child { gap: 9px; }
 .upg .row.upg-level { gap: 12px; align-items: baseline; }
+/* Two lines held for what the next level gives, so the rows under it stay put as levels are bought, the cap included (playtest Blood Moon round 3, Carl). */
+.upg-lvlnote { min-height: 2lh; }
 .upg-big { font-size: 40px; line-height: 1; }
 .upg-rule { padding-top: 10px; border-top: 1px solid #262248; }
 .upg-well.upg-stat { flex-direction: row; align-items: center; gap: 10px; padding: 8px 11px; }
