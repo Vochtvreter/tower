@@ -4,6 +4,9 @@
  */
 
 import type { ClassId } from '../game/types';
+import dhBase from '../ui/meditation/dh-base.png';
+import dhScarf from '../ui/meditation/dh-scarf.png';
+import dhUpper from '../ui/meditation/dh-upper.png';
 import knBase from '../ui/meditation/kn-base.png';
 import knPlume from '../ui/meditation/kn-plume.png';
 import knUpper from '../ui/meditation/kn-upper.png';
@@ -52,10 +55,11 @@ interface Figure {
 const FIGURES: Record<ClassId, Figure> = {
   knight: { base: knBase, upper: knUpper, sway: knPlume, swaySeconds: 2.8, x: 114, y: 76, w: 128, h: 116, glow: '255,184,74' },
   spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
+  hunter: { base: dhBase, upper: dhUpper, sway: dhScarf, swaySeconds: 3, x: 114, y: 60, w: 128, h: 132, glow: '255,233,168' },
 };
 
 /** Where the climber's head is in the art, for the motes of a meditation under way. */
-export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 } };
+export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, hunter: { x: 177, y: 72 } };
 
 /** Candles on the terrace: the left of each flame, and its top. */
 const FLAMES: [number, number, number][] = [

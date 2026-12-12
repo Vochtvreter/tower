@@ -4,12 +4,13 @@
  * applying a whole build. Each returns what stopped it, if anything.
  */
 
-import { POINTS_PER_LEVEL, xpToNext, trainCost } from './data';
-import type { Build, ClassId, Game, PointId } from './types';
+import { CLASSES, FINAL_BOSS, POINTS_PER_LEVEL, SUMMIT, xpToNext, trainCost } from './data';
+import type { Build, ClassId, Game, PointId, Save } from './types';
 import { POINT_IDS } from './types';
 import { learnProblem, rankOf, skillRankProblem, tidySkills, trainProblem } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
 import { pushLog, statsAt } from './run';
+import { clearedBy } from './save';
 
 /**
  * Buy the next level with banked experience: the class's growth in every
@@ -39,6 +40,18 @@ function clampHp(g: Game) {
   if (!g.run) return;
   const max = statsAt(g).maxHp;
   g.run.hp = g.run.phase === 'gate' ? max : Math.min(g.run.hp, max);
+}
+
+/**
+ * Why a class cannot be played yet, or null. The Demon Hunter joins once any
+ * climber has beaten the final boss (the account record, `clearedBy`), which
+ * is when the Blood Moon rises; he then starts at the first tower like any
+ * climber (nothing is reset or carried over: progress is each climber's own).
+ * The bot and tests may still `chooseClass` any class.
+ */
+export function classProblem(save: Save, classId: ClassId): string | null {
+  if (CLASSES[classId].joins === 'moon' && clearedBy(save, SUMMIT.id).length === 0) return `Joins when the Blood Moon rises: beat ${FINAL_BOSS.name} with any climber.`;
+  return null;
 }
 
 export function chooseClass(g: Game, classId: ClassId) {

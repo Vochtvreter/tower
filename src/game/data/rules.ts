@@ -18,7 +18,7 @@ export type TowerRule = 'stacking' | 'mending' | 'weighing' | 'echoes';
 
 export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
   stacking: { name: 'Stacking venom', text: 'Poison stacks: up to 3 bites at once, each running its own course. A parried bite leaves no poison, nor does one that is dodged, blocked or warded.' },
-  mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph, burning or wounded by Rend.' },
+  mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph or a Hallowed Bolt, burning or wounded by Rend.' },
   weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. A tie for most tips nothing, and an even split is left as it is.' },
   echoes: { name: 'Echoes', text: 'Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (Cleave, Storm Canto) and skills that never fire do not.' },
 };
@@ -27,11 +27,16 @@ export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
  * A rule's words for a class: the mending and the echoes name the climber's own skills, never the other class's
  * (R2 ux T10: the Needle named Storm Canto to a Knight). With no class, the words for every class.
  */
+/** What holds the sea's mending off, in each class's own skills. */
+const MENDING_STOPS: Record<ClassId, string> = { knight: 'wounded by Rend', spellwright: 'seared by Ember Glyph or burning', hunter: 'seared by a Hallowed Bolt' };
+/** Each class's skill that comes with hits, which the Needle does not echo. */
+const WITH_HITS: Record<ClassId, string> = { knight: 'Cleave', spellwright: 'Storm Canto', hunter: 'Hallowed Bolt' };
+
 export function ruleText(rule: TowerRule, classId?: ClassId): string {
   if (rule === 'mending' && classId)
-    return `Enemies regain 5% of their health every second, unless ${classId === 'knight' ? 'wounded by Rend' : 'seared by Ember Glyph or burning'}.`;
+    return `Enemies regain 5% of their health every second, unless ${MENDING_STOPS[classId]}.`;
   if (rule === 'echoes' && classId)
-    return `Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (${classId === 'knight' ? 'Cleave' : 'Storm Canto'}) and skills that never fire do not.`;
+    return `Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (${WITH_HITS[classId]}) and skills that never fire do not.`;
   return TOWER_RULES[rule].text;
 }
 

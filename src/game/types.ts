@@ -5,7 +5,7 @@
 
 import type { AlteredMoveId, CooldownSkillId, NthSkillId, PactId, StoneKind } from './data';
 
-export type ClassId = 'knight' | 'spellwright';
+export type ClassId = 'knight' | 'spellwright' | 'hunter';
 /** The four fighting stats: points, growth and gear all add to them. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
 /** Stats that only take points and do not fight: wisdom (more experience) and luck (more gold and drops). See docs/wisdom-luck.md. */
@@ -259,7 +259,7 @@ export interface Enemy {
   open: number;
   /** Seconds left frozen by Glacial Tomb. The stun does the holding; this only says how it looks. */
   frozen: number;
-  /** Seconds left seared by Ember Glyph, which holds off the Beacon's mending. */
+  /** Seconds left seared by Ember Glyph or a Hallowed Bolt, which holds off the Beacon's mending. */
   sear?: number;
   /** Health mended and not yet shown, so the floating number comes once a second. */
   mended?: number;
@@ -460,6 +460,8 @@ export interface Run {
   /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
   cleave?: number;
   cds: Record<string, number>;
+  /** Seconds the climber still stands on Hallowed Ground. Missing elsewhere. */
+  hallowed?: number;
   /** Seconds Quickened Ink still hurries the other spells. Missing in older saves. */
   quick?: number;
   bulwark: boolean;

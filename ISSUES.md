@@ -35,6 +35,20 @@ Needle 1.7), the Spellwright 35.6. Both systems give power the towers were
 not sized for; the bot binds Covenant or Noon as soon as it can and
 recuts dark lines with all its dust. Retune with the moon moves in.
 
+The Demon Hunter, seed 1, after easing his holy bonus (every blood monster
+is unholy): 12.8 / 7.3 / 2.2 / 2.5 / 9.7 = 34.5 hours, the same shape
+(docs/specs/demon-hunter.md). With the pacts too: 7.0 / 6.5 / 4.1 / 2.4 /
+4.4 = 24.4 hours (the Knight 30.5, the Spellwright 35.6). Tune his `skillnum.hallowedHoly`,
+`titheHoly`, `hallowedReach` and `band.hunter.size.5`-`9` with the towers.
+
+## The Demon Hunter's Hanging Ziggurat has an hour of nothing new
+
+`npm run balance` (12 seeds): on a typical seed nothing new happens for 65
+game minutes at a stretch there (worst 108; line 60), and the boss farm
+after the clear takes 73 minutes. His Ziggurat is 487 minutes against the
+Knight's 566, so it is a gap, not a slow tower: his speed carries him while
+his ranks wait on the Ziggurat's materials.
+
 ## Navigation is unintuitive in places (UI audit)
 
 `docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each

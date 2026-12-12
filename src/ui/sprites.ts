@@ -51,6 +51,11 @@ export const ART: Record<string, Art> = {
   mat_hide: { size: 12, plain: true, layers: [['#1b1832', 'M1 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM3 2h5v1h-5zM9 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM4 8h4v1h-4zM9 8h1v1h-1zM1 9h2v1h-2zM8 9h2v1h-2z'], ['#a8743a', 'M2 2h1v1h-1zM8 2h1v1h-1zM3 3h2v1h-2zM6 3h2v1h-2zM3 4h1v1h-1zM5 4h2v1h-2zM8 4h1v1h-1zM2 5h3v1h-3zM6 5h3v1h-3zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM3 7h2v1h-2zM6 7h2v1h-2zM3 8h1v1h-1zM8 8h1v1h-1z'], ['#6b4a2a', 'M5 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM5 7h1v1h-1z']] },
   mat_pearl: { size: 12, plain: true, layers: [['#1b1832', 'M4 2h4v1h-4zM3 3h1v1h-1zM8 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM8 8h2v1h-2zM4 9h4v1h-4z'], ['#ffffff', 'M4 3h1v1h-1zM3 4h1v1h-1z'], ['#b8fff0', 'M5 3h2v1h-2zM4 4h3v1h-3zM3 5h3v1h-3zM3 6h2v1h-2z'], ['#3fe0c5', 'M7 3h1v1h-1zM7 4h1v1h-1zM6 5h2v1h-2zM5 6h3v1h-3zM3 7h4v1h-4zM4 8h1v1h-1z'], ['#2c6a72', 'M8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM7 7h2v1h-2zM5 8h3v1h-3z']] },
 
+  /* ---- the Demon Hunter's gear ---- */
+  crossbow: { size: 12, layers: [['#8a5a3c', 'M1 6h9v1h-9zM1 7h2v2h-2z'], ['#dbe4f0', 'M9 1h1v4h-1zM9 7h1v4h-1zM10 2h1v2h-1zM10 8h1v2h-1z'], ['#fff3d6', 'M8 1h1v1h-1zM7 2h1v4h-1zM7 7h1v3h-1zM8 10h1v1h-1z'], ['#ffc94a', 'M10 6h2v1h-2z']] },
+  cross: { size: 12, layers: [['#ffc94a', 'M5 1h2v10h-2zM2 3h8v2h-8z'], ['#ffe9a8', 'M5 1h1v10h-1zM2 3h8v1h-8z'], ['#fff3d6', 'M5 3h2v2h-2z']] },
+  coat: { size: 12, layers: [['#5a4a7a', 'M3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM0 3h12v2h-12zM2 5h8v6h-8z'], ['#d8434a', 'M4 2h4v2h-4z'], ['#a8743a', 'M2 6h8v1h-8z'], ['#2f2b52', 'M5 7h2v4h-2z']] },
+
   /* ---- small map icons (8 grid) ---- */
   fang: { size: 8, layers: [['#9ff7e6', 'M1 0h2v4h-2zM5 0h2v4h-2zM1 4h1v2h-1zM6 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1z'], ['#3fe0c5', 'M2 4h1v2h-1zM5 4h1v2h-1z']] },
   logo: { size: 8, layers: [['#ffb84a', 'M1 0h1v1h-1zM3 0h2v1h-2zM6 0h1v1h-1zM1 1h6v2h-6zM2 3h4v5h-4z'], ['#1d1a33', 'M3 6h2v2h-2z']] },
@@ -112,6 +117,17 @@ export const ART: Record<string, Art> = {
   moss: { size: 12, layers: [['#4f8a3c', 'M3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM0 3h12v2h-12zM3 5h6v4h-6zM2 9h8v2h-8z'], ['#8be05c', 'M5 2h2v9h-2z'], ['#c9f7a8', 'M1 3h1v1h-1zM10 3h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1z']] },
 
   /* skills */
+  /* ---- the Demon Hunter's skills ---- */
+  hallowed: { size: 12, layers: [['#ffe9a8', 'M2 9h1v1h-1zM3 8h1v1h-1zM4 7h1v1h-1zM5 6h1v1h-1zM6 5h1v1h-1zM7 4h1v1h-1z'], ['#ffc94a', 'M8 1h3v1h-3zM10 2h1v2h-1zM8 2h2v2h-2z'], ['#fff3d6', 'M1 10h1v1h-1zM0 11h1v1h-1zM2 1h1v3h-1zM1 2h3v1h-3z']] },
+  lastrites: { size: 12, layers: [['#ffc94a', 'M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1z'], ['#eef3fa', 'M3 3h6v1h-6zM2 4h8v3h-8zM3 7h6v1h-6zM4 8h4v2h-4z'], ['#211d3d', 'M3 5h2v2h-2zM7 5h2v2h-2zM5 9h1v1h-1z']] },
+  pin: { size: 12, layers: [['#8a5a3c', 'M0 10h12v2h-12z'], ['#dbe4f0', 'M5 2h2v5h-2z'], ['#ffc94a', 'M4 7h4v1h-4zM5 8h2v2h-2z'], ['#e5484d', 'M4 0h1v2h-1zM7 0h1v2h-1z']] },
+  flash: { size: 12, flat: true, layers: [['#ffe9a8', BURST_RAYS], ['#ffffff', 'M5 2h2v8h-2zM3 4h6v2h-6z']] },
+  ground: { size: 12, layers: [['#ffc94a', 'M1 8h10v1h-10zM0 9h1v2h-1zM11 9h1v2h-1zM1 11h10v1h-10z'], ['#ffe9a8', 'M5 1h2v7h-2zM3 3h6v2h-6z']] },
+  tumble: { size: 12, layers: [['#8be05c', 'M4 1h4v1h-4zM2 2h2v1h-2zM8 2h2v1h-2zM1 3h1v2h-1zM1 7h1v2h-1zM2 9h2v1h-2zM4 10h4v1h-4zM8 9h2v1h-2z'], ['#c9f7a8', 'M9 5h3v1h-3zM10 6h1v1h-1zM10 3h1v2h-1z']] },
+  volley: { size: 12, layers: [['#dbe4f0', 'M1 2h7v1h-7zM1 6h7v1h-7zM1 10h7v1h-7z'], ['#ffc94a', 'M8 1h2v3h-2zM8 5h2v3h-2zM8 9h2v3h-2zM10 2h1v1h-1zM10 6h1v1h-1zM10 10h1v1h-1z'], ['#e5484d', 'M0 1h1v1h-1zM0 3h1v1h-1zM0 5h1v1h-1zM0 7h1v1h-1zM0 9h1v1h-1zM0 11h1v1h-1z']] },
+  heartseeker: { size: 12, layers: [['#e5484d', HEART], ['#ffb3ba', 'M2 3h2v1h-2z'], ['#dbe4f0', 'M0 11h1v1h-1zM1 10h1v1h-1zM2 9h1v1h-1zM3 8h1v1h-1zM8 3h1v1h-1zM9 2h1v1h-1zM10 1h1v1h-1z'], ['#ffc94a', 'M10 0h2v1h-2zM11 1h1v1h-1z']] },
+  beads: { size: 12, layers: [['#8be05c', 'M5 0h2v1h-2zM2 1h1v1h-1zM9 1h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1z'], ['#ffc94a', 'M5 5h2v7h-2zM3 7h6v1h-6z']] },
+  tithe: { size: 12, layers: [['#e5484d', 'M5 1h2v2h-2zM4 3h4v2h-4zM3 5h6v4h-6zM4 9h4v1h-4z'], ['#ffb3ba', 'M4 5h1v2h-1z'], ['#8be05c', 'M8 9h3v1h-3zM9 8h1v3h-1z']] },
   cleave: { size: 12, layers: [['#ffe9a8', SLASH]] },
   bash: { size: 12, layers: [['#6c9bf0', 'M1 1h10v1h-10z'], ['#3b6fd6', SHIELD], ['#ffe9a8', 'M0 0h1v1h-1zM11 0h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM5 4h2v2h-2z']] },
   ironwill: { size: 12, layers: [['#8fa3c4', HEART], ['#dbe4f0', 'M2 3h2v1h-2z'], ['#4f5d80', 'M5 4h2v3h-2zM4 5h4v1h-4z']] },
@@ -140,6 +156,12 @@ export const ART: Record<string, Art> = {
   quicken: { size: 12, layers: [['#ffc94a', 'M1 0h10v1h-10zM1 10h10v1h-10z'], ['#3fe0c5', 'M3 2h6v1h-6zM4 3h4v1h-4zM5 4h2v1h-2zM5 5h2v1h-2zM5 7h2v1h-2zM4 8h4v1h-4zM3 9h6v1h-6z'], ['#d98a2b', 'M2 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM10 2h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM10 9h1v1h-1z']] },
   lifebind: { size: 12, layers: [['#e5484d', 'M2 2h2v1h-2zM8 2h2v1h-2zM1 3h4v1h-4zM7 3h4v1h-4zM1 4h1v1h-1zM3 4h8v1h-8zM1 5h1v1h-1zM3 5h8v1h-8zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z'], ['#ffb3ba', 'M2 4h1v1h-1zM2 5h1v1h-1z'], ['#3fe0c5', 'M1 1h4v1h-4zM7 1h4v1h-4zM0 2h1v1h-1zM5 2h2v1h-2zM11 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM5 10h2v1h-2z']] },
   /* ---- battle effects (flat; `currentColor` ones are tinted from CSS) ---- */
+  /** The Demon Hunter's crossbow bolt, flying to the right. */
+  quarrel: { size: 12, flat: true, layers: [['#8a5a3c', 'M1 5h8v2h-8z'], ['#e5484d', 'M0 4h2v1h-2zM0 7h2v1h-2z'], ['#dbe4f0', 'M9 4h1v4h-1zM10 5h2v2h-2z']] },
+  /** The Holy Cross's light, for his effects. */
+  holy: { size: 12, flat: true, layers: [['#ffe9a8', 'M5 0h2v12h-2zM1 3h10v2h-10z'], ['#ffffff', 'M5 3h2v2h-2z']] },
+  /** One of his prayer beads. */
+  bead: { size: 8, flat: true, layers: [['#8be05c', 'M2 1h4v1h-4zM1 2h6v4h-6zM2 6h4v1h-4z'], ['#c9f7a8', 'M2 2h2v2h-2z']] },
   slash: { size: 12, flat: true, layers: [['#ffe9a8', SLASH], ['#ffffff', 'M4 4h1v2h-1zM3 6h1v2h-1z']] },
   gash: { size: 12, flat: true, layers: [['#e5484d', SLASH], ['#ffb3ba', 'M4 4h1v2h-1zM3 6h1v2h-1z']] },
   burst: { size: 12, flat: true, layers: [['#9ff7e6', BURST_RAYS], ['#ffffff', BURST_CORE]] },

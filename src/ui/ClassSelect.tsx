@@ -5,6 +5,7 @@ import { CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps } from '../store';
+import { classProblem } from '../game/sim';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './Sprite';
 import { fmt } from './common';
@@ -54,8 +55,9 @@ function ClassCard({ classId }: { classId: ClassId }) {
   const started = char.level > 1;
   const own = ownProgress(char);
   const show = useShowcase(classId);
+  const locked = classProblem(game.save, classId);
   return (
-    <section class="class-card" style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
+    <section class={`class-card${locked ? ' locked' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
         <HeroFigure classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
@@ -100,9 +102,15 @@ function ClassCard({ classId }: { classId: ClassId }) {
           </div>
         </div>
       </div>
-      <button type="button" class="btn big" style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
-        {started ? `Continue as ${cls.name} · level ${char.level}` : `Climb as ${cls.name}`}
-      </button>
+      {locked ? (
+        <button type="button" class="btn big locked-btn" aria-disabled="true" data-track={`locked ${classId}`} {...tipProps(`${cls.name}`, locked)}>
+          Joins under the Blood Moon
+        </button>
+      ) : (
+        <button type="button" class="btn big" style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
+          {started ? `Continue as ${cls.name} · level ${char.level}` : `Climb as ${cls.name}`}
+        </button>
+      )}
     </section>
   );
 }

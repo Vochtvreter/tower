@@ -6,7 +6,7 @@
  */
 
 import { AWAY_GRACE_MINUTES, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -70,6 +70,7 @@ export function go(screen: Screen) {
 }
 
 export function pickClass(classId: ClassId) {
+  if (classProblem(game.save, classId)) return;
   act(() => {
     if (game.save.classId !== classId || !game.run) {
       leaveClimb();

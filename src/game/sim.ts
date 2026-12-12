@@ -5,7 +5,7 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD } from './data';
+import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD, SEAR_TIME } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -13,7 +13,7 @@ import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison } from './combat';
+import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -28,7 +28,7 @@ export { rand } from './random';
 export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, wardTop } from './run';
 export { seaMends } from './combat';
-export { levelUp, chooseClass, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
+export { levelUp, chooseClass, classProblem, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */
@@ -81,12 +81,27 @@ function stepFight(g: Game, run: Run, dt: number) {
         label = 'Cleave';
       }
     }
+    // Hallowed Bolt: every so many shots is blessed, and bites deeper on the moon-touched and the tainted.
+    if (!label && uses(c, 'hallowed') && run.hits % SKILLS.hallowed.nth! === 0) {
+      const e = run.enemy;
+      // Last Rites: a blessed bolt finishes an enemy near its end (a boss takes it harder instead).
+      if (uses(c, 'lastrites') && !e.boss && !e.final && e.hp < e.maxHp * n.ritesBelow) {
+        pushAct(run, 'hallowed');
+        lastRites(g, run);
+        continue;
+      }
+      mult = ranked(stats.ranks, 'hallowed') * (unholy(e) ? 1 + n.hallowedHoly : 1) * (uses(c, 'lastrites') && (e.boss || e.final) && e.hp < e.maxHp * n.ritesBelow ? n.ritesBoss : 1);
+      label = 'Hallowed Bolt';
+      // Holy fire sears: the Beacon's mending holds off a while, as after an Ember Glyph (not the final boss's Tide).
+      if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);
+    }
     // Rend: the wide swing is a cut that leaves the wound open.
     const rends = !!label && uses(c, 'rend');
     const struck = run.enemy;
-    pushAct(run, rends ? 'rend' : label ? 'cleave' : 'attack');
-    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front).
-    if (label) sweep(g, run, stats, mult * n.cleaveReach);
+    const blessed = label === 'Hallowed Bolt';
+    pushAct(run, rends ? 'rend' : blessed ? 'hallowed' : label ? 'cleave' : 'attack');
+    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front); a Hallowed Bolt pierces it.
+    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach));
     heroDeals(g, run, stats, mult, label);
     if (rends) openWound(run, struck, n.rendTime);
     if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
