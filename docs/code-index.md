@@ -619,7 +619,7 @@ Tools run from the command line.
 - **blood.ts** (49 lines): The Blood Moon's towers measured, for scripts/blood.cjs: the balance bot clears the first five towers, hunts until the final boss falls (`autohunt`), and then climbs the five blood towers (`autoplay`), and this reports each blood tower's game hours, level, gold and how far it got, against the targets in docs/specs/blood-moon.md (B4: each set about 1.5x as long as the one before).
   - Exports: `atTheWin`, `bloodReport`
 - **calendar.cjs** (143 lines): Plays the five towers on a real calendar, for kinds of player: how many days each tower takes someone who is at the game all day, who checks in a few times a day with the tab left open, or who plays one sitting a day.
-- **calendar.ts** (260 lines): The towers on a real calendar (docs/specs/pacing.md), loaded by scripts/calendar.cjs.
+- **calendar.ts** (269 lines): The towers on a real calendar (docs/specs/pacing.md), loaded by scripts/calendar.cjs.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).

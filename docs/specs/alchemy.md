@@ -90,8 +90,8 @@ sold a whole set's levels at its door.
 - **A14 (should).** A stone's power grows faster than its tier
   (`STONE_TIER_POWER`), so each tier found is worth finding.
 - **A15 (must).** `scripts/calendar.cjs` reports the biggest return: the most
-  of a set, in towers, that one absence and the session after it moved the
-  climber on. Small is the target.
+  of a set, in towers, that one absence and the first 20 minutes back moved
+  the climber on. Small is the target.
 
 ## Open questions
 
@@ -99,6 +99,9 @@ sold a whole set's levels at its door.
   reagents, stronger)? Recommendation: not now. The owner asked for the first
   set's materials and the warp back for them, and one recipe each keeps the
   page small.
+- Meditation does not weigh potions yet (it weighs what is bought for good).
+  A potion is a choice of the moment, and the page says what each gives.
+  Worth adding as a row if players ask which to drink.
 - The Demon Hunter still starts with nothing (Blood Moon open call 6): progress
   per climber is the owner's rule. The alchemist does not change it.
 
@@ -106,4 +109,9 @@ sold a whole set's levels at its door.
 
 - 2026-12-12: crit and haste overflow, keep-or-drop rerolls, the alchemist
   (simulation, absence, bot, page, usage), back in time, `MOON_XP_STEP`,
-  `STONE_TIER_POWER`, the calendar's biggest return. Measuring set two next.
+  `STONE_TIER_POWER`, the calendar's biggest return.
+- 2026-12-12: measured. `scripts/blood.cjs` from the win (game hours to clear
+  set two, target 52.5): Knight 47.5 to 48.3, Spellwright 48.7 to 49.0,
+  Hunter 32.4 to 27.9 (`MOON_XP_STEP` 3, `STONE_TIER_POWER` 1.2, bot brewing).
+  Set one's balance report is unchanged. The calendar's biggest return in
+  set two: 0.92 to 1.33 towers before, 0.75 to 1.25 after (ISSUES.md).

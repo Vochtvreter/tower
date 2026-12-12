@@ -90,12 +90,16 @@ export interface CalendarResult {
   gameHours: number;
   warps: number;
   /**
-   * The skip (the owner's unification pass): the most of the set, in towers, that one absence and the session that
-   * followed it moved the climber on (floors reached as a share of each tower's floors, a clear counting as the
-   * tower's top). Small is good: a return brings a step, not a stretch of the game passed by.
+   * The skip (the owner's unification pass): the most of the set, in towers, that one absence and the first
+   * `RETURN_MINUTES` back (what was bought on return, played out) moved the climber on (floors reached as a share of
+   * each tower's floors, a clear counting as the tower's top). Small is good: a return brings a step, not a stretch
+   * of the game passed by.
    */
   jump: number;
 }
+
+/** How long back at the game a return is measured for (`jump`): long enough to buy and climb on what came in. */
+const RETURN_MINUTES = 20;
 
 export interface CalendarOptions {
   /** A tuning set laid over the game's dials for this journey. */
@@ -151,7 +155,13 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   // How far into the set the climber stands, in towers: whole towers cleared, and the share of the one it climbs.
   const place = () => index + (progress().cleared ? 1 : Math.max(0, progress().best - 1) / TOWERS[order[index]].floors.length);
   let leftAt: number | null = null;
+  let backAt = 0;
   let jump = 0;
+  const landed = () => {
+    if (leftAt === null) return;
+    jump = Math.max(jump, place() - leftAt);
+    leftAt = null;
+  };
   const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > tierBase + index);
 
   const leg = (): TowerLeg => {
@@ -221,6 +231,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       if (closed) lastSeen = now;
       closed = false;
       const present = span.mode === 'active';
+      if (present) backAt = active;
       while (now < end) {
         if (g.run!.phase === 'gate') {
           if (present && !atGate()) {
@@ -234,6 +245,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
           climbs++;
         }
         if (present) lastSeen = now;
+        if (present && active - backAt >= RETURN_MINUTES * 60) landed();
         g.away = present ? undefined : Math.max(1, now - lastSeen);
         step(g, dt);
         const real = dt / g.save.speed;
@@ -247,10 +259,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
         if (floorAt[best] === undefined) floorAt[best] = towerSeconds;
         if (progress().cleared && clearedAt === Infinity) clearedAt = towerSeconds;
       }
-      if (present && leftAt !== null) {
-        jump = Math.max(jump, place() - leftAt);
-        leftAt = null;
-      }
+      if (present) landed();
       if (done) break;
       if (present) lastSeen = now;
     }

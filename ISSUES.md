@@ -6,27 +6,44 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Set two: the classes are far apart, and it is short of its target
+## Set two: the classes are far apart
 
-After the round 2 retune (blood-moon.md, "Pacing"; `node scripts/blood.cjs
---from /tmp/pt/win-<class>.json`, three saves at the win a class), set two
-takes 46.6 game hours on average (2.8 / 4.8 / 7.9 / 12.6 / 18.5; target 3 /
-4.5 / 7.5 / 15 / 22.5 = 52.5), up from 39.4. By class: the Knight 51 to 58,
-the Spellwright 51 to 56, the Demon Hunter 30 to 36. The towers cannot
-close it: the Knight's and the Spellwright's slowest seeds already sit near
-the 60-hour ceiling (more Needle health put the Spellwright's weakest door
-at 68), so the average stays short while the Hunter is a third quicker.
-His lead is everywhere past the Fangs (Beacon 4 to 6.5, Ziggurat 5.5 to
-6.6 against 8 to 18.5 for the others) and no single number of his explains
-it: `skillnum.hallowedHoly` is 15% on every third shot (about 5% of his
-damage). Next: the class gap under the moon (the Hunter's
-`band.hunter.size.*`, Hallowed Bolt's pierce through packs, the Knight's
-kill speed), then the Needle's `hp` again toward 22.5 hours. Not every
-tower is longer than the one before for every class: the Knight's Needle
-(15 to 16 on two seeds) is shorter than his Ziggurat (18.5), the
-Spellwright's second seed too (16.8 against 17.9), the Hunter's Beacon
-shorter than his Fangs on two seeds; luck moves one class's Needle by 10
-hours between seeds.
+After the unification pass (docs/specs/alchemy.md: crit and haste past their
+caps, moon levels at `MOON_XP_STEP` 3 times the curve, stones at
+`STONE_TIER_POWER` 1.2, the bot brewing at the cap; `node scripts/blood.cjs
+--from` the three harness saves at the win, one seed a class), set two takes
+the Knight 48.3 game hours, the Spellwright 49.0 and the Demon Hunter 27.9
+(target 52.5). Levels now arrive through all five blood towers (58, 57 and 54
+at the Blood Needle's top; before, 60 in the Blood Ziggurat). The step alone
+made it 55 / 55 / 33; the stone curve at 1.3 cut that to 40 / 37 / 29, so it
+was set to 1.2. One seed a class moves a tower by hours: judge the next change
+on more. The Hunter stays a third quicker everywhere past the Fangs and no
+single number of his explains it (round 2's notes: `skillnum.hallowedHoly` is
+about 5% of his damage). Next: the class gap under the moon (the Hunter's
+`band.hunter.size.*`, Hallowed Bolt's pierce through packs, the Knight's kill
+speed). Not every tower is longer than the one before: the Knight's Needle
+(8.8) is shorter than his Ziggurat (15.9).
+
+## The alchemist: what is left (docs/specs/alchemy.md)
+
+- Meditation does not weigh brewing or drinking a potion: they are not
+  upgrades (nothing permanent), but a "keep Fury up" row could still help.
+- The bot brews only from what nothing else wants, so set one's pacing does
+  not count potions; a player who keeps one up there climbs faster than the
+  bot, by design (it costs about a third of what the climbs bring).
+- The rift craves the same first-set commons the potions take, once their
+  bands are bought. Both are sinks for the same spare; watch whether players
+  feed one and starve the other.
+- Knowledge's gold price is the bottleneck for the bot at the moon's cap
+  (gold goes to gear far ahead): it spends a quarter of its gold there
+  (`BOT_ALCHEMY_GOLD`). Players held 100 to 500 million gold, so they are not.
+- A return still moves a climber about one tower of set two
+  (`scripts/calendar.cjs --from` the win, casual, evening and sitdown players,
+  20 minutes back): 0.92 to 1.33 before this pass, 0.75 to 1.25 after, and
+  set two still takes a casual player 3 to 5 days. The level step and the
+  potions slowed the climb, not the absence: what a return brings is set by
+  the away window (`AWAY_FULL_HOURS`, `AWAY_TOWER_HOURS`), which players
+  liked most, so cutting it is the owner's call.
 
 ## The Blood Needle's last fight: the Knight's slowest seed sets its size
 
