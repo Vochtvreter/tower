@@ -499,7 +499,7 @@ export interface Run {
   beam?: { share: number; time: number; from: string; fromType: string };
   dying: Dying | null;
   queue: Enemy[];
-  /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared. */
+  /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared or Last Vigil holds. */
   bleed?: { dps: number; time: number }[];
   /** The bound pact's clock (Dirge, Undertow, Judgement, Stillness): seconds since it last struck. */
   pactClock?: number;
