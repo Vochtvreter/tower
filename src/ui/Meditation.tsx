@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, shortOf, trophyHome, upgradeName } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -100,7 +100,7 @@ const GOAL_WORDS: { id: Goal; name: string; icon: string; line: (newest: string)
   { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked gives the most.' },
   { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked pays the most.' },
 ];
-/** The final boss as a goal: offered once it shows itself (`finalOpen`). */
+/** The final boss as a goal: offered once it shows itself (`finalOpen`), until this climber has beaten it (`moonRisen`). */
 const bossName = FINAL_BOSS.name.replace(/^The /, 'the ');
 const BOSS_GOAL: (typeof GOAL_WORDS)[number] = { id: 'boss', name: `Face ${bossName}`, icon: 'flame', line: () => 'Take more of its health', text: `The most of ${bossName}'s health an attempt takes. The perks of the Hunt are weighed too, and every wait counts hunts and climbs in the towers, since an attempt pays nothing.` };
 const goalWords = (id: Goal) => (id === 'boss' ? BOSS_GOAL : GOAL_WORDS.find((g) => g.id === id)!);
@@ -252,7 +252,13 @@ function pointsText(ids: PointId[]): string {
 }
 
 /** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
-const aboutTime = (secs: number) => (secs < 50 ? `${Math.ceil(secs / 5) * 5} s` : `${Math.ceil(secs / 60)} min`);
+/** A guess of a meditation's length, rounded up, as a span over a minute: "≈ 6-8 min" (a single figure read as a promise). */
+const aboutTime = (secs: number) => {
+  if (secs < 50) return `${Math.ceil(secs / 5) * 5} s`;
+  const lo = Math.ceil(secs / 60);
+  const hi = Math.ceil((secs * 1.35) / 60);
+  return hi > lo ? `${lo}-${hi} min` : `${lo} min`;
+};
 
 /** Minutes as the list says them. */
 const waitText = (min: number) => (min <= 0 ? 'now' : min < 90 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
@@ -501,7 +507,8 @@ function Start() {
           </button>
         </div>
         <span class="med-label">What for?</span>
-        {[...GOAL_WORDS, ...(finalOpen(game) ? [BOSS_GOAL] : [])].map((g) => (
+        {/* The boss as a goal only until this climber has beaten it: after, it could only answer "Beaten" (playtest Blood Moon round 2). */}
+        {[...GOAL_WORDS, ...(finalOpen(game) && !moonRisen(hero(game)) ? [BOSS_GOAL] : [])].map((g) => (
           <button type="button" key={g.id} class={`med-goal ${u.goal === g.id ? 'last' : ''}`} disabled={!!problem} onClick={() => beginMeditation(g.id)} {...tipProps(g.name, `${g.text} Your climber as they are, with everything weighed: the points, levels, gear, tiers and skills. Free; the next climb waits.`)}>
             <Sprite name={g.icon} size={40} />
             <b>{g.name}</b>
