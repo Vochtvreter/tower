@@ -1191,8 +1191,11 @@ function nodeParts(n: TreeNode): { main: string; sub: string } {
   return nameParts(n.name, n.trains, n.up?.kind === 'level' && n.up.point ? `point → ${pointsText([n.up.point, ...(n.alike ?? [])])}` : undefined);
 }
 
-/** When a step can be had, in words: "now", "in 14 min". */
-const whenText = (min: number) => (min <= 0.5 ? 'now' : `in ${waitText(min)}`);
+/**
+ * When a step can be had, in words: "now", "in 14 min". "Now" only when it can be paid now: half a minute short read
+ * "now" while the List said 1 min (round 5: Nora, 34 XP short).
+ */
+const whenText = (min: number) => (min <= 0 ? 'now' : `in ${waitText(min)}`);
 
 /** The path in one line: steps, time and gain, or where the climber is on it. */
 function pathSummary(on: OnPath | null, plan: TreeResult, goal: Goal): string {
@@ -1494,7 +1497,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
             <div class={`tlabel ${onBest(i) ? 'best' : ''} ${lit(i) ? '' : 'dimmed'}`} style={css({ left: p.x, top: p.y + r + 4, width: colW - 8 })}>
               {first && <span class="letter">{LETTERS[n.branch]}</span>}
               {n.up ? nodeParts(n).main : 'Move points'}
-              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{n.when <= 0.5 ? 'now' : waitText(n.when)}</small>
+              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{waitText(n.when)}</small>
             </div>
           </Fragment>
         );

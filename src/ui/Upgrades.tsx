@@ -30,7 +30,6 @@ import {
   train,
   trainProblem,
   unspentPoints,
-  upgradesReady,
   weighedStats,
   huntOpen,
   levelsReady,
@@ -43,6 +42,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
 import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { figureStyle, looksOf, navIconStyle } from './gearArt';
@@ -194,9 +194,12 @@ function LiveStrip() {
 
 function Body({ u }: { u: UpgradesView }) {
   const c = hero(game);
-  const charReady = (levelProblem(c) ? 0 : 1) + (unspentPoints(c) > 0 ? 1 : 0);
-  const skillReady = (trainProblem(c, hero(game).gold) ? 0 : 1) + (skillPoints(c) > 0 ? 1 : 0);
-  const gearReady = upgradesReady(game);
+  // What the Upgrades button's badge counts, page by page, so the tabs add up to it (round 5: Nora's badge said 12
+  // and the tabs 9 after time away: the tabs counted a level and a point once however many were waiting).
+  const todo = chores();
+  const charReady = choreCount(todo, 'char');
+  const skillReady = choreCount(todo, 'skills');
+  const gearReady = choreCount(todo, 'gear');
   const nav: { id: UpgradesPage; name: string; icon: 'char' | 'skills' | 'gear'; ready: number }[] = [
     { id: 'char', name: 'Character', icon: 'char', ready: charReady },
     { id: 'skills', name: skillsTitle(c.classId), icon: 'skills', ready: skillReady },

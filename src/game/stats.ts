@@ -186,7 +186,8 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
       break;
     case 'secondwind': parts.push(step('secondwind', pct, 'of your health healed')); break;
     case 'ember': parts.push(step('ember', pct, 'power')); break;
-    case 'ward': parts.push(step('ward', pct, 'of your health absorbed'), `every other ward of yours ${pct(skillNumbers().wardRank)} of your health bigger`); break;
+    // The Wards gear counted in, as the Now box counts it (round 5: Nora read 30% there and "now 19%" here).
+    case 'ward': parts.push(step('ward', pct, 'of your health absorbed', (x) => x + stats.fx.wardBoost), `every other ward of yours ${pct(skillNumbers().wardRank)} of your health bigger`); break;
     case 'frost': parts.push(step('frost', pct, 'power')); break;
     case 'storm': parts.push(step('storm', pct, 'power')); break;
     case 'meteor': parts.push(step('meteor', pct, 'power')); break;

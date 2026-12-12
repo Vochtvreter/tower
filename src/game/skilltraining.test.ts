@@ -373,6 +373,12 @@ describe('a rank', () => {
     expect(skillText(wright, 'meteor')).toContain(pct(ranked({}, 'meteor')));
     // A timed skill's next rank names the shorter cooldown too.
     expect(rankGain(wright, 'meteor')).toMatch(/every .+s \(now .+s\)/);
+    // Ward Page's next rank counts the Wards gear in, as its Now text does (round 5: "30%" there, "now 19%" here).
+    const base = heroStats(wright);
+    const geared = { ...base, fx: { ...base.fx, wardBoost: 0.11 } };
+    const nowWard = pct(ranked({}, 'ward') + 0.11);
+    expect(skillText(wright, 'ward', geared)).toContain(nowWard);
+    expect(rankGain(wright, 'ward', geared)).toContain(`(now ${nowWard})`);
     // The alterations are described with their own numbers.
     const n = skillNumbers();
     expect(skillText(knight, 'executioner')).toContain(pct(n.execute));
