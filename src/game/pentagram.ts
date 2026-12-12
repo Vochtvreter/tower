@@ -977,10 +977,9 @@ export function junkSpare(p: Penta): number {
 
 /**
  * The bot sets in each place the highest-tier stone that fits it, grafting when it has the dust (so the colours
- * stay), and grinds the pouch's stones under the lowest tier set once the pouch is half full.
+ * stay), and grinds the pouch's stones under the lowest tier set once the pouch is half full. Which pact it binds is
+ * the bot's own (`pickPact` in bot.ts), weighed with forecasts.
  */
-const BOT_PACTS: PactId[] = ['covenant', 'noon', 'pressure', 'balance', 'undertow', 'judgement', 'dread', 'snare', 'hunger', 'tidebound', 'requiem', 'bloodthorn', 'dirge', 'stillness', 'tithe'];
-
 export function botPenta(p: Penta) {
   for (let place = 0; place < PLACES.length; place++) {
     const now = stoneById(p, p.board[place]);
@@ -1004,9 +1003,6 @@ export function botPenta(p: Penta) {
     const i = Math.max(0, s.shards.indexOf(colour ?? -1));
     if (!recut(p, s.id, i)) break;
   }
-  // Bind the pact it likes best of those offered, when it can pay.
-  const best = BOT_PACTS.find((id) => pactOf(p, id));
-  if (best && p.bound !== best) bind(p, best);
   if (pouchOf(p).length > POUCH_CAP / 2) {
     const low = Math.min(...p.board.map((id) => stoneById(p, id)?.tier ?? 0));
     for (const s of pouchOf(p)) if (s.tier < Math.max(1, low) || s.tier <= low) s.junk = true;

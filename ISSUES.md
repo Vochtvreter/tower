@@ -6,27 +6,25 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Set two: the classes are far apart, the Needle is short of its target, and luck moves it a lot
+## Set two: the classes are far apart, and the stronger bot made it short of its target
 
-After the pacing pass and playtest round 1's ways in (`node scripts/blood.cjs
---seeds 3`, blood-moon.md, "Pacing"), set two takes 47 game hours on average
-(target 52.5) and each tower is longer than the one before (4.0 / 5.4 / 7.7
-/ 10.6 / 19.1), but not for every class alike: the Knight 53 to 59 hours,
-the Spellwright 47 to 62, the Demon Hunter 31 to 33. The Knight's Blood
-Ziggurat is 15 to 19 hours where the others take 4 to 11 (his climbs end
-across floors 8 to 12, in long fights), and the Demon Hunter's Ziggurat
-(about 5) is shorter than his Beacon (about 6). The Blood Needle is 12 to 37
-hours on one seed or another, the Spellwright's the longest (21 to 37): its
-halls are her wall (packs from F3; at the door a blow took 30 to 65% of the
-Hunter's health before `open` and the softer blows, playtest round 1, T7).
-More health in the Needle to bring it back to about 22 hours is steep (13.5
-times left one Knight's Needle at 52 hours, 15 times one uncleared in 60) and
-lengthens her halls first; a boss multiplier (owner's call O8: the last fight
-is now the easiest) may be the better place for the hours. The Pentagram's
-shard search is changing (systems stream), which moves all of this: retune
-after it, on more seeds. Next: the class gap under the moon (the Knight's
-kill speed, the Hunter's holy bonus: `skillnum.hallowedHoly`,
-`band.hunter.size.*`).
+After playtest Blood Moon round 2's balance stream (Last Vigil forgives the
+Bloodstone's debt, the bot skips capped gear lines and weighs pacts by
+forecast, the Spire's and Fangs' health back to 3.3; `node scripts/blood.cjs
+--from /tmp/sys-scratch/win.json`, blood-moon.md "Pacing"), set two takes
+38.8 game hours on average (2.8 / 4.8 / 6.6 / 11.9 / 12.8; target 3 / 4.5 /
+7.5 / 15 / 22.5 = 52.5), down from 46.0: the Needle 17.6 to 12.8 and the
+Beacon 7.7 to 6.6 with the stronger bot. By class: the Knight 44 to 47
+hours, the Spellwright 42 to 47, the Demon Hunter 27 to 28. Not every tower
+is longer than the one before for every class: the Knight's Needle (about
+12) is shorter than his Ziggurat (about 18; his climbs there end across
+floors 8 to 12 in long fights), the Hunter's Beacon (about 4) shorter than
+his Fangs (about 4.5). The Needle's dials were left for the finale stream's
+new Blood Needle boss; luck still moves one class's Needle or Ziggurat by
+5 to 8 hours between seeds. Next, once the boss is in: the Needle's and the
+Ziggurat's hours, and the class gap under the moon (the Knight's kill speed,
+the Hunter's `band.hunter.size.*`; his holy bonus counts every blood monster
+already, `skillnum.hallowedHoly`).
 
 ## Moon moves have no poses of their own in the rigs
 

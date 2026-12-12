@@ -30,7 +30,7 @@ export interface StoneDef {
 export const STONES: Record<StoneKind, StoneDef> = {
   hour: { name: 'Hourstone', big: true, text: "Enemies' fury builds {v} slower", step: 0.06, cap: 0.6, color: '#ffd21f' },
   pyre: { name: 'Pyrestone', big: true, text: 'A falling enemy bursts for {v} of its health onto the other enemies in the room', step: 0.04, cap: 0, color: '#ff7a1a' },
-  blood: { name: 'Bloodstone', big: true, text: "{v} of every blow you take bleeds out over 4 seconds instead; what is still owed when the room is cleared is forgiven", step: 0.08, cap: 0.6, color: '#ff1f3d' },
+  blood: { name: 'Bloodstone', big: true, text: "{v} of every blow you take bleeds out over 4 seconds instead; what is still owed is forgiven when the room is cleared or Last Vigil holds", step: 0.08, cap: 0.6, color: '#ff1f3d' },
   soul: { name: 'Soulstone', big: true, text: 'Every elite or boss slain makes your blows {v} harder and the blows you take as much softer, until the climb ends', step: 0.005, cap: 0, color: '#a43cff' },
   grave: { name: 'Gravestone', big: true, text: 'An enemy under {v} of its health falls; a boss under half that', step: 0.02, cap: 0, color: '#9ab0a0' },
   heart: { name: 'Heart Shard', big: false, text: '{v} health', step: 0.02, cap: 0, color: '#e5484d' },

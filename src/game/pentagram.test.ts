@@ -463,6 +463,43 @@ describe('the Pentagram', () => {
     expect(run.enemy === null || e.hp <= 0).toBe(true);
   });
 
+  it('Last Vigil forgives what the Bloodstone owes, and no bleed fells the climber while its moment holds', () => {
+    const g = climber(true);
+    const c = hero(g);
+    c.towers[SET_TWO_ORDER[0]].cleared = false;
+    c.perks = { ...c.perks, vigil: 1 };
+    enterTower(g, SET_TWO_ORDER[0]);
+    beginClimb(g);
+    let run = g.run!;
+    for (let i = 0; i < 4000 && !run.enemy; i++) step(g, 0.05);
+    run = g.run!;
+    expect(run.enemy).toBeTruthy();
+    c.penta!.stones.find((s) => s.kind === 'blood')!.tier = 5;
+    allLit(c.penta!);
+    run.lastStand = true;
+    // A blow builds a debt, then one that would fell the climber calls the vigil.
+    run.hp = 1e6;
+    enemyHits(g, run, statsAt(g));
+    expect(run.bleed?.length).toBeGreaterThan(0);
+    run.hp = 1;
+    run.enemy!.power *= 1e6;
+    enemyHits(g, run, statsAt(g));
+    expect(run.vigil).toBe(true);
+    expect(run.phase).not.toBe('dead');
+    expect(run.hp).toBe(1);
+    expect(run.bleed).toBeUndefined();
+    // A debt owed after it (or venom) does not take the last health while the moment holds.
+    run.bleed = [{ dps: 1e6, time: 4 }];
+    tickBleed(g, run, statsAt(g), 0.05);
+    expect(run.phase).not.toBe('dead');
+    expect(run.hp).toBe(1);
+    // Once it has passed, the debt fells the climber, and the stone is named.
+    run.safe = 0;
+    tickBleed(g, run, statsAt(g), 0.05);
+    expect(run.phase).toBe('dead');
+    expect(run.lastHit?.enemy).toMatch(/Bloodstone/);
+  });
+
   it('calls a demon when every line is lit and every stone is at its tier, and only then', () => {
     const p = newPenta(4);
     const lit = litCount(p) === 20;

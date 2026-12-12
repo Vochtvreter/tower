@@ -45,7 +45,7 @@ import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { boonOf, hero } from './character';
+import { boonOf, hero, moonRisen } from './character';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
 import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pentagram';
@@ -61,9 +61,13 @@ function guardOf(c: Character, e: Enemy): number {
   return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
 }
 
-/** Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted. */
-export function unholy(e: Enemy): boolean {
-  return !!(e.moon || e.tainted);
+/**
+ * Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted, and, until his own
+ * Blood Moon has risen, the pale towers' elites and bosses too (the owner's call, Blood Moon round 2: before the moon
+ * the bonus hardly ever counted). Never the final boss for that alone: its numbers are its own (F16).
+ */
+export function unholy(c: Pick<Character, 'towers'>, e: Enemy): boolean {
+  return !!(e.moon || e.tainted) || (!e.final && (e.elite || e.boss) && !moonRisen(c));
 }
 
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
@@ -93,7 +97,7 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
-  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(e) ? n.titheHoly : n.tithe))));
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe))));
   if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
   else moonHurt(g, run, e);
   return dmg;
@@ -309,7 +313,9 @@ export function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
 
 /**
  * Last Vigil (the Hunt): once a room, a blow from the tainted that would fell
- * the climber leaves them at 1 health, and no blow lands for a moment.
+ * the climber leaves them at 1 health, and no blow lands for a moment. What the
+ * Bloodstone still owes is forgiven (it is what is left of blows), and while the
+ * moment holds no bleed or venom takes the last health (`holdVigil`).
  */
 function lastVigil(g: Game, run: Run, e: Enemy): boolean {
   const seconds = perkVs(hero(g), e).vigil;
@@ -317,10 +323,21 @@ function lastVigil(g: Game, run: Run, e: Enemy): boolean {
   run.vigil = true;
   run.hp = 1;
   run.safe = seconds;
+  run.bleed = undefined;
   pushFx(run, 'hero', 'ward', 'Last Vigil');
   pushLog(run, `${hero(g).name} holds on. Last Vigil!`, 'good');
   return true;
 }
+
+/** Last Vigil's moment holds: while it runs, a bleed or venom leaves the climber at 1 health. */
+function holdVigil(run: Run): boolean {
+  if ((run.safe ?? 0) <= 0 || run.hp > 0) return false;
+  run.hp = 1;
+  return true;
+}
+
+/** What a climber felled by the Bloodstone's debt fell to: the stone, by name. */
+const BLEED_DEATH = "the Bloodstone's bleeding";
 
 function heroFalls(g: Game, run: Run, killer: string) {
   run.hp = 0;
@@ -686,9 +703,9 @@ export function tickBleed(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
   run.bleed = bleed.filter((b) => b.time > 1e-9);
   run.hp -= hurt;
-  if (run.hp <= 0 && !lastStand(g, run, stats)) {
-    run.lastHit = { enemy: 'bleeding', enemyType: run.enemy?.type ?? '', damage: Math.round(hurt), blocked: 0 };
-    heroFalls(g, run, 'bleeding');
+  if (run.hp <= 0 && !holdVigil(run) && !lastStand(g, run, stats)) {
+    run.lastHit = { enemy: BLEED_DEATH, enemyType: run.enemy?.type ?? '', damage: Math.round(hurt), blocked: 0 };
+    heroFalls(g, run, BLEED_DEATH);
   }
 }
 
@@ -723,7 +740,7 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
     p.dps = p.stacks.reduce((t, x) => t + x.dps, 0);
     p.time = p.stacks.length ? Math.max(...p.stacks.map((x) => x.time)) : 0;
   }
-  if (run.hp <= 0 && !lastStand(g, run, stats)) {
+  if (run.hp <= 0 && !holdVigil(run) && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
     heroFalls(g, run, `${p.from}'s venom`);
   } else if (p.time <= 0) run.poison = null;

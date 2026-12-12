@@ -524,8 +524,13 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // hours, the Hunter 15.5 to 14.1, the Spellwright 27.1 to 26.8, the Knight 12.3 to 14.5). The Spire's way in
   // shortened the towers after it (the Beacon 7.5 to 6.2 hours on average): the Beacon's health is 6, was 5.5.
   // Both together (the exact settle and the ways in): the Ziggurat keeps the settle's 7.8, the rest as above.
-  bloodspire: { hp: 2.6, power: 1.6, xp: 0.6, open: 3 },
-  bloodfangs: { hp: 2.8, power: 2.3, xp: 0.55 },
+  // Blood Moon round 2 (balance T1): Last Vigil now forgives the Bloodstone's debt, which had ended nearly every
+  // Blood Spire climb "bleeding", and the Spire fell from 3.5 to 1.9 hours on average; its health went back from
+  // 2.6 to 3.3 (3.0 hours from the nine saves at the win, the Knight about 4.5, the Hunter about 2). With that, the
+  // bot's pacts weighed by forecast (T4) and capped lines left (T3), the Blood Fangs fell from 5.6 to 3.9 hours and
+  // the Knight's was shorter than his Spire: its health went from 2.8 to 3.3 (4.8 hours from the same saves).
+  bloodspire: { hp: 3.3, power: 1.6, xp: 0.6, open: 3 },
+  bloodfangs: { hp: 3.3, power: 2.3, xp: 0.55 },
   bloodbeacon: { hp: 6, power: 1.8, xp: 0.5 },
   bloodziggurat: { hp: 7.8, power: 0.9, xp: 0.45 },
   bloodneedle: { hp: 12.5, power: 1.05, xp: 0.35, open: 2 },
