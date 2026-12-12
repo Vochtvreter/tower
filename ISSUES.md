@@ -1036,6 +1036,16 @@ touch pixel budget and skipping idle sub-parts, and floats drawn at full
 resolution when `paceShare` halves the canvas (Nico 017b: smeared words).
 Also not yet done: a run on the swiftshader GPU path and on a real GPU.
 
+## Room odds and ends left from Blood Moon round 2 (QA room R10, R13)
+
+- The Pentagram page's right column is about 330px empty under the pouch
+  (Ada 035/036). Left to the systems stream, which is changing that page;
+  the fix is to let the pouch grow there, with no new standing text.
+- At 1280x720 the gate card covers the map's right-hand rooms of the top
+  floors (checked on the Blood Ziggurat: F7-F12's right column), the
+  "To floor N" sign can hang over a sun ornament, and the Towers screen's
+  card titles wrap unevenly (Ada). Cosmetic; not changed.
+
 ## After playtest round 2's balance stream: what moved and what is left
 
 2026-12-11, `npm run balance` (12 seeds) against the report before the
