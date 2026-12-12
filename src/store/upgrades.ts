@@ -10,7 +10,7 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bind, reroll, graft, grindJunk, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { bestPlaceFor, bind, reroll, graft, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -82,6 +82,33 @@ export function closeUpgrades() {
     ui.upgrades = null;
     ui.tip = null;
   });
+}
+
+/**
+ * Escape in the Upgrades window steps back before it closes (QA systems 2.12): an armed button is disarmed first,
+ * then a stone picked in the pouch is put down, and only then does the window close.
+ */
+export function upgradesBack() {
+  const u = ui.upgrades;
+  if (!u) return;
+  if (u.arm) viewUpgrades((v) => (v.arm = null));
+  else if (u.page === 'pentagram' && u.stone != null) viewUpgrades((v) => (v.stone = null));
+  else closeUpgrades();
+}
+
+/**
+ * A button that asks before it acts (as an alteration's Learn does): with `ask`, the first press arms it under
+ * `key` and the second runs it; anything else picked meanwhile disarms it. Without `ask` it runs at once.
+ */
+export function pressTwice(key: string, ask: boolean, run: () => void) {
+  const u = ui.upgrades;
+  if (!u) return;
+  if (ask && u.arm?.id !== key) {
+    viewUpgrades((v) => (v.arm = { id: key, at: Date.now() }));
+    return;
+  }
+  viewUpgrades((v) => (v.arm = null));
+  run();
 }
 
 /** Show the Timewarp page: the rift names its cravings from what the climber can spare now (the gear may have been bought since). */
@@ -163,6 +190,35 @@ export function pentaSet(place: number, id: number) {
     u.place = place;
     u.stone = null;
   });
+}
+
+/** Pick a stone in the pouch (or put it down): its target is where it is best put (`bestPlaceFor`), until a place is tapped. */
+export function pentaPick(id: number) {
+  act(() => {
+    const u = ui.upgrades;
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (!u || !p) return;
+    u.arm = null;
+    if (u.stone === id) u.stone = null;
+    else {
+      u.stone = id;
+      u.place = bestPlaceFor(p, id);
+    }
+  });
+}
+
+/** Tap a place on the board: with a stone picked that fits it, it becomes the stone's target (a tap never sets); else the place is shown. */
+export function pentaTap(place: number, aim: boolean) {
+  viewUpgrades((u) => {
+    u.arm = null;
+    u.place = place;
+    if (!aim) u.stone = null;
+  });
+}
+
+/** Send every stone in the pouch that is no step up anywhere it fits to the junk box. */
+export function pentaJunkSpare() {
+  onPenta('junk-spare', (p) => junkSpare(p), {}, (n) => `${n} to the junk box`);
 }
 
 export function pentaTakeOut(place: number) {

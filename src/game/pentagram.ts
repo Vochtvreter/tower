@@ -291,10 +291,16 @@ function bestTurns(stones: (Stone | undefined)[]): number[] {
       }
       const ua = ra ? c : PRISM;
       const ub = rb ? c : PRISM;
-      left[a][ua]--, left[b][ub]--, total[a]--, total[b]--;
+      left[a][ua]--;
+      left[b][ub]--;
+      total[a]--;
+      total[b]--;
       colour[line] = c;
       go(k + 1, lit + 1);
-      left[a][ua]++, left[b][ub]++, total[a]++, total[b]++;
+      left[a][ua]++;
+      left[b][ub]++;
+      total[a]++;
+      total[b]++;
       colour[line] = -1;
     }
     if (best < LINES.length) go(k + 1, lit);
@@ -623,21 +629,22 @@ function findStone(p: Penta, tier: number): Stone | null {
 /**
  * Stones from time the game did not play (`payAbsence`): `kills` ordinary kills and `bosses` boss kills in a
  * tower, each at its chance on the Pentagram's own luck, as live kills would find them (elites are not told
- * apart). Returns how many were found.
+ * apart). Returns how many were found, and how many of those were ground to dust because the pouch was full.
  */
-export function stonesAway(c: Character, towerId: string, kills: number, bosses: number): number {
+export function stonesAway(c: Character, towerId: string, kills: number, bosses: number): { found: number; ground: number } {
   const p = c.penta;
   const tier = stoneTierOf(towerId);
-  if (!p || tier <= 0) return 0;
+  if (!p || tier <= 0) return { found: 0, ground: 0 };
   // Soul power comes with the kills, as live kills bring it (the away rate is already in `kills`).
   p.soul = (p.soul ?? 0) + Math.round(SOUL_PER_TIER * tier * (kills + bosses * SOUL_BOSS) * (1 + pactPowers(c).tithe));
   let found = 0;
+  let ground = 0;
   for (let i = 0; i < kills + bosses; i++) {
     if (i < kills && randOf(p) >= STONE_DROP) continue;
-    findStone(p, tier);
+    if (!findStone(p, tier)) ground++;
     found++;
   }
-  return found;
+  return { found, ground };
 }
 
 /* ------------------------------------------------------------------ */
@@ -754,6 +761,7 @@ export function graftProblem(p: Penta, place: number, id: number): string | null
   if (!old) return 'Grafting needs a stone set in the place.';
   if (!s || placeOf(p, id) >= 0) return 'Graft a stone from the pouch.';
   if (!fits(place, s.kind)) return setProblem(p, place, id);
+  if (s.kind === old.kind && s.tier <= old.tier) return `No gain: the ${STONES[old.kind].name} there is tier ${old.tier}${s.tier < old.tier ? '' : ' too'}.`;
   if (p.dust < graftCost(s)) return `Grafting it takes ${graftCost(s)} dust.`;
   return null;
 }
@@ -789,6 +797,56 @@ export function transmute(p: Penta, id: number): boolean {
   s.kind = kinds[Math.floor(randOf(p) * kinds.length)];
   changed(p);
   return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* What a change would do, and where a stone is best put               */
+/* ------------------------------------------------------------------ */
+
+/** The lines that would be lit after `act` is done to a copy of the board (the board itself is untouched). */
+function litAfter(p: Penta, act: (copy: Penta) => boolean): number {
+  const copy = structuredClone(p);
+  return act(copy) ? litCount(copy) : litCount(p);
+}
+
+/** The lines lit once a stone is set in a place. */
+export function litAfterSet(p: Penta, place: number, id: number): number {
+  return litAfter(p, (q) => setStone(q, place, id));
+}
+
+/**
+ * Where a stone from the pouch is best put: a large stone on its own point; a small one on a crossing that holds the
+ * same kind at a lower tier (the lowest first), else the first empty crossing, else the one with the lowest tier.
+ * The bot and the page both ask this.
+ */
+export function bestPlaceFor(p: Penta, id: number): number {
+  const s = stoneById(p, id);
+  if (!s) return 0;
+  const places = PLACES.map((_, i) => i).filter((i) => fits(i, s.kind));
+  if (STONES[s.kind].big) return places[0];
+  const tierAt = (i: number) => stoneById(p, p.board[i])?.tier ?? 0;
+  const lowest = (from: number[]) => from.reduce((a, b) => (tierAt(b) < tierAt(a) ? b : a), from[0]);
+  const same = places.filter((i) => stoneById(p, p.board[i])?.kind === s.kind && tierAt(i) < s.tier);
+  // An empty crossing counts as tier 0, so it comes before any set one.
+  return lowest(same.length ? same : places);
+}
+
+/** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier). */
+export function stepUp(p: Penta, s: Stone): boolean {
+  return p.board.some((id, place) => fits(place, s.kind) && (stoneById(p, id)?.tier ?? 0) < s.tier);
+}
+
+/** The stones in the pouch, out of the junk box, that are no step up anywhere they fit: what "junk the spare" sends there. */
+export function spareStones(p: Penta): Stone[] {
+  return pouchOf(p).filter((s) => !s.junk && !stepUp(p, s));
+}
+
+/** Send every spare stone to the junk box (nothing is ground: Grind all is its own press). Returns how many went. */
+export function junkSpare(p: Penta): number {
+  const spare = spareStones(p);
+  for (const s of spare) s.junk = true;
+  if (spare.length) changed(p);
+  return spare.length;
 }
 
 /* ------------------------------------------------------------------ */

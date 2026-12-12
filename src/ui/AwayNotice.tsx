@@ -7,7 +7,7 @@
  * before its icons could be read; round 3: it then lingered for hours).
  */
 
-import { MAT_NAME, TOWERS, TROPHIES } from '../game/data';
+import { MAT_NAME, POUCH_CAP, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType } from '../game/data';
 import { act, closeAway, game, tipProps, ui } from '../store';
 import { hero, isAttempt, matInfo } from '../game/sim';
@@ -108,8 +108,9 @@ export function AwayNotice() {
       )}
       {(a.stones ?? 0) > 0 && (
         <div class="away-trophies">
-          <span {...tipProps('Stones', 'Found for the Pentagram while you were away; with the pouch full they were ground to dust.')}>
+          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a stone found is ground to dust on the spot.`)}>
             {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
+            {(a.ground ?? 0) > 0 && ` (${fmt(a.ground!)} ground to dust: the pouch was full)`}
           </span>
         </div>
       )}

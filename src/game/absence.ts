@@ -31,6 +31,8 @@ export interface AbsencePay {
   trophies: Record<string, number>;
   /** Stones for the Pentagram found in a blood tower (`stonesAway`). */
   stones?: number;
+  /** How many of those were ground to dust on the spot, the pouch being full. */
+  ground?: number;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;
   /** The new best floor its climbs reached, if they beat the old one. */
@@ -152,8 +154,9 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
   // In a blood tower the kills find stones for the Pentagram, as live kills do.
-  const stones = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  const { found: stones, ground } = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
   if (stones > 0) pay.stones = stones;
+  if (ground > 0) pay.ground = ground;
   return pay;
 }
 

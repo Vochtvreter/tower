@@ -41,7 +41,7 @@ import {
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
@@ -116,7 +116,11 @@ export function Upgrades() {
   // A layout effect, so Escape works from the first moment the window is on screen.
   useLayoutEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeUpgrades();
+    // Escape steps back (an armed button, then a stone picked) before it closes; Settings or a notice over the window takes it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || ui.settingsOpen || ui.notice) return;
+      upgradesBack();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
@@ -245,7 +249,13 @@ function Body({ u }: { u: UpgradesView }) {
         )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
         {c.penta && (
-          <button type="button" class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`} aria-current={u.page === 'pentagram' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}>
+          <button
+            type="button"
+            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
+            aria-current={u.page === 'pentagram' ? 'page' : undefined}
+            onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}
+            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits. Graft it there to keep that stone\'s shards and its lines lit; Set puts in its own shards.') : {})}
+          >
             <span class="upg-ico">
               <PentaIcon size={34} lit={pentaCalls(c.penta)} />
               {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}

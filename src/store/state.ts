@@ -121,8 +121,9 @@ export interface AwayNotice {
   mats: [string, number][];
   /** Trophies of the Hunt brought home, most first. */
   trophies: [string, number][];
-  /** Stones for the Pentagram found in a blood tower. */
+  /** Stones for the Pentagram found in a blood tower, and how many of them were ground to dust (the pouch was full). */
   stones?: number;
+  ground?: number;
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;

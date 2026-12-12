@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { PLACE_LINES } from './pentagram';
+import { bestPlaceFor, graftProblem, junkSpare, litAfterSet, PLACE_LINES, spareStones } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -241,6 +241,51 @@ describe('the Pentagram', () => {
     expect(p.board[place]).toBe(s.id);
     expect(s.shards).toEqual(colours);
     expect(p.stones).not.toContain(old);
+  });
+
+  it('refuses a graft that gains nothing, aims a stone where it is best put, and junks only the spare', () => {
+    const p = newPenta(9);
+    p.dust = 1000;
+    const place = 5;
+    const old = p.stones.find((x) => x.id === p.board[place])!;
+    const same = { id: p.next++, kind: old.kind, tier: old.tier, shards: [0, 1, 2, 3] };
+    const other = { id: p.next++, kind: (old.kind === 'heart' ? 'iron' : 'heart') as Stone['kind'], tier: old.tier, shards: [0, 1, 2, 3] };
+    p.stones.push(same, other);
+    expect(graftProblem(p, place, same.id)).toMatch(/^No gain/);
+    expect(graftProblem(p, place, other.id)).toBeNull(); // another kind changes the stat
+    // A small stone goes to a crossing with its own kind at a lower tier, the lowest first.
+    const up = { id: p.next++, kind: old.kind, tier: 3, shards: [0, 1, 2, 3] };
+    p.stones.push(up);
+    expect(bestPlaceFor(p, up.id)).toBe(PLACES.findIndex((_, i) => i >= 5 && p.stones.find((x) => x.id === p.board[i])?.kind === old.kind));
+    // ...or to an empty crossing before any set one; a large stone to its own point.
+    const out = p.board[7]!;
+    takeOut(p, 7);
+    const lone = { id: p.next++, kind: 'keen' as const, tier: 1, shards: [0, 1, 2, 3] };
+    p.stones.push(lone);
+    if (!p.board.some((id) => p.stones.find((x) => x.id === id)?.kind === 'keen')) expect(bestPlaceFor(p, lone.id)).toBe(7);
+    const big = { id: p.next++, kind: 'grave' as const, tier: 2, shards: [0, 1, 2, 3] };
+    p.stones.push(big);
+    expect(bestPlaceFor(p, big.id)).toBe(4);
+    // Spare: no step up anywhere it fits. The tier 1 stones are spare once every crossing is filled again.
+    setStone(p, 7, out);
+    const spare = spareStones(p).map((x) => x.id);
+    expect(spare).toContain(same.id);
+    expect(spare).not.toContain(up.id);
+    expect(spare).not.toContain(big.id);
+    expect(junkSpare(p)).toBe(spare.length);
+    expect(spareStones(p)).toEqual([]);
+    expect(pouchOf(p).filter((x) => x.junk).map((x) => x.id)).toEqual(spare);
+  });
+
+  it('says what a Set would do to the lines without doing it', () => {
+    const p = newPenta(3);
+    allLit(p);
+    const loose = { id: p.next++, kind: 'heart' as const, tier: 2, shards: [1, 2, 3, 4] };
+    p.stones.push(loose);
+    const before = JSON.stringify(p.board);
+    expect(litAfterSet(p, 5, loose.id)).toBeLessThan(20);
+    expect(JSON.stringify(p.board)).toBe(before);
+    expect(litCount(p)).toBe(20);
   });
 
   it('bleeds out what the Bloodstone owes, forgives it when the room is won, and reaps the nearly dead', () => {

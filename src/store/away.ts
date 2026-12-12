@@ -32,12 +32,14 @@ interface Holding {
   trophies: Record<string, number>;
   /** Stones the Pentagram has had cut (found ones among them). */
   stones: number;
+  /** Stones held (the rest of those cut since were ground to dust, the pouch being full). */
+  kept: number;
   runs: number;
   /** How far the climber had got in each tower. */
   towers: Record<string, { best: number; cleared: boolean }>;
 }
 
-type Gains = Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'trophies' | 'stones' | 'climbs' | 'best' | 'cleared'>;
+type Gains = Pick<AwayNotice, 'xp' | 'gold' | 'mats' | 'trophies' | 'stones' | 'ground' | 'climbs' | 'best' | 'cleared'>;
 
 /** What the climber held when the absence began, or null while the player is here. */
 let held: Holding | null = null;
@@ -60,7 +62,7 @@ let noticeId = 0;
 function holding(): Holding {
   const c = hero(game);
   const towers = Object.fromEntries(Object.entries(c.towers).map(([id, t]) => [id, { best: t.best, cleared: t.cleared }]));
-  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, trophies: { ...c.trophies }, stones: c.penta?.next ?? 0, runs: game.save.runCount, towers };
+  return { xp: c.xp, gold: hero(game).gold, mats: { ...c.mats }, trophies: { ...c.trophies }, stones: c.penta?.next ?? 0, kept: c.penta?.stones.length ?? 0, runs: game.save.runCount, towers };
 }
 
 /** What changed between what was held on leaving and now, for the notice; null when nothing came of the time away. */
@@ -77,7 +79,8 @@ export function awayGains(before: Holding, now: Holding): Gains | null {
   const raised = order.filter((id) => !now.towers[id].cleared && now.towers[id].best > (before.towers[id]?.best ?? 0)).pop();
   const best = raised ? { towerId: raised, floor: now.towers[raised].best } : null;
   const stones = Math.max(0, (now.stones ?? 0) - (before.stones ?? 0));
-  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, trophies, ...(stones ? { stones } : {}), climbs: Math.max(0, now.runs - before.runs), best, cleared };
+  const ground = Math.max(0, stones - Math.max(0, (now.kept ?? 0) - (before.kept ?? 0)));
+  const out = { xp: Math.max(0, now.xp - before.xp), gold: Math.max(0, now.gold - before.gold), mats, trophies, ...(stones ? { stones } : {}), ...(ground ? { ground } : {}), climbs: Math.max(0, now.runs - before.runs), best, cleared };
   return out.climbs || out.xp || out.gold || mats.length || trophies.length || stones || best || cleared.length ? out : null;
 }
 
