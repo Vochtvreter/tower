@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { bestPlaceFor, findStone, graftProblem, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { bestPlaceFor, findStone, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -275,6 +275,35 @@ describe('the Pentagram', () => {
     expect(p.board[place]).toBe(s.id);
     expect(s.shards).toEqual(colours);
     expect(p.stones).not.toContain(old);
+  });
+
+  it('grafts every stone of its own kind that betters its place, keeping the lines, while the dust lasts', () => {
+    const p = newPenta(9);
+    allLit(p);
+    const lit = litCount(p);
+    const kindAt = (place: number) => p.stones.find((x) => x.id === p.board[place])!.kind;
+    const add = (kind: Stone['kind'], tier: number, junk = false) => {
+      const s: Stone = { id: p.next++, kind, tier, shards: [1, 2, 3, 4] };
+      if (junk) s.junk = true;
+      p.stones.push(s);
+      return s.id;
+    };
+    const a = add(kindAt(5), 3);
+    const b = add(kindAt(5), 2);
+    add(kindAt(0), 2, true); // in the junk box: left alone
+    add('wrath', 1); // no step up
+    const big = add(kindAt(1), 2);
+    const ups = stepUps(p);
+    expect(ups.map((x) => x.id).sort()).toEqual([a, big, ...(PLACES.some((_, i) => i > 5 && kindAt(i) === kindAt(5)) ? [b] : [])].sort());
+    expect(ups.find((x) => x.id === a)?.place).toBe(5);
+    p.dust = graftCost(p.stones.find((x) => x.id === ups[0].id)!);
+    expect(stepUpCost(p).payable).toBe(1);
+    expect(graftStepUps(p)).toBe(1);
+    p.dust = 1e6;
+    expect(graftStepUps(p)).toBe(ups.length - 1);
+    expect(stepUps(p)).toEqual([]);
+    expect(litCount(p)).toBe(lit);
+    expect(p.board[5]).toBe(a);
   });
 
   it('aims a small stone at its own kind, never sideways while its kind is set', () => {

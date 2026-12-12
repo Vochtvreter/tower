@@ -29,6 +29,8 @@ import {
   recutProblem,
   settle,
   spareStones,
+  stepUpCost,
+  stepUps,
   isStepUp,
   stoneById,
   stoneText,
@@ -37,7 +39,7 @@ import {
   transmuteProblem,
 } from '../game/sim';
 import type { Penta, Stone } from '../game/types';
-import { game, pentaBind, pentaGraft, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
+import { game, pentaBind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 
@@ -316,6 +318,8 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
 function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; place: number }) {
   const held = pouchOf(p);
   const spare = spareStones(p).length;
+  const ups = stepUps(p).length;
+  const upCost = stepUpCost(p);
   const keep = held.filter((s) => !s.junk).sort((a, b) => (STONES[a.kind].big === STONES[b.kind].big ? 0 : STONES[a.kind].big ? -1 : 1) || a.kind.localeCompare(b.kind) || b.tier - a.tier);
   const junk = held.filter((s) => s.junk);
   const dust = junk.reduce((n, s) => n + grindOf(s.tier), 0);
@@ -345,6 +349,21 @@ function Pouch({ p, picked, place }: { p: Penta; picked: Stone | undefined; plac
         {spare > 0 && (
           <button type="button" class="upg-btn small" data-track="penta-junk-spare" onClick={pentaJunkSpare} {...tipProps('Junk the spare', `Sends to the junk box the ${spare === 1 ? 'stone' : `${spare} stones`} that would be no step up anywhere they fit (a stone of the same or a higher tier is set in every such place). Nothing is ground until Grind all.`)}>
             Junk the spare · {spare}
+          </button>
+        )}
+        {ups > 0 && (
+          <button
+            type="button"
+            class={`upg-btn small ${upCost.payable ? 'amber' : 'off'}`}
+            data-track="penta-graft-all"
+            {...guarded(upCost.payable ? null : `Not enough dust: the first takes more than the ${fmt(p.dust)} held.`, pentaGraftAll)}
+            {...tipProps(
+              upCost.payable < ups ? `Graft ${upCost.payable} of ${ups}` : `Graft ${ups}`,
+              `Grafts each stone onto the place of its own kind it betters, keeping that place's shards: the lines stay lit.` +
+                (upCost.payable < ups ? ` The dust held pays for ${upCost.payable} of the ${ups} (${fmt(upCost.dust)} dust for all).` : ''),
+            )}
+          >
+            Graft {upCost.payable < ups ? `${upCost.payable}/${ups}` : ups} · {fmt(upCost.payable ? upCost.payableDust : upCost.dust)}
           </button>
         )}
         <span class="pg-dust" tabIndex={0} {...tipProps('Dust', 'Ground from stones. It recuts a shard, grafts a stone in place of another, or transmutes one.')}>

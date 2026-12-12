@@ -10,7 +10,7 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bestPlaceFor, bind, reroll, graft, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { bestPlaceFor, bind, reroll, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -234,6 +234,12 @@ export function pentaGraft(place: number, id: number) {
     u.place = place;
     u.stone = null;
   });
+}
+
+/** Graft every surely better stone onto the place of its own kind it betters (`stepUps`), while the dust lasts. */
+export function pentaGraftAll() {
+  onPenta('graft-all', (p) => graftStepUps(p), {}, (n) => (n === 1 ? '1 stone grafted' : `${n} stones grafted`));
+  viewUpgrades((u) => (u.stone = null));
 }
 
 export function pentaRecut(id: number, shard: number) {

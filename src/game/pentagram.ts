@@ -857,6 +857,47 @@ export function spareStones(p: Penta): Stone[] {
   return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s));
 }
 
+/**
+ * The grafts that are surely a step up: for each place, the best stone in the pouch (out of the junk box) of the same
+ * kind as the stone set there and of a higher tier, one stone a place, the lowest place first. A graft keeps the
+ * place's shards, so the lines lit never change; nothing is weighed between kinds and no empty place is filled.
+ */
+export function stepUps(p: Penta): { place: number; id: number }[] {
+  const used = new Set<number>();
+  const out: { place: number; id: number }[] = [];
+  const set = PLACES.map((_, place) => ({ place, s: stoneById(p, p.board[place]) })).filter((x) => x.s);
+  set.sort((a, b) => a.s!.tier - b.s!.tier || a.place - b.place);
+  for (const { place, s } of set) {
+    const best = pouchOf(p)
+      .filter((x) => !x.junk && !used.has(x.id) && x.kind === s!.kind && x.tier > s!.tier)
+      .sort((a, b) => b.tier - a.tier || a.id - b.id)[0];
+    if (!best) continue;
+    used.add(best.id);
+    out.push({ place, id: best.id });
+  }
+  return out;
+}
+
+/** The dust all of `stepUps` take, and how many of them (in order) the dust held pays for, and their dust. */
+export function stepUpCost(p: Penta): { dust: number; payable: number; payableDust: number } {
+  const costs = stepUps(p).map(({ id }) => graftCost(stoneById(p, id)!));
+  let payable = 0;
+  let payableDust = 0;
+  while (payable < costs.length && payableDust + costs[payable] <= p.dust) payableDust += costs[payable++];
+  return { dust: costs.reduce((t, x) => t + x, 0), payable, payableDust };
+}
+
+/** Graft every step up (`stepUps`) the dust pays for, in order. Returns how many were grafted. */
+export function graftStepUps(p: Penta): number {
+  let n = 0;
+  for (const { place, id } of stepUps(p)) {
+    if (graftProblem(p, place, id)) break;
+    graft(p, place, id);
+    n++;
+  }
+  return n;
+}
+
 /** Send every spare stone to the junk box (nothing is ground: Grind all is its own press). Returns how many went. */
 export function junkSpare(p: Penta): number {
   const spare = spareStones(p);

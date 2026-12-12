@@ -265,7 +265,7 @@ function Body({ u }: { u: UpgradesView }) {
             class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
             aria-current={u.page === 'pentagram' ? 'page' : undefined}
             onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}
-            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits. Graft it there to keep that stone\'s shards and its lines lit; Set puts in its own shards.') : {})}
+            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits. Graft it there to keep that stone\'s shards and its lines lit (the pouch\'s Graft grafts every one of its own kind at once); Set puts in its own shards.') : {})}
           >
             <span class="upg-ico">
               <PentaIcon size={34} lit={pentaCalls(c.penta)} />
