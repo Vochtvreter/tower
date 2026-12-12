@@ -261,7 +261,7 @@ export function xpToNext(level: number): number {
  * cost on the plain curve, so levels ran out in its fourth tower and half its hours were spent at the cap; a pile
  * carried over from set one, or farmed at a door, buys a few levels and never a set's worth.
  */
-export let MOON_XP_STEP = 2.5;
+export let MOON_XP_STEP = 3;
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
 export let XP_CURVE_BASE = 110;
 export let XP_CURVE_POWER = 3.1;

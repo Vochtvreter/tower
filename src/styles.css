@@ -223,6 +223,11 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .portrait { width: 70px; height: 70px; flex: none; border: 3px solid var(--stone); background: radial-gradient(circle at 50% 40%, #3a3468, var(--panel-2)); display: flex; align-items: center; justify-content: center; }
 .hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .name { font-family: var(--pix); font-weight: 700; font-size: 18px; }
+.potions-on { display: flex; flex-wrap: wrap; gap: 6px; }
+.potions-on:empty { display: none; }
+.potion-on { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: var(--well); cursor: help; font-size: 15px; }
+.potion-on b { font-family: var(--pix); font-weight: 400; font-size: 12px; }
+.potion-on i { font-style: normal; color: var(--muted); font-size: 13px; }
 .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .chip { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 0 4px; padding: 5px 7px; background: var(--well); cursor: help; transition: background .12s ease; }
 .chip:hover { background: var(--panel-2); }

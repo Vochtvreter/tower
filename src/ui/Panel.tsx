@@ -4,13 +4,15 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, CRIT_MULT, MAX_CRIT, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
-import { hero, hitHere, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
+import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
+import type { PotionId } from '../game/data';
+import { useRef } from 'preact/hooks';
 import { BONUS_STATS } from '../game/types';
-import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
+import { changeCount, game, useFrame, heroStatsNow, saveShown, tipProps } from '../store';
 import { Bar, compact, fmt } from './common';
 import { Keep } from './Hold';
 import { BuildBar, paceWait } from './ForecastView';
@@ -34,6 +36,35 @@ function HeroHeader() {
         <HeroId />
         <StatChips />
       </Keep>
+      <PotionsWorking />
+    </div>
+  );
+}
+
+const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid' };
+
+/**
+ * The alchemist's potions working now, each with the minutes it has left (docs/specs/alchemy.md). Its own small part
+ * redrawn with the climb (`useFrame`): the figures change once a minute, so the page is never redrawn for them.
+ */
+function PotionsWorking() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const a = hero(game).alchemy;
+  const on = POTION_IDS.filter((id) => (a?.active[id] ?? 0) > 0);
+  return (
+    <div ref={box} class="potions-on">
+      {on.map((id) => {
+        const left = a!.active[id];
+        const more = a!.keep[id] ? (a!.shelf[id] ?? 0) : 0;
+        return (
+          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
+            <Sprite name={POTION_ICON[id]} size={18} />
+            <b>{Math.ceil(left / 60)}m</b>
+            {more > 0 && <i>+{more}</i>}
+          </span>
+        );
+      })}
     </div>
   );
 }

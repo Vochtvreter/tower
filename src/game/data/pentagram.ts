@@ -77,9 +77,10 @@ export const STONE_TIERS = 5;
 /**
  * A stone's power grows with its tier to this power (1 for in step with it): at 1, tier IV was a third more than
  * tier III and V a quarter more than IV, and players called the later tiers hollow (Blood Moon final report, open
- * call 3). At 1.3 each tier is worth finding: II 2.5 times a tier I, III 4.2, IV 6.1, V 8.1.
+ * call 3). At 1.2 each tier is a clearer step: II 2.3 times a tier I, III 3.7, IV 5.3, V 6.9 (1.3 cut set two by a
+ * fifth on the bot).
  */
-export let STONE_TIER_POWER = 1.3;
+export let STONE_TIER_POWER = 1.2;
 /** A stone burns at this share of its power alone, and each lit line that meets it adds `STONE_LINE`. */
 export let STONE_BASE = 0.4;
 export let STONE_LINE = 0.15;

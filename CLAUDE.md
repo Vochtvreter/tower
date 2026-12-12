@@ -920,6 +920,34 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
+  piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
+  in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
+  It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
+  experience and gold priced from an ordinary kill at the climber's frontier
+  (`frontierKill`, `knowPrice`), so it follows what the climber earns and an
+  old tower never makes it cheaper; potions are brewed from a knowledge and a
+  first-set tower's common (`POTIONS`, one recipe a tower: the owner wants the
+  first set's materials, gathered again under the moon), kept on a shelf,
+  and drunk for `POTION_SECONDS` of climbing (never at the gate). A recipe
+  kept up drinks the next when one runs out, live and away (`tickPotions`,
+  which `step` and `payAbsence` both call; the absence pays the share of the
+  stretch the potions cover with them and the rest without). Brews master a
+  recipe (`masteryOf`). What the potions give is `potionPowers`, read in
+  `heroStats` (the alchemy's `rev` is an input: bump it on any change to
+  what works). The bot brews only from what nothing else of its wants
+  (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
+  Under the Blood Moon a warp spent in a first-set tower goes back in time
+  (`rewinding` in `rift.ts`; the loop sets `g.rewind`, never saved and unset
+  in forecasts, the bot and time away): commons drop `REWIND_DROPS` at once.
+  Levels past `LEVEL_CAP` cost `MOON_XP_STEP` times the curve (`xpToNext`), the
+  step between the sets, so a pile carried to a set's door never buys the set.
+  Crit past `MAX_CRIT` and haste past `HASTE_CAP` are never wasted: they turn
+  into crit damage (`critOver` on the stats, added to the Hunt's Killing Blow
+  too) and skill damage (`pastCap` names a line past its cap, for words only).
+  A pact's reroll is an offer (`Pact.offer`) the player keeps or drops.
+  `scripts/calendar.cjs` reports the biggest return (the most of a set one
+  absence and the session after it moved a climber): keep it small.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the
