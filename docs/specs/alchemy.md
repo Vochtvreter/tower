@@ -1,0 +1,109 @@
+# The alchemist, and one pace across the whole game
+
+**Status: Building** (the owner's direction, 2026-12-12; built on branch
+`claude/project-thread-a0xd2s`, off the Blood Moon playtest branch, not merged).
+
+## Why
+
+The owner, after the Blood Moon playtest (its final report, open calls 1 to 6):
+
+> Make progression feel smooth and properly paced for an idle game: you are
+> always working on your character's power, without stages where you can go
+> away, come back and skip a large part of the game. In the Blood Moon the
+> Pentagram has lots of small steps to work toward; we want something like it
+> for phase 1. A consumable source of power that uses experience and gold
+> would fix both pile-ups: bought, stored, and when used it boosts your power
+> for a while. Maybe an alchemist that spends gold to condense experience into
+> condensed knowledge, a reagent with other tower drops to make potions.
+
+And: under the Blood Moon, the time warp should let the player go back in time
+to farm phase 1 materials for them, which makes the warp interesting there too.
+
+What was wrong, measured (Blood Moon options paper, `round2/owner-options.md`):
+set two pays about four times what its levels and training cost, so the bot
+reaches level 60 in the Blood Ziggurat and spends half the set at the cap with
+0.7 to 1.9 billion experience banked; players held up to 4.8 billion and 500
+million gold. Nothing took it. A next set priced on the same curve would have
+sold a whole set's levels at its door.
+
+## Requirements
+
+### The alchemist
+
+- **A1 (must).** The alchemist opens with the climber's first clear (the first
+  tower) and is a page of the Upgrades window. Nothing of it shows before.
+- **A2 (must).** *Condense*: experience and gold become **knowledge**. One
+  knowledge costs the experience of `KNOW_KILLS` and the gold of
+  `KNOW_GOLD_KILLS` ordinary kills at the climber's frontier (its deepest floor
+  in the newest tower it has entered; `frontierKill`). So its price follows
+  what the climber earns, in every set, and farming an old tower does not make
+  it cheaper. Knowledge keeps `KNOW_SHELF` at most.
+- **A3 (must).** Five **recipes**, one per first-set tower (`POTIONS`), each
+  brewed from one knowledge and a common of its tower (the Spire's Hide, the
+  Fangs' Fang, the Beacon's Shell, the Ziggurat's Sunstone, the Needle's Void
+  Silk). A recipe is known once its tower is reached. A potion goes on the
+  shelf (`POTION_SHELF` of each at most).
+- **A4 (must).** Drunk, a potion gives its share of one thing (health, power,
+  armor, speed, or skill damage) for `POTION_SECONDS` of climbing. It runs only
+  while the climber climbs (live, the tab left open, or the game closed), never
+  at the gate. Drunk while one works, the time adds up. Kinds stack; one kind
+  does not stack with itself.
+- **A5 (must).** **Keep up**: a recipe kept up drinks the next from the shelf
+  when one runs out, live and away. This is what makes the shelf a store for
+  time away.
+- **A6 (must).** **Mastery**: every brew counts toward its recipe's mastery;
+  each mastery makes its potions `MASTERY_STEP` of their strength stronger, the
+  next coming after twice the brews (4, 12, 28, 60, ...), up to `MASTERY_MAX`.
+  The small steps that keep coming in both sets.
+- **A7 (must).** Time the game did not play through spends the potions as an
+  open tab would (`tickPotions`), and pays the part of the stretch they cover
+  at what climbs with them bring and the rest at what climbs without bring
+  (`payAbsence`). Closing the game stays neither better nor worse.
+- **A8 (must).** Potions are plain data on the climber (`c.alchemy`), so
+  forecasts and meditation count the potions working with no special case;
+  `heroStats` reads them through `potionPowers` (the alchemy's `rev` is an
+  input).
+- **A9 (must).** The bot brews only from what nothing else of its wants
+  (experience once every level and training is bought, gold beyond
+  `goldNeeds`, materials beyond `gearNeeds`), so set one's pacing is as before
+  and set two's pile goes to potions.
+
+### Back in time
+
+- **A10 (must).** Under the Blood Moon, a warp spent in a first-set tower goes
+  back in time: kills there drop `REWIND_DROPS` of their commons (`rewinding`
+  in `rift.ts`, set as `g.rewind` by the game loop; never in forecasts, the bot
+  or time away). The Timewarp page and the Alchemist page say so.
+
+### One pace
+
+- **A11 (must).** A step between the sets: every level past the first set's
+  cap costs `MOON_XP_STEP` times the curve, so set two's levels come through
+  all five blood towers and a pile carried to a set's door buys a few levels,
+  never a set's worth.
+- **A12 (must).** Nothing past a cap is wasted: crit past `MAX_CRIT` makes
+  crits hit harder (`CRIT_OVER` of a hit a point, on the Hunt's Killing Blow
+  too), haste past `HASTE_CAP` becomes skill damage (`HASTE_OVER`).
+- **A13 (must).** A pact's reroll is offered beside the roll it has and kept
+  or dropped by the player (`keepRoll`, `dropRoll`), so a reroll never loses a
+  good roll.
+- **A14 (should).** A stone's power grows faster than its tier
+  (`STONE_TIER_POWER`), so each tier found is worth finding.
+- **A15 (must).** `scripts/calendar.cjs` reports the biggest return: the most
+  of a set, in towers, that one absence and the session after it moved the
+  climber on. Small is the target.
+
+## Open questions
+
+- Should potions also come in a blood form (the blood towers' twins as
+  reagents, stronger)? Recommendation: not now. The owner asked for the first
+  set's materials and the warp back for them, and one recipe each keeps the
+  page small.
+- The Demon Hunter still starts with nothing (Blood Moon open call 6): progress
+  per climber is the owner's rule. The alchemist does not change it.
+
+## Progress log
+
+- 2026-12-12: crit and haste overflow, keep-or-drop rerolls, the alchemist
+  (simulation, absence, bot, page, usage), back in time, `MOON_XP_STEP`,
+  `STONE_TIER_POWER`, the calendar's biggest return. Measuring set two next.

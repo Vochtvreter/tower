@@ -117,8 +117,8 @@ async function main() {
   if (json) fs.writeFileSync(json, JSON.stringify(results));
 
   const of = (player, rift, classId) => results.filter((r) => r.player === player && r.rift === rift && r.classId === classId);
-  console.log(`| Player | Rift | Class | Days to clear ${numerals.join(' / ')} | Hours at the game | Game hours | Warps |`);
-  console.log('| --- | --- | --- | --- | --- | --- | --- |');
+  console.log(`| Player | Rift | Class | Days to clear ${numerals.join(' / ')} | Hours at the game | Game hours | Warps | Biggest return (towers) |`);
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const player of players) for (const rift of rifts) for (const classId of classes) {
     const rs = of(player, rift, classId);
     const days = [0, 1, 2, 3, 4].map((i) => {
@@ -126,7 +126,7 @@ async function main() {
       // Not every seed got there in the days given: say how many did.
       return xs.length === rs.length ? median(xs).toFixed(1) : `${xs.length} of ${rs.length}`;
     });
-    console.log(`| ${player} | ${rift ? 'fed' : 'none'} | ${classId} | ${days.join(' / ')} | ${median(rs.map((r) => r.activeHours)).toFixed(1)} | ${median(rs.map((r) => r.gameHours)).toFixed(0)} | ${median(rs.map((r) => r.warps)).toFixed(0)} |`);
+    console.log(`| ${player} | ${rift ? 'fed' : 'none'} | ${classId} | ${days.join(' / ')} | ${median(rs.map((r) => r.activeHours)).toFixed(1)} | ${median(rs.map((r) => r.gameHours)).toFixed(0)} | ${median(rs.map((r) => r.warps)).toFixed(0)} | ${Math.max(...rs.map((r) => r.jump)).toFixed(2)} |`);
   }
 
   if (args.includes('--towers')) {

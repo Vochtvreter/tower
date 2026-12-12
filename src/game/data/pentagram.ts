@@ -74,6 +74,12 @@ export const PRISM = COLOURS;
 /** The highest tier of stone: one for each blood tower (the Blood Spire's are tier I). */
 export const STONE_TIERS = 5;
 
+/**
+ * A stone's power grows with its tier to this power (1 for in step with it): at 1, tier IV was a third more than
+ * tier III and V a quarter more than IV, and players called the later tiers hollow (Blood Moon final report, open
+ * call 3). At 1.3 each tier is worth finding: II 2.5 times a tier I, III 4.2, IV 6.1, V 8.1.
+ */
+export let STONE_TIER_POWER = 1.3;
 /** A stone burns at this share of its power alone, and each lit line that meets it adds `STONE_LINE`. */
 export let STONE_BASE = 0.4;
 export let STONE_LINE = 0.15;
@@ -96,6 +102,7 @@ export let TRANSMUTE_COST = 3;
 export let BLEED_SECONDS = 4;
 
 export const PENTA_DIALS: Record<string, ScalarDial> = {
+  STONE_TIER_POWER: { family: 'moon', get: () => STONE_TIER_POWER, set: (v) => (STONE_TIER_POWER = v) },
   STONE_BASE: { family: 'moon', get: () => STONE_BASE, set: (v) => (STONE_BASE = v) },
   STONE_LINE: { family: 'moon', get: () => STONE_LINE, set: (v) => (STONE_LINE = v) },
   PRISM_CHANCE: { family: 'moon', get: () => PRISM_CHANCE, set: (v) => (PRISM_CHANCE = v) },

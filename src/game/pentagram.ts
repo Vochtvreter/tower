@@ -25,6 +25,7 @@ import {
   STONE_LINE,
   STONES,
   STONE_TIERS,
+  STONE_TIER_POWER,
   TOWERS,
   TRANSMUTE_COST,
   tuningChanges,
@@ -362,7 +363,7 @@ export function burnAt(p: Penta, place: number): number {
 /** What a stone gives at a burn (1 is every line lit): its tier's step, up to its cap. */
 export function stoneValue(kind: StoneKind, tier: number, burn = 1, boost = 1): number {
   const def = STONES[kind];
-  const v = def.step * tier * burn * boost;
+  const v = def.step * Math.pow(tier, STONE_TIER_POWER) * burn * boost;
   return def.cap > 0 ? Math.min(def.cap, v) : v;
 }
 

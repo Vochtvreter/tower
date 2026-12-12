@@ -316,6 +316,8 @@ export function manage(g: Game) {
 
 /** Potions the bot keeps on the shelf of each recipe before it stops brewing it. */
 const BOT_SHELF = 4;
+/** The share of its gold the bot spends on knowledge at the cap. */
+const BOT_ALCHEMY_GOLD = 0.25;
 
 /**
  * The bot's alchemy (docs/specs/alchemy.md): it brews only from what nothing else of its wants: experience once every
@@ -327,7 +329,9 @@ function brewSpare(c: Character) {
   if (!alchemyOpen(c)) return;
   const xpLeft = c.level < levelCap(c) || c.trained < skillPointsInAll(c.classId);
   const price = knowPrice(c);
-  const gold = c.gold - goldNeeds(c);
+  // At the cap the bot is short of gold for the gear far ahead (`goldNeeds` counts it all), as a player is not: it
+  // gives the alchemist a quarter of its gold, or what the gear does not want, whichever is more.
+  const gold = Math.max(c.gold - goldNeeds(c), c.gold * BOT_ALCHEMY_GOLD);
   if (!xpLeft) {
     const n = Math.min(condensable(c), Math.floor(Math.max(0, gold) / price.gold));
     if (n > 0) condense(c, n);

@@ -10,7 +10,7 @@
 import { activateWarp, beginClimb, chooseClass, enterTower, hero, migrateSave, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
-import { SET_ONE_ORDER, SET_TWO_ORDER, T_GATE } from '../src/game/data';
+import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
@@ -89,6 +89,12 @@ export interface CalendarResult {
   activeHours: number;
   gameHours: number;
   warps: number;
+  /**
+   * The skip (the owner's unification pass): the most of the set, in towers, that one absence and the session that
+   * followed it moved the climber on (floors reached as a share of each tower's floors, a clear counting as the
+   * tower's top). Small is good: a return brings a step, not a stretch of the game passed by.
+   */
+  jump: number;
 }
 
 export interface CalendarOptions {
@@ -142,6 +148,10 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let closed = false;
 
   const progress = () => hero(g).towers[order[index]];
+  // How far into the set the climber stands, in towers: whole towers cleared, and the share of the one it climbs.
+  const place = () => index + (progress().cleared ? 1 : Math.max(0, progress().best - 1) / TOWERS[order[index]].floors.length);
+  let leftAt: number | null = null;
+  let jump = 0;
   const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > tierBase + index);
 
   const leg = (): TowerLeg => {
@@ -198,6 +208,8 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
     for (const span of player.day) {
       const end = day * 86400 + span.to * 3600;
       now = Math.max(now, day * 86400 + span.from * 3600);
+      // Leaving the game (closing it, or leaving it open) marks where the climber stood.
+      if (span.mode !== 'active' && leftAt === null) leftAt = place();
       if (span.mode === 'closed') {
         // The game is not running: the climber is paid for the time as time away (`payAbsence`), and climbs no floor.
         if (end > now) payAbsence(g, Math.max(0, now - lastSeen), end - lastSeen);
@@ -235,10 +247,14 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
         if (floorAt[best] === undefined) floorAt[best] = towerSeconds;
         if (progress().cleared && clearedAt === Infinity) clearedAt = towerSeconds;
       }
+      if (present && leftAt !== null) {
+        jump = Math.max(jump, place() - leftAt);
+        leftAt = null;
+      }
       if (done) break;
       if (present) lastSeen = now;
     }
   }
   applyTuning({});
-  return { player: playerId, classId, seed, rift, cleared, towers, activeHours: active / 3600, gameHours: game / 3600, warps: tally.warps };
+  return { player: playerId, classId, seed, rift, cleared, towers, activeHours: active / 3600, gameHours: game / 3600, warps: tally.warps, jump };
 }
