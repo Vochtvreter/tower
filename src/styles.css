@@ -651,6 +651,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .clear-news.in-panel b { font-family: var(--pix); font-size: 14px; letter-spacing: 1px; }
 .away-notice .clear-news.in-panel { flex: 1 1 100%; min-width: 0; margin-top: 4px; color: var(--text); }
 .away-matname { color: #9fd68c; font-size: 15px; }
+.away-spare { color: var(--soft); font-size: 14px; }
 .clear-news.small .clear-news-wait { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
