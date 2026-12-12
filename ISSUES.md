@@ -6,18 +6,29 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## The blood towers are paced on one seed, and do not grow longer tower by tower
+## The blood towers do not grow longer tower by tower
 
-`node scripts/blood.cjs` (seed 1 each, docs/specs/blood-moon.md, "Pacing"),
-with packs: the Knight takes 37.7 game hours over the five blood towers and
-the Spellwright 34.5 (target 52.5, each tower longer than the one before:
-3 / 4.5 / 7.5 / 15 / 22.5). Each tower takes 5 to 10 hours for both, so the
-first two are long and the last two short. Packs closed most of the class
-gap (it was 52.7 against 35.8 before them, the Knight's Blood Beacon 18
-hours), but one seed moves a tower by hours: easing the Blood Spire alone
-moved the Blood Fangs from 6 to 15 hours. Next: run several seeds
-(`--seeds`), then set the towers' `hp`, `power` and `rise` so the shape
-rises, the first towers shorter and the last ones longer.
+`node scripts/blood.cjs --seeds 3` (docs/specs/blood-moon.md, "Pacing"),
+with packs, moon moves, the Pentagram and the pacts: the Knight takes 35 to
+38 game hours over the five blood towers and the Spellwright 29 to 31
+(target 52.5, each tower longer than the one before: 3 / 4.5 / 7.5 / 15 /
+22.5). The Blood Spire is the longest (the Knight 11 to 14 hours, the
+Spellwright about 7: the Pentagram's fifth more health lands before any
+stone is
+owned) and the Blood Needle the shortest (1 to 5). Next: set the
+towers' `hp`, `power` and `rise` so the shape rises, the first two shorter
+and the last two longer, and check the Knight's Blood Fangs (Brood in
+stacking venom was a wall once).
+
+## Moon moves have no moves of their own in the rigs
+
+The moon moves (blood-moon.md, B8) show as the move's name over the
+monster, a line in the feed, one shared sound and, for a charge, the
+monster's wind-up held. The design page gave each a third rig form
+(`attackM`, `windupM`), an effect in its tower's `FOE_FX` table and a
+sound of its own (`MOON_ATTACK`); a summon walks in with its kind's
+entrance. Next: those, a monster at a time, with a test that every moon
+move has them.
 
 With the Pentagram and the pacts (seed 1): the Knight 30.5 hours (the Blood
 Needle 1.7), the Spellwright 35.6. Both systems give power the towers were

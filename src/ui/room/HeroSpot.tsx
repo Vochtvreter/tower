@@ -9,7 +9,7 @@ import { useRef } from 'preact/hooks';
 import { CLASSES } from '../../game/data';
 import { hero, wardTop } from '../../game/sim';
 import { game, heroStatsNow, useFrame } from '../../store';
-import { heroView } from '../climbView';
+import { heroMoonWords, heroView } from '../climbView';
 import { Bar } from '../common';
 import { css } from '../css';
 
@@ -22,6 +22,7 @@ export function HeroSpot() {
   const view = heroView(run, c, stats);
   const move = view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
   const stacks = run.poison ? (run.poison.stacks?.length ?? 1) : 0;
+  const moon = heroMoonWords(run);
   return (
     <div ref={box} class={`hero-wrap ${c.classId} ${move} ${run.poison ? 'poisoned' : ''}`} style={view.timed ? { animationDuration: `${run.phaseDuration / game.save.speed}s` } : undefined}>
       <div class="plate" style={css({ width: 124 })}>
@@ -32,6 +33,7 @@ export function HeroSpot() {
         <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
         {run.ward > 0 && <Bar value={run.ward} max={Math.max(wardTop(c, stats), run.ward)} color="#3fe0c5" class="ward" />}
         {run.poison && <div class="plate-text shadowed poison-tag">Poisoned{stacks > 1 ? ` x${stacks}` : ''}</div>}
+        {moon.length > 0 && <div class="plate-text shadowed poison-tag moon-tag">{moon.join(' · ')}</div>}
       </div>
       <div class="shadow" style={css({ width: 112 })} />
       {/* drawn on the canvas (FxLayer); this box only names it */}

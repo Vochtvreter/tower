@@ -45,7 +45,8 @@ function foeMoves(run: Run, e: Enemy) {
   // front counts its own.
   const front = e === run.enemy;
   const attacks = front ? run.enemyAttackSeq : (e.swings ?? 0);
-  const windup = run.phase === 'fight' && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
+  // A charged blow (Anchor Throw, Stare) winds up the whole time it charges.
+  const windup = run.phase === 'fight' && e.stun <= 0 && (!!e.charging || e.timer < Math.min(WINDUP, e.interval * 0.3));
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.moon ? 'moon-touched' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
   const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;

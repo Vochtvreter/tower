@@ -13,7 +13,7 @@ import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, lastRites, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
+import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -62,8 +62,11 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (tickEnemy(g, run, dt) || run.phase !== 'fight' || !run.enemy) return;
 
   const n = skillNumbers();
+  // Under the moon: Web slows the climber's swings and Coil holds them, and the Red Beam burns.
+  const pace = moonOnClimber(g, run, stats, dt);
+  if (run.phase !== 'fight') return;
   // Requiem quickens the climber for a while after a kill.
-  if (!held) run.swing += dt * stats.speed * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1);
+  if (!held) run.swing += dt * stats.speed * pace * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1);
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
@@ -119,6 +122,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
   if ((e.steady ?? 0) > 0) e.steady! -= dt;
+  if ((e.stone ?? 0) > 0) e.stone! -= dt;
   if (e.stun > 0) {
     e.stun -= dt;
     if (e.stun <= 0) e.steady = STUN_GUARD;
@@ -130,7 +134,7 @@ function stepFight(g: Game, run: Run, dt: number) {
     echoBlow(g, run, stats);
     if (run.phase !== 'fight' || run.enemy !== e) return;
   }
-  e.timer -= dt * (e.slow > 0 ? 1 - n.frostSlow : 1) * (1 - pactPowers(c).snare);
+  e.timer -= dt * paceOf(run, e) * (1 - pactPowers(c).snare);
   if (e.timer <= 0) {
     // The Toll's blows come slowly.
     e.timer += e.interval * (e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'toll' ? TOLL_SLOW : 1);
