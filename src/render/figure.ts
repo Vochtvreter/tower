@@ -491,12 +491,15 @@ export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px
   const frozen = l.status.frozen && l.dyingAt === null;
   const held = still || frozen;
   const chill = l.chilled || frozen;
+  // A moon-touched one keeps its dark red outline when frozen (the frost tone and the crystals say frozen), and its
+  // red half when only slowed (Blood Moon round 1, Ada: a frozen moon monster was a white silhouette).
+  const moonOnly = l.moon && !l.elite && !l.tainted;
   if (l.elite || l.tainted || l.moon || frozen) {
-    const own = frozen ? ICE_EDGE : l.tainted ? TAINT_EDGE : l.elite ? ELITE_EDGE : MOON_EDGE;
+    const own = frozen && !moonOnly ? ICE_EDGE : l.tainted ? TAINT_EDGE : l.elite ? ELITE_EDGE : MOON_EDGE;
     const edge = chill && !frozen ? chilled(own) : own;
     drawBody(g, l, now, px, held, 'plain', tint, edge);
   }
-  drawBody(g, l, now, px, held, chill ? 'chill' : l.tainted ? 'taint' : l.moon ? 'moon' : 'plain', tint, null);
+  drawBody(g, l, now, px, held, frozen || (chill && !moonOnly) ? 'chill' : l.tainted ? 'taint' : l.moon ? 'moon' : 'plain', tint, null);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;
