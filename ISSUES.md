@@ -6,28 +6,18 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## The blood towers are paced on one seed, and the classes differ by tower
+## The blood towers are paced on one seed, and do not grow longer tower by tower
 
-`node scripts/blood.cjs` (seed 1 each, docs/specs/blood-moon.md, "Pacing"):
-the Knight takes 52.7 game hours over the five blood towers and the
-Spellwright 35.8 (target 52.5). The Knight's Blood Beacon is 18.4 hours
-(target 7.5) and the Spellwright's 3.4; the Spellwright's Blood Spire is
-6.8 (target 3) and the Knight's 1.9. Power moves the Spellwright's climb
-much more than the Knight's, and the Knight buys far fewer ranks of each
-blood band (8 to 43% of a band by its tower's end against the
-Spellwright's 17 to 100%): his band prices (`MAT_YIELD` twins at 1.3x the
-pale yields) may be dear for what he gathers. Next: run several seeds,
-compare what each class gathers of the twins with what its bands cost, and
-set the twins' yields per class before turning the towers' dials again.
-
-With the Pentagram (blood towers' health up a fifth for it), seed 1: the
-Knight 41.5 hours, the Spellwright 41.9, both short of 52.5, and the shape
-is still uneven (the Spellwright's Blood Spire 19.2 hours, the Knight's
-Blood Beacon 15.9). The pacts (B20) add more power still, so the full
-retune waits for them. Time away finds stones from the kills of monsters
-with a rare (`sample.odds`) and the boss's, without the elites' larger
-chance (`stonesAway`), so it finds a little fewer than an open tab.
-Gold at the end of the Blood Needle: Knight 4.2M, Spellwright 37.9M.
+`node scripts/blood.cjs` (seed 1 each, docs/specs/blood-moon.md, "Pacing"),
+with packs: the Knight takes 37.7 game hours over the five blood towers and
+the Spellwright 34.5 (target 52.5, each tower longer than the one before:
+3 / 4.5 / 7.5 / 15 / 22.5). Each tower takes 5 to 10 hours for both, so the
+first two are long and the last two short. Packs closed most of the class
+gap (it was 52.7 against 35.8 before them, the Knight's Blood Beacon 18
+hours), but one seed moves a tower by hours: easing the Blood Spire alone
+moved the Blood Fangs from 6 to 15 hours. Next: run several seeds
+(`--seeds`), then set the towers' `hp`, `power` and `rise` so the shape
+rises, the first towers shorter and the last ones longer.
 
 ## Navigation is unintuitive in places (UI audit)
 

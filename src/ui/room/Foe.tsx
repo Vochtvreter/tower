@@ -10,7 +10,7 @@ import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
 import { game, useFrame } from '../../store';
-import { WINDUP, enemySizeOf, foeStatusWords } from '../climbView';
+import { WINDUP, enemyLeftOf, enemySizeOf, foeStatusWords, foesOf } from '../climbView';
 import { Bar, compact } from '../common';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
@@ -22,10 +22,11 @@ export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: bool
 }
 
 /* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
-/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom). */
-function liftStyle(type: string) {
+/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom), and behind the one in front in a pack. */
+function liftStyle(type: string, e: { boss?: boolean; elite?: boolean }, slot = 0) {
   const lift = foeLook(type).lift;
-  return lift ? css({ bottom: 60 + lift }) : undefined;
+  if (!lift && !slot) return undefined;
+  return css({ ...(lift ? { bottom: 60 + lift } : {}), ...(slot ? { left: enemyLeftOf(e, slot), zIndex: 2 - slot / 10 } : {}) });
 }
 /** Where its name plate sits, if not the usual 100% + 10px over it. */
 function plateStyle(type: string) {
@@ -40,23 +41,30 @@ function shadowStyle(type: string) {
 
 /** How the enemy moves now: the state words FoeFigure reads, the attack under way and its count. */
 function foeMoves(run: Run, e: Enemy) {
-  // It winds up just before each attack, and attacks alternate between two forms.
-  const attacks = run.enemyAttackSeq;
+  // It winds up just before each attack, and attacks alternate between two forms. One of a pack behind the one in
+  // front counts its own.
+  const front = e === run.enemy;
+  const attacks = front ? run.enemyAttackSeq : (e.swings ?? 0);
   const windup = run.phase === 'fight' && e.stun <= 0 && e.timer < Math.min(WINDUP, e.interval * 0.3);
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.moon ? 'moon-touched' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : ''].join(' ');
   const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
-  return { state, act, actId: attacks, hurtId: run.enemyHurtSeq };
+  return { state, act, actId: attacks, hurtId: front ? run.enemyHurtSeq : (e.hurts ?? 0) };
 }
 
-/** The enemy being fought. Its parent gives it a new key for every enemy, so each one arrives afresh. */
-export function FoeSpot() {
+/**
+ * The enemy being fought, or with `uid` one of a pack (which follows its member as it steps up to the front). Its
+ * parent gives it a new key for every enemy, so each one arrives afresh.
+ */
+export function FoeSpot({ uid }: { uid?: number }) {
   const box = useRef<HTMLDivElement>(null);
   // Its parent keys it by enemy, so this is when this one arrived, as its figure's entrance counts it.
   const born = useRef(performance.now());
   useFrame(box);
   const run = game.run!;
-  const e = run.enemy;
+  const foes = foesOf(run);
+  const slot = uid === undefined ? 0 : foes.findIndex((x) => x.uid === uid);
+  const e = slot < 0 ? null : foes[slot];
   if (!e) return null;
   // The plate waits for the figure to land (playtest round 3: a slime still on the ceiling with its plate and stars
   // on the floor); entrances run in real time.
@@ -67,7 +75,7 @@ export function FoeSpot() {
   const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''}`} style={liftStyle(e.type)}>
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''}`} style={liftStyle(e.type, e, slot)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (
@@ -82,7 +90,7 @@ export function FoeSpot() {
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
       </div>
       <div class="shadow" style={css({ width: size * 0.8, ...shadowStyle(e.type) })} />
-      <FoeFigure type={e.type} size={size} label={e.name} {...moves} />
+      <FoeFigure type={e.type} size={size} label={e.name} slot={slot} {...moves} />
     </div>
   );
 }
@@ -90,8 +98,8 @@ export function FoeSpot() {
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
   return (
-    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type)}>
-      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} />
+    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot)}>
+      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} />
     </div>
   );
 }

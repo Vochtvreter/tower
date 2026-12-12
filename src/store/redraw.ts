@@ -67,7 +67,7 @@ function climbShape(): unknown[] {
   const run = game.run;
   if (!run) return [run, saveShown()];
   const log = run.log;
-  return [run, run.phase, run.towerId, run.floor, run.room, run.roomIndex, run.roomTotal, run.queue.length, run.enemy, run.dying, log.length, log[log.length - 1], run.gold, run.xp, run.kills, run.beatenBefore, run.result, saveShown()];
+  return [run, run.phase, run.towerId, run.floor, run.room, run.roomIndex, run.roomTotal, run.queue.length, run.enemy, run.pack?.length ?? 0, run.dying, log.length, log[log.length - 1], run.gold, run.xp, run.kills, run.beatenBefore, run.result, saveShown()];
 }
 
 let shownShape: unknown[] = [];

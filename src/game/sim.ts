@@ -11,8 +11,8 @@ import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
-import { ACT_LIFE, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, tickBleed, tickEnemy, tickPoison } from './combat';
+import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
+import { echoBlow, enemyHits, heroDeals, openWound, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPoison } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -37,7 +37,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (!run.enemy) {
     run.timer -= dt;
     if (run.timer <= 0) {
-      run.enemy = run.queue.shift() ?? null;
+      run.enemy = stepUp(run);
       run.enemyAttackSeq = 0;
       run.enemyHurtSeq = 0;
       run.roomIndex++;
@@ -78,14 +78,20 @@ function stepFight(g: Game, run: Run, dt: number) {
     const rends = !!label && uses(c, 'rend');
     const struck = run.enemy;
     pushAct(run, rends ? 'rend' : label ? 'cleave' : 'attack');
+    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front).
+    if (label) sweep(g, run, stats, mult * n.cleaveReach);
     heroDeals(g, run, stats, mult, label);
     if (rends) openWound(run, struck, n.rendTime);
     if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
+      // Storm Canto chains once, to the nearest of the pack behind.
+      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1);
       heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto');
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;
+  // The pack behind the one in front strikes on its own timers.
+  if (run.pack?.length && stepPack(g, run, stats, dt)) return;
 
   const e: Enemy = run.enemy;
   e.age = (e.age ?? 0) + dt;
