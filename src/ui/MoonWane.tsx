@@ -42,7 +42,7 @@ export function MoonWane() {
     const drawn = { shown: '' };
     return addPainter((now) => {
       const seconds = (now - at) / 1000;
-      paintMoonwane(ctx, { climber }, seconds, done, drawn);
+      paintMoonwane(ctx, { climber }, seconds, done, drawn, reducedMotion());
       // The words come by themselves when the scene has played.
       if (!done && seconds >= WANE_END) passEnding();
     });

@@ -358,11 +358,14 @@ function shard(g: CanvasRenderingContext2D, x: number, y: number, fill: string, 
  * The act's ending (B22), `seconds` in: on the Blood Needle's broken tip the climber stands where the Eclipse fell; the
  * red drains out of the moon from the right until only a thin rim is left, the sky darkens back to night, and the ring
  * of red shards that hung at the tip loses its light and falls to the glass. From `WANE_END` (or with `done`) it rests:
- * the pale moon with its red rim, the shards dark on the floor, the climber looking up.
+ * the pale moon with its red rim, the shards dark on the floor, the climber looking up and breathing (`still`: not).
  */
-export function paintMoonwane(ctx: CanvasRenderingContext2D, cast: Pick<FaceCast, 'climber'>, seconds: number, done: boolean, drawn: FaceCanvasState): void {
+export function paintMoonwane(ctx: CanvasRenderingContext2D, cast: Pick<FaceCast, 'climber'>, seconds: number, done: boolean, drawn: FaceCanvasState, still = false): void {
   const t = done ? WANE_END : Math.min(WANE_END, Math.floor(seconds * STEP) / STEP);
-  const key = `wane:${cast.climber}:${t}`;
+  // At rest the climber still breathes, a step every two thirds of a second (playtest round 3, Nico: "nearly
+  // static"); nothing moves with reduced motion. A frame is painted only when a step changes.
+  const beat = t >= WANE_END && !still ? Math.floor(seconds * 1.5) % 2 : 0;
+  const key = `wane:${cast.climber}:${t}:${beat}`;
   if (drawn.shown === key) return;
   drawn.shown = key;
   const g = ctx;
@@ -404,7 +407,7 @@ export function paintMoonwane(ctx: CanvasRenderingContext2D, cast: Pick<FaceCast
   });
   // The climber stands where it won, a breath at a time, and looks up once the moon is pale.
   const im = bitmap(cast.climber, 1);
-  const breath = !done && t < WANE_END && Math.floor(t * 2) % 2 ? 1 : 0;
+  const breath = t >= WANE_END ? beat : Math.floor(t * 2) % 2;
   g.drawImage(im, Math.round(WANE_X - im.width / 2), FLOOR - im.height + breath);
   g.fillStyle = '#000000';
   g.fillRect(0, 0, FACE_W, 16);
