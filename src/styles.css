@@ -417,6 +417,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-weighed { font-size: 16px; }
 .upg-weighed.up { color: var(--green); }
 .upg-weighed.down { color: #ff8a8a; }
+.upg-weighed.tie { color: var(--amber); }
 .upg-card.upg-figurecard { padding: 0; gap: 0; overflow: hidden; }
 .upg-statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--panel-2); }
 .upg-statrow > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-right: 1px solid #262248; }

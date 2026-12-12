@@ -361,6 +361,11 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
+  // A tie for the most points tips the scales to none of them, and says so where it happens (playtest round 3, Mia:
+  // Health and Power on 17 each, and neither counted 25% more, with nothing on the page to say why).
+  const most = Math.max(...STAT_IDS.map((s) => c.points[s]));
+  const tied = scales && !scales.heavy && scales.light.length > 0 ? STAT_IDS.filter((s) => c.points[s] === most) : [];
+  const tieText = tied.length > 1 ? `${tied.map((x) => STAT_INFO[x].name).join(' and ')} tie for the most points, so the scales tip to none of them: neither counts ${Math.round(WEIGH * 100)}% more. One more point in one of them tips it.` : '';
   const looks = looksOf((p) => wornOf(c, p));
   const place = (stat: PointId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
   const owned = pointsOwned(c);
@@ -433,6 +438,11 @@ function CharacterPage({ u }: { u: UpgradesView }) {
               <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
+                  {tied.includes(s) && (
+                    <span class="upg-weighed tie" {...tipProps(`${TOWER_RULES.weighing.name}: a tie`, `${tieText} ${TOWER_RULES.weighing.text}`)}>
+                      {' '}tied · +0%
+                    </span>
+                  )}
                   {weighed !== 0 && (
                     <span class={`upg-weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}>
                       {' '}
