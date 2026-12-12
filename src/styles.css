@@ -1691,6 +1691,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The place in focus (the picked stone's target, or the place shown): its four lines drawn stronger. */
 .pg-lines line.mine { stroke: #4a4580; stroke-width: .045; }
 .pg-lines line.lit.mine { stroke-width: .07; }
+.pg-lines line.face { stroke-dasharray: .06 .04; }
+.pg-lines line.face:not(.lit) { stroke: #8f89b3; }
 .pg-place { position: absolute; width: 84px; margin: -21px 0 0 -42px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font: inherit; background: none; border: 0; cursor: pointer; color: var(--soft); }
 .pg-place.point { margin-top: -24px; }
 .pg-place.point b { margin-top: 6px; }
@@ -1713,6 +1715,10 @@ button.pg-shard { cursor: pointer; }
 button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-shard.off { color: #8f89b3; cursor: default; }
 .pg-shard i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0b0a14; }
+.pg-shard.armed { border-color: var(--amber); color: var(--amber); }
+/* The line a recut shard faces: filled for a lit line (a recut may darken it), a hollow ring for a dark one. */
+.pg-face { width: 8px; height: 8px; border-radius: 50%; border: 2px solid #0b0a14; }
+.pg-face.dark { background: transparent; border-color: #8f89b3; }
 .pg-shard i.prism { background: conic-gradient(#ff4d5e, #ffb84a, #8be05c, #5fb0ff, #c07cff, #ff4d5e) !important; }
 .pg-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-pouch { flex: 1; min-height: 0; overflow: auto; gap: 8px; }

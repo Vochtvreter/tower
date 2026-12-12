@@ -820,6 +820,42 @@ function litAfter(p: Penta, act: (copy: Penta) => boolean): number {
   return act(copy) ? litCount(copy) : litCount(p);
 }
 
+/**
+ * The line each of a set stone's four shards faces now (by shard index), and whether it is lit. A shard facing a dark
+ * line lights nothing, so (the turns being the best there are) recutting it can only keep or raise the lines lit;
+ * recutting one on a lit line may darken it.
+ */
+export function shardLines(p: Penta, place: number): { line: number; lit: boolean }[] {
+  if (p.board[place] == null) return [];
+  const { lit } = settle(p);
+  const order = ORDERS[p.turns!.order[place]];
+  return [0, 1, 2, 3].map((k) => {
+    const line = PLACE_LINES[place][order.indexOf(k)];
+    return { line, lit: lit[line] };
+  });
+}
+
+/** The chances a recut of a shard lights more lines and darkens some: every colour it can come out as, weighed. */
+export function recutOdds(p: Penta, id: number, shard: number): { more: number; fewer: number } {
+  const s = stoneById(p, id);
+  if (!s) return { more: 0, fewer: 0 };
+  const now = litCount(p);
+  let more = 0;
+  let fewer = 0;
+  for (let colour = 0; colour <= COLOURS; colour++) {
+    const chance = colour === PRISM ? PRISM_CHANCE : (1 - PRISM_CHANCE) / COLOURS;
+    const n = litAfter(p, (q) => {
+      const t = stoneById(q, id)!;
+      t.shards = t.shards.map((c, i) => (i === shard ? colour : c));
+      q.rev++;
+      return true;
+    });
+    if (n > now) more += chance;
+    if (n < now) fewer += chance;
+  }
+  return { more, fewer };
+}
+
 /** The lines lit once a stone is set in a place. */
 export function litAfterSet(p: Penta, place: number, id: number): number {
   return litAfter(p, (q) => setStone(q, place, id));

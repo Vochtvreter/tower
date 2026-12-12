@@ -199,6 +199,7 @@ export function pentaPick(id: number) {
     const p = game.save.classId ? hero(game).penta : undefined;
     if (!u || !p) return;
     u.arm = null;
+    u.line = null;
     if (u.stone === id) u.stone = null;
     else {
       u.stone = id;
@@ -211,6 +212,7 @@ export function pentaPick(id: number) {
 export function pentaTap(place: number, aim: boolean) {
   viewUpgrades((u) => {
     u.arm = null;
+    u.line = null;
     u.place = place;
     if (!aim) u.stone = null;
   });

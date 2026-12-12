@@ -57,6 +57,8 @@ export interface UpgradesView {
   stone: number | null;
   /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
   pentaTab: 'stones' | 'pacts';
+  /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
+  line?: number | null;
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };

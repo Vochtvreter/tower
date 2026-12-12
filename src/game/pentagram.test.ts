@@ -1,7 +1,7 @@
 // The Pentagram (docs/specs/blood-moon.md, B16): the board the win gives, how shards light lines, what the stones
 // give in stats and in a fight, stones found in the blood towers, dust and what it buys, and mending a saved board.
 import { describe, expect, it } from 'vitest';
-import { LINES, PLACES, POUCH_CAP, PRISM, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
+import { LINES, PLACES, POUCH_CAP, PRISM, PRISM_CHANCE, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
 import {
   burnAt,
   chooseClass,
@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { bestPlaceFor, findStone, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { bestPlaceFor, findStone, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -116,6 +116,28 @@ describe('the Pentagram', () => {
     p.rev++;
     expect(litCount(p)).toBe(19);
     expect(settle(p).lit.filter((x) => !x).length).toBe(1);
+  });
+
+  it('says which line each shard faces, and a shard on a dark line can never darken one', () => {
+    const p = newPenta(3);
+    allLit(p);
+    expect(shardLines(p, 5).every((x) => x.lit)).toBe(true);
+    expect(shardLines(p, 5).map((x) => x.line).sort()).toEqual([...PLACE_LINES[5]].sort());
+    // A shard on a lit line: a recut darkens it unless it comes out the same colour or prismatic.
+    const lit = recutOdds(p, p.board[5]!, 0);
+    expect(lit.more).toBe(0);
+    expect(lit.fewer).toBeCloseTo(((1 - PRISM_CHANCE) / 5) * 4);
+    const s = p.stones.find((x) => x.id === p.board[5])!;
+    s.shards = [3, 0, 0, 0];
+    p.rev++;
+    const faces = shardLines(p, 5);
+    expect(faces[0].lit).toBe(false);
+    expect(faces.filter((x) => x.lit).length).toBe(3);
+    expect(settle(p).lit[faces[0].line]).toBe(false);
+    const dark = recutOdds(p, s.id, 0);
+    expect(dark.fewer).toBe(0);
+    expect(dark.more).toBeGreaterThan(0);
+    expect(shardLines(p, 5)).toEqual(faces); // asking changes nothing
   });
 
   it('lights as many lines as any turn of the shards could', () => {

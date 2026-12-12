@@ -26,6 +26,8 @@ import {
   PLACE_LINES,
   pouchOf,
   recutCost,
+  recutOdds,
+  shardLines,
   recutProblem,
   settle,
   spareStones,
@@ -96,28 +98,84 @@ function Gem({ s, size = 34 }: { s: Stone; size?: number }) {
   );
 }
 
-/** The four shards of a stone as dots in their colours; on a set stone each may be recut (`recutting`). */
-function Shards({ p, s, recutting }: { p: Penta; s: Stone; recutting: boolean }) {
+/** A place's name in a line's name: its point's stone, or the stone on a crossing. */
+function placeName(p: Penta, place: number): string {
+  const kind = PLACES[place].kind;
+  if (kind) return short(kind);
+  const s = stoneById(p, p.board[place]);
+  return s ? `${short(s.kind)} crossing` : 'empty crossing';
+}
+
+/** "the Hour–Keen crossing line": the line between two places. */
+const lineName = (p: Penta, line: number) => `the ${placeName(p, LINES[line][0])}–${placeName(p, LINES[line][1])} line`;
+
+/** "1 in 4": a chance in words. */
+function oneIn(x: number): string {
+  if (x <= 0) return 'never';
+  if (x >= 0.995) return 'always';
+  const n = Math.round(1 / x);
+  return n >= 2 && Math.abs(1 / n - x) < 0.04 ? `1 in ${n}` : `${Math.round(x * 100)}%`;
+}
+
+/** Shows the line a shard faces on the board while it is under the pointer or in focus (the tip's handlers kept). */
+function facing(line: number, props: Record<string, unknown>) {
+  const set = (v: number | null) => viewUpgrades((u) => (u.line = v));
+  const call = (name: string, e: Event) => (props[name] as ((e: Event) => void) | undefined)?.(e);
+  return {
+    ...props,
+    onPointerEnter: () => set(line),
+    onPointerLeave: () => set(null),
+    onFocus: (e: Event) => (set(line), call('onFocus', e)),
+    onBlur: (e: Event) => (set(null), call('onBlur', e)),
+  };
+}
+
+/**
+ * The four shards of a stone as dots in their colours; on a set stone (`place`) each may be recut. Each recut shard
+ * is marked by the line it faces: filled for a lit line (a recut may darken it, so it asks first), a hollow ring for a
+ * dark one (a recut can only light more).
+ */
+function Shards({ p, s, place }: { p: Penta; s: Stone; place: number | null }) {
+  const faces = place === null ? [] : shardLines(p, place);
   return (
     <div class="pg-shards">
       {s.shards.map((x, i) => {
+        if (place === null)
+          return (
+            <span key={i} class="pg-shard" tabIndex={0} {...tipProps(`A ${shardName(x)} shard`, x === PRISM ? 'A prismatic shard matches any colour.' : 'A line lights where the shards that meet on it match.')}>
+              <i style={{ background: shardColour(x) }} class={x === PRISM ? 'prism' : ''} />
+            </span>
+          );
         const problem = recutProblem(p, s.id, i);
-        return recutting ? (
+        const face = faces[i];
+        const key = `penta-recut:${s.id}:${i}`;
+        const armed = ui.upgrades?.arm?.id === key;
+        const odds = armed ? recutOdds(p, s.id, i) : null;
+        const where = face.lit ? `Faces ${lineName(p, face.line)}, lit. A recut may darken it.` : `Faces ${lineName(p, face.line)}, dark: a recut can only light more.`;
+        const prism = x === PRISM ? ' A prismatic shard matches every colour; a recut almost surely gives that up.' : '';
+        return (
           <button
             type="button"
             key={i}
-            class={`pg-shard ${problem ? 'off' : ''}`}
-            data-track="penta-recut"
-            {...guarded(problem, () => pentaRecut(s.id, i))}
-            {...tipProps(`Recut the ${shardName(x)} shard`, both(`Its colour comes out anew (it may come out the same) for ${fmt(recutCost(s))} dust.`, problem))}
+            class={`pg-shard ${problem ? 'off' : ''} ${armed ? 'armed' : ''}`}
+            data-track={armed ? 'penta-recut-confirm' : 'penta-recut'}
+            {...guarded(problem, () => pressTwice(key, face.lit, () => pentaRecut(s.id, i)))}
+            {...facing(
+              face.line,
+              tipProps(
+                armed ? 'Recut? It risks a lit line' : `Recut the ${shardName(x)} shard`,
+                both(
+                  `${where}${prism} Its colour comes out anew (it may come out the same) for ${fmt(recutCost(s))} dust.` +
+                    (odds ? ` Lights more ${oneIn(odds.more)} · darkens ${oneIn(odds.fewer)}. Press again to recut it.` : face.lit ? ' The first press asks, the second recuts it.' : ''),
+                  problem,
+                ),
+              ),
+            )}
           >
             <i style={{ background: shardColour(x) }} class={x === PRISM ? 'prism' : ''} />
-            <span>{fmt(recutCost(s))}</span>
+            <em class={`pg-face ${face.lit ? 'lit' : 'dark'}`} style={face.lit ? { background: shardColour(x) } : undefined} aria-hidden="true" />
+            <span>{armed ? '?' : fmt(recutCost(s))}</span>
           </button>
-        ) : (
-          <span key={i} class="pg-shard" tabIndex={0} {...tipProps(`A ${shardName(x)} shard`, x === PRISM ? 'A prismatic shard matches any colour.' : 'A line lights where the shards that meet on it match.')}>
-            <i style={{ background: shardColour(x) }} class={x === PRISM ? 'prism' : ''} />
-          </span>
         );
       })}
     </div>
@@ -129,6 +187,8 @@ function Board({ p, u, picked, target }: { p: Penta; u: UpgradesView; picked: St
   const { lit, shard } = settle(p);
   // The place in focus (the picked stone's target, or the place shown) has its four lines drawn stronger.
   const focus = picked ? target : u.place;
+  // A shard under the pointer shows the one line it faces (only while its place's card is up).
+  const shown = picked ? null : (u.line ?? null);
   const pos = (i: number) => [PLACES[i].x, PLACES[i].y];
   return (
     <div class="pg-board">
@@ -140,8 +200,8 @@ function Board({ p, u, picked, target }: { p: Penta; u: UpgradesView; picked: St
           const sa = shard[a][PLACE_LINES[a].indexOf(line)];
           const sb = shard[b][PLACE_LINES[b].indexOf(line)];
           const colour = sa === PRISM ? sb : sa;
-          const mine = a === focus || b === focus;
-          return <line key={line} x1={x1} y1={y1} x2={x2} y2={y2} class={`${lit[line] ? 'lit' : ''} ${mine ? 'mine' : ''}`} style={lit[line] ? { stroke: shardColour(colour) } : undefined} />;
+          const mine = shown != null ? shown === line : a === focus || b === focus;
+          return <line key={line} x1={x1} y1={y1} x2={x2} y2={y2} class={`${lit[line] ? 'lit' : ''} ${mine ? 'mine' : ''} ${shown === line ? 'face' : ''}`} style={lit[line] ? { stroke: shardColour(colour) } : undefined} />;
         })}
       </svg>
       {PLACES.map((place, i) => {
@@ -206,7 +266,7 @@ function PlaceCard({ p, place }: { p: Penta; place: number }) {
       </span>
       <Gives p={p} s={s} place={place} />
       <span class="upg-lbl soft">Shards · recut one with dust</span>
-      <Shards p={p} s={s} recutting />
+      <Shards p={p} s={s} place={place} />
       <button type="button" class="upg-btn small" data-track="penta-out" onClick={() => pentaTakeOut(place)}>
         Take out
       </button>
@@ -286,7 +346,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
         {STONES[s.kind].name} {TIER[s.tier]}
       </span>
       <Gives p={p} s={s} place={where} />
-      <Shards p={p} s={s} recutting={false} />
+      <Shards p={p} s={s} place={null} />
       <span class="fs15 dim">
         {there ? `There now: ${STONES[there.kind].name} ${TIER[there.tier]}.` : `There now: nothing.`} Tap a place that glows to aim it elsewhere.
       </span>
