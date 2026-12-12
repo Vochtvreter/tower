@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER } from './data';
-import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT } from './data';
+import { PIECES } from './types';
+import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 
@@ -197,6 +198,22 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(drops).toBeGreaterThanOrEqual(30);
   });
 
+  it('never brings the boss’s drop home from a tower it does not clear', () => {
+    // Playtest Blood Moon round 1: a Burnt Crown came home from a stretch that left the tower uncleared, as the
+    // clear and the boss's kills were drawn apart. A boss kill is a clear.
+    let drops = 0;
+    for (let k = 0; k < 16; k++) {
+      const g = fresh('knight', 300 + k);
+      hero(g).level = 9 + (k % 3);
+      g.save.runCount = 1 + 40 * k;
+      const paid = payAbsence(g, 0, (0.5 + (k % 4) * 0.5) * h)!;
+      const n = paid.mats.glyph ?? 0;
+      drops += n;
+      if (n > 0) expect(hero(g).towers[SET_ONE_ORDER[0]].cleared).toBe(true);
+    }
+    expect(drops).toBeGreaterThan(0);
+  });
+
   it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
     const hunter = (hunt: boolean) => {
       const g = fresh();
@@ -221,6 +238,40 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(total).toBeGreaterThan(live * 0.5);
     expect(total).toBeLessThan(live * 2);
     expect(payAbsence(hunter(false), 0, h)!.trophies).toEqual({});
+  });
+
+  it('finds stones and soul away in a blood tower about as an open tab does, also where no monster carries a rare', () => {
+    // Playtest Blood Moon round 1: closed-tab stretches in the Blood Spire's first floors (slime, bat, bones) found
+    // no stone and no soul at all, as only kills of monsters with a rare were counted.
+    const moon = () => {
+      const g = fresh('knight', 21);
+      for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
+      noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+      // About as strong as a climber at the Blood Spire's door: its climbs end on the first two floors.
+      hero(g).level = 60;
+      hero(g).points = { health: 20, armor: 10, power: 10, speed: 5, wisdom: 0, luck: 0 };
+      for (const l of GEAR_LINES.knight) hero(g).ranks[l.id] = 45;
+      for (const piece of PIECES) hero(g).tiers[piece] = 5;
+      enterTower(g, SET_TWO_ORDER[0]);
+      g.save.runCount = 1;
+      return g;
+    };
+    const closed = moon();
+    const soulBefore = hero(closed).penta!.soul ?? 0;
+    const paid = payAbsence(closed, 0, h)!;
+    const soul = (hero(closed).penta!.soul ?? 0) - soulBefore;
+    const open = moon();
+    open.away = 1;
+    const p = hero(open).penta!;
+    const before = { next: p.next, soul: p.soul ?? 0 };
+    play(open, h);
+    const liveStones = p.next - before.next;
+    const liveSoul = (p.soul ?? 0) - before.soul;
+    expect(liveStones).toBeGreaterThan(5);
+    expect(paid.stones ?? 0).toBeGreaterThan(liveStones * 0.5);
+    expect(paid.stones ?? 0).toBeLessThan(liveStones * 2);
+    expect(soul).toBeGreaterThan(liveSoul * 0.5);
+    expect(soul).toBeLessThan(liveSoul * 2);
   });
 
   it('pays rares kill by kill with the pity counter running on (rareDraws)', () => {

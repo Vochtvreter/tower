@@ -510,6 +510,13 @@ export interface Run {
   souls?: number;
   /** Stones of power found on this climb. */
   stones?: number;
+  /**
+   * What this climb's ordinary kills (not its boss) were worth to the Pentagram: the sum of each kill's chance of a
+   * stone (elites counted), and the soul power gained. What time away pays stones and soul by (`payAbsence`), the
+   * boss being paid kill by kill apart.
+   */
+  stoneChance?: number;
+  soul?: number;
   roomTotal: number;
   roomIndex: number;
   time: number;

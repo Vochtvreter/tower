@@ -517,8 +517,10 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.
     noteCleared(g.save, towerId, hero(g).classId);
-    // The win raises the Blood Moon, and it brings the Pentagram.
+    // The win raises the Blood Moon, and it brings the Pentagram. The clear of the tower under the summit, if the
+    // gate still holds it, is over: its card said the summit waits (playtest Blood Moon round 1).
     givePenta(hero(g), g.save.seed);
+    if (towerId === SUMMIT.id && hero(g).newClear === SUMMIT.requires) delete hero(g).newClear;
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;

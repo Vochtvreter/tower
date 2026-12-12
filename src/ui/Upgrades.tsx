@@ -25,6 +25,7 @@ import {
   rankOf,
   rankUp,
   skillPoints,
+  skillPointsInAll,
   skillRankProblem,
   skillText,
   train,
@@ -627,6 +628,8 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const done = c.trained ?? 0;
   const cost = trainCost(done);
   const problem = trainProblem(c, hero(game).gold);
+  // Nothing left to train for: no price, no button (playtest Blood Moon round 1: "Train for 30.8M XP" with nothing to spend on).
+  const allTrained = done >= skillPointsInAll(c.classId);
   const stats = heroStatsNow();
   const heft = hitHere(game);
   const five = CLASS_SKILLS[c.classId] as string[];
@@ -645,6 +648,9 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <span class="hi fs26">{points}</span> <span class="dim">{word} {points === 1 ? 'point' : 'points'}</span>
             </span>
           </div>
+          {allTrained ? (
+            <span class="dim fs19">{points > 0 ? 'Nothing left to train' : 'Every skill learned'}</span>
+          ) : (
           <div class="row-between">
             <span class="upg-cost">
               <XpGlyph />
@@ -666,6 +672,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
             </button>
             </span>
           </div>
+          )}
         </div>
         {five.map((k) => {
           const alts = alterationsOf(k);
@@ -687,6 +694,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                   <span class="dim fs15 clip">{learned.length ? `With ${learned.join(', ')}` : `${alts.length} ${alts.length === 1 ? 'alteration' : 'alterations'} to learn`}</span>
                 </span>
               </button>
+              {rankOf(c.skillRanks, k) < SKILL_MAX_RANK && (
               <button
                 type="button"
                 class={`upg-btn ${why ? 'off' : 'amber'}`}
@@ -697,6 +705,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               >
                 +1
               </button>
+              )}
             </div>
           );
         })}
@@ -715,6 +724,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           <b class="upg-pix15">{skill.name}</b>
           <span class="dim fs18">Rank {rank}</span>
           <PathMark up={{ kind: 'skill', skill: id }} />
+          {rank < SKILL_MAX_RANK && (
           <button
             type="button"
             class={`upg-btn ml-auto ${rankWhy ? 'off' : 'amber'}`}
@@ -724,6 +734,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           >
             Rank up · 1 {word} point
           </button>
+          )}
         </div>
         <div class="upg-two">
           <div class="upg-well">

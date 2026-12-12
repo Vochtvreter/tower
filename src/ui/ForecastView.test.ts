@@ -22,4 +22,10 @@ describe('the forecast headline', () => {
     expect(reachText(fc(5, 22))).toBe('Clears 10% of climbs');
     expect(reachDiff(fc(2, 22.4), fc(1, 21.4)).diff).toMatch(/room/);
   });
+
+  it('counts a change in the share of clears in percentage points (playtest Blood Moon round 1)', () => {
+    expect(reachDiff(fc(30, 22.8), fc(10, 22.2)).diff).toBe('+40 pts');
+    // A sure clear set beside another compares the health they keep.
+    expect(reachDiff(fc(50, 23.8), fc(50, 23.4)).diff).toBe('+40%');
+  });
 });

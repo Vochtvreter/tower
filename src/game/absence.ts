@@ -72,7 +72,7 @@ function binomial(g: Game, n: number, p: number): number {
  * best. The climbs past those clear at the sample's rate (`clearRate`), so a
  * stretch of many climbs at a small chance clears as often as an open tab
  * would, and the boss drops one drop a kill, kill by kill over the climbs the
- * stretch pays for, not in lumps of what the sample met. A climber out hunting brings its trophies home
+ * stretch pays for, not in lumps of what the sample met (a kill is a clear). A climber out hunting brings its trophies home
  * at the same rate as the rest. The rift's places rest through all of it.
  * Null when no climber was climbing (none chosen, one that never set out, or
  * auto-climb off).
@@ -99,10 +99,18 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, sample.climbs));
   pay.played = first.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
   const reach = first.reduce((most, e) => Math.max(most, e[1]), -1);
+  // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
+  // Drawn before the clear, since a boss kill is a clear (playtest Blood Moon round 1: a Burnt Crown came home
+  // from a tower still not cleared).
+  const share = earning > 0 ? earning / sample.elapsed : 0;
+  const boss = TOWERS[towerId].boss;
+  const bossMat = dropsOf(towerId, boss)[0];
+  const paid = Math.round(sample.climbs * share);
+  let kills = bossMat && reach >= 0 ? binomial(g, paid, rate) : 0;
   if (reach >= 0) {
     // The climbs past those played clear at the sample's rate: the chance that one of them does.
     const rest = Math.max(0, climbs - first.length);
-    const cleared = reach >= rooms || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
+    const cleared = reach >= rooms || kills > 0 || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
     if (news === 'cleared') {
       pay.cleared = true;
@@ -116,7 +124,6 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     if (news) pay.reached = hero(g).towers[towerId].best;
   }
   if (earning <= 0) return pay;
-  const share = earning / sample.elapsed;
   pay.xp = Math.round(sample.xp[0] * share);
   pay.gold = Math.round(sample.gold[0] * share);
   for (const [m, n] of Object.entries(sample.mats)) {
@@ -131,30 +138,22 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     const k = whole(g, n * share);
     if (k > 0) pay.trophies[type] = k;
   }
-  // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
-  const boss = TOWERS[towerId].boss;
-  const bossMat = dropsOf(towerId, boss)[0];
-  if (bossMat) {
-    const paid = Math.round(sample.climbs * share);
-    let kills = binomial(g, paid, rate);
-    // A clear credited from this stretch dropped its boss's drop, as a live one does.
-    if (pay.cleared && kills === 0 && paid > 0) kills = 1;
-    if (kills > 0) pay.mats[bossMat] = kills;
-  }
+  // A clear credited from this stretch dropped its boss's drop, as a live one does.
+  if (pay.cleared && kills === 0 && paid > 0) kills = 1;
+  if (bossMat && kills > 0) pay.mats[bossMat] = kills;
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
-  let killed = 0;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
-    killed += k;
     const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0, towerId);
     const m = dropsOf(towerId, type)[1];
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
-  // In a blood tower the kills find stones for the Pentagram, as live kills do.
-  const { found: stones, ground } = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  // In a blood tower the kills find stones and soul for the Pentagram at the chances the sample's kills had (every
+  // kill, elites counted: playtest Blood Moon round 1 found none in the Blood Spire, whose first floors carry no rare).
+  const { found: stones, ground } = stonesAway(c, towerId, whole(g, (sample.stones ?? 0) * share), Math.round((sample.soul ?? 0) * share), bossMat ? (pay.mats[bossMat] ?? 0) : 0);
   if (stones > 0) pay.stones = stones;
   if (ground > 0) pay.ground = ground;
   return pay;

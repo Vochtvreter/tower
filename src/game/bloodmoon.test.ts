@@ -15,7 +15,9 @@ import {
   hero,
   levelCap,
   levelProblem,
+  migrateSave,
   newGame,
+  noteReached,
   nextRank,
   pastBand,
   perkVs,
@@ -36,6 +38,28 @@ function climber(won: boolean): Game {
 }
 
 describe('the Blood Moon', () => {
+  it('puts away the stale clear under the summit at the win, and a save past the win has seen the moon rise', () => {
+    // Playtest Blood Moon round 1: the Needle's clear card ("The Unsealed waits at the summit") outlived the win,
+    // and saves past the win without the first replayed the moon's rising.
+    const g = climber(false);
+    hero(g).newClear = SUMMIT.requires;
+    noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+    expect(hero(g).newClear).toBeUndefined();
+    const old = climber(true);
+    hero(old).newClear = SUMMIT.requires;
+    delete hero(old).firsts;
+    const read = migrateSave(JSON.parse(JSON.stringify(old.save)))!;
+    const c = read.chars[read.classId!]!;
+    expect(c.firsts).toContain('final');
+    expect(c.newClear).toBeUndefined();
+    // Before the win neither is touched.
+    const before = climber(false);
+    hero(before).newClear = SUMMIT.requires;
+    const kept = migrateSave(JSON.parse(JSON.stringify(before.save)))!;
+    expect(kept.chars[kept.classId!]!.firsts ?? []).not.toContain('final');
+    expect(kept.chars[kept.classId!]!.newClear).toBe(SUMMIT.requires);
+  });
+
   it('opens the blood towers one after another once the final boss has fallen, and not before', () => {
     const before = climber(false);
     expect(bloodMoon(before)).toBe(false);

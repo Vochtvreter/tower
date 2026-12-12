@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { game, ui } from '../store';
-import { awayNews } from './gate';
-import { chooseClass, enterTower, newGame } from '../game/sim';
+import { awayNews, clearOpened, resultLine } from './gate';
+import { chooseClass, enterTower, hero, newGame } from '../game/sim';
+import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from '../game/data';
 import type { RunResult } from '../game/types';
 
 describe('the gate after time away', () => {
@@ -21,5 +22,26 @@ describe('the gate after time away', () => {
     ui.away = { ...ui.away!, cleared: [game.run!.towerId] };
     expect(awayNews(null)?.title).toBe('Cleared the tower');
     ui.away = null;
+  });
+});
+
+describe('the gate under the Blood Moon (playtest Blood Moon round 1)', () => {
+  it('never says the summit waits once it has fallen, and closes the act at the Blood Needle', () => {
+    const g = newGame(1);
+    chooseClass(g, 'knight');
+    enterTower(g);
+    Object.assign(game, g);
+    for (const id of SET_ONE_ORDER) hero(game).towers[id].cleared = true;
+    expect(clearOpened(SUMMIT.requires!)).toMatch(/waits at the summit/);
+    hero(game).towers[SUMMIT.id].cleared = true;
+    expect(clearOpened(SUMMIT.requires!)).toBe(`The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`);
+    expect(clearOpened(SET_TWO_ORDER.at(-1)!)).not.toMatch(/summit/);
+    expect(clearOpened(SET_TWO_ORDER.at(-1)!)).toMatch(/The Blood Moon wanes/);
+  });
+
+  it('tells of the moon rising on the first win only', () => {
+    const win = { outcome: 'cleared', towerId: SUMMIT.id, final: { share: 1, phase: 5 } } as RunResult;
+    expect(resultLine({ ...win, newBest: true })).toMatch(/The Blood Moon has begun/);
+    expect(resultLine({ ...win, newBest: false })).not.toMatch(/Blood Moon/);
   });
 });

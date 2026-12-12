@@ -227,6 +227,10 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   // that share its material.
   const { n: many, starves } = problem ? { n: 0, starves: [] } : affordableRanks(line);
   const leaves = starves.length ? ` Leaves ${starves.join('; ')}.` : '';
+  // Under the moon a line in the Ascended ranks steps straight into the next set's first band (`rankAfter`): the one
+  // rank is as big as the ranks it passes, so say so (playtest Blood Moon round 1: rank 39, then 50, at +59%).
+  const next = nextRank(c, line.id);
+  const skip = next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '';
   return (
     <>
       {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
@@ -239,7 +243,7 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
           ×2
         </span>
       )}
-      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, problem ?? 'Raises it one rank, for good.')}>
+      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
         Upgrade
       </button>
     </>

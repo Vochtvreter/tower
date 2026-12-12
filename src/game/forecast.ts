@@ -40,6 +40,9 @@ export interface Tally {
   trophies?: Record<string, number>;
   /** For each monster kind with a rare: kills in all the climbs, and the sum of the rare's chance at each (`Run.odds`). */
   odds?: Record<string, [kills: number, chance: number]>;
+  /** What the climbs' ordinary kills, not their bosses, were worth to the Pentagram: stones (the sum of each kill's chance) and soul power (`Run.stoneChance`, `Run.soul`). */
+  stones?: number;
+  soul?: number;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -193,6 +196,8 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       o[0] += k;
       o[1] += p;
     }
+    if (climb.stoneChance) tally.stones = (tally.stones ?? 0) + climb.stoneChance;
+    if (climb.soul) tally.soul = (tally.soul ?? 0) + climb.soul;
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -214,6 +219,8 @@ export function merge(a: Tally, b: Tally): Tally {
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
+    ...(a.stones || b.stones ? { stones: (a.stones ?? 0) + (b.stones ?? 0) } : {}),
+    ...(a.soul || b.soul ? { soul: (a.soul ?? 0) + (b.soul ?? 0) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
     ...(a.odds || b.odds ? { odds: Object.fromEntries([...new Set([...Object.keys(a.odds ?? {}), ...Object.keys(b.odds ?? {})])].map((m): [string, [number, number]] => [m, [(a.odds?.[m]?.[0] ?? 0) + (b.odds?.[m]?.[0] ?? 0), (a.odds?.[m]?.[1] ?? 0) + (b.odds?.[m]?.[1] ?? 0)]])) } : {}),
   };
