@@ -244,7 +244,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0));
       // one behind the one in front has its move named over it: the front one's floats as a word (floats.ts)
       const name = slot > 0 && !by.landed ? (MOON_MOVES as Partial<Record<string, { name: string }>>)[by.type]?.name : undefined;
-      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name }), now, speed));
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name, move: by.move }), now, speed));
     }
   }
   // a new one in front (the next, or one of a pack stepping up): the gold of the kills before it goes, and stays off it

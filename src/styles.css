@@ -1197,6 +1197,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonrise .face-name { top: 30%; }
 .moonrise .face-name p { margin: 0; max-width: 60%; text-align: center; font-size: 22px; line-height: 1.3; color: #e8e4ff; }
 .face-skip { position: absolute; right: 22px; bottom: 14px; }
+/* The act's ending (MoonWane.tsx): the words on the left, clear of the moon and the climber under it. */
+.ending .face-name { top: 16%; left: 5%; right: auto; width: 48%; align-items: flex-start; }
+.ending .face-name p { max-width: none; text-align: left; }
+.ending-run { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 4px 0 6px; padding: 10px 14px; background: rgba(6, 4, 14, 0.72); border: 2px solid #45377a; }
+.ending-run div { display: contents; }
+.ending-run dt { color: #9a94c4; font-size: 18px; }
+.ending-run dd { margin: 0; color: #fff0e0; font-family: var(--pix); font-size: 16px; text-align: right; }
+.ending-card { width: 380px; }
 .med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
 .med-soft { color: #dcd8f0; text-shadow: var(--shade); line-height: 1.15; margin: 0; }
 .med-dim { color: #9a94c4; text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
@@ -2096,3 +2104,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
+/* The act's ending: the words fill the column over the scene, which keeps the moon and the climber below them. */
+.portrait .ending .face-name { top: 6%; left: 6%; right: 6%; width: auto; gap: 8px; }
+.portrait .ending .face-name h1 { font-size: 34px; }
+.portrait .ending .face-name p { font-size: 18px; }
+.portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }

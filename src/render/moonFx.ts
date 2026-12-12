@@ -7,6 +7,7 @@
 import type { FxNode } from './fx';
 import { at, fx, HERO_X, HERO_Y, IMPACT, loop, streak } from './fxKit';
 import type { Keys } from './fxKit';
+import { ECLIPSE } from '../game/data';
 
 const RED = '#d6304a';
 const PALE = '#ff8a96';
@@ -23,6 +24,8 @@ export interface MoonFxParams {
   landed: boolean;
   /** The move's name, written over the monster when it stands behind the one in front (the front one's floats as a word). */
   name?: string;
+  /** Which of its moves, for a monster with more than one (the Eclipse's phases, `ECLIPSE`); missing for its own move. */
+  move?: string;
 }
 
 /** The sigil's moonlight and how long it is held: pale on the red walls, long enough to be seen (Blood Moon round 2, R2: "mostly log lines"). */
@@ -30,7 +33,7 @@ const SIGIL = '#ffe1e5';
 const SIGIL_S = 1.2;
 
 /** How each monster's move shows, beyond the sigil every move raises. */
-type Style = 'call' | 'mend' | 'throw' | 'stone' | 'knit' | 'burst' | 'fall' | 'charge';
+type Style = 'call' | 'mend' | 'throw' | 'stone' | 'knit' | 'burst' | 'fall' | 'charge' | 'shards';
 const STYLE: Record<string, Style> = {
   slime: 'call',
   warden: 'call',
@@ -46,7 +49,6 @@ const STYLE: Record<string, Style> = {
   gargoyle: 'stone',
   bones: 'knit',
   jelly: 'burst',
-  eclipse: 'fall',
   drowned: 'charge',
   eye: 'charge',
 };
@@ -76,7 +78,7 @@ export function moonMoveFx(p: MoonFxParams): FxNode {
   const feet = HERO_Y - p.feet;
   // the ring breaking out round it, about its size
   const ring = p.size * 0.7;
-  const style = STYLE[p.type];
+  const style = styleOf(p);
   const kids: FxNode[] = [];
   if (style !== 'fall' && !p.landed) {
     // the sigil: a crescent rising over its head, and a diamond ring breaking out round it
@@ -129,12 +131,28 @@ export function moonMoveFx(p: MoonFxParams): FxNode {
         { box: [-110, 52, 220, 30], paint: { ring: 5, color: RED }, clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.15, { o: 1 }], [1, { o: 0, sx: 1.6, sy: 1.2 }]], 0.42) },
       );
       break;
+    case 'shards':
+      // the Eclipse withdraws (B21): shards of black glass burst out of it and fly to stand before it, with a pale flash
+      kids.push(
+        at(mx, my, [
+          { box: [-5, -5, 10, 10], paint: { squares: [[0, 0, '#ffffff'], [-70, 10, '#9fb6d8'], [-96, -30, '#cfe0f5'], [-58, 44, '#9fb6d8'], [-20, -60, '#cfe0f5'], [30, -50, '#9fb6d8'], [-120, 24, '#ffffff']] }, clip: fx(0.7, 'ease-out', BURST) },
+          { box: [-ring / 2, -ring / 2, ring, ring], paint: { ring: 4, color: '#cfe0f5' }, clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 0.9 }], [1, { o: 0, s: 1.3 }]], 0.1) },
+        ]),
+      );
+      break;
     case 'charge':
       // the charged blow lands: a heavy streak and a wide splash
       if (p.landed) kids.push(streakTo(mx, my, RED, '#ffe1e5', 0, 18), hit(RED, 0.15, 130), hit('#ffe1e5', 0.22, 70));
       break;
   }
   return at(HERO_X, 744 - HERO_Y, kids);
+}
+
+/** How a move shows: by its monster, and the Eclipse's by which of its moves it is (B21): its call, the moon falling, or its shards. */
+function styleOf(p: MoonFxParams): Style | undefined {
+  if (p.type !== 'eclipse') return STYLE[p.type];
+  if (p.move === ECLIPSE.shards) return 'shards';
+  return p.landed ? 'fall' : 'charge';
 }
 
 /** A streak flying from the monster's middle to the climber's. */

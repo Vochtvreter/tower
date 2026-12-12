@@ -196,6 +196,7 @@ function repairProgress(c: Character) {
   if (firsts.length) c.firsts = firsts;
   else delete c.firsts;
   if (typeof c.newClear !== 'string' || !c.towers[c.newClear]?.cleared) delete c.newClear;
+  if (c.climbed !== undefined && !(typeof c.climbed === 'number' && Number.isFinite(c.climbed) && c.climbed >= 0)) delete c.climbed;
   // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
   if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
 }

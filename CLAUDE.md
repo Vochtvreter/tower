@@ -894,7 +894,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `run.moonSeq` and `run.moonBy`. Only a blood tower draws luck for a pack
   or a move, so set one plays exactly as without them: keep it so.
   `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
-  the win, `--from` it). The win also gives the climber the Pentagram
+  the win, `--from` it). The Blood Needle's boss is the act's last fight, in
+  three phases at marks of its health (`MOON_MOVES.eclipse`, blood-moon.md
+  B21: the moon called down, the shards it withdraws behind, Totality), and
+  the Blood Needle's first clear plays the act's ending once for each
+  climber when the player is there to see it (`endingDue`, `playEnding` in
+  `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
+  screen): a clear made away stays credited away (the away rule), and the
+  ending waits for the player instead. The win also gives the climber the Pentagram
   (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
   rule in `pentagram.ts`, which is the one owner of them (settling the
   shards, `stonePowers`, drops live and away, dust, `repairPenta`,

@@ -11,6 +11,7 @@ import { ClassSelect } from './ClassSelect';
 import { Toast, Tooltip } from './common';
 import { css } from './css';
 import { BloodMoon } from './BloodMoon';
+import { MoonWane } from './MoonWane';
 import { FaceOff } from './FaceOff';
 import { MainScreen } from './MainScreen';
 import { MeditationScreen } from './Meditation';
@@ -38,7 +39,7 @@ export function App() {
   ui.layout = layout;
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
-  const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon;
+  const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon || !!ui.ending;
   // The blood towers' red scenery is painted the first time it can be seen, never before the moon has risen.
   if (game.save.classId && bloodMoon(game)) installMoonScenery();
   return (
@@ -59,6 +60,7 @@ export function App() {
           {screen === 'main' && ui.meditation && <MeditationScreen />}
           {screen === 'main' && ui.faceoff && <FaceOff />}
           {screen === 'main' && ui.bloodMoon && <BloodMoon />}
+          {screen === 'main' && ui.ending && <MoonWane />}
           {screen !== 'main' && <SettingsButton label />}
           {/* Tips and toasts sit over every screen, not in the main screen, which is hidden while meditating (ux T1). */}
           <SettingsWindow />

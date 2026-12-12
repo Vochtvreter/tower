@@ -323,6 +323,8 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     }
     case 'boss': {
       const boss = spawn(tower.boss, false);
+      // The Eclipse under the moon is the act's last fight (blood-moon.md, B21), with more health than a boss's.
+      if (tower.moon && tower.boss === 'eclipse') boss.hp = boss.maxHp = Math.max(1, Math.round(boss.maxHp * MOON_MOVES.eclipse.n.hp));
       // Crown of Chains: under the moon the Hanged King arrives with two attendants (blood-moon.md, B8).
       if (!tower.moon || tower.boss !== 'king') return [boss];
       const share = MOON_MOVES.king.n.share;
@@ -673,6 +675,7 @@ export function finishRun(g: Game, outcome: Outcome) {
   const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
   const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;
+  hero(g).climbed = (hero(g).climbed ?? 0) + run.time;
   noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;

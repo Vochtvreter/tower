@@ -5,7 +5,7 @@ import { heroMoonFx, moonMoveFx } from './moonFx';
 import type { FxNode } from './fx';
 import { lifeOf } from './fx';
 import { ART } from '../ui/sprites';
-import { MOON_MOVES } from '../game/data';
+import { ECLIPSE, MOON_MOVES } from '../game/data';
 
 function sprites(n: FxNode, out: string[] = []): string[] {
   if (n.paint && 'sprite' in n.paint) out.push(n.paint.sprite);
@@ -23,6 +23,16 @@ describe('moon move effects', () => {
       }
       expect(moonMoveFx({ type, left: 600, size: 192, feet: 150, landed: false }).kids!.length, type).toBeGreaterThan(0);
     }
+  });
+
+  it('the Eclipse draws each of its phases (B21): its call, the moon falling and its shards', () => {
+    for (const move of [undefined, ECLIPSE.shards, ECLIPSE.totality])
+      for (const landed of [false, true]) {
+        const node = moonMoveFx({ type: 'eclipse', left: 600, size: 240, feet: 150, landed, move });
+        expect(node.kids!.length, `${move} ${landed}`).toBeGreaterThan(0);
+        for (const s of sprites(node)) expect(ART[s]).toBeDefined();
+        expect(lifeOf(node)).toBeLessThan(2);
+      }
   });
 
   it('the marks on the climber show only while they last', () => {

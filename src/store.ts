@@ -13,7 +13,7 @@ export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText }
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';
 export { buyLevels, buyPerkRank, buyTrainings, closeUpgrades, feedRift, lastUpgradesPage, openUpgrades, pentaBind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTab, pentaTakeOut, showPentagram, pentaTap, pentaTransmute, pentaUndo, pressTwice, showRift, shownStat, upgradesBack, viewUpgrades } from './store/upgrades';
-export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, toggleLegend, travel, cancelTravel, dismissClear, whenBackAtGate } from './store/actions';
+export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, playEnding, passEnding, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, toggleLegend, travel, cancelTravel, dismissClear, whenBackAtGate } from './store/actions';
 export { startLoop } from './store/loop';
 export { closeAway } from './store/away';
 export { provideForecast, usageLogText } from './store/usage';
