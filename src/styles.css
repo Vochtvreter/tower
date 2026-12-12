@@ -273,6 +273,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .pc-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
 .pc-legend i.climb { background: var(--stone); }
 .pc-legend i.best { background: var(--amber-hi); }
+.pc-legend i.closed { width: 7px; height: 7px; border: 1px solid var(--stone); }
 .pc-legend i.avg { height: 3px; vertical-align: 3px; background: var(--amber); }
 .pc-legend i.line { height: 0; vertical-align: 3px; border-top: 2px dashed var(--amber); }
 .pc-legend i.next { border: 2px solid var(--amber); }

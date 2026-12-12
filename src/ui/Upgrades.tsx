@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { clearsShown, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
+import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -43,7 +43,7 @@ import {
 } from '../game/sim';
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
-import { forecastFor } from '../forecasting';
+import { forecastFor, forecastForBuild } from '../forecasting';
 import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
@@ -88,14 +88,19 @@ function unitOf(now: Forecast, start: Forecast): string {
   return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
 }
 
-function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefined }) {
+function Corner({ start }: { start: Forecast | null }) {
+  // The panel's pair (playtest Blood Moon round 2: the corner and the panel read 85% and 80% at once): the forecast
+  // now against the build before the last change, the headline held while the new one is still weighed.
+  const { value: now, before } = forecastForBuild();
   if (!now) return <span class="fs18">…</span>;
-  const d = start ? reachDiff(now, start) : null;
-  const moved = d && d.diff !== '=' && start !== now;
-  const shown = moved && d.diff === '…' ? start! : now;
+  const d = before ? reachDiff(now, before) : null;
+  const moved = d && d.diff !== '=' && before !== now;
+  const shown = moved && d.diff === '…' ? before! : now;
+  const open = start && start !== now ? reachDiff(now, start) : null;
+  const sinceOpen = open && open.diff !== '=' && open.diff !== '…' ? ` Since you opened Upgrades: ${open.diff === '≈' ? 'within luck' : `${open.diff}${open.diff.endsWith('%') ? unitOf(now, start!) : ''}`}.` : '';
   return (
     <>
-      <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), healthLeft(shown) || 'Where the next climb is likely to end.')}>
+      <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), (healthLeft(shown) || 'Where the next climb is likely to end.') + sinceOpen)}>
         {reachText(shown)}
         {/* The health a sure clear keeps, or the room's share, as the build bar draws it (round 4: "ends wi…"). */}
         {(roomShare(shown) ?? 0) >= 0.05 && (
@@ -105,8 +110,8 @@ function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefi
         )}
       </span>
       {moved && (
-        <span class={`fs16 upg-fc-diff ${d.tone}`}>
-          {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, start!) : ''}`}
+        <span class={`fs16 upg-fc-diff ${d.tone}`} {...tipProps('Since your last change', diffSentence(d.diff, now, before) + sinceOpen)}>
+          {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, before!) : ''}`}
         </span>
       )}
     </>
@@ -222,7 +227,7 @@ function Body({ u }: { u: UpgradesView }) {
     { id: 'skills', name: skillsTitle(c.classId), icon: 'skills', ready: skillReady },
     { id: 'gear', name: 'Gear', icon: 'gear', ready: gearReady },
   ];
-  // The forecast when the window opened, refined for as long as the build is unchanged, against the forecast now.
+  // The forecast when the window opened, refined for as long as the build is unchanged: the corner's tip says how far the build moved since.
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
@@ -275,9 +280,9 @@ function Body({ u }: { u: UpgradesView }) {
             {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
           </button>
         )}
-        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches than when you opened this window. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
+        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches since your last change, as the panel shows it. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
-          <Corner start={start} now={now ?? undefined} />
+          <Corner start={start} />
         </div>
         {/* A way to meditation from here (ux T10): at the gate it sits down; mid-climb it asks for the next gate, and shows it is asked (R2 ux T5). */}
         {game.run?.phase === 'gate' ? (

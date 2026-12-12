@@ -49,9 +49,16 @@ function signed(n: number, text: string): string {
  */
 export const CLEARS_SHOWN = 0.1;
 
-/** Whether a forecast's headline is the share of climbs that clear (`CLEARS_SHOWN`). */
+/** Clears a forecast needs, short of `COMPARE_CLIMBS` climbs, before its headline speaks in clears. */
+const CLEARS_FIRST = 3;
+
+/**
+ * Whether a forecast's headline is the share of climbs that clear (`CLEARS_SHOWN`), once it has played enough climbs
+ * for that share to hold (`COMPARE_CLIMBS`, or `CLEARS_FIRST` clears): one clear in the first ten read "Clears 10%",
+ * then fell back to a floor (playtest Blood Moon round 2).
+ */
 export function clearsShown(f: Forecast): boolean {
-  return f.clears / f.climbs >= CLEARS_SHOWN;
+  return f.clears / f.climbs >= CLEARS_SHOWN && (f.climbs >= COMPARE_CLIMBS || f.clears >= CLEARS_FIRST);
 }
 
 /** Share of climbs that clear the tower, to the nearest 5%, never shown as under 10 or as 100 while it is not. */
@@ -121,7 +128,7 @@ export function reachDiff(f: Forecast, than: Forecast): { diff: string; tone: To
     // In percentage points of the climbs that clear, not a percent of the share (playtest Blood Moon round 1: "+45%"
     // beside "Clears 60%" read either way).
     if (changed(c.clears)) return points(share, share > 0 ? 'up' : 'down', CLEAR_POINTS);
-    if (changed(c.depth) && share * d >= 0) return { diff: d > 0 ? 'better' : 'worse', tone: d > 0 ? 'up' : 'down' };
+    if (changed(c.depth) && share * d >= 0) return tenths(d);
     return SAME;
   }
   if (!changed(c.depth)) return SAME;
@@ -136,7 +143,6 @@ function reachDiffApart(f: Forecast, than: Forecast): { diff: string; tone: Tone
   const d = f.depth - than.depth;
   if (d === 0) return { diff: '=', tone: '' };
   if (!differs(f.depth, than.depth, f.depthError, than.depthError)) return SAME;
-  const tone: Tone = d > 0 ? 'up' : 'down';
   const points = (n: number, unit = '%') => (Math.round(Math.abs(n) * 100) === 0 ? SAME : { diff: signed(n, `${Math.round(Math.abs(n) * 100)}${unit}`), tone: n > 0 ? 'up' : 'down' as Tone });
   const fClears = f.clears / f.climbs;
   const thanClears = than.clears / than.climbs;
@@ -146,7 +152,7 @@ function reachDiffApart(f: Forecast, than: Forecast): { diff: string; tone: Tone
     // At least one of them clears often enough to be the headline: compare how often, and never call a lower share better.
     const share = fClears - thanClears;
     if (share * d > 0 && Math.abs(share) >= 0.01) return points(share, CLEAR_POINTS);
-    return share * d < 0 ? SAME : { diff: d > 0 ? 'better' : 'worse', tone };
+    return share * d < 0 ? SAME : tenths(d);
   }
   return depthDiff(f, than);
 }
@@ -164,6 +170,16 @@ export function depthDiff(f: Forecast, than: Forecast): { diff: string; tone: To
   if (d === 0) return { diff: '=', tone: '' };
   if (!differs(f.depth, than.depth, f.depthError, than.depthError)) return SAME;
   return roomsDiff(d);
+}
+
+/**
+ * A change in depth beside a share of clears that held still, in rooms to a tenth: "+0.4 rooms" (the bare words
+ * "better" and "worse" were a third format beside "+18 pts" and "+2.2 rooms": playtest Blood Moon round 2).
+ */
+function tenths(d: number): { diff: string; tone: Tone } {
+  const rooms = Math.abs(d).toFixed(1);
+  if (rooms === '0.0') return SAME;
+  return { diff: signed(d, `${rooms} ${rooms === '1.0' ? 'room' : 'rooms'}`), tone: d > 0 ? 'up' : 'down' };
 }
 
 /** A change in depth in words: a share of a room under one room, rooms above. */
@@ -210,11 +226,12 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
     const bothClear = f.clears === f.climbs && than.clears === than.climbs;
     return { diff: signed(d, `${Math.abs(d)}s`), tone: bothClear ? (d < 0 ? 'up' : 'down') : '' };
   };
-  const sometimes = f.clears > 0 && f.clears < f.climbs ? ` ${f.clears} of the ${f.climbs} simulated climbs cleared the tower${clearsShown(f) ? ': the share is shown to the nearest 5%, and a change in it in percentage points (pts)' : ''}.` : '';
+  const sometimes = f.clears > 0 && f.clears < f.climbs ? ` ${f.clears} of the ${f.climbs} simulated climbs cleared the tower${clearsShown(f) ? ': the share is shown to the nearest 5%, and a change in it in pts, percentage points of the climbs that clear' : ''}.` : '';
   const close = than ? ' The change is measured on the same simulated climbs before and after; ≈ means it is smaller than luck could make it, … that it is still being weighed.' : '';
   // While the new forecast is still weighed its first few climbs are luck: the headline stays the one before, dimmed
   // (round 4: "Clears 50%" fell to "25% · weighing" for a moment after a raise).
   const head = c === 'weighing' && than ? than : f;
+  const reach: { diff?: string; tone: Tone } = than ? reachDiff(f, than) : { tone: '' };
   return [
     {
       id: 'reach',
@@ -223,8 +240,8 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       bar: roomShare(head),
       health: head.clears === head.climbs,
       dim: head !== f,
-      ...(than ? reachDiff(f, than) : { tone: '' as Tone }),
-      hint: `Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ` Every simulated climb cleared the tower; the green bar is the health left after the boss. ${healthLeft(f)}` : ''}${sometimes}${close}`,
+      ...reach,
+      hint: `${diffSentence(reach.diff, f, than)}Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ` Every simulated climb cleared the tower; the green bar is the health left after the boss. ${healthLeft(f)}` : ''}${sometimes}${close}`,
     },
     {
       id: 'time',
@@ -250,6 +267,19 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       hint: `Experience earned per real minute at the current game speed${speed > 1 ? ` (${speed}x: ${fmt(f.xpPerMinute)} a minute of game time, as Meditation and the chart count it)` : ''}, with the wait at the gate counted in.${close}`,
     },
   ];
+}
+
+/** The change beside the headline in a sentence, naming its unit and its baseline (the build before the last change). */
+export function diffSentence(diff: string | undefined, f: Forecast, than: Forecast | undefined): string {
+  if (!diff || !than || diff === '=' || diff === '≈' || diff === '…') return '';
+  const unit = diff.endsWith(CLEAR_POINTS)
+    ? ' percentage points of the climbs that clear'
+    : diff.endsWith('%')
+      ? f.clears === f.climbs && than.clears === than.climbs
+        ? ' of health left after the boss'
+        : ' of a room'
+      : ' on average';
+  return `${diff}${unit}, since your last change. `;
 }
 
 /** The last rates a forecast gave, per real minute at the speed then: a price's wait is read from them while a new build's forecast is worked out. */

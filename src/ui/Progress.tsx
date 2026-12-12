@@ -424,6 +424,8 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
       {/* The key waits for something to explain: an empty chart needs none (docs/ui-audit.md, B6). */}
       {all.length > 0 && <div class="pc-legend" aria-hidden="true">
         <span><i class="climb" />A climb</span>
+        {/* A climb the game closed under is a hollow square too: named, so it is not read as the forecast (playtest Blood Moon round 2). */}
+        {all.some((r) => r.ended === 'closed') && <span><i class="closed" />Game closed</span>}
         <span><i class="best" />New best</span>
         <span><i class="avg" />Average of {Math.min(AVERAGE_OF, all.length)}</span>
         {metric === 'floor' && <span><i class="line" />Best</span>}
