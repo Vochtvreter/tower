@@ -118,6 +118,7 @@ export function repairPenta(c: Character) {
   if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
   p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
   p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
+  if (!Number.isInteger(p.seen) || p.seen! < 0) delete p.seen;
   // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
   const pacts = Array.isArray(p.pacts) ? p.pacts : [];
   const kept: Pact[] = [];
@@ -423,15 +424,37 @@ export function pactFigure(pact: Pact, i: number): number {
   return lo + (hi - lo) * (pact.q[i] ?? 0);
 }
 
+/** A pact's figure in words, by its kind. */
+function figureText(kind: '%' | 's' | 'n', v: number): string {
+  return kind === '%' ? `${round1(v * 100)}%` : kind === 's' ? `${round1(v)} ${round1(v) === '1' ? 'second' : 'seconds'}` : round1(v);
+}
+
 /** A pact in words, with its figures put in. */
 export function pactText(pact: Pact): string {
   const def = PACTS[pact.id];
-  return def.text.replace(/\{(\d)\}/g, (_, d: string) => {
-    const i = Number(d);
-    const v = pactFigure(pact, i);
-    const kind = def.kinds[i];
-    return kind === '%' ? `${round1(v * 100)}%` : kind === 's' ? `${round1(v)} seconds` : round1(v);
+  return def.text.replace(/\{(\d)\}/g, (_, d: string) => figureText(def.kinds[Number(d)], pactFigure(pact, Number(d))));
+}
+
+/** The range each of a pact's figures rolls in, and where it fell: "Rolls between 6% and 12% (now 9.8%)". */
+export function pactRange(pact: Pact): string {
+  const def = PACTS[pact.id];
+  const parts = def.rolls.map(([a, b], i) => {
+    const k = def.kinds[i];
+    return `between ${figureText(k, Math.min(a, b))} and ${figureText(k, Math.max(a, b))} (now ${figureText(k, pactFigure(pact, i))})`;
   });
+  return parts.length === 1 ? `Rolls ${parts[0]}` : `The first figure rolls ${parts[0]}; the second ${parts.slice(1).join('; ')}`;
+}
+
+/** Whether a demon has answered that the player has not seen on the Pacts tab. */
+export function pactNews(p: Penta): boolean {
+  return answered(p) > (p.seen ?? 0);
+}
+
+/** The player has seen every demon that answered (the Pacts tab was shown). */
+export function seePacts(p: Penta): boolean {
+  if (!pactNews(p)) return false;
+  p.seen = answered(p);
+  return true;
 }
 
 export function bindCost(p: Penta, id: PactId): number {

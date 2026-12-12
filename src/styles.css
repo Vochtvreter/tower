@@ -341,6 +341,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-cost .upg-coin:first-child { margin-left: 0; }
 .upg-ico { position: relative; display: inline-flex; flex: none; }
 .upg-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #171430, 0 0 6px #ffb84a99; pointer-events: none; }
+.upg-dot.pg-tabdot { position: relative; display: inline-block; top: -6px; right: auto; margin-left: 6px; }
 .upg-path { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; color: var(--night); background: var(--amber); box-shadow: 0 0 10px #ffb84a77; }
 .upg-path.small { height: 20px; padding: 0 5px; font-size: 12px; letter-spacing: 0; }
 .upg-pbar { flex: 1; height: 7px; background: var(--ink); border: 1px solid #262248; }

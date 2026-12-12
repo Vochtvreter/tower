@@ -44,7 +44,7 @@ import {
 import type { PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
-import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
@@ -269,7 +269,7 @@ function Body({ u }: { u: UpgradesView }) {
             type="button"
             class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
             aria-current={u.page === 'pentagram' ? 'page' : undefined}
-            onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}
+            onClick={showPentagram}
             {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits. Graft it there to keep that stone\'s shards and its lines lit (the pouch\'s Graft grafts every one of its own kind at once); Set puts in its own shards.') : {})}
           >
             <span class="upg-ico">

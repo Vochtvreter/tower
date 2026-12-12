@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
-import { bestPlaceFor, findStone, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { bestPlaceFor, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -491,6 +491,23 @@ describe('the Pentagram', () => {
     p.stones.find((s) => s.id === p.board[0])!.shards = [1, 2, 3, 4];
     p.rev++;
     expect(pactPowers(c).dirge[0]).toBe(0);
+  });
+
+  it('says the range of each pact figure, and has news until the Pacts tab is seen', () => {
+    const p = newPenta(4);
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    expect(answered(p)).toBe(1);
+    expect(pactRange({ id: 'dread', q: [0.5] })).toBe('Rolls between 6% and 12% (now 9%)');
+    expect(pactRange({ id: 'dirge', q: [0, 1] })).toBe('The first figure rolls between 14 seconds and 20 seconds (now 20 seconds); the second between 1 second and 2 seconds (now 2 seconds)');
+    expect(pactNews(p)).toBe(true);
+    expect(seePacts(p)).toBe(true);
+    expect(pactNews(p)).toBe(false);
+    p.seen = -3;
+    const c = { penta: p } as unknown as Parameters<typeof repairPenta>[0];
+    repairPenta(c);
+    expect(p.seen).toBeUndefined();
   });
 
   it('makes the large stones stronger with Covenant, and Dread softens the blows taken', () => {

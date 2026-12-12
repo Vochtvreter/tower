@@ -126,6 +126,8 @@ export interface Penta {
   /** The pact bound now (one at a time), and how many binds have been made (the first is free). */
   bound?: PactId;
   binds?: number;
+  /** How many of the demons that answered the player has seen on the Pacts tab (its dot). Missing for none. */
+  seen?: number;
 }
 
 /** A pact a demon offers: which, and where each of its figures fell in its range. */

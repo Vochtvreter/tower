@@ -10,7 +10,7 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bestPlaceFor, bind, reroll, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { bestPlaceFor, bind, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
@@ -189,6 +189,29 @@ export function pentaSet(place: number, id: number) {
   viewUpgrades((u) => {
     u.place = place;
     u.stone = null;
+  });
+}
+
+/** Show the Pentagram page's stones or its pacts; the pacts shown, every demon that answered has been seen (the tab's dot). */
+export function pentaTab(tab: 'stones' | 'pacts') {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    u.pentaTab = tab;
+    u.arm = null;
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (tab === 'pacts' && p) seePacts(p);
+  });
+}
+
+/** Open the Pentagram page, on the tab it was left at (the pacts there count as seen). */
+export function showPentagram() {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    u.page = 'pentagram';
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (u.pentaTab === 'pacts' && p) seePacts(p);
   });
 }
 

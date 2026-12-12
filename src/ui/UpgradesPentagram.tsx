@@ -4,14 +4,16 @@
  * does to it, and the pouch with its junk box. Everything is done by the rules in `game/pentagram.ts`.
  */
 
-import { DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, STONE_BASE, STONE_DROP, STONE_LINE, STONES, TOWERS } from '../game/data';
+import { DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, STONE_BASE, STONE_DROP, STONE_LINE, STONE_TIERS, STONES, TOWERS } from '../game/data';
 import type { PactId, StoneKind } from '../game/data';
 import {
   answered,
   bestPlaceFor,
   bindCost,
   bindProblem,
+  pactNews,
   pactOf,
+  pactRange,
   pactText,
   rerollCost,
   rerollProblem,
@@ -41,7 +43,7 @@ import {
   transmuteProblem,
 } from '../game/sim';
 import type { Penta, Stone } from '../game/types';
-import { game, pentaBind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
+import { game, pentaBind, pentaTab, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 
@@ -473,6 +475,7 @@ function Pacts({ p }: { p: Penta }) {
   const awake = litCount(p) >= LINES.length;
   const asleep = p.bound && !awake;
   const boundPact = pactOf(p, p.bound);
+  const next = DEMONS[answered(p)];
   const row = (id: PactId) => {
     const pact = pactOf(p, id)!;
     const on = p.bound === id;
@@ -481,7 +484,7 @@ function Pacts({ p }: { p: Penta }) {
     const cost = bindCost(p, id);
     return (
       <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
-        <div class="pg-pacttext">
+        <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
           <b>{PACTS[id].name}</b>
           <span class="fs16">{pactText(pact)}.</span>
         </div>
@@ -491,7 +494,7 @@ function Pacts({ p }: { p: Penta }) {
           ) : (
             <button
               type="button"
-              class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : 'amber'}`}
+              class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : p.bound ? '' : 'amber'}`}
               data-track={armedBind(id) ? 'pact-bind-confirm' : 'pact-bind'}
               {...guarded(bindWhy, () => pressTwice(`pact-bind:${id}`, !!p.bound, () => pentaBind(id)))}
               {...tipProps(
@@ -507,7 +510,7 @@ function Pacts({ p }: { p: Penta }) {
               {armedBind(id) ? `Replace ${PACTS[p.bound!].name}?` : `${p.bound ? 'Bind instead' : 'Bind'}${cost ? ` ${fmt(cost)}` : ''}`}
             </button>
           )}
-          <button type="button" class={`upg-btn small ${rollWhy ? 'off' : ''}`} data-track="pact-reroll" {...guarded(rollWhy, () => pentaReroll(id))} {...tipProps('Reroll', both(`Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power.`, rollWhy))}>
+          <button type="button" class={`upg-btn small ${rollWhy ? 'off' : ''}`} data-track="pact-reroll" {...guarded(rollWhy, () => pentaReroll(id))} {...tipProps('Reroll', both(`Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power. ${pactRange(pact)}.`, rollWhy))}>
             Reroll {fmt(rerollCost(id))}
           </button>
         </div>
@@ -535,21 +538,22 @@ function Pacts({ p }: { p: Penta }) {
         )}
       </span>
       {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
-      {DEMONS.map((d, i) =>
-        i < answered(p) ? (
-          <div key={d.name} class="pg-demon">
-            <span class="pix16b" style={{ color: d.color }}>
-              {d.name} <span class="soft fs15">{d.title}</span>
-            </span>
-            {d.pacts.map(row)}
-          </div>
-        ) : (
-          <div key={d.name} class="pg-demon shut">
-            <span class="dim fs16">
-              {i === answered(p) ? `The next demon answers when all twenty lines are lit and every stone is tier ${TIER[d.tier]} or higher.` : `A demon of tier ${TIER[d.tier]} stones.`}
-            </span>
-          </div>
-        ),
+      {DEMONS.slice(0, answered(p)).map((d) => (
+        <div key={d.name} class="pg-demon">
+          <span class="pix16b" style={{ color: d.color }}>
+            {d.name} <span class="soft fs15">{d.title}</span>
+          </span>
+          {d.pacts.map(row)}
+        </div>
+      ))}
+      {/* The next demon only, in one line (the Pacts label's tip gives the whole ladder): playtest Blood Moon round 2. */}
+      {next && (
+        <div class="pg-demon shut">
+          <span class="dim fs16">
+            Next: {next.name} answers when every stone is tier {TIER[next.tier]} and all twenty lines are lit.{' '}
+            {next.tier <= STONE_TIERS && SET_TWO_ORDER[next.tier - 1] ? `Tier ${TIER[next.tier]} stones drop in ${TOWERS[SET_TWO_ORDER[next.tier - 1]].name.replace(/^The /, 'the ')}.` : ''}
+          </span>
+        </div>
       )}
     </div>
   );
@@ -579,8 +583,9 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
       <div class="pg-side">
         <div class="row upg-tabs pg-tabs">
           {(['stones', 'pacts'] as const).map((t) => (
-            <button type="button" key={t} class={`upg-tab ${u.pentaTab === t ? 'on' : ''}`} aria-pressed={u.pentaTab === t} data-track={`penta-tab-${t}`} onClick={() => viewUpgrades((v) => (v.pentaTab = t))}>
-              {t === 'stones' ? 'Stones' : `Pacts${answered(p) ? ` · ${answered(p)}` : ''}`}
+            <button type="button" key={t} class={`upg-tab ${u.pentaTab === t ? 'on' : ''}`} aria-pressed={u.pentaTab === t} data-track={`penta-tab-${t}`} onClick={() => pentaTab(t)}>
+              {t === 'stones' ? 'Stones' : 'Pacts'}
+              {t === 'pacts' && pactNews(p) && <i class="upg-dot pg-tabdot" aria-label="A demon has answered" />}
             </button>
           ))}
         </div>
