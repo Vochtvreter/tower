@@ -198,6 +198,22 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(drops).toBeGreaterThanOrEqual(30);
   });
 
+  it('never brings the boss’s drop home from a tower it does not clear', () => {
+    // Playtest Blood Moon round 1: a Burnt Crown came home from a stretch that left the tower uncleared, as the
+    // clear and the boss's kills were drawn apart. A boss kill is a clear.
+    let drops = 0;
+    for (let k = 0; k < 16; k++) {
+      const g = fresh('knight', 300 + k);
+      hero(g).level = 9 + (k % 3);
+      g.save.runCount = 1 + 40 * k;
+      const paid = payAbsence(g, 0, (0.5 + (k % 4) * 0.5) * h)!;
+      const n = paid.mats.glyph ?? 0;
+      drops += n;
+      if (n > 0) expect(hero(g).towers[SET_ONE_ORDER[0]].cleared).toBe(true);
+    }
+    expect(drops).toBeGreaterThan(0);
+  });
+
   it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
     const hunter = (hunt: boolean) => {
       const g = fresh();
