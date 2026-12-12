@@ -67,14 +67,15 @@ const SKILL_MOVES: Record<CooldownSkillId, {
   ember: {
     ready: () => true,
     fire: (k, e) => {
-      // Seared: the Beacon's mending holds off for a while.
-      e.sear = SEAR_TIME;
+      // Seared: the Beacon's mending holds off for a while. The final boss's Tide is the one sear it does not reach: only
+      // Rending Light holds that off, or the glyph alone answered phase 3 for the Spellwright (round 5).
+      if (!e.final) e.sear = SEAR_TIME;
       pushAct(k.run, 'ember');
       catchFire(k, e, heroDeals(k.g, k.run, k.stats, ranked(k.stats.ranks, 'ember') * k.spell, 'Ember Glyph'));
     },
     echo: (k, e, share) => {
       if (!e) return;
-      e.sear = SEAR_TIME;
+      if (!e.final) e.sear = SEAR_TIME;
       catchFire(k, e, echoStrike(k, ranked(k.stats.ranks, 'ember') * k.spell, share, 'ember', 'Ember Glyph'));
     },
   },

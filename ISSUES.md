@@ -870,14 +870,13 @@ progress logs hold the figures. What is open:
   Knight forced the last phase without Stillness. What would fill it:
   more to buy late (the Blood Moon's first purchases, or ranks past the
   tree's top), or a shorter last rung.
-- **A strong Spellwright forces the early phases.** Twenty hours into the
-  hunt with no keystone she takes 56% of the boss's health (the Knight
-  35%): her wards soak the poison, and her freezes hold the blows that
-  make a phase's pressure grow. Fully geared with the whole tree she wins
-  without Unshaken, Clean Blood or Rending Light (the Knight without
-  Unshaken, and 5% without Clean Blood since round 4; it was 15%);
-  `TOLL_SHOCK` at 0.02 or 0.03 moved none of it. With the keystones in order the classes are within
-  ten points.
+- **Unshaken can be skipped.** Fully geared with the whole tree but
+  Unshaken, both classes win 100% (`scripts/final.cjs`): the Toll is the
+  first fifth, and a strong climber burns through it before its shock
+  grows; `TOLL_SHOCK` at 0.02 or 0.03 moved none of it. Every other
+  keystone is needed by both (0 to 4% without it, round 5). The
+  no-keystone rung runs a little high twenty hours into the hunt (Knight
+  21%, Spellwright 36% of the boss's health, the rung's top is 20%).
 - **A climber fresh from the Needle** lasts into the Toll for 5% (Knight)
   or 18% (Spellwright) of its health. The aim was 10 to 15% for both.
 - **One seed, few attempts.** The ladder and the grind were sized on one
@@ -1063,11 +1062,6 @@ gold and experience a winner holds have no use, by decision. Left open:
   (`scripts/calendar.cjs`, 2 seeds). The Knight's longer Beacon (T8) and
   his Needle carry it; the 48-seed journeys are within 1%, so part of it
   is luck in the away windows.
-- **A fully geared Spellwright with the whole tree still wins without
-  Rending Light or Clean Blood** (100%, and without Unshaken), as before
-  this round (`scripts/final.cjs`, measured again on the commit before
-  it: the same). The Knight needs every keystone but Unshaken (without
-  Clean Blood 5%, was 15%). See "The Hunt and the final boss".
 - **`TRAIN_EASE` 5** (steps of 3.0) played the same as 4 on 48 seeds but
   took one pacing-test seed's Beacon to 464 minutes (the pin is 420); it
   is 4 (steps of 3.5).

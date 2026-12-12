@@ -710,6 +710,8 @@ export function gainXp(g: Game, run: Run, amount: number): number {
 
 /** Heal the climber. With Lifebind, what would go past full health becomes a ward instead. */
 export function healHero(g: Game, run: Run, stats: HeroStats, amount: number) {
+  // The final boss's Venom, laid on without Clean Blood, sours the blood: nothing heals while it runs.
+  if (run.poison?.sours) return;
   const c = hero(g);
   const bind = uses(c, 'lifebind');
   if (bind) amount *= 1 + skillNumbers().lifebindHeal;

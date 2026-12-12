@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, SET_ONE_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
-import { attemptFinal, bloodMoon, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
+import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
 import type { ClassId, Enemy, Game } from './types';
 
 /** A climber at the Needle's gate with every tower cleared. */
@@ -174,6 +174,55 @@ describe('the five phases', () => {
     const plain = poison({});
     expect(plain).toBeGreaterThan(0);
     expect(poison({ clean: 1 }) / plain).toBeCloseTo(PERKS.clean.step, 1);
+  });
+
+  it('Venom passes through a ward, and without Clean Blood nothing heals while it runs', () => {
+    // Before round 5's fix the Spellwright's wards soaked the poison and Siphon's healing outran it: she won without Clean Blood.
+    const venom = (perks: Record<string, number>) => {
+      const g = after('spellwright');
+      const c = hero(g);
+      c.perks = perks;
+      c.skills = [];
+      const e = standoff(g, 2);
+      runUntil(g, () => e.phase === 2, 30);
+      e.interval = 0.4;
+      e.power = 0;
+      runUntil(g, (x) => (x.run!.poison?.stacks?.length ?? 0) >= 3, 30);
+      const stats = statsAt(g);
+      const regen = stats.regen;
+      // A ward far bigger than the poison, and healing far faster than it.
+      (stats as { regen: number }).regen = stats.maxHp * 0.2;
+      const run = g.run!;
+      run.hp = stats.maxHp / 2;
+      run.ward = stats.maxHp;
+      const at = { hp: run.hp, ward: run.ward };
+      runUntil(g, () => false, 1);
+      (stats as { regen: number }).regen = regen;
+      return { hp: (run.hp - at.hp) / stats.maxHp, ward: (at.ward - run.ward) / stats.maxHp };
+    };
+    const plain = venom({});
+    expect(plain.hp).toBeLessThan(0);
+    // The blows take a point each from the ward; the poison takes none of it.
+    expect(plain.ward).toBeLessThan(0.001);
+    const clean = venom({ clean: 1 });
+    expect(clean.hp).toBeGreaterThan(0);
+    expect(clean.ward).toBeLessThan(0.001);
+  });
+
+  it('Ember Glyph sears a tower’s enemy but not the final boss’s Tide: only Rending Light holds it off', () => {
+    // Before round 5's fix the glyph's sear answered phase 3 for the Spellwright, and she needed no Rending Light.
+    const g = after('spellwright');
+    const c = hero(g);
+    c.perks = {};
+    c.skills = ['ember'];
+    const e = standoff(g, 3);
+    runUntil(g, () => e.phase === 3, 30);
+    (statsAt(g) as { power: number }).power = 1;
+    const seq = g.run!.actSeq;
+    runUntil(g, (x) => x.run!.acts.some((a) => a.kind === 'ember') && x.run!.actSeq > seq, 30);
+    expect(g.run!.acts.some((a) => a.kind === 'ember')).toBe(true);
+    expect(e.sear ?? 0).toBe(0);
+    expect(seaMends('mending', e)).toBe(true);
   });
 
   it('the Tide mends it, and Rending Light holds the mending off', () => {

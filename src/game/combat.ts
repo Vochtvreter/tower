@@ -101,7 +101,7 @@ export function addBurn(run: Run, e: Enemy, total: number, ticks: number) {
  */
 export function seaMends(rule: TowerRule | undefined, e: Enemy): boolean {
   if (rule !== 'mending' || e.hp >= e.maxHp || (e.sear ?? 0) > 0) return false;
-  // The final boss's Tide is not held off by a burn or a wound: only a sear stops it (Rending Light, or a skill that sears).
+  // The final boss's Tide is not held off by a burn or a wound: only a sear stops it, and only Rending Light's (Ember Glyph does not sear it: `moves.ts`).
   return e.final ? true : !e.burn && e.open <= 0;
 }
 
@@ -336,7 +336,7 @@ function envenom(c: Character, run: Run, e: Enemy, edge: PerkEdge, maxHp: number
       stacks.shift();
     } else if (stacks.length > 0) pushFx(run, 'hero', 'poison', `Poison x${stacks.length + 1}`);
     stacks.push({ dps, time: VENOM_TIME });
-    run.poison = { dps: stacks.reduce((t, x) => t + x.dps, 0), time: Math.max(...stacks.map((x) => x.time)), from: e.name, fromType: e.type, stacks };
+    run.poison = { dps: stacks.reduce((t, x) => t + x.dps, 0), time: Math.max(...stacks.map((x) => x.time)), from: e.name, fromType: e.type, stacks, ...(e.final ? { final: true, ...(hasKeystone(c, 2) ? {} : { sours: true }) } : {}) };
   } else run.poison = { dps: Math.max(dps, run.poison?.dps ?? 0), time: VENOM_TIME, from: e.name, fromType: e.type };
 }
 
@@ -466,11 +466,14 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (!p) return;
   const c = hero(g);
   const n = skillNumbers();
-  const will = uses(c, 'ironwill') ? 1 - n.ironwillVenom : 1;
-  const warded = uses(c, 'ward') ? 1 - n.wardVenom : 1;
+  // The final boss's Venom is a phase's own harm: like the Toll's shock and the Echo, no ward or Iron Will meets it,
+  // only Clean Blood (in `envenom`). Wards soaking it let the Spellwright skip that keystone (round 5).
+  const phaseHarm = p.final === true;
+  const will = uses(c, 'ironwill') && !phaseHarm ? 1 - n.ironwillVenom : 1;
+  const warded = uses(c, 'ward') && !phaseHarm ? 1 - n.wardVenom : 1;
   let hurt = p.dps * will * warded * dt;
   // Ward Page: what poison is left is soaked up by a ward while one holds.
-  if (run.ward > 0 && uses(c, 'ward')) {
+  if (run.ward > 0 && uses(c, 'ward') && !phaseHarm) {
     const soaked = Math.min(run.ward, hurt);
     run.ward -= soaked;
     hurt -= soaked;
