@@ -117,6 +117,9 @@ function oneIn(x: number): string {
   return n >= 2 && Math.abs(1 / n - x) < 0.04 ? `1 in ${n}` : `${Math.round(x * 100)}%`;
 }
 
+/** "Recut? darkens a line 3 in 4 · lights more 1 in 5". */
+const recutRisk = (odds: { more: number; fewer: number }) => `Recut? darkens a line ${oneIn(odds.fewer)}${odds.more > 0 ? ` · lights more ${oneIn(odds.more)}` : ''}`;
+
 /** Shows the line a shard faces on the board while it is under the pointer or in focus (the tip's handlers kept). */
 function facing(line: number, props: Record<string, unknown>) {
   const set = (v: number | null) => viewUpgrades((u) => (u.line = v));
@@ -166,7 +169,7 @@ function Shards({ p, s, place }: { p: Penta; s: Stone; place: number | null }) {
                 armed ? 'Recut? It risks a lit line' : `Recut the ${shardName(x)} shard`,
                 both(
                   `${where}${prism} Its colour comes out anew (it may come out the same) for ${fmt(recutCost(s))} dust.` +
-                    (odds ? ` Lights more ${oneIn(odds.more)} · darkens ${oneIn(odds.fewer)}. Press again to recut it.` : face.lit ? ' The first press asks, the second recuts it.' : ''),
+                    (odds ? ` ${recutRisk(odds).replace('Recut? d', 'D')}. Press again to recut it.` : face.lit ? ' The first press asks, the second recuts it.' : ''),
                   problem,
                 ),
               ),
@@ -247,6 +250,15 @@ function Gives({ p, s, place }: { p: Penta; s: Stone; place: number }) {
   );
 }
 
+/** The shards' label: what an armed recut risks, in the label's own line so nothing below moves. */
+function RecutLabel({ p, s }: { p: Penta; s: Stone }) {
+  const arm = ui.upgrades?.arm?.id ?? '';
+  const prefix = `penta-recut:${s.id}:`;
+  if (!arm.startsWith(prefix)) return <span class="upg-lbl soft">Shards · recut one with dust</span>;
+  const odds = recutOdds(p, s.id, Number(arm.slice(prefix.length)));
+  return <span class="upg-lbl amber">{recutRisk(odds)}</span>;
+}
+
 /** The stone set in the place picked: what it gives, its shards to recut, and taking it out. */
 function PlaceCard({ p, place }: { p: Penta; place: number }) {
   const s = stoneById(p, p.board[place]);
@@ -265,7 +277,7 @@ function PlaceCard({ p, place }: { p: Penta; place: number }) {
         {STONES[s.kind].name} {TIER[s.tier]}
       </span>
       <Gives p={p} s={s} place={place} />
-      <span class="upg-lbl soft">Shards · recut one with dust</span>
+      <RecutLabel p={p} s={s} />
       <Shards p={p} s={s} place={place} />
       <button type="button" class="upg-btn small" data-track="penta-out" onClick={() => pentaTakeOut(place)}>
         Take out
