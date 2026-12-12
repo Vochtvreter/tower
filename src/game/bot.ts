@@ -7,7 +7,7 @@
  */
 
 import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { PerkId, SkillId } from './data';
+import type { PactId, PerkId, SkillId } from './data';
 import {
   activateWarp,
   allocate,
@@ -45,8 +45,12 @@ import {
   levelCap,
   lineCap,
   botPenta,
+  bind,
+  bindProblem,
+  charOf,
 } from './sim';
-import type { BoonId, Character, ClassId, Game, StatId } from './types';
+import type { BoonId, Character, ClassId, Game, Penta, Save, StatId } from './types';
+import { simulate } from './forecast';
 import { PIECES, POINT_IDS } from './types';
 
 /**
@@ -295,7 +299,60 @@ export function manage(g: Game) {
   for (const stat of POINT_IDS) while (c.points[stat] > target[stat] && allocate(g, stat, -1));
   for (const stat of POINT_IDS) while (c.points[stat] < target[stat] && unspentPoints(c) > 0 && allocate(g, stat, 1));
   shop(g);
-  if (c.penta) botPenta(c.penta);
+  if (c.penta) {
+    botPenta(c.penta);
+    pickPact(g);
+  }
+}
+
+/**
+ * The pacts the bot tries, in this order (a later one must beat the one before by `PACT_MARGIN`). Measured (Blood
+ * Moon round 2, QA balance T4) as rooms gained over no pact, each alone at its middle roll, 48 paired climbs from
+ * each class's doors of the Blood Fangs to the Blood Needle: Dread +0.7, Tidebound +0.7, Balance +0.6, Covenant +0.6,
+ * Bloodthorn +0.45, Snare +0.45, Pressure +0.4, Requiem +0.3, Judgement +0.3, then about nothing (Noon, the old
+ * second, +0.01). A pact's roll and the tower move these by a room either way, so the bot weighs what it is offered.
+ */
+const BOT_PACTS: PactId[] = ['dread', 'tidebound', 'balance', 'covenant', 'bloodthorn', 'snare', 'pressure', 'requiem', 'judgement', 'hunger', 'dirge', 'noon', 'stillness', 'undertow', 'tithe'];
+/** Climbs each offered pact is forecast on when the bot weighs them (`pickPact`). */
+const PACT_CLIMBS = 24;
+/** Rooms a pact must add over the one before it in `BOT_PACTS`' order (or the one bound) to be bound instead: luck and soul. */
+const PACT_MARGIN = 0.15;
+/** What the bot last weighed for each board: the tower and the pacts offered (a new answer or a new tower weighs again). */
+const pactsWeighed = new WeakMap<Penta, string>();
+
+/**
+ * Bind the pact that takes the climber deepest here, of those offered: each is forecast on the same climbs in the
+ * tower the climber stands at (QA balance T4: a fixed order bound Noon at the Needle's door, worth nothing in its
+ * halls). Only when a demon answers or the climber moves on, so it costs little.
+ */
+function pickPact(g: Game) {
+  const c = hero(g);
+  const p = c.penta;
+  if (!p?.pacts?.length) return;
+  const towerId = g.run?.towerId ?? c.towerId;
+  const key = `${towerId} ${JSON.stringify(p.pacts)}`;
+  if (pactsWeighed.get(p) === key) return;
+  pactsWeighed.set(p, key);
+  const depthWith = (id: PactId): number => {
+    const save = JSON.parse(JSON.stringify(g.save)) as Save;
+    const q = charOf(save)!.penta!;
+    q.bound = id;
+    q.rev += 1;
+    const t = simulate(save, { towerId, climbs: PACT_CLIMBS });
+    return t.depth[0] / t.climbs;
+  };
+  const offered = BOT_PACTS.filter((id) => p.pacts!.some((x) => x.id === id));
+  let best = p.bound && offered.includes(p.bound) ? p.bound : undefined;
+  let bestDepth = best ? depthWith(best) : -Infinity;
+  for (const id of offered) {
+    if (id === best || bindProblem(p, id)) continue;
+    const depth = depthWith(id);
+    if (depth > bestDepth + (best ? PACT_MARGIN : 0)) {
+      best = id;
+      bestDepth = depth;
+    }
+  }
+  if (best && best !== p.bound) bind(p, best);
 }
 
 export interface BotResult {
