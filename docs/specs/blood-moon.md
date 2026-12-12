@@ -280,6 +280,52 @@ so it waits for the next pass:
 | Demon Hunter, seeds 1-3 | 3.4 / 3.1 / 2.7 | 4.1 / 4.2 / 5.1 | 7.2 / 6.6 / 5.0 | 4.2 / 5.5 / 5.6 | 13.0 / 13.4 / 12.3 | 31.9 / 32.8 / 30.6 |
 | Average | 4.0 | 5.4 | 7.7 | 10.6 | 19.1 | 46.7 |
 
+After playtest Blood Moon round 2 (balance T1, T3, T4; the same nine saves
+at the win, `/tmp/sys-scratch/win.json`): Last Vigil forgives the
+Bloodstone's debt (nearly every Blood Spire climb had ended "bleeding" right
+after the vigil), the bot leaves gear lines whose stat stands at its cap
+(crit 75%, cooldowns 60%: `lineCap`) and binds the pact that forecasts
+deepest of those offered (`pickPact` in bot.ts; a fixed order bound Noon at
+the Needle's door, worth nothing in its halls). The Spire fell to 1.9 hours
+and the Fangs to 3.9; their health went back (`hp` 2.6 to 3.3 and 2.8 to
+3.3). The Needle's dials were left alone (its boss is being redesigned):
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 3.9 / 3.9 / 4.0 | 4.9 / 4.6 / 4.1 | 7.5 / 7.8 / 7.3 | 17.6 / 17.3 / 18.0 | 11.0 / 13.7 / 10.9 | 44.9 / 47.3 / 44.3 |
+| Spellwright, seeds 1-3 | 2.5 / 2.7 / 2.5 | 5.2 / 4.9 / 6.4 | 7.9 / 8.6 / 7.3 | 9.7 / 10.4 / 17.9 | 16.3 / 16.1 / 12.6 | 41.6 / 42.7 / 46.7 |
+| Demon Hunter, seeds 1-3 | 2.2 / 1.8 / 1.6 | 3.9 / 4.8 / 4.6 | 4.5 / 4.2 / 3.9 | 4.2 / 5.7 / 6.1 | 12.4 / 11.5 / 10.4 | 27.1 / 28.0 / 26.6 |
+| Average | 2.8 | 4.8 | 6.6 | 11.9 | 12.8 | 38.8 |
+
+Before them (`blood-r1.txt`, the same saves) it was 3.5 / 5.6 / 7.7 / 11.6
+/ 17.6 = 46.0. The Needle (17.6 to 12.8) and the Beacon (7.7 to 6.6) are
+shorter with the stronger bot, the Knight's Needle is shorter than his
+Ziggurat again, and the Hunter's Beacon shorter than his Fangs: see
+`ISSUES.md`.
+
+Set two on the calendar (`node scripts/calendar.cjs --from
+/tmp/sys-scratch/win.json --players engaged,casual,evening,sitdown --rift
+off`; the nine saves at the win, medians, days counted from the first
+session after the win; `PLAYERS` in `scripts/calendar.ts`). Every kind of
+player clears a blood tower about a day apart, and one who plays a sitting a
+day clears each in the away after it (Leo's "a tower in one or two long
+aways", owner's call O1):
+
+| Player | Rift | Class | Days to clear VI / VII / VIII / IX / X | Hours at the game | Game hours | Warps |
+| --- | --- | --- | --- | --- | --- | --- |
+| engaged | none | knight | 0.5 / 1.0 / 1.4 / 2.2 / 3.0 | 6.1 | 70 | 0 |
+| engaged | none | spellwright | 0.4 / 1.0 / 1.4 / 2.0 / 2.6 | 5.5 | 60 | 0 |
+| engaged | none | hunter | 0.4 / 0.6 / 1.0 / 1.4 / 2.0 | 4.0 | 46 | 0 |
+| casual | none | knight | 1.0 / 2.0 / 3.0 / 4.0 / 5.5 | 2.7 | 127 | 0 |
+| casual | none | spellwright | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 2.6 | 116 | 0 |
+| casual | none | hunter | 1.0 / 1.5 / 2.5 / 3.0 / 4.0 | 2.0 | 92 | 0 |
+| evening | none | knight | 2.0 / 3.0 / 5.0 / 7.0 / 9.0 | 4.5 | 30 | 0 |
+| evening | none | spellwright | 1.0 / 2.0 / 4.0 / 6.0 / 8.0 | 4.1 | 27 | 0 |
+| evening | none | hunter | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 2.8 | 17 | 0 |
+| sitdown | none | knight | 2.0 / 3.0 / 4.0 / 6.0 / 8.0 | 6.2 | 6 | 0 |
+| sitdown | none | spellwright | 1.0 / 2.0 / 3.0 / 5.0 / 6.0 | 4.9 | 5 | 0 |
+| sitdown | none | hunter | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 4.0 | 4 | 0 |
+
 ## Open questions for the owner
 
 - **Q1. Moonsworn.** The design page gave +50% experience and gold for
@@ -361,3 +407,9 @@ so it waits for the next pass:
   before it sets and says what Set and Graft do to the lines, packs and
   moon moves are named at the gate, on the Towers screen and in the room,
   and the Demon Hunter is announced.
+- 2026-12-12: playtest Blood Moon round 2 (balance stream). Last Vigil
+  forgives the Bloodstone's debt; capped gear lines say so and the bot skips
+  them; the bot weighs pacts by forecast; the Blood Spire's and Fangs'
+  health back to 3.3 (set two 38.8 hours, see "Pacing").
+  `scripts/calendar.cjs --from <saves at the win>` plays set two on the
+  calendar (days per tower for each kind of player, below).

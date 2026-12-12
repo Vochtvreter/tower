@@ -9,6 +9,7 @@
 //   node scripts/calendar.cjs                          # every player, 2 seeds a class, rift fed
 //   node scripts/calendar.cjs --players engaged --rift on,off --towers
 //   node scripts/calendar.cjs --set stretch.json --days 120
+//   node scripts/calendar.cjs --from win.json --rift off --towers   # set two, from saves at the win
 //
 // Options:
 //   --players a,b  marathon, engaged, casual, evening, sitdown
@@ -20,6 +21,10 @@
 //   --set FILE     a tuning set (JSON, as scripts/tune.cjs takes) laid over
 //                  the dials, or the JSON itself
 //   --days N       give up after N days (default 60)
+//   --from FILE    play set two (the blood towers) from these saves at the final
+//                  boss's fall (a JSON array, as `scripts/blood.cjs --save`
+//                  writes): one journey a save and player; --class and --seeds
+//                  then only pick from them
 //   --towers       also print each tower's game hours, purchases and longest
 //                  wait for a floor (the first player and rift setting)
 //   --json FILE    save every journey
@@ -66,9 +71,19 @@ async function main() {
   const set = opt('--set', '{}');
   const tuning = JSON.parse(set.trim().startsWith('{') ? set : fs.readFileSync(set, 'utf8'));
   const options = { tuning, maxDays: +opt('--days', 60) };
+  const from = opt('--from', null);
+  const saves = from ? [].concat(JSON.parse(fs.readFileSync(from, 'utf8'))) : null;
+  const numerals = from ? ['VI', 'VII', 'VIII', 'IX', 'X'] : ['I', 'II', 'III', 'IV', 'V'];
+  if (saves && !args.includes('--class')) classes.splice(0, classes.length, ...new Set(saves.map((s) => s.classId)));
 
   const jobs = [];
-  for (const player of players) for (const rift of rifts) for (const classId of classes) for (let n = 0; n < seeds; n++) jobs.push({ player, classId, seed: (n + 1) * 7919, rift, opt: options });
+  for (const player of players) for (const rift of rifts) for (const classId of classes) {
+    if (saves) {
+      // One journey a save of the class, up to --seeds of them.
+      const own = saves.filter((s) => s.classId === classId).slice(0, args.includes('--seeds') ? seeds : Infinity);
+      own.forEach((save, n) => jobs.push({ player, classId, seed: n + 1, rift, opt: { ...options, from: save } }));
+    } else for (let n = 0; n < seeds; n++) jobs.push({ player, classId, seed: (n + 1) * 7919, rift, opt: options });
+  }
   const count = Math.max(1, Math.min(jobs.length, +opt('--workers', os.availableParallelism?.() ?? os.cpus().length)));
   const workers = await Promise.all(
     Array.from({ length: count }, () => new Promise((resolve) => {
@@ -102,7 +117,7 @@ async function main() {
   if (json) fs.writeFileSync(json, JSON.stringify(results));
 
   const of = (player, rift, classId) => results.filter((r) => r.player === player && r.rift === rift && r.classId === classId);
-  console.log('| Player | Rift | Class | Days to clear I / II / III / IV / V | Hours at the game | Game hours | Warps |');
+  console.log(`| Player | Rift | Class | Days to clear ${numerals.join(' / ')} | Hours at the game | Game hours | Warps |`);
   console.log('| --- | --- | --- | --- | --- | --- | --- |');
   for (const player of players) for (const rift of rifts) for (const classId of classes) {
     const rs = of(player, rift, classId);
@@ -122,7 +137,7 @@ async function main() {
       const legs = of(players[0], rifts[0], classId).map((r) => r.towers[i]).filter(Boolean);
       if (!legs.length) continue;
       const m = (key) => median(legs.map((t) => t[key]));
-      console.log(`| ${classId} | ${i + 1} | ${m('gameHours').toFixed(1)} | ${m('clearHours').toFixed(1)} | ${m('climbs')} | ${m('level')} | ${m('trained')} | ${m('ranks')} | ${m('tiers')} | ${m('dryHours').toFixed(1)} h (${Math.round((100 * m('dryHours')) / m('clearHours'))}%), from floor ${m('dryFloor')} |`);
+      console.log(`| ${classId} | ${numerals[i]} | ${m('gameHours').toFixed(1)} | ${m('clearHours').toFixed(1)} | ${m('climbs')} | ${m('level')} | ${m('trained')} | ${m('ranks')} | ${m('tiers')} | ${m('dryHours').toFixed(1)} h (${Math.round((100 * m('dryHours')) / m('clearHours'))}%), from floor ${m('dryFloor')} |`);
     }
   }
 }

@@ -3,17 +3,18 @@
  * scripts/calendar.cjs. The balance bot plays a climber through every tower
  * for a kind of player: at the game (it buys at every gate), away with the
  * tab open (the climber climbs alone on the away rule and buys nothing) or
- * with the game closed (the climber is paid for the time as time away).
+ * with the game closed (the climber is paid for the time as time away). From
+ * a save at the final boss's fall it plays the blood towers the same way.
  */
 
-import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
+import { activateWarp, beginClimb, chooseClass, enterTower, hero, migrateSave, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
-import { SET_ONE_ORDER, T_GATE } from '../src/game/data';
+import { SET_ONE_ORDER, SET_TWO_ORDER, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
-import type { ClassId } from '../src/game/types';
+import type { ClassId, Game, Save } from '../src/game/types';
 
 /** One stretch of a day, in hours of the day: at the game, away with the tab open, or with the game closed. */
 interface Span {
@@ -95,16 +96,30 @@ export interface CalendarOptions {
   tuning?: Tuning;
   /** Give up after this many days. */
   maxDays?: number;
+  /** Start from this save (the game at the final boss's fall, from `scripts/blood.cjs --save`) and play set two. */
+  from?: Save;
 }
 
-/** Play one climber through every tower as `playerId` plays, feeding the rift and running its warps if `rift`. */
+/**
+ * Play one climber through every tower as `playerId` plays, feeding the rift and running its warps if `rift`: the
+ * first set from a new game, or with `opt.from` the second set from that save (the climber it plays, `classId` unused).
+ */
 export function playCalendar(playerId: string, classId: ClassId, seed: number, rift: boolean, opt: CalendarOptions = {}): CalendarResult {
   const tuning = opt.tuning ?? {};
   applyTuning(tuning);
   const player = PLAYERS[playerId];
-  const g = newGame(seed);
-  chooseClass(g, classId);
-  enterTower(g);
+  const order = opt.from ? SET_TWO_ORDER : SET_ONE_ORDER;
+  // The tiers a set's towers raise start after the set before's.
+  const tierBase = opt.from ? SET_ONE_ORDER.length : 0;
+  let g: Game;
+  if (opt.from) {
+    g = { save: migrateSave(JSON.parse(JSON.stringify(opt.from)))!, run: null };
+    classId = hero(g).classId;
+  } else {
+    g = newGame(seed);
+    chooseClass(g, classId);
+  }
+  enterTower(g, order[0]);
   const dt = 0.05;
   const tally = newRiftTally();
   const cleared: number[] = [];
@@ -117,15 +132,17 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let floorAt: Record<number, number> = {};
   let climbs = 0;
   // Real seconds since the first day's midnight, and when the player was last at the game.
-  let now = 0;
-  let lastSeen = 0;
+  // A save at the win starts at the first session: its climber has set out, so the hours before would be paid as
+  // time away. (A new game's climber has not, and set one's figures are counted from midnight as they always were.)
+  let now = opt.from ? start * 86400 : 0;
+  let lastSeen = now;
   let active = 0;
   let game = 0;
   let done = false;
   let closed = false;
 
-  const progress = () => hero(g).towers[SET_ONE_ORDER[index]];
-  const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > index);
+  const progress = () => hero(g).towers[order[index]];
+  const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > tierBase + index);
 
   const leg = (): TowerLeg => {
     const floors = Object.keys(floorAt).map(Number).sort((a, b) => a - b);
@@ -156,12 +173,12 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   const atGate = (): boolean => {
     manage(g);
     // A piece a tier short of an earlier tower's boss drop: back there until it is raised, then home (R2-B3).
-    wayBack(g, SET_ONE_ORDER[index]);
+    wayBack(g, order[index]);
     if (rift) {
       feedRift(g, tally);
       if (activateWarp(g.save, hero(g))) tally.warps++;
     }
-    const last = index === SET_ONE_ORDER.length - 1;
+    const last = index === order.length - 1;
     if (progress().cleared && (last || tiered() || towerSeconds - clearedAt >= FARM_SECONDS)) {
       cleared.push(now / 86400 - start);
       towers.push(leg());
@@ -171,7 +188,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       clearedAt = Infinity;
       floorAt = {};
       climbs = 0;
-      enterTower(g, SET_ONE_ORDER[index]);
+      enterTower(g, order[index]);
       manage(g);
     }
     return true;
