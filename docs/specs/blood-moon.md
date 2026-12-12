@@ -361,3 +361,13 @@ so it waits for the next pass:
   before it sets and says what Set and Graft do to the lines, packs and
   moon moves are named at the gate, on the Towers screen and in the room,
   and the Demon Hunter is announced.
+- 2026-12-12: QA round 2 (systems). The forecast follows the board and the
+  bound pact (`buildKey` counts `stonePowers` and `pactPowers`). A full pouch
+  grinds junk, then a spare stone for a step up, before the stone found
+  (`findStone`). Graft aims at its own kind (`bestPlaceFor`) and a graft over
+  another kind asks; the pouch grafts every sure step up at once (`stepUps`,
+  `graftStepUps`); each recut shard shows the line it faces and a risky one
+  asks (`shardLines`, `recutOdds`). The pacts' footer names only the next
+  demon, rolls show their ranges (`pactRange`) and the Pacts tab's dot is
+  news only (`Penta.seen`). Meditation weighs pacts and grafts (kind
+  'penta').

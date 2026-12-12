@@ -940,7 +940,8 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
   `floats.ts` now lays floats out around those larger plates (`FloatPlace`,
   Blood Moon round 1, T11), but draws them no larger.
 - **Upgrades' header**: since Blood Moon round 1 (T15) its pages are
-  icons on one row (names kept for screen readers) with the forecast and
+  icons on one row (the page shown names itself under its icon since
+  round 2, systems 2.13) with the forecast and
   Meditate on the next, about a quarter of an iPhone 13's screen (was a
   third and more with six pages). A first clear's button and the climb's
   strip, when they show, still add a row each.
@@ -1196,3 +1197,19 @@ faster Storm Canto or bigger wards changing which room ends a climb) or the
 weighing is off. Not checked in this pass: replay her save
 (/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
 `gainOver` for those two upgrades, and if real, say why on the row.
+
+## Meditation's Pentagram rows: what is left (Blood Moon round 2, systems 2.6)
+
+Meditation weighs binding each offered pact and every graft that is surely a
+step up (`upgradesOf`, kind 'penta'). Left:
+- A climb's forecast counts no dust or soul power, so a row short of either
+  is out of reach ("Needs 40 dust") rather than given a wait. Soul piles up
+  (12 to 15 thousand against binds of 25 to 200), so pacts are almost always
+  "now"; a graft short of dust says so. Counting both in `simulate` (the
+  run's `soul` and stones are there) would give them waits.
+- Pacts are weighed one by one against the climber now, as every row is:
+  a pact that only pays with another stone set (Covenant with large stones
+  high) is weighed with the board as it stands.
+- The answer's kind filters wrap onto a second line at 1420x800 and
+  1920x1080 once Pentagram (and the Hunt's Perks) are among them: "Pentagram
+  8" sits alone under the row. A shorter word or a row that scrolls would do.
