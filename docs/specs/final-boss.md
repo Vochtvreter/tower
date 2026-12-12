@@ -63,7 +63,9 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
 - **F2 (Must)** It can be attempted any time the character is at the gate,
   as often as the player likes, at no cost. It has its own place on the
   Towers screen, at the Needle's tip, and a card with the Attempt button,
-  its phases, the best attempt and the forecast.
+  its phases, the best attempt and the forecast. Once beaten, the rematch is
+  offered at the Needle's gate and on the Towers screen only, not at the
+  blood towers' gates (playtest Blood Moon round 3).
 - **F3 (Must)** An attempt is one fight. The character enters at full
   health with everything it has. A fall ends the attempt and returns it to
   the gate, keeping everything, as a fall in a tower does. Auto-climb never
