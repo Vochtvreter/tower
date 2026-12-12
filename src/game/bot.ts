@@ -43,6 +43,7 @@ import {
   trophyHome,
   unspentPoints,
   levelCap,
+  lineCap,
   botPenta,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, StatId } from './types';
@@ -211,6 +212,8 @@ export function shop(g: Game): number {
     const lines = [...GEAR_LINES[c.classId]].sort((a, b) => (c.ranks[a.id] ?? 0) - (c.ranks[b.id] ?? 0) || b.price - a.price);
     const kept = new Set<string>();
     for (const line of lines) {
+      // A line whose stat stands at its cap adds nothing (T3): its materials go to the lines that share them.
+      if (lineCap(c, line)) continue;
       const next = nextRank(c, line.id);
       if (next && kept.has(next.mat)) continue;
       if (buyRank(g, line.id)) {

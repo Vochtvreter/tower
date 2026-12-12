@@ -6,7 +6,7 @@
 
 import { CLASSES, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, lineCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
 import type { Character, EffectId, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -30,6 +30,15 @@ function lineFigure(c: Character, line: LineDef, rank: number): { value: string;
   if (stat) return { value: `+${statText(stat, at.stats[stat] ?? 0)}`, label: STAT_INFO[stat].name.toLowerCase(), color: STAT_INFO[stat].color };
   const fx = at.fx!;
   return { value: `${fx.id === 'haste' ? '−' : '+'}${pct(fx.value)}`, label: FX_LABEL[fx.id] ?? fx.id, color: FX_COLOR };
+}
+
+/** What a line whose stat stands at its cap says (T3: "+146.5% crit" read as owned while the panel showed 75%). */
+function capWords(c: Character, line: LineDef): { note: string; tip: string } | null {
+  const cap = lineCap(c, line);
+  if (!cap) return null;
+  const at = cap.what === 'crit' ? `${cap.cap}%` : pct(cap.cap);
+  const what = cap.what === 'crit' ? 'Crit chance' : 'Cooldowns';
+  return { note: `at the ${at} cap`, tip: `${what} stop at ${at} in all, and yours are there: this rank adds nothing now.` };
 }
 
 /** A material's icon at a size, in its tint (dark when not found yet). */
@@ -235,7 +244,8 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   // Under the moon a line in the Ascended ranks steps straight into the next set's first band (`rankAfter`): the one
   // rank is as big as the ranks it passes, so say so (playtest Blood Moon round 1: rank 39, then 50, at +59%).
   const next = nextRank(c, line.id);
-  const skip = next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '';
+  const cap = capWords(c, line);
+  const skip = (cap ? ` ${cap.tip}` : '') + (next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '');
   return (
     <>
       {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
@@ -470,6 +480,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           const next = nextRank(c, line.id);
           const then = next ? lineFigure(c, line, next.rank) : null;
           const capped = rank >= prog.cap;
+          const statCap = capWords(c, line);
           // The tower whose rare this line's next rank waits on, when the climber stands elsewhere.
           const rare = rareFrom(c, line, here);
           // The band of ranks the next one falls in (the last one's, at the top of the tier).
@@ -496,6 +507,12 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                     </>
                   )}{' '}
                   <span class="dim fs18">{now.label}</span>
+                  {statCap && (
+                    <span class="dim fs17" {...tipProps('At the cap', statCap.tip)}>
+                      {' '}
+                      · {statCap.note}
+                    </span>
+                  )}
                 </span>
                 <span class="ml-auto row upg-gap10">
                   {capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}

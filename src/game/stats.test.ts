@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, ENRAGE_AFTER, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
+import { CLASSES, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
+import { lineCap } from './sim';
 import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, levelProblem, levelUp, levelsReady, newGame, skillCooldown, step, unspentPoints, xpEarned } from './sim';
 import { STAT_IDS } from './types';
 import type { Game } from './types';
@@ -325,5 +326,26 @@ describe("the knight's answers to tower II", () => {
     // Fury counts from the bash; the fight's own clock, which the hard enrage reads, runs on.
     expect(e.age - (e.calmed ?? 0)).toBeLessThan(1);
     expect(e.age).toBeGreaterThan(30);
+  });
+});
+
+describe('capped gear lines', () => {
+  it('says a crit or cooldown line is at its cap once the total before the cap reaches it, and only then', () => {
+    const g = knight();
+    const c = hero(g);
+    const point = GEAR_LINES.knight.find((l) => l.id === 'point')!;
+    const sigil = GEAR_LINES.knight.find((l) => l.id === 'sigil')!;
+    const edge = GEAR_LINES.knight.find((l) => l.stats?.power !== undefined)!;
+    expect(lineCap(c, point)).toBeNull();
+    expect(lineCap(c, sigil)).toBeNull();
+    for (const piece of ['weapon', 'offhand', 'armor'] as const) c.tiers[piece] = 9;
+    c.ranks.point = 110;
+    c.ranks.sigil = 110;
+    c.ranks[edge.id] = 110;
+    expect(gearTotals(c).fx.haste).toBeGreaterThanOrEqual(HASTE_CAP);
+    expect(lineCap(c, point)).toEqual({ what: 'crit', cap: MAX_CRIT });
+    expect(lineCap(c, sigil)).toEqual({ what: 'haste', cap: HASTE_CAP });
+    expect(lineCap(c, edge)).toBeNull();
+    expect(heroStats(c).crit).toBe(MAX_CRIT);
   });
 });
