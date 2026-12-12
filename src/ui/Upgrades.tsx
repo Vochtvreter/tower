@@ -376,7 +376,24 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         </div>
         <div class="upg-well">
           {capped ? (
-            <span class="fs18">The highest level in these towers.</span>
+            // The same three rows as below the cap, so the stat rows under it stay where they were (playtest Blood
+            // Moon round 3: buying up to the cap moved them about 55px up and the point clicks after missed).
+            <>
+              <div class="row-between">
+                <span class="fs18">Level cap</span>
+                <span class="upg-cost">
+                  <XpGlyph />
+                  <span>{fmt(c.xp)}</span>
+                </span>
+              </div>
+              <Bar value={1} max={1} color="#8be05c" class="upg-bar10" />
+              <div class="row upg-gap12">
+                <button type="button" class="upg-btn off" disabled {...tipProps('Level cap', `Level ${c.level} is the highest in these towers.`)}>
+                  Level up
+                </button>
+                <span class="dim fs16">The highest level in these towers.</span>
+              </div>
+            </>
           ) : (
             <>
               <div class="row-between">
