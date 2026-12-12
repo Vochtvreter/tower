@@ -881,11 +881,12 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-wrap.dying { z-index: 1; }
 /* A pack (Blood Moon): the members behind stand under the one in front (z-index takes whole numbers only), and every
    other one holds its plate a row higher, so a neighbour's name never shares a row with the front one's status line,
-   which may run wider than its plate. Each plate's name gives way before its number, and a member's status wraps. */
+   which may run wider than its plate. In a pack each plate's name gives way before its number, and a member's status
+   wraps. */
 .enemy-wrap.behind { z-index: 1; }
 .enemy-wrap.raised > .plate { margin-bottom: 30px; }
-.enemy-wrap > .plate > .row-between { gap: 6px; }
-.enemy-wrap > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.enemy-wrap.in-pack > .plate > .row-between { gap: 6px; }
+.enemy-wrap.in-pack > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }

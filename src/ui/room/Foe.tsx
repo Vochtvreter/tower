@@ -79,7 +79,7 @@ export function FoeSpot({ uid }: { uid?: number }) {
   const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''}`} style={liftStyle(e.type, e, slot)}>
+    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (
