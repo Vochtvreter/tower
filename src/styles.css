@@ -1044,7 +1044,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .t-grid { display: grid; }
 .sil { background: #2e2858; }
 .lantern { background: #1c6f77; box-shadow: inset 0 0 0 6px #2e2858; }
-.water { position: absolute; left: -16px; right: -16px; bottom: 0; height: 84px; background: rgba(28, 111, 119, .72); border-top: 4px solid var(--teal); }
+/* The sea: crests in rows, so it reads as water and not a box (playtest round 3, Ada). */
+.water { --sea: rgba(28, 111, 119, .72); --crest: var(--teal); position: absolute; left: -16px; right: -16px; bottom: 0; height: 84px; background-color: var(--sea); background-image: linear-gradient(90deg, rgba(255, 255, 255, .28) 0 14px, transparent 14px 48px), linear-gradient(90deg, transparent 0 26px, rgba(255, 255, 255, .2) 26px 36px, transparent 36px 48px), linear-gradient(90deg, rgba(255, 255, 255, .14) 0 8px, transparent 8px 48px); background-size: 48px 4px, 48px 4px, 48px 4px; background-position: 6px 10px, 0 30px, 20px 54px; background-repeat: repeat-x; border-top: 4px solid var(--crest); }
+.water::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 6px; background: radial-gradient(circle at 12px 8px, var(--crest) 0 7px, transparent 7.5px) 0 0 / 24px 6px repeat-x; }
 .chain { justify-self: center; width: 6px; background: repeating-linear-gradient(180deg, var(--stone-dark) 0 8px, #2e2858 8px 14px); }
 .float-shadow { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: 120px; height: 8px; background: rgba(11, 10, 20, .6); }
 .lock-badge { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: var(--night); box-shadow: 0 0 0 3px var(--stone); display: flex; align-items: center; justify-content: center; }
@@ -1694,10 +1696,18 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
 /* A partial stain, so the five keep their own colours under the red (Blood Moon round 1, Ada: five salmon bricks). */
 .t-shape.moonlit { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85); }
-/* The Fangs and the Beacon were cream-tan twins under one stain (Blood Moon round 2, Ada): the Fangs keep a dark green
-   cast, the Beacon stays pale over its sea. */
-.t-shape.theme-fangs.moonlit { filter: sepia(.3) hue-rotate(-30deg) saturate(1.3) brightness(.62); }
-.t-shape.theme-beacon.moonlit { filter: sepia(.5) hue-rotate(-28deg) saturate(1.5) brightness(1); }
+/* No stain can make the Fangs' teal and the Beacon's green-slate red without making them olive twins (playtest round 3,
+   Ada and Dana: an olive pair and a green box over the Beacon's foot), so the two are painted in moonlit colours of
+   their own: the Fangs in dark wine stone with pale red slits and bronze bridges, the Beacon in rust-red stone with
+   gold windows over a blood-red sea. */
+.t-shape.theme-fangs.moonlit, .t-shape.theme-beacon.moonlit { filter: none; }
+.t-shape.theme-fangs.moonlit .sil, .t-shape.theme-beacon.moonlit .sil { background: #2a1420; }
+.t-shape.theme-fangs.moonlit .sil.open { background: repeating-linear-gradient(90deg, transparent 0 9px, #ff9aa6 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #5a1f30; }
+.t-shape.theme-fangs.moonlit .sil.open-bridge { background: #8a4a26; }
+.t-shape.theme-fangs.moonlit .t-glow.cold { background: radial-gradient(ellipse at 50% 60%, rgba(255, 110, 130, .18) 0, transparent 68%); }
+.t-shape.theme-beacon.moonlit .sil.open-sea { background: repeating-linear-gradient(90deg, transparent 0 9px, #ffd27a 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #9a4a36; }
+.t-shape.theme-beacon.moonlit .lantern.lit { box-shadow: inset 0 0 0 6px #9a4a36; }
+.t-shape.theme-beacon.moonlit .water { --sea: rgba(110, 16, 34, .8); --crest: #ff5a6e; }
 
 /* tower rules: the tag under the floor plate, the line on the gate card, the Weighing in Upgrades */
 .rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
