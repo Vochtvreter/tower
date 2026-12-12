@@ -219,9 +219,10 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * gold there).
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
-  // The Blood Moon's bands (VI to X) are first guesses, to be sized from what the bot earns there (blood-moon.md, B12).
-  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 20e6, 45e6, 100e6, 220e6, 480e6],
-  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 27e6, 60e6, 130e6, 290e6, 640e6],
+  // The Blood Moon's bands (VI to X): sized with scripts/blood.cjs so that each runs short somewhere in its tower
+  // (the Knight ran out in the Blood Ziggurat, the Spellwright in the Beacon), one seed each (blood-moon.md, B12).
+  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 12e6, 26e6, 55e6, 110e6, 240e6],
+  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 12e6, 26e6, 55e6, 120e6, 260e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower

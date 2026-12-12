@@ -76,10 +76,17 @@ by the red moon, climbed by the same climber with everything it has.
 - **B11 (Must)** The bands come after the ranks past the Needle's band
   (the Ascended ranks the grind for the Unsealed buys): a rank a climber
   owns keeps its number and its size. A piece's tier VI is bought with the
-  Blood Spire's boss drop, and so on to tier X.
+  Blood Spire's boss drop, and so on to tier X. Under the moon a line still
+  in the Ascended stretch steps straight into band VI (`rankAfter`): the
+  stretch's prices keep rising (it was the endless sink of set one), and
+  finishing it took hundreds of the Needle's materials a rank.
 - **B12 (Must)** Every blood band follows set one's rules: a tier opens the
   next band and does not hand it over (`RULES.aheadShare`), every resource
   runs short somewhere, and every number is a dial.
+
+- **B19 (Must)** Levels go on under the moon: the cap is `MOON_LEVEL_CAP`
+  (60) once the final boss has fallen (`levelCap`), `LEVEL_CAP` (35)
+  before. At 35 the bot's climbers stood still in level through set two.
 
 ### How it looks and sounds
 
@@ -103,21 +110,29 @@ by the red moon, climbed by the same climber with everything it has.
 
 ## Where it goes in the code
 
-- `TOWER_LIST` in `data/towers.ts`: the blood towers are made from the
-  pale ones (`bloodTower`), with their own ids, numerals, names, depth and
-  `moon: true`. `TowerTheme` is the pale tower's, so its scenery painters,
-  room sets, roof and shape are reused; `moon` is what changes them.
-- `data/gear.ts`: every per-tower table gets five more entries. The twins
-  are named in `MAT_NAME`; `DROPS` stays keyed by monster and `dropMaterials`
-  turns a drop into its twin in a blood tower (`twinOf`).
-- `gear.ts`: the ladder of ranks is bands I to V, the Ascended stretch,
-  then bands VI to X. `bandTop`, `bandOf`, `stretchOf`, `scaleAt`,
-  `rankCap` and `maxRank` read one layout (`LADDER`).
+- `SET_TWO` in `data/towers.ts`: the blood towers are made from the pale
+  ones (`bloodTower`), with their own ids, numerals, names, depth and
+  `moon: { pale }`. `TowerTheme` is the pale tower's, so its scenery
+  painters, room sets, roof and shape are reused; `.moonlit` is what
+  changes them. `SET_ONE_ORDER` is what the balance report, the Hunt and
+  the final boss play; "the Needle" is `SUMMIT.requires`.
+- `data/gear.ts`: every per-tower table has five more entries; `TWINS`
+  names each material's twin (`MAT_NAME`, `MAT_YIELD` follow).
+  `dropsOf(towerId, type)` in `gear.ts` turns a drop into its twin in a
+  blood tower.
+- `gear.ts`: the ladder is bands I to V, the Ascended stretch, bands VI to
+  X and a last stretch (`bandStart`, `bandTop`, `bandEnd`, `pastBand`,
+  worked out once per tuning in `ladderOf`); `rankAfter` skips the rest
+  of a stretch once the next band is open. `rankCost` keeps its answers
+  per tuning (the rift and meditation ask for the same ranks many times).
 - `run.ts`: a monster spawned in a blood tower is `moon`; `perkVs` counts
-  it; no trophy for it in `combat.ts`.
-- UI: `.moon` on the room and the map in a blood tower; the scenery's red
-  materials in `ui/scenery/themes.ts`; the red-burning sprites in
-  `render/bitmaps.ts`; a set switch on the Towers screen.
+  it; it is not tainted, so it leaves no trophy, and there are no hunts in
+  a blood tower (`huntProblem`).
+- UI: `.moonlit` on the room, the map and the Towers screen's shapes in a
+  blood tower; `installMoonScenery` paints every theme's pictures stained
+  (`moonStain`) the first time the moon is seen; `moon` tone and
+  `MOON_EDGE` in `render/`; the set switch on the Towers screen
+  (`ui.towersSet`); `moon-<theme>` tunes (`moonTune`).
 
 ## Checks
 
@@ -128,6 +143,22 @@ by the red moon, climbed by the same climber with everything it has.
 - The content tests cover the blood towers (scenery, sets, tunes).
 - `scripts/blood.cjs` plays the blood towers with the bot from a climber
   who has beaten the Unsealed and reports each tower's game hours (B4).
+
+## Pacing
+
+`node scripts/blood.cjs`, from each class's game at the win (seed 1, the
+bot having cleared set one and beaten the Unsealed at level 35). Game hours
+per tower, targets 3 / 4.5 / 7.5 / 15 / 22.5 (52.5 in all):
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight | 1.9 | 3.6 | 18.4 | 17.4 | 11.3 | 52.7 |
+| Spellwright | 6.8 | 6.9 | 3.4 | 6.8 | 11.9 | 35.8 |
+
+Both reach level 60 in the last tower. A first pass on one seed: the two
+classes differ by tower (the Knight's Blood Beacon is long, the
+Spellwright's short), which the towers' dials cannot even out alone
+(`ISSUES.md`). Tune further on more seeds, and with the owner's QA.
 
 ## Open questions for the owner
 
@@ -148,11 +179,16 @@ by the red moon, climbed by the same climber with everything it has.
   bought.
 - **Q5. Back to the pale towers.** The page's prestige made the moon a
   one-way door. *Recommendation:* the pale towers stay open (B5), their
-  pay already falls behind (`BEHIND_PAY`).
+  pay already falls behind (`BEHIND_PAY`). Built that way.
 
 ## Progress log
 
 - 2026-12-12: written from the design page and the owner's later calls
   (endgame.md, pacing.md L5, the "Remaining work before Blood Moon" doc).
-  Built on the playtest branch (`claude/project-thread-0b9zsv`), to merge
-  after the playtest.
+  The owner had the playtest branch merged into main first (PR 14), so
+  set two goes live a step at a time.
+- 2026-12-12: step one built (B1 to B7, B10 to B15, B19): the five towers,
+  their bands, twins, moon-touched monsters, red scenery and monsters, the
+  Towers screen's switch and the tunes. Paced with `scripts/blood.cjs`
+  (see "Pacing" below). Next: the Pentagram (B16), then packs (B9), moon
+  moves (B8), the Demon Hunter (B17) and moonlight (B18).

@@ -500,12 +500,14 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   ziggurat: { hp: 1.25, power: 0.95, xp: 0.65 },
   needle: { hp: 1.52, power: 0.7, xp: 0.37, elite: 0.72, rise: 0.03, open: 1.5 },
   // The Blood Moon's towers (docs/specs/blood-moon.md, B3, B4): sized with the bot from a climber who has beaten
-  // the final boss (`scripts/blood.cjs`).
-  bloodspire: {},
-  bloodfangs: {},
-  bloodbeacon: {},
-  bloodziggurat: {},
-  bloodneedle: {},
+  // the final boss (`scripts/blood.cjs`; blood-moon.md, "Pacing"). Their monsters are the pale towers' own,
+  // weaker kinds at depth, so they carry more health and power; experience is held back so that the cap under
+  // the moon (`MOON_LEVEL_CAP`) comes in the last towers, not the first.
+  bloodspire: { hp: 4.5, power: 2.0, xp: 0.6 },
+  bloodfangs: { hp: 3.4, power: 2.6, xp: 0.55 },
+  bloodbeacon: { hp: 4.5, power: 1.8, xp: 0.5 },
+  bloodziggurat: { hp: 2.6, power: 1.35, xp: 0.45 },
+  bloodneedle: { hp: 3.0, power: 1.5, xp: 0.35 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),
