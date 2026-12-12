@@ -305,6 +305,10 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
   const there = stoneById(p, p.board[where]);
   const graftWhy = there ? graftProblem(p, where, s.id) : null;
   const transWhy = transmuteProblem(p, s.id);
+  // Transmuting cannot be undone and its kind comes at random: it asks first, as Set and Graft do (playtest Blood
+  // Moon round 3, Pia: it fired on the first tap and an Hourstone was gone).
+  const transKey = `penta-transmute:${s.id}`;
+  const transArmed = ui.upgrades?.arm?.id === transKey;
   const now = litCount(p);
   const after = litAfterSet(p, where, s.id);
   const sleeps = !!p.bound && now >= LINES.length && after < LINES.length;
@@ -370,12 +374,18 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
         <PathMark up={{ kind: 'graft', place: where, id: s.id }} small />
         <button
           type="button"
-          class={`upg-btn small ${transWhy ? 'off' : ''}`}
-          data-track="penta-transmute"
-          {...guarded(transWhy, () => pentaTransmute(s.id))}
-          {...tipProps(`Transmute · ${fmt(transmuteCost(s))} dust`, both(`It becomes another ${STONES[s.kind].big ? 'large' : 'small'} stone at random; its tier and shards stay.`, transWhy))}
+          class={`upg-btn small ${transWhy ? 'off' : transArmed ? 'armed' : ''}`}
+          data-track={transArmed ? 'penta-transmute-confirm' : 'penta-transmute'}
+          {...guarded(transWhy, () => pressTwice(transKey, true, () => pentaTransmute(s.id)))}
+          {...tipProps(
+            `Transmute · ${fmt(transmuteCost(s))} dust`,
+            both(
+              `The ${STONES[s.kind].name} becomes another kind of ${STONES[s.kind].big ? 'large' : 'small'} stone, at random and for good; its tier and shards stay. ${transArmed ? 'Press again to transmute it.' : 'The first press asks, the second transmutes it.'}`,
+              transWhy,
+            ),
+          )}
         >
-          Transmute {fmt(transmuteCost(s))}
+          {transArmed ? `Transmute ${short(s.kind)}?` : `Transmute ${fmt(transmuteCost(s))}`}
         </button>
         <button type="button" class="upg-btn small" data-track="penta-junk" onClick={() => pentaJunk(s.id, true)} {...tipProps('To the junk box', `Grind it with the rest of the junk for ${fmt(grindOf(s.tier))} dust.`)}>
           Junk
@@ -485,6 +495,11 @@ function Pacts({ p }: { p: Penta }) {
     const bindWhy = bindProblem(p, id);
     const rollWhy = rerollProblem(p, id);
     const cost = bindCost(p, id);
+    // A roll worth keeping (the bound pact's, or one at least halfway up its range) is lost to a reroll: it asks
+    // first, as Bind instead does (playtest Blood Moon round 3: a 29.5% Requiem and a 13.2% Snare rerolled away).
+    const keepRoll = on || pact.q.reduce((a, b) => a + b, 0) / Math.max(1, pact.q.length) >= 0.5;
+    const rollKey = `pact-reroll:${id}`;
+    const rollArmed = ui.upgrades?.arm?.id === rollKey;
     return (
       <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
         <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
@@ -514,8 +529,21 @@ function Pacts({ p }: { p: Penta }) {
               {armedBind(id) ? `Replace ${PACTS[p.bound!].name}?` : `${p.bound ? 'Bind instead' : 'Bind'}${cost ? ` ${fmt(cost)}` : ''}`}
             </button>
           )}
-          <button type="button" class={`upg-btn small ${rollWhy ? 'off' : ''}`} data-track="pact-reroll" {...guarded(rollWhy, () => pentaReroll(id))} {...tipProps('Reroll', both(`Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power. ${pactRange(pact)}.`, rollWhy))}>
-            Reroll {fmt(rerollCost(id))}
+          <button
+            type="button"
+            class={`upg-btn small ${rollWhy ? 'off' : rollArmed ? 'armed' : ''}`}
+            data-track={rollArmed ? 'pact-reroll-confirm' : 'pact-reroll'}
+            {...guarded(rollWhy, () => pressTwice(rollKey, keepRoll, () => pentaReroll(id)))}
+            {...tipProps(
+              'Reroll',
+              both(
+                `Its figures are rolled anew (they may come out worse) for ${fmt(rerollCost(id))} soul power; the roll it has now is lost. ${pactRange(pact)}.` +
+                  (keepRoll ? (rollArmed ? ' Press again to reroll it.' : ` ${on ? 'It is bound' : 'This roll is at least halfway up its range'}: the first press asks, the second rerolls it.`) : ''),
+                rollWhy,
+              ),
+            )}
+          >
+            {rollArmed ? 'Lose this roll?' : `Reroll ${fmt(rerollCost(id))}`}
           </button>
         </div>
       </div>

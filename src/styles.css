@@ -1760,6 +1760,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; }
 .pg-demon { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid #262248; }
 .pg-demon.shut { padding: 8px 0 0; }
+/* The next demon's line stays in sight at the foot of the scrolling list (playtest Blood Moon round 3, Mia: cut by the panel's edge until scrolled). */
+.pg-pacts > .pg-demon.shut { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: #171430; }
 .pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--night); border: 2px solid #262248; }
 .pg-pact.on { border-color: var(--amber); }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
@@ -1975,6 +1977,7 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
 /* The Pentagram: the board, then the stone and the pouch. */
 .portrait .upg-main > .pg { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 .portrait .pg-board { flex: none; width: 100%; }
 .portrait .pg-chip { width: 54px; height: 54px; }
 /* Skills: the list, then the chosen skill. */
