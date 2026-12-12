@@ -84,6 +84,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const towerId = g.run?.towerId ?? hero(g).towerId;
   if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;
   restRift(c, to - from);
+  // The climber climbs through all of it (the act's ending counts it, blood-moon.md B22).
+  c.climbed = (c.climbed ?? 0) + (to - from);
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });

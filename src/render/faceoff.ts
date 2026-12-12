@@ -4,8 +4,10 @@
  * walking in as it looks now, the glass cracking, the Unsealed rising, and the
  * split frame with both close up; and the scene after a first win on the same
  * summit (F22): the thing's power pours into the moon, the moon turns red and
- * the pulse throws the climber off. Painted on one small canvas in whole art
- * pixels, a frame only when what it shows has changed.
+ * the pulse throws the climber off; and the act's ending, after the Blood
+ * Needle's first clear (blood-moon.md, B22): the red drains from the moon.
+ * Painted on one small canvas in whole art pixels, a frame only when what it
+ * shows has changed.
  */
 
 import { bitmap } from './bitmaps';
@@ -329,6 +331,81 @@ export function paintMoonrise(ctx: CanvasRenderingContext2D, cast: FaceCast, sec
     g.fillRect(0, 0, FACE_W, FACE_H);
     g.globalAlpha = 1;
   }
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, FACE_W, 16);
+  g.fillRect(0, FACE_H - 16, FACE_W, 16);
+}
+
+/** How long the act's ending plays before it rests on its last frame, in seconds (blood-moon.md, B22). */
+export const WANE_END = 6;
+
+/** Where the climber stands in the ending: under the moon, leaving the left of the frame to the words. */
+const WANE_X = 206;
+
+/** The ring of shards that hung at the Blood Needle's tip: where each floats, by its place on the ring and its height. */
+const SHARDS: [number, number][] = [[-62, 96], [-44, 80], [-20, 72], [8, 70], [34, 76], [56, 88], [70, 104], [-74, 116], [40, 112], [-8, 102]];
+
+/** A shard of red glass: a small upright diamond. */
+function shard(g: CanvasRenderingContext2D, x: number, y: number, fill: string, edge: string) {
+  g.fillStyle = edge;
+  g.fillRect(x, y - 3, 1, 7);
+  g.fillRect(x - 1, y - 1, 3, 3);
+  g.fillStyle = fill;
+  g.fillRect(x, y - 2, 1, 5);
+}
+
+/**
+ * The act's ending (B22), `seconds` in: on the Blood Needle's broken tip the climber stands where the Eclipse fell; the
+ * red drains out of the moon from the right until only a thin rim is left, the sky darkens back to night, and the ring
+ * of red shards that hung at the tip loses its light and falls to the glass. From `WANE_END` (or with `done`) it rests:
+ * the pale moon with its red rim, the shards dark on the floor, the climber looking up.
+ */
+export function paintMoonwane(ctx: CanvasRenderingContext2D, cast: Pick<FaceCast, 'climber'>, seconds: number, done: boolean, drawn: FaceCanvasState): void {
+  const t = done ? WANE_END : Math.min(WANE_END, Math.floor(seconds * STEP) / STEP);
+  const key = `wane:${cast.climber}:${t}`;
+  if (drawn.shown === key) return;
+  drawn.shown = key;
+  const g = ctx;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(summit(), 0, 0);
+  // How much of the moon's red is left: all of it, draining from 1 s to 4 s, down to a rim that stays.
+  const drain = Math.max(0, Math.min(1, (t - 1) / 3));
+  // The sky's red goes with it, in a few steps.
+  const sky = Math.round((1 - drain) * 3) / 10;
+  if (sky > 0) {
+    g.globalAlpha = sky;
+    g.fillStyle = '#8a2432';
+    g.fillRect(0, 0, FACE_W, FLOOR);
+    g.globalAlpha = 1;
+  }
+  // The red on the moon: the part outside a pale disk sliding in from the right, so the red wanes like a phase.
+  const r = MOON.r;
+  const off = Math.round(2 * r * (1 - drain) + 3 * drain);
+  for (let y = -r; y <= r; y++) {
+    const half = Math.floor(Math.sqrt(r * r - y * y));
+    for (let x = -half; x <= half; x++) {
+      const dx = x - off;
+      if (dx * dx + y * y <= r * r) continue;
+      const lit = x + y < -r * 0.6;
+      g.fillStyle = lit ? '#d8434a' : '#b3262f';
+      g.fillRect(MOON.x + x, MOON.y + y, 1, 1);
+    }
+  }
+  // The broken glass where the Eclipse fell, its glow going out.
+  cracks(g, 1, t < 2.4);
+  // The shards: hanging red and turning slowly, then dark and falling to the glass, one after another.
+  SHARDS.forEach(([dx, y0], i) => {
+    const start = 1.4 + i * 0.16;
+    const fall = Math.max(0, t - start);
+    const sway = fall > 0 ? 0 : Math.round(Math.sin(t * 2 + i) * 1.5);
+    const y = Math.min(FLOOR + 2 + (i % 3), Math.round(y0 + sway + fall * fall * 120));
+    const dark = fall > 0.3;
+    shard(g, BOSS_X + dx, y, dark ? '#8a76d0' : '#ff8a96', dark ? '#2c2250' : '#d8343f');
+  });
+  // The climber stands where it won, a breath at a time, and looks up once the moon is pale.
+  const im = bitmap(cast.climber, 1);
+  const breath = !done && t < WANE_END && Math.floor(t * 2) % 2 ? 1 : 0;
+  g.drawImage(im, Math.round(WANE_X - im.width / 2), FLOOR - im.height + breath);
   g.fillStyle = '#000000';
   g.fillRect(0, 0, FACE_W, 16);
   g.fillRect(0, FACE_H - 16, FACE_W, 16);

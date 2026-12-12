@@ -90,6 +90,8 @@ export interface Character {
   newClear?: string;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
+  /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
+  climbed?: number;
 }
 
 /** A stone of power: its kind, tier (1 to `STONE_TIERS`) and four shards, each a colour (0 to `COLOURS` - 1, or `PRISM`). */
@@ -304,6 +306,8 @@ export interface Enemy {
   mirrored?: boolean;
   /** A monster's own summons (Toll for the Pack, Brood, Crown of Chains, Call): it pays and drops nothing. */
   summoned?: boolean;
+  /** One of the shards the Eclipse withdraws behind (blood-moon.md, B21): its glass throws nothing back (no Mirror). */
+  veil?: boolean;
   /** A pack member's blows struck, and times it was hurt, while it stood behind the one in front (the room replays them). */
   swings?: number;
   hurts?: number;
@@ -490,8 +494,8 @@ export interface Run {
   packSeq?: number;
   /** Counts the moon moves made in the room (`MOON_MOVES`), for its sounds. */
   moonSeq?: number;
-  /** The last moon move made, for its effect: the monster's type and `uid`, and whether it was a charged blow landing. */
-  moonBy?: { type: string; uid?: number; landed?: boolean };
+  /** The last moon move made, for its effect: the monster's type and `uid`, and whether it was a charged blow landing, and which of its moves when it has more than one (the Eclipse's `ECLIPSE`). */
+  moonBy?: { type: string; uid?: number; landed?: boolean; move?: string };
   /** Moon moves on the climber: Hex Flame's mark (the next blow lands harder), and seconds left of Web (slower swings), Coil (no swings) and the Red Beam's burn (a share of health a second). */
   hex?: boolean;
   web?: number;

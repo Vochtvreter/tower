@@ -4,7 +4,7 @@ import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_ONE_ORDER,
 import { useLayoutEffect } from 'preact/hooks';
 import { bloodMoon, climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { act, attemptBoss, game, go, tipProps, travel, ui } from '../store';
+import { act, attemptBoss, game, go, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -228,6 +228,22 @@ function behindTip(id: string) {
   return tipProps('Left behind', `You have cleared it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
 }
 
+/** Once the climber has cleared the Blood Needle: the act's end, and its ending to play again (blood-moon.md, B22). */
+function EndingCard() {
+  return (
+    <div class="final-card won ending-card">
+      <div class="row-between">
+        <span class="pix16b blood-word" tabIndex={0} {...tipProps('The Blood Moon wanes', 'The Eclipse has fallen at the top of the Blood Needle, and the red has drained from the moon, for now. Every tower stays open, and everything you have earned is still yours.')}>
+          The Blood Moon wanes
+        </span>
+        <button type="button" class="btn small" data-track="ending-again" onClick={() => playEnding(true)}>
+          Watch again
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function TowerSelect() {
   const c = hero(game);
   const out = climbing(game.run);
@@ -278,6 +294,7 @@ export function TowerSelect() {
             </div>
           )}
           {finalOpen(game) && set === 1 && <FinalCard />}
+          {set === 2 && c.towers[SET_TWO_ORDER.at(-1)!]?.cleared && <EndingCard />}
 
           <div class="t-row">
             {shown.map((id) => {

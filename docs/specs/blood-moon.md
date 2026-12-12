@@ -125,6 +125,56 @@ by the red moon, climbed by the same climber with everything it has.
 - **B15 (Should)** Each blood tower has its own tune: its pale tower's, a
   step lower and in minor (the design page's "Music").
 
+### The act's last fight and its ending
+
+- **B21 (Must, built)** The Blood Needle's boss is the act's last fight
+  (owner, round 2: "rebalanced in an interesting way, not just more
+  health"). The Eclipse under the moon fights in three phases at marks of
+  its health, each a change of pattern answered by a part of a build, all
+  of it `MOON_MOVES.eclipse` (dials `moon.eclipse.*`):
+  - *Moonfall* (from the start): every third turn it calls the red moon
+    down, a charge held for `charge` seconds (its wind-up and the charge's
+    red ring show it); then the moon falls for `fall` of the climber's
+    health, past armor, shield, parry and Iron Will. A ward softens it and
+    a stun breaks the call (Shield Bash, Glacial Tomb, Dirge).
+  - *Shards of the Needle* (at `below`, two thirds): it withdraws behind
+    `shards` Glass Shards of its own (`share` of a Glass Shard's health
+    each, in its armor, and they throw nothing back: `veil`), which step in
+    front. Behind them it mends `mend` of its health a second, does not
+    strike, and its clock stops (`withdrawn`); the shards step up past it
+    and it comes back when the last falls. What reaches past the one in
+    front (Cleave, Ember Glyph, Meteor Verse, Storm Canto, the Pyrestone's
+    burst) keeps it from mending back what it lost.
+  - *Totality* (at `last`, a third): the moon drops at once for `drop`
+    (only a ward softens it), and the calls come every `lastEvery` turns.
+  It has `hp` times the pale Eclipse's health and its own clock (`enrage`
+  seconds, the towers' 40). The room names each phase over it and in the
+  feed, draws the call, the fall and the shards breaking out
+  (`moonMoveFx`, by `moonBy.move`), and the moon's fall has its own sound
+  (`moonfall`); the shards' breaking is the glass's `shatter`.
+- **B22 (Must, built)** The act's ending (owner, round 2). When a climber
+  has cleared the Blood Needle and the player is there to see it (any
+  input in the last `PRESENT_SECONDS`, the tab live, no window or notice
+  over the game, a live clear's victory banner played out), a short scene
+  plays once for that climber (`c.firsts` holds `ending`; `endingDue`,
+  `playEnding` in `store/actions.ts`): on the Needle's broken tip the red
+  drains from the moon like a phase until a thin red rim is left, the sky
+  goes back to night and the ring of red shards goes dark and falls
+  (`paintMoonwane` in `render/faceoff.ts`, one small canvas, a frame only
+  when it changes). Then a few words and what the climber's run came to:
+  towers cleared, the Unsealed, level, demons answered and hours climbed
+  (`c.climbed`, game seconds climbing live and away, counted from this
+  version, so a climber from before shows none). The game waits under it,
+  as under the moon's rising. The Towers screen's blood set has a card,
+  "The Blood Moon wanes", that plays it again.
+
+  *First clears away (QA balance O2).* Holding the Blood Needle's first
+  clear for a live climb was considered and left: it would make closing
+  the game worse than leaving it open for one climb, which the away rule
+  (CLAUDE.md, "Time away") forbids. The clear is credited away as before,
+  and the ending plays when the player is next there, so the act's end is
+  always seen once.
+
 ### Later steps, each its own pull request
 
 - **B16** The Pentagram, its stones and dust, as the design page has them
@@ -280,6 +330,26 @@ so it waits for the next pass:
 | Demon Hunter, seeds 1-3 | 3.4 / 3.1 / 2.7 | 4.1 / 4.2 / 5.1 | 7.2 / 6.6 / 5.0 | 4.2 / 5.5 / 5.6 | 13.0 / 13.4 / 12.3 | 31.9 / 32.8 / 30.6 |
 | Average | 4.0 | 5.4 | 7.7 | 10.6 | 19.1 | 46.7 |
 
+The act's last fight (B21), the Needle alone from each class's door to it
+(the nine doors played from the saves at the win; X's game hours, and the
+hours spent once the boss was first reached):
+
+| Class, seeds 1-3 | Before: X / at the boss | B21: X / at the boss | Boss fights to the first win |
+| --- | --- | --- | --- |
+| Knight | 13.8 / 2.7, 24.0 / 2.3, 8.8 / 0 | 13.4 / 2.3, 28.0 / 6.3, 8.8 / 0 | 4, 9, 1 |
+| Spellwright | 22.2 / 5.2, 30.8 / 5.6, 22.6 / 6.0 | 21.2 / 4.2, 31.9 / 6.7, 23.7 / 7.1 | 5, 10, 12 |
+| Demon Hunter | 12.0 / 1.3, 13.1 / 0, 10.7 / 0.1 | 13.4 / 2.7, 13.2 / 0.1, 10.7 / 0.1 | 5, 1, 1 |
+| Average | 17.6 / 2.6 | 18.3 / 3.3 | |
+
+A fight now lasts two to three and a half minutes, where it was about one.
+More health was steep: at `hp` 1.75 with `mend` 1.5%, or at `hp` 2 with any
+mend or clock tried, the Knight's second seed (the slowest door, 21.7
+hours to reach the boss) never beat it in 60 hours, and every other seed
+did; at `hp` 2 the Needle averaged 22.8 hours. So the Needle stays under
+its 20 to 23 hours (its halls are 15 of them, the boss is tuned, not the
+halls), and the class gap at the boss is wide (the Hunter's bolts take it
+in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
+
 ## Open questions for the owner
 
 - **Q1. Moonsworn.** The design page gave +50% experience and gold for
@@ -361,3 +431,9 @@ so it waits for the next pass:
   before it sets and says what Set and Graft do to the lines, packs and
   moon moves are named at the gate, on the Towers screen and in the room,
   and the Demon Hunter is announced.
+- 2026-12-12: QA round 2 (owner's calls). The Blood Needle's boss is the
+  act's last fight in three phases (B21: Moonfall's call, the Shards of the
+  Needle, Totality), and the act has an ending scene after the Blood
+  Needle's first clear, played again from the Towers screen (B22). A first
+  clear made away stays credited away (the away rule); the ending plays
+  when the player is back. Paced on the nine doors (see "Pacing").

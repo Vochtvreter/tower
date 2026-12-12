@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ENEMIES, MOON_MOVES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { beginClimb, chooseClass, enterTower, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
 import { enterRoom } from './run';
-import { enemyHits, heroDeals, moveOf, stunFor } from './combat';
+import { enemyHits, heroDeals, moveOf, stepPack, stunFor, sweep } from './combat';
 import type { Enemy, Game } from './types';
 
 /** A knight who has beaten the final boss, in the first room with a monster on a tower's floor (0-based). */
@@ -136,6 +136,98 @@ describe('moon moves', () => {
     hero(g).towers[SUMMIT.id].cleared = true;
     expect(skillText(hero(g), 'cleave')).toMatch(/In a pack, the swing also hits every one behind/);
     expect(skillText(hero(g), 'bash')).not.toMatch(/pack/);
+  });
+});
+
+describe('the Eclipse, the act\'s last fight (blood-moon.md, B21)', () => {
+  /** A knight in the Blood Needle's boss room, at the Eclipse. */
+  function eclipse(): Game {
+    const id = SET_TWO_ORDER.at(-1)!;
+    const g = fight(id);
+    const run = g.run!;
+    run.floor = TOWERS[id].floors.length - 1;
+    run.room = TOWERS[id].floors[run.floor].rooms.findIndex((r) => r.type === 'boss');
+    enterRoom(g, run);
+    run.hp = statsAt(g).maxHp;
+    run.ward = 0;
+    return g;
+  }
+
+  it('stands at the Blood Needle\'s top, moon-touched', () => {
+    const g = eclipse();
+    const e = g.run!.enemy!;
+    expect(e.type).toBe('eclipse');
+    expect(moveOf(e)?.name).toBe('Moonfall');
+  });
+
+  it('calls the moon down every third turn: a share of health that only a ward softens, and a stun breaks the call', () => {
+    const g = eclipse();
+    const run = g.run!;
+    const e = run.enemy!;
+    const stats = statsAt(g);
+    const n = MOON_MOVES.eclipse.n;
+    enemyHits(g, run, stats);
+    enemyHits(g, run, stats);
+    run.hp = stats.maxHp;
+    enemyHits(g, run, stats);
+    expect(e.charging).toBe(true);
+    expect(run.hp).toBe(stats.maxHp);
+    enemyHits(g, run, stats);
+    expect(e.charging).toBe(false);
+    expect(stats.maxHp - run.hp).toBe(Math.max(1, Math.round(stats.maxHp * n.fall)));
+    // A ward takes it in its place.
+    for (let i = 0; i < 2; i++) enemyHits(g, run, stats);
+    run.hp = stats.maxHp;
+    run.ward = stats.maxHp;
+    enemyHits(g, run, stats);
+    enemyHits(g, run, stats);
+    expect(run.hp).toBe(stats.maxHp);
+    // A stun breaks the call.
+    for (let i = 0; i < 3; i++) enemyHits(g, run, stats);
+    expect(e.charging).toBe(true);
+    e.steady = 0;
+    expect(stunFor(e, 1)).toBe(true);
+    expect(e.charging).toBe(false);
+  });
+
+  it('withdraws behind its shards at its first mark, mends there without striking, and drops the moon at its last', () => {
+    const g = eclipse();
+    const run = g.run!;
+    const e = run.enemy!;
+    const n = MOON_MOVES.eclipse.n;
+    e.armor = 0;
+    e.hp = e.maxHp * (n.below - 0.01);
+    heroDeals(g, run, statsAt(g), 0.0001, 'test');
+    expect(run.enemy?.type).toBe('glass');
+    expect(run.pack?.[0]).toBe(e);
+    expect(run.pack!.filter((x) => x.type === 'glass').length + 1).toBe(n.shards);
+    // The shard in front falls: the next shard steps up past the Eclipse, which waits for the last.
+    run.enemy!.hp = 1;
+    heroDeals(g, run, statsAt(g), 1, 'test');
+    expect(run.enemy?.type).toBe('glass');
+    expect(run.pack?.[0]).toBe(e);
+    const hp = e.hp;
+    const timer = e.timer;
+    stepPack(g, run, statsAt(g), 1);
+    expect(e.hp).toBeGreaterThan(hp);
+    expect(e.timer).toBe(timer);
+    // At its last mark the moon drops at once, ward or not, and its calls come more often.
+    run.hp = statsAt(g).maxHp;
+    e.hp = e.maxHp * (n.last - 0.01);
+    sweep(g, run, statsAt(g), 0.0001);
+    expect(e.moved).toBe(2);
+    expect(statsAt(g).maxHp - run.hp).toBe(Math.max(1, Math.round(statsAt(g).maxHp * n.drop)));
+  });
+
+  it('is no other tower\'s: the pale Needle\'s Eclipse has no moon move', () => {
+    const id = SET_ONE_ORDER.at(-1)!;
+    const g = fight(id);
+    const run = g.run!;
+    run.floor = TOWERS[id].floors.length - 1;
+    run.room = TOWERS[id].floors[run.floor].rooms.findIndex((r) => r.type === 'boss');
+    enterRoom(g, run);
+    expect(run.enemy?.type).toBe('eclipse');
+    expect(moveOf(run.enemy!)).toBeUndefined();
   });
 });
 

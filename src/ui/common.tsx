@@ -233,7 +233,7 @@ export function Tooltip() {
   }
   const width = 290;
   // Only the main screen has the side panel; the others (and meditation over it) use the whole stage.
-  const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon ? ui.layout.panel : 0;
+  const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.ending ? ui.layout.panel : 0;
   // Sit to the left of things in the side panel, to the right of things on the stage.
   const left = tip.x >= viewW - panel ? Math.max(8, tip.x - width - 12) : Math.min(viewW - width - 8, tip.x + tip.w + 12);
   const below = tip.y < viewH * 0.55;

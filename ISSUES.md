@@ -28,6 +28,33 @@ after it, on more seeds. Next: the class gap under the moon (the Knight's
 kill speed, the Hunter's holy bonus: `skillnum.hallowedHoly`,
 `band.hunter.size.*`).
 
+## The Blood Needle's last fight: the Knight's slowest seed sets its size
+
+The Eclipse's three phases (blood-moon.md, B21) made its fight two to three
+and a half minutes and the hours at the boss 2.6 to 3.3 on average (nine
+doors; the spec's "Pacing"), but the Needle is still
+18.3 hours against 20 to 23: its halls are 15. More of the boss was a cliff
+for one door: the Knight's second seed (21.7 hours to reach it) never beat
+it in 60 hours at `moon.eclipse.hp` 2 (with any `mend` or `enrage` tried) or
+at 1.75 with `mend` 1.5%, while every other seed cleared within 15 hours of
+reaching it (at `hp` 2 the Needle averaged 22.8). His fights there run out
+on the clock: the first third takes him 70 to 105 seconds of an 80-second
+clock. The Hunter takes it in one to five tries, the Spellwright in five to
+twelve. Next: once the class gap under the moon is narrowed (entry above),
+raise `moon.eclipse.hp` toward 2.
+
+## Moon moves that are not blows skip the climber's softening
+
+`strikeHero` in `combat.ts` (Mirror's shard, a jelly's Burst) takes the
+monster's power through armor and ward only: not the Hunt's perks that
+soften the moon-touched (`perkVs(...).soften`) nor Dread's pact. A Glass
+Shard's Mirror at the Blood Needle's top took 141k of a door Demon Hunter's
+147k health in one throw (`/tmp/pt/saves/hunter-s1-door10-bloodneedle.json`,
+a crit on a fresh shard); his own blows from the same shard would have been
+softened. The Eclipse's shards (B21) throw nothing back for this. Softening
+them like a blow is a balance change to the Blood Needle's and the Blood
+Beacon's halls, so it waits for a pacing pass.
+
 ## Moon moves have no poses of their own in the rigs
 
 Each moon move (blood-moon.md, B8) now has an effect of its own on the

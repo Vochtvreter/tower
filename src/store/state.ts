@@ -275,6 +275,11 @@ export const ui = {
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
    */
   bloodMoon: null as { done: boolean; at: number } | null,
+  /**
+   * The act's ending, after a climber's first clear of the Blood Needle, while it shows (src/ui/MoonWane.tsx,
+   * blood-moon.md B22), or when it is played again from the Towers screen (`again`): as `bloodMoon`. The game waits under it.
+   */
+  ending: null as { done: boolean; at: number; again?: boolean } | null,
   /** Meditation asked for mid-climb (from the Upgrades window, or the gate's button as the gate ended): it opens at the next gate (R2 ux T5). */
   meditateNext: false,
   /**

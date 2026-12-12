@@ -12,7 +12,8 @@ import type { EnemyType } from './enemies';
 /**
  * How a moon move comes: `blow` on every `every`th blow the monster strikes (in place of the blow, or with it),
  * `charge` the same blow held back for `n.charge` seconds and then struck big, `hurt` once its health falls under
- * a share, `death` as it falls, `always` all the time, `arrive` as it comes into the room.
+ * a share, `death` as it falls, `always` all the time, `arrive` as it comes into the room. The Eclipse's is charged
+ * and also changes at marks of its health (`below`, `last`: blood-moon.md, B21).
  */
 export type MoonWhen = 'blow' | 'charge' | 'hurt' | 'death' | 'always' | 'arrive';
 
@@ -54,8 +55,25 @@ export const MOON_MOVES: Record<EnemyType, MoonMove> = {
   glass: { name: 'Mirror', when: 'always', text: 'A crit on it throws a shard back at you for a third of its blow, once between its own blows.', n: { shard: 0.33 } },
   eye: { name: 'Stare', when: 'charge', text: 'Every third turn it charges a gaze for 3 seconds, which lands for three times its power unless it is stunned or killed first.', n: { every: 3, charge: 3, hit: 3 } },
   herald: { name: 'Call', when: 'always', text: 'Alone, it calls a Glass Shard to its side, once a room.', n: { share: 0.5 } },
-  eclipse: { name: 'Moonfall', when: 'hurt', text: 'At a third of its health the red moon drops through the room: a blow for 40% of your health that only a ward softens.', n: { below: 0.34, fall: 0.4 } },
+  eclipse: {
+    name: 'Moonfall',
+    when: 'charge',
+    // The act's last fight (blood-moon.md, B21): three phases at marks of its health, each a change of pattern.
+    get text() {
+      const n = this.n;
+      const pct = (x: number) => `${+(x * 100).toFixed(1)}%`;
+      const nth = (k: number) => (k === 2 ? 'other' : k === 3 ? 'third' : `${k}th`);
+      return `The act's last fight, in three phases. Every ${nth(n.every)} turn it calls the red moon down for ${n.charge} seconds, and it falls for ${pct(n.fall)} of your health: only a ward softens it, and a stun breaks the call. At ${pct(n.below)} health it withdraws behind ${n.shards} Glass Shards, out of reach of all but what reaches past the one in front, and mends ${pct(n.mend)} of its health a second until they fall. At ${pct(n.last)} the moon drops at once for ${pct(n.drop)}, and the calls come every ${nth(n.lastEvery)} turn.`;
+    },
+    // `hp` is its health over the pale Eclipse's, `enrage` its own clock (seconds, the towers' is `ENRAGE_AFTER`), which
+    // stops while it stands behind its shards; `share` each shard's health as a Glass Shard's. Measured from the doors of
+    // `scripts/blood.cjs` (blood-moon.md, "Pacing"): at `hp` 2, or `mend` 1.5%, the Knight's slowest seed never beat it.
+    n: { every: 3, charge: 2.5, fall: 0.25, below: 0.67, shards: 3, share: 0.6, mend: 0.005, last: 0.34, drop: 0.4, lastEvery: 2, hp: 1.75, enrage: 80 },
+  },
 };
+
+/** The names of the Eclipse's phases after the first (blood-moon.md, B21), as the room and the feed show them, and as its moves are drawn (`Run.moonBy.move`). */
+export const ECLIPSE = { shards: 'Shards of the Needle', totality: 'Totality' } as const;
 
 /** The first floor (1-based) of a blood tower whose halls may hold packs; lower floors and every corridor meet monsters alone. */
 export let PACK_FROM = 3;

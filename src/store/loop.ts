@@ -18,7 +18,7 @@ import { claimTab } from '../tabLock';
 import { initSound, play } from '../sound';
 import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
-import { backAtGate, markClimbStart, settleUnderway, warpSpent } from './actions';
+import { backAtGate, endingDue, markClimbStart, playEnding, settleUnderway, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
 import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
@@ -94,8 +94,10 @@ function advance() {
   // A climb the game closed on ends where it stood (once, before the time it was closed is paid).
   settleUnderway();
   const gapPaid = watchAway();
+  // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
+  if (live() && (game.away ?? 0) < PRESENT_SECONDS && endingDue()) playEnding();
   // While meditating the climber sits still at the gate: the countdown to the next climb waits.
-  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon) {
+  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;
     heard = soundSnap(game);
     redrawFrame(false, cameraStepped);
