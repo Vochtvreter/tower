@@ -12,7 +12,7 @@ import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { clip } from '../render/anim';
 import { foeLook } from '../render/looks';
-import { ENEMY_MID, enemySizeOf, HERO_PLATE_WORDS, HERO_X, PLATE_WORDS } from './climbView';
+import { ENEMY_MID, enemyLeftOf, enemySizeOf, HERO_PLATE_WORDS, HERO_X, PLATE_WORDS } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 
 /**
@@ -35,6 +35,8 @@ export interface FloatPlace {
   portrait?: boolean;
   /** Which of the enemy's numbers float (Settings, `numbers`): all of them, its crits only, or none. Words, gold and the climber's numbers always do. */
   numbers?: DamageNumbers;
+  /** The one that just fell, if any: a kill's gold rises from it, never from the one that comes next (Blood Moon round 2, Dana). */
+  dying?: Dying | null;
 }
 
 
@@ -130,6 +132,8 @@ const heroPlateRight = (portrait?: boolean) => HERO_MID + HERO_PLATE_HALF * (por
  * name.
  */
 const PACK_EDGE = ENEMY_MID + 56;
+/** How far apart a pack's members stand (`enemyLeftOf`). */
+const PACK_STEP = enemyLeftOf({}, 1) - enemyLeftOf({}, 0);
 const PACK_LOWEST = TITLE_BOTTOM + 24;
 /** How far the climber's numbers stand left of its middle in a pack, clear of the enemy's column. */
 const HERO_PACK_STEP = 16;
@@ -248,8 +252,8 @@ function anchor(group: Group, e: Enemy | Dying | null, kind = 'dmg', place: Floa
   // on its upper body, but low enough under a low plate (the slime's) to rise a while before it meets it and fades
   // (Blood Moon round 1, Max: "SPLIT" over "FROZEN · BURNING")
   if (group === 'foeWord') return [ENEMY_MID, Math.max(feet - size * 0.62, plateBottom + PLATE_CLEAR + WORD_ROOM), 0.5];
-  // from its coin, a little left of the enemy's middle, low on its body
-  if (group === 'loot') return [ENEMY_MID - 6, feet - Math.min(size * 0.35, 60), 0];
+  // from its coin, a little left of the enemy's middle, low on its body (where it stood in a pack)
+  if (group === 'loot') return [ENEMY_MID - 6 + PACK_STEP * (('slot' in e ? e.slot : 0) ?? 0), feet - Math.min(size * 0.35, 60), 0];
   const plateTop = plateBottom - plateHeight(place);
   // Too little room over the plate (a boss, a tall elite, a flyer): beside the enemy, at its chest; on the climber's
   // side when a pack stands behind it, whose plates fill the other.
@@ -362,7 +366,8 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
         continue;
       }
     }
-    const [at0, top, align, overPlate, lo = EDGE] = anchor(group, e, f.kind, place);
+    const over = group === 'loot' && place.dying ? place.dying : e;
+    const [at0, top, align, overPlate, lo = EDGE] = anchor(group, over, f.kind, place);
     const shown = shownText(text);
     const left = fitLeft(at0, align, f.kind, shown, lo);
     s.list.push({
@@ -379,7 +384,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
       born: now,
       lift: 0,
       liftTo: 0,
-      ceiling: ceilingOf(group, e),
+      ceiling: ceilingOf(group, over),
       overPlate: !!overPlate,
       lo,
     });
@@ -401,9 +406,9 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
   }
 }
 
-/** Fade every float: the room changed, and nothing may hang in the next one. */
-export function fadeFloats(s: Floats, now: number) {
-  for (const f of s.list) fadeOut(f, now);
+/** Fade every float (or a group's): the room changed, and nothing may hang in the next one. */
+export function fadeFloats(s: Floats, now: number, group?: Group) {
+  for (const f of s.list) if (!group || f.group === group) fadeOut(f, now);
 }
 
 const prevY: Record<Group, number> = { foe: 0, foeWord: 0, loot: 0, hero: 0, heroWord: 0 };

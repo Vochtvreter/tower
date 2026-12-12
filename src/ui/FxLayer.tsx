@@ -89,6 +89,8 @@ interface FxState {
   lastAct: number;
   lastFloat: number;
   foeKey: string;
+  /** The enemy in front when last seen. */
+  front: Enemy | null;
   /** The blows already seen of each of a pack's members behind the one in front, by its number. */
   packSwings: Map<number, number>;
   aim: number;
@@ -245,7 +247,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name }), now, speed));
     }
   }
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', floatPlace(run));
+  // a new one in front (the next, or one of a pack stepping up): the gold of the kills before it goes, and stays off it
+  if (run.enemy !== s.front) {
+    s.front = run.enemy;
+    fadeFloats(s.floats, now, 'loot');
+  }
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying });
 }
 
 /** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
@@ -279,6 +286,7 @@ export function FxLayer() {
     lastAct: 0,
     lastFloat: 0,
     foeKey: '',
+    front: null,
     packSwings: new Map(),
     aim: 222,
     wardAt: null,

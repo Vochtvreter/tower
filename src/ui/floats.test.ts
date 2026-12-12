@@ -151,6 +151,19 @@ describe('floating numbers', () => {
     expect(leaving.list.every((f) => f.fading)).toBe(true);
   });
 
+  it('float a kill\'s gold from the one that fell, not the one that comes next (Blood Moon round 2, Dana)', () => {
+    const BOSS = { type: 'warden', boss: true, elite: false } as never;
+    const fell = newFloats();
+    addFloats(fell, [fx('enemy', 'gold', '+65')], BOSS, 1000, 1, false, { dying: { id: 1, type: 'slime', elite: false, boss: false, at: 0, slot: 1 } });
+    const own = newFloats();
+    addFloats(own, [fx('enemy', 'gold', '+65')], { type: 'slime', boss: false, elite: false, slot: 1 } as never, 1000, 1);
+    expect([fell.list[0].left, fell.list[0].top]).toEqual([own.list[0].left, own.list[0].top]);
+    expect(fell.list[0].left).toBeGreaterThan(ENEMY_MID + 64);
+    // and the gold before a new one in front goes
+    fadeFloats(fell, 1100, 'loot');
+    expect(fell.list.every((f) => f.fading)).toBe(true);
+  });
+
   it('fade every float when the room changes', () => {
     const s = newFloats();
     addFloats(s, [fx('enemy', 'dmg', '1'), fx('hero', 'heal', '+2'), fx('enemy', 'gold', '+3')], SLIME, 1000, 1);
