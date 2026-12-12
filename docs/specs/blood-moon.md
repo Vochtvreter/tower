@@ -353,6 +353,37 @@ shorter with the stronger bot, the Knight's Needle is shorter than his
 Ziggurat again, and the Hunter's Beacon shorter than his Fangs: see
 `ISSUES.md`.
 
+After the Eclipse's three phases (B21), measured on the merged build from
+the same nine saves at the win (`/tmp/pt/win-<class>.json`), set two was
+2.8 / 4.8 / 6.6 / 11.9 / 13.3 = 39.4 hours (the Knight 45 to 47, the
+Spellwright 43 to 48, the Hunter 26 to 29), the Needle shorter than the
+Knight's Ziggurat. The round 2 retune: the Beacon `hp` 6 to 6.8; the
+Ziggurat `hp` 7.8 to 8.5 and `power` 0.9 to 1.1, with the king's
+attendants softer (`moon.king.haste` 0.15 to 0.1, `share` 0.25 to 0.18:
+the Knight spent 6 to 16 hours at its top, now 3.5 to 7.5); the Needle's
+halls `hp` 12.5 to 17 and `power` 1.05 to 0.95, with `moon.eclipse.hp`
+1.75 to 1.287 so the Eclipse keeps its health (the boss hits a tenth
+softer). `blood.cjs` now also prints "Top h", when the top floor was first
+reached, so a tower's hours split into its halls and its boss:
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 3.9 / 3.9 / 4.0 | 4.9 / 4.6 / 4.1 | 7.4 / 9.8 / 11.8 | 18.5 / 14.4 / 18.3 | 15.9 / 25.3 / 14.8 | 50.6 / 58.0 / 52.9 |
+| Spellwright, seeds 1-3 | 2.5 / 2.7 / 2.5 | 5.2 / 4.9 / 6.4 | 7.6 / 8.6 / 9.4 | 17.3 / 17.9 / 8.4 | 19.8 / 16.8 / 29.4 | 52.3 / 50.9 / 56.1 |
+| Demon Hunter, seeds 1-3 | 2.2 / 1.8 / 1.6 | 3.9 / 4.8 / 4.6 | 6.4 / 5.9 / 4.2 | 5.5 / 6.5 / 6.6 | 15.1 / 11.0 / 18.5 | 33.0 / 30.1 / 35.5 |
+| Average | 2.8 | 4.8 | 7.9 | 12.6 | 18.5 | 46.6 |
+
+Every seed clears all five within 60 hours (the slowest, the Knight's
+second, in 58). The hours at the Needle's boss are 3.1 on average (0 to
+8.4), as before. It stays under its 52.5: the Knight's and the
+Spellwright's slowest seeds are the ceiling, and the Hunter, at 30 to 36,
+pulls the average down (`ISSUES.md`). Tried and left: the Needle's `hp` 18.5
+(the Spellwright's weakest door 41 hours in its halls, 68 in all) and 17.5
+with the Spire's 3.6 (two Knights at 59.5); the Ziggurat's `power` 1.15
+with the old king (one Knight 28.7 hours there). Luck still moves one
+class's Needle by 10 hours between seeds, and the Knight's Needle is
+shorter than his Ziggurat on two seeds of three, the Spellwright's on one.
+
 Set two on the calendar (`node scripts/calendar.cjs --from
 /tmp/sys-scratch/win.json --players engaged,casual,evening,sitdown --rift
 off`; the nine saves at the win, medians, days counted from the first
@@ -499,3 +530,7 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   Needle's first clear, played again from the Towers screen (B22). A first
   clear made away stays credited away (the away rule); the ending plays
   when the player is back. Paced on the nine doors (see "Pacing").
+- 2026-12-12: round 2 retune of set two's dials (Beacon, Ziggurat and its
+  king's attendants, the Needle's halls with the Eclipse's health kept):
+  39.4 to 46.6 hours on the nine saves at the win, every seed under 60;
+  `blood.cjs` reports when the top floor was reached (see "Pacing").

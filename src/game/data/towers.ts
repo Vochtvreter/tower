@@ -531,9 +531,15 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // the Knight's was shorter than his Spire: its health went from 2.8 to 3.3 (4.8 hours from the same saves).
   bloodspire: { hp: 3.3, power: 1.6, xp: 0.6, open: 3 },
   bloodfangs: { hp: 3.3, power: 2.3, xp: 0.55 },
-  bloodbeacon: { hp: 6, power: 1.8, xp: 0.5 },
-  bloodziggurat: { hp: 7.8, power: 0.9, xp: 0.45 },
-  bloodneedle: { hp: 12.5, power: 1.05, xp: 0.35, open: 2 },
+  // Blood Moon round 2 retune (after the Eclipse's three phases, B21; the same nine saves): set two had fallen to
+  // 39 hours, the Needle to 13 and shorter than the Knight's Ziggurat. The Beacon has more health (6 to 6.8), the
+  // Ziggurat more health and harder blows (7.8 to 8.5, 0.9 to 1.1) with its king's attendants softer (`moon.king`:
+  // they had held the Knight 6 to 16 hours at its top), and the Needle's halls much more health with softer
+  // blows (12.5 to 17, 1.05 to 0.95; the Spellwright's weakest door walled at 18.5) while the Eclipse keeps its
+  // health (`moon.eclipse.hp` 1.75 to 1.29, the same product). 46.6 hours on average, every seed under 60.
+  bloodbeacon: { hp: 6.8, power: 1.8, xp: 0.5 },
+  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.45 },
+  bloodneedle: { hp: 17, power: 0.95, xp: 0.35, open: 2 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),

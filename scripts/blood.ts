@@ -32,14 +32,16 @@ export function bloodReport(set: Tuning, save: Save, budgetHours: number): strin
   const g: Game = { save: migrateSave(JSON.parse(JSON.stringify(save)))!, run: null };
   const c = hero(g);
   if (!bloodMoon(g)) return `${c.classId}: the save is not past the final boss`;
-  const lines = [`### ${c.classId}, level ${c.level} at the win`, '', '| Tower | Cleared | Hours | Farm h | Best | Floors | Level after | Gold after | Band owned | Next band | Tiers | Ranks |', '|---|---|---|---|---|---|---|---|---|---|---|---|'];
+  const lines = [`### ${c.classId}, level ${c.level} at the win`, '', '| Tower | Cleared | Hours | Top h | Farm h | Best | Floors | Level after | Gold after | Band owned | Next band | Tiers | Ranks |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
   let total = 0;
   for (const id of SET_TWO_ORDER) {
     const r = autoplay(g, budgetHours * 3600, id);
     total += r.seconds;
     const k = SET_ONE_ORDER.length + SET_TWO_ORDER.indexOf(id) + 1;
     const pct = (x: number) => `${Math.round(x * 100)}%`;
-    lines.push(`| ${TOWERS[id].numeral} ${TOWERS[id].name} | ${r.cleared ? 'yes' : 'no'} | ${hours(r.seconds)} | ${hours(r.farmSeconds)} | ${r.best} | ${TOWERS[id].floors.length} | ${hero(g).level} | ${Math.round(hero(g).gold).toLocaleString('en-US')} | ${pct(bandOwned(hero(g), k))} | ${pct(bandOwned(hero(g), k + 1))} | ${PIECES.map((p) => tierOf(hero(g), p)).join('/')} | ${Object.values(hero(g).ranks).join(' ')} |`);
+    // When the top floor (its boss) was first reached: the hours after it are the boss's.
+    const top = r.reached[TOWERS[id].floors.length];
+    lines.push(`| ${TOWERS[id].numeral} ${TOWERS[id].name} | ${r.cleared ? 'yes' : 'no'} | ${hours(r.seconds)} | ${top ? hours(top.minutes * 60) : '-'} | ${hours(r.farmSeconds)} | ${r.best} | ${TOWERS[id].floors.length} | ${hero(g).level} | ${Math.round(hero(g).gold).toLocaleString('en-US')} | ${pct(bandOwned(hero(g), k))} | ${pct(bandOwned(hero(g), k + 1))} | ${PIECES.map((p) => tierOf(hero(g), p)).join('/')} | ${Object.values(hero(g).ranks).join(' ')} |`);
     if (!r.cleared) break;
   }
   lines.push('', `All five: ${hours(total)} game hours.`);
