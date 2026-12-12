@@ -124,19 +124,25 @@ export function sceneryCss(toUrl: (p: Pic) => string): string {
  * A colour as the Blood Moon stains it (docs/specs/blood-moon.md, B13): its brightness kept, its hue drawn most of
  * the way to the moon's red, so every stone, plank and banner of a tower reads as the same tower in red light.
  */
-export function moonStain(c: string): string {
+export function moonStain(c: string, keepCool = true): string {
   const v = parseInt(c.slice(1, 7), 16);
   const [r, g, b] = [(v >> 16) & 255, (v >> 8) & 255, v & 255];
   const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
   // The red the stain lays at that brightness: near black, then crimson, then a pale rose in the light.
   const red = [Math.min(255, 40 + 420 * lum), Math.max(0, 255 * (lum * 1.25 - 0.32)), Math.max(0, 255 * (lum * 1.1 - 0.3))];
-  const mix = (a: number, b: number) => Math.round(a * (1 - MOON_STAIN) + b * MOON_STAIN);
+  // A blue or green colour (a teal trim, green vines) is stained less, so each room keeps a dim cool accent that a
+  // red-rimmed monster and a red health bar stand out against (Blood Moon round 1, Ada).
+  const cool = keepCool ? Math.max(0, (g + b) / 2 - r) / 255 : 0;
+  const stain = MOON_STAIN * Math.max(0, 1 - COOL_KEEP * cool);
+  const mix = (a: number, b: number) => Math.round(a * (1 - stain) + b * stain);
   const out = [mix(r, red[0]), mix(g, red[1]), mix(b, red[2])].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('');
   return `#${out}${c.slice(7)}`;
 }
 
 /** How far the stain draws a colour to its red: 1 is all red. */
 const MOON_STAIN = 0.62;
+/** How much of the stain a fully cool colour is spared (`moonStain`): a teal at about half coolness keeps about half its hue. */
+const COOL_KEEP = 1.1;
 
 /** A picture under the Blood Moon: each colour stained (`moonStain`), each once. */
 export function moonPic(p: Pic): Pic {
