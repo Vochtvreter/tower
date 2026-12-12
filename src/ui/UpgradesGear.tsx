@@ -320,7 +320,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const prog = tierProgress(c, piece);
   const shown = u.peek[piece] ?? prog.tier;
   const all = tiersOf();
-  const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 380)));
+  // fits the stage at 1420x800 with the figure row's margin: at 380 high the Coat's hat was cut off (Blood Moon round 2, R8)
+  const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 300)));
   const art = (t: number) => tierLook(c.classId, piece, t);
   // past Ascended, the last look with the moon's touch, a step a tier
   const touch = (t: number) => moonTouch(moonTierOf(c.classId, piece, t));
