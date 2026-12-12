@@ -152,8 +152,13 @@ by the red moon, climbed by the same climber with everything it has.
   Undertow, Judgement and Stillness strike on the pact's own clock in a
   fight. Numbers in `data/pacts.ts` (family `moon`).
 - **B17 (Later)** The Demon Hunter (see Q2).
-- **B18 (Later)** Moonlight in the rooms: the shaft through the window,
-  its pool on the floor and the red rim on every figure standing in it.
+- **B18** Moonlight in the rooms: the shaft, its pool on the floor and the
+  red rim on every figure standing in it (built). The shaft falls from high
+  on the left onto the fight's floor in every blood room, since the rooms'
+  windows stand in different places; it and its pool are one static
+  element (`.moonlight`, gradients only), and the climber wears a soft red
+  rim there (`moonlit` on its look in `render/hero.ts`) as the
+  moon-touched monsters wear theirs.
 
 ## Where it goes in the code
 
@@ -284,3 +289,6 @@ another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
   Spellwright 8.2 / 6.0 / 5.5 / 6.4 / 9.5 = 35.6. Set two is now short
   and its shape falls; the pacing pass on more seeds comes once moon moves
   are in (`ISSUES.md`). Next: moonlight (B18).
+- 2026-12-12: the pacts live (PR 19). Moonlight built (B18). With it every
+  step of the design page's set two is in; what is left is the pacing pass
+  on more seeds (`ISSUES.md`) once moon moves land.
