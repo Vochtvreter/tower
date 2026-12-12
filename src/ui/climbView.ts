@@ -128,8 +128,13 @@ export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): num
  * (`PLATE_WORDS`, read by floats.ts).
  */
 export function foeStatusWords(run: Run, e: Enemy): string[] {
-  return [e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
 }
-export const PLATE_WORDS: ReadonlySet<string> = new Set(['Frozen', 'Stunned', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
+export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
+/** What the Blood Moon's monsters have left on the climber (blood-moon.md, B8), for its plate: Hex Flame's mark, Web, Coil and the Red Beam. */
+export function heroMoonWords(run: Run): string[] {
+  return [run.hex ? 'Marked' : '', (run.web ?? 0) > 0 ? 'Webbed' : '', (run.coil ?? 0) > 0 ? 'Coiled' : '', run.beam ? 'Scorched' : ''].filter(Boolean);
+}
+
 /** The words the climber's plate shows (HeroSpot's tag), never floated over it as well (playtest round 3: "Poisoned" twice). */
-export const HERO_PLATE_WORDS: ReadonlySet<string> = new Set(['Poisoned']);
+export const HERO_PLATE_WORDS: ReadonlySet<string> = new Set(['Poisoned', 'Marked', 'Webbed', 'Coiled', 'Scorched']);

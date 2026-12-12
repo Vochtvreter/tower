@@ -18,6 +18,7 @@ import {
   RARE_EVERY,
   BAND_SIZE,
   ENEMIES,
+  MOON_MOVES,
   GEAR_LINES,
   MAT_YIELD,
   SCALAR_DIALS,
@@ -77,6 +78,8 @@ function build(): Dial[] {
     out.push(field(`enemy.${id}.armor.flat`, 'enemy', e.armor, 0));
     out.push(field(`enemy.${id}.armor.depth`, 'enemy', e.armor, 1));
   }
+
+  for (const [type, move] of Object.entries(MOON_MOVES)) for (const k of Object.keys(move.n)) out.push(field(`moon.${type}.${k}`, 'enemy', move.n, k));
 
   for (const id of TOWER_ORDER) {
     out.push(field(`tower.${id}.baseDepth`, 'tower', TOWERS[id], 'baseDepth'));

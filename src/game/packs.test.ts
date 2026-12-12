@@ -85,16 +85,15 @@ describe('packs', () => {
       if (behind.hp < hp) swept = true;
       if (run.enemy === behind && front.hp <= 0) promoted = true;
       if (run.phase !== 'fight') break;
-      // Between two enemies the depth counts only those felled, as it always has; within a fight it only grows.
-      if (!run.enemy) continue;
+      // The depth stays within the room (a moon move can set it back a little: a summon, a Reknit).
       const depth = runDepth(g);
-      expect(depth).toBeGreaterThanOrEqual(lastDepth - 1e-9);
+      expect(Math.floor(depth)).toBe(Math.floor(lastDepth || depth));
       lastDepth = depth;
     }
     expect((behind.swings ?? 0) + (run.packSeq ?? 0)).toBeGreaterThan(0);
     expect(swept).toBe(true);
     if (front.hp <= 0 && behind.hp > 0) expect(promoted).toBe(true);
     // Leaving the room leaves no pack behind.
-    if (run.phase !== 'fight' && g.run === run) expect(run.pack).toBeUndefined();
+    if ((run.phase === 'walk' || run.phase === 'climb') && g.run === run) expect(run.pack, run.phase).toBeUndefined();
   });
 });
