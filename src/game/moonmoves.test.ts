@@ -1,0 +1,131 @@
+// Moon moves (docs/specs/blood-moon.md, B8): every monster has one, only the moon-touched use them, and each does
+// what its words say.
+import { describe, expect, it } from 'vitest';
+import { ENEMIES, MOON_MOVES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
+import { beginClimb, chooseClass, enterTower, hero, newGame, statsAt } from './sim';
+import { enterRoom } from './run';
+import { enemyHits, heroDeals, moveOf, stunFor } from './combat';
+import type { Enemy, Game } from './types';
+
+/** A knight who has beaten the final boss, in the first room with a monster on a tower's floor (0-based). */
+function fight(towerId: string, floor = 0): Game {
+  const g = newGame(11);
+  chooseClass(g, 'knight');
+  for (const id of [...SET_ONE_ORDER, ...SET_TWO_ORDER]) hero(g).towers[id].cleared = true;
+  hero(g).towers[SUMMIT.id].cleared = true;
+  enterTower(g, towerId);
+  beginClimb(g);
+  const run = g.run!;
+  run.floor = floor;
+  run.room = TOWERS[towerId].floors[floor].rooms.findIndex((r) => r.type === 'combat' || r.type === 'corridor');
+  enterRoom(g, run);
+  return g;
+}
+
+/** The monster in front made into a `type`, with its health and the climber's set so a test can watch. */
+function as(g: Game, type: string): Enemy {
+  const run = g.run!;
+  const e = run.enemy!;
+  e.type = type;
+  e.name = ENEMIES[type].name;
+  e.hp = e.maxHp = 1e9;
+  e.power = 1;
+  run.hp = statsAt(g).maxHp;
+  return e;
+}
+
+describe('moon moves', () => {
+  it('belong to every monster and only the moon-touched use them', () => {
+    for (const type of Object.keys(ENEMIES)) expect(MOON_MOVES[type as keyof typeof MOON_MOVES], type).toBeDefined();
+    const pale = fight(SET_ONE_ORDER[0]);
+    expect(moveOf(pale.run!.enemy!)).toBeUndefined();
+    const blood = fight(SET_TWO_ORDER[0]);
+    expect(moveOf(blood.run!.enemy!)).toBeDefined();
+  });
+
+  it('Drink: a bat’s bite heals it by the share of health it took', () => {
+    const g = fight(SET_TWO_ORDER[0]);
+    const e = as(g, 'bat');
+    e.power = statsAt(g).maxHp / 4;
+    e.hp = e.maxHp / 2;
+    enemyHits(g, g.run!, statsAt(g));
+    expect(e.hp).toBeGreaterThan(e.maxHp / 2);
+  });
+
+  it('Hex Flame: every third blow marks the climber, and the next blow uses the mark up', () => {
+    const g = fight(SET_TWO_ORDER[0]);
+    as(g, 'wraith');
+    const run = g.run!;
+    run.ward = 0;
+    enemyHits(g, run, statsAt(g));
+    enemyHits(g, run, statsAt(g));
+    expect(run.hex, JSON.stringify([run.phase, run.enemy?.blows, run.log.slice(-3)])).toBeFalsy();
+    run.ward = 0;
+    enemyHits(g, run, statsAt(g));
+    expect(run.hex, JSON.stringify([run.phase, run.enemy?.blows, run.ward, run.log.slice(-3)])).toBe(true);
+    enemyHits(g, run, statsAt(g));
+    expect(run.hex).toBe(false);
+  });
+
+  it('Anchor Throw: the third blow is held back and comes big, unless a stun breaks it', () => {
+    const g = fight(SET_TWO_ORDER[2]);
+    const e = as(g, 'drowned');
+    const run = g.run!;
+    const stats = statsAt(g);
+    enemyHits(g, run, stats);
+    enemyHits(g, run, stats);
+    const hp = run.hp;
+    enemyHits(g, run, stats);
+    expect(e.charging).toBe(true);
+    expect(run.hp).toBe(hp);
+    expect(e.timer).toBe(MOON_MOVES.drowned.n.charge);
+    e.steady = 0;
+    expect(stunFor(e, 1)).toBe(true);
+    expect(e.charging).toBe(false);
+  });
+
+  it('Reknit: a plain blow that fells a bone guard leaves it standing once', () => {
+    let seen = false;
+    for (let seed = 1; seed < 30 && !seen; seed++) {
+      const g = fight(SET_TWO_ORDER[0]);
+      g.save.seed = seed;
+      const e = as(g, 'bones');
+      e.hp = 1;
+      e.armor = 0;
+      heroDeals(g, g.run!, statsAt(g), 1, null);
+      if (e.hp > 0) {
+        seen = true;
+        expect(e.moved).toBe(1);
+        expect(e.hp).toBe(Math.round(e.maxHp * MOON_MOVES.bones.n.share));
+      }
+    }
+    expect(seen).toBe(true);
+  });
+
+  it('Split: at half health a slime’s droplet joins the fight, paying nothing', () => {
+    const g = fight(SET_TWO_ORDER[0]);
+    const e = as(g, 'slime');
+    const run = g.run!;
+    const total = run.roomTotal;
+    e.hp = e.maxHp * 0.51;
+    e.armor = 0;
+    heroDeals(g, run, statsAt(g), 1e6, 'test');
+    expect(run.pack?.some((x) => x.type === 'slime' && x.summoned && x.xp === 0)).toBe(true);
+    expect(run.roomTotal).toBe(total + 1);
+  });
+
+  it('Crown of Chains: the Blood Ziggurat’s king comes with two attendants, who act faster while he lives', () => {
+    const id = SET_TWO_ORDER[3];
+    const g = fight(id);
+    const run = g.run!;
+    run.floor = TOWERS[id].floors.length - 1;
+    run.room = TOWERS[id].floors[run.floor].rooms.findIndex((r) => r.type === 'boss');
+    enterRoom(g, run);
+    expect(run.enemy?.type).toBe('king');
+    expect(run.pack?.length).toBe(2);
+    for (const a of run.pack!) {
+      expect(a.summoned).toBe(true);
+      expect(a.xp).toBe(0);
+    }
+  });
+});

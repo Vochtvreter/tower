@@ -62,8 +62,23 @@ by the red moon, climbed by the same climber with everything it has.
   glowing parts (eyes, lanterns, witch-light) burn red, as the design
   page's bestiary shows. Baked once per sprite in `bitmaps.ts`, like frost
   and venom.
-- **B8 (Later)** A moon move for every monster and a third attack for every
-  boss (the design page's bestiary).
+- **B8 (Must, built)** A moon move for every monster, and a third attack
+  for every boss: `MOON_MOVES` in `data/moon.ts`, keyed by `EnemyType` (a
+  monster without one does not compile), each with its words and its
+  numbers (dials `moon.<type>.<name>`). Only the moon-touched use them
+  (`moveOf`). Every third blow: Hex Flame (a mark: the next blow lands 50%
+  harder, a ward eats it), Web, Coil, Petrify, Bind, the Red Beam, Red Rite
+  (a heal in place of the blow); charged on every third: Anchor Throw and
+  Stare (held back, then struck big past any shield or parry; a stun
+  breaks it). At marks of health: Split, Toll for the Pack, Brood (a
+  summon each: no pay, no drops) and Moonfall. As it falls: Reknit and
+  Burst. All the time: Drink, Shell Wall, Swarm, Mirror (once between its
+  own blows), Call. Crown of Chains: the Blood Ziggurat's king comes with
+  two attendants who act faster while he lives. A move shows as its name
+  over the monster, a line in the feed and a sound (`moon`); a charge holds
+  the monster's wind-up; what a move leaves on the climber is on its plate
+  (Marked, Webbed, Coiled, Scorched). Moves of their own in the rigs (the
+  design page's `attackM`) come later.
 - **B9 (Must, built)** Packs: from the third floor (`PACK_FROM`) a hall's
   monster may come as a pair (30%), and from the seventh (`PACK_TRIO_FROM`)
   as a pair (35%) or a trio (15%); an elite comes with an attendant. Members
@@ -217,17 +232,21 @@ per tower, targets 3 / 4.5 / 7.5 / 15 / 22.5 (52.5 in all):
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight | 9.8 | 6.3 | 7.5 | 6.9 | 7.2 | 37.7 |
-| Spellwright | 5.5 | 7.6 | 6.1 | 5.2 | 10.2 | 34.5 |
+| Knight, seed 1 | 11.2 | 7.3 | 9.5 | 6.1 | 1.5 | 35.6 |
+| Knight, seed 2 | 14.3 | 7.5 | 5.1 | 7.9 | 2.9 | 37.7 |
+| Knight, seed 3 | 13.6 | 7.5 | 5.2 | 7.8 | 1.2 | 35.4 |
+| Spellwright, seed 1 | 7.0 | 6.2 | 5.3 | 5.9 | 4.3 | 28.7 |
+| Spellwright, seed 2 | 7.5 | 7.1 | 6.5 | 5.1 | 3.9 | 30.0 |
+| Spellwright, seed 3 | 6.9 | 5.1 | 9.2 | 4.8 | 5.1 | 31.2 |
 
-With packs (B9), and the Blood Spire's and Blood Fangs' power eased for
-them (2.0 to 1.6, 2.6 to 2.3). Before packs the same saves took 53.5 and
-32.9 hours (the Knight's Beacon, Ziggurat and Needle over 15 hours each).
-Packs brought the classes closer: a pack is many short kills, so both
-classes buy most of each band now (the Knight bought next to none of
-bands VII to X before). Both reach level 60 in the fourth tower. Set two
-is under its 52.5 hours, and its towers do not yet grow longer one after
-another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
+With packs (B9), moon moves (B8), the Pentagram (B16, its fifth more health on every blood tower) and the pacts (B20), from the saves at the win of
+`--seeds 3`. Before packs seed 1 took 53.5 and 32.9 hours (the Knight's
+Beacon, Ziggurat and Needle over 15 hours each); packs brought the classes
+closer, since a pack is many short kills and both now buy most of each
+band. Every seed of both classes clears all five. Set two is under its
+52.5 hours, and its towers do not grow longer one after another (the
+Blood Fangs is the longest for both: `ISSUES.md`); tune further with the
+owner's QA.
 
 ## Open questions for the owner
 
@@ -284,3 +303,13 @@ another (`ISSUES.md`); tune further on more seeds, and with the owner's QA.
   Spellwright 8.2 / 6.0 / 5.5 / 6.4 / 9.5 = 35.6. Set two is now short
   and its shape falls; the pacing pass on more seeds comes once moon moves
   are in (`ISSUES.md`). Next: moonlight (B18).
+- 2026-12-12: moon moves built (B8), every number as the design page had it
+  except where the bot met a wall: Mirror threw a shard at every crit (the
+  Blood Needle's fourth floor stopped both classes), so once between its
+  blows at a third; Brood laid two spiderlings twice in stacking venom (the
+  Knight's Blood Fangs, 20 hours), so one; Red Rite heals 12% and Crown of
+  Chains' attendants have a quarter of the health and act 15% faster (the
+  Knight's Blood Ziggurat, 33 hours). Calls made where the page was silent:
+  the crab's Shell Wall also holds a quarter of each hit (alone it did
+  nothing); summons pay and drop nothing; Moonfall is softened by a ward
+  only. The Blood Spire and Fangs have less health for the moves.

@@ -1116,6 +1116,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 
 /* poison */
 .poison-tag { color: #a5ec7c; }
+.moon-tag { color: #ff8a7a; }
 
 /* two walks in a row (onto and off a bridge) must restart the animation */
 .hero-wrap.walk-out.alt { animation-name: walkOutB; }

@@ -38,7 +38,9 @@ import {
   TOLL_STUN,
   TROPHIES,
   STUN_GUARD,
+  MOON_MOVES,
 } from './data';
+import type { MoonMove } from './data';
 import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
@@ -50,7 +52,7 @@ import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pe
 import { hasKeystone, perkVs } from './perks';
 import type { PerkEdge } from './perks';
 import { skillCooldown } from './stats';
-import { currentRoom, gainXp, healHero, pushAct, pushFx, pushLog, roomCleared, ruleOf, setPhase, statsAt } from './run';
+import { currentRoom, gainXp, healHero, pushAct, pushFx, pushLog, roomCleared, ruleOf, setPhase, statsAt, summon } from './run';
 
 /** Share of the climber's damage that bites: all of it, but against the final boss in a phase whose keystone they lack (`guard` in `FINAL_PHASES`). */
 function guardOf(c: Character, e: Enemy): number {
@@ -79,11 +81,14 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (thorn > 0 && e.hp > 0) addBurn(run, e, dmg * thorn, 3);
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
+  // Mirror: a crit on a moon-touched shard throws a shard back.
+  if (crit && !e.mirrored && moveOf(e)?.name === MOON_MOVES.glass.name) mirror(g, run, stats, e);
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
-  if (e.hp <= 0) enemyDies(g, run);
+  if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
+  else moonHurt(g, run, e);
   return dmg;
 }
 
@@ -99,7 +104,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number): { dmg: numbe
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
   const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(e.armor * (1 - edge.sunder), raw)) * guardOf(c, e)));
+  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   return { dmg, crit };
 }
@@ -119,6 +124,7 @@ export function sweep(g: Game, run: Run, stats: HeroStats, mult: number, count =
     e.hurts = (e.hurts ?? 0) + 1;
     total += dmg;
     if (e.hp <= 0) enemyDies(g, run, e);
+    else moonHurt(g, run, e);
   }
   return total;
 }
@@ -128,7 +134,6 @@ export function sweep(g: Game, run: Run, stats: HeroStats, mult: number, count =
  * strikes on its own timer (`enemyHits`), as the one in front does in `step`. Returns true if the climb's fight ended.
  */
 export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boolean {
-  const slowed = 1 - skillNumbers().frostSlow;
   for (const e of [...(run.pack ?? [])]) {
     if (run.phase !== 'fight') return true;
     if (!run.pack?.includes(e)) continue;
@@ -138,12 +143,13 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
     if (e.weak > 0) e.weak -= dt;
     if (e.frozen > 0) e.frozen -= dt;
     if ((e.steady ?? 0) > 0) e.steady! -= dt;
+    if ((e.stone ?? 0) > 0) e.stone! -= dt;
     if (e.stun > 0) {
       e.stun -= dt;
       if (e.stun <= 0) e.steady = STUN_GUARD;
       continue;
     }
-    e.timer -= dt * (e.slow > 0 ? slowed : 1) * (1 - pactPowers(hero(g)).snare);
+    e.timer -= dt * paceOf(run, e) * (1 - pactPowers(hero(g)).snare);
     if (e.timer <= 0) {
       e.timer += e.interval;
       enemyHits(g, run, stats, e);
@@ -234,6 +240,7 @@ export function tickEnemy(g: Game, run: Run, dt: number, e: Enemy | null = run.e
       enemyDies(g, run, e);
       return true;
     }
+    moonHurt(g, run, e);
   }
   if (burn.ticks <= 0) e.burn = null;
   return false;
@@ -247,6 +254,8 @@ export function tickEnemy(g: Game, run: Run, dt: number, e: Enemy | null = run.e
 export function stunFor(e: Enemy, seconds: number): boolean {
   if (e.stun > 0 || (e.steady ?? 0) > 0) return false;
   e.stun = seconds;
+  // A stun breaks a charged blow (Anchor Throw, Stare): the blow that comes after is an ordinary one.
+  if (e.charging) e.charging = false;
   return true;
 }
 
@@ -301,8 +310,16 @@ function heroFalls(g: Game, run: Run, killer: string) {
   pushLog(run, `${hero(g).name} falls to ${killer}.`, 'bad');
 }
 
-function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy) {
+function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false) {
   if (!e) return;
+  // Reknit: the first plain blow that fells a moon-touched Bone Guard leaves it standing.
+  const move = moveOf(e);
+  if (plain && move?.name === MOON_MOVES.bones.name && !e.moved) {
+    e.moved = 1;
+    e.hp = Math.max(1, Math.round(e.maxHp * move.n.share));
+    moonNote(run, e, move);
+    return;
+  }
   const front = e === run.enemy;
   const room = currentRoom(run);
   if (e.final) {
@@ -356,11 +373,14 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy) {
     }
   }
 
+  // Burst: a moon-touched jelly stings as it dies (once the kill is paid, so a climber it fells keeps it).
+  const bursts = move?.name === MOON_MOVES.jelly.name;
   // A pack member falling behind the one in front leaves the fight going on.
   if (!front) {
     run.pack = run.pack?.filter((x) => x !== e);
     if (!run.pack?.length) delete run.pack;
     run.backKills = (run.backKills ?? 0) + 1;
+    if (bursts) burst(g, run, e, move!);
     return;
   }
   run.enemy = null;
@@ -380,6 +400,7 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy) {
   } else {
     roomCleared(g, run, true);
   }
+  if (bursts) burst(g, run, e, move!);
 }
 
 /**
@@ -451,6 +472,10 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     e.swings = (e.swings ?? 0) + 1;
     run.packSeq = (run.packSeq ?? 0) + 1;
   }
+  // A moon-touched monster's move (blood-moon.md, B8): it takes this blow's place, or goes with it.
+  const moon = moonBlow(g, run, e);
+  if (moon === 'instead' || run.phase !== 'fight') return;
+  const big = moon === 'charged' ? moveOf(e)!.n.hit : 1;
   // The hard enrage: past ENRAGE_AFTER every swing hits twice as hard as the last, blocked and dodged ones counted.
   // The final boss keeps its own, longer clock; Patience holds the tainted off a little longer.
   if ((e.age ?? 0) >= (e.final ? FINAL_ENRAGE : ENRAGE_AFTER) * edge.patience) {
@@ -477,7 +502,8 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   // boss's from its first enraged swing, a tower's enemy's from its `RAGE_BREAKS`th), and armor, wards and Iron Will
   // only soften it. The enrage is the fight's last check, so no climber who cannot be hurt and cannot push (a mending
   // enemy, the final boss's Tide or Weighing) stands there for good.
-  const unstoppable = (e.rage ?? 0) >= (e.final ? 1 : RAGE_BREAKS);
+  // A charged blow (Anchor Throw, Stare) is not turned aside either: only a stun or a kill in time stops it.
+  const unstoppable = (e.rage ?? 0) >= (e.final ? 1 : RAGE_BREAKS) || big > 1;
   if (run.bulwark && !unstoppable) {
     // A shield that holds more blows stays up, and its cooldown starts once it comes down.
     if ((run.bulwarkHolds ?? 0) > 0) run.bulwarkHolds = (run.bulwarkHolds ?? 0) - 1;
@@ -497,7 +523,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     return;
   }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
-  const parried = uses(c, 'riposte') && rand(g) < n.riposteChance;
+  const parried = uses(c, 'riposte') && big === 1 && rand(g) < n.riposteChance;
   let armor = stats.armor;
   if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
@@ -507,7 +533,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1) * (1 - stones.hour));
   // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
   const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
-  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * (1 - pactPowers(c).dread));
+  const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * (1 - pactPowers(c).dread) * big * moonMore(run, e, moon === 'marked'));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.
   const heft = e.heft ?? HIT_SIZE;
@@ -538,6 +564,9 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   const owed = Math.floor(taken * stones.blood);
   if (owed > 0) (run.bleed ??= []).push({ dps: owed / bleedSeconds(), time: bleedSeconds() });
   run.hp -= taken - owed;
+  // Drink: a moon-touched bat's bite heals it by the share of the climber's health it took.
+  const drink = moveOf(e)?.name === MOON_MOVES.bat.name ? MOON_MOVES.bat.n.drink : 0;
+  if (drink > 0 && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * drink * (taken / stats.maxHp));
   // Second Wind comes back faster the harder the climber is pressed.
   if (c.skills.includes('secondwind') && run.cds.secondwind) {
     run.cds.secondwind = Math.max(0, run.cds.secondwind - n.secondwindRecharge * skillCooldown(stats, 'secondwind') * (taken / stats.maxHp));
@@ -677,4 +706,219 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
 export function echoLater(run: Run, skill: string) {
   if (ruleOf(run) !== 'echoes') return;
   (run.echoes ??= []).push({ skill, at: run.time + ECHO_DELAY });
+}
+
+/* ------------------------------------------------------------------ */
+/* Moon moves (docs/specs/blood-moon.md, B8)                           */
+/* ------------------------------------------------------------------ */
+
+/** A monster's moon move, if it is moon-touched (`Enemy.moon`) and has one. */
+export function moveOf(e: Enemy): MoonMove | undefined {
+  return e.moon && !e.final ? (MOON_MOVES as Partial<Record<string, MoonMove>>)[e.type] : undefined;
+}
+
+/** A moon move is made: named over the monster in front and in the feed, and counted for the room's sound. */
+function moonNote(run: Run, e: Enemy, move: MoonMove, text = `${e.name}: ${move.name}.`) {
+  run.moonSeq = (run.moonSeq ?? 0) + 1;
+  if (e === run.enemy) pushFx(run, 'enemy', 'status', move.name);
+  pushLog(run, text, 'bad');
+}
+
+/** An enemy's armor now: Petrify's stone counts it `n.armor` times. */
+function armorOf(e: Enemy): number {
+  return (e.stone ?? 0) > 0 ? e.armor * MOON_MOVES.gargoyle.n.armor : e.armor;
+}
+
+/** Shell Wall: a moon-touched crab's shell holds a share of every hit. */
+function shellOf(e: Enemy): number {
+  return moveOf(e)?.name === MOON_MOVES.crab.name ? 1 - MOON_MOVES.crab.n.guard : 1;
+}
+
+/** How fast an enemy's next blow comes: slower when chilled, faster beside a moon-touched Hanged King (Crown of Chains). */
+export function paceOf(run: Run, e: Enemy): number {
+  const slow = e.slow > 0 ? 1 - skillNumbers().frostSlow : 1;
+  const crowned = e.moon && e.type !== 'king' && [run.enemy, ...(run.pack ?? [])].some((x) => x?.type === 'king' && x.moon && x.hp > 0);
+  return slow * (crowned ? 1 + MOON_MOVES.king.n.haste : 1);
+}
+
+/** What makes a blow land harder under the moon: Hex Flame's mark on the climber (used up by the next blow), and Swarm. */
+function moonMore(run: Run, e: Enemy, marking: boolean): number {
+  let more = 1;
+  if (run.hex && !marking) {
+    run.hex = false;
+    more *= 1 + MOON_MOVES.wraith.n.hex;
+  }
+  if (moveOf(e)?.name === MOON_MOVES.scarab.name) {
+    const others = [run.enemy, ...(run.pack ?? [])].filter((x) => x && x !== e && x.type === 'scarab' && x.hp > 0).length;
+    more *= 1 + MOON_MOVES.scarab.n.each * others;
+  }
+  return more;
+}
+
+/**
+ * A moon-touched monster's move as it strikes: counts the blow, and on its turn makes the move. Says whether it took
+ * the blow's place (`instead`: a rite, a charge begun), made it a charged blow (`charged`), marked the climber for the
+ * next blow (`marked`), or went with it.
+ */
+function moonBlow(g: Game, run: Run, e: Enemy): 'instead' | 'charged' | 'marked' | 'with' | null {
+  const move = moveOf(e);
+  if (!move) return null;
+  if (e.charging) {
+    e.charging = false;
+    moonNote(run, e, move, `${e.name}'s ${move.name} lands.`);
+    return 'charged';
+  }
+  // Call: a herald alone calls a shard to its side, once.
+  if (move.name === MOON_MOVES.herald.name && !run.pack?.length && !e.moved) {
+    e.moved = 1;
+    if (summon(g, run, 'glass', move.n.share)) moonNote(run, e, move, `${e.name} calls a shard to its side.`);
+    return 'with';
+  }
+  e.mirrored = undefined;
+  if (move.when !== 'blow' && move.when !== 'charge') return null;
+  e.blows = (e.blows ?? 0) + 1;
+  if (e.blows % move.n.every !== 0) return null;
+  const n = move.n;
+  switch (e.type) {
+    case 'drowned':
+    case 'eye':
+      e.charging = true;
+      e.timer = n.charge;
+      moonNote(run, e, move, `${e.name} winds up: ${move.name}. Stun it or kill it first.`);
+      return 'instead';
+    case 'priest': {
+      const ally = [run.enemy, ...(run.pack ?? [])].filter((x): x is Enemy => !!x && x.hp > 0).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? e;
+      ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * n.heal);
+      if (ally === run.enemy) pushFx(run, 'enemy', 'heal', `+${Math.round(ally.maxHp * n.heal)}`);
+      moonNote(run, e, move, `${e.name}: ${move.name} mends ${ally === e ? 'itself' : ally.name}.`);
+      return 'instead';
+    }
+    case 'wraith':
+      if (run.ward > 0) moonNote(run, e, move, `${e.name}: ${move.name}. The ward eats the mark.`);
+      else {
+        run.hex = true;
+        moonNote(run, e, move, `${e.name}: ${move.name}. The next blow lands harder.`);
+      }
+      return 'marked';
+    case 'spider':
+      run.web = Math.max(run.web ?? 0, n.time);
+      break;
+    case 'serpent':
+      run.coil = Math.max(run.coil ?? 0, n.time);
+      break;
+    case 'gargoyle':
+      e.stone = n.time;
+      break;
+    case 'mummy':
+      for (const id of Object.keys(run.cds)) if (run.cds[id] > 0) run.cds[id] += n.time;
+      break;
+    case 'keeper':
+      run.beam = { share: n.burn, time: n.time, from: e.name, fromType: e.type };
+      break;
+  }
+  moonNote(run, e, move);
+  return 'with';
+}
+
+/** The moon moves that come at marks of a monster's health: Split, Toll for the Pack, Brood and Moonfall. */
+function moonHurt(g: Game, run: Run, e: Enemy) {
+  const move = moveOf(e);
+  if (!move || move.when !== 'hurt' || run.phase !== 'fight') return;
+  const done = e.moved ?? 0;
+  // Brood comes twice (at two thirds and at one third), the rest once.
+  const marks = e.type === 'matriarch' ? [move.n.below, move.n.below / 2] : [move.n.below];
+  if (done >= marks.length || e.hp > e.maxHp * marks[done]) return;
+  e.moved = done + 1;
+  switch (e.type) {
+    case 'slime':
+      if (summon(g, run, 'slime', move.n.share)) moonNote(run, e, move, `${e.name} splits: a droplet joins the fight.`);
+      return;
+    case 'warden':
+      if (summon(g, run, 'bat', move.n.share)) moonNote(run, e, move, `${e.name} tolls, and a bat flies in.`);
+      return;
+    case 'matriarch':
+      for (let i = 0; i < move.n.count; i++) summon(g, run, 'spider', move.n.share);
+      moonNote(run, e, move, `${e.name} lays ${move.n.count > 1 ? 'spiderlings' : 'a spiderling'}.`);
+      return;
+    case 'eclipse': {
+      moonNote(run, e, move, `The red moon drops through the room.`);
+      // Only a ward softens it: no armor, shield or Iron Will.
+      const stats = statsAt(g);
+      let taken = Math.max(1, Math.round(stats.maxHp * move.n.fall));
+      const absorbed = Math.min(Math.ceil(run.ward), taken);
+      run.ward = Math.max(0, run.ward - absorbed);
+      taken -= absorbed;
+      if (taken > 0) wound(g, run, stats, e, taken, move.name);
+      return;
+    }
+  }
+}
+
+/** A blow that is not a swing (a shard, a burst) lands on the climber: through armor and ward, not a shield. */
+function strikeHero(g: Game, run: Run, stats: HeroStats, e: Enemy, mult: number, what: string) {
+  if (run.phase === 'dead' || (run.safe ?? 0) > 0) return;
+  const raw = Math.max(1, Math.round(e.power * mult * spread(g, HIT_SPREAD)));
+  const heft = e.heft ?? HIT_SIZE;
+  let taken = Math.max(1, Math.round(raw * (1 - blockShare(stats.armor, (heft * raw) / (e.scale ?? e.power)))));
+  const absorbed = Math.min(Math.ceil(run.ward), taken);
+  run.ward = Math.max(0, run.ward - absorbed);
+  taken -= absorbed;
+  if (taken > 0) wound(g, run, stats, e, taken, what);
+}
+
+/** Health taken from the climber by a moon move, and the fall if it was too much. */
+function wound(g: Game, run: Run, stats: HeroStats, e: Enemy, taken: number, what: string) {
+  run.hp -= taken;
+  run.heroHurtSeq++;
+  run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked: 0 };
+  pushFx(run, 'hero', 'hurt', `${taken}`);
+  if (run.hp <= 0 && !lastStand(g, run, stats)) heroFalls(g, run, `${e.name}'s ${what}`);
+}
+
+/** Mirror: a crit on a moon-touched shard throws a shard back at the climber. */
+function mirror(g: Game, run: Run, stats: HeroStats, e: Enemy) {
+  const move = MOON_MOVES.glass;
+  // Once between its own blows: against a climber who crits often it was a wall (the Blood Needle's fourth floor).
+  e.mirrored = true;
+  moonNote(run, e, move, `${e.name}: ${move.name} throws a shard back.`);
+  strikeHero(g, run, stats, e, move.n.shard, move.name);
+}
+
+/** Burst: a moon-touched jelly stings as it dies, and leaves its poison. */
+function burst(g: Game, run: Run, e: Enemy, move: MoonMove) {
+  if (run.phase === 'dead' || run.phase === 'victory') return;
+  const stats = statsAt(g);
+  moonNote(run, e, move, `${e.name} bursts.`);
+  strikeHero(g, run, stats, e, move.n.sting, move.name);
+  if (run.hp > 0) envenom(hero(g), run, e, perkVs(hero(g), e), stats.maxHp);
+}
+
+/**
+ * The moon moves on the climber, for one tick: Web and Coil wear off, and the Red Beam burns (a ward soaks it while
+ * one holds). Returns how fast the climber swings this tick (0 while coiled).
+ */
+export function moonOnClimber(g: Game, run: Run, stats: HeroStats, dt: number): number {
+  let swing = 1;
+  if ((run.coil ?? 0) > 0) {
+    run.coil = Math.max(0, run.coil! - dt);
+    swing = 0;
+  }
+  if ((run.web ?? 0) > 0) {
+    run.web = Math.max(0, run.web! - dt);
+    swing *= 1 - MOON_MOVES.spider.n.slow;
+  }
+  const beam = run.beam;
+  if (beam) {
+    let hurt = stats.maxHp * beam.share * dt;
+    const soaked = Math.min(run.ward, hurt);
+    run.ward -= soaked;
+    hurt -= soaked;
+    run.hp -= hurt;
+    beam.time -= dt;
+    if (run.hp <= 0 && !lastStand(g, run, stats)) {
+      run.lastHit = { enemy: `${beam.from}'s beam`, enemyType: beam.fromType, damage: Math.round(stats.maxHp * beam.share), blocked: 0 };
+      heroFalls(g, run, `${beam.from}'s beam`);
+    } else if (beam.time <= 0) delete run.beam;
+  }
+  return swing;
 }
