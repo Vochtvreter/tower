@@ -133,8 +133,10 @@ export function AutoClimbRow({ short }: { short?: boolean } = {}) {
  */
 export function HuntRow({ short }: { short?: boolean } = {}) {
   const id = game.run!.towerId;
-  if (huntProblem(game, id)) return null;
+  // The Hunt is for the final boss: offered once this climber has seen it or holds a trophy, not to a new climber in
+  // tower I because another climber went further (playtest Blood Moon rounds 2 and 3, Dana).
   const on = !!hero(game).hunt?.[id];
+  if (huntProblem(game, id) || (!on && !finalOpen(game) && !huntOpen(hero(game)))) return null;
   return (
     <button
       type="button"
@@ -173,11 +175,15 @@ function huntFeeds(towerId: string): string {
 
 /**
  * The way to the final boss from any gate, once the Needle is cleared (docs/specs/final-boss.md, F2): it starts an
- * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast.
+ * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast. Once beaten it
+ * is a rematch, offered only at the Needle's own gate (playtest Blood Moon round 3: it stood on every blood tower's).
  */
 export function BossButton({ short = false }: { short?: boolean } = {}) {
   if (!finalOpen(game)) return null;
-  const won = !!hero(game).towers.summit?.cleared;
+  const c = hero(game);
+  const won = !!c.towers[SUMMIT.id]?.cleared;
+  const at = game.run?.towerId ?? c.towerId;
+  if (won && at !== SUMMIT.requires && at !== SUMMIT.id) return null;
   return (
     <button
       type="button"
