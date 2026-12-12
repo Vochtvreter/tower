@@ -235,14 +235,22 @@ by the red moon, climbed by the same climber with everything it has.
 bot having cleared set one and beaten the Unsealed), with every system of
 set two in: packs (B9), moon moves (B8), the Pentagram (B16), the pacts
 (B20) and the Demon Hunter (B17). Game hours per tower, targets 3 / 4.5 /
-7.5 / 15 / 22.5 (52.5 in all), after the pacing pass of 2026-12-12:
+7.5 / 15 / 22.5 (52.5 in all), after the exact settle of the shards (QA
+round 1, systems 2.1) and the Ziggurat's and Needle's health raised for it
+(`hp` 7.8 and 12):
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight, seeds 1-3 | 4.8 / 6.7 / 6.5 | 6.4 / 6.3 / 6.5 | 8.9 / 6.4 / 7.2 | 24.4 / 15.0 / 15.1 | 30.0 / 20.0 / 12.9 | 74.5 / 54.4 / 48.2 |
-| Spellwright, seeds 1-3 | 3.4 / 3.0 / 3.6 | 5.5 / 6.2 / 4.8 | 8.6 / 8.5 / 9.2 | 8.6 / 10.3 / 8.3 | 28.3 / 22.6 / 25.4 | 54.4 / 50.6 / 51.3 |
-| Demon Hunter, seeds 1-3 | 3.3 / 2.7 / 2.6 | 4.7 / 4.7 / 5.0 | 6.7 / 6.6 / 5.0 | 3.5 / 4.6 / 3.8 | 27.5 / 16.6 / 20.7 | 45.7 / 35.2 / 37.1 |
-| Average | 4.1 | 5.6 | 7.5 | 10.4 | 22.7 | 50.3 |
+| Knight, seeds 1-3 | 5.5 / 6.9 / 6.8 | 6.0 / 6.5 / 5.0 | 8.6 / 8.7 / 9.1 | 22.0 / 15.5 / 18.3 | 13.9 / 15.1 / 17.5 | 56.0 / 52.7 / 56.7 |
+| Spellwright, seeds 1-3 | 3.2 / 4.6 / 3.1 | 6.3 / 4.9 / 5.5 | 6.5 / 8.1 / 7.2 | 8.1 / 9.8 / 9.4 | 42.2 / 24.0 / 26.4 | 66.3 / 51.4 / 51.6 |
+| Demon Hunter, seeds 1-3 | 2.7 / 3.0 / 2.6 | 4.6 / 4.4 / 4.5 | 6.5 / 6.3 / 5.3 | 5.2 / 6.3 / 6.1 | 34.0 / 14.0 / 18.7 | 53.0 / 34.0 / 37.2 |
+| Average | 4.3 | 5.3 | 7.4 | 11.2 | 22.9 | 51.0 |
+
+With the greedy settle (the pacing pass of 2026-12-12) the average was 4.1
+/ 5.6 / 7.5 / 10.4 / 22.7 = 50.3; the exact settle alone, before the
+health was raised, made it 4.3 / 5.3 / 7.4 / 9.1 / 20.0 = 46.1 (the Knight
+48 to 50 hours where he had taken 48 to 75: the boards light about three
+lines more, so the stones burn brighter and demons answer sooner).
 
 Before the pass, set two was 24 to 38 hours and shrank tower by tower (the
 Blood Spire 6 to 14 hours, the Needle 1 to 9): the level cap comes in the
@@ -327,3 +335,10 @@ are in `ISSUES.md`; tune further with the owner's QA.
 - 2026-12-12: moon move effects live (PR 23). Pacing pass with all three
   classes on three seeds: set two 50 hours on average, each tower longer
   than the one before (see "Pacing").
+- 2026-12-12: QA round 1 (systems). The shards now turn to light all they
+  can (an exact search, `settle`; the greedy one stalled about three lines
+  short), so set two fell to 46 hours; the Ziggurat and the Needle took a
+  tenth more health back (51 hours, see "Pacing"). The Pentagram page aims
+  before it sets and says what Set and Graft do to the lines, packs and
+  moon moves are named at the gate, on the Towers screen and in the room,
+  and the Demon Hunter is announced.

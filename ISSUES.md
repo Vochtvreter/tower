@@ -8,15 +8,16 @@ climb's luck moves a result by about ±0.8 rooms.
 
 ## Set two: the Knight is the slowest climber, and luck moves the Ziggurat and Needle a lot
 
-After the pacing pass (`node scripts/blood.cjs --seeds 3`, blood-moon.md,
-"Pacing"), set two takes 50 game hours on average and each tower is longer
-than the one before (4.1 / 5.6 / 7.5 / 10.4 / 22.7), but not for every
-class alike: the Knight 48 to 75 hours, the Spellwright 51 to 54, the Demon
-Hunter 35 to 46. The Knight's Blood Ziggurat is 15 to 24 hours where the
-others take 4 to 10 (his climbs end across floors 8 to 12, in long fights;
-its health alone walled him at 6.5 times, so it has softer blows instead),
-and the Demon Hunter's Ziggurat (about 4) is shorter than his Beacon
-(about 6). The Blood Needle is 11 to 30 hours on one seed or another. Next:
+After the exact settle and its retune (`node scripts/blood.cjs --seeds 3`,
+blood-moon.md, "Pacing"), set two takes 51 game hours on average and each
+tower is longer than the one before (4.3 / 5.3 / 7.4 / 11.2 / 22.9), but not
+for every class alike: the Knight 53 to 57 hours, the Spellwright 51 to 66,
+the Demon Hunter 34 to 53. The Knight's Blood Ziggurat is 15 to 22 hours
+where the others take 5 to 10 (his climbs end across floors 8 to 12, in
+long fights; its health alone walled him at 6.5 times, so it has softer
+blows instead), and the Demon Hunter's Ziggurat (5 to 6) is shorter than
+his Beacon (about 6). The Blood Needle is 14 to 42 hours on one seed or
+another. Next:
 the class gap under the moon (the Knight's kill speed, the Hunter's holy
 bonus: `skillnum.hallowedHoly`, `band.hunter.size.*`), on more seeds.
 
