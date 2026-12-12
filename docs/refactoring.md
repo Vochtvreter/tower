@@ -16,7 +16,11 @@ golden run before and after it:
 - a dozen climbs stepped at 60 frames a second from those checkpoints, the
   whole run (log, effects, moves, enemies) hashed every few frames.
 
-The hashes must match exactly. A step that cannot keep them (one that would
+`node scripts/golden.cjs --out before.json` takes these fingerprints (every
+class's journey on the first seed, a forecast and stepped climbs from each
+checkpoint, and the same from the blood towers' doors in `scripts/golden/`,
+about 20 seconds); `--check before.json` after the change names any that
+moved. The hashes must match exactly. A step that cannot keep them (one that would
 change the order of the dice or of floating-point sums) is not a refactor and
 does not belong here. Then `npm test`, `npm run lint`, `npm run build`, the
 frame bench (`scripts/bench.cjs`) against the build before, and a look at the
@@ -48,6 +52,24 @@ game in a browser.
 | `RoomView` (260 lines) split into parts under `src/ui/room/` (scenery, title plate, enemy, climber's plate, jolts, feed, action bar, minimap); the moving ones redraw themselves each frame with `useFrame` (`store/redraw.ts`) while the page redraws only when the climb's shape changes | Done with the per-frame UI work: the page no longer redraws every frame a climb moves |
 
 Every step was checked as above: the golden hashes match, all tests pass.
+
+## Third pass: less code, ready for more content (2026-12-12)
+
+Done while two large branches were open (the progression rework,
+`claude/project-thread-a0xd2s`, and the phone layout,
+`claude/project-thread-yz4ce3`), so only in files neither touches:
+
+| Change | Why |
+| --- | --- |
+| `scripts/lib.cjs`: options, tuning sets, loading TypeScript through Vite, the worker pool, medians, Markdown tables and the browser scripts' pinned luck | Each script wrote these out again (four worker pools, six option parsers, three medians); the balance report, tune, deaths, hunt and final print the same as before |
+| `scripts/kit.ts`: the balance report's seeds and the bot clearing towers in order | blood, hunt, final and deaths each had their own copy |
+| `scripts/golden.cjs`: the fingerprints above, as a script | The check was described here but not kept in the repository |
+| `stamp` and `recolor` in `scenery/paint.ts` removed | Nothing used them |
+
+The code has little left to cut by copy: `jscpd` finds 0.35% of lines
+duplicated, and `knip` two dead functions. What is left is structure, and
+most of it is in the files the two branches change. The next steps below
+are in order, each once those branches are on `main`.
 
 ## Design rules
 
@@ -93,21 +115,43 @@ these before reaching for anything new.
 Each is its own branch and merge, checked as above. The ones that touch
 files other sessions are working in wait until those land.
 
-1. **Long components split into parts:** `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
+1. **Tower sets as data.** The towers come in sets (`SET_ONE_ORDER`,
+   `SET_TWO_ORDER`, made by `bloodTower`), and a third set is likely. Code
+   names the sets one by one: the Towers screen's switch is `1 | 2`
+   (`ui.towersSet`), the Pentagram reads `SET_TWO_ORDER`, and the bot, the
+   Hunt, the final boss and every report assume the first set. A `SETS`
+   table (id, towers, what opens it, its skin: `moon` for the blood towers'
+   red stain, rim and tune, now spread over 30 files as `moon` checks)
+   would make a third set one entry, a skin and its towers' data. Do the
+   skin first: list each `moon` check outside `src/game/` and move it
+   behind the set's skin.
+2. **One enemy tick.** `combat.ts` (the pack behind the enemy in front) and
+   `sim.ts` (the enemy in front) count down the same seven timers and the
+   stun guard in two copies; one `tickTimers(e, dt)` in `combat.ts`.
+3. **Scalar dials (for the owner to decide, below).** About 140 lines of
+   `get`/`set` pairs in `data/*.ts`.
+4. **The Character page's stat and boon rows** (`Upgrades.tsx`) are one row
+   written twice (57 lines alike); one `PointRow`.
+5. **One small pixel canvas.** `render/meditation.ts` and
+   `render/timewarp.ts` set up their scaled, unsmoothed canvas the same way.
+6. **Long components split into parts:** `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
    `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
    gate card. Each has sections that read as components of their own.
-2. **`progression.ts` split** (1070 lines): journeys, sweeps, checks and the
-   Markdown report are four jobs. An unmerged branch (`hopeful-johnson`)
-   changes it; wait for it to land or be dropped.
-3. **The pixel art in its own layer.** The canvas renderer reads figures
+7. **`progression.ts` split** (1300 lines): journeys, sweeps, checks and the
+   Markdown report are four jobs.
+8. **The pixel art in its own layer.** The canvas renderer reads figures
    from `src/ui/lantern.ts`, `src/ui/sprites.ts` and `src/ui/meditation/`:
    art that both the UI and the renderer use, living in the UI's folder. A
    `src/art/` folder under both would make the layers honest; it moves many
    files, so do it when no branch is changing figures.
-4. **Run and enemy fields always present.** `Run` and `Enemy` have optional
-   fields read everywhere as `x ?? 0`. A run is never saved, so `freshRun` and
-   `spawnEnemy` can set them all and the `?? 0`s go. (The golden frame hashes
-   are then taken on a copy with the new fields' zeros left out.)
+9. **Run and enemy fields always present.** `Run` and `Enemy` have optional
+   fields read everywhere as `x ?? 0` (220 in `src/game/`). A run is never
+   saved, so `freshRun` and `spawnEnemy` can set them all and the `?? 0`s
+   go. (The golden frame hashes are then taken on a copy with the new
+   fields' zeros left out.)
+10. **Exports only where used.** `knip` lists about 60 exports and types
+    used only in their own file; drop the `export` (dials stay exported:
+    that is how they are set).
 
 ## For the owner to decide
 
@@ -118,6 +162,10 @@ files other sessions are working in wait until those land.
   that reads one.
 - `clearDiff` in `ForecastView.tsx` is unused; left for now because the
   per-frame UI work was in that file.
+- **Tower sets** (step 1): whether a third set would also be "the pale
+  towers again, stained" (a skin over set one, as the blood towers are)
+  or towers of its own. The table works for both, but a skin is much less
+  to build.
 
 ## Working alongside other sessions
 

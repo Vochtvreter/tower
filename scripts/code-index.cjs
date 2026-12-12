@@ -39,6 +39,7 @@ const FOLDERS = [
   ['scripts/upgrades-art', 'Makers of the Upgrades window\'s art: the Demon Hunter\'s climber, pieces and nav icons from his Lantern-lit parts (`make.sh`), and every class\'s skill loops, recorded from the game (`loops.cjs`).'],
   ['scripts/rift-art', 'Python (Pillow) painters for the timewarp rift\'s pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec\'s canvas.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones also hold the retired rework sim).'],
+  ['scripts/golden', 'Saves at three blood towers\' doors, which `golden.cjs` fingerprints beside the bot\'s journeys through the first set.'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],
   ['docs', 'Notes and audits.'],
   ['docs/specs', 'Specs for features being built: requirements, open questions for the owner and a progress log (`README.md` says how they work).'],

@@ -605,7 +605,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (277 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (278 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (39 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (51 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -617,6 +617,9 @@ Tools run from the command line.
 - **final.ts** (91 lines): The final boss measured, for scripts/final.cjs: the balance bot plays each class through the five towers, and the climber it ends with is forecast against the boss as it is, fully geared, with the Hunt's whole tree, and with each keystone left out (docs/specs/final-boss.md, F16).
   - Exports: `finalReport`, `ladderReport`
 - **frame-steps.cjs** (84 lines): Whether the game's frames keep in step: it plays the room at 4x with "Light" motion (30 a second) on this machine's 60 Hz clock, which stands in for 60 a second on a 120 Hz one, traces it, and counts the gaps between the frames the page presented in BeginFrame ticks.
+- **golden.cjs** (37 lines): Fingerprints of how the game plays, to check that a refactor changed nothing (docs/refactoring.md, "How a step is checked"): each class's balance-bot journey on the first seed, a forecast of 20 climbs from each of its checkpoints and climbs stepped at 60 frames a second from them, each hashed.
+- **golden.ts** (49 lines): Fingerprints of how the game plays, for scripts/golden.cjs: the balance bot's journeys, forecasts from their checkpoints and climbs stepped frame by frame, each hashed.
+  - Exports: `golden`, `goldenAt`, `CLASS_IDS`
 - **hunt.cjs** (19 lines): The endgame grind measured: the balance bot clears the towers, then hunts the tainted, buys the Hunt's perks and tries the final boss, and this reports the hours to the win, when each phase and keystone came, and the waits between things to buy or reach (the grind rule: about every 20 minutes, a phase about every 5 hours, about 25 earning hours in all).
 - **hunt.ts** (40 lines): The endgame grind measured, for scripts/hunt.cjs: the balance bot clears the five towers, then hunts the tainted, buys the Hunt's perks and tries the final boss (`autohunt`), and this reports when each thing was bought or reached, against the grind rule (docs/specs/pacing.md, L4; docs/specs/perks.md): something to buy or reach about every 20 minutes, a boss phase about every 5 hours, about 25 earning hours in all.
   - Exports: `huntReport`
@@ -666,6 +669,11 @@ Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones al
 
 - **metrics.cjs** (145 lines): The metrics dashboard: plays the simulations, saves what they found, and builds a static page in metrics/ that charts it (open metrics/index.html straight from disk). Nothing in the game uses any of this.
 - **summarize.cjs** (367 lines): Turns one saved run (metrics/runs/<name>.json) into the figures the dashboard draws: medians over seeds with their spread, per game (today's game and the Upgrades rework), class and tower. Plain data in, plain data out; no simulation.
+
+## scripts/golden/
+
+Saves at three blood towers' doors, which `golden.cjs` fingerprints beside the bot's journeys through the first set.
+
 
 ## scripts/meditation-art/inputs/
 
