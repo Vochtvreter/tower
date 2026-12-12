@@ -1632,6 +1632,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 
 /* The Blood Moon's towers (docs/specs/blood-moon.md, B13): the pale tower's rooms in red light. Their stones are
    painted stained (installMoonScenery); over them, a still wash of moonlight from the windows. */
+/* Moonlight (blood-moon.md, B18): a shaft falling from high on the left onto the fight's floor, and its pool there. Static, gradients only. */
+.moonlight { position: absolute; inset: 0; pointer-events: none; }
+.moonlight::before { content: ''; position: absolute; left: 150px; top: 0; width: 520px; height: 100%; clip-path: polygon(18% 0, 40% 0, 100% 86%, 30% 86%); background: linear-gradient(180deg, rgba(255, 92, 110, .2), rgba(255, 70, 90, .11) 70%, rgba(255, 70, 90, 0) 86%); }
+.moonlight::after { content: ''; position: absolute; left: 190px; right: 130px; bottom: 30px; height: 64px; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(255, 96, 112, .3), rgba(255, 70, 90, .14) 55%, transparent 72%); }
 .moonlit .scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 30%, rgba(194, 42, 58, .12), rgba(42, 10, 20, .22) 85%); }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
 .t-shape.moonlit { filter: sepia(1) hue-rotate(-50deg) saturate(2.6) brightness(.85); }

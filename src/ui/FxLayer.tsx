@@ -6,6 +6,7 @@
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, lookOf, uses } from '../game/sim';
 import type { Run } from '../game/types';
+import { TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -158,6 +159,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.bulwark = v.bulwark;
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
+  l.moonlit = !!TOWERS[run.towerId]?.moon;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;

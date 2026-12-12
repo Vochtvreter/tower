@@ -75,6 +75,8 @@ export function RoomView() {
                   <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
                     <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />
                   </Keep>
+                  {/* The blood moon's light: a shaft from high up and its pool on the floor where the fight stands (static). */}
+                  {tower.moon && <div class="moonlight" aria-hidden="true" />}
                   {/* A new key for every enemy, so each one arrives afresh. */}
                   {/* A pack's members are keyed by their own number, so one keeps its figure as it steps up to the front. */}
                   {foesOf(run).map((x) => (x.uid === undefined ? <FoeSpot key={`${sceneKey}-${run.roomIndex}`} /> : <FoeSpot key={`${sceneKey}-u${x.uid}`} uid={x.uid} />))}

@@ -865,7 +865,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `SET_ONE_ORDER`, and "the last tower of the first set" is
   `SUMMIT.requires`. The Blood Spire requires the summit. A blood tower
   wears its pale tower's theme with `.moonlit` (its scenery painted
-  stained red by `installMoonScenery` the first time the moon is seen), its
+  stained red by `installMoonScenery` the first time the moon is seen, and
+  a static shaft of moonlight with its pool on the floor, `.moonlight`,
+  where the climber wears a red rim, `moonlit` on its look), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
   and every monster in it is moon-touched (`Enemy.moon`: drawn half red with
   a dark red outline, and the Hunt's perks count against it, `perkVs`; no
