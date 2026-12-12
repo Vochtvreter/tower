@@ -43,7 +43,8 @@ speed). Not every tower is longer than the one before: the Knight's Needle
   set two still takes a casual player 3 to 5 days. The level step and the
   potions slowed the climb, not the absence: what a return brings is set by
   the away window (`AWAY_FULL_HOURS`, `AWAY_TOWER_HOURS`), which players
-  liked most, so cutting it is the owner's call.
+  liked most. The owner's call (2026-12-12): keep the window; once the
+  balance paces well, everything is slowed down across the board instead.
 
 ## The Blood Needle's last fight: the Knight's slowest seed sets its size
 
