@@ -21,7 +21,7 @@ import {
   learn,
   learnProblem,
   levelProblem,
-  lookOf,
+  wornOf,
   rankOf,
   rankUp,
   skillPoints,
@@ -48,7 +48,8 @@ import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
-import { figureStyle, looksOf, navIconStyle } from './gearArt';
+import { looksOf, navIconStyle } from './gearArt';
+import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
 import { PentagramPage, PentaIcon, pentaCalls } from './UpgradesPentagram';
@@ -360,7 +361,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
-  const looks = looksOf((p) => lookOf(c, p));
+  const looks = looksOf((p) => wornOf(c, p));
   const place = (stat: PointId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
   const owned = pointsOwned(c);
   const ready = levelsReady(c);
@@ -532,7 +533,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
             )}
           </span>
           <i class="upg-halo" />
-          <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
+          <ClimberArt classId={c.classId} worn={looks} k={4} class="upg-figure-big" label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} />
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {

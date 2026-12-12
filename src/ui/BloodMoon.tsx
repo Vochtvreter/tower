@@ -6,7 +6,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { CLASSES, FINAL_BOSS, FINAL_WEARS } from '../game/data';
-import { hero, lookOf, newClassWaiting } from '../game/sim';
+import { hero, wornOf, newClassWaiting } from '../game/sim';
 import { game, passBloodMoon, ui } from '../store';
 import { FACE_H, FACE_W, MOON_END, paintMoonrise } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
@@ -17,7 +17,7 @@ export function BloodMoon() {
   const m = ui.bloodMoon;
   const canvas = useRef<HTMLCanvasElement>(null);
   const c = hero(game);
-  const climber = climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') });
+  const climber = climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') });
   const done = !!m && (m.done || reducedMotion());
   const at = m?.at ?? 0;
 

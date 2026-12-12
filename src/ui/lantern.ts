@@ -7,6 +7,7 @@
 import { fromRows, plainLayers, rimLight } from './pixel';
 import type { Grid, Layers, Rim } from './pixel';
 import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';
+import { MOON_CASTS, castColour } from './moonCast';
 import type { Figure } from './lanternKit';
 import { TOWER_FIGURES } from './towers';
 import type { ClassId, Piece } from '../game/types';
@@ -510,21 +511,32 @@ function lookGrid(name: string, look: number): Grid {
   return src.rim ? rimLight(g, src.rim, GLOW) : g;
 }
 
-/** The art name of a climber's part in the look of the piece it shows, or the part's own name for one that shows none. */
-export function lookPart(part: string, looks: Record<Piece, number> | null): string {
+/**
+ * The art name of a climber's part in what the piece it shows is worn at (`wornOf`: a look, and past the last look
+ * the moon's tiers), or the part's own name for one that shows none. A moon tier is the last look in its cast
+ * (`castColour`), drawn as `<part>@<look>m<tier>`.
+ */
+export function lookPart(part: string, worn: Record<Piece, number> | null): string {
   const def = PART_LOOKS[part];
-  return def && looks ? `${part}@${Math.max(0, Math.min(LOOKS - 1, looks[def.piece] ?? 0))}` : part;
+  if (!def || !worn) return part;
+  const w = Math.max(0, worn[def.piece] ?? 0);
+  const look = Math.min(LOOKS - 1, w);
+  return w > look ? `${part}@${look}m${Math.min(MOON_TIER_MAX, w - look)}` : `${part}@${look}`;
 }
 
-/** The glow a part's look gives it instead of the rig's own colour, if it has one. */
+/** The most moon tiers a part has past its last look (Moonlit to Moonsworn). */
+const MOON_TIER_MAX = MOON_CASTS.length;
+
+/** The glow a part's look gives it instead of the rig's own colour, if it has one (in the moon tier's cast). */
 export function lookGlow(art: string): string | undefined {
-  const [part, look] = art.split('@');
-  return look === undefined ? undefined : PART_LOOKS[part]?.looks[+look]?.glow;
+  const m = /^(\w+)@(\d)(?:m(\d))?$/.exec(art);
+  const glow = m ? PART_LOOKS[m[1]]?.looks[+m[2]]?.glow : undefined;
+  return glow && m?.[3] ? castColour(glow, +m[3]) : glow;
 }
 
-/** The art name of a whole climber in its looks (for the panel's portrait): see `lanternLook`. */
-export function climberLook(classId: ClassId, looks: Record<Piece, number>): string {
-  return `${classId}@${looks.weapon}${looks.offhand}${looks.armor}`;
+/** The art name of a whole climber in what each piece is worn at (`wornOf`; for the portraits and scenes): see `lanternLook`. */
+export function climberLook(classId: ClassId, worn: Record<Piece, number>): string {
+  return `${classId}@${worn.weapon}${worn.offhand}${worn.armor}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1532,14 +1544,24 @@ function build(): Record<string, LanternArt> {
 /** Every Lantern-lit sprite by name: the loose parts, and each figure put together for icons. */
 export const LANTERN: Record<string, LanternArt> = build();
 
-/** A whole climber in its looks (`climberLook`), put together the first time it is asked for. */
+/**
+ * A whole climber in its gear (`climberLook`), or one part in a moon tier (`lookPart`), put together the first time
+ * it is asked for.
+ */
 export function lanternLook(name: string): LanternArt | undefined {
+  if (LANTERN[name]) return LANTERN[name];
+  const part = /^(\w+)@(\d)m(\d)$/.exec(name);
+  if (part && PART_LOOKS[part[1]]) {
+    const n = +part[3];
+    const grid = lookGrid(part[1], +part[2]).map((row) => row.map((cell) => (cell === null ? null : castColour(cell, n))));
+    return (LANTERN[name] = toArt(CLIMBER_SIZE, grid));
+  }
   const m = /^(\w+)@(\d)(\d)(\d)$/.exec(name);
   if (!m || !(m[1] in CLIMBERS)) return undefined;
-  if (!LANTERN[name]) {
-    const looks: Record<Piece, number> = { weapon: +m[2], offhand: +m[3], armor: +m[4] };
-    const parts = CLIMBERS[m[1] as ClassId].map((p) => LANTERN[lookPart(p, looks)]);
-    LANTERN[name] = { size: CLIMBER_SIZE, layers: parts.flatMap((a) => a.layers) };
-  }
-  return LANTERN[name];
+  const worn: Record<Piece, number> = { weapon: +m[2], offhand: +m[3], armor: +m[4] };
+  const parts = CLIMBERS[m[1] as ClassId].map((p) => {
+    const art = lookPart(p, worn);
+    return LANTERN[art] ?? lanternLook(art)!;
+  });
+  return (LANTERN[name] = { size: CLIMBER_SIZE, layers: parts.flatMap((a) => a.layers) });
 }

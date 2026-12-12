@@ -6,7 +6,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { CLASSES, FINAL_BOSS, FINAL_PHASES, FINAL_WEARS, SUMMIT } from '../game/data';
-import { hero, lookOf } from '../game/sim';
+import { hero, wornOf } from '../game/sim';
 import { beginAttempt, game, leaveFaceoff, notifySoon, skipFaceoff, ui } from '../store';
 import { FACE_BEATS, FACE_H, FACE_W, beatAt, paintFaceoff } from '../render/faceoff';
 import type { FaceBeat } from '../render/faceoff';
@@ -22,7 +22,7 @@ export function FaceOff() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const c = hero(game);
   const cls = CLASSES[c.classId];
-  const climber = climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') });
+  const climber = climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') });
   const vs = !!f && (f.vs || reducedMotion());
   const at = f?.at ?? 0;
   const beat: FaceBeat = vs ? 'vs' : beatAt((performance.now() - at) / 1000);

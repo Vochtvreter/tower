@@ -265,6 +265,15 @@ export function lookOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): n
 }
 
 /**
+ * What a piece shows, as one number for the art (`lookPart`, `climberLook`): its look, and past Ascended the last
+ * look plus its moon tier (`moonTierOf`), so Moonlit is one past the last look and Moonsworn five. Every place that
+ * draws the climber reads this, so the room, the portraits, the scenes and the Upgrades window agree.
+ */
+export function wornOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): number {
+  return lookOf(c, piece) + moonTierOf(c.classId, piece, tierOf(c, piece));
+}
+
+/**
  * A tier's name: "Plain", then the piece's own words for its looks, then "Ascended" for the tier past the last
  * look, then the Blood Moon's tiers by their towers (`MOON_TIERS`).
  */

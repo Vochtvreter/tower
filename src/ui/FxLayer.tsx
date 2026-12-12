@@ -4,7 +4,7 @@
  */
 
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero, lookOf, moonTiers, uses } from '../game/sim';
+import { currentRoom, hero, moonTiers, uses, wornOf } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
@@ -131,10 +131,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.look.hurtSeq = run.heroHurtSeq;
   }
   const l = s.look;
-  // the climber wears its gear's looks
-  const w = lookOf(c, 'weapon');
-  const o = lookOf(c, 'offhand');
-  const a = lookOf(c, 'armor');
+  // the climber wears its gear's looks, past Ascended in their moon tiers' casts
+  const w = wornOf(c, 'weapon');
+  const o = wornOf(c, 'offhand');
+  const a = wornOf(c, 'armor');
   if (!l.looks || l.looks.weapon !== w || l.looks.offhand !== o || l.looks.armor !== a) l.looks = { weapon: w, offhand: o, armor: a };
   const v = heroView(run, c, heroStatsNow());
   l.speed = speed;

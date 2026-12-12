@@ -31,7 +31,7 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
-import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf } from './game/sim';
+import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf, wornOf } from './game/sim';
 import { moonMark, moonRim, moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
@@ -40,6 +40,7 @@ import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
 import { MAT_ART } from './ui/matArt';
 import { LANTERN, LOOKS, climberLook, lanternLook, lookPart } from './ui/lantern';
+import { castColour, castCss } from './ui/moonCast';
 import { HERO_RIGS } from './render/hero';
 import css from './styles.css?raw';
 
@@ -87,6 +88,27 @@ describe('every class', () => {
         for (let tier = 1; tier <= tiersOf(); tier++) if (tier !== last) expect(shown(tier), `${classId} ${piece} tier ${tier}`).not.toBe(shown(tier - 1));
       }
     }
+  });
+
+  it('draws every tier as the Upgrades window names it, in the room and the portraits too (playtest round 3)', () => {
+    // one number a piece (`wornOf`) says what every place draws: past Ascended, the last look in its moon tier's cast
+    for (const classId of CLASS_IDS) {
+      const parts = HERO_RIGS[classId].parts.map((p) => p.art);
+      for (const piece of PIECES) {
+        const worn = (tier: number) => ({ weapon: 0, offhand: 0, armor: 0, [piece]: wornOf({ classId, tiers: { [piece]: tier } } as never, piece) });
+        const drawn = (tier: number) => JSON.stringify(parts.map((p) => lanternLook(lookPart(p, worn(tier)))?.layers));
+        const last = CLASSES[classId].pieces[piece].looks.length + 1;
+        for (let tier = last + 1; tier <= tiersOf(); tier++) {
+          expect(drawn(tier), `${classId} ${piece} tier ${tier}`).not.toBe(drawn(tier - 1));
+          expect(lanternLook(climberLook(classId, worn(tier)))?.layers.length, `${classId} portrait at tier ${tier}`).toBeGreaterThan(0);
+        }
+      }
+    }
+    // the cast baked into the art is the one the CSS filter gives: Tidewrought turns a grey sea-teal
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(castColour('#808080', 3).slice(i, i + 2), 16));
+    expect(g).toBeGreaterThan(r);
+    expect(b).toBeGreaterThan(r);
+    expect(castCss(3)).toBe('sepia(0.3) hue-rotate(140deg) saturate(1.2)');
   });
 
   it('gives each moon tier a rim of its own, far apart in colour (Blood Moon round 2, R4)', () => {
