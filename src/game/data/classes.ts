@@ -92,7 +92,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     joins: 'moon',
     name: 'Demon Hunter',
     heroName: 'Corvin',
-    tagline: 'Crossbow and Holy Cross. Quick and light, and the moon-touched fear his blessed bolts.',
+    tagline: 'Crossbow and Holy Cross. Quick and light; his blessed bolts bite deeper into elites, bosses and the moon-touched.',
     accent: '#e8283c',
     base: { health: 175, armor: 6, power: 18, speed: 1.25 },
     growth: { health: 104, armor: 9, power: 15, speed: 0.1 },

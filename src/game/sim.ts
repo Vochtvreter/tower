@@ -90,7 +90,7 @@ function stepFight(g: Game, run: Run, dt: number) {
         lastRites(g, run);
         continue;
       }
-      mult = ranked(stats.ranks, 'hallowed') * (unholy(e) ? 1 + n.hallowedHoly : 1) * (uses(c, 'lastrites') && (e.boss || e.final) && e.hp < e.maxHp * n.ritesBelow ? n.ritesBoss : 1);
+      mult = ranked(stats.ranks, 'hallowed') * (unholy(c, e) ? 1 + n.hallowedHoly : 1) * (uses(c, 'lastrites') && (e.boss || e.final) && e.hp < e.maxHp * n.ritesBelow ? n.ritesBoss : 1);
       label = 'Hallowed Bolt';
       // Holy fire sears: the Beacon's mending holds off a while, as after an Ember Glyph (not the final boss's Tide).
       if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);

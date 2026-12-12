@@ -27,6 +27,7 @@ import {
   towerOpen,
 } from './sim';
 import type { Game } from './types';
+import { unholy } from './combat';
 
 /** A knight who has cleared the first five towers, and with `won` the final boss too. */
 function climber(won: boolean): Game {
@@ -156,5 +157,24 @@ describe('the Blood Moon', () => {
     expect(bandsOpen(c)).toBe(k + 1);
     expect(rankAfter(c, c.ranks[line.id])).toBe(bandStart(k + 1) + 1);
     expect(nextRank(c, line.id)!.band).toBe(k + 1);
+  });
+});
+
+describe("the Demon Hunter's holy bonus", () => {
+  it('counts the tainted and the moon-touched always, and elites and bosses until his own Blood Moon has risen', () => {
+    const g = newGame(7);
+    chooseClass(g, 'hunter');
+    const c = hero(g);
+    const foe = (x: object) => ({ elite: false, boss: false, ...x }) as Parameters<typeof unholy>[1];
+    expect(unholy(c, foe({}))).toBe(false);
+    expect(unholy(c, foe({ elite: true }))).toBe(true);
+    expect(unholy(c, foe({ boss: true }))).toBe(true);
+    expect(unholy(c, foe({ boss: true, final: true }))).toBe(false);
+    expect(unholy(c, foe({ tainted: true }))).toBe(true);
+    c.towers[SUMMIT.id] = { ...(c.towers[SUMMIT.id] ?? { best: 0 }), cleared: true } as (typeof c.towers)[string];
+    expect(unholy(c, foe({ elite: true }))).toBe(false);
+    expect(unholy(c, foe({ boss: true }))).toBe(false);
+    expect(unholy(c, foe({ moon: true }))).toBe(true);
+    expect(unholy(c, foe({ tainted: true }))).toBe(true);
   });
 });

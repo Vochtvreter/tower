@@ -27,7 +27,8 @@ with ranks and alterations. This spec says how he fits the game as it is now.
 - **H4 (Must)** Five skills, all fighting from level 1, each with one
   alteration, taken from the page's rows:
   - **Hallowed Bolt** (every third shot): a blessed bolt for more damage, more
-    again against the moon-touched and the tainted (`unholy`), and it sears,
+    again against the unholy (`unholy`: the moon-touched, the tainted, and the
+    pale towers' elites and bosses until his own Blood Moon has risen), and it sears,
     holding off the Beacon's mending as Ember Glyph does; under the Blood
     Moon it pierces the pack behind for 30% (`hallowedReach`; the page had
     60%). *Last Rites*: an
@@ -52,6 +53,14 @@ with ranks and alterations. This spec says how he fits the game as it is now.
   `npm run balance` holds him to the same rules as the other two.
 - **H7 (Should)** Brand of the Hunt (the page's sixth row) was left out: the
   game has five skills a class.
+
+## Owner's calls
+
+- Blood Moon round 2: the holy bonus (`hallowedHoly`, and Blood Tithe's
+  `titheHoly`) also counts elites and bosses in the pale towers until that
+  climber's own Blood Moon has risen (`moonRisen(c)`); before it, the bonus
+  hardly ever counted. The final boss is left out (its numbers are its own,
+  F16). Hallowed Bolt's text and the class card say it.
 
 ## Calls made without the owner
 
@@ -79,3 +88,10 @@ with ranks and alterations. This spec says how he fits the game as it is now.
 - 2026-12-12: with the pacts merged in, set two takes him 7.0 / 6.5 / 4.1 /
   2.4 / 4.4 = 24.4 hours on seed 1 (the Knight 30.5, the Spellwright 35.6).
   Left for the pass on more seeds once the moon moves are in.
+- 2026-12-12 (Blood Moon round 2): the holy bonus counts the pale towers'
+  elites and bosses before his moon rises (owner's call, above). Set one with
+  the bot (`scripts/tune.cjs run`, 12 seeds, medians): 2.00 / 3.28 / 5.17 /
+  8.12 / 13.36 = 31.9 game hours before, 1.79 / 3.18 / 5.19 / 7.81 / 12.44 =
+  30.4 after (the Knight 35.1 both); still each tower longer than the one
+  before, and no floor outliers. Set two is unchanged: there every monster
+  was unholy already.

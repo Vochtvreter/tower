@@ -45,7 +45,7 @@ import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { boonOf, hero } from './character';
+import { boonOf, hero, moonRisen } from './character';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
 import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pentagram';
@@ -61,9 +61,13 @@ function guardOf(c: Character, e: Enemy): number {
   return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
 }
 
-/** Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted. */
-export function unholy(e: Enemy): boolean {
-  return !!(e.moon || e.tainted);
+/**
+ * Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted, and, until his own
+ * Blood Moon has risen, the pale towers' elites and bosses too (the owner's call, Blood Moon round 2: before the moon
+ * the bonus hardly ever counted). Never the final boss for that alone: its numbers are its own (F16).
+ */
+export function unholy(c: Pick<Character, 'towers'>, e: Enemy): boolean {
+  return !!(e.moon || e.tainted) || (!e.final && (e.elite || e.boss) && !moonRisen(c));
 }
 
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
@@ -93,7 +97,7 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
-  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(e) ? n.titheHoly : n.tithe))));
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe))));
   if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
   else moonHurt(g, run, e);
   return dmg;

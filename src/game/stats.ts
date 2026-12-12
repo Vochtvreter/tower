@@ -325,7 +325,7 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
     case 'quicken':
       return `After each star falls, your other spells come back ${pct(n.quicken)} sooner for ${sec(n.quickenTime)}.`;
     case 'hallowed':
-      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the moon-touched and the tainted. Its holy fire sears: an enemy that mends cannot, for a while.`;
+      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the unholy: the tainted, the moon-touched, and elites and bosses until your own Blood Moon has risen. Its holy fire sears: an enemy that mends cannot, for a while.`;
     case 'lastrites':
       return `A blessed bolt fells an enemy below ${pct(n.ritesBelow)} of its health outright. A boss below it takes ${n.ritesBoss} times the bolt instead.`;
     case 'pin':
@@ -343,7 +343,7 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
     case 'beads':
       return `When below ${pct(n.beadsBelow)} health, heal ${pct(at('beads'))} of your health. Comes back after ${cd}.`;
     case 'tithe':
-      return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the moon-touched and the tainted.`;
+      return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the unholy (as Hallowed Bolt counts them).`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');
