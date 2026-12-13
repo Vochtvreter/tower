@@ -955,7 +955,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   old tower never makes it cheaper; potions are brewed from a knowledge and a
   first-set tower's common (`POTIONS`, one recipe a tower: the owner wants the
   first set's materials, gathered again under the moon), kept on a shelf,
-  and drunk for `POTION_SECONDS` of climbing (never at the gate). A recipe
+  and drunk for `POTION_SECONDS` of climbing (never at the gate). A brew is
+  paid when set and waits at the still, which brews one at a time
+  (`BREW_SECONDS` over `BREW_SPEED`, at most `BREW_QUEUE`; `tickBrews` in
+  every step, at the gate too, and for the whole of a time away; the owner
+  wants brewing slow, with faster brewing from upgrades later). A recipe
   kept up drinks the next when one runs out, live and away (`tickPotions`,
   which `step` and `payAbsence` both call; the absence pays the share of the
   stretch the potions cover with them and the rest without). Brews master a

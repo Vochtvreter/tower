@@ -229,7 +229,9 @@ you shop.
   what a kill pays at the deepest floor you have reached), and brews
   potions from a knowledge and a material of one of the first five towers:
   more health, power, armor, speed or skill damage for 30 minutes of
-  climbing. Potions wait on a shelf; drink one, or keep a recipe up and the
+  climbing. A brew takes 20 minutes at the still, one at a time in the order
+  set (up to 24 waiting), and goes on at the gate and while you are away.
+  Potions wait on a shelf; drink one, or keep a recipe up and the
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where
   experience and gold go once levels and training run out.

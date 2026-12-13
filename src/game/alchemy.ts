@@ -1,11 +1,12 @@
 /**
  * The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set
  * tower's material brewed into potions kept on a shelf, and a potion drunk strengthening the climber for a while of
- * climbing. Brewing a recipe masters it, a step at a time. The one owner of these rules.
+ * climbing. A brew takes time at the still, one at a time in order. Brewing a recipe masters it, a step at a
+ * time. The one owner of these rules.
  */
 
 import {
-  FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
+  BREW_QUEUE, BREW_SECONDS, BREW_SPEED, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
   KNOW_SHELF, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
@@ -14,11 +15,13 @@ import type { Alchemy, Character } from './types';
 
 /** A climber's alchemy, made the first time it is needed. */
 export function alchemyOf(c: Character): Alchemy {
-  return (c.alchemy ??= newAlchemy());
+  const a = (c.alchemy ??= newAlchemy());
+  a.still ??= [];
+  return a;
 }
 
 export function newAlchemy(): Alchemy {
-  return { know: 0, shelf: {}, active: {}, keep: {}, brewed: {}, rev: 0 };
+  return { know: 0, shelf: {}, active: {}, keep: {}, brewed: {}, still: [], rev: 0 };
 }
 
 /** The alchemist sets up at the gate once the climber has cleared its first tower. */
@@ -87,28 +90,73 @@ export function brewCost(id: PotionId): { know: number; mat: string; n: number }
   return { know: 1, mat: def.mat, n: Math.max(1, Math.round(def.n * REAGENT_MULT)) };
 }
 
+/** Game seconds one brew takes now. */
+export function brewSeconds(): number {
+  return BREW_SECONDS / Math.max(0.01, BREW_SPEED);
+}
+
+/** Brews of a recipe waiting at the still (the one brewing included). */
+export function brewing(c: Pick<Character, 'alchemy'>, id?: PotionId): number {
+  const still = c.alchemy?.still ?? [];
+  return id ? still.filter((b) => b.id === id).length : still.length;
+}
+
+/** Game seconds until the still is done with everything waiting at it. */
+export function stillLeft(c: Pick<Character, 'alchemy'>): number {
+  const still = c.alchemy?.still ?? [];
+  return still.length ? still[0].left + (still.length - 1) * brewSeconds() : 0;
+}
+
 export function brewProblem(c: Character, id: PotionId): string | null {
   if (!recipeOpen(c, id)) return alchemyOpen(c) ? `Known once you reach ${TOWERS[POTIONS[id].tower].name}.` : 'The alchemist comes once the first tower is cleared.';
   const a = c.alchemy;
-  if ((a?.shelf[id] ?? 0) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each.`;
+  if ((a?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each, those brewing counted.`;
+  if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
   const cost = brewCost(id);
   if ((a?.know ?? 0) < cost.know) return 'Brewing takes a knowledge: condense some first.';
   if ((c.mats[cost.mat] ?? 0) < cost.n) return `Brewing takes ${cost.n} ${cost.mat}.`;
   return null;
 }
 
-/** Brew one potion onto the shelf. A brew counts toward the recipe's mastery. */
+/** Set a brew at the still: paid now, on the shelf once it has brewed (`tickBrews`). */
 export function brew(c: Character, id: PotionId): boolean {
   if (brewProblem(c, id)) return false;
   const a = alchemyOf(c);
   const cost = brewCost(id);
-  const before = masteryOf(c, id);
   a.know -= cost.know;
   c.mats[cost.mat] -= cost.n;
+  a.still.push({ id, left: brewSeconds() });
+  return true;
+}
+
+/** A brew done: onto the shelf, counted toward its recipe's mastery. */
+function brewed(c: Character, id: PotionId) {
+  const a = alchemyOf(c);
+  const before = masteryOf(c, id);
   a.shelf[id] = (a.shelf[id] ?? 0) + 1;
   a.brewed[id] = (a.brewed[id] ?? 0) + 1;
   if (masteryOf(c, id) !== before) a.rev++;
-  return true;
+}
+
+/**
+ * The still works on for `dt` game seconds: live in every step (at the gate too) and for the whole of a time away,
+ * which is no earning (what it brews was paid for). A long stretch finishes several in turn.
+ */
+export function tickBrews(c: Character, dt: number) {
+  const still = c.alchemy?.still;
+  if (!still?.length) return;
+  let time = dt;
+  while (still.length && time > 0) {
+    const first = still[0];
+    if (first.left > time) {
+      first.left -= time;
+      return;
+    }
+    time -= first.left;
+    still.shift();
+    brewed(c, first.id as PotionId);
+    if (still.length) still[0].left = Math.min(still[0].left, brewSeconds());
+  }
 }
 
 /** How many brews a recipe's mastery `level` takes in all: 4, 12, 28, 60... (each level twice the last's brews). */
@@ -216,7 +264,13 @@ export function repairAlchemy(c: Character) {
   };
   const keep: Record<string, boolean> = {};
   if (raw.keep && typeof raw.keep === 'object') for (const id of POTION_IDS) if ((raw.keep as Record<string, unknown>)[id] === true) keep[id] = true;
-  c.alchemy = { know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), rev: Math.floor(num(raw.rev)) };
+  const still: Alchemy['still'] = [];
+  if (Array.isArray(raw.still))
+    for (const b of raw.still as unknown[]) {
+      const id = (b as { id?: unknown })?.id;
+      if (typeof id === 'string' && (POTION_IDS as readonly string[]).includes(id)) still.push({ id, left: Math.min(brewSeconds(), num((b as { left?: unknown }).left) || brewSeconds()) });
+    }
+  c.alchemy = { know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 function fmtN(n: number): string {

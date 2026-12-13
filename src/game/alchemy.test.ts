@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
-import { alchemyOpen, brew, brewProblem, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
+import { LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
+import { alchemyOpen, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
-import type { Game } from './types';
+import type { Character, Game } from './types';
+import type { PotionId } from './data';
+
+/** Brew one and wait for the still to finish it. */
+function made(c: Character, id: PotionId): boolean {
+  const ok = brew(c, id);
+  tickBrews(c, brewSeconds());
+  return ok;
+}
 
 /** A knight who has cleared the first tower and reached the second, with plenty to spend. */
 function alchemist(seed = 5): Game {
@@ -55,16 +63,68 @@ describe('the alchemist', () => {
     const hide = c.mats.hide;
     expect(brew(c, 'vigor')).toBe(true);
     expect(c.mats.hide).toBe(hide - POTIONS.vigor.n);
-    expect(c.alchemy!.shelf.vigor).toBe(1);
     expect(c.alchemy!.know).toBe(4);
+    // Paid now, on the shelf once brewed.
+    expect(c.alchemy!.shelf.vigor ?? 0).toBe(0);
+    expect(brewing(c, 'vigor')).toBe(1);
+    tickBrews(c, brewSeconds());
+    expect(c.alchemy!.shelf.vigor).toBe(1);
+    expect(brewing(c)).toBe(0);
+  });
+
+  it('brews one at a time, in order, for a good while each', () => {
+    const g = alchemist();
+    const c = hero(g);
+    condense(c, 4);
+    brew(c, 'vigor');
+    brew(c, 'fury');
+    brew(c, 'vigor');
+    expect(brewSeconds()).toBeGreaterThanOrEqual(15 * 60);
+    expect(stillLeft(c)).toBeCloseTo(3 * brewSeconds(), 6);
+    tickBrews(c, brewSeconds() - 1);
+    expect(c.alchemy!.shelf.vigor ?? 0).toBe(0);
+    tickBrews(c, 2);
+    expect(c.alchemy!.shelf.vigor).toBe(1);
+    expect(c.alchemy!.still.map((b) => b.id)).toEqual(['fury', 'vigor']);
+    expect(c.alchemy!.brewed.vigor).toBe(1);
+    // A long stretch finishes the rest at once.
+    tickBrews(c, 10 * brewSeconds());
+    expect(c.alchemy!.shelf).toEqual({ vigor: 2, fury: 1 });
+    expect(brewing(c)).toBe(0);
+  });
+
+  it('brews on at the gate, and counts what is brewing against the shelf and the still', () => {
+    const g = alchemist();
+    const c = hero(g);
+    c.mats.hide = 1e6;
+    condense(c, KNOW_SHELF);
+    enterTower(g);
+    brew(c, 'vigor');
+    for (let i = 0; i < 20; i++) step(g, 0.5);
+    expect(c.alchemy!.still[0].left).toBeCloseTo(brewSeconds() - 10, 6);
+    let n = 1;
+    while (brew(c, 'vigor')) n++;
+    expect(n).toBe(Math.min(BREW_QUEUE, 24));
+    expect(brewProblem(c, 'vigor')).toMatch(/shelf|still/);
+  });
+
+  it('brews through time away, climbing or not', () => {
+    const g = alchemist(9);
+    const c = hero(g);
+    g.save.autoClimb = false;
+    condense(c, 2);
+    brew(c, 'vigor');
+    brew(c, 'vigor');
+    expect(payAbsence(g, 0, 3 * brewSeconds())).toBeNull();
+    expect(c.alchemy!.shelf.vigor).toBe(2);
   });
 
   it('makes the climber stronger while a potion works, and not after', () => {
     const g = alchemist();
     const c = hero(g);
     condense(c, 2);
-    brew(c, 'vigor');
-    brew(c, 'fury');
+    made(c, 'vigor');
+    made(c, 'fury');
     const before = heroStats(c);
     drink(c, 'vigor');
     drink(c, 'fury');
@@ -80,8 +140,8 @@ describe('the alchemist', () => {
     const g = alchemist();
     const c = hero(g);
     condense(c, 3);
-    brew(c, 'vigor');
-    brew(c, 'vigor');
+    made(c, 'vigor');
+    made(c, 'vigor');
     setKeep(c, 'vigor', true);
     expect(c.alchemy!.active.vigor).toBe(POTION_SECONDS);
     expect(c.alchemy!.shelf.vigor).toBe(1);
@@ -104,7 +164,7 @@ describe('the alchemist', () => {
     expect(masteryOf(c, 'vigor')).toBe(0);
     for (let i = 0; i < MASTERY_FIRST; i++) {
       condense(c, 1);
-      brew(c, 'vigor');
+      made(c, 'vigor');
     }
     expect(masteryOf(c, 'vigor')).toBe(1);
     drink(c, 'vigor');
@@ -115,7 +175,7 @@ describe('the alchemist', () => {
     const g = alchemist();
     const c = hero(g);
     condense(c, 2);
-    brew(c, 'vigor');
+    made(c, 'vigor');
     const json = JSON.parse(JSON.stringify(g.save));
     json.chars.knight.alchemy.shelf.vigor = -4;
     json.chars.knight.alchemy.shelf.nonsense = 3;
@@ -133,7 +193,7 @@ describe('the alchemist', () => {
     g.save.runCount = 1;
     enterTower(g, TOWER_ORDER[0]);
     condense(c, 2);
-    brew(c, 'vigor');
+    made(c, 'vigor');
     drink(c, 'vigor');
     const pay = payAbsence(g, 0, 4 * 3600);
     expect(pay).not.toBeNull();

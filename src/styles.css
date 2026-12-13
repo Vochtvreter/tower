@@ -1821,6 +1821,11 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .alc-time { font-size: 15px; color: var(--dim, #8f89b3); }
 .alc-time.on { color: var(--alc); font-weight: 700; }
 .alc-recipe .warn { color: #ff8a7a; }
+/* The still: the brew under way with its bar (a transform, drawn in the climb's frames), and the queue after it. */
+.alc-still .alc-bar { position: relative; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
+.alc-still .alc-fill { position: absolute; inset: 0; background: var(--alc, var(--amber)); transform-origin: 0 50%; will-change: transform; }
+.alc-queue { display: flex; flex-wrap: wrap; gap: 2px; min-height: 24px; align-items: center; }
+.alc-brewing { font-size: 14px; color: var(--alc); }
 .upg-main > .hunt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
 .hunt-tree { min-height: 0; }

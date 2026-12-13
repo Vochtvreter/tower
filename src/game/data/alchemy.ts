@@ -57,6 +57,17 @@ export let KNOW_GOLD_KILLS = 30;
 export let POTION_SECONDS = 1800;
 /** Potions of one recipe kept on the shelf at most: twelve hours of one kept up, about an away window. */
 export let POTION_SHELF = 24;
+/**
+ * Game seconds the alchemist takes over one brew (the owner's call: brewing takes a good while, and faster
+ * brewing is for upgrades to come). Two thirds of a potion's working time: one recipe kept up and brewing
+ * runs ahead of its shelf slowly, and a second kept up wants more than the still makes. It runs live, at the
+ * gate and away.
+ */
+export let BREW_SECONDS = 1200;
+/** Brews waiting at the still at most, the one brewing among them (about a night's work). */
+export let BREW_QUEUE = 24;
+/** A multiple on the alchemist's speed (upgrades to come raise it). */
+export let BREW_SPEED = 1;
 /** Condensed knowledge kept at most. */
 export let KNOW_SHELF = 60;
 /** A multiple on every recipe's reagent count. */
@@ -86,5 +97,8 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   MASTERY_FIRST: { family: 'alchemy', get: () => MASTERY_FIRST, set: (v) => (MASTERY_FIRST = v) },
   MASTERY_STEP: { family: 'alchemy', get: () => MASTERY_STEP, set: (v) => (MASTERY_STEP = v) },
   MASTERY_MAX: { family: 'alchemy', get: () => MASTERY_MAX, set: (v) => (MASTERY_MAX = v) },
+  BREW_SECONDS: { family: 'alchemy', get: () => BREW_SECONDS, set: (v) => (BREW_SECONDS = v) },
+  BREW_QUEUE: { family: 'alchemy', get: () => BREW_QUEUE, set: (v) => (BREW_QUEUE = v) },
+  BREW_SPEED: { family: 'alchemy', get: () => BREW_SPEED, set: (v) => (BREW_SPEED = v) },
   REWIND_DROPS: { family: 'alchemy', get: () => REWIND_DROPS, set: (v) => (REWIND_DROPS = v) },
 };

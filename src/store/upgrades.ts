@@ -171,7 +171,7 @@ export function alchemyBrew(id: PotionId, n: number) {
     if (made > 0) {
       noteAlchemy('brew', { id, n: made });
       play('levelup');
-      toast(made > 1 ? `${POTIONS[id].name} ×${made} brewed` : `${POTIONS[id].name} brewed`);
+      toast(made > 1 ? `${POTIONS[id].name} ×${made} set brewing` : `${POTIONS[id].name} set brewing`);
     }
   });
 }
