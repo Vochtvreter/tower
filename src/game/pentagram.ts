@@ -913,6 +913,14 @@ export function litAfterSet(p: Penta, place: number, id: number): number {
   return litAfter(p, (q) => setStone(q, place, id));
 }
 
+/** What a Set would leave: the lines lit on the whole board, and of the four that meet the place. */
+export function afterSet(p: Penta, place: number, id: number): { board: number; here: number } {
+  const copy = structuredClone(p);
+  const q = setStone(copy, place, id) ? copy : p;
+  const { lit } = settle(q);
+  return { board: lit.filter(Boolean).length, here: PLACE_LINES[place].filter((line) => lit[line]).length };
+}
+
 /**
  * Where a stone from the pouch is best put: a large stone on its own point; a small one, in this order, on a
  * crossing that holds its own kind at a lower tier (the lowest first), on an empty crossing, on a crossing of its own

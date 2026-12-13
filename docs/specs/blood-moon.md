@@ -272,7 +272,8 @@ by the red moon, climbed by the same climber with everything it has.
   (`c.penta`, with its own luck). The small stones are in `heroStats`
   (the board's `rev` is one of its inputs); the large ones act in
   `combat.ts` (`heroDeals`, `enemyHits`, `enemyDies`, `tickBleed`) and
-  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`; the store's
+  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`, its board
+  painted by `src/render/pentagram.ts`; the store's
   `penta*` actions note each change (`notePenta`).
 
 ## Checks
@@ -548,3 +549,16 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
   moonlit colours of their own on the Towers screen; a pack of four stands
   inside the room (`packGap`).
+- 2026-12-13: the Pentagram page rebuilt after the design page's look (the
+  owner asked where the design had gone: the rules were built from it on
+  2026-12-12, the page as a plain diagram). The board is pixel art on one
+  small canvas (`src/render/pentagram.ts`: the black stone disc and its
+  runes, sockets, cut stones wearing their shards, lit lines as red rifts,
+  the eclipse that opens an eye at twenty lines, a mood word), with a
+  button over each place for taps, tips and the keyboard. The stone card
+  has the stone's art, tier plates, a small pentagram of where it fits, its
+  figure by lines lit and its shards; the pouch is shelves by tier with a
+  capacity bar, a filter by the place picked and by shard colour, and the
+  junk box; "what it gives" sums the board; a pact's rolls show how good
+  they are. No rule changed (`afterSet` only reads). What is not built is
+  in `ISSUES.md`.
