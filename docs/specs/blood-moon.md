@@ -567,3 +567,18 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   0.02 of a band's gold; one who checks in twice a day in 6.0, 5.5 and 4.5
   days (5.5, 4.5, 4.0) holding at most 0.55. The hour figures under
   "Pacing" are from before this. One seed a class.
+- 2026-12-13: the Blood Spire's rooms rebuilt after the design page, not
+  tinted (`MOON_SETS`, `scenery/towers/bloodspire.ts`,
+  `render/moonRoom.ts`): the Crooked Spire's own stone, floor and torches,
+  with a shattered window on the bleeding moon, glowing cracks and veins,
+  holes where bricks fell, the banner in shreds, bones, candles and a rune
+  circle; moonlight from the room's own window; on the canvas dust in the
+  shaft, drips, swinging cages and the rune's lights. Three halls (and
+  their mirrors), the boss's hall and the corridor. Frame cost in a hall
+  at 1920x1080 under a 4x CPU throttle, no GPU: about 5% more main-thread
+  work than main (two runs each), frame rate within the runs' noise. Not
+  built: a figure's rim picked each frame from where it stands in the
+  light (it is worn everywhere), the candles' flicker and the rune's
+  pulse. The other four blood towers and the Towers screen are still the
+  stained pale ones.
+

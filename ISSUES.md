@@ -1288,3 +1288,13 @@ a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
 The front's own kill is placed right since playtest round 3 (its words and
 gold rise beside the member that steps up, `steppedUp`). Naming the member on
 the `Fx` would let the floats stand it over its own plate.
+
+## `scripts/bench.cjs --save` stops at a save with no warp running
+
+Found 2026-12-13 (Blood Moon audit thread). `node scripts/bench.cjs <url> --save <a save at the Blood Spire>`
+times out waiting for the "Speed 4x" button: with no warp running the save shows no speed buttons, and the
+script only gives a warp to the save it makes itself. So a drawing change in a blood tower cannot be benched
+with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off script instead (frames and
+Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
+button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
+

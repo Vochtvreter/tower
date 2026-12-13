@@ -46,6 +46,25 @@ export interface RoomDress {
   lights: LightAt[];
   /** The Crooked Spire's boss hall has its bell. */
   bell?: boolean;
+  /** What the Blood Moon added to a rebuilt room (`MOON_SETS`): pieces lying on the floor, and what moves on the canvas. */
+  moon?: MoonDress;
+}
+
+/**
+ * A blood tower's room beyond its wall pieces (the owner's design page "The Blood Moon": a room keeps its own
+ * stone and lights, and red comes in only through the window, the cracks, the rune circle and the drips).
+ */
+export interface MoonDress {
+  /** The window the moonlight falls through: its left, right and the height its shaft starts at; `left` when the shaft falls to the left (a mirrored room). */
+  window: { x0: number; x1: number; y: number; left?: boolean };
+  /** Pieces on the floor itself, under the fight (a rune circle). */
+  ground: Prop[];
+  /** Cages on chains from the ceiling, swinging: where each hangs and its chain's length. */
+  cages: { x: number; len: number }[];
+  /** Where blood drips from the ceiling. */
+  drips: number[];
+  /** The ceiling's underside, where it hangs lower than a hall's (a corridor). */
+  top?: number;
 }
 
 /** How a tower lights its rooms: torches on the wall, lanterns on chains, braziers on the floor, floating crystals. */
@@ -425,6 +444,12 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
   const lw = LIGHT_PICS[light].w;
   return {
     ...d,
+    moon: d.moon && {
+      window: { x0: ROOM_WIDTH - d.moon.window.x1, x1: ROOM_WIDTH - d.moon.window.x0, y: d.moon.window.y, left: !d.moon.window.left },
+      ground: d.moon.ground.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w })),
+      cages: d.moon.cages.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
+      drips: d.moon.drips.map((x) => ROOM_WIDTH - x),
+    },
     props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
     lights: d.lights.map((l) => ({ ...l, x: ROOM_WIDTH - l.x - lw })),
   };
@@ -442,6 +467,106 @@ const dressed = new Map<string, RoomDress>();
 /** Two pieces cover each other. */
 const overlaps = (a: Prop, b: Prop) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** The floor's top in the room, in design pixels. */
+export const FLOOR_Y = 380;
+/** Where a window's shaft of moonlight lands on the floor: it falls to the right and spreads (to the left in a mirrored room). */
+export function shaftFloor(w: MoonDress['window']): { f0: number; f1: number } {
+  if (w.left) return { f0: Math.max(w.x0 - 330, 12), f1: Math.max(w.x1 - 66, 140) };
+  return { f0: Math.min(w.x0 + 66, 700), f1: Math.min(w.x1 + 330, 828) };
+}
+/** The window's place in a blood hall, for its moonlight. */
+const win = (x: number, y = 84): MoonDress['window'] => ({ x0: x + 12, x1: x + 60, y: y + 30 });
+const RUNE = (x: number): Prop => p('rune', x, 380, 312, 60);
+
+/**
+ * The blood towers that are rebuilt, not tinted (the owner's design page "The Blood Moon"): each keeps its pale
+ * tower's stone, floor and lights and has pieces of its own. A blood tower without an entry here still wears its
+ * pale rooms stained red (`moonSceneryCss`).
+ */
+export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
+  /** The Crooked Spire's hall, broken open: a shattered window on the bleeding moon, glowing cracks, the banner in shreds, cages, bones and candles, a rune circle. */
+  spire: {
+    light: 'torch',
+    sign: 'logo',
+    hall: {
+      props: [
+        p('crack-a', 66, 21, 120, 138),
+        p('crack-b', 696, 21, 102, 120, { flip: true }),
+        p('crack-up', 250, 302, 90, 78),
+        p('hole', 150, 219, 60, 30),
+        p('hole', 606, 99, 60, 30, { flip: true }),
+        p('window-broken', 384, 84, 72, 138),
+        p('banner-torn', 262, 64, 57, 120),
+        p('rod', 258, 58, 66, 9),
+        p('bones', 150, 368, 42, 12),
+        p('candles', 198, 350, 48, 30),
+        p('candles-few', 702, 350, 36, 30),
+      ],
+      lights: [{ x: 200, y: 150 }, { x: 620, y: 150 }],
+      moon: { window: win(384), ground: [RUNE(444)], cages: [{ x: 132, len: 78 }, { x: 714, len: 102 }], drips: [210, 336, 513, 615, 756] },
+    },
+    more: [
+      {
+        // the window off to the left, its light falling across the whole fight; one cage, the cracks either side of the torn banner
+        props: [
+          p('crack-b', 24, 21, 102, 120),
+          p('crack-a', 600, 21, 120, 138, { flip: true }),
+          p('crack-up', 520, 302, 90, 78, { flip: true }),
+          p('hole', 330, 99, 60, 30),
+          p('hole', 690, 249, 60, 30),
+          p('window-broken', 180, 84, 72, 138),
+          p('banner-torn', 482, 64, 57, 120),
+          p('rod', 478, 58, 66, 9),
+          p('bones', 770, 368, 42, 12, { flip: true }),
+          p('candles', 30, 350, 48, 30),
+        ],
+        lights: [{ x: 120, y: 150 }, { x: 420, y: 150 }],
+        moon: { window: win(180), ground: [RUNE(330)], cages: [{ x: 660, len: 90 }], drips: [150, 300, 444, 570, 708] },
+      },
+      {
+        // two torn banners, the wall split from the floor up, three cages
+        props: [
+          p('crack-a', 96, 21, 120, 138),
+          p('crack-up', 600, 302, 90, 78),
+          p('crack-up', 150, 302, 90, 78, { flip: true }),
+          p('hole', 480, 189, 60, 30),
+          p('window-broken', 384, 84, 72, 138),
+          p('banner-torn', 236, 64, 57, 120),
+          p('rod', 232, 58, 66, 9),
+          p('banner-torn', 547, 64, 57, 120, { flip: true }),
+          p('rod', 543, 58, 66, 9),
+          p('bones', 46, 368, 42, 12),
+          p('candles-few', 700, 350, 36, 30),
+          p('candles', 760, 350, 48, 30),
+        ],
+        lights: [{ x: 330, y: 150 }, { x: 486, y: 150 }],
+        moon: { window: win(384), ground: [RUNE(444)], cages: [{ x: 60, len: 66 }, { x: 180, len: 108 }, { x: 760, len: 84 }], drips: [120, 276, 402, 540, 666] },
+      },
+    ],
+    boss: {
+      props: [
+        p('crack-a', 36, 21, 120, 138),
+        p('crack-a', 684, 21, 120, 138, { flip: true }),
+        p('crack-up', 330, 302, 90, 78),
+        p('window-broken', 210, 84, 72, 138),
+        p('window-broken', 558, 84, 72, 138, { flip: true }),
+        p('bones', 60, 368, 42, 12),
+        p('bones', 720, 368, 42, 12, { flip: true }),
+        p('candles', 120, 350, 48, 30),
+        p('candles', 660, 350, 48, 30),
+      ],
+      lights: [{ x: 148, y: 150 }, { x: 668, y: 150 }],
+      bell: true,
+      moon: { window: win(210), ground: [RUNE(390)], cages: [], drips: [96, 300, 540, 744] },
+    },
+    corridor: {
+      props: [p('crack-b', 150, 132, 102, 120), p('hole', 540, 219, 60, 30), p('bones', 620, 368, 42, 12)],
+      lights: [{ x: 410, y: 190 }],
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [300, 520], top: 132 },
+    },
+  },
+};
+
 /**
  * The dressing for a room of this type and name in this tower. A hall is one
  * of the tower's halls (`hall` and `more`), mirrored or not, picked by its
@@ -449,10 +574,10 @@ const overlaps = (a: Prop, b: Prop) => a.x < b.x + b.w && b.x < a.x + a.w && a.y
  * a room with pieces of its own (`named`) has them over its hall; a
  * corridor is mirrored by its name; the boss's hall is always the same.
  */
-export function dressFor(theme: TowerDef['theme'], type: string, name = ''): RoomDress {
-  const set = ROOM_SETS[theme];
+export function dressFor(theme: TowerDef['theme'], type: string, name = '', moon = false): RoomDress {
+  const set = (moon && MOON_SETS[theme]) || ROOM_SETS[theme];
   if (type === 'boss') return set.boss;
-  const key = `${theme}|${type === 'corridor' ? 'corridor' : 'hall'}|${name}`;
+  const key = `${moon ? 'moon:' : ''}${theme}|${type === 'corridor' ? 'corridor' : 'hall'}|${name}`;
   const known = dressed.get(key);
   if (known) return known;
   const h = nameHash(`${theme}:${name}`);
