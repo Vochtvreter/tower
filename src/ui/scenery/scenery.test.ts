@@ -79,7 +79,7 @@ describe('scenery', () => {
         for (const prop of [...dress.props, ...dress.moon!.ground]) {
           const p = pics[prop.pic];
           expect(p, `${id}: ${prop.pic}`).toBeDefined();
-          expect([p.w * 3, p.h * 3], `${id}: ${prop.pic} is ${p.w}x${p.h}`).toEqual([prop.w, prop.h]);
+          expect([p.w * 3, p.h * 3], `${id}: ${prop.pic} is ${p.w}x${p.h}`).toEqual(prop.tile ?? [prop.w, prop.h]);
           expect(prop.x, `${id}: ${prop.pic}`).toBeGreaterThanOrEqual(0);
           expect(prop.x + prop.w, `${id}: ${prop.pic} runs off the room`).toBeLessThanOrEqual(840);
         }

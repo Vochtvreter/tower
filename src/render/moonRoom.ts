@@ -7,7 +7,7 @@
 import type { FxNode } from './fx';
 import { loop } from './fxKit';
 import type { Keys } from './fxKit';
-import { FLOOR_Y, shaftFloor } from '../ui/scenery/sets';
+import { FLOAT_W, FLOOR_Y, shaftFloor } from '../ui/scenery/sets';
 import type { MoonDress } from '../ui/scenery/sets';
 
 const BLOOD = '#8a1424';
@@ -57,20 +57,20 @@ function drips(xs: number[], still: boolean, top: number, ink = BLOOD): FxNode[]
 }
 
 /** A cage on its chain, a skull in it, swinging from the ceiling. */
-function cage(x: number, len: number, i: number, still: boolean, CEILING: number): FxNode {
+function cage(x: number, len: number, i: number, still: boolean, CEILING: number, metal = METAL): FxNode {
   return {
     box: [x, CEILING, 0, 0],
     clip: still ? undefined : loop(2.6, 'ease-in-out', [[0, { rot: -2.5 }], [1, { rot: 2.5 }]], { alternate: true, delay: i * 0.9 }),
     kids: [
       // the chain, link by link
-      { box: [-1, 0, 3, 3], paint: { squares: Array.from({ length: Math.floor(len / 6) }, (_, k) => [0, k * 6, METAL] as [number, number, string]) } },
+      { box: [-1, 0, 3, 3], paint: { squares: Array.from({ length: Math.floor(len / 6) }, (_, k) => [0, k * 6, metal] as [number, number, string]) } },
       { box: [-13, len, 27, 36], paint: { fill: '#0e0408' } },
       { box: [-4, len + 18, 6, 6], paint: { fill: '#d8c0b0' } },
       { box: [-4, len + 21, 3, 3], paint: { fill: '#0c0204' } },
       // the bars, as one
-      { box: [-13, len, 3, 36], paint: { squares: [0, 6, 12, 18, 24].map((k) => [k, 0, METAL] as [number, number, string]) } },
-      { box: [-13, len, 27, 3], paint: { fill: METAL } },
-      { box: [-13, len + 33, 27, 3], paint: { fill: METAL } },
+      { box: [-13, len, 3, 36], paint: { squares: [0, 6, 12, 18, 24].map((k) => [k, 0, metal] as [number, number, string]) } },
+      { box: [-13, len, 27, 3], paint: { fill: metal } },
+      { box: [-13, len + 33, 27, 3], paint: { fill: metal } },
     ],
   };
 }
@@ -114,6 +114,20 @@ function tentacle(t: { x: number; y: number; len: number; flip?: boolean }, i: n
   return { box: [t.x, t.y, 0, 0], kids: [part(0)] };
 }
 
+/** A block of dressed stone hanging in the air over the plinth it was torn from, bobbing slowly: lit on top, ragged underneath. */
+function floatBlock(f: { x: number; y: number }, i: number, still: boolean): FxNode {
+  return {
+    box: [f.x, f.y, FLOAT_W, 24],
+    clip: still ? undefined : loop(2.9, 'ease-in-out', [[0, { y: -4 }], [1, { y: 4 }]], { alternate: true, delay: i * 1.2 }),
+    kids: [
+      { box: [0, 0, FLOAT_W, 24], paint: { fill: '#986630' } },
+      { box: [0, 0, FLOAT_W, 3], paint: { fill: '#d0a060' } },
+      { box: [FLOAT_W - 6, 3, 6, 21], paint: { fill: '#7a4a24' } },
+      { box: [0, 24, 6, 3], paint: { squares: [0, 6, 12, 18, 24, 30, 36].map((k) => [k, 0, '#5a3a1a'] as [number, number, string]) } },
+    ],
+  };
+}
+
 /** The eggs of a sac, lit from inside on a slow pulse: one node over each sac's four eggs. */
 function eggGlow(e: { x: number; y: number; flip?: boolean }, i: number, still: boolean): FxNode[] {
   if (still) return [];
@@ -152,9 +166,10 @@ export function moonRoomFx(m: MoonDress, still: boolean, ladder = false): FxNode
   if (!node) {
     node = {
       box: [0, 0, 0, 0],
-      kids: [...dust(m.window, still), ...drips(m.drips, still, top, m.drip), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
+      kids: [...dust(m.window, still), ...drips(m.drips, still, top, m.drip), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top, m.metal)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
         ...(m.cocoons ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cocoon(c.x, c.len, i, still, top)),
         ...(m.eggs ?? []).flatMap((e, i) => eggGlow(e, i, still)),
+        ...(m.floats ?? []).map((f, i) => floatBlock(f, i, still)),
         ...(m.tentacles ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => tentacle(c, i, still)),
       ],
     };
