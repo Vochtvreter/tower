@@ -46,6 +46,7 @@ import {
   POINTS_PER_LEVEL,
   TIER_BONUS,
   TIER_BOSS,
+  TIER_CHEST,
   T_GATE,
   TIER_SCALE,
   TIER_SCALE_SOFT,
@@ -135,6 +136,7 @@ import {
   towerPay,
   upgradesReady,
   pieceUpgradesReady,
+  chestCommons,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClassId, ClimbRecord, Game } from './types';
@@ -791,8 +793,13 @@ describe('gear', () => {
     c.mats.glyph = TIER_BOSS - 1;
     expect(tierUp(g, 'weapon')).toBe(false);
     c.mats.glyph = TIER_BOSS + 1;
+    // And a few of what the tower's chests alone hold (chests.md, C6).
+    expect(tierProblem(g, 'weapon')).toMatch(new RegExp(`${TIER_CHEST} Sealing Wax, found in the chests`));
+    expect(tierUp(g, 'weapon')).toBe(false);
+    c.mats.wax = TIER_CHEST + 1;
     expect(tierUp(g, 'weapon')).toBe(true);
     expect(c.mats.glyph).toBe(1);
+    expect(c.mats.wax).toBe(1);
     expect(c.tiers).toEqual({ weapon: 1, offhand: 0, armor: 0 });
     expect(tierMult(c, 'weapon')).toBeCloseTo(1 + TIER_BONUS);
     expect(lineAt(c, edge, 4).stats.power!).toBeCloseTo(before.edge * (1 + TIER_BONUS), 0);
@@ -816,6 +823,7 @@ describe('gear', () => {
     expect(tierWaitsOn(c, 'weapon')).toBe('crooked');
     expect(bossWaits(c, 'crooked')).toEqual({ raised: 0, waiting: PIECES.length, pieces: PIECES.length });
     c.mats.glyph = TIER_BOSS;
+    c.mats.wax = TIER_CHEST;
     expect(tierWaitsOn(c, 'weapon')).toBeNull();
     expect(bossWaits(c, 'crooked').waiting).toBe(PIECES.length - 1);
     expect(tierUp(g, 'weapon')).toBe(true);
@@ -845,11 +853,11 @@ describe('gear', () => {
     expect(offense.filter((l) => !rankProblem(g, l.id)).length).toBe(offense.length);
     expect(upgradesReady(g)).toBe(1);
     // The drops one tier takes raise one piece: the others count only once it is paid for (R2 ux T6).
-    c.mats = { glyph: TIER_BOSS };
+    c.mats = { glyph: TIER_BOSS, wax: TIER_CHEST };
     expect(upgradesReady(g)).toBe(1);
     // ...and so do the tabs: a drop promised to one piece is not promised to another (playtest round 3).
     expect(PIECES.reduce((n, p) => n + pieceUpgradesReady(g, p), 0)).toBe(1);
-    c.mats = { glyph: TIER_BOSS * PIECES.length };
+    c.mats = { glyph: TIER_BOSS * PIECES.length, wax: TIER_CHEST * PIECES.length };
     expect(upgradesReady(g)).toBe(PIECES.length);
     c.mats = { glyph: TIER_BOSS - 1 };
     expect(upgradesReady(g)).toBe(0);
@@ -978,7 +986,7 @@ describe('drops', () => {
     for (const [m, n] of Object.entries(a.run!.result!.mats)) expect(hero(a).mats[m]).toBe((held[m] ?? 0) + n);
   });
 
-  it('finds only gold in a chest', () => {
+  it('rolls a chest on its loot table: gold, commons of its tower, and sometimes what only chests hold', () => {
     const g = atGate('knight', 5);
     const c = hero(g);
     c.level = 40;
@@ -986,12 +994,18 @@ describe('drops', () => {
     beginClimb(g);
     runUntil(g, (x) => x.run!.phase === 'loot' || x.run!.phase === 'gate');
     expect(g.run!.phase).toBe('loot');
-    const before = { gold: hero(g).gold, mats: JSON.stringify(c.mats), found: JSON.stringify(g.run!.mats) };
+    const before = { gold: hero(g).gold, mats: { ...c.mats }, found: { ...g.run!.mats } };
     runUntil(g, (x) => x.run!.phase !== 'loot', 30);
-    expect(hero(g).gold).toBeGreaterThan(before.gold);
-    expect(JSON.stringify(c.mats)).toBe(before.mats);
-    expect(JSON.stringify(g.run!.mats)).toBe(before.found);
-    expect(g.run!.log.some((l) => /^The chest holds \d+ gold\.$/.test(l.text))).toBe(true);
+    const loot = g.run!.chest!;
+    expect(loot.gold).toBeGreaterThan(0);
+    expect(hero(g).gold).toBe(before.gold + loot.gold);
+    // Everything it held went to the climber and the climb's tally, and nothing else did.
+    const commons = chestCommons('crooked');
+    expect(Object.keys(loot.mats).some((m) => commons.includes(m))).toBe(true);
+    for (const m of new Set([...Object.keys(c.mats), ...Object.keys(before.mats)])) expect((c.mats[m] ?? 0) - (before.mats[m] ?? 0), m).toBe(loot.mats[m] ?? 0);
+    for (const m of Object.keys(loot.mats)) expect((g.run!.mats[m] ?? 0) - (before.found[m] ?? 0), m).toBe(loot.mats[m]);
+    for (const m of Object.keys(loot.mats)) expect([...commons, TOWER_MATS.crooked.chest, TOWER_MATS.crooked.rare]).toContain(m);
+    expect(g.run!.log.some((l) => /^The chest holds [\d,]+ gold.* and .+\.$/.test(l.text))).toBe(true);
   });
 });
 

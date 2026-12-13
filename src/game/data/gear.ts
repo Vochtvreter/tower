@@ -53,23 +53,25 @@ export const BAND_GROWTH_MIN_SOFT = 1.25;
 
 /** What a material is for. Every tower has one material for each. */
 export type MatRole = 'offense' | 'defense' | 'swift' | 'arcane';
-/** A material's place in its tower: a common for one or two roles, the rare, or the boss's. */
-export type MatKind = MatRole | 'rare' | 'boss';
+/** A material's place in its tower: a common for one or two roles, the rare, the boss's, or the one only its chests hold. */
+export type MatKind = MatRole | 'rare' | 'boss' | 'chest';
 
 /**
  * Each tower's materials by what they buy. Commons raise the lines of their
  * role, the rare pays for each line's last rank of the band (its capstone)
- * and the boss's raise a piece to its next tier. The first
+ * and the boss's raise a piece to its next tier, with a few of the tower's
+ * chest material (`chest`: only its treasure chests hold it, `chest.ts`;
+ * the alchemist's upgrades take it too). The first
  * tower has a material for speed and another for skills (it has four
  * monsters, and it is where the roles are learned); later towers have one
  * for both.
  */
 export const TOWER_MATS: Record<string, Record<MatKind, string>> = {
-  crooked: { offense: 'iron', defense: 'hide', swift: 'gel', arcane: 'wick', rare: 'lantern', boss: 'glyph' },
-  fangs: { offense: 'fang', defense: 'granite', swift: 'sinew', arcane: 'sinew', rare: 'heartstone', boss: 'broodsilk' },
-  beacon: { offense: 'pearl', defense: 'shell', swift: 'stormgel', arcane: 'stormgel', rare: 'locket', boss: 'lens' },
-  ziggurat: { offense: 'scarab', defense: 'linen', swift: 'sunstone', arcane: 'sunstone', rare: 'sundisc', boss: 'crown' },
-  needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember' },
+  crooked: { offense: 'iron', defense: 'hide', swift: 'gel', arcane: 'wick', rare: 'lantern', boss: 'glyph', chest: 'wax' },
+  fangs: { offense: 'fang', defense: 'granite', swift: 'sinew', arcane: 'sinew', rare: 'heartstone', boss: 'broodsilk', chest: 'antivenom' },
+  beacon: { offense: 'pearl', defense: 'shell', swift: 'stormgel', arcane: 'stormgel', rare: 'locket', boss: 'lens', chest: 'whaleoil' },
+  ziggurat: { offense: 'scarab', defense: 'linen', swift: 'sunstone', arcane: 'sunstone', rare: 'sundisc', boss: 'crown', chest: 'myrrh' },
+  needle: { offense: 'glass', defense: 'stariron', swift: 'voidsilk', arcane: 'voidsilk', rare: 'fallenstar', boss: 'ember', chest: 'prism' },
 };
 
 /**
@@ -78,6 +80,7 @@ export const TOWER_MATS: Record<string, Record<MatKind, string>> = {
  */
 export const TWINS: Record<string, string> = {
   iron: 'bloodiron', hide: 'nighthide', gel: 'clotgel', wick: 'redwick', lantern: 'moonlantern', glyph: 'weepglyph',
+  wax: 'blackwax', antivenom: 'bloodserum', whaleoil: 'redoil', myrrh: 'bittermyrrh', prism: 'bloodprism',
   fang: 'thornfang', granite: 'veingranite', sinew: 'blacksinew', heartstone: 'bloodheart', broodsilk: 'eggsilk',
   pearl: 'redpearl', shell: 'barnacle', stormgel: 'tidegel', locket: 'moonlocket', lens: 'eyelens',
   scarab: 'redgold', linen: 'stainlinen', sunstone: 'eclipsestone', sundisc: 'blackdisc', crown: 'burntcrown',
@@ -93,6 +96,8 @@ export const MAT_NAME: Record<string, string> = {
   pearl: 'Pearl', shell: 'Shell', stormgel: 'Storm Gel', locket: 'Drowned Locket', lens: 'Beacon Lens',
   scarab: 'Scarab Gold', linen: 'Grave Linen', sunstone: 'Sunstone', sundisc: 'Sun Disc', crown: 'Crown Shard',
   glass: 'Black Glass', stariron: 'Star Iron', voidsilk: 'Void Silk', fallenstar: 'Fallen Star', ember: 'Corona Ember',
+  wax: 'Sealing Wax', antivenom: 'Antivenom', whaleoil: 'Whale Oil', myrrh: 'Myrrh', prism: 'Moon Prism',
+  blackwax: 'Black Wax', bloodserum: 'Blood Serum', redoil: 'Red Oil', bittermyrrh: 'Bitter Myrrh', bloodprism: 'Blood Prism',
   bloodiron: 'Blood Iron', nighthide: 'Night Hide', clotgel: 'Clot Gel', redwick: 'Red Wick', moonlantern: 'Moon Lantern', weepglyph: 'Weeping Glyph',
   thornfang: 'Thorn Fang', veingranite: 'Veined Granite', blacksinew: 'Black Sinew', bloodheart: 'Bloodheart', eggsilk: 'Egg-sac Silk',
   redpearl: 'Red Pearl', barnacle: 'Barnacle', tidegel: 'Tide Gel', moonlocket: 'Moonlit Locket', eyelens: 'Beacon Eye',
@@ -304,6 +309,12 @@ export let CAP_RARES = 1;
  * was five more kills of one fight, up to two hours of it in the Ziggurat.
  */
 export let TIER_BOSS = 1;
+/**
+ * And this many of that tower's chest material (the owner's call, 2026-12-13: chest-only materials are needed in
+ * small quantities for upgrades). Six a tower for the three pieces; a chest holds one about every other time
+ * (`CHEST_ONLY` in data/chests.ts), and a climber passes its tower's chests dozens of times before the clear.
+ */
+export let TIER_CHEST = 2;
 /** Each tier makes the piece's lines this much bigger. */
 export let TIER_BONUS = 0.1;
 /** A monster drops its common on 1 kill in this many. */
@@ -332,6 +343,7 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
+  TIER_CHEST: { family: 'gear', get: () => TIER_CHEST, set: (v) => (TIER_CHEST = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
   UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },

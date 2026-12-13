@@ -41,10 +41,10 @@ export const WARP_SPEED = 4;
 /* What the rift weighs                                                */
 /* ------------------------------------------------------------------ */
 
-/** Every material, each once, in the towers' order. */
+/** Every material the rift may crave, each once, in the towers' order: not what only chests hold, which the alchemist's upgrades take too and the gear's needs do not count. */
 export function riftMats(): string[] {
   const out: string[] = [];
-  for (const t of TOWER_ORDER) for (const m of Object.values(TOWER_MATS[t])) if (!out.includes(m)) out.push(m);
+  for (const t of TOWER_ORDER) for (const [kind, m] of Object.entries(TOWER_MATS[t])) if (kind !== 'chest' && !out.includes(m)) out.push(m);
   return out;
 }
 

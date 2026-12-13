@@ -9,7 +9,7 @@ import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
-import { bulwarkAura, chestFx, chestGold, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { bulwarkAura, chestFx, chestGold, chestLoot, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
 import { moonRoomFx } from '../render/moonRoom';
 import { dressFor } from './scenery/sets';
@@ -230,7 +230,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     }
   } else if (s.loot) {
     const gave = run.gold - s.loot.gold;
-    if (spawn && s.loot.key === sceneKey && gave > 0) s.chest.push(startFx(chestGold(MOUTH_X, MOUTH_Y, gave), now, 1));
+    if (spawn && s.loot.key === sceneKey && gave > 0) {
+      s.chest.push(startFx(chestGold(MOUTH_X, MOUTH_Y, gave), now, 1));
+      // And what else it held, each on its own line over the gold (`run.chest`, set as the loot pays).
+      if (run.chest) for (const node of chestLoot(MOUTH_X, MOUTH_Y, run.chest)) s.chest.push(startFx(node, now, 1));
+    }
     s.loot = null;
   }
   if (!spawn) return;

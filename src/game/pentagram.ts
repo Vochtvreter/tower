@@ -38,6 +38,7 @@ import type { StatId } from './types';
 import { randOf } from './random';
 import { hero, moonRisen } from './character';
 import { earn, keep } from './away';
+import { potionPowers } from './alchemy';
 
 /* ------------------------------------------------------------------ */
 /* The board and its stones                                            */
@@ -124,6 +125,8 @@ export function repairPenta(c: Character) {
   p.next = Math.max(Number.isInteger(p.next) ? p.next! : 1, ...p.stones.map((s) => s.id + 1));
   p.seed = Number.isFinite(p.seed) ? p.seed! >>> 0 : 1;
   p.rev = Number.isInteger(p.rev) ? p.rev! : 1;
+  if (Number.isFinite(p.chisels) && p.chisels! >= 1) p.chisels = Math.floor(p.chisels!);
+  else delete p.chisels;
   if (!Array.isArray(p.ground)) delete p.ground;
   const turns = p.turns as Penta['turns'] | undefined;
   if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
@@ -663,14 +666,16 @@ export function grindOf(tier: number): number {
 }
 
 /**
- * A kill in a blood tower may drop a stone of the tower's tier (a boss always does), kept at the away rate like
+ * A kill in a blood tower may drop a stone of the tower's tier (a boss always does; a chest may hold one, `kills`), kept at the away rate like
  * any drop. With the pouch full, something is ground to make room (`findStone`). Returns the stone kept, or null.
  */
-export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean): Stone | null {
+export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean, kills = 1): Stone | null {
   const p = hero(g).penta;
   const tier = stoneTierOf(run.towerId);
   if (!p || tier <= 0) return null;
-  const chance = boss ? 1 : STONE_DROP * (elite ? STONE_ELITE : 1);
+  // A Seeker's Philter makes the kills' stones come more often (chests.md, C8). A chest's stone is found here too,
+  // at the chance of `kills` ordinary kills (`CHEST_STONE_KILLS`), the philter not counted.
+  const chance = boss ? 1 : Math.min(1, STONE_DROP * (elite ? STONE_ELITE : 1) * (kills === 1 ? 1 + potionPowers(hero(g)).stones : kills));
   if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
@@ -816,6 +821,27 @@ export function recutProblem(p: Penta, id: number, shard: number): string | null
   if (shard < 0 || shard > 3) return 'A stone has four shards.';
   if (p.dust < recutCost(s)) return `Recutting a shard takes ${recutCost(s)} dust.`;
   return null;
+}
+
+export function carveProblem(p: Penta, id: number, shard: number, colour: number): string | null {
+  const s = stoneById(p, id);
+  if (!s) return 'That stone is gone.';
+  if (shard < 0 || shard > 3) return 'A stone has four shards.';
+  if (!Number.isInteger(colour) || colour < 0 || colour >= COLOURS) return 'A chisel cuts one of the five colours.';
+  if ((p.chisels ?? 0) < 1) return 'Takes a Moon Chisel, a rare find in the chests of the blood towers.';
+  if (s.shards[shard] === colour) return 'That shard is that colour already.';
+  return null;
+}
+
+/** Carve one shard with a Moon Chisel (a chest's bonus, chests.md C9): it takes the colour picked, where a recut rerolls it. */
+export function carve(p: Penta, id: number, shard: number, colour: number): boolean {
+  if (carveProblem(p, id, shard, colour)) return false;
+  const s = stoneById(p, id)!;
+  p.chisels = (p.chisels ?? 0) - 1;
+  delete p.ground;
+  s.shards = s.shards.map((c, i) => (i === shard ? colour : c));
+  changed(p);
+  return true;
 }
 
 /** Recut one shard: its colour rerolls (it may come out the same), the other three stay. */

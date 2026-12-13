@@ -41,7 +41,7 @@ function HeroHeader() {
   );
 }
 
-const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt' };
+const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt', seeker: 'potionSeeker' };
 
 /**
  * The alchemist's potions working now, each with the minutes it has left (docs/specs/alchemy.md). Its own small part
@@ -58,7 +58,7 @@ function PotionsWorking() {
         const left = a!.active[id];
         const more = a!.keep[id] ? (a!.shelf[id] ?? 0) : 0;
         return (
-          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
+          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives === 'stones' ? 'stones from kills' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
             <Sprite name={POTION_ICON[id]} size={18} />
             <b>{Math.ceil(left / 60)} min</b>
             {more > 0 && <i>+{more}</i>}

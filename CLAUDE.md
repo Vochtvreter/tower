@@ -1007,6 +1007,25 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   A pact's reroll is an offer (`Pact.offer`) the player keeps or drops.
   `scripts/calendar.cjs` reports the biggest return (the most of a set one
   absence and the session after it moved a climber): keep it small.
+- Treasure chests (`docs/specs/chests.md`): a room's chest is rolled on a
+  loot table (`CHEST_TABLE` in `data/chests.ts`, family 'chest') by its one
+  owner, `openChest` in `chest.ts`, in the loot phase on the room's own luck
+  (after its fights, so no fight moves with it): gold, a handful of one of
+  the tower's commons (as `CHEST_COMMON_KILLS` kills there drop), the
+  material only that tower's chests hold (`TOWER_MATS[tower].chest`, kind
+  `chest`: about every other chest, never more than `CHEST_ONLY_DRY` dry),
+  under the Blood Moon sometimes a stone (through `dropStone`, at
+  `CHEST_STONE_KILLS` kills' chance: never fix its tier here), and rarely a
+  bonus (`CHEST_BONUSES`, `giveBonus`). What it held is on `run.chest` and
+  pops over the gold (`chestLoot` in `render/effects.ts`). Chest materials
+  pay a piece's tier beside the boss's drop (`TIER_CHEST`, `tierChest`,
+  `tierPayable`: ask these, not the boss drop alone), the alchemist's
+  upgrades (`buyUpgrade`: bellows, stills) and the Seeker's Philter; the
+  Moon Chisel (`carve` in `pentagram.ts`) is the blood chests' bonus. Time
+  away draws bonuses from `Run.bonusChance` (`bonusesAway`); everything else
+  a chest gives is in the sampled climbs already. Keep every chest size a
+  ratio of a drop or price that exists. A new thing for chests to hold is a
+  row in the table and a line in `chestLoot` and `chestWords`.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the

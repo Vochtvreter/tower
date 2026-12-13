@@ -10,7 +10,8 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import type { AlchemyUpgrade } from '../game/sim';
+import { bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
@@ -166,6 +167,18 @@ export function alchemyResearch(mats: string[]) {
   act(() => {
     if (!game.save.classId) return;
     if (research(hero(game), mats)) noteAlchemy('research', { batches: mats.length });
+  });
+}
+
+/** Buy the next level of one of the alchemist's upgrades (bellows, a still) with what chests hold and gold. */
+export function alchemyUpgrade(what: AlchemyUpgrade) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    if (!buyUpgrade(c, what)) return;
+    noteAlchemy('upgrade', { id: what, n: upgradeLevel(c, what) });
+    play('levelup');
+    toast(what === 'bellows' ? 'Bellows: the still brews faster' : 'Another still set up');
   });
 }
 
@@ -344,6 +357,12 @@ export function pentaGraft(place: number, id: number) {
 export function pentaGraftAll() {
   onPenta('graft-all', (p) => graftStepUps(p), {}, (n) => (n === 1 ? '1 stone grafted' : `${n} stones grafted`));
   viewUpgrades((u) => (u.stone = null));
+}
+
+/** Carve a shard to a colour with a Moon Chisel (a chest's bonus). */
+export function pentaCarve(id: number, shard: number, colour: number) {
+  onPenta('carve', (p) => carve(p, id, shard, colour), { id, shard, colour }, 'Shard carved');
+  viewUpgrades((u) => delete u.carve);
 }
 
 export function pentaRecut(id: number, shard: number) {

@@ -43,6 +43,8 @@ export interface Tally {
   /** What the climbs' ordinary kills, not their bosses, were worth to the Pentagram: stones (the sum of each kill's chance) and soul power (`Run.stoneChance`, `Run.soul`). */
   stones?: number;
   soul?: number;
+  /** The sum of the chances of a bonus the climbs' chests had (`Run.bonusChance`): what time away draws its chests' bonuses from. */
+  bonus?: number;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -210,6 +212,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     }
     if (climb.stoneChance) tally.stones = (tally.stones ?? 0) + climb.stoneChance;
     if (climb.soul) tally.soul = (tally.soul ?? 0) + climb.soul;
+    if (climb.bonusChance) tally.bonus = (tally.bonus ?? 0) + climb.bonusChance;
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -233,6 +236,7 @@ export function merge(a: Tally, b: Tally): Tally {
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
     ...(a.stones || b.stones ? { stones: (a.stones ?? 0) + (b.stones ?? 0) } : {}),
     ...(a.soul || b.soul ? { soul: (a.soul ?? 0) + (b.soul ?? 0) } : {}),
+    ...(a.bonus || b.bonus ? { bonus: (a.bonus ?? 0) + (b.bonus ?? 0) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
     ...(a.odds || b.odds ? { odds: Object.fromEntries([...new Set([...Object.keys(a.odds ?? {}), ...Object.keys(b.odds ?? {})])].map((m): [string, [number, number]] => [m, [(a.odds?.[m]?.[0] ?? 0) + (b.odds?.[m]?.[0] ?? 0), (a.odds?.[m]?.[1] ?? 0) + (b.odds?.[m]?.[1] ?? 0)]])) } : {}),
   };

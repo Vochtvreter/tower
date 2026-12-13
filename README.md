@@ -184,7 +184,7 @@ you shop.
   so somewhere every tower runs short of gold, a material or a rare, and the
   rest is farmed. A tower's boss
   always drops its own, which raises a piece's tier (a later tower's boss
-  drop will do for an earlier tier). Chests hold gold.
+  drop will do for an earlier tier). Chests hold gold, a few of the tower's materials, often a material only that tower's chests hold (a piece's tier takes two, and the alchemist's bellows and stills take them), under the Blood Moon sometimes a stone, and rarely a bonus.
 - **Each climber's progress is their own.** Level, gear, materials, gold, the
   towers cleared, the hunts chosen and the place they stand all belong to one
   climber. A tower opens for the climber who cleared the one before it, and

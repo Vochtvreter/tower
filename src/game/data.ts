@@ -5,6 +5,7 @@
  */
 
 import { ALCHEMY_DIALS } from './data/alchemy';
+import { CHEST_DIALS } from './data/chests';
 import { AWAY_DIALS } from './data/away';
 import { FINAL_DIALS } from './data/final';
 import { PERK_DIALS } from './data/perks';
@@ -34,6 +35,7 @@ export * from './data/pentagram';
 export * from './data/pacts';
 export * from './data/moon';
 export * from './data/alchemy';
+export * from './data/chests';
 export { retuned, tuningChanges, type ScalarDial } from './data/dials';
 
 /**
@@ -43,4 +45,4 @@ export { retuned, tuningChanges, type ScalarDial } from './data/dials';
  * setters (`CLASS_DIALS` and the rest); modules that import a constant see a
  * changed value at once.
  */
-export const SCALAR_DIALS: Record<string, ScalarDial> = inFamilyOrder([CLASS_DIALS, SKILL_DIALS, GEAR_DIALS, ENEMY_DIALS, MOON_DIALS, RULE_DIALS, TOWER_DIALS, RIFT_DIALS, AWAY_DIALS, PERK_DIALS, FINAL_DIALS, PENTA_DIALS, PACT_DIALS, ALCHEMY_DIALS]);
+export const SCALAR_DIALS: Record<string, ScalarDial> = inFamilyOrder([CLASS_DIALS, SKILL_DIALS, GEAR_DIALS, ENEMY_DIALS, MOON_DIALS, RULE_DIALS, TOWER_DIALS, RIFT_DIALS, AWAY_DIALS, PERK_DIALS, FINAL_DIALS, PENTA_DIALS, PACT_DIALS, ALCHEMY_DIALS, CHEST_DIALS]);

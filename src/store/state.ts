@@ -35,7 +35,7 @@ export type ProgressMetric = 'floor' | 'gold' | 'xp';
 /** The pages of the Upgrades window, and the gear page's tabs. */
 export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
 export type GearTab = Piece | 'bag';
-export type BagKind = 'all' | 'common' | 'rare' | 'boss';
+export type BagKind = 'all' | 'common' | 'rare' | 'boss' | 'chest';
 export type BagSort = 'tower' | 'name' | 'held';
 /** How meditation's answer is ordered: the most gain a minute waited, the soonest had, or the biggest gain. */
 export type MeditationSort = 'value' | 'soon' | 'big';
@@ -55,6 +55,8 @@ export interface UpgradesView {
   /** The Pentagram page: the place picked on the board, and the stone picked in the pouch (null for none). */
   place: number;
   stone: number | null;
+  /** Carving with a Moon Chisel on the stone card: missing for off, -1 with no shard picked yet, else the shard (0 to 3) whose colour is being picked. */
+  carve?: number;
   /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
   pentaTab: 'stones' | 'pacts';
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
@@ -132,6 +134,8 @@ export interface AwayNotice {
   /** Stones for the Pentagram found in a blood tower, and how many of them were ground to dust (the pouch was full). */
   stones?: number;
   ground?: number;
+  /** Moon Chisels the chests' bonuses held. */
+  chisels?: number;
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;
