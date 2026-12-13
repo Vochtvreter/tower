@@ -175,7 +175,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `RiftTally`, `BotResult`, `HuntEvent`, `HuntResult`
 - **character.ts** (118 lines): The climber: who is playing, and the XP and points of a level.
   - Exports: `hero`, `charOf`, `xpEarned`, `moonRisen`, `levelCap`, `levelProblem`, `levelsReady`, `pointsOwned`, `unspentPoints`, `boonCurve`, `boonAt`, `boonOf`, `newCharacter`, `newRift`, `riftSeed`
-- **combat.ts** (1043 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
+- **combat.ts** (1049 lines): Combat: the climber's hits and the enemies', what a kill brings, poison, burns, stuns and chills, Last Stand, and the tower rules that change a fight (stacking venom, the sea's mending, echoes).
   - Exports: `unholy`, `heroDeals`, `lastRites`, `sweep`, `stepPack`, `wearOff`, `addBurn`, `seaMends`, `tickEnemy`, `stunFor`, `openWound`, `chill`, `lastStand`, `sealCloses`, `echoBlow`, `enemyHits`, `tickPact`, `tickBleed`, `tickPoison`, `echoLater`, `moveOf`, `withdrawn`, `paceOf`, `moonOnClimber`
 - **data.ts** (46 lines): The game's content and tuning numbers, one module a kind under `data/` from here so the rest of the game imports them from one place. Also gathers every module's single-number dials into `SCALAR_DIALS` for the tuning suite.
   - Exports: `SCALAR_DIALS`, `retuned`, `tuningChanges`
@@ -204,7 +204,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Exports: `rand`, `randOf`, `spread`, `pick`
 - **rift.ts** (312 lines): The rift (docs/specs/time-magic.md): it craves what the climber's gear has no more use for (materials, and gold beyond what ranks and training take), each craving fed fills its gauge and then rests a while, and a full gauge readies a warp, game time at 4x (or longer at 2x) that the player starts when they choose. 1x is free.
   - Exports: `GOLD`, `TROPHY`, `trophyOf`, `cravingName`, `SPEEDS`, `WARP_SPEED`, `riftMats`, `riftNeeds`, `huntGold`, `heldOf`, `spareOf`, `gaugeWorth`, `newCraving`, `topUpCravings`, `riftSated`, `cravingProblem`, `feedCraving`, `fillGauge`, `restRift`, `warpProblem`, `activateWarp`, `speedProblem`, `warpShare`, `spendWarp`, `rewinding`, `warpRealSeconds`, `settleSpeed`
-- **run.ts** (850 lines): A climb's state and its rooms: standing at a tower's gate and setting off, the enemies each room holds, walking and climbing from room to room, and how a climb ends. Also the run's log, effects and moves, which the room view reads.
+- **run.ts** (856 lines): A climb's state and its rooms: standing at a tower's gate and setting off, the enemies each room holds, walking and climbing from room to room, and how a climb ends. Also the run's log, effects and moves, which the room view reads.
   - Exports: `pushLog`, `pushFx`, `ACT_LIFE`, `pushAct`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `ruleOf`, `isAttempt`, `firstBossFight`, `finalOpen`, `bloodMoon`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `towerPay`, `summon`, `stepUp`, `enterTower`, `huntProblem`, `hunting`, `setHunt`, `attemptFinal`, `noteReached`, `beginClimb`, `seeClear`, `touchGate`, `idleAtGate`, `retreat`, `endClimb`, `underwayOf`, `resumeClimb`, `finishRun`, `setPhase`, `enterRoom`, `roomCleared`, `wardMore`, `pageWard`, `wardTop`, `gainXp`, `healHero`
 - **save.ts** (430 lines): Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it.
   - Exports: `SAVE_VERSION`, `OWN_SINCE`, `RIFT_SINCE`, `SPARE_SINCE`, `LONG_BANDS_SINCE`, `longBandRank`, `OLDEST_SAVE`, `newSave`, `clearedBy`, `noteCleared`, `migrateSave`, `isRetired`, `newGame`, `CLIMBS_KEPT`, `recordClimb`, `climbsOf`
@@ -274,10 +274,10 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **gear.ts** (342 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
   - Exports: `MOON_TIERS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `BAND_GROWTH_MIN_SOFT`, `TOWER_MATS`, `TWINS`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `BAND_RISE`, `ASCEND_BAND`, `BAND_SHARE`, `FIRST_RANKS`, `BAND_SIZE_SOFT`, `BAND_GROWTH_MIN`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `TWIN_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `UP_PAY_RANKS`, `CAP_RARES`, `TIER_BOSS`, `TIER_BONUS`, `DROP_COMMON`, `RARE_EVERY`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `GEAR_DIALS`
   - Types: `PieceDef`, `MatRole`, `MatKind`, `LineDef`
-- **moon.ts** (120 lines): What the Blood Moon does to its monsters beyond their numbers (docs/specs/blood-moon.md): from a floor up, a hall's monster may come in a pack of two or three that fight at once, and every monster has learned a moon move (`MOON_MOVES`).
-  - Exports: `MOON_MOVES`, `ECLIPSE`, `PACK_FROM`, `PACK_TRIO_FROM`, `PACK_PAIR`, `PACK_PAIR_LATE`, `PACK_TRIO_LATE`, `PACK_HP_PAIR`, `PACK_HP_TRIO`, `PACK_ATTENDANT`, `PACK_PAY`, `MOON_DIALS`
+- **moon.ts** (156 lines): What the Blood Moon does to its monsters beyond their numbers (docs/specs/blood-moon.md): from a floor up, a hall's monster may come in a pack of two or three that fight at once, and every monster has learned a moon move (`MOON_MOVES`).
+  - Exports: `MOON_MOVES`, `MOON_NAMES`, `GORE_DROPLET`, `monsterName`, `ECLIPSE`, `PACK_FROM`, `PACK_TRIO_FROM`, `PACK_PAIR`, `PACK_PAIR_LATE`, `PACK_TRIO_LATE`, `PACK_HP_PAIR`, `PACK_HP_TRIO`, `PACK_ATTENDANT`, `PACK_PAY`, `MOON_DIALS`
   - Types: `MoonWhen`, `MoonMove`
-- **pacts.ts** (78 lines): The demons' pacts (docs/specs/blood-moon.md, B20; the owner's design page "The Blood Moon"): the five demons that answer a burning Pentagram, one for each tier of stone, the three pacts each offers with the ranges their figures are rolled in, and what soul power is and buys.
+- **pacts.ts** (82 lines): The demons' pacts (docs/specs/blood-moon.md, B20; the owner's design page "The Blood Moon"): the five demons that answer a burning Pentagram, one for each tier of stone, the three pacts each offers with the ranges their figures are rolled in, and what soul power is and buys.
   - Exports: `DEMONS`, `PACTS`, `SOUL_PER_TIER`, `SOUL_BOSS`, `PACT_REROLL`, `PACT_BIND`, `TIDE_MAX`, `PACT_DIALS`
   - Types: `PactId`, `PactDef`, `DemonDef`
 - **pentagram.ts** (119 lines): The Pentagram's numbers (docs/specs/blood-moon.md, B16; the owner's design page "The Blood Moon"): its ten places and twenty lines, the stones of power that are set in it and what each gives, and what dust buys.
@@ -453,7 +453,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Upgrades`
 - **UpgradesAlchemy.tsx** (240 lines): The Upgrades window's Alchemist page (docs/specs/alchemy.md): experience and gold condensed into knowledge, and the five recipes, each set brewing at the still from knowledge and a first-set tower's material, onto a shelf once brewed, drunk for a while of climbing or kept up, and mastered a step at a time by brewing.
   - Exports: `AlchemyPage`
-- **UpgradesGear.tsx** (723 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
+- **UpgradesGear.tsx** (724 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
 - **UpgradesHunt.tsx** (282 lines): The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks against the tainted, the chosen perk in words with its price against the trophies held, and the hunting grounds: every tower's trophies, with a button that starts the hunt there (and one on each trophy a price is short of).
   - Exports: `HuntPage`
