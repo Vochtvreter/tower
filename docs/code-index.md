@@ -761,7 +761,7 @@ Saves at three blood towers' doors, which `golden.cjs` fingerprints beside the b
 
 ## scripts/pacing/
 
-The pacing pins (`pins.json`): each class's median hours, levels and hunt hours as the game paced on 2026-12-13, which `pacing.cjs` holds a retune against.
+The pacing pins (`pins.json`): each class's median hours, levels and hunt hours as the game paced on the evening of 2026-12-13, which `pacing.cjs` holds a retune against.
 
 
 ## scripts/meditation-art/inputs/
