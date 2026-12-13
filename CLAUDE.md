@@ -544,7 +544,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   clip them). The room's DOM motion that is left (plates and shadows
   following their figures) is in the last section of `styles.css`. The room
   itself does not shake (the owner dropped it: each jolt gave the whole room a
-  layer and had it rasterised again). Outside the room, `HeroFigure` draws a climber
+  layer and had it rasterised again). The treasure room's chest is static art in the DOM (`src/ui/chestArt.ts`, which also says
+  where it stands); what it gives pops out on the canvas (`chestFx`, `chestGold` in `effects.ts`), started by
+  `FxLayer` from the loot phase and the climb's gold, for as long as the loot lasts (`T_LOOT`) and no longer. Outside the room, `HeroFigure` draws a climber
   from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,

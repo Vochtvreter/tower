@@ -9,7 +9,7 @@ import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
-import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { bulwarkAura, chestFx, chestGold, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
 import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
@@ -27,6 +27,7 @@ import type { Scene } from '../render/scene';
 import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
+import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
 import { moonRim } from './gearArt';
 
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
@@ -105,6 +106,10 @@ interface FxState {
   marks: { key: string; at: number };
   moves: FxRun[];
   foes: FxRun[];
+  /** A chest being opened: its room and the climb's gold before it paid, so what it gave can be counted as it pays. */
+  loot: { key: string; gold: number } | null;
+  /** What the chest threw out, and its gold counted (the room's own pixels). */
+  chest: FxRun[];
   floats: Floats;
   /** When the room shown slid in. */
   scene: { key: string; at: number };
@@ -124,6 +129,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.foeKey = '';
     s.moves = [];
     s.foes = [];
+    s.loot = null;
+    s.chest = [];
     s.floats = newFloats();
     s.moonSeq = run.moonSeq ?? 0;
   }
@@ -212,6 +219,18 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.victory = sceneKey;
     fadeFloats(s.floats, now);
   }
+  // A chest opened: what it holds pops out of it, and its gold is counted over it as the loot pays (the climb's gold
+  // then against its gold before: the simulation pays it at the loot's end and says nothing more).
+  if (run.phase === 'loot') {
+    if (s.loot?.key !== sceneKey) {
+      s.loot = { key: sceneKey, gold: run.gold };
+      if (spawn) s.chest.push(startFx(chestFx(MOUTH_X, MOUTH_Y, still), now, speed));
+    }
+  } else if (s.loot) {
+    const gave = run.gold - s.loot.gold;
+    if (spawn && s.loot.key === sceneKey && gave > 0) s.chest.push(startFx(chestGold(MOUTH_X, MOUTH_Y, gave), now, 1));
+    s.loot = null;
+  }
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
@@ -265,6 +284,10 @@ function floatPlace(run: Run): FloatPlace {
   return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers, count: foesOf(run).length + (run.dying ? 1 : 0), status: run.enemy ? foeStatusWords(run, run.enemy).length : 0 };
 }
 
+/** The chest's mouth in the room, design pixels from its left and top. */
+const MOUTH_X = CHEST_BOX.left + CHEST_MOUTH[0];
+const MOUTH_Y = ROOM_H - CHEST_BOX.bottom - CHEST_BOX.size + CHEST_MOUTH[1];
+
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
 
 /** What the moon's monsters have left on the climber now (blood-moon.md, B8). */
@@ -301,6 +324,8 @@ export function FxLayer() {
     bulwarkAt: null,
     moves: [],
     foes: [],
+    loot: null,
+    chest: [],
     floats: newFloats(),
     scene: { key: '', at: 0 },
     victory: '',
@@ -323,6 +348,7 @@ export function FxLayer() {
           started.current = false;
           s.moves = [];
           s.foes = [];
+          s.chest = [];
           s.floats = newFloats();
         }
         return;
@@ -369,6 +395,7 @@ export function FxLayer() {
       s.moves = s.moves.filter((f) => playFx(g, f, now, apx));
       s.foes = s.foes.filter((f) => playFx(g, f, now, apx));
       g.setTransform(px, 0, 0, px, 0, 0);
+      s.chest = s.chest.filter((f) => playFx(g, f, now, px));
       drawFloats(g, s.floats, now, px);
     });
   }, []);
