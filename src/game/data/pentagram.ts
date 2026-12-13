@@ -86,9 +86,18 @@ export let STONE_BASE = 0.4;
 export let STONE_LINE = 0.15;
 /** The chance that a new shard is prismatic. */
 export let PRISM_CHANCE = 0.04;
-/** The chance an ordinary kill in a blood tower drops a stone; an elite's is `STONE_ELITE` times it, and a boss always drops one. */
-export let STONE_DROP = 0.05;
+/** The chance an ordinary kill in a blood tower drops a stone; an elite's is `STONE_ELITE` times it, and a boss always drops one.
+ * One in 80 (the owner's call, 2026-12-13: at one in 20 a climber found 16 to 290 stones an hour and a tier V board took two to four hours; stones are part of the grind). */
+export let STONE_DROP = 0.0125;
 export let STONE_ELITE = 4;
+/**
+ * A blood tower drops stones of every tier, most of them of its own (I in the Blood Spire to V in the Blood
+ * Needle; the owner's call, 2026-12-13: an easy tower is farmed fast for a small chance of a high stone, a hard one
+ * slowly for a good chance). Each tier above the tower's own is `STONE_TIER_UP` times as likely as the one under
+ * it, each tier below `STONE_TIER_DOWN` times as likely as the one over it.
+ */
+export let STONE_TIER_UP = 0.25;
+export let STONE_TIER_DOWN = 0.5;
 /** The share of the stones found that are large. */
 export let STONE_BIG = 0.4;
 /** How many stones the pouch holds beside those set: a stone found with it full is ground to dust on the spot. */
@@ -108,6 +117,8 @@ export const PENTA_DIALS: Record<string, ScalarDial> = {
   STONE_LINE: { family: 'moon', get: () => STONE_LINE, set: (v) => (STONE_LINE = v) },
   PRISM_CHANCE: { family: 'moon', get: () => PRISM_CHANCE, set: (v) => (PRISM_CHANCE = v) },
   STONE_DROP: { family: 'moon', get: () => STONE_DROP, set: (v) => (STONE_DROP = v) },
+  STONE_TIER_UP: { family: 'moon', get: () => STONE_TIER_UP, set: (v) => (STONE_TIER_UP = v) },
+  STONE_TIER_DOWN: { family: 'moon', get: () => STONE_TIER_DOWN, set: (v) => (STONE_TIER_DOWN = v) },
   STONE_ELITE: { family: 'moon', get: () => STONE_ELITE, set: (v) => (STONE_ELITE = v) },
   STONE_BIG: { family: 'moon', get: () => STONE_BIG, set: (v) => (STONE_BIG = v) },
   POUCH_CAP: { family: 'moon', get: () => POUCH_CAP, set: (v) => (POUCH_CAP = v) },

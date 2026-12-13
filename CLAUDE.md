@@ -973,7 +973,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  move a climb's dice. A stone's tier is rolled round its tower's own
+  (`rollStoneTier` from `stoneTierOdds`, dials `STONE_TIER_UP` and
+  `STONE_TIER_DOWN`; the owner's call: every tower drops every tier, a
+  quick tower with long odds of a high one, a slow tower with good odds):
+  anything that gives a stone (a kill, a chest, time away) rolls its tier
+  there, and `stoneTierOf` is only the tower's own tier.
+  `node scripts/stones.cjs --from win.json` measures the farm (stones an
+  hour by tower, hours to a tier V board); rerun it after changing the
+  drop chance, the odds or the blood towers' pacing. The bot uses `botPenta`, never the UI. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),
