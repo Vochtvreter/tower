@@ -57,6 +57,9 @@ export type MeditationSort = 'value' | 'soon' | 'big';
  * pages preview, the material bag's filters, and what the climber was like
  * when it opened (for "what this visit has changed").
  */
+/** The Pentagram page's tabs. */
+export type PentaTab = 'stones' | 'pacts' | 'vision';
+
 export interface UpgradesView {
   page: UpgradesPage;
   gear: GearTab;
@@ -67,8 +70,10 @@ export interface UpgradesView {
   /** The Pentagram page: the place picked on the board, and the stone picked in the pouch (null for none). */
   place: number;
   stone: number | null;
-  /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
-  pentaTab: 'stones' | 'pacts';
+  /** What the Pentagram page's side shows: the stones (the one picked and the pouch), the demons' pacts, or the vision (the board's own meditation). */
+  pentaTab: PentaTab;
+  /** How far a vision's search has come (0 to 1) while it runs; missing when none does. */
+  seeking?: number;
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
   line?: number | null;
   /** The pouch shows only the stones that fit the place picked (set by a tap on a place, cleared by its ×), and of those only the ones with a shard of each of these colours. */

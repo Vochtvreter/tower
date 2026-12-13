@@ -24,6 +24,7 @@ import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { checkTip, toast, watchTouches } from './tips';
+import { stepVision } from './upgrades';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
 
@@ -94,6 +95,7 @@ function advance() {
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
   checkTip();
+  stepVision();
   watchUsage();
   // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
   // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
