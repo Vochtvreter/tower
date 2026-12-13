@@ -8,6 +8,7 @@ import type { Clip, Pivot, Pose } from './anim';
 import { artBox, baked, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
 import type { Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
+import { moonArt } from '../ui/lantern';
 
 /**
  * A figure drawn on a canvas from loose parts, each moving about its own
@@ -279,7 +280,7 @@ function rimOffsets(ix: number, iy: number): [number, number][] {
   const key = `${x},${y}`;
   let o = rimsAt.get(key);
   if (!o) {
-    o = [[x, 0], [-x, 0], [0, y], [0, -y]];
+    o = [[-x, 0], [0, -y], [-x, -y]];
     rimsAt.set(key, o);
   }
   return o;
@@ -323,10 +324,11 @@ const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
 /** The moon-touched's outline (an elite's red stays brighter). */
 const MOON_EDGE = 'rgba(160, 22, 44, 1)';
 /**
- * Inside it, a thin rim of moonlight hugging the figure, so a red monster reads on a red wall (Blood Moon round 2,
- * owner's call O2): baked into the outline's image, so it costs no draw.
+ * Inside it, a thin rim of moonlight on the side of the figure that faces the shaft (up and to the left, where
+ * `.moonlight` falls from): the design page's "the red on its body is light, not paint". Baked into the outline's
+ * image, so it costs no draw. It ran pale all the way round while the monsters were painted red (round 2, O2).
  */
-const MOON_RIM = 'rgba(255, 214, 222, 1)';
+const MOON_RIM = 'rgba(255, 96, 112, 1)';
 /** How far the moon rim reaches past the figure's own edge, design pixels. */
 const RIM_REACH = 1;
 /** Frozen: a rim of frost round the silhouette, over any other outline. */
@@ -397,8 +399,10 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     apply(g, act, part.pivot, size, t);
     // a static glow shows when no move of the part's own animates it
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
-    if (edge) drawEdge(g, part.art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
-    else drawPart(g, part.art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
+    // a moon-touched monster's parts carry its crest of spines
+    const art = l.moon ? moonArt(part.art) : part.art;
+    if (edge) drawEdge(g, art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
+    else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
     g.restore();
   }
   g.restore();
@@ -536,7 +540,7 @@ function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   if (alpha <= 0) return;
   const m = l.size * HELD_MARGIN;
   const side = Math.ceil((l.size + 2 * m) * px);
-  const key = `held:${l.type}:${l.size}:${px.toFixed(3)}`;
+  const key = `held:${l.type}${l.moon ? ':moon' : ''}:${l.size}:${px.toFixed(3)}`;
   const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
   const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };
