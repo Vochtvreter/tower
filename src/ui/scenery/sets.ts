@@ -71,6 +71,8 @@ export interface MoonDress {
   tentacles?: { x: number; y: number; len: number; flip?: boolean }[];
   /** Blocks of stone hanging in the air, bobbing: the top left corner of each. */
   floats?: { x: number; y: number }[];
+  /** Shards circling the room in a slow ring: its middle and its half width and half height. */
+  orbit?: { cx: number; cy: number; rx: number; ry: number };
   /** The cages' metal, where it is not the Spire's iron (the Blood Ziggurat's bronze). */
   metal?: string;
   /** What drips, where it is not blood (the Blood Beacon's sea water). */
@@ -464,6 +466,7 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
       cocoons: d.moon.cocoons?.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
       eggs: d.moon.eggs?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - EGGS_W, flip: !e.flip })),
       floats: d.moon.floats?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - FLOAT_W })),
+      orbit: d.moon.orbit && { ...d.moon.orbit, cx: ROOM_WIDTH - d.moon.orbit.cx },
       tentacles: d.moon.tentacles?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x, flip: !e.flip })),
     },
     props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
@@ -505,6 +508,12 @@ const SEA = '#3a6a70';
 /** A floating block's width. */
 export const FLOAT_W = 42;
 const BRONZE = '#7a5a2a';
+/** The torn rift at x: the opening the moon shines through, and the moon mirrored in the floor under it. */
+const riftWin = (x: number): MoonDress['window'] => ({ x0: x + 30, x1: x + 102, y: 120 });
+const GLASS = (x: number): Prop => p('moonglass', x, 398, 90, 24);
+const GROW = (x: number, flip = false): Prop => p('growth', x, 296, 42, 84, { flip });
+const GROW_S = (x: number, flip = false): Prop => p('growth-small', x, 338, 30, 42, { flip });
+const RING = { cx: 420, cy: 168, rx: 330, ry: 42 };
 const FRIEZE = p('frieze', 0, 30, 840, 30, { tile: [120, 30] });
 /** A plinth at x and the block torn from it, hanging over it. */
 const torn = (x: number): Prop => p('plinth', x, 341, 54, 39);
@@ -878,6 +887,102 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       props: [p('frieze', 0, 132, 840, 30, { tile: [120, 30] }), p('zcrack-b', 160, 170, 102, 120), p('garden-dead-short', 300, 156, 30, 84), p('garden-dead-short', 520, 156, 30, 84, { flip: true }), p('eclipse', 600, 180, 78, 138)],
       lights: [{ x: 402, y: 290 }],
       moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [FCRACK(300)], cages: [{ x: 720, len: 30 }], drips: [], metal: BRONZE, top: 162 },
+    },
+  },
+
+  /** The Starless Needle torn open: the rift wide on the red night with the bleeding moon in it, red cracks through the glass, crystals grown from the floor, a ring of shards circling the room. */
+  needle: {
+    light: 'crystal',
+    sign: 'starSign',
+    hall: {
+      props: [
+        p('ncrack-a', 96, 60, 120, 138),
+        p('ncrack-b', 640, 66, 102, 120, { flip: true }),
+        p('rift-blood', 354, 42, 132, 210),
+        p('rift-red', 222, 84, 48, 132),
+        p('shard', 150, 220, 12, 21),
+        p('shard', 690, 210, 12, 21, { flip: true }),
+        GROW(124),
+        GROW_S(172),
+        GROW(674, true),
+        GROW_S(636, true),
+      ],
+      lights: [{ x: 300, y: 140 }, { x: 540, y: 140 }],
+      moon: { window: riftWin(354), ground: [GLASS(375)], cages: [], drips: [], orbit: RING },
+    },
+    more: [
+      {
+        // the rift off to one side, the ring of runes cracked through
+        props: [
+          p('ncrack-a', 420, 60, 120, 138),
+          p('sigil', 600, 100, 72, 72, { sign: 20 }),
+          p('rift-blood', 150, 42, 132, 210),
+          p('rift-red', 520, 90, 48, 132, { flip: true }),
+          p('shard', 330, 90, 12, 21),
+          p('shard', 720, 200, 12, 21, { flip: true }),
+          GROW(124),
+          GROW_S(636, true),
+          GROW(674, true),
+        ],
+        lights: [{ x: 330, y: 140 }, { x: 560, y: 140 }],
+        moon: { window: riftWin(150), ground: [GLASS(171)], cages: [], drips: [], orbit: RING },
+      },
+      {
+        // two small tears either side of the great one, the floor thick with crystal
+        props: [
+          p('rift-red', 180, 84, 48, 132),
+          p('rift-blood', 354, 42, 132, 210),
+          p('rift-red', 612, 84, 48, 132, { flip: true }),
+          p('ncrack-up', 250, 302, 90, 78),
+          p('shard', 110, 150, 12, 21),
+          p('shard', 720, 100, 12, 21, { flip: true }),
+          GROW(124),
+          GROW_S(172),
+          GROW_S(600, true),
+          GROW(674, true),
+          GROW_S(206),
+        ],
+        lights: [{ x: 290, y: 140 }, { x: 536, y: 140 }],
+        moon: { window: riftWin(354), ground: [GLASS(375)], cages: [], drips: [], orbit: RING },
+      },
+      {
+        // no great rift here: the cracks carry the red, two rings of runes between them
+        props: [
+          p('ncrack-a', 250, 60, 120, 138),
+          p('ncrack-b', 480, 66, 102, 120, { flip: true }),
+          p('sigil', 120, 100, 72, 72, { sign: 20 }),
+          p('sigil', 648, 100, 72, 72, { sign: 20 }),
+          p('rift-red', 396, 84, 48, 132),
+          p('shard', 300, 220, 12, 21),
+          p('shard', 560, 230, 12, 21, { flip: true }),
+          GROW(124),
+          GROW_S(636, true),
+          GROW(674, true),
+        ],
+        lights: [{ x: 320, y: 140 }, { x: 500, y: 140 }],
+        moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [], orbit: RING },
+      },
+    ],
+    boss: {
+      props: [
+        p('ncrack-a', 60, 60, 120, 138),
+        p('ncrack-a', 660, 60, 120, 138, { flip: true }),
+        p('ncrack-up', 560, 302, 90, 78),
+        p('rift-red', 210, 84, 48, 132),
+        p('rift-blood', 354, 42, 132, 210),
+        p('rift-red', 582, 84, 48, 132, { flip: true }),
+        GROW(124),
+        GROW_S(172),
+        GROW(674, true),
+        GROW_S(636, true),
+      ],
+      lights: [{ x: 148, y: 140 }, { x: 668, y: 140 }],
+      moon: { window: riftWin(354), ground: [GLASS(375)], cages: [], drips: [], orbit: RING },
+    },
+    corridor: {
+      props: [p('ncrack-b', 160, 170, 102, 120), p('rift-red', 560, 180, 48, 132), p('shard', 300, 200, 12, 21), GROW_S(172), GROW_S(636, true)],
+      lights: [{ x: 408, y: 190 }],
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [], orbit: { cx: 420, cy: 250, rx: 300, ry: 24 }, top: 150 },
     },
   },
 };
