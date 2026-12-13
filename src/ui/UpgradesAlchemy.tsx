@@ -6,7 +6,7 @@
  */
 
 import { useRef, useState } from 'preact/hooks';
-import { RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REWIND_DROPS, TOWERS } from '../game/data';
+import { RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
@@ -325,18 +325,12 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
 
 export function AlchemyPage() {
   const c = hero(game);
-  const moon = !!c.towers.summit?.cleared;
   return (
     <div class="alc">
       <div class="alc-side">
         <Condense c={c} />
         <Research c={c} />
         <Still c={c} />
-        {moon && (
-          <div class="upg-card fs15 soft alc-note" tabIndex={0} {...tipProps('Back in time', 'The recipes take the first towers\' materials. Travel to one of them and start a warp there: while it runs, you are in the past.')}>
-            {`A warp spent in one of the first five towers goes back in time: its monsters drop ${REWIND_DROPS} of their materials at once.`}
-          </div>
-        )}
       </div>
       <div class="alc-recipes">
         {[...knownRecipes(c), ...POTION_IDS.filter((id) => !knownRecipes(c).includes(id))].map((id) => (
