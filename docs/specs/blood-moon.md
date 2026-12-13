@@ -196,7 +196,7 @@ by the red moon, climbed by the same climber with everything it has.
   tier harder and blows taken as much softer), Gravestone (an enemy under
   2% a tier of its health falls, a boss under half that, never the final
   boss). Small stones: 2% a tier of health, armor, power or speed, or 1
-  crit a tier. Stones drop in the blood towers: 1 in 20 kills, four times that
+  crit a tier. Stones drop in the blood towers: 1 in 80 kills, four times that
   from elites, every boss; 40% are large. A stone's tier is rolled round
   the tower's own (I in VI to V in X; the owner's call, 2026-12-13): each
   tier above it a quarter as likely as the one before (`STONE_TIER_UP`),
@@ -630,4 +630,15 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   Fangs, 6 of the Beacon and 2 to 4 of the last two. Pacing with the bot
   (`blood.cjs`, seed 1), fixed tier then rolled, on the same build: Knight
   77.3 to 72.3 game hours, Spellwright 91.5 to 99.4, Demon Hunter 48.0 to
-  43.9; every tower cleared. Not changed: how often a stone drops.
+  43.9; every tower cleared. The owner then had stones made rarer, the
+  same day: an ordinary kill drops one in 80 (`STONE_DROP`, from one in
+  20; an elite still four times that, a boss always). Measured again the
+  same way: 110 to 125 stones an hour in the Blood Spire (its boss, beaten
+  sixty times an hour, gives half of them), 100 in the Fangs, 60 to 67 in
+  the Beacon, 21 to 41 in the Ziggurat and 4 in the Needle, which is 0.35
+  tier V stones an hour in the Spire, 0.9 in the Fangs, 2 in the Beacon,
+  2.5 to 4.8 in the Ziggurat and 2 in the Needle; a tier V board by the
+  bot's rule is about 75 game hours of the Spire, 28 of the Fangs, 15 of
+  the Beacon, 6 to 11 of the Ziggurat and 12 of the Needle. Pacing: Knight
+  74.2 game hours, Spellwright 73.9, Demon Hunter 55.6; every tower
+  cleared.
