@@ -338,6 +338,15 @@ export let ELITE_RARE = 5;
 export let DROP_BOTTOM = 0.4;
 export let DROP_TOP = 1.6;
 
+/**
+ * Regen (the Knight's Mending) also heals on a kill: this many seconds' worth of regen at once (the owner's call,
+ * 2026-12-13). As a trickle alone it was worth about nothing from the Ziggurat on: late climbs end struck down
+ * from four fifths of health in seconds, and a flat trickle, however big, changes none of them. At 0 a kill heals
+ * nothing. 12 is the most the pacing pins take (`npm run pacing`): at 20 the Knight's Beacon is 13% quicker and at
+ * 30, the owner's first figure, 22%, with every other tower inside its band.
+ */
+export let MEND_KILL = 12;
+
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
@@ -348,6 +357,7 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   TIER_CHEST: { family: 'gear', get: () => TIER_CHEST, set: (v) => (TIER_CHEST = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  MEND_KILL: { family: 'gear', get: () => MEND_KILL, set: (v) => (MEND_KILL = v) },
   UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },

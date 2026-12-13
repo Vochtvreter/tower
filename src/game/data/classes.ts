@@ -205,7 +205,7 @@ export const STAT_INFO: Record<BonusStat | BoonId, { name: string; hint: string;
   power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
   speed: { name: 'Speed', hint: 'How much your hits do each second: more hits at first, then heavier ones. Skills come back a little faster too.', color: '#8be05c' },
   crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from gear.', color: '#ffd166' },
-  regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from gear.', color: '#3fe0c5' },
+  regen: { name: 'Regen', hint: 'Health restored every second while climbing, and a burst of it on every kill. Comes from gear.', color: '#3fe0c5' },
   wisdom: { name: 'Wisdom', hint: 'More experience from every kill. It does not fight.', color: '#b08cff' },
   luck: { name: 'Luck', hint: 'More gold, and materials drop more often (not a boss’s). It does not fight.', color: '#ff9ad5' },
 };

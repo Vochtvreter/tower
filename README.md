@@ -114,7 +114,7 @@ you shop.
   hard as the last, and after a few of those (from the first, against the
   final boss) no shield turns it aside whole, so no fight goes on forever. Gear can also
   grant Crit (chance to deal double damage, up to 75%; crit past that makes
-  crits hit harder) and Regen (health per second). Cooldowns shorten up to
+  crits hit harder) and Regen (health per second, and a burst of it on every kill). Cooldowns shorten up to
   60%; haste past that makes skills hit harder.
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
