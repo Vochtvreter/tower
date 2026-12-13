@@ -4,7 +4,7 @@
  * floating numbers.
  */
 
-import { ENEMIES } from '../game/data';
+import { ENEMIES, T_LOOT } from '../game/data';
 import type { ActKind, ClassId } from '../game/types';
 import { clip, play } from './anim';
 import { foeLook } from './looks';
@@ -674,6 +674,47 @@ export function motes(still: boolean): FxNode {
     },
     clip: still ? undefined : clip(9, 'ease-in-out', [[0, { x: 0, y: 0, o: 0.5 }], [0.5, { o: 1 }], [1, { x: 18, y: -30, o: 0.4 }]], { loop: true, alternate: true, scaled: false }),
   }));
+}
+
+/* ================================================================== */
+/* The treasure room's chest                                            */
+/* ================================================================== */
+/** How high over the chest's mouth what it gave hangs before it is counted, design pixels. */
+const PRIZE_UP = 50;
+/** Coins thrown from the mouth: how far to the side each lands, how high it flies, and when it leaves (seconds). */
+const CHEST_COINS: [number, number, number][] = [[-44, 40, 0.02], [-22, 58, 0.08], [16, 62, 0.05], [38, 44, 0], [58, 30, 0.1]];
+
+/**
+ * What an opened chest does, in the room's own pixels with the chest's mouth at `x`, `y`: a flash in the mouth, a
+ * few coins thrown out, and the prize itself popping up to hang over the chest with a glint until it is counted
+ * (`chestGold`). At the game speed and as long as the loot itself (`T_LOOT`), which it does not lengthen. With
+ * motion reduced the prize only shows.
+ */
+export function chestFx(x: number, y: number, still: boolean): FxNode {
+  // The prize hangs until the loot pays, when its number takes its place (`chestGold`): `at` is seconds into the loot as a share of it.
+  const dur = Math.max(0.6, T_LOOT);
+  const at_ = (seconds: number) => Math.min(0.9, seconds / dur);
+  const prize = at(0, 0, [bit('chestCoin', 30)], {
+    clip: still
+      ? fx(dur, 'linear', [[0, { y: -PRIZE_UP, o: 1 }], [0.96, { y: -PRIZE_UP, o: 1 }], [1, { y: -PRIZE_UP, o: 0 }]])
+      : fx(dur, 'ease-out', [[0, { y: 0, s: 0.3, o: 0 }], [at_(0.08), { o: 1 }], [at_(0.26), { y: -PRIZE_UP - 8, s: 1.2, ease: 'ease-in-out' }], [at_(0.42), { y: -PRIZE_UP + 3, s: 0.96, ease: 'ease-in-out' }], [at_(0.57), { y: -PRIZE_UP, s: 1, o: 1 }], [0.96, { y: -PRIZE_UP, s: 1, o: 1 }], [1, { y: -PRIZE_UP - 4, s: 1, o: 0 }]]),
+  });
+  if (still) return at(x, y, [prize]);
+  const flash: FxNode = { box: [-30, -14, 60, 20], origin: [0.5, 1], paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0.85)'], [1, 'rgba(255, 201, 74, 0)']] } }, clip: fx(0.4, 'ease-out', [[0, { o: 0, sy: 0.3 }], [0.25, { o: 1, sy: 1.6 }], [1, { o: 0, sy: 2.4 }]]) };
+  const coins = CHEST_COINS.map(([dx, up, wait], i) =>
+    at(0, 0, [bit('coin', 12)], {
+      clip: fx(0.62, 'linear', [[0, { x: 0, y: 0, o: 0, s: 0.6, ease: 'ease-out' }], [0.1, { o: 1 }], [0.48, { x: dx * 0.62, y: -up, s: 1, rot: i % 2 ? 90 : -90, ease: 'ease-in' }], [0.85, { o: 1 }], [1, { x: dx, y: 8, s: 1, rot: i % 2 ? 200 : -200, o: 0 }]], wait),
+    }),
+  );
+  const glint = (gx: number, gy: number, wait: number): FxNode => at(gx, gy - PRIZE_UP, [bit('star', 10)], { clip: fx(0.36, 'ease-in-out', [[0, { o: 0, s: 0.2, rot: 0 }], [0.5, { o: 1, s: 1, rot: 45 }], [1, { o: 0, s: 0.2, rot: 90 }]], wait) });
+  return at(x, y, [flash, ...coins, prize, glint(-18, -10, 0.5), glint(17, 6, 0.72), glint(8, -16, 0.94)]);
+}
+
+/** The chest's gold, counted where the prize hung over the mouth at `x`, `y`: the number the kills' gold floats as. */
+export function chestGold(x: number, y: number, gold: number): FxNode {
+  const text = `+${gold}`;
+  // the float's coin stands 20 before its text: centre the pair on the mouth
+  return floatFx('gold', text, x - (floatWidth('gold', text) - 6) / 2 + 20, y - PRIZE_UP - 8);
 }
 
 /* ================================================================== */

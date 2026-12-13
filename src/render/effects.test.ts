@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { floatFx, foeFx, foeStatusFx, moveFx } from './effects';
+import { chestFx, chestGold, floatFx, foeFx, foeStatusFx, moveFx } from './effects';
 import type { FxNode } from './fx';
 import { lifeOf } from './fx';
 import { HERO_RIGS } from './hero';
 import { ART, FOE_PARTS } from '../ui/sprites';
-import { CLASS_IDS, ENEMIES, TOWERS, classMoves } from '../game/data';
+import { CLASS_IDS, ENEMIES, T_LOOT, TOWERS, classMoves } from '../game/data';
 import { FOE_RIGS } from './foes';
 
 /** Every class's moves that show an effect: all but the second attack form and the raising of the shield. */
@@ -81,6 +81,32 @@ describe('canvas effects', () => {
     const n = floatFx('crit', '64!', 300, 200);
     expect(n.paint && 'text' in n.paint && n.paint.text).toBe('64!');
     expect(lifeOf(n)).toBeCloseTo(1.3);
+  });
+});
+
+describe('the chest', () => {
+  it('throws out what it gave for no longer than the loot lasts, from art that exists', () => {
+    for (const still of [false, true]) {
+      const node = chestFx(676, 332, still);
+      expect(lifeOf(node)).toBeGreaterThan(0.3);
+      expect(lifeOf(node)).toBeLessThanOrEqual(T_LOOT + 1e-9);
+      for (const s of sprites(node)) expect(ART[s], s).toBeDefined();
+    }
+    // with motion reduced the prize only shows: no coins fly
+    expect(sprites(chestFx(676, 332, true))).toEqual(['chestCoin']);
+    expect(sprites(chestFx(676, 332, false)).filter((s) => s === 'coin').length).toBeGreaterThan(2);
+  });
+
+  it('counts its gold over its mouth, with the coin the kills\' gold has', () => {
+    const node = chestGold(676, 332, 51);
+    expect(node.paint && 'text' in node.paint && node.paint.text).toBe('+51');
+    expect(sprites(node)).toEqual(['coin']);
+    expect(node.box![1]).toBeLessThan(332);
+  });
+
+  it('has its art shut and open, on the map too', () => {
+    for (const name of ['bigChest', 'bigChestOpen', 'chest', 'chestOpen', 'chestCoin']) expect(ART[name], name).toBeDefined();
+    expect(ART.bigChest.layers).not.toEqual(ART.bigChestOpen.layers);
   });
 });
 

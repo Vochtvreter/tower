@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
-import { alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER } from './data';
+import { alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -324,21 +324,5 @@ describe('the step between the sets', () => {
     expect(xpToNext(LEVEL_CAP - 1)).toBe(plain(LEVEL_CAP - 1));
     expect(xpToNext(LEVEL_CAP) / plain(LEVEL_CAP)).toBeCloseTo(MOON_XP_STEP, 5);
     expect(MOON_XP_STEP).toBeGreaterThan(1);
-  });
-});
-
-describe('going back in time', () => {
-  it('rewinds a warp spent in the first set under the moon, and nowhere else', () => {
-    const g = alchemist();
-    const c = hero(g);
-    c.rift.running = 100;
-    g.save.speed = 4;
-    expect(rewinding(g.save, c, SET_ONE_ORDER[0])).toBe(false);
-    c.towers[SUMMIT.id] = { ...c.towers[SUMMIT.id], cleared: true };
-    expect(rewinding(g.save, c, SET_ONE_ORDER[0])).toBe(true);
-    expect(rewinding(g.save, c, SET_TWO_ORDER[0])).toBe(false);
-    g.save.speed = 1;
-    expect(rewinding(g.save, c, SET_ONE_ORDER[0])).toBe(false);
-    expect(REWIND_DROPS).toBeGreaterThan(1);
   });
 });

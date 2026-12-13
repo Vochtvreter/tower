@@ -610,12 +610,6 @@ export interface Game {
    * bot and tests leave it so. Earnings fall with it (`earnRate`).
    */
   away?: number;
-  /**
-   * Set by the game loop while a warp runs in a tower of the first set under the Blood Moon, with the player there
-   * (never saved; unset in forecasts, the bot, tests and time away): the warp goes back in time and kills drop
-   * `REWIND_DROPS` of their commons (`dropMaterials`).
-   */
-  rewind?: boolean;
 }
 
 export interface HeroStats {
