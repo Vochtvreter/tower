@@ -299,14 +299,18 @@ you shop.
 - **The gate.** Every climb starts and ends at the gate. Both views show it:
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing
-  before the next climb, the countdown to the next climb and Meditate), so the
+  before the next climb, the rest before the next climb as a filling line, and
+  the Farm / Move on switch), so the
   camera stays where the player put it from one climb to the next. Climbs
   loop by themselves (there is no switch for it): the gate rests four
   seconds and the next climb sets off, after every climb, and also
   when the game is opened again (the climb it closed on ends where it stood;
   when time away played climbs, the gate says what they did) or the climber
   arrives at another tower; only a climber's very first climb waits for the
-  player. A tower's first clear holds nothing up for a tab left alone
+  player. With **Move on** chosen (at the gate or on the Towers screen; Farm
+  is the default), a climber at the gate of a tower it has cleared sets off
+  in the tower that clear opened, while the player is at the game; a climber
+  left alone stays where it is. A tower's first clear holds nothing up for a tab left alone
   (the climbs farm on), but its gate's countdown waits while a player who
   was seen in the last 20 seconds has the clear in front of them; both gate
   views and the welcome-back card show it, with what it opened and a way

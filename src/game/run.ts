@@ -30,6 +30,7 @@ import {
   BEHIND_PAY,
   T_CLIMB,
   T_GATE,
+  AWAY_GRACE_MINUTES,
   T_INTRO,
   T_VICTORY,
   T_WALK,
@@ -558,6 +559,29 @@ export function seeClear(g: Game) {
 /** Start the gate's rest over (a climber rising from meditation, a first clear's card being read). */
 export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
+}
+
+/** Farm the tower the climber stands at, or move on by itself when the next one is open (`onwardTower`). */
+export function setOnward(g: Game, on: boolean) {
+  if (!g.save.classId) return;
+  if (on) hero(g).onward = true;
+  else delete hero(g).onward;
+}
+
+/**
+ * The tower a climber who moves on (`Character.onward`) sets off in from this gate, or null to climb here again:
+ * the tower that this one's clear opened, once it is open. The one rule for moving on; `step` asks it as the gate's
+ * rest runs out. Never from an attempt's gate, and never for a climber left alone longer than the away grace (the
+ * owner's rule: time away skips no part of the game, and the game closed pays the tower it stood at), so a player
+ * who comes back finds the climber where they left it and it moves on at the next gate.
+ */
+export function onwardTower(g: Game): string | null {
+  const run = g.run;
+  if (!run || run.phase !== 'gate' || isAttempt(run) || !g.save.classId) return null;
+  const c = hero(g);
+  if (!c.onward || !c.towers[run.towerId]?.cleared || (g.away ?? 0) >= AWAY_GRACE_MINUTES * 60) return null;
+  const next = TOWER_ORDER.find((id) => TOWERS[id].requires === run.towerId);
+  return next && towerOpen(g, next) ? next : null;
 }
 
 /** Whether this climber has set out before, in any tower. */

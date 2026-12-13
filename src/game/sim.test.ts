@@ -61,6 +61,7 @@ import {
   UP_PAY,
   UP_PAY_RANKS,
   VENOM_TIME,
+  AWAY_GRACE_MINUTES,
 } from './data';
 import {
   CLIMBS_KEPT,
@@ -135,6 +136,8 @@ import {
   towerPay,
   upgradesReady,
   pieceUpgradesReady,
+  onwardTower,
+  setOnward,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClassId, ClimbRecord, Game } from './types';
@@ -204,6 +207,52 @@ describe('the gate', () => {
     const runs = g.save.runCount;
     runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
     expect(g.save.runCount).toBe(runs + 1);
+  });
+});
+
+describe('moving on', () => {
+  it('sets off in the tower a clear opened, only when asked, never from time away, and the save keeps the choice', () => {
+    const next = TOWER_ORDER[1];
+    const cleared = () => {
+      const g = climbing();
+      g.run!.phase = 'victory';
+      endClimb(g);
+      hero(g).towers[CROOKED_SPIRE.id].cleared = true;
+      return g;
+    };
+    // Farming (the default): the climbs stay in the tower cleared.
+    const farm = cleared();
+    expect(onwardTower(farm)).toBeNull();
+    runUntil(farm, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(farm.run!.towerId).toBe(CROOKED_SPIRE.id);
+
+    const g = cleared();
+    setOnward(g, true);
+    expect(onwardTower(g)).toBe(next);
+    // A climber left alone past the away grace stays where it is, and moves on once the player is back.
+    g.away = AWAY_GRACE_MINUTES * 60;
+    expect(onwardTower(g)).toBeNull();
+    g.away = 1;
+    // The gate rests first, with the clear's result on it, then the climb sets off next door; the clear is answered.
+    expect(g.run!.towerId).toBe(CROOKED_SPIRE.id);
+    runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(g.run!.towerId).toBe(next);
+    expect(hero(g).towerId).toBe(next);
+    expect(hero(g).newClear).toBeUndefined();
+    // There, with nothing cleared, it climbs on in place.
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(onwardTower(g)).toBeNull();
+    const save = migrateSave(JSON.parse(JSON.stringify(g.save)))!;
+    expect(save.chars.knight.onward).toBe(true);
+    setOnward(g, false);
+    expect('onward' in hero(g)).toBe(false);
+  });
+
+  it('does not move on from a tower not cleared', () => {
+    const g = climbing();
+    setOnward(g, true);
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(onwardTower(g)).toBeNull();
   });
 });
 

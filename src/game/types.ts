@@ -88,6 +88,11 @@ export interface Character {
   firsts?: string[];
   /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
   newClear?: string;
+  /**
+   * Set when the climber moves on by itself: from the gate of a tower it has cleared, the next climb sets off in
+   * the tower that clear opened (`onwardTower` in `run.ts`). Unset, it farms the tower it stands at.
+   */
+  onward?: boolean;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
   /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */

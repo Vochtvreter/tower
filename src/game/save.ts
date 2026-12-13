@@ -182,6 +182,7 @@ function repairProgress(c: Character) {
     c.level = levelCap(c);
     if (unspentPoints(c) < 0) for (const p of POINT_IDS) c.points[p] = 0;
   }
+  if (c.onward !== true) delete c.onward;
   // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
   // Nor at a tower that is not open to it.
   const need = TOWER_ORDER.includes(c.towerId) ? TOWERS[c.towerId].requires : '';

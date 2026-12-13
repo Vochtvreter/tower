@@ -23,7 +23,7 @@ import { moveCamera, stepCamera } from './camera';
 import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
-import { checkTip, watchTouches } from './tips';
+import { checkTip, toast, watchTouches } from './tips';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
 
@@ -130,6 +130,7 @@ function advance() {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
+    const towerBefore = game.run.towerId;
     // Waiting at the gate with no countdown a step changes nothing, so there is nothing to redraw.
     if (!idleAtGate(game)) changed = true;
     // The gate's countdown is in real seconds at every speed (time to reach Meditate at 4x), so it takes
@@ -163,6 +164,13 @@ function advance() {
       }
       // A climb that set off by itself starts from here.
       if (before === 'gate') markClimbStart();
+      // A climber who moves on has set off in the next tower (`onwardTower`): say so, since nobody pressed anything.
+      if (before === 'gate' && game.run.towerId !== towerBefore) {
+        ui.confirmTravel = null;
+        toast(`Moving on to ${TOWERS[game.run.towerId].name}.`, 'good', 5000);
+        saveNow();
+        notify();
+      }
     }
   }
   if (game.save.classId && alchemyMade(hero(game)) !== made) notifySoon();

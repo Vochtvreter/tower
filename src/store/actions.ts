@@ -6,7 +6,7 @@
  */
 
 import { AWAY_GRACE_MINUTES, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, setOnward, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -273,6 +273,11 @@ export function huntArrive(towerId: string): boolean {
     setHunt(game, towerId, true);
   });
   return true;
+}
+
+/** Farm the tower the climber stands at, or move on by itself when the next tower is open: it counts from the next gate. */
+export function chooseOnward(on: boolean) {
+  act(() => setOnward(game, on));
 }
 
 export function startClimb() {

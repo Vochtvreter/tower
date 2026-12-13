@@ -8,7 +8,7 @@ import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
+import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
 import { forecastFor } from '../forecasting';
 import { css } from './css';
 import { Sprite } from './Sprite';
@@ -73,32 +73,51 @@ function ordinal(n: number): string {
 }
 
 /**
- * The start button's words, and the countdown to the next climb filling it (climbs loop by
- * themselves): redrawn every frame the countdown moves.
+ * The short rest before the next climb sets off by itself, as a line filling: nothing to press (the owner's call:
+ * climbs loop). Redrawn every frame the rest runs.
  */
-function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
-  const box = useRef<HTMLSpanElement>(null);
+function GateRest() {
+  const box = useRef<HTMLDivElement>(null);
   useFrame(box);
   const run = game.run!;
   return (
-    <>
-      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-      <span ref={box}>{label}</span>
-      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
-    </>
+    <div ref={box} class="gate-rest" role="progressbar" aria-label="The next climb sets off by itself">
+      <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />
+    </div>
   );
 }
 
 /**
- * Before a climber's first climb, the button that starts it. After that the next climb sets off by itself, and
- * this shows the short rest before it; a press skips the rest.
+ * Before a climber's first climb, and before an attempt on the final boss, the button that starts it. At every
+ * other gate the next climb sets off by itself, and the rest before it shows as a line.
  */
 export function ClimbButton({ big = false }: { big?: boolean }) {
-  const r = game.run!.result;
+  if (!idleAtGate(game)) return <GateRest />;
   return (
     <button type="button" class={`btn primary ${big ? 'big' : ''} climb-btn`} onClick={startClimb}>
-      <ClimbLabel label={!idleAtGate(game) ? 'Next climb' : r ? 'Climb again' : 'Start the climb'} counting={!idleAtGate(game)} />
+      {game.run!.result ? 'Climb again' : 'Start the climb'}
     </button>
+  );
+}
+
+/**
+ * What the climber does once the tower it stands at is cleared: farm it, or move on by itself to the tower the
+ * clear opened (`onwardTower` in the simulation is the rule). It counts from the next gate. Shown once the climber
+ * has set out, at the gate and on the Towers screen.
+ */
+export function OnwardSwitch() {
+  if (!game.save.classId || game.save.runCount === 0) return null;
+  const on = !!hero(game).onward;
+  const tip = 'Farm: the climbs stay in this tower after it is cleared. Move on: once this tower is cleared and the next one is open, the next climb sets off there by itself. Only while you are at the game: a climber left alone stays where it is.';
+  return (
+    <div class="seg onward" role="group" aria-label="When this tower is cleared" {...tipProps('When this tower is cleared', tip)}>
+      <button type="button" class={on ? '' : 'on'} aria-pressed={!on} data-track="onward-farm" onClick={() => chooseOnward(false)}>
+        Farm
+      </button>
+      <button type="button" class={on ? 'on' : ''} aria-pressed={on} data-track="onward-move" onClick={() => chooseOnward(true)}>
+        Move on
+      </button>
+    </div>
   );
 }
 

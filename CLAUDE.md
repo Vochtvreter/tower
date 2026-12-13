@@ -453,7 +453,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `openMeditation` ends a climb underway as a retreat and sits down (an
   attempt on the final boss is finished first, `meditationWaits`), and the
   rest starts afresh when the climber rises. So do not add anything that
-  holds the gate for a window or for activity. The goal is the only choice (the
+  holds the gate for a window or for activity. There is no button to start
+  the next climb either: the gate shows its rest as a line (`GateRest`) and
+  the Farm / Move on switch (`OnwardSwitch`, also on the Towers screen;
+  `c.onward`). `onwardTower` in `run.ts` is the one rule for moving on: as
+  the rest runs out at the gate of a tower the climber has cleared, the
+  climb sets off in the tower that clear opened, never from an attempt's
+  gate and never for a climber left alone past `AWAY_GRACE_MINUTES` (time
+  away skips no part of the game, and the game closed pays the tower it
+  stood at); the loop says it with a toast. The goal is the only choice (the
   owner's call): the climber is taken as they are and everything is weighed,
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
