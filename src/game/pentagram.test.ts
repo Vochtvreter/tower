@@ -6,6 +6,8 @@ import {
   burnAt,
   chooseClass,
   dropStone,
+  rollStoneTier,
+  stoneTierOdds,
   enterTower,
   beginClimb,
   fits,
@@ -237,7 +239,7 @@ describe('the Pentagram', () => {
     expect(pouchOf(p)).not.toContain(hour);
   });
 
-  it('drops stones of the tower tier in the blood towers only, and a boss always does', () => {
+  it('drops stones in the blood towers only, and a boss always does', () => {
     const g = climber(true);
     const c = hero(g);
     enterTower(g, SET_ONE_ORDER[0]);
@@ -247,14 +249,43 @@ describe('the Pentagram', () => {
     expect(enterTower(g, SET_TWO_ORDER[2])).toBe(true);
     beginClimb(g);
     const s = dropStone(g, g.run!, false, true)!;
-    expect(s.tier).toBe(3);
+    expect(s.tier).toBeGreaterThanOrEqual(1);
+    expect(s.tier).toBeLessThanOrEqual(5);
     expect(pouchOf(c.penta!)).toContain(s);
     // A full pouch grinds what is found when it is no step up anywhere (every set stone is of a higher tier).
     while (pouchOf(c.penta!).length < POUCH_CAP) c.penta!.stones.push({ ...s, id: c.penta!.next++ });
     for (const id of c.penta!.board) c.penta!.stones.find((x) => x.id === id)!.tier = 5;
     const dust = c.penta!.dust;
     expect(dropStone(g, g.run!, false, true)).toBeNull();
-    expect(c.penta!.dust).toBe(dust + grindOf(3));
+    expect([1, 2, 3, 4, 5].map(grindOf)).toContain(c.penta!.dust - dust);
+  });
+
+  it('rolls a stone tier round the tower tier: lower often, higher seldom, the same rule in every blood tower', () => {
+    expect(stoneTierOdds(SET_ONE_ORDER[0])).toEqual([]);
+    const all = SET_TWO_ORDER.map((id) => stoneTierOdds(id));
+    all.forEach((odds, t) => {
+      expect(odds.length).toBe(5);
+      expect(odds.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+      // The tower's own tier is the likeliest, and each tier further off is less likely.
+      expect(odds.indexOf(Math.max(...odds))).toBe(t);
+      for (let i = t; i < 4; i++) expect(odds[i + 1]).toBeLessThan(odds[i]);
+      for (let i = t; i > 0; i--) expect(odds[i - 1]).toBeLessThan(odds[i]);
+      // A tier above is rarer than a tier below.
+      if (t > 0 && t < 4) expect(odds[t + 1]).toBeLessThan(odds[t - 1]);
+    });
+    // Every tower can drop every tier, and a higher tower is likelier to drop a high one.
+    for (let t = 0; t < 4; t++) {
+      expect(all[t][4]).toBeGreaterThan(0);
+      expect(all[t + 1][4]).toBeGreaterThan(all[t][4]);
+      expect(all[t + 1][0]).toBeLessThan(all[t][0]);
+    }
+    // The rolls follow the odds, on the board's own luck.
+    const p = fullPenta(11);
+    const n = 4000;
+    const seen = [0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) seen[rollStoneTier(p, SET_TWO_ORDER[2]) - 1]++;
+    seen.forEach((k, i) => expect(Math.abs(k / n - all[2][i])).toBeLessThan(0.03));
+    expect(rollStoneTier(p, SET_ONE_ORDER[0])).toBe(0);
   });
 
   it('with the pouch full, grinds a junk stone, then a spare one for a step up, and keeps the better stone', () => {
@@ -284,10 +315,10 @@ describe('the Pentagram', () => {
     dust = p.dust;
     expect(findStone(p, 1)).toEqual({ stone: null, ground: true });
     expect(p.dust).toBe(dust + grindOf(1));
-    // An away in the next tower keeps its stones: every one found is ground or kept, and the tier II stones stay.
+    // An away in the next tower keeps its stones: every one found is ground or kept, and the stones over tier I stay.
     const away = stonesAway(hero(g), SET_TWO_ORDER[1], 100, 0, 0);
     expect(away.found).toBe(100);
-    expect(pouchOf(p).filter((x) => x.tier === 2).length).toBeGreaterThan(50);
+    expect(pouchOf(p).filter((x) => x.tier >= 2).length).toBeGreaterThan(50);
   });
 
   it('grinds the junk box to dust and can undo it, and dust recuts, grafts and transmutes', () => {
