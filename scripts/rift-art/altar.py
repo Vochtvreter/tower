@@ -222,6 +222,7 @@ def island(px, cx, ytop, rx):
 def stepping(px, lit):
     """Stones leading in from the dark, rising toward the altar."""
     for i, (x, y, r) in enumerate([(60, 196, 9), (92, 192, 11), (124, 188, 12), (154, 185, 13)]):
+        y += H - 200                                  # the tall scene's foot is lower
         slab(px, x, y, r, 2.5, 4, carve=False, lit=lit, seed=i * 13)
         for k in range(3):                            # their crumbling undersides
             px.put(x - 2 + k * 2, y + 8 + k % 2, ROCK[2])
@@ -231,8 +232,8 @@ def debris(px, lx, ly):
     """Chunks of stone drifting round the altar, lit on the side toward the hourglass."""
     for i in range(16):
         x = 150 + 205 * hsh(i, 31)
-        y = 30 + 150 * hsh(i, 32)
-        if abs(x - lx) < 50 and 40 < y < 175:
+        y = 30 + (H - 50) * hsh(i, 32)
+        if abs(x - lx) < 50 and ly - 110 < y < ly + 25:
             continue                                  # keep clear of the hourglass and the altar
         s = 1 + int(3 * hsh(i, 33))
         for dy in range(-s, s + 1):
@@ -246,9 +247,9 @@ def debris(px, lx, ly):
 
 def mist(px):
     """Aether mist under the altar, thicker toward the light."""
-    for y in range(150, H):
+    for y in range(H - 50, H):
         for x in range(W):
-            k = ((y - 150) / 50) ** 1.4 * (0.25 + 0.75 * (x / W) ** 1.3)
+            k = ((y - (H - 50)) / 50) ** 1.4 * (0.25 + 0.75 * (x / W) ** 1.3)
             wave = 0.5 + 0.5 * math.sin(x * 0.05 + y * 0.3 + math.sin(x * 0.013) * 3)
             v = k * (0.6 + 0.4 * wave)
             if v > 0.05:
