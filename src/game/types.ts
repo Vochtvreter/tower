@@ -509,6 +509,8 @@ export interface Run {
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
+  /** The plain hits the climb's swings have stood for (`swingOf`): what comes every nth hit counts these. Missing until the first swing; the same as `hits` under the knee. */
+  plain?: number;
   /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
   cleave?: number;
   cds: Record<string, number>;

@@ -5,7 +5,7 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, monsterName } from '../game/data';
 import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
@@ -64,7 +64,7 @@ export function resultLine(r: RunResult): string {
   }
   if (r.left) return r.outcome === 'retreated' ? `The game closed here, in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}; what it earned is kept.` : `The game closed as it ended. ${resultLine({ ...r, left: false })}`;
   if (r.outcome === 'fell') return `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`;
-  if (r.outcome === 'cleared') return `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`;
+  if (r.outcome === 'cleared') return `${monsterName(tower.boss, ENEMIES[tower.boss].name, !!tower.moon)} is defeated. Every floor is yours.`;
   return 'You walked back to the gate.';
 }
 
@@ -213,7 +213,7 @@ export function ClearNews({ small = false, id = clearShown(), panel = false, bar
   const next = opened && opened !== (game.run?.towerId ?? hero(game).towerId) ? opened : undefined;
   // Pieces still waiting on this boss's drop for their next tier (R2-B3): leaving now sends the climber on short.
   const waits = bossWaits(hero(game), id);
-  const boss = ENEMIES[TOWERS[id].boss]?.name ?? 'its boss';
+  const boss = monsterName(TOWERS[id].boss, ENEMIES[TOWERS[id].boss]?.name ?? 'its boss', !!TOWERS[id].moon);
   // Honest about how often the climbs win (round 4: Nora's "Stay · farm" ended 41 climbs at the top floor).
   const f = forecastFor(null);
   const wins = f && f.towerId === id ? f.clears / f.climbs : null;

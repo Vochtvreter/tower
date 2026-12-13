@@ -41,6 +41,8 @@ export const SAVE_VERSION = 20;
 export const OWN_SINCE = 19;
 /** The save version that brought the rift: an older save comes back at 1x with a warp ready for every climber who has played, and the player is told once. */
 export const RIFT_SINCE = 15;
+/** The version from which the Pentagram starts empty: an older save's board, given full, starts over. */
+export const EMPTY_BOARD_SINCE = 20;
 /** The version from which the rift craves only what the gear can spare, and its places rest. */
 export const SPARE_SINCE = 16;
 /** The version that gave the later towers' bands more ranks: an older save's lines keep their place in their band (`longBandRank`). */
@@ -357,6 +359,8 @@ export function migrateSave(raw: unknown): Save | null {
   for (const c of Object.values(save.chars)) {
     repairProgress(c);
     // The Pentagram: mended, and given to a climber already under the Blood Moon (a save from before it was built).
+    // A board from before boards started empty was given full: it is taken back, with its pouch, dust and pacts (the owner's call).
+    if (save.version < EMPTY_BOARD_SINCE) delete c.penta;
     repairPenta(c);
     givePenta(c, save.seed);
   }

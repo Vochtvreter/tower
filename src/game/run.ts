@@ -60,6 +60,9 @@ import {
   PACK_TRIO_FROM,
   PACK_TRIO_LATE,
   MOON_MOVES,
+  swingHead,
+  GORE_DROPLET,
+  monsterName,
 } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
@@ -257,10 +260,13 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * pay.gold;
   // The final boss pays nothing (F5): the grind is in the towers' tainted.
   const pays = as ? 0 : 1;
-  const named = elite ? `Elite ${def.name}` : def.name;
+  const moon = !!TOWERS[g.run?.towerId ?? '']?.moon;
+  // Under the Blood Moon a monster goes by its moon name (the design page's bestiary); the final boss keeps its own.
+  const own = as ? def.name : monsterName(type, def.name, moon);
+  const named = elite ? `Elite ${own.replace(/^The /, '')}` : own;
   return {
     ...(tainted ? { tainted } : {}),
-    ...(TOWERS[g.run?.towerId ?? '']?.moon ? { moon: true } : {}),
+    ...(moon ? { moon: true } : {}),
     ...(as ? { final: true, phase: 1 } : {}),
     type,
     name: tainted && !as ? `Tainted ${named.replace(/^The /, '')}` : named,
@@ -355,6 +361,7 @@ export function summon(g: Game, run: Run, type: string, share: number): Enemy | 
   const tower = TOWERS[run.towerId];
   const e = summoned(run, spawnEnemy(g, floorDepth(tower, run.floor + 1), enemySteps(tower, run.floor + 1), type, false), share);
   e.moved = 1;
+  if (e.moon && type === 'slime') e.name = GORE_DROPLET;
   (run.pack ??= []).push(e);
   run.roomTotal++;
   return e;
@@ -781,6 +788,7 @@ export function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = statsAt(g);
+  run.swing = swingHead(stats.speed);
   // Mirror Page puts up a ward as the room begins.
   const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));

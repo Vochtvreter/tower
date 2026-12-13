@@ -1516,6 +1516,45 @@ export const MONSTER_PARTS: Record<string, string[]> = Object.fromEntries(
   Object.entries(ALL_MONSTERS).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
 );
 
+/** What a moon-touched monster's part is called: its own name and this (`moonArt`). */
+const MOON_ART = '~moon';
+const SPINE = '#2a0a14';
+const SPINE_TIP = '#ff3446';
+
+/**
+ * The parts of a figure with the Blood Moon's crest of spines (the design page's `moonTouched`): along the middle
+ * three fifths of its top edge, every third column grows a dark spine one to three cells tall with a red tip, on
+ * whichever part is the figure's top there, so a head that bobs carries its own.
+ */
+function moonCrest(n: number, parts: Grid[]): Grid[] {
+  const out = parts.map((g) => g.map((row) => [...row]));
+  const top: number[] = [];
+  const owner: number[] = [];
+  for (let x = 0; x < n; x++) {
+    let y = 0;
+    while (y < n && !parts.some((g) => g[y][x] !== null)) y++;
+    top.push(y < n ? y : -1);
+    owner.push(y < n ? parts.reduce((last, g, i) => (g[y][x] !== null ? i : last), -1) : -1);
+  }
+  const xs = top.map((t, x) => (t >= 0 ? x : -1)).filter((x) => x >= 0);
+  if (!xs.length) return out;
+  const lo = xs[0];
+  const hi = xs[xs.length - 1];
+  const span = hi - lo;
+  for (let x = lo + Math.ceil(span * 0.2); x <= hi - Math.ceil(span * 0.2); x++) {
+    const t = top[x];
+    if (t < 2 || (x - lo) % 3 !== 1) continue;
+    const len = 1 + ((x * 7) % 3 === 0 ? 1 : 0) + (Math.abs(x - (lo + hi) / 2) < span * 0.2 ? 1 : 0);
+    for (let i = 1; i <= len && t - i >= 0; i++) out[owner[x]][t - i][x] = i === len ? SPINE_TIP : SPINE;
+  }
+  return out;
+}
+
+/** The art a part is drawn from when its monster is moon-touched: with its spines, or its own where it has none. */
+export function moonArt(name: string): string {
+  return LANTERN[`${name}${MOON_ART}`] ? `${name}${MOON_ART}` : name;
+}
+
 function build(): Record<string, LanternArt> {
   const art: Record<string, LanternArt> = {};
   const climber = (name: string, parts: string[]) => {
@@ -1534,6 +1573,10 @@ function build(): Record<string, LanternArt> {
     const grids = monsterGrids(fig);
     const all = fig.parts.map(([name]) => grids[name]);
     fig.parts.forEach(([name], i) => (art[`${type}${name}`] = toArt(fig.size, all[i])));
+    // Under the Blood Moon the figure grows a crest of spines (the design page's bestiary): each part as it is, with
+    // the spines that stand on it.
+    const crest = moonCrest(fig.size, all);
+    fig.parts.forEach(([name], i) => (art[`${type}${name}${MOON_ART}`] = toArt(fig.size, crest[i])));
     art[type] = toArt(fig.size, ...all);
     // a boss does not fit a 32px slot: show its head and shoulders there
     if (fig.size > 32) art[`${type}Icon`] = crop(32, (fig.size - 32) / 2, fig.iconTop ?? 0, all);

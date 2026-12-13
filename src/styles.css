@@ -1237,6 +1237,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonrise { cursor: pointer; }
 .moonrise .face-name { top: 30%; }
 .moonrise .face-name p { margin: 0; max-width: 60%; text-align: center; font-size: 22px; line-height: 1.3; color: #e8e4ff; }
+.moonrise .face-name { top: 18%; }
+.moon-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 20px; line-height: 1.25; color: #e8e4ff; text-align: left; }
+.moon-list li { display: flex; gap: 10px; align-items: baseline; }
+.moon-list li::before { content: ''; flex: none; width: 8px; height: 8px; background: #e8283c; box-shadow: 2px 2px 0 #000; transform: translateY(-2px); }
 .face-skip { position: absolute; right: 22px; bottom: 14px; }
 /* The act's ending (MoonWane.tsx): the words on the left, clear of the moon and the climber under it. */
 .ending .face-name { top: 16%; left: 5%; right: auto; width: 48%; align-items: flex-start; }
@@ -1728,6 +1732,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonlight::before { content: ''; position: absolute; left: 150px; top: 0; width: 520px; height: 100%; clip-path: polygon(18% 0, 40% 0, 100% 86%, 30% 86%); background: linear-gradient(180deg, rgba(255, 92, 110, .2), rgba(255, 70, 90, .11) 70%, rgba(255, 70, 90, 0) 86%); }
 .moonlight::after { content: ''; position: absolute; left: 190px; right: 130px; bottom: 30px; height: 64px; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(255, 96, 112, .3), rgba(255, 70, 90, .14) 55%, transparent 72%); }
 .moonlit .scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 30%, rgba(194, 42, 58, .12), rgba(42, 10, 20, .22) 85%); }
+/* A blood tower rebuilt with pieces of its own (MOON_SETS) keeps its stone, floor and lights: no wash over the room,
+   and the moonlight is a still shaft from its own window to a pool on the floor (Scenery.tsx, MoonShaft). */
+.moonlit.rebuilt .scene::after { content: none; }
+.moonshaft { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 40, 56, .2), rgba(255, 40, 56, .07) 86%); }
+.moonpool { position: absolute; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(255, 52, 70, .2), rgba(255, 52, 70, .08) 55%, transparent 72%); }
 /* Health bars keep a pale rim beyond their dark one, so they stand off the red wall (Blood Moon round 1, Ada). */
 .moonlit .plate .bar.hp { box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px rgba(255, 226, 214, .38); }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
@@ -2325,6 +2334,11 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
 /* The act's ending: the words fill the column over the scene, which keeps the moon and the climber below them. */
 .portrait .ending .face-name { top: 6%; left: 6%; right: 6%; width: auto; gap: 8px; }
+.portrait .moonrise .face-name { top: 8%; left: 5%; right: 5%; gap: 8px; }
+.portrait .moonrise .face-name h1 { font-size: 34px; text-align: center; }
+.portrait .moonrise .face-name p { max-width: none; font-size: 18px; }
+.portrait .moonrise .moon-list { font-size: 17px; }
+.portrait .moonrise .face-name .btn { min-height: 54px; min-width: 200px; }
 .portrait .ending .face-name h1 { font-size: 34px; }
 .portrait .ending .face-name p { font-size: 18px; }
 .portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }

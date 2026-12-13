@@ -5,7 +5,7 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME } from './data';
+import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME, swingHead, swingOf } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -44,7 +44,7 @@ function stepFight(g: Game, run: Run, dt: number) {
       run.enemyAttackSeq = 0;
       run.enemyHurtSeq = 0;
       run.roomIndex++;
-      run.swing = 0;
+      run.swing = swingHead(statsAt(g).speed);
       if (!run.enemy) roomCleared(g, run, true);
     }
     return;
@@ -67,24 +67,32 @@ function stepFight(g: Game, run: Run, dt: number) {
   // Under the moon: Web slows the climber's swings and Coil holds them, and the Red Beam burns.
   const pace = moonOnClimber(g, run, stats, dt);
   if (run.phase !== 'fight') return;
-  // Requiem quickens the climber for a while after a kill.
-  if (!held) run.swing += dt * stats.speed * pace * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1);
+  // Requiem quickens the climber for a while after a kill. Speed past the knee makes each swing heavier, not sooner (`swingOf`).
+  const { rate, heft } = swingOf(stats.speed * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1));
+  if (!held) run.swing += dt * rate * pace;
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
+    // A swing stands for `heft` plain hits, and what comes every so many hits comes as often as it did: `count(nth)`
+    // is how many of the hits this swing stands for were the nth (0 or 1 for a plain swing, as before).
+    const before = run.plain ?? run.hits - 1;
+    run.plain = before + heft;
+    const count = (nth: number) => Math.floor(run.plain! / nth + 1e-9) - Math.floor(before / nth + 1e-9);
     let mult = 1;
     let label: string | null = null;
+    let special = 0;
     // Cleave comes every so many hits.
     if (uses(c, 'cleave')) {
-      run.cleave = (run.cleave ?? 0) + 1;
-      if (run.cleave >= cleaveEvery() - 1e-9) {
-        run.cleave -= cleaveEvery();
+      run.cleave = (run.cleave ?? 0) + heft;
+      special = Math.min(heft, Math.floor(run.cleave / cleaveEvery() + 1e-9));
+      if (special > 0) {
+        run.cleave -= special * cleaveEvery();
         mult = ranked(stats.ranks, 'cleave');
         label = 'Cleave';
       }
     }
     // Hallowed Bolt: every so many shots is blessed, and bites deeper on the moon-touched and the tainted.
-    if (!label && uses(c, 'hallowed') && run.hits % SKILLS.hallowed.nth! === 0) {
+    if (!label && uses(c, 'hallowed') && (special = Math.min(heft, count(SKILLS.hallowed.nth!))) > 0) {
       const e = run.enemy;
       // Last Rites: a blessed bolt finishes an enemy near its end (a boss takes it harder instead).
       if (uses(c, 'lastrites') && !e.boss && !e.final && e.hp < e.maxHp * n.ritesBelow) {
@@ -99,18 +107,23 @@ function stepFight(g: Game, run: Run, dt: number) {
     }
     // Rend: the wide swing is a cut that leaves the wound open.
     const rends = !!label && uses(c, 'rend');
-    const struck = run.enemy;
+    const struck: Enemy | null = run.enemy;
     const blessed = label === 'Hallowed Bolt';
     pushAct(run, rends ? 'rend' : blessed ? 'hallowed' : label ? 'cleave' : 'attack');
-    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front); a Hallowed Bolt pierces it.
-    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach));
-    heroDeals(g, run, stats, mult, label);
+    // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front); a Hallowed Bolt pierces
+    // it: as many of them as the swing stands for.
+    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach), Infinity, special);
+    // The plain hits the swing stands for land as plain hits and the wide or blessed ones as theirs, each weighed by
+    // armor at its own size (one blended blow got through armor worse than the hits it stood for).
+    if (label && heft - special > 1e-9) heroDeals(g, run, stats, 1, null, false, heft - special);
+    if (run.enemy === struck && run.phase === 'fight') heroDeals(g, run, stats, mult, label, false, label ? special : heft);
     if (rends) openWound(run, struck, n.rendTime);
-    if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
+    const storms = uses(c, 'storm') ? count(SKILLS.storm.nth!) : 0;
+    if (run.enemy && storms > 0) {
       pushAct(run, 'storm');
       // Storm Canto chains once, to the nearest of the pack behind.
-      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1);
-      heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto');
+      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1, storms);
+      heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto', false, storms);
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;

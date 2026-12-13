@@ -35,7 +35,7 @@ export const MOON_MOVES: Record<EnemyType, MoonMove> = {
   bat: { name: 'Drink', when: 'always', text: 'Its bite heals it by as much of its health as it took of yours. Armor starves it.', n: { drink: 1 } },
   bones: { name: 'Reknit', when: 'death', text: 'The first time it falls it pulls itself together at 30% health, unless a crit or a skill landed the blow.', n: { share: 0.3 } },
   wraith: { name: 'Hex Flame', when: 'blow', text: 'Every third blow marks you: the next hit from anyone in the room lands 50% harder. A ward eats the mark.', n: { every: 3, hex: 0.5 } },
-  warden: { name: 'Toll for the Pack', when: 'hurt', text: 'At half health it tolls, and a Belfry Bat flies in to join the fight.', n: { below: 0.5, share: 0.5 } },
+  warden: { name: 'Toll for the Pack', when: 'hurt', text: 'At half health it tolls, and a Vesper Bat flies in to join the fight.', n: { below: 0.5, share: 0.5 } },
 
   spider: { name: 'Web', when: 'blow', text: 'Every third bite webs you: you swing 20% slower for 2 seconds. Its venom still stacks.', n: { every: 3, slow: 0.2, time: 2 } },
   serpent: { name: 'Coil', when: 'blow', text: 'Every third strike wraps you for a moment: no swings, though skills still fire.', n: { every: 3, time: 0.6 } },
@@ -63,7 +63,7 @@ export const MOON_MOVES: Record<EnemyType, MoonMove> = {
 
   glass: { name: 'Mirror', when: 'always', text: 'A crit on it throws a shard back at you for a third of its blow, once between its own blows.', n: { shard: 0.33 } },
   eye: { name: 'Stare', when: 'charge', text: 'Every third turn it charges a gaze for 3 seconds, which lands for three times its power unless it is stunned or killed first.', n: { every: 3, charge: 3, hit: 3 } },
-  herald: { name: 'Call', when: 'always', text: 'Alone, it calls a Glass Shard to its side, once a room.', n: { share: 0.5 } },
+  herald: { name: 'Call', when: 'always', text: 'Alone, it calls a Bloodglass Shard to its side, once a room.', n: { share: 0.5 } },
   eclipse: {
     name: 'Moonfall',
     when: 'charge',
@@ -72,7 +72,7 @@ export const MOON_MOVES: Record<EnemyType, MoonMove> = {
       const n = this.n;
       const pct = (x: number) => `${+(x * 100).toFixed(1)}%`;
       const nth = (k: number) => (k === 2 ? 'other' : k === 3 ? 'third' : `${k}th`);
-      return `The act's last fight, in three phases. Every ${nth(n.every)} turn it calls the red moon down for ${n.charge} seconds, and it falls for ${pct(n.fall)} of your health: only a ward softens it, and a stun breaks the call. At ${pct(n.below)} health it withdraws behind ${n.shards} Glass Shards, out of reach of all but what reaches past the one in front, and mends ${pct(n.mend)} of its health a second until they fall. At ${pct(n.last)} the moon drops at once for ${pct(n.drop)}, and the calls come every ${nth(n.lastEvery)} turn.`;
+      return `The act's last fight, in three phases. Every ${nth(n.every)} turn it calls the red moon down for ${n.charge} seconds, and it falls for ${pct(n.fall)} of your health: only a ward softens it, and a stun breaks the call. At ${pct(n.below)} health it withdraws behind ${n.shards} Bloodglass Shards, out of reach of all but what reaches past the one in front, and mends ${pct(n.mend)} of its health a second until they fall. At ${pct(n.last)} the moon drops at once for ${pct(n.drop)}, and the calls come every ${nth(n.lastEvery)} turn.`;
     },
     // `hp` is its health over the pale Eclipse's, `enrage` its own clock (seconds, the towers' is `ENRAGE_AFTER`), which
     // stops while it stands behind its shards; `share` each shard's health as a Glass Shard's. Measured from the doors of
@@ -81,6 +81,42 @@ export const MOON_MOVES: Record<EnemyType, MoonMove> = {
     n: { every: 3, charge: 2.5, fall: 0.25, below: 0.67, shards: 3, share: 0.6, mend: 0.005, last: 0.34, drop: 0.4, lastEvery: 2, hp: 1.287, enrage: 80 },
   },
 };
+
+/**
+ * What each monster is called under the Blood Moon (the design page's bestiary): the pale tower's monster, changed.
+ * Keyed by its type, so a monster without a moon name does not compile.
+ */
+export const MOON_NAMES: Record<EnemyType, string> = {
+  slime: 'Gore Slime',
+  bat: 'Vesper Bat',
+  bones: 'Crimson Guard',
+  wraith: 'Bloodlamp Wraith',
+  warden: 'The Red Bell',
+  spider: 'Widow Spider',
+  serpent: 'Moonscale Serpent',
+  gargoyle: 'Bloodstone Gargoyle',
+  matriarch: 'The Widow Queen',
+  crab: 'Blood Crab',
+  jelly: 'Red Tide Jelly',
+  drowned: 'Drowned Reaver',
+  keeper: 'The Red Lamp Keeper',
+  scarab: 'Carnelian Scarab',
+  mummy: 'Bound Horror',
+  priest: 'Moon Priest',
+  king: 'The Blood King',
+  glass: 'Bloodglass Shard',
+  eye: 'Blood Eye',
+  herald: 'Red Herald',
+  eclipse: 'The Crimson Eclipse',
+};
+
+/** The Gore Slime's droplet (Split) has a name of its own. */
+export const GORE_DROPLET = 'Gore Droplet';
+
+/** A monster's name: its own, or under the Blood Moon its moon name (`MOON_NAMES`). */
+export function monsterName(type: string, own: string, moon: boolean): string {
+  return (moon && (MOON_NAMES as Partial<Record<string, string>>)[type]) || own;
+}
 
 /** The names of the Eclipse's phases after the first (blood-moon.md, B21), as the room and the feed show them, and as its moves are drawn (`Run.moonBy.move`). */
 export const ECLIPSE = { shards: 'Shards of the Needle', totality: 'Totality' } as const;
