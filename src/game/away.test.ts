@@ -214,7 +214,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
       if (n > 0) expect(hero(g).towers[SET_ONE_ORDER[0]].cleared).toBe(true);
     }
     expect(drops).toBeGreaterThan(0);
-  });
+    // Sixteen absences played: two seconds alone, over the usual five on a busy test runner (it stopped a deploy).
+  }, 30_000);
 
   it('brings a hunt’s trophies home, as a hunt left open would, and none when not hunting', () => {
     const hunter = (hunt: boolean) => {
