@@ -1,15 +1,15 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
+import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
+import { climbing, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { act, attemptBoss, game, go, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
-import { LeaveAsk } from './gate';
+import { LeaveAsk, OnwardSwitch } from './gate';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import type { JSX } from 'preact';
@@ -158,10 +158,13 @@ function back() {
  * Needle is cleared. Its phases with the keystones held, the best attempt,
  * the forecast of an attempt and the button that starts one.
  */
-export function FinalCard({ inPanel = false }: { inPanel?: boolean } = {}) {
+export function FinalCard({ inPanel = false, summit = SUMMIT.id }: { inPanel?: boolean; summit?: string } = {}) {
   const c = hero(game);
-  const progress = hero(game).towers[SUMMIT.id];
-  const f = forecastFor(null, undefined, SUMMIT.id);
+  const progress = hero(game).towers[summit];
+  const f = forecastFor(null, undefined, summit);
+  const boss = finalOf(summit)?.boss ?? FINAL_BOSS;
+  // The Blood Moon's: the same fight, come back whole (blood-final.md).
+  const blood = summit === BLOOD_SUMMIT.id;
   // An attempt's depth is the summit's one room plus the share of the boss's health taken.
   const usual = f ? Math.min(1, Math.max(0, f.depth - 1)) : null;
   const out = climbing(game.run);
@@ -170,12 +173,21 @@ export function FinalCard({ inPanel = false }: { inPanel?: boolean } = {}) {
   return (
     <div class={`final-card ${progress?.cleared ? 'won' : ''} ${inPanel ? 'in-panel' : ''}`}>
       <div class="row-between">
-        <span class="pix16b" tabIndex={0} {...tipProps(FINAL_BOSS.name, "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.")}>
-          {FINAL_BOSS.name}
+        <span
+          class="pix16b"
+          tabIndex={0}
+          {...tipProps(
+            boss.name,
+            blood
+              ? "Its power went up into the moon, and the moon has brought it back down whole, onto the Blood Needle's summit. The same five phases, far stronger. Nothing locks the fight: it is won with power, and a burning Pentagram with its pact is most of what is left to gain. An attempt is free and pays nothing."
+              : "The seal is broken at every point, and it has risen to the Needle's summit. One fight, five phases, each a tower's power turned on you. An attempt is free and pays nothing.",
+          )}
+        >
+          {boss.name}
         </span>
         {progress?.cleared ? (
-          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', 'It has fallen, and its power has stained the moon red. It can be fought again, and the rift takes whatever you can spare.')}>
-            Beaten · the Blood Moon has begun
+          <span class="fs14 blood-word" tabIndex={0} {...tipProps('The Blood Moon', blood ? 'It has fallen, and nothing of it rose. It can be fought again.' : 'It has fallen, and its power has stained the moon red. It can be fought again, and the rift takes whatever you can spare.')}>
+            {blood ? 'Beaten · the Blood Moon wanes' : 'Beaten · the Blood Moon has begun'}
           </span>
         ) : (
           <span class="soft fs14">{best}</span>
@@ -211,7 +223,7 @@ export function FinalCard({ inPanel = false }: { inPanel?: boolean } = {}) {
         </span>
         {/* In the panel during an attempt there is nothing to start. */}
         {!inPanel && (
-          <button type="button" class="btn primary small" data-track="attempt-final" onClick={attemptBoss} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+          <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
             {progress?.attempts ? 'Attempt again' : 'Attempt'}
           </button>
         )}
@@ -228,7 +240,7 @@ function behindTip(id: string) {
   return tipProps('Left behind', `You have cleared it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
 }
 
-/** Once the climber has cleared the Blood Needle: the act's end, and its ending to play again (blood-moon.md, B22). */
+/** Once the climber has beaten the Blood Moon's final boss: the act's end, and its ending to play again (blood-moon.md, B22). */
 function EndingCard() {
   return (
     <div class="final-card won ending-card">
@@ -279,6 +291,8 @@ export function TowerSelect() {
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
           </div>
+          {/* Farm the tower the climber stands at, or progress by itself: reachable here at any time (the gate's rest is short). */}
+          <OnwardSwitch />
 
           {/* Once the final boss has fallen, the five towers again under the Blood Moon, and a switch between the sets. */}
           {open > 1 && (
@@ -290,8 +304,10 @@ export function TowerSelect() {
               ))}
             </div>
           )}
-          {finalOpen(game) && shown.includes(SUMMIT.requires!) && <FinalCard />}
-          {shown === SET_TWO_ORDER && c.towers[SET_TWO_ORDER.at(-1)!]?.cleared && <EndingCard />}
+          {SUMMITS.filter((s) => towerOpen(game, s.id) && shown.includes(s.requires!)).map((s) => (
+            <FinalCard key={s.id} summit={s.id} />
+          ))}
+          {shown === SET_TWO_ORDER && c.towers[BLOOD_SUMMIT.id]?.cleared && <EndingCard />}
 
           <div class="t-row">
             {shown.map((id) => {

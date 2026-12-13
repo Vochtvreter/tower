@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -29,15 +29,17 @@ import { repairAlchemy } from './alchemy';
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
  * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
- * 21: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
+ * 20: the Pentagram starts empty (`EMPTY_BOARD_SINCE`).
+ * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
+ * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 /**
  * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
  * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
  * could be raised before waits on a chest now.
  */
-export const CHEST_SINCE = 21;
+export const CHEST_SINCE = 22;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -88,7 +90,6 @@ export function newSave(seed = 12345): Save {
     runCount: 0,
     speed: 1,
     seed: seed >>> 0,
-    autoClimb: true,
     climbs: [],
   };
   for (const id of CLASS_IDS) {
@@ -174,7 +175,7 @@ function repairTowers(raw: unknown): Record<string, TowerProgress> {
   for (const id of STAGES) {
     const t = towers[id];
     out[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? { ...t.lastDeath } : null } : { best: 0, cleared: false, lastDeath: null };
-    if (id === SUMMIT.id && isObject(t) && count(t.attempts, 0) > 0) {
+    if (isSummit(id) && isObject(t) && count(t.attempts, 0) > 0) {
       const share = typeof t.share === 'number' && Number.isFinite(t.share) ? Math.min(1, Math.max(0, t.share)) : 0;
       Object.assign(out[id], { attempts: count(t.attempts, 0), share, phase: Math.min(FINAL_PHASES.length, count(t.phase, 1)) });
     }
@@ -191,6 +192,7 @@ function repairProgress(c: Character) {
     c.level = levelCap(c);
     if (unspentPoints(c) < 0) for (const p of POINT_IDS) c.points[p] = 0;
   }
+  if (c.onward !== true) delete c.onward;
   // Nobody stands at the summit: an attempt starts from a tower and ends back at it.
   // Nor at a tower that is not open to it.
   const need = TOWER_ORDER.includes(c.towerId) ? TOWERS[c.towerId].requires : '';
@@ -360,7 +362,8 @@ export function migrateSave(raw: unknown): Save | null {
     // Never fewer trainings than the points that are spent.
     c.trained = Math.max(c.trained, skillPointsSpent(c));
   }
-  if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
+  // Climbs loop by themselves since version 21: the switch for it is gone from the save.
+  delete (save as { autoClimb?: boolean }).autoClimb;
   const underway = repairUnderway(save.underway);
   if (underway) save.underway = underway;
   else delete save.underway;

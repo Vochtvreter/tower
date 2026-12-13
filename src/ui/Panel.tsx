@@ -3,8 +3,10 @@
  * chart (Progress.tsx).
  */
 
+import { shownAmount, shownPart, shownTotal } from '../game/sim';
+import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
 import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -114,16 +116,18 @@ function HeroId() {
 /** The climber's stats, each with what it does in numbers. */
 function StatChips() {
   const stats = heroStatsNow();
-  const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
+  // Health, power and armor are shown on the climber's scale (`shown.ts`); regen is health a second, so on health's.
+  const by = lens();
+  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power), speed: stats.speed, crit: stats.crit, regen: shownPart('regen', stats.regen, by) };
   const detail: Record<BonusStat, string> = {
-    health: `${fmt(stats.maxHp)} health. ${STAT_INFO.health.hint}`,
+    health: `${fmt(values.health)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats.armor),
-    power: `Each hit deals about ${fmt(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    power: `Each hit deals about ${fmt(shownAmount(stats.power * swingOf(stats.speed).heft, by.dmg))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: stats.critOver > 0
       ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
       : `${statText('crit', stats.crit)} of hits deal double damage, up to ${MAX_CRIT}%. Crit past that makes crits hit harder. Raise it with your gear.`,
-    regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
+    regen: `Restores ${values.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
   // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).
   const scales = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule === 'weighing' ? weighedStats(hero(game).points) : null;
@@ -157,13 +161,16 @@ function chipText(stat: BonusStat, value: number): string {
 function armorText(armor: number): string {
   const at = (size: number) => `${Math.round(blockShare(armor, size) * 100)}%`;
   const usual = hitHere(game);
-  return `${armor} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
+  return `${statText('armor', shownTotal('armor', armor))} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
 }
 
 function speedText(stats: HeroStats): string {
   const faster = Math.round((stats.tempo - 1) * 100);
   const skills = faster > 0 ? `skills come back ${faster}% faster than at your class's base speed` : faster < 0 ? `skills come back ${-faster}% slower than at your class's base speed` : "skills come back at your class's usual pace";
-  return `${stats.speed.toFixed(2)} hits per second; ${skills}.`;
+  // Past the knee, speed makes each swing heavier rather than sooner (`swingOf`): say both.
+  const { rate, heft } = swingOf(stats.speed);
+  const hits = heft > 1.005 ? `${rate.toFixed(2)} hits per second, each ${heft.toFixed(heft < 10 ? 1 : 0)} times as heavy (${stats.speed.toFixed(2)} hits' worth a second)` : `${stats.speed.toFixed(2)} hits per second`;
+  return `${hits}; ${skills}.`;
 }
 
 export function Panel() {

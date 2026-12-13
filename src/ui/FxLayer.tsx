@@ -17,6 +17,7 @@ import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
 import type { FloatPlace, Floats } from './floats';
+import { lens } from './lens';
 import type { FxNode, FxRun } from '../render/fx';
 import { drawHero, HERO_RIGS, heroPlace, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
@@ -282,7 +283,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     fadeFloats(s.floats, now, 'loot');
   }
   s.packUids = new Set((run.pack ?? []).map((m) => m.uid!).filter((u) => u !== undefined));
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying, steppedUp });
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying, steppedUp, scale: lens() });
 }
 
 /** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */

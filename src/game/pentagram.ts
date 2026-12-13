@@ -21,6 +21,8 @@ import {
   STONE_BASE,
   STONE_BIG,
   STONE_DROP,
+  STONE_TIER_UP,
+  STONE_TIER_DOWN,
   STONE_ELITE,
   STONE_LINE,
   STONES,
@@ -654,10 +656,36 @@ export function bleedSeconds(): number {
 /* Finding stones                                                      */
 /* ------------------------------------------------------------------ */
 
-/** The tier of stone a tower's monsters drop: I in the Blood Spire to V in the Blood Needle, none in a pale tower. */
+/** A blood tower's own tier, the one most of its stones are: I in the Blood Spire to V in the Blood Needle, none for a pale tower. */
 export function stoneTierOf(towerId: string): number {
   if (!TOWERS[towerId]?.moon) return 0;
   return Math.min(STONE_TIERS, SET_TWO_ORDER.indexOf(towerId) + 1);
+}
+
+/**
+ * The chance of each tier (I first) for a stone found in a tower: every tier drops in every blood tower, the
+ * tower's own the most, less for each tier further from it (`STONE_TIER_UP`, `STONE_TIER_DOWN`). Empty for a pale tower.
+ */
+export function stoneTierOdds(towerId: string): number[] {
+  const home = stoneTierOf(towerId);
+  if (home <= 0) return [];
+  const weights = Array.from({ length: STONE_TIERS }, (_, i) => (i + 1 >= home ? Math.max(0, STONE_TIER_UP) ** (i + 1 - home) : Math.max(0, STONE_TIER_DOWN) ** (home - i - 1)));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  return weights.map((w) => w / sum);
+}
+
+/**
+ * The tier of one stone found in a tower, on the board's own luck: the one rule for every stone a blood tower gives
+ * (a kill's, a boss's, a chest's, time away).
+ */
+export function rollStoneTier(p: Penta, towerId: string): number {
+  const odds = stoneTierOdds(towerId);
+  let roll = randOf(p);
+  for (let i = 0; i < odds.length; i++) {
+    roll -= odds[i];
+    if (roll < 0) return i + 1;
+  }
+  return stoneTierOf(towerId);
 }
 
 /** Dust a stone grinds to. */
@@ -666,20 +694,19 @@ export function grindOf(tier: number): number {
 }
 
 /**
- * A kill in a blood tower may drop a stone of the tower's tier (a boss always does; a chest may hold one, `kills`), kept at the away rate like
+ * A kill in a blood tower may drop a stone (a boss always does; a chest may hold one, `kills`) of a tier rolled for the tower (`rollStoneTier`), kept at the away rate like
  * any drop. With the pouch full, something is ground to make room (`findStone`). Returns the stone kept, or null.
  */
 export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean, kills = 1): Stone | null {
   const p = hero(g).penta;
-  const tier = stoneTierOf(run.towerId);
-  if (!p || tier <= 0) return null;
+  if (!p || stoneTierOf(run.towerId) <= 0) return null;
   // A Seeker's Philter makes the kills' stones come more often (chests.md, C8). A chest's stone is found here too,
   // at the chance of `kills` ordinary kills (`CHEST_STONE_KILLS`), the philter not counted.
   const chance = boss ? 1 : Math.min(1, STONE_DROP * (elite ? STONE_ELITE : 1) * (kills === 1 ? 1 + potionPowers(hero(g)).stones : kills));
   if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
-  return findStone(p, tier).stone;
+  return findStone(p, rollStoneTier(p, run.towerId)).stone;
 }
 
 /**
@@ -721,7 +748,7 @@ export function stonesAway(c: Character, towerId: string, found: number, soul: n
   if (!p || tier <= 0) return { found: 0, ground: 0 };
   p.soul = (p.soul ?? 0) + soul + Math.round(SOUL_PER_TIER * tier * bosses * SOUL_BOSS * (1 + pactPowers(c).tithe));
   let ground = 0;
-  for (let i = 0; i < found + bosses; i++) if (findStone(p, tier).ground) ground++;
+  for (let i = 0; i < found + bosses; i++) if (findStone(p, rollStoneTier(p, towerId)).ground) ground++;
   return { found: found + bosses, ground };
 }
 

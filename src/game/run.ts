@@ -30,6 +30,7 @@ import {
   BEHIND_PAY,
   T_CLIMB,
   T_GATE,
+  AWAY_GRACE_MINUTES,
   T_INTRO,
   T_VICTORY,
   T_WALK,
@@ -43,10 +44,11 @@ import {
   floorDepth,
   floorEnemyPool,
   depthSteps,
-  FINAL_BOSS,
-  FINAL_DEPTH,
+  BLOOD_SUMMIT,
+  finalOf,
+  isSummit,
+  SUMMITS,
   FINAL_PHASES,
-  FINAL_WEARS,
   SUMMIT,
   TAINT_DEPTH,
   PACK_ATTENDANT,
@@ -59,6 +61,7 @@ import {
   PACK_TRIO_FROM,
   PACK_TRIO_LATE,
   MOON_MOVES,
+  swingHead,
   GORE_DROPLET,
   monsterName,
 } from './data';
@@ -74,9 +77,10 @@ import { heroStats } from './stats';
 import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
-export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
+export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false, unit?: LogLine['unit']) {
   const line: LogLine = { id: run.seq++, text, tone, at: run.time };
   if (minor) line.minor = true;
+  if (unit) line.unit = unit;
   if (run.enemy?.uid !== undefined) line.foe = run.enemy.uid;
   run.log.push(line);
   if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
@@ -153,7 +157,7 @@ export function ruleOf(run: Run): TowerRule | undefined {
 
 /** Whether a run is an attempt on the final boss. */
 export function isAttempt(run: Run | null): boolean {
-  return !!run && run.towerId === SUMMIT.id;
+  return !!run && isSummit(run.towerId);
 }
 
 /**
@@ -170,6 +174,14 @@ export function finalOpen(g: Game): boolean {
 }
 
 /**
+ * The summit a climber faces now: the last one open to them (the Blood Moon's once the Blood Needle is cleared,
+ * the first once the Needle is), or null before any shows itself.
+ */
+export function summitNow(g: Game): string | null {
+  return [...SUMMITS].reverse().find((s) => towerOpen(g, s.id))?.id ?? null;
+}
+
+/**
  * Whether the Blood Moon has begun: the final boss has fallen (docs/specs/final-boss.md, F21 and F22). The one
  * place that says so: what the Blood Moon brings (its towers, the Pentagram) opens on this.
  */
@@ -179,7 +191,8 @@ export function bloodMoon(g: Game): boolean {
 
 /** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
 export function hitHere(g: Game): number {
-  if (isAttempt(g.run)) return hitSize(FINAL_DEPTH);
+  const final = finalOf(g.run?.towerId);
+  if (final) return hitSize(final.depth);
   return hitSize(floorDepth(currentTower(g), (g.run?.floor ?? 0) + 1));
 }
 
@@ -297,8 +310,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const depth = floorDepth(tower, run.floor + 1);
   const pool = floorEnemyPool(tower, run.floor + 1);
   const steps = enemySteps(tower, run.floor + 1);
-  // The summit holds the final boss alone, at its own depth.
-  if (tower.id === SUMMIT.id) return room.type === 'boss' ? [spawnEnemy(g, FINAL_DEPTH, depthSteps(FINAL_DEPTH), FINAL_WEARS, false, true, FINAL_BOSS)] : [];
+  // A summit holds its final boss alone, at its own depth.
+  const final = finalOf(tower.id);
+  if (final) return room.type === 'boss' ? [spawnEnemy(g, final.depth, depthSteps(final.depth), final.wears, false, true, final.boss)] : [];
   // On a hunt in a tower already cleared, a monster may come up tainted (perks.md, P6): one that fights
   // and pays as one `TAINT_DEPTH` deeper. Any other climb draws no luck for it and plays as it always did.
   const spawn = (type: string, elite: boolean) => {
@@ -468,10 +482,10 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   endClimb(g);
-  // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
-  if (towerId === SUMMIT.id) {
+  // A summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
+  if (isSummit(towerId)) {
     g.run = freshRun(g, towerId, null);
-    g.run.backTo = TOWERS[hero(g).towerId] && hero(g).towerId !== SUMMIT.id ? hero(g).towerId : TOWER_ORDER[0];
+    g.run.backTo = TOWERS[hero(g).towerId] && !isSummit(hero(g).towerId) ? hero(g).towerId : TOWER_ORDER[0];
     return true;
   }
   hero(g).towerId = towerId;
@@ -503,9 +517,12 @@ export function setHunt(g: Game, towerId: string, on: boolean): boolean {
   return true;
 }
 
-/** Start an attempt on the final boss from the gate: one fight on the summit, free, as often as the player likes. Returns whether it began. */
-export function attemptFinal(g: Game): boolean {
-  if (!finalOpen(g) || !enterTower(g, SUMMIT.id)) return false;
+/**
+ * Start an attempt on a final boss from the gate: one fight on its summit (the one the climber faces now unless
+ * named), free, as often as the player likes. Returns whether it began.
+ */
+export function attemptFinal(g: Game, summit = summitNow(g)): boolean {
+  if (!summit || !isSummit(summit) || !enterTower(g, summit)) return false;
   beginClimb(g);
   return true;
 }
@@ -532,7 +549,7 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     // The win raises the Blood Moon, and it brings the Pentagram. The clear of the tower under the summit, if the
     // gate still holds it, is over: its card said the summit waits (playtest Blood Moon round 1).
     givePenta(hero(g), g.save.seed);
-    if (towerId === SUMMIT.id && hero(g).newClear === SUMMIT.requires) delete hero(g).newClear;
+    if (isSummit(towerId) && hero(g).newClear === tower.requires) delete hero(g).newClear;
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;
@@ -561,9 +578,32 @@ export function seeClear(g: Game) {
   if (g.save.classId) delete hero(g).newClear;
 }
 
-/** Give the player more time at the gate (called when they are busy building). */
+/** Start the gate's rest over (a climber rising from meditation, a first clear's card being read). */
 export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
+}
+
+/** Farm the tower the climber stands at, or move on by itself when the next one is open (`onwardTower`). */
+export function setOnward(g: Game, on: boolean) {
+  if (!g.save.classId) return;
+  if (on) hero(g).onward = true;
+  else delete hero(g).onward;
+}
+
+/**
+ * The tower a climber who moves on (`Character.onward`) sets off in from this gate, or null to climb here again:
+ * the tower that this one's clear opened, once it is open. The one rule for moving on; `step` asks it as the gate's
+ * rest runs out. Never from an attempt's gate, and never for a climber left alone longer than the away grace (the
+ * owner's rule: time away skips no part of the game, and the game closed pays the tower it stood at), so a player
+ * who comes back finds the climber where they left it and it moves on at the next gate.
+ */
+export function onwardTower(g: Game): string | null {
+  const run = g.run;
+  if (!run || run.phase !== 'gate' || isAttempt(run) || !g.save.classId) return null;
+  const c = hero(g);
+  if (!c.onward || !c.towers[run.towerId]?.cleared || (g.away ?? 0) >= AWAY_GRACE_MINUTES * 60) return null;
+  const next = TOWER_ORDER.find((id) => TOWERS[id].requires === run.towerId);
+  return next && towerOpen(g, next) ? next : null;
 }
 
 /** Whether this climber has set out before, in any tower. */
@@ -573,16 +613,17 @@ function climbedBefore(c: Character): boolean {
 
 /**
  * True while a step changes nothing: waiting at the gate with no countdown
- * running. With auto-climb on the gate counts down, after a climb and also
- * when the game opens again or the climber arrives at another tower; but
- * never before a climber's very first climb, nor before an attempt on the
+ * running. Climbs loop by themselves (the owner's call: there is no switch
+ * for it): the gate rests `T_GATE` and the next climb sets off, after a climb
+ * and also when the game opens again or the climber arrives at another tower;
+ * but never before a climber's very first climb, nor before an attempt on the
  * final boss. A first clear holds nothing up: the gate shows it until the
- * player has seen it (`Character.newClear`), and auto-climb goes on farming.
+ * player has seen it (`Character.newClear`), and the climbs go on farming.
  */
 export function idleAtGate(g: Game): boolean {
   const run = g.run;
   if (!run || run.phase !== 'gate') return false;
-  return isAttempt(run) || !g.save.autoClimb || !(run.result || climbedBefore(hero(g)));
+  return isAttempt(run) || !(run.result || climbedBefore(hero(g)));
 }
 
 /** Walk back to the gate by choice. The floor reward is still paid. */
@@ -665,8 +706,8 @@ export function resumeClimb(g: Game, note: Underway): boolean {
   return true;
 }
 
-/** How many times the usual wait at the gate an attempt's result is shown for, before auto-climb starts the next climb. */
-const ATTEMPT_GATE = 5;
+/** Seconds an attempt's result is shown at the gate before the climbs go on. */
+const ATTEMPT_REST = 60;
 
 /** End the climb, pay the floor reward and return to the gate. */
 export function finishRun(g: Game, outcome: Outcome) {
@@ -716,9 +757,9 @@ export function finishRun(g: Game, outcome: Outcome) {
   // A tower's first clear is a moment the player should not miss: the gate shows it until they have seen it
   // (room-bugs T4). It does not hold the gate: an open tab left alone farms on (playtest round 1, the owner's call).
   if (outcome === 'cleared' && !attempt && run.beatenBefore < TOWERS[run.towerId].floors.length) hero(g).newClear = run.towerId;
-  // The attempt's result is what the player came for: the gate waits longer on it before auto-climb goes on
-  // (it went on after the usual wait, and the result was gone before it was read: docs/ui-audit.md, A1).
-  if (final) setPhase(g.run, 'gate', T_GATE * ATTEMPT_GATE);
+  // The attempt's result is what the player came for: the gate waits longer on it before the climbs go on
+  // (they went on after the usual rest, and the result was gone before it was read: docs/ui-audit.md, A1).
+  if (final) setPhase(g.run, 'gate', ATTEMPT_REST);
 }
 
 export function setPhase(run: Run, phase: Run['phase'], duration: number) {
@@ -762,6 +803,7 @@ export function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = statsAt(g);
+  run.swing = swingHead(stats.speed);
   // Mirror Page puts up a ward as the room begins.
   const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));
@@ -794,7 +836,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   else {
     noteReached(g, run.towerId, tower.floors.length, true);
     setPhase(run, 'victory', T_VICTORY);
-    pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
+    pushLog(run, tower.id === BLOOD_SUMMIT.id ? `${finalOf(tower.id)!.boss.name} falls, and this time nothing of it rises.` : isAttempt(run) ? `${finalOf(tower.id)!.boss.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }
 }
 

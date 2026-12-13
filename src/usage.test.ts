@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LOG_MAX, POSTHOG, TIP_READ_MS, USAGE_KEY, VISITOR_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog, visitorId } from './usage';
 import type { ClickNode, Collector, UsageStorage } from './usage';
 import { buildData, buysBetween, collectorFor, forecastData, placeOf } from './store/usage';
+import type { CodexView } from './store/state';
 import { CLASS_IDS, CLASS_SKILLS, GEAR_LINES } from './game/data';
 import type { Forecast } from './game/forecast';
 import { chooseClass, hero, newGame } from './game/sim';
@@ -184,7 +185,7 @@ describe('where the player is', () => {
     expect(placeOf(base)).toBe('main/tower');
     expect(placeOf({ ...base, camera: 'room' })).toBe('main/room');
     expect(placeOf({ ...base, screen: 'towers' })).toBe('towers');
-    expect(placeOf({ ...base, faceoff: { vs: false, at: 0 } })).toBe('faceoff');
+    expect(placeOf({ ...base, faceoff: { vs: false, at: 0, summit: 'summit' } })).toBe('faceoff');
     expect(placeOf({ ...base, bloodMoon: { done: false, at: 0 } })).toBe('bloodmoon');
     expect(placeOf({ ...base, ending: { done: false, at: 0 } })).toBe('ending');
     expect(placeOf({ ...base, screen: 'class', settingsOpen: true })).toBe('settings');
@@ -196,6 +197,8 @@ describe('where the player is', () => {
     expect(placeOf({ ...base, meditation: { screen: 'done', view: 'tree' } as unknown as typeof base.meditation })).toBe('meditation/done/tree');
     expect(placeOf({ ...base, meditation: { screen: 'kept', view: 'list' } as unknown as typeof base.meditation })).toBe('meditation/kept');
     expect(placeOf({ ...base, notice: { kind: 'elsewhere' }, settingsOpen: true })).toBe('notice/elsewhere');
+    expect(placeOf({ ...base, menu: true })).toBe('menu');
+    expect(placeOf({ ...base, menu: true, codex: { tab: 'handbook' } as unknown as CodexView })).toBe('codex/handbook');
     expect(placeOf(base, true)).toBe('away');
   });
 });

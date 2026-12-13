@@ -128,7 +128,7 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       healHero(g, run, stats, heal);
       pushAct(run, 'secondwind');
       pushFx(run, 'hero', 'heal', `+${heal}`);
-      pushLog(run, `Second Wind restores ${heal} health.`, 'good');
+      pushLog(run, `Second Wind restores ${heal} health.`, 'good', false, 'hp');
     },
     echo: ({ g, run, stats }, _e, share) => {
       const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'secondwind') * share);
@@ -207,7 +207,7 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       healHero(g, run, stats, heal);
       pushAct(run, 'beads');
       pushFx(run, 'hero', 'heal', `+${heal}`);
-      pushLog(run, `Prayer Beads restore ${heal} health.`, 'good');
+      pushLog(run, `Prayer Beads restore ${heal} health.`, 'good', false, 'hp');
     },
     echo: ({ g, run, stats }, _e, share) => {
       const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'beads') * share);

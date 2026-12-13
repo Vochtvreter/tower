@@ -45,6 +45,7 @@ import {
   stoneById,
   stonePowers,
   stoneText,
+  stoneTierOdds,
   stoneValue,
   transmuteCost,
   transmuteProblem,
@@ -93,10 +94,18 @@ export function pentaCalls(p: Penta | undefined): boolean {
   return pouchOf(p).some((s) => !s.junk && isStepUp(p, s));
 }
 
-/** Where each tier of stone drops: "I in the Blood Spire, II in the Blood Fangs … V in the Blood Needle". */
-export function tierSource(): string {
+/** Where each tier of stone mostly drops, and, for a blood tower, its odds of each tier (`stoneTierOdds`). */
+export function tierSource(towerId?: string): string {
   const at = SET_TWO_ORDER.slice(0, TIER.length - 1).map((id, i) => `${TIER[i + 1]} in ${TOWERS[id].name.replace(/^The /, 'the ')}`);
-  return `A blood tower's stones are of its tier: ${at.join(', ')}.`;
+  return `A stone is most often of its tower's tier (${at.join(', ')}), sometimes lower, seldom higher. ${tierOdds(towerId)}`.trim();
+}
+
+/** A blood tower's odds of each tier of stone, in words ("In the Blood Beacon: I 12%, …"); nothing for another tower. */
+export function tierOdds(towerId?: string): string {
+  const odds = towerId ? stoneTierOdds(towerId) : [];
+  if (odds.length === 0) return '';
+  const share = (x: number) => (x >= 0.095 ? `${Math.round(x * 100)}%` : `${Math.round(x * 1000) / 10}%`);
+  return `In ${TOWERS[towerId!].name.replace(/^The /, 'the ')}: ${odds.map((x, i) => `${TIER[i + 1]} ${share(x)}`).join(', ')}.`;
 }
 
 /** The board's rule, for the tips on its title and its count of lines lit. */
@@ -818,7 +827,7 @@ function Pouch({ p, u, picked, place }: { p: Penta; u: UpgradesView; picked: Sto
   return (
     <div class="upg-card pg-pouch">
       <div class="row pg-pouchhead">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('The pouch', `Stones found in the blood towers wait here, up to ${POUCH_CAP} with the junk box. With the pouch full, junk and spare stones are ground first to make room for a better one. ${tierSource()}`)}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('The pouch', `Stones found in the blood towers wait here, up to ${POUCH_CAP} with the junk box. With the pouch full, junk and spare stones are ground first to make room for a better one. ${tierSource(hero(game).towerId)}`)}>
           Pouch
         </span>
         {spare > 0 && (
@@ -885,7 +894,7 @@ function Pouch({ p, u, picked, place }: { p: Penta; u: UpgradesView; picked: Sto
         </div>
       )}
       <div class="pg-shelves">
-        {kept.length === 0 && <span class="dim fs16">Empty. Stones drop in the blood towers: one in {Math.round(1 / STONE_DROP)} kills, more from elites, always from a boss. {tierSource()}</span>}
+        {kept.length === 0 && <span class="dim fs16">Empty. Stones drop in the blood towers: one in {Math.round(1 / STONE_DROP)} kills, more from elites, always from a boss. {tierOdds(hero(game).towerId) || tierSource()}</span>}
         {kept.length > 0 && shelves.length === 0 && <span class="pg-none">None fits</span>}
         {shelves.map((g) => (
           <div key={g.t} class="pg-shelf">

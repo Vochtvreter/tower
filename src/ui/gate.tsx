@@ -1,23 +1,24 @@
 /**
  * The gate's controls, shared by the tower map's gate card and the room's gate
- * bar (`room/Gate.tsx`): the start button with auto-climb's countdown, Meditate,
- * auto-climb's switch, and the last climb's result in a few words.
+ * bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt
+ * and the last climb's result in a few words (Meditate is in the top bar).
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, monsterName } from '../game/data';
-import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
+import { BLOOD_SUMMIT, ENEMIES, FINAL_BOSS, FINAL_PHASES, LINES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, finalOf, monsterName } from '../game/data';
+import { bloodMoon, bossWaits, climbing, finalOpen, litCount, summitNow, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
-import { meditationInvites, openMeditation } from '../meditating';
-import { chores } from './chores';
+import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
 import { forecastFor } from '../forecasting';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
+/** The final boss fought at a summit, by name. */
+const bossAt = (towerId: string) => finalOf(towerId)?.boss.name ?? FINAL_BOSS.name;
+
 /** The result's headline: how far the climb got. */
 export function resultTitle(r: RunResult): string {
-  if (r.final) return r.outcome === 'cleared' ? `${FINAL_BOSS.name} has fallen` : `${Math.floor(r.final.share * 100)}% of its health taken`;
+  if (r.final) return r.outcome === 'cleared' ? `${bossAt(r.towerId)} has fallen` : `${Math.floor(r.final.share * 100)}% of its health taken`;
   return r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
 }
 
@@ -54,6 +55,14 @@ export function resultLine(r: RunResult): string {
   const tower = TOWERS[r.towerId] ?? TOWERS[game.run!.towerId];
   if (r.final) {
     const phase = FINAL_PHASES[r.final.phase - 1];
+    // The Blood Moon's final boss is locked by nothing: what is short is power, and the Pentagram is where it is.
+    if (r.towerId === BLOOD_SUMMIT.id) {
+      if (r.outcome === 'cleared') return r.newBest ? 'This time nothing of it rises. The red drains from the moon.' : `${bossAt(r.towerId)} falls again.`;
+      const p = hero(game).penta;
+      const lit = !!p && litCount(p) >= LINES.length;
+      const next = !p || !lit ? 'Your Pentagram does not burn: light every line and a demon answers.' : p.bound === undefined ? 'You are bound to no demon: a pact is the power this fight is short of.' : 'Higher stones, a pact rolled better, levels and gear will carry the rest.';
+      return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${bossAt(r.towerId)} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
+    }
     // The moon rises once: a later win says so plainly (playtest Blood Moon round 1: a re-win told it again).
     if (r.outcome === 'cleared') return r.newBest ? 'Its power pours up into the moon. The Blood Moon has begun.' : `${FINAL_BOSS.name} falls again. It has nothing more to give.`;
     // What ended it and what answers it, so that a loss names the next thing to hunt for.
@@ -75,55 +84,50 @@ function ordinal(n: number): string {
 }
 
 /**
- * The start button's words, and with auto-climb the countdown to the next climb filling
- * it: redrawn every frame the countdown moves.
+ * The short rest before the next climb sets off by itself, as a line filling: nothing to press (the owner's call:
+ * climbs loop). Redrawn every frame the rest runs.
  */
-function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
-  const box = useRef<HTMLSpanElement>(null);
+function GateRest() {
+  const box = useRef<HTMLDivElement>(null);
   useFrame(box);
   const run = game.run!;
   return (
-    <>
-      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-      <span ref={box}>{label}</span>
-      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
-    </>
+    <div ref={box} class="gate-rest" role="progressbar" aria-label="The next climb sets off by itself">
+      <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />
+    </div>
   );
 }
 
-/** Start the climb, or climb again, with auto-climb's countdown in it. */
+/**
+ * Before a climber's first climb, and before an attempt on the final boss, the button that starts it. At every
+ * other gate the next climb sets off by itself, and the rest before it shows as a line.
+ */
 export function ClimbButton({ big = false }: { big?: boolean }) {
-  const r = game.run!.result;
+  if (!idleAtGate(game)) return <GateRest />;
   return (
     <button type="button" class={`btn primary ${big ? 'big' : ''} climb-btn`} onClick={startClimb}>
-      <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={!idleAtGate(game)} />
+      {game.run!.result ? 'Climb again' : 'Start the climb'}
     </button>
   );
 }
 
-export function MeditateButton() {
-  const name = hero(game).name;
-  // A ring while it is worth pointing at (ux T10): emphasis, not words.
-  const invite = meditationInvites(chores().length);
+/**
+ * What the climber does once the tower it stands at is cleared: farm it, or progress by itself to the tower the
+ * clear opened (`onwardTower` in the simulation is the rule). It counts from the next gate. Shown once the climber
+ * has set out, at the gate and on the Towers screen.
+ */
+export function OnwardSwitch() {
+  if (!game.save.classId || game.save.runCount === 0) return null;
+  const on = !!hero(game).onward;
+  const tip = 'Farm: the climbs stay in this tower after it is cleared. Progress: once this tower is cleared and the next one is open, the next climb sets off there by itself. Only while you are at the game: a climber left alone stays where it is.';
   return (
-    <button
-      type="button"
-      class={`btn meditate-btn ${invite ? 'todo' : ''}`}
-      onClick={openMeditation}
-      {...tipProps('Meditate', `${name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${name} rises.`)}
-    >
-      Meditate
+    <button type="button" class={`onward ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label="Progress to the next tower when this one is cleared" data-track={on ? 'onward-farm' : 'onward-progress'} onClick={() => chooseOnward(!on)} {...tipProps('Farm or progress', tip)}>
+      <span class={on ? '' : 'lit'}>Farm</span>
+      <i aria-hidden="true">
+        <b />
+      </i>
+      <span class={on ? 'lit' : ''}>Progress</span>
     </button>
-  );
-}
-
-/** Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4), wherever the gate is shown. */
-export function AutoClimbRow({ short }: { short?: boolean } = {}) {
-  return (
-    <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. The wait holds while Settings or the Upgrades window is open.')}>
-      <input type="checkbox" checked={game.save.autoClimb} onChange={toggleAuto} />
-      <span>{short ? 'Auto-climb' : 'Climb again automatically'}</span>
-    </label>
   );
 }
 
@@ -179,22 +183,25 @@ function huntFeeds(towerId: string): string {
  * is a rematch, offered only at the Needle's own gate (playtest Blood Moon round 3: it stood on every blood tower's).
  */
 export function BossButton({ short = false }: { short?: boolean } = {}) {
-  if (!finalOpen(game)) return null;
+  const summit = summitNow(game);
+  if (!summit) return null;
   const c = hero(game);
-  const won = !!c.towers[SUMMIT.id]?.cleared;
+  const won = !!c.towers[summit]?.cleared;
   const at = game.run?.towerId ?? c.towerId;
-  if (won && at !== SUMMIT.requires && at !== SUMMIT.id) return null;
+  if (won && at !== TOWERS[summit].requires && at !== summit) return null;
+  const name = bossAt(summit);
+  const under = TOWERS[TOWERS[summit].requires!].name.replace(/^The /, 'the ');
   return (
     <button
       type="button"
       class="btn boss-btn"
       data-track="attempt-final-gate"
-      aria-label={won ? `Face ${FINAL_BOSS.name} again` : undefined}
-      onClick={attemptBoss}
-      {...tipProps(`Face ${FINAL_BOSS.name}`, `Climb to the Needle's summit and fight ${FINAL_BOSS.name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
+      aria-label={won ? `Face ${name} again` : undefined}
+      onClick={() => attemptBoss(summit)}
+      {...tipProps(`Face ${name}`, `Climb to ${under}'s summit and fight ${name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
     >
       {/* In the room's gate bar, once won, the short word: the long one pushed Hunting over the minimap (playtest round 3). */}
-      {won ? (short ? 'Face again' : `Face ${FINAL_BOSS.name} again`) : `Face ${FINAL_BOSS.name}`}
+      {won ? (short ? 'Face again' : `Face ${name} again`) : short && summit === BLOOD_SUMMIT.id ? 'Face the Reborn' : `Face ${name}`}
     </button>
   );
 }
@@ -208,7 +215,7 @@ export function clearShown(): string | null {
 
 /**
  * After a tower's first clear the gate shows it until the player has seen it (`Character.newClear`), so the moment
- * is not missed however many climbs auto-climb has made since: what opened, a way there, and OK, which puts it away.
+ * is not missed however many climbs have been made since: what opened, a way there, and OK, which puts it away.
  * It holds nothing up for a tab left alone; a player seen in the last 20 seconds holds the gate's countdown with it
  * (store/loop.ts). Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
  * from time away) the panel shows it (`PanelClear`), so a clear made while the player looked elsewhere waits for them.
@@ -226,8 +233,8 @@ export function ClearNews({ small = false, id = clearShown(), panel = false, bar
   const wins = f && f.towerId === id ? f.clears / f.climbs : null;
   const often = wins !== null && wins < 0.5 ? ` Your climbs beat ${boss} about ${Math.round(wins * 100)}% of the time; each win drops one.` : '';
   const stayTip = waits.waiting
-    ? `Puts this away. Auto-climb goes on climbing this tower to beat ${boss}: each win drops what raises one more piece.${often}`
-    : 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.';
+    ? `Puts this away. The climbs go on in this tower to beat ${boss}: each win drops what raises one more piece.${often}`
+    : 'Puts this away. The climbs go on farming this tower either way; the Towers screen takes you on any time.';
   // The pieces in words that add up (round 4: "2 pieces still wait (0 of 3 raised)" left the drop in hand out).
   const inHand = waits.pieces - waits.raised - waits.waiting;
   // Stay and Travel weigh the same (playtest round 3: a bright Stay was clicked meaning to travel); while pieces wait,
@@ -345,7 +352,7 @@ export function clearOpened(towerId: string): string {
   const next = nextTowerOf(towerId);
   if (next) return `${TOWERS[next].name} is open.`;
   if (bloodMoon(game)) {
-    if (towerId === SET_TWO_ORDER.at(-1)) return 'The Blood Moon wanes, for now.';
+    if (towerId === BLOOD_SUMMIT.requires) return hero(game).towers[BLOOD_SUMMIT.id]?.cleared ? 'The Blood Moon wanes, for now.' : `${bossAt(BLOOD_SUMMIT.id)} waits at the summit.`;
     if (towerId === SUMMIT.requires) return `The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`;
     return 'Every floor is yours.';
   }

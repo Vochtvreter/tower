@@ -119,7 +119,7 @@ function walk(seed: number, x: number, y: number, n: number, dx: number, dy: num
  * A crack in the wall that the red light comes through, with the veins that grew from where it starts. `up` is one
  * that climbs from the floor.
  */
-function crackPiece(w: number, h: number, seed: number, up: boolean): Pic {
+export function crackPiece(w: number, h: number, seed: number, up: boolean): Pic {
   const p = pic(w, h);
   const [sx, sy] = up ? [Math.round(w * 0.3), h - 1] : [3, 0];
   const dir = up ? -1 : 1;

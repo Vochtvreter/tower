@@ -24,6 +24,33 @@ about 5% of his damage). Next: the class gap under the moon (the Hunter's
 speed). Not every tower is longer than the one before: the Knight's Needle
 (8.8) is shorter than his Ziggurat (15.9).
 
+## The face-off leaves both figures out of frame on a phone
+
+The face-off's canvas (`src/ui/FaceOff.tsx`) covers the stage, so a phone held
+upright sees the middle third of the 355 wide scene: in the walk-in the
+climber and the boss stand outside it, and the split frame shows an edge of
+each (iPhone 13, both final bosses; seen 2026-12-13 while checking the
+Reborn's new figure). The words and buttons are fine. It needs a composition
+of its own for an upright screen (one over the other).
+
+## The Blood Moon's final boss: sized on one seed, and its hours are a lottery
+
+The Unsealed Reborn (docs/specs/blood-final.md) is sized so the Pentagram's
+power wins it, with no lock. Measured with `node scripts/bloodfinal.cjs`
+(seed 1 of each class, an attempt every 15 game minutes, `final.blood.hp`
+180, on main with the Pentagram starting empty): hours of the Blood Needle to
+its fall with the whole board / no pact / an empty board are Knight 5.2 /
+19.3 / not in 40, Spellwright 12.2 / 21.1 / not in 40, Hunter 0.9 / 12.2 /
+21.1. So the board is needed and the pact is 7 to 14 hours. Open: stone
+tiers III against V are inside the luck (the Hunter was quicker at tier
+III); one class's attempts swing 20 to 40 points of the boss's health from
+one to the next, so the hours are a lottery and the Hunter can win within
+the hour; the classes are far apart. Pyrestone, Soulstone and Gravestone do
+nothing in a one-room fight, and the bot never rerolls a pact. Not measured:
+more seeds, real players, the calendar. Meditation's boss goal does not
+cover it, and it has no face-off scene or tune of its own (the figure is its
+own).
+
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
 - Meditation does not weigh brewing or drinking a potion: they are not
@@ -1285,6 +1312,14 @@ a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
 The front's own kill is placed right since playtest round 3 (its words and
 gold rise beside the member that steps up, `steppedUp`). Naming the member on
 the `Fx` would let the floats stand it over its own plate.
+
+## Menu and Codex: open findings from the test rounds (2026-12-13)
+
+- The Codex does not hold the climb at the gate while Upgrades does (testers noticed the difference).
+- The Codex has no pages for skills, gear, stones or pacts, no experience or gold per kill, and no way in from
+  the room or the panel (`docs/specs/menu.md`, M6); there is no Records page (M7).
+- The drawer was not shown to players again after the hub and tab bar were removed and the page names were
+  added to the phone's row.
 
 ## `scripts/bench.cjs --save` stops at a save with no warp running
 

@@ -7,13 +7,14 @@
  */
 
 export { game, heroStatsNow, settings, ui } from './store/state';
-export type { AwayNotice, BagKind, BagSort, Camera, MeditationSort, GearTab, Notice, ProgressMetric, Screen, Tip, UpgradesPage, UpgradesView, WakeStep } from './store/state';
+export type { AwayNotice, BagKind, BagSort, Camera, MeditationSort, GearTab, CodexTab, CodexView, Notice, ProgressMetric, Screen, Tip, UpgradesPage, UpgradesView, WakeStep } from './store/state';
 export { OUT_OF_SIGHT, changeCount, notify, notifySoon, saveShown, useFrame, useGame, useSettle } from './store/redraw';
 export { act, crash, replaceSave, saveNow, startOverFromBroken, storedSaveText } from './store/saving';
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';
 export { alchemyUpgrade, pentaCarve, alchemyBrew, alchemyCondense, alchemyResearch, alchemyDrink, alchemyKeep, buyLevels, buyPerkRank, buyTrainings, closeUpgrades, feedRift, lastUpgradesPage, openUpgrades, pentaBind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTab, pentaTakeOut, showPentagram, pentaTap, pentaFind, pentaTransmute, pentaUndo, pressTwice, showRift, shownStat, upgradesBack, viewUpgrades } from './store/upgrades';
-export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, playEnding, passEnding, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, startWarp, toggleAuto, toggleHunt, huntIn, huntArrive, toggleLegend, travel, cancelTravel, dismissClear, whenBackAtGate } from './store/actions';
+export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, playEnding, passEnding, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, chooseOnward, startWarp, toggleHunt, huntIn, huntArrive, toggleLegend, travel, cancelTravel, dismissClear, whenBackAtGate } from './store/actions';
+export { backToMenu, closeCodex, closeMenu, codexMonster, codexTower, openCodex, openMenu, pageOpen, viewCodex } from './store/menu';
 export { startLoop } from './store/loop';
 export { closeAway } from './store/away';
 export { provideForecast, usageLogText } from './store/usage';

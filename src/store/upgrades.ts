@@ -4,6 +4,7 @@
  * opened, for "what this visit has changed".
  */
 
+import { shownTotal } from '../game/sim';
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
@@ -25,9 +26,9 @@ import { toast } from './tips';
 import { noteAlchemy, notePenta, noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
-/** A stat as the Upgrades window shows it: health is the climber's most. */
+/** A stat as the Upgrades window shows it: health is the climber's most, and health, power and armor are on the shown scale (`shown.ts`). */
 export function shownStat(stats: HeroStats, stat: StatId): number {
-  return stat === 'health' ? stats.maxHp : stats[stat];
+  return shownTotal(stat, stat === 'health' ? stats.maxHp : stats[stat]);
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
@@ -52,9 +53,12 @@ export function openUpgrades(page?: UpgradesPage) {
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
+    // The Pentagram is each climber's own: another climber may not have one.
+    const shown: UpgradesPage = want === 'pentagram' && !c.penta ? 'char' : want;
+    ui.menu = false;
+    ui.codex = null;
     ui.upgrades = {
-      // The Pentagram is each climber's own: another climber may not have one.
-      page: want === 'pentagram' && !c.penta ? 'char' : want,
+      page: shown,
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,

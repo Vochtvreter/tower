@@ -20,6 +20,8 @@ export interface FoeLook {
   plate?: [number, number];
   /** Height of the stun stars, as a share of its width from its top (usually 4px above it). */
   stars?: number;
+  /** Its box in design pixels, when it is not the usual for its kind (`enemySizeOf`): a whole multiple of its art's grid. */
+  size?: number;
   /** Another enemy whose attack effect it borrows: bites look like claw marks, stone fists like a club. */
   attackLike?: EnemyType;
 }
@@ -33,11 +35,20 @@ export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
   gargoyle: { attackLike: 'bones' },
 };
 
+/**
+ * The final bosses' looks: they are kept out of the enemy table, so they are named by the figure they wear. The
+ * Unsealed Reborn is a third bigger than a boss (its 64 grid at a boss's five pixels), and what is being done to it
+ * is written at its brow, since its horns reach the top of the room.
+ */
+const FINAL_LOOKS: Record<string, FoeLook> = {
+  reborn: { size: 320, plate: [0.84, 0], stars: 0.12 },
+};
+
 const NO_LOOK: FoeLook = {};
 
 /** The look of an enemy type (any string: a save may name one this code does not know). */
 export function foeLook(type: string): FoeLook {
-  return (FOE_LOOKS as Partial<Record<string, FoeLook>>)[type] ?? NO_LOOK;
+  return (FOE_LOOKS as Partial<Record<string, FoeLook>>)[type] ?? FINAL_LOOKS[type] ?? NO_LOOK;
 }
 
 /** What one of the climber's moves does to the room besides its own effect. */

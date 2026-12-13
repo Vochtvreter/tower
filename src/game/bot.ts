@@ -6,7 +6,7 @@
  * Nothing in the UI may use it.
  */
 
-import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import { BLOOD_SUMMIT, CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { PactId, PerkId, SkillId } from './data';
 import { POTIONS, POTION_IDS, RESEARCH_BATCH } from './data';
 import {
@@ -15,6 +15,7 @@ import {
   bandsOpen,
   canPay,
   attemptFinal,
+  towerOpen,
   beginClimb,
   buyPerk,
   buyRank,
@@ -297,7 +298,7 @@ export function feedRift(g: Game, tally: RiftTally = newRiftTally()): RiftTally 
 }
 
 /** What a sensible player does at the gate: buy levels and training, spend skill and stat points, buy what the materials allow. */
-export function manage(g: Game) {
+export function manage(g: Game, pact = true) {
   const c = hero(g);
   spendXp(g);
   spendSkillPoints(g);
@@ -313,7 +314,7 @@ export function manage(g: Game) {
   brewSpare(c);
   if (c.penta) {
     botPenta(c.penta);
-    pickPact(g);
+    if (pact) pickPact(g);
   }
 }
 
@@ -567,6 +568,62 @@ export interface HuntResult {
   trophies: Record<string, number>;
   /** Hunt climbs by tower. */
   climbs: Record<string, number>;
+}
+
+/** What the bot's grind for the Blood Moon's final boss came to (`autofinal`). */
+export interface FinalResult {
+  won: boolean;
+  /** Seconds of climbing, attempts included. */
+  seconds: number;
+  attempts: number;
+  /** Each attempt: the seconds of climbing before it and the share of the boss's health it took. */
+  tries: { t: number; share: number }[];
+}
+
+/**
+ * Play from the Blood Needle's clear to the fall of the Blood Moon's final boss: climb the Blood Needle, buying
+ * as `manage` does (levels, gear, the Pentagram's stones and its pact), and try the boss at the start and every
+ * `every` seconds of climbing after. `onGate` is called at each visit to a gate, before and after the bot manages
+ * (a measurement may hold the Pentagram back there). Ends with the boss's fall or the budget.
+ */
+export function autofinal(g: Game, maxSeconds: number, every = ATTEMPT_EVERY, onGate?: (g: Game) => void): FinalResult {
+  const dt = 0.05;
+  const summit = BLOOD_SUMMIT.id;
+  const home = BLOOD_SUMMIT.requires!;
+  const tries: FinalResult['tries'] = [];
+  let t = 0;
+  let lastAttempt = -Infinity;
+  const playOut = () => {
+    while (g.run!.phase !== 'gate' && t < maxSeconds) {
+      step(g, dt);
+      t += dt;
+      restRift(hero(g), dt);
+    }
+  };
+  // At a gate: buy what there is to buy. The pact is weighed at the summit's gate alone, against this fight, and
+  // kept while farming: a player bound for the boss does not rebind for every climb between.
+  const atGate = (pact: boolean) => {
+    onGate?.(g);
+    manage(g, pact);
+    onGate?.(g);
+  };
+  if (!towerOpen(g, summit)) return { won: false, seconds: 0, attempts: 0, tries };
+  while (t < maxSeconds && !hero(g).towers[summit]?.cleared) {
+    if (t - lastAttempt >= every) {
+      lastAttempt = t;
+      if (!enterTower(g, summit)) break;
+      atGate(true);
+      beginClimb(g);
+      playOut();
+      tries.push({ t, share: g.run!.result?.final?.share ?? 0 });
+      continue;
+    }
+    if (g.run?.towerId !== home || g.run.phase !== 'gate') enterTower(g, home);
+    atGate(false);
+    beginClimb(g);
+    playOut();
+  }
+  return { won: !!hero(g).towers[summit]?.cleared, seconds: t, attempts: tries.length, tries };
 }
 
 /** Seconds of climbing between the bot's attempts on the final boss when nothing new was bought for it. */

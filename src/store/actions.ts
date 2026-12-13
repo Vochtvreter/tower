@@ -1,12 +1,12 @@
 /**
  * What the player does outside the Upgrades window: screens, picking a class,
- * travelling, setting off and retreating, speed and auto-climb, settings and
+ * travelling, setting off and retreating, speed, settings and
  * a progress reset. Also what the store notes as a climb sets off and comes
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { AWAY_GRACE_MINUTES, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { AWAY_GRACE_MINUTES, BLOOD_SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { activateWarp, attemptFinal, summitNow, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, setOnward, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -66,6 +66,8 @@ export function go(screen: Screen) {
     ui.confirmFrom = null;
     ui.confirmClass = null;
     ui.upgrades = null;
+    ui.menu = false;
+    ui.codex = null;
     ui.settingsOpen = false;
     ui.tip = null;
     ui.confirmReset = false;
@@ -112,7 +114,7 @@ function leaveClimb() {
 /**
  * Once, when this tab starts playing a loaded save: the climb that was
  * underway when the game closed ends where it stood and is noted, so the
- * gate has its result and auto-climb counts down from it.
+ * gate has its result and the next climb counts down from it.
  */
 let underwayOwed = true;
 export function settleUnderway() {
@@ -161,15 +163,17 @@ export function travel(towerId: string, opts: { ask?: boolean; from?: string } =
  * Face the final boss: the face-off opens over the game, which waits under it (nothing is given up
  * yet), in full on a first attempt and at its last frame after, as Settings say; with "never" the attempt starts at once.
  */
-export function attemptBoss() {
-  if (!finalOpen(game)) return;
-  if (settings.faceoff === 'never') return beginAttempt();
-  const full = settings.faceoff === 'always' || !(hero(game).towers[SUMMIT.id]?.attempts ?? 0);
+export function attemptBoss(summit?: unknown) {
+  // A summit by name (the Towers screen has a card for each), or the one the climber faces now.
+  const id = typeof summit === 'string' ? summit : summitNow(game);
+  if (!id || !towerOpen(game, id)) return;
+  if (settings.faceoff === 'never') return beginAttempt(id);
+  const full = settings.faceoff === 'always' || !(hero(game).towers[id]?.attempts ?? 0);
   act(() => {
     ui.screen = 'main';
     ui.upgrades = null;
     ui.tip = null;
-    ui.faceoff = { vs: !full, at: performance.now() };
+    ui.faceoff = { vs: !full, at: performance.now(), summit: id };
   });
 }
 
@@ -191,11 +195,15 @@ export function passBloodMoon() {
   } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
 }
 
-/** The mark in `Character.firsts` that a climber has been shown the act's ending (blood-moon.md, B22). */
-export const ENDING = 'ending';
+/**
+ * The mark in `Character.firsts` that a climber has been shown the act's ending (blood-moon.md, B22). It plays when
+ * the Blood Moon's final boss falls (blood-final.md); 'ending' was its mark while the Blood Needle's clear played it,
+ * so a climber who saw it then sees it again where it now belongs.
+ */
+export const ENDING = 'ending-reborn';
 
 /**
- * Whether the act's ending is owed now: the climber has cleared the last blood tower and has not been shown it, and
+ * Whether the act's ending is owed now: the climber has beaten the Blood Moon's final boss and has not been shown it, and
  * nothing else covers the game (a window, the face-off, the moon's rising, a notice). A live clear's victory banner
  * plays out first. The loop asks it only while the player is there (`PRESENT_SECONDS`), so a clear made in a tab left
  * alone, or while the game was closed, is shown when the player is back, and the game never waits under it unseen.
@@ -203,7 +211,7 @@ export const ENDING = 'ending';
 export function endingDue(): boolean {
   if (!game.save.classId || ui.ending) return false;
   const c = hero(game);
-  if (!c.towers[SET_TWO_ORDER.at(-1)!]?.cleared || c.firsts?.includes(ENDING)) return false;
+  if (!c.towers[BLOOD_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) return false;
   return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && game.run?.phase !== 'victory';
 }
 
@@ -233,12 +241,13 @@ export function leaveFaceoff() {
 }
 
 /** Start an attempt on the final boss from wherever the climber is: a climb in progress ends as a retreat first. */
-export function beginAttempt() {
+export function beginAttempt(summit?: unknown) {
+  const id = typeof summit === 'string' ? summit : (ui.faceoff?.summit ?? summitNow(game) ?? undefined);
   if (ui.faceoff) act(() => (ui.faceoff = null));
   if (climbing(game.run)) doRetreat();
   markClimbStart();
   act(() => {
-    if (!attemptFinal(game)) return;
+    if (!attemptFinal(game, id)) return;
     jumpCamera('tower');
     ui.screen = 'main';
     ui.tip = null;
@@ -273,6 +282,11 @@ export function huntArrive(towerId: string): boolean {
     setHunt(game, towerId, true);
   });
   return true;
+}
+
+/** Farm the tower the climber stands at, or move on by itself when the next tower is open: it counts from the next gate. */
+export function chooseOnward(on: boolean) {
+  act(() => setOnward(game, on));
 }
 
 export function startClimb() {
@@ -455,12 +469,6 @@ export function markClimbStart() {
   ui.milestones = [];
   if (!game.run || !game.save.classId) return;
   ui.climbStart = { level: game.save.chars[game.save.classId].level, usage: climbSetOff() };
-}
-
-export function toggleAuto() {
-  act(() => {
-    game.save.autoClimb = !game.save.autoClimb;
-  });
 }
 
 export function resetProgress() {

@@ -30,7 +30,7 @@ type UiState = typeof ui;
  * page and tab), or on the main screen the camera's view. `away` while the
  * tab is hidden.
  */
-export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending'>>, hidden = false): string {
+export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending' | 'menu' | 'codex'>>, hidden = false): string {
   if (hidden) return 'away';
   if (u.notice) return `notice/${u.notice.kind}`;
   if (u.settingsOpen) return 'settings';
@@ -40,6 +40,8 @@ export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'set
   if (u.ending) return 'ending';
   // The answer as a path or a tree (or weighing one) is a place of its own.
   if (u.meditation) return `meditation/${u.meditation.screen}${u.meditation.view && u.meditation.view !== 'list' ? `/${u.meditation.view}` : ''}`;
+  if (u.codex) return `codex/${u.codex.tab}`;
+  if (u.menu) return 'menu';
   if (u.upgrades) return u.upgrades.page === 'gear' ? `upgrades/gear/${u.upgrades.gear}` : `upgrades/${u.upgrades.page}`;
   return `main/${u.camera}`;
 }
@@ -205,7 +207,7 @@ function standing(c: Character): UsageData {
     xp_held: Math.round(c.xp),
     levels_ready: levelsReady(c),
     speed: game.save.speed,
-    auto: game.save.autoClimb,
+    onward: !!c.onward,
     // Whether the player was at the game when it ended (an input in the last minute, on a tab in view).
     watched: !document.hidden && (game.away ?? 0) < 60,
   };
@@ -246,6 +248,7 @@ export function noteClimb(result: RunResult, c: Character, start: { level: numbe
 /** An attempt on the final boss ended: how far it got, and the build that made it. */
 export function noteFinal(result: RunResult, c: Character) {
   noteUsage('final', {
+    summit: result.towerId,
     outcome: result.outcome,
     share: round(result.final?.share ?? 0, 3),
     phase: result.final?.phase ?? 0,

@@ -4,16 +4,20 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { FINAL_BOSS, TOWERS } from '../game/data';
-import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
+import { FINAL_BOSS, TOWERS, finalOf } from '../game/data';
+import { climbing, hero, isAttempt, summitNow } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
+import { meditationInvites, openMeditation } from '../meditating';
+import { chores } from './chores';
 import { Coin, compact, fmt } from './common';
 import { goldTipProps } from './goldTip';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
 import { Upgrades } from './Upgrades';
+import { Codex } from './Codex';
+import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
 import { SpeedControl } from './SpeedControl';
@@ -25,7 +29,8 @@ function Hud() {
   const tower = TOWERS[run.towerId];
   const out = climbing(run);
   // The final boss is reached from the Towers screen: its button says so until the boss has fallen.
-  const bossWaits = finalOpen(game) && !hero(game).towers.summit?.cleared && !isAttempt(run);
+  const summit = summitNow(game);
+  const bossWaits = !!summit && !hero(game).towers[summit]?.cleared && !isAttempt(run);
   return (
     <header class="hud">
       <div class="hud-logo">
@@ -43,13 +48,27 @@ function Hud() {
             {ui.layout.portrait ? compact(hero(game).gold) : fmt(hero(game).gold)}
           </span>
         </div>
-        {out && run.phase !== 'dead' && run.phase !== 'victory' && (
-          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
+        {/* Climbs loop by themselves, so the one way to stop them is to meditate; an attempt on the final boss is walked away from. */}
+        {out && isAttempt(run) && run.phase !== 'dead' && run.phase !== 'victory' ? (
+          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk away from the fight now.')}>
             Retreat
           </button>
+        ) : (
+          (run.result || out || game.save.runCount > 0) && (
+            <button
+              type="button"
+              // A ring while it is worth pointing at (ux T10): emphasis, not words.
+              class={`btn small hud-retreat meditate-btn ${meditationInvites(chores().length) ? 'todo' : ''}`}
+              data-track="hud-meditate"
+              onClick={openMeditation}
+              {...tipProps('Meditate', `${hero(game).name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. ${out ? 'This climb ends where it stands, as a retreat (its floor reward is paid), and the' : 'The'} next climb sets off when ${hero(game).name} rises.`)}
+            >
+              Meditate
+            </button>
+          )
         )}
         <SpeedControl />
-        <button type="button" class={`btn small ${bossWaits ? 'boss-waits' : ''}`} data-track="towers" onClick={() => go('towers')} {...(bossWaits ? tipProps('Towers', `${FINAL_BOSS.name} waits above the Needle. Face it from here.`) : {})}>
+        <button type="button" class={`btn small ${bossWaits ? 'boss-waits' : ''}`} data-track="towers" onClick={() => go('towers')} {...(bossWaits ? tipProps('Towers', `${finalOf(summit!)?.boss.name ?? FINAL_BOSS.name} waits above ${TOWERS[TOWERS[summit!].requires!].name.replace(/^The /, 'the ')}. Face it from here.`) : {})}>
           Towers
           {bossWaits && <span class="boss-dot" aria-label="the final boss waits" />}
         </button>
@@ -98,7 +117,8 @@ export function MainScreen() {
   // The Upgrades window covers the whole screen. What is under it is not redrawn and not painted
   // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
   // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
-  const covered = !!ui.upgrades;
+  // The Codex and the hub cover it too; the drawer leaves the climb in view.
+  const covered = !!ui.upgrades || !!ui.codex;
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
@@ -131,6 +151,8 @@ export function MainScreen() {
         </Hold>
       </div>
       <Upgrades />
+      <Codex />
+      <Menu />
     </div>
   );
 }

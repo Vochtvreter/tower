@@ -4,8 +4,10 @@
  * bought on the spot while the climb goes on behind it.
  */
 
+import { shownPart } from '../game/sim';
+import { lens } from './lens';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, blockShare, isSummit, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -40,6 +42,7 @@ import {
   levelCap,
   leastStat,
   pactPowers,
+  idleAtGate,
 } from '../game/sim';
 import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -50,6 +53,7 @@ import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
+import { MenuBack } from './Menu';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -60,7 +64,7 @@ import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
 import { Sprite } from './Sprite';
-import { meditateFromUpgrades } from '../meditating';
+import { meditateFromUpgrades, meditationWaits } from '../meditating';
 import { foeBarColor } from './room/Foe';
 import { paceWait } from './ForecastView';
 
@@ -86,8 +90,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 /** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
 function unitOf(now: Forecast, start: Forecast): string {
   if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
-  if (clearsShown(now) || clearsShown(start)) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
-  return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
+  if (clearsShown(now) || clearsShown(start)) return isSummit(now.towerId) ? ' wins' : ' clears';
+  return isSummit(now.towerId) ? ' of its health' : ' of a room';
 }
 
 function Corner({ start }: { start: Forecast | null }) {
@@ -170,6 +174,7 @@ export function Upgrades() {
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
+        <MenuBack />
         <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
           Close
         </button>
@@ -190,14 +195,12 @@ function LiveStrip() {
   const max = heroStatsNow().maxHp;
   const head = run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
-  // At the gate there is no climb to follow: the strip says the next one waits for the window (QA systems 2.15).
+  // At the gate there is no climb to follow: the strip says the next one is about to set off (it does not wait for this window).
   if (run.phase === 'gate')
     return (
       <div ref={box} class="upg-live gate" role="status">
         <span class="upg-lbl">At the gate</span>
-        <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
-          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
-        </span>
+        <span class="upg-live-room">{idleAtGate(game) ? 'Waiting to climb' : 'The next climb sets off in a moment'}</span>
       </div>
     );
   return (
@@ -241,6 +244,7 @@ function Body({ u }: { u: UpgradesView }) {
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
+  // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
   return (
     <>
       <nav class="upg-nav" aria-label="Upgrade systems">
@@ -303,14 +307,14 @@ function Body({ u }: { u: UpgradesView }) {
           <span class="upg-lbl soft">Next climb · forecast</span>
           <Corner start={start} />
         </div>
-        {/* A way to meditation from here (ux T10): at the gate it sits down; mid-climb it asks for the next gate, and shows it is asked (R2 ux T5). */}
-        {game.run?.phase === 'gate' ? (
+        {/* A way to meditation from here (ux T10): it sits down, ending a climb underway; where that waits for the gate (an attempt on the final boss) it asks for the next gate, and shows it is asked (R2 ux T5). */}
+        {!meditationWaits() ? (
           <button
             type="button"
             class="upg-btn small upg-med"
             data-track="upgrades-meditate"
             onClick={meditateFromUpgrades}
-            {...tipProps('Meditate', 'Closes this and sits down to weigh every upgrade for a goal you pick. Free; the next climb waits.')}
+            {...tipProps('Meditate', 'Closes this and sits down to weigh every upgrade for a goal you pick. Free. A climb underway ends where it stands, as a retreat; the next sets off when you rise.')}
           >
             Meditate
           </button>
@@ -321,7 +325,7 @@ function Body({ u }: { u: UpgradesView }) {
             data-track="upgrades-meditate-next"
             aria-pressed={ui.meditateNext}
             onClick={meditateFromUpgrades}
-            {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Meditation is at the gate, between climbs. Press to sit down as soon as this climb ends; the climb goes on until then.')}
+            {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Press to sit down as soon as this fight ends; it goes on until then.')}
           >
             {ui.meditateNext ? '✓ Meditate after climb' : 'Meditate after climb'}
           </button>
@@ -359,7 +363,9 @@ function PointButtons({ name, points, left, place }: { name: string; points: num
 /** "+52 health, +7 armor, +6 power and +0.02 speed" */
 function growthWords(classId: Parameters<typeof growthNext>[0], level: number): string {
   const g = growthNext(classId, level);
-  const parts = STAT_IDS.map((s) => `+${statText(s, g[s])} ${STAT_INFO[s].name.toLowerCase()}`);
+  // Each on the climber's scale, as the stats beside it are (`shown.ts`).
+  const by = lens();
+  const parts = STAT_IDS.map((s) => `+${statText(s, shownPart(s, g[s], by))} ${STAT_INFO[s].name.toLowerCase()}`);
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
@@ -495,7 +501,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
-              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint}${s === 'armor' ? ` Yours blocks ${Math.round(blockShare(value, hitHere(game)) * 100)}% of a usual hit for the floor.` : ''} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
                   {tied.includes(s) && (

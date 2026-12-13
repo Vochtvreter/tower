@@ -232,7 +232,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the gear bands count that climber's clears. Read it through `hero(g)`
   (or `charOf(save)` where there is only a save); a function that works on
   a climber takes the climber. What is the player's stays on the save: the
-  seed, the speed, auto-climb, `runCount` and the climb history. The one
+  seed, the speed, `runCount` and the climb history. The one
   thing that counts across climbers is the account record, `save.cleared`
   (for each stage in `STAGES`, the classes whose climber has cleared it):
   `noteCleared` writes it where a clear is noticed (`noteReached`, for a live climb and for time away), it is
@@ -326,7 +326,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   up to the second tower's top, then 7% more per depth, because gear tiers
   and points keep piling on armor and it would otherwise stop nearly every
   hit, and Iron Will would make the knight untouchable), enemy armor against the
-  hit's damage, speed also shortens cooldowns through `tempo`, and fury
+  hit's damage, speed is swings a second only up to `SWING_KNEE` and past
+  it makes each swing heavier instead (`swingOf` in `data/classes.ts`, the
+  one rule: the rate rises with the logarithm of speed and a swing stands
+  for `heft` plain ones, weighed by armor as those, so damage a second is
+  still power times speed; the owner's call after late climbers swung 30
+  to 50 times a second: never tie anything new to the number of swings
+  without scaling it by `heft`; what comes every nth hit counts the plain
+  hits swings stand for, `run.plain` and `count` in `stepFight`, and lands
+  as its own hit beside the plain ones, so Cleave, Hallowed Bolt and Storm
+  Canto come as often and get through armor as they did), speed also
+  shortens cooldowns through
+  `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
   `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, with
@@ -351,6 +362,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
+  and damage are shown on a smaller scale than the fights are played on.
+  `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
+  `SHOWN_DIV`; at 1 and 1 the game shows its real numbers): a stat's total is
+  squashed from the level-1 anchor, and within a fight every health amount
+  (the climber's health, blows taken, heals, wards) is times one factor and
+  every damage amount (hits, burns, an enemy's health) times another
+  (`shownOf`), fixed by the climber's stats, so what is shown still adds up.
+  The simulation never reads it and nothing in a save changes. The UI asks
+  `src/ui/lens.ts` (`lens()`, `hpText`, `dmgText`) or `shownTotal` /
+  `shownPart`; a feed line with an amount says its unit (`pushLog`'s `unit`).
+  Every new place that shows a health or damage amount must go through it;
+  shares and percentages need nothing. Experience, gold, materials and the
+  dials page are not scaled.
 - Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
   `c.points` and a `Build` hold all six) take points but do not fight:
   wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor
@@ -428,7 +453,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stretch holds, and a clear from the climbs past them at that rate, as an
   open tab playing them all would, through
   `noteReached` in `run.ts`, the one writer of the best floor and a clear;
-  nothing for a climber that never set out or has auto-climb off. The store knows how
+  nothing for a climber that never set out. The store knows how
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
   last saved and last saw the player; `settleClosed`, `settleGap` in
   `store/away.ts`). So closing the game is never better or worse than
@@ -442,8 +467,26 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   for next for the player, for a goal the player picks (`Goal`: deeper,
   experience or gold a minute, or, once the final boss shows itself, the
   share of its health an attempt takes; `goalScore` / `goalFigure`), for free, at the
-  gate between climbs (the climb waits while `ui.meditation` is set; the main
-  screen underneath is inert and held). The goal is the only choice (the
+  gate (the climbs wait while `ui.meditation` is set; the main
+  screen underneath is inert and held). Climbs loop by themselves (the
+  owner's call, 2026-12-13: there is no auto-climb switch and no button to
+  press between climbs): the gate rests `T_GATE` real seconds and the next
+  climb sets off (`idleAtGate` in `run.ts` is the one rule: only a climber's
+  very first climb and an attempt on the final boss wait for the player),
+  and nothing holds that rest but a first clear's card in front of a player
+  who is there. Meditating is the one thing that stops the climbs:
+  `openMeditation` ends a climb underway as a retreat and sits down (an
+  attempt on the final boss is finished first, `meditationWaits`), and the
+  rest starts afresh when the climber rises. So do not add anything that
+  holds the gate for a window or for activity. There is no button to start
+  the next climb either: the gate shows its rest as a line (`GateRest`) and
+  the Farm / Progress switch (`OnwardSwitch`, also on the Towers screen;
+  `c.onward`). `onwardTower` in `run.ts` is the one rule for moving on: as
+  the rest runs out at the gate of a tower the climber has cleared, the
+  climb sets off in the tower that clear opened, never from an attempt's
+  gate and never for a climber left alone past `AWAY_GRACE_MINUTES` (time
+  away skips no part of the game, and the game closed pays the tower it
+  stood at); the loop says it with a toast. The goal is the only choice (the
   owner's call): the climber is taken as they are and everything is weighed,
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
@@ -862,7 +905,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   then rerun the pacing test.
 - The panel shows; the Upgrades window changes. The main screen's panel is
   the climber (with the experience banked and when a level is ready), the
-  build bar (forecast and the Upgrades button, which counts the `chores()`
+  build bar (forecast and the Menu button, which counts the `chores()`
   waiting) and the progress chart. Every change to the climber is made in
   the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
@@ -872,6 +915,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
   in Settings.
+- The menu and the Codex (`docs/specs/menu.md`, the owner's pick after two
+  test rounds): the build bar's Menu button opens a drawer over part of the
+  screen (`src/ui/Menu.tsx`, `ui.menu`, `src/store/menu.ts`) with a row for
+  every page of the Upgrades window, the Codex's pages, Settings and the
+  climbers, each row saying how its page stands (`menuGroups`). A new page
+  is a row there, with its status, and its window gets `MenuBack`. The
+  Upgrades window keeps every page in its own row too: splitting them cost
+  a press on every hop. The Codex (`src/ui/Codex.tsx`, `ui.codex`) is the
+  game's reference: Bestiary, Handbook, Tower lore, Materials. It makes up
+  nothing: every figure comes from the game's tables and formulas through
+  `src/codex.ts`, so a new monster, stat or material shows there with no
+  upkeep; a new kind of content (skills, stones, pacts) is a new tab. It
+  shows what the climber has met, an unmet monster as "? ? ?" with its
+  floor and drops.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
   class in each tower (`ClimbRecord`), written by `backAtGate` in `store/actions.ts`
   through `recordClimb`; the simulation never reads it. It is left out of
@@ -912,14 +969,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stained red by `installMoonScenery` the first time the moon is seen, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look; a blood tower
-  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire so far)
+  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire, Fangs, Beacon and Ziggurat so far; a bridge is out under the red sky and stays stained)
   is rebuilt, not tinted, as the owner's design page has it: its rooms keep
   the pale tower's stone, floor and lights, unstained
   (`.room-view.theme-<theme>.moonlit`, `.rebuilt`), and have pieces of their
   own painted by `scenery/towers/blood<tower>.ts` (`moonPics`), a still
   shaft of moonlight from the room's own window (`MoonShaft`, `shaftFloor`)
   and, on the room's canvas behind the figures, what moves: dust in the
-  shaft, drips, swinging cages, the rune's lights (`moonRoomFx` in
+  shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow, a tentacle through a porthole, a block hanging in the air (`moonRoomFx` in
   `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
   checks every rebuilt room's pieces, light and motion), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
@@ -949,7 +1006,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the win, `--from` it). The Blood Needle's boss is the act's last fight, in
   three phases at marks of its health (`MOON_MOVES.eclipse`, blood-moon.md
   B21: the moon called down, the shards it withdraws behind, Totality), and
-  the Blood Needle's first clear plays the act's ending once for each
+  the fall of the Blood Moon's final boss (below) plays the act's ending once for each
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
@@ -962,7 +1019,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  move a climb's dice. A stone's tier is rolled round its tower's own
+  (`rollStoneTier` from `stoneTierOdds`, dials `STONE_TIER_UP` and
+  `STONE_TIER_DOWN`; the owner's call: every tower drops every tier, a
+  quick tower with long odds of a high one, a slow tower with good odds):
+  anything that gives a stone (a kill, a chest, time away) rolls its tier
+  there, and `stoneTierOf` is only the tower's own tier.
+  `node scripts/stones.cjs --from win.json` measures the farm (stones an
+  hour by tower, hours to a tier V board); rerun it after changing the
+  drop chance, the odds or the blood towers' pacing. The bot uses `botPenta`, never the UI. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),
@@ -974,6 +1039,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The Blood Moon's final boss (`docs/specs/blood-final.md`): the Unsealed
+  Reborn, on a summit of its own over the Blood Needle (`BLOOD_SUMMIT`,
+  `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_DEPTH` in `data/`; dials `final.blood.*`).
+  The summits are a list (`SUMMITS`; `isSummit`, `finalOf(towerId)` for a
+  summit's boss and depth, `summitNow(g)` for the one a climber faces): code
+  that means "an attempt on a final boss" asks those, and code that means
+  the first one (the Hunt showing itself, the Blood Moon rising) says
+  `SUMMIT` and `finalOpen`. It is the first boss's fight (`e.final`, the
+  five phases, the keystones the climber already holds), moon-touched, far
+  stronger. It wears its own figure (`BLOOD_FINAL_WEARS`, `reborn` in the
+  summit's two files), drawn bigger than a boss: a figure's own box is
+  `size` on its look (`FINAL_LOOKS` in `looks.ts`), which `enemySizeOf` asks
+  first. Nothing locks it (the owner's call, 2026-12-13: not a lock like
+  the Hunt's keystones): it is sized so that a burning Pentagram and a pact
+  bound for the fight are the power that wins it. Never add a guard or a
+  phase that asks for a pact. `node scripts/bloodfinal.cjs` measures it
+  with the bot (`autofinal` in `bot.ts`): what an attempt takes at the
+  Blood Needle's clear and the hours to its fall, with the whole Pentagram,
+  with no pact, with no stone over tier III and with an empty board. Rerun
+  it after changing `final.blood.*`, the stones, the pacts or set two's
+  pacing. Meditation's boss goal is the first boss's only.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.

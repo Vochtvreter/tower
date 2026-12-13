@@ -56,7 +56,7 @@ export function RoomView() {
   const zoom = ui.layout.roomZoom;
   const attempt = isAttempt(run);
   // a blood tower rebuilt with pieces of its own keeps its stone and has its moonlight from its own window
-  const rebuilt = !!tower.moon && !!MOON_SETS[tower.theme];
+  const rebuilt = !!tower.moon && !!MOON_SETS[tower.theme] && room.type !== 'bridge';
 
   return (
     <div class={`room-view type-${room.type} theme-${tower.theme} ${tower.moon ? 'moonlit' : ''} ${rebuilt ? 'rebuilt' : ''}`} style={css({ '--gs': String(game.save.speed) })}>

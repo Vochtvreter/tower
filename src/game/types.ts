@@ -88,6 +88,11 @@ export interface Character {
   firsts?: string[];
   /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
   newClear?: string;
+  /**
+   * Set when the climber moves on by itself: from the gate of a tower it has cleared, the next climb sets off in
+   * the tower that clear opened (`onwardTower` in `run.ts`). Unset, it farms the tower it stands at.
+   */
+  onward?: boolean;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
   /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */
@@ -258,7 +263,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 21;
+  version: 22;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
@@ -273,7 +278,6 @@ export interface Save {
   speed: number;
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
-  autoClimb: boolean;
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
   /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
@@ -411,6 +415,8 @@ export interface LogLine {
   tone: 'plain' | 'good' | 'bad' | 'gold';
   /** A routine line (an ordinary kill) that only repeats what the scene and the tallies already show. */
   minor?: boolean;
+  /** Its first number is an amount of the climber's damage ('dmg') or of its health ('hp'): the feed shows it on the climber's scale (`shown.ts`). */
+  unit?: 'dmg' | 'hp';
   /** Run time (seconds) it was said, and the number of the enemy in front then (`Enemy.uid`): the feed dims what is past. */
   at?: number;
   foe?: number;
@@ -520,6 +526,8 @@ export interface Run {
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
+  /** The plain hits the climb's swings have stood for (`swingOf`): what comes every nth hit counts these. Missing until the first swing; the same as `hits` under the knee. */
+  plain?: number;
   /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
   cleave?: number;
   cds: Record<string, number>;

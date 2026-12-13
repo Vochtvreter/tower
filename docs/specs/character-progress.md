@@ -51,7 +51,7 @@ one earned. This spec ends that.
 - **C5 (Must)** Nothing a character has can be moved to another, now or
   later, unless a later spec adds a deliberate way to do it.
 - **C6 (Must)** Things that are the player's rather than a character's stay
-  on the save: the seed, game speed, auto-climb, the climb count
+  on the save: the seed, game speed, the climb count
   (`runCount`), the climb history (`climbs`, already tagged by class) and the
   settings.
 - **C7 (Must)** Migration: raise `SAVE_VERSION`. Each character keeps what

@@ -6,7 +6,7 @@
 import { Component } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
+import { BLOOD_SUMMIT, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
 import { currentRoom, floorsBeaten, hasKeystone, hero, levelCap, huntOpen, isPrize, towerOpen } from '../game/sim';
@@ -24,7 +24,7 @@ import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import { moonStain } from './scenery/install';
-import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { BossButton, OnwardSwitch, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -509,8 +509,15 @@ function ResultBody({ r }: { r: RunResult }) {
           })}
         </div>
       )}
-      {r.final && r.outcome !== 'cleared' && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
-      {r.final && r.outcome !== 'cleared' && huntOpen(c) && (
+      {r.final && r.outcome !== 'cleared' && r.towerId === BLOOD_SUMMIT.id && (
+        <button type="button" class="chore" onClick={() => openUpgrades('pentagram')} {...tipProps('The Pentagram', 'An attempt pays nothing, and nothing locks this fight: it is won with power. Higher stones, every line lit and a demon\'s pact are most of what is left to gain.')}>
+          <Sprite name="grave" size={20} />
+          <span>Its answer is the Pentagram</span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
+      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && huntOpen(c) && (
         <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Upgrades: each keystone answers one of its phases.')}>
           <Sprite name="grave" size={20} />
           <span>Its answers are in the Hunt</span>
@@ -663,7 +670,6 @@ function GateCard() {
         )}
       </div>
       <ClimbButton big />
-      <MeditateButton />
       <BossButton />
       <ClearNews />
       {nextTower && !clearShown() && (
@@ -672,7 +678,7 @@ function GateCard() {
         </button>
       )}
       <HuntRow />
-      <AutoClimbRow />
+      <OnwardSwitch />
     </div>
   );
 }
