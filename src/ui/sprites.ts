@@ -66,7 +66,7 @@ export const ART: Record<string, Art> = {
   whiteSkull: { size: 8, layers: [['#f4efe1', SKULL], ['#7a2430', SKULL_HOLES]] },
   // The treasure room's chest on the map (the room's own is `bigChest`, chestArt.ts): banded wood, a gold lip and a lock.
   chest: { size: 12, layers: [['#9c6a38', 'M2 2h8v1h-8zM1 3h10v2h-10z'], ['#c28a4c', 'M3 2h6v1h-6z'], ['#754a2a', 'M1 6h10v4h-10z'], ['#4a2e1c', 'M1 9h10v1h-10z'], ['#f2b53a', 'M0 5h12v1h-12zM2 2h1v8h-1zM9 2h1v8h-1z'], ['#ffe9a8', 'M5 5h2v3h-2z'], ['#0d0b18', 'M5 6h1v1h-1z']] },
-  chestOpen: { size: 12, layers: [['#f2b53a', 'M2 0h8v1h-8zM1 1h10v2h-10z'], ['#8a2432', 'M2 1h8v2h-8z'], ['#1b1528', 'M1 3h10v2h-10z'], ['#4a2e1c', 'M2 4h8v1h-8z'], ['#754a2a', 'M1 6h10v4h-10z'], ['#4a2e1c', 'M1 9h10v1h-10z'], ['#f2b53a', 'M0 5h12v1h-12zM2 5h1v5h-1zM9 5h1v5h-1z'], ['#ffe9a8', 'M5 6h2v2h-2z']] },
+  chestOpen: { size: 12, layers: [['#f2b53a', 'M2 0h8v1h-8zM1 1h10v2h-10z'], ['#8a2432', 'M2 1h8v2h-8z'], ['#1b1528', 'M1 3h10v2h-10z'], ['#754a2a', 'M1 6h10v4h-10z'], ['#4a2e1c', 'M1 9h10v1h-10z'], ['#f2b53a', 'M0 5h12v1h-12zM2 5h1v5h-1zM9 5h1v5h-1z'], ['#ffe9a8', 'M5 6h2v2h-2z']] },
   ...CHEST_ART,
   // What a chest gives, as it pops out (`chestFx` in render/effects.ts): a coin larger than the kills' own.
   chestCoin: { size: 12, layers: [['#f2b53a', 'M4 1h4v1h-4zM2 2h8v1h-8zM1 3h10v6h-10zM2 9h8v1h-8zM4 10h4v1h-4z'], ['#ffe9a8', 'M4 2h3v1h-3zM2 3h2v2h-2z'], ['#b06a1e', 'M5 4h2v4h-2zM8 8h2v1h-2zM9 6h1v2h-1z']] },
