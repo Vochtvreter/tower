@@ -110,11 +110,6 @@ export let REAGENT_MULT = 1;
 export let MASTERY_FIRST = 4;
 export let MASTERY_STEP = 0.1;
 export let MASTERY_MAX = 10;
-/**
- * Under the Blood Moon a warp spent in a tower of the first set goes back in time (the owner's call): its kills
- * drop this many of their commons, so the materials the potions take are gathered quickly in the past.
- */
-export let REWIND_DROPS = 3;
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
@@ -135,5 +130,4 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   BREW_QUEUE: { family: 'alchemy', get: () => BREW_QUEUE, set: (v) => (BREW_QUEUE = v) },
   BREW_SPEED: { family: 'alchemy', get: () => BREW_SPEED, set: (v) => (BREW_SPEED = v) },
   BREW_STILLS: { family: 'alchemy', get: () => BREW_STILLS, set: (v) => (BREW_STILLS = v) },
-  REWIND_DROPS: { family: 'alchemy', get: () => REWIND_DROPS, set: (v) => (REWIND_DROPS = v) },
 };

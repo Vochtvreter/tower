@@ -978,9 +978,6 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `dropMaterials`, the kill and floor gold and `gainXp`) (the alchemy's `rev` is an input: bump it on any change to
   what works). The bot brews only from what nothing else of its wants
   (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
-  Under the Blood Moon a warp spent in a first-set tower goes back in time
-  (`rewinding` in `rift.ts`; the loop sets `g.rewind`, never saved and unset
-  in forecasts, the bot and time away): commons drop `REWIND_DROPS` at once.
   Levels past `LEVEL_CAP` cost `MOON_XP_STEP` times the curve (`xpToNext`), the
   step between the sets, so a pile carried to a set's door never buys the set.
   Crit past `MAX_CRIT` and haste past `HASTE_CAP` are never wasted: they turn

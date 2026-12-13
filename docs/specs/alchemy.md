@@ -70,10 +70,10 @@ sold a whole set's levels at its door.
 
 ### Back in time
 
-- **A10 (must).** Under the Blood Moon, a warp spent in a first-set tower goes
-  back in time: kills there drop `REWIND_DROPS` of their commons (`rewinding`
-  in `rift.ts`, set as `g.rewind` by the game loop; never in forecasts, the bot
-  or time away). The Timewarp page and the Alchemist page say so.
+- **A10 (dropped 2026-12-13).** A warp spent in a first-set tower under the
+  Blood Moon went back in time and multiplied its commons. The owner removed
+  it: climbers travel freely between the sets, so the warp is not tied to
+  set one.
 
 ### One pace
 
