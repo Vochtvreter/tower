@@ -253,6 +253,28 @@ export function toggleHunt() {
   });
 }
 
+/**
+ * Start farming a tower's trophies from the Hunt page. At the tower the climber stands at it switches the hunt,
+ * as the gate's button does. Elsewhere it asks first, as every way of travelling does (`travel`, `from` names the
+ * asking control), and the answer goes through `huntArrive`.
+ */
+export function huntIn(towerId: string, from: string) {
+  const here = game.run?.towerId ?? hero(game).towerId;
+  if (here !== towerId) return travel(towerId, { ask: true, from });
+  act(() => {
+    setHunt(game, towerId, !hero(game).hunt?.[towerId]);
+  });
+}
+
+/** After the Hunt page's question was answered with "Go": once the climber stands at the tower, its climbs are hunts. Says whether it does. */
+export function huntArrive(towerId: string): boolean {
+  if ((game.run?.towerId ?? hero(game).towerId) !== towerId) return false;
+  act(() => {
+    setHunt(game, towerId, true);
+  });
+  return true;
+}
+
 export function startClimb() {
   markClimbStart();
   act(() => beginClimb(game));
