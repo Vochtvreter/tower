@@ -388,7 +388,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the scene on one small canvas (`src/render/timewarp.ts`) from sheets
   painted by `scripts/rift-art/timewarp.py` and `altar.py` into
   `src/ui/timewarp/`, a frame only when it changes and only while the page
-  is open. The balance bot does not feed the rift unless asked
+  is open. The scene fills the page (the owner's call) and the gauge and
+  cravings float over its dark corner as meditation's goals do; a page near
+  4:3 (a tablet on its side) is shown the tall scene (`RIFT_TALL=1` paints
+  it into `src/ui/timewarp/tall/`; `tallPage` in `UpgradesRift.tsx`), so
+  repaint both after changing the painter. The balance bot does not feed the rift unless asked
   (`botFeedsRift`): what is spare could still have paid for a later band
   (`UP_PAY`), so the report measures it beside the plain journeys, and
   `scripts/calendar.cjs` counts the warps each kind of player gets.
