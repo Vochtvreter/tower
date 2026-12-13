@@ -949,6 +949,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   boss's phases share their icons (`src/ui/huntArt.ts`), and the boss's
   health is drawn the same way wherever it shows (`.boss-bar`: the fight's
   plate, the result card, the Towers screen's card).
+- The Hunt is folded away once its tree is whole (the owner's call,
+  2026-12-13: a finished tree was dead UI). `huntShown(c)` in `perks.ts` is
+  the one rule for whether it has a page, a menu row and a place at the
+  gate (from the first trophy until `huntDone`); `huntProblem` then refuses
+  every hunt, so a switch left on hunts no more. The perks go on counting
+  (`perkVs`), and the Character page's figure says so in one line with a
+  tip (`huntText`). Anything new that points at the Hunt asks `huntShown`,
+  never `huntOpen` (which still says the climber has met it: the rift's
+  gold and the trophies' cravings).
 - The Blood Moon begins when the final boss falls, and `bloodMoon(g)`
   (`run.ts`, passed on by `sim.ts`, asking `moonRisen(c)` in
   `character.ts`) is the one place that says so: whatever the Blood Moon

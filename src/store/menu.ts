@@ -4,16 +4,16 @@
  */
 
 import { TOWERS, TOWER_ORDER } from '../game/data';
-import { alchemyOpen, hero, huntOpen } from '../game/sim';
+import { alchemyOpen, hero, huntShown } from '../game/sim';
 import { codexTowers, dwellers, floorFor, metCount } from '../codex';
 import { act } from './saving';
 import { game, ui } from './state';
 import type { CodexTab, CodexView, UpgradesPage } from './state';
 
-/** Whether a page of the Upgrades window is there for this climber yet (the Hunt, the alchemist and the Pentagram arrive as finds). */
+/** Whether a page of the Upgrades window is there for this climber yet (the Hunt, the alchemist and the Pentagram arrive as finds, and the Hunt goes again once its tree is whole). */
 export function pageOpen(page: UpgradesPage): boolean {
   const c = hero(game);
-  if (page === 'hunt') return huntOpen(c);
+  if (page === 'hunt') return huntShown(c);
   if (page === 'alchemy') return alchemyOpen(c);
   if (page === 'pentagram') return !!c.penta;
   return true;

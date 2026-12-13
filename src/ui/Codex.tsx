@@ -7,7 +7,7 @@
 
 import { useLayoutEffect } from 'preact/hooks';
 import { BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
-import { awayWindow, boonOf, droppersOf, hero, heroStats, huntOpen, moonRisen, shownAmount, shownPart } from '../game/sim';
+import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
 import type { Dweller } from '../codex';
@@ -310,7 +310,7 @@ function rules(c: Character): { name: string; tone: 'bad' | 'good' | 'plain'; te
     { name: 'Venom', tone: 'bad', text: `Some bites leave a poison that keeps hurting for ${VENOM_TIME} seconds. A bite your armor, ward or shield stops leaves none.` },
     { name: 'Elites', tone: 'bad', text: `An elite has about ${eliteHp(floorDepth(TOWERS[c.towerId], 1)).toFixed(1)} times the health and ${ELITE_POWER} times the hit of its kind. It pays ${ELITE_XP} times the experience, ${ELITE_GOLD} times the gold and ${ELITE_COMMONS} of its material.` },
     { name: 'Bosses', tone: 'plain', text: 'The top floor holds the tower\'s boss. It always drops its own material, which raises a piece of gear to its next tier.' },
-    huntOpen(c) && { name: 'The tainted', tone: 'plain' as const, text: `On a hunt in a cleared tower some monsters come up tainted: they fight and pay as one ${TAINT_DEPTH} floors deeper and carry trophies for the Hunt.` },
+    huntShown(c) && { name: 'The tainted', tone: 'plain' as const, text: `On a hunt in a cleared tower some monsters come up tainted: they fight and pay as one ${TAINT_DEPTH} floors deeper and carry trophies for the Hunt.` },
     moonRisen(c) && { name: 'Moon-touched', tone: 'bad' as const, text: `In a blood tower every monster has a move of its own, and from floor ${PACK_FROM} they may come as a pack that strikes all at once.` },
     { name: 'A tower left behind', tone: 'plain', text: `Once you have cleared a tower and a later one stands open, kills there pay at most ${pct(BEHIND_PAY)} of what the later towers pay. Its materials drop as before.` },
     { name: 'Time away', tone: 'good', text: `Your climber keeps climbing while you are away and earns in full for ${Math.round(hours.full / 3600)} hours, then less, and nothing from ${Math.round(hours.cap / 3600)} hours on. Each tower cleared adds to that.` },

@@ -15,7 +15,7 @@ import { arranging, dropVision, keepVision, takeVision, visionProblem, bestPlace
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, Penta, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
@@ -54,7 +54,8 @@ export function openUpgrades(page?: UpgradesPage) {
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
     // The Pentagram is each climber's own: another climber may not have one.
-    const shown: UpgradesPage = want === 'pentagram' && !c.penta ? 'char' : want;
+    // And the Hunt's page is gone once its tree is whole (`huntShown`).
+    const shown: UpgradesPage = (want === 'pentagram' && !c.penta) || (want === 'hunt' && !huntShown(c)) ? 'char' : want;
     ui.menu = false;
     ui.codex = null;
     ui.upgrades = {
@@ -228,6 +229,11 @@ export function buyPerkRank(id: PerkId) {
     if (!game.save.classId || !buyPerk(game, id)) return;
     const rank = hero(game).perks[id];
     toast(PERKS[id].max > 1 ? `${PERKS[id].name}, rank ${rank}` : `${PERKS[id].name} learned`);
+    // The last rank of the tree folds the Hunt away: its page goes, and the Character page says what it gives.
+    if (huntDone(hero(game))) {
+      if (ui.upgrades?.page === 'hunt') ui.upgrades.page = 'char';
+      toast('The Hunt is complete. Its perks are yours for good; the Character page keeps them.');
+    }
   });
 }
 
