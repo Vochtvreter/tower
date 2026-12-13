@@ -47,6 +47,7 @@ import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats,
 import { BONUS_STATS, PIECES } from './types';
 import { rand } from './random';
 import { boonOf, hero } from './character';
+import { potionPowers } from './alchemy';
 import { keep } from './away';
 
 /** Bands of ranks: one per tower. */
@@ -756,7 +757,12 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   const back = g.rewind ? REWIND_DROPS : 1;
   if (run.hunt) void 0;
   else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS * back);
-  else if (rand(g) < w / DROP_COMMON) add(common, back);
+  // A potion of plenty makes commons come more often (alchemy.md, A18); a chance past one is a second drop.
+  else {
+    const p = (w / DROP_COMMON) * (1 + potionPowers(c).drops);
+    const n = Math.floor(p) + (rand(g) < p % 1 ? 1 : 0);
+    if (n > 0) add(common, back * n);
+  }
   if (rare) {
     c.dry[type] = (c.dry[type] ?? 0) + part;
     const every = rareEvery(type);

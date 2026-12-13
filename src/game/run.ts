@@ -65,6 +65,7 @@ import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outco
 import { pick, rand, spread } from './random';
 import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero, moonRisen } from './character';
+import { potionPowers } from './alchemy';
 import { earn } from './away';
 import { perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
@@ -673,7 +674,7 @@ export function finishRun(g: Game, outcome: Outcome) {
   const first = run.beatenBefore < TOWERS[run.towerId].floors.length;
   const behind = first ? { behind: false, gold: 0 } : towerPay(hero(g), run.towerId);
   const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
-  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
+  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck') + potionPowers(hero(g)).gold)));
   hero(g).gold += reward;
   hero(g).climbed = (hero(g).climbed ?? 0) + run.time;
   noteReached(g, run.towerId, floor);
@@ -825,10 +826,10 @@ export function wardTop(c: Character, stats: HeroStats): number {
   return stats.maxHp * Math.max(doorWard(c, stats), page, bindWard(c, stats));
 }
 
-/** Experience is banked; the player spends it (`levelUp`). Wisdom adds to it. Returns what was gained. */
+/** Experience is banked; the player spends it (`levelUp`). Wisdom and a potion of insight add to it. Returns what was gained. */
 export function gainXp(g: Game, run: Run, amount: number): number {
   const c = hero(g);
-  const gained = earn(g, Math.round(amount * (1 + boonOf(c, 'wisdom'))));
+  const gained = earn(g, Math.round(amount * (1 + boonOf(c, 'wisdom') + potionPowers(c).xp)));
   c.xp += gained;
   run.xp += gained;
   return gained;

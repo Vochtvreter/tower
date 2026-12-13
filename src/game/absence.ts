@@ -153,7 +153,8 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
     // Rares are paid from the kills below, the boss's drop from its kills.
     const kind = matInfo(m)?.kind;
     if (kind === 'rare' || kind === 'boss') continue;
-    const k = whole(g, n * share);
+    // The commons too came faster while a potion of plenty worked: the uncovered part is paid at the bare rate.
+    const k = whole(g, blend(n, bare?.mats[m] ?? 0) * share);
     if (k > 0) pay.mats[m] = k;
   }
   // A hunt's trophies, as a hunt left open would bring them (a live kill keeps its trophy at the away rate, `keep`).

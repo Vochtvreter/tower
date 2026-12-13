@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, setKeep } from '../game/sim';
+import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
@@ -158,6 +158,14 @@ export function alchemyCondense(n: number | 'all') {
     const c = hero(game);
     const k = n === 'all' ? condensable(c) : n;
     if (k > 0 && condense(c, k)) noteAlchemy('condense', { n: k });
+  });
+}
+
+/** Put a batch of each of `mats` into research for the recipe book. */
+export function alchemyResearch(mats: string[]) {
+  act(() => {
+    if (!game.save.classId) return;
+    if (research(hero(game), mats)) noteAlchemy('research', { batches: mats.length });
   });
 }
 
