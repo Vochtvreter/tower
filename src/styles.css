@@ -901,7 +901,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The floor's sign hangs by the ladder's top, over the heads and plates of a pack standing at its foot (Blood Moon
    round 1, Nico: a Star Herald stood on "To floor 5"). */
 .sign { position: absolute; right: 100px; top: 92px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
-/* The treasure room's chest (chestArt.ts places it). Open, its hoard lights the wall behind it: a still gradient, not
+/* The treasure room's chest (chestArt.ts places it). Open, it lights the wall behind it: a still gradient, not
    a blurred filter, and what it gave pops out on the canvas (`chestFx`). */
 .big-chest { position: absolute; }
 .big-chest .sprite { position: relative; display: block; }

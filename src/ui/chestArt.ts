@@ -1,12 +1,12 @@
 /**
- * The treasure room's chest as pixel art: shut, and thrown open on its hoard. Rows of palette keys on a 32 grid,
+ * The treasure room's chest as pixel art: shut, and thrown open and empty. Rows of palette keys on a 32 grid,
  * used exactly as drawn (three design pixels to a pixel in the room, like the scenery).
  */
 
 import { fromRows, plainLayers } from './pixel';
 import type { Layers } from './pixel';
 
-/** Banded wood, gold fittings, a crimson lining and the hoard's glints. */
+/** Banded wood, gold fittings and a crimson lining. */
 const PALETTE: Record<string, string> = {
   K: '#0d0b18',
   w: '#4a2e1c',
@@ -19,11 +19,9 @@ const PALETTE: Record<string, string> = {
   y: '#ffe9a8',
   c: '#fff8e0',
   i: '#1b1528',
+  D: '#2e1d1a',
   R: '#6e1d2c',
   r: '#a8323c',
-  t: '#3fe0c5',
-  T: '#b8fff0',
-  z: '#ff5d6c',
 };
 
 const SIZE = 32;
@@ -63,7 +61,7 @@ const SHUT = [
   '....KKKK................KKKK',
 ];
 
-/** The lid thrown back shows its lining; the hoard is heaped over the lip. */
+/** The lid thrown back shows its lining; the chest is empty inside (the owner's call: what it held is what pops out). */
 const OPEN = [
   '',
   '',
@@ -78,12 +76,12 @@ const OPEN = [
   '...KyrRRRrRRRRrRRRRrRRRRrRRgK',
   '...KyrRRRRRRRRRRRRRRRRRRRRRgK',
   '...KyrRrRRRRrRRRRrRRRRrRRRRgK',
-  '...KGRRRRRRRRycGyygRRRRRRRRgK',
-  '...KKKKKKKKyGyyTtGyygKKKKKKKK',
-  '...KiiiiiycyGgGtsGgGyygiiiiiK',
-  '...KiiiyyGgGyyGgGycGgzrygiiiK',
-  '...KiiygGyyGgGyyGgGyyrgGygiiK',
-  '...KiiyyGgGyyGgGyyGgGyyGggiiK',
+  '...KGRRRRRRRRRRRRRRRRRRRRRRgK',
+  '...KKKKKKKKKKKKKKKKKKKKKKKKKK',
+  '...KiWwwwwwwwwwwwwwwwwwwwwDiK',
+  '...KiwDDDDDDDDDDDDDDDDDDDDDiK',
+  '...KiwiiiiiiiiiiiiiiiiiiiiDiK',
+  '...KiiiiiiiiiiiiiiiiiiiiiiiiK',
   '..KyyyyyyyGGGGGGGGGGGGGGgggggK',
   '...KwwwyGgwwwwyGGgwwwwyGgwwwK',
   '...KvvWyGgWWwvyKKgWwvWyGgWWwK',
@@ -108,7 +106,7 @@ export const CHEST_ART = { bigChest: art(SHUT), bigChestOpen: art(OPEN) };
 export const CHEST_BOX = { left: 628, size: 96, bottom: 57 };
 
 /**
- * Where the hoard shows in the open chest, from its box's left and top, design pixels: what the chest gives pops
+ * The middle of the open chest's mouth, from its box's left and top, design pixels: what the chest gives pops
  * out from here (`chestFx` in render/effects.ts).
  */
 export const CHEST_MOUTH: [number, number] = [CHEST_BOX.size / 2, (15 / SIZE) * CHEST_BOX.size];
