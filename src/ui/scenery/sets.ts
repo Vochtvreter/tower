@@ -69,6 +69,10 @@ export interface MoonDress {
   eggs?: { x: number; y: number; flip?: boolean }[];
   /** A tentacle reaching in through a stove-in porthole, swaying: where it comes out of the wall and how far it hangs. */
   tentacles?: { x: number; y: number; len: number; flip?: boolean }[];
+  /** Blocks of stone hanging in the air, bobbing: the top left corner of each. */
+  floats?: { x: number; y: number }[];
+  /** The cages' metal, where it is not the Spire's iron (the Blood Ziggurat's bronze). */
+  metal?: string;
   /** What drips, where it is not blood (the Blood Beacon's sea water). */
   drip?: string;
   /** The ceiling's underside, where it hangs lower than a hall's (a corridor). */
@@ -459,6 +463,7 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
       drips: d.moon.drips.map((x) => ROOM_WIDTH - x),
       cocoons: d.moon.cocoons?.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
       eggs: d.moon.eggs?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - EGGS_W, flip: !e.flip })),
+      floats: d.moon.floats?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - FLOAT_W })),
       tentacles: d.moon.tentacles?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x, flip: !e.flip })),
     },
     props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
@@ -497,6 +502,14 @@ const portWin = (x: number, y: number): MoonDress['window'] => ({ x0: x + 12, x1
 const burst = (x: number, y: number): Prop[] => [p('stain', x + 15, y + 54, 36, 120), p('porthole-burst', x, y, 66, 66)];
 const arm = (x: number, y: number, len = 150) => ({ x: x + 33, y: y + 42, len });
 const SEA = '#3a6a70';
+/** A floating block's width. */
+export const FLOAT_W = 42;
+const BRONZE = '#7a5a2a';
+const FRIEZE = p('frieze', 0, 30, 840, 30, { tile: [120, 30] });
+/** A plinth at x and the block torn from it, hanging over it. */
+const torn = (x: number): Prop => p('plinth', x, 341, 54, 39);
+const block = (x: number) => ({ x: x + 6, y: 262 });
+const FCRACK = (x: number, flip = false): Prop => p('floor-crack', x, 392, 192, 18, { flip });
 const RUNE = (x: number): Prop => p('rune', x, 380, 312, 60);
 
 /**
@@ -773,6 +786,98 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       props: [p('barnacles', 380, 250, 132, 60), ...burst(240, 190), p('barrel', 560, 332, 36, 48), p('wrack', 600, 362, 60, 18)],
       lights: [{ x: 405, y: 170, from: 132 }],
       moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [330, 520], drip: SEA, tentacles: [arm(240, 190, 108)], top: 132 },
+    },
+  },
+
+  /** The Hanging Ziggurat under the eclipse: windows on a red night, the gold suns eclipsed and weeping, dead gardens, glowing cracks, bronze cages, a block torn from its plinth hanging in the air. */
+  ziggurat: {
+    light: 'brazier',
+    sign: 'sunSign',
+    hall: {
+      props: [
+        FRIEZE,
+        p('zcrack-a', 60, 66, 120, 138),
+        p('zcrack-b', 660, 72, 102, 120, { flip: true }),
+        p('window-red', 210, 90, 72, 120),
+        p('window-blood', 558, 90, 72, 120),
+        p('eclipse', 381, 96, 78, 138),
+        p('garden-dead', 118, 54, 42, 120),
+        p('garden-dead-short', 320, 54, 30, 84),
+        p('garden-dead', 482, 54, 42, 120, { flip: true }),
+        torn(192),
+      ],
+      lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+      moon: { window: win(558, 90), ground: [FCRACK(60), FCRACK(470, true)], cages: [{ x: 180, len: 66 }, { x: 690, len: 48 }], drips: [], metal: BRONZE, floats: [block(192)], top: 30 },
+    },
+    more: [
+      {
+        // one great window on the bleeding moon, an eclipsed sun either side
+        props: [
+          FRIEZE,
+          p('zcrack-up', 620, 302, 90, 78),
+          p('window-blood', 384, 90, 72, 120),
+          p('eclipse', 200, 96, 78, 138),
+          p('eclipse', 562, 96, 78, 138),
+          p('garden-dead', 300, 54, 42, 120),
+          p('garden-dead', 498, 54, 42, 120, { flip: true }),
+          p('garden-dead-short', 130, 54, 30, 84),
+          p('garden-dead-short', 680, 54, 30, 84, { flip: true }),
+        ],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+        moon: { window: win(384, 90), ground: [FCRACK(120), FCRACK(540, true)], cages: [{ x: 110, len: 54 }, { x: 745, len: 78 }], drips: [], metal: BRONZE, top: 30 },
+      },
+      {
+        // the dead gardens hang in the middle, the windows wide apart, a block in the air between them
+        props: [
+          FRIEZE,
+          p('zcrack-b', 250, 72, 102, 120),
+          p('window-blood', 150, 90, 72, 120),
+          p('window-red', 618, 90, 72, 120),
+          p('garden-dead', 330, 54, 42, 120),
+          p('garden-dead-short', 405, 54, 30, 84),
+          p('garden-dead', 468, 54, 42, 120, { flip: true }),
+          torn(594),
+        ],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+        moon: { window: win(150, 90), ground: [FCRACK(330)], cages: [{ x: 570, len: 60 }], drips: [], metal: BRONZE, floats: [block(594)], top: 30 },
+      },
+      {
+        // three eclipsed suns under the frieze, no window: the only red is theirs and the cracks'
+        props: [
+          FRIEZE,
+          p('zcrack-a', 250, 66, 120, 138),
+          p('eclipse', 150, 96, 78, 138),
+          p('eclipse', 381, 96, 78, 138),
+          p('eclipse', 612, 96, 78, 138),
+          p('garden-dead', 528, 54, 42, 120, { flip: true }),
+          p('garden-dead-short', 60, 54, 30, 84),
+          p('garden-dead-short', 750, 54, 30, 84, { flip: true }),
+          torn(192),
+        ],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+        moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [FCRACK(100), FCRACK(560, true)], cages: [{ x: 300, len: 72 }], drips: [], metal: BRONZE, floats: [block(192)], top: 30 },
+      },
+    ],
+    boss: {
+      props: [
+        FRIEZE,
+        p('zcrack-a', 90, 66, 120, 138),
+        p('zcrack-a', 630, 66, 120, 138, { flip: true }),
+        p('window-blood', 384, 84, 72, 120),
+        p('eclipse', 230, 96, 78, 138),
+        p('eclipse', 532, 96, 78, 138),
+        p('garden-dead-short', 330, 54, 30, 84),
+        p('garden-dead-short', 480, 54, 30, 84, { flip: true }),
+        torn(192),
+        torn(700),
+      ],
+      lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
+      moon: { window: win(384, 84), ground: [FCRACK(90), FCRACK(324), FCRACK(560, true)], cages: [{ x: 170, len: 84 }, { x: 670, len: 60 }], drips: [], metal: BRONZE, floats: [block(192), block(700)], top: 30 },
+    },
+    corridor: {
+      props: [p('frieze', 0, 132, 840, 30, { tile: [120, 30] }), p('zcrack-b', 160, 170, 102, 120), p('garden-dead-short', 300, 156, 30, 84), p('garden-dead-short', 520, 156, 30, 84, { flip: true }), p('eclipse', 600, 180, 78, 138)],
+      lights: [{ x: 402, y: 290 }],
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [FCRACK(300)], cages: [{ x: 720, len: 30 }], drips: [], metal: BRONZE, top: 162 },
     },
   },
 };

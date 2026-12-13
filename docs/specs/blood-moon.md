@@ -615,6 +615,15 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   Spire's and Fangs' as well): a bridge is not `rebuilt` and stays stained.
   The Ziggurat and Needle and the Towers screen are still the stained pale
   ones.
+- 2026-12-13: the Blood Ziggurat's rooms rebuilt the same way
+  (`MOON_SETS.ziggurat`, `scenery/towers/bloodziggurat.ts`): the Hanging
+  Ziggurat's own blocks, frieze and braziers, with windows on a red night
+  and the bleeding moon, the gold suns eclipsed and weeping down the wall,
+  the gardens dead, glowing cracks in the walls and across the floor and a
+  broken plinth; on the canvas the block torn from it hanging in the air,
+  bronze cages and dust in the shaft. Four halls and their mirrors, the
+  boss's hall and the corridor, all seen in a browser. The Needle and the
+  Towers screen are still the stained pale ones.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
