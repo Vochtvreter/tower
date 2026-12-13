@@ -26,6 +26,7 @@ export function FaceOff() {
   const vs = !!f && (f.vs || reducedMotion());
   const at = f?.at ?? 0;
   const beat: FaceBeat = vs ? 'vs' : beatAt((performance.now() - at) / 1000);
+  const wears = finalOf(f?.summit)?.wears ?? FINAL_WEARS;
   const shown = useRef(beat);
   shown.current = beat;
 
@@ -35,13 +36,13 @@ export function FaceOff() {
     const drawn = { shown: '' };
     return addPainter((now) => {
       const seconds = (now - at) / 1000;
-      paintFaceoff(ctx, { climber, boss: FINAL_WEARS }, seconds, vs, drawn);
+      paintFaceoff(ctx, { climber, boss: wears }, seconds, vs, drawn);
       if (vs) return;
       // The words follow the scene: the page is redrawn when the beat moves on, and the split frame comes by itself at the end.
       if (seconds >= FACE_BEATS.vs) skipFaceoff();
       else if (beatAt(seconds) !== shown.current) notifySoon();
     });
-  }, [at, vs, climber]);
+  }, [at, vs, climber, wears]);
 
   if (!f) return null;
   const { width, height } = ui.layout;

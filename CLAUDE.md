@@ -964,7 +964,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the first one (the Hunt showing itself, the Blood Moon rising) says
   `SUMMIT` and `finalOpen`. It is the first boss's fight (`e.final`, the
   five phases, the keystones the climber already holds), moon-touched, far
-  stronger. Nothing locks it (the owner's call, 2026-12-13: not a lock like
+  stronger. It wears its own figure (`BLOOD_FINAL_WEARS`, `reborn` in the
+  summit's two files), drawn bigger than a boss: a figure's own box is
+  `size` on its look (`FINAL_LOOKS` in `looks.ts`), which `enemySizeOf` asks
+  first. Nothing locks it (the owner's call, 2026-12-13: not a lock like
   the Hunt's keystones): it is sized so that a burning Pentagram and a pact
   bound for the fight are the power that wins it. Never add a guard or a
   phase that asks for a pact. `node scripts/bloodfinal.cjs` measures it

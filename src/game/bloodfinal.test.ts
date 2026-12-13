@@ -1,7 +1,7 @@
 // The Blood Moon's final boss (docs/specs/blood-final.md): the Unsealed Reborn on the Blood Needle's summit. The
 // same fight as the first, on its own summit with its own record, and locked by nothing.
 import { describe, expect, it } from 'vitest';
-import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, FINAL_BOSS, SET_ONE_ORDER, SET_TWO_ORDER, STAGES, SUMMIT, SUMMITS, TOWERS, isSummit, setOf } from './data';
+import { BLOOD_FINAL_BOSS, BLOOD_FINAL_WEARS, BLOOD_SUMMIT, FINAL_BOSS, SET_ONE_ORDER, SET_TWO_ORDER, STAGES, SUMMIT, SUMMITS, TOWERS, isSummit, setOf } from './data';
 import { simulate } from './forecast';
 import { attemptFinal, bloodMoon, chooseClass, clearedBy, enterTower, hero, idleAtGate, isAttempt, migrateSave, newGame, step, summitNow, towerOpen } from './sim';
 import type { Game } from './types';
@@ -60,6 +60,8 @@ describe("the Blood Moon's final boss", () => {
     const e = g.run!.enemy!;
     expect(e.name).toBe(BLOOD_FINAL_BOSS.name);
     expect(e.name).not.toBe(FINAL_BOSS.name);
+    // It wears a figure of its own.
+    expect(e.type).toBe(BLOOD_FINAL_WEARS);
     expect(e.final && e.moon && e.boss).toBe(true);
     expect(e.xp + e.gold).toBe(0);
     // The first final boss can still be faced by name.

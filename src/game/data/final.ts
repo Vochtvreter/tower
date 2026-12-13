@@ -29,13 +29,15 @@ export const FINAL_WEARS = 'unsealed';
  * requirement, not a lock like the Hunt's keystones).
  */
 export const BLOOD_FINAL_BOSS: EnemyDef = { id: 'reborn', name: 'The Unsealed Reborn', hp: 180, power: 0.6, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
+/** The figure, rig and attack effects it wears: its own (`src/ui/towers/summit.ts`, `src/render/towers/summit.ts`). */
+export const BLOOD_FINAL_WEARS = 'reborn';
 /** The depth the Unsealed Reborn fights at (the Blood Needle's top is 105). */
 export let BLOOD_FINAL_DEPTH = 108;
 
-/** A summit's final boss: its numbers and the depth it fights at, or nothing for a place that is no summit. */
-export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: number } | undefined {
-  if (towerId === SUMMIT.id) return { boss: FINAL_BOSS, depth: FINAL_DEPTH };
-  if (towerId === BLOOD_SUMMIT.id) return { boss: BLOOD_FINAL_BOSS, depth: BLOOD_FINAL_DEPTH };
+/** A summit's final boss: its numbers, the depth it fights at and the figure it wears, or nothing for a place that is no summit. */
+export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: number; wears: string } | undefined {
+  if (towerId === SUMMIT.id) return { boss: FINAL_BOSS, depth: FINAL_DEPTH, wears: FINAL_WEARS };
+  if (towerId === BLOOD_SUMMIT.id) return { boss: BLOOD_FINAL_BOSS, depth: BLOOD_FINAL_DEPTH, wears: BLOOD_FINAL_WEARS };
   return undefined;
 }
 

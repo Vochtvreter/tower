@@ -48,7 +48,6 @@ import {
   isSummit,
   SUMMITS,
   FINAL_PHASES,
-  FINAL_WEARS,
   SUMMIT,
   TAINT_DEPTH,
   PACK_ATTENDANT,
@@ -305,7 +304,7 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const steps = enemySteps(tower, run.floor + 1);
   // A summit holds its final boss alone, at its own depth.
   const final = finalOf(tower.id);
-  if (final) return room.type === 'boss' ? [spawnEnemy(g, final.depth, depthSteps(final.depth), FINAL_WEARS, false, true, final.boss)] : [];
+  if (final) return room.type === 'boss' ? [spawnEnemy(g, final.depth, depthSteps(final.depth), final.wears, false, true, final.boss)] : [];
   // On a hunt in a tower already cleared, a monster may come up tainted (perks.md, P6): one that fights
   // and pays as one `TAINT_DEPTH` deeper. Any other climb draws no luck for it and plays as it always did.
   const spawn = (type: string, elite: boolean) => {

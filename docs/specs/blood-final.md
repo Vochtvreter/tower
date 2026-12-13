@@ -42,9 +42,15 @@ perks like the hunt".
 - **R7 (Should, not built)** Meditation's boss goal for it. The goal's waits
   are counted across hunts in the pale towers, which this boss has nothing
   to do with; it needs its own wait rule (the Blood Needle's climbs).
-- **R8 (Should, not built)** A figure, face-off scene and tune of its own.
-  It wears the Unsealed's figure under the moon's red, the first face-off's
-  scene with new words, and the blood towers' boss tune.
+- **R8 (Should, partly built)** A figure, face-off scene and tune of its own.
+  The figure is built (the owner, 2026-12-13: "bigger cooler and a scarier
+  version... clearly a different boss, with hints of what it used to be"):
+  `reborn` in `src/ui/towers/summit.ts` on a 64 grid, drawn in a 320 box
+  (`FINAL_LOOKS` in `looks.ts`), a third over any boss: a horned blood sun
+  with a slit eye and a grin, four hands, and the five seals that held the
+  Unsealed worn as a crown; its own rig. `BLOOD_FINAL_WEARS` names it.
+  Still shared: the first face-off's scene (with the new figure and words),
+  the Blood Needle boss's attack effect and the blood towers' boss tune.
 
 ## Measured (2026-12-13)
 
@@ -110,9 +116,11 @@ What the figures say, and what they do not:
   classes, but the pact's own grind is 9 to 16), or pacts and large stones
   that count for more in this one fight. *Recommendation:* play it at 180
   first.
-- **Q2. A figure and scene of its own** (R8).
+- **Q2. A face-off scene and a tune of its own** (R8; the figure is built).
 
 ## Progress log
 
 - 2026-12-13: built R1 to R6 and `scripts/bloodfinal.cjs`; sized at
   `final.blood.hp` 180 from the figures above. R7 and R8 left.
+- 2026-12-13: R8's figure and rig built after the owner asked for a new look;
+  scene and tune still shared. R7 left.

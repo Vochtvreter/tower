@@ -24,6 +24,15 @@ about 5% of his damage). Next: the class gap under the moon (the Hunter's
 speed). Not every tower is longer than the one before: the Knight's Needle
 (8.8) is shorter than his Ziggurat (15.9).
 
+## The face-off leaves both figures out of frame on a phone
+
+The face-off's canvas (`src/ui/FaceOff.tsx`) covers the stage, so a phone held
+upright sees the middle third of the 355 wide scene: in the walk-in the
+climber and the boss stand outside it, and the split frame shows an edge of
+each (iPhone 13, both final bosses; seen 2026-12-13 while checking the
+Reborn's new figure). The words and buttons are fine. It needs a composition
+of its own for an upright screen (one over the other).
+
 ## The Blood Moon's final boss: the pact is a help, not yet a need
 
 The Unsealed Reborn (docs/specs/blood-final.md) is sized so the Pentagram's
@@ -38,7 +47,7 @@ points of the boss's health from one to the next, so the hours are a
 lottery; the Hunter won his first try on a 6% chance. Pyrestone, Soulstone
 and Gravestone do nothing in a one-room fight, and the bot never rerolls a
 pact. Not measured: more seeds, real players, the calendar. Meditation's
-boss goal does not cover it, and it has no figure, scene or tune of its own.
+boss goal does not cover it, and it has no face-off scene or tune of its own (the figure is its own).
 
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
